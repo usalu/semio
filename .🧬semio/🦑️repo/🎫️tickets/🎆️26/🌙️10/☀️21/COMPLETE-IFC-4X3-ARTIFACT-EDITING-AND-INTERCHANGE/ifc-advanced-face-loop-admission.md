@@ -1,0 +1,5 @@
+# AdvancedFace loop admission
+
+The retained IFC4X3_ADD2 EXPRESS edge propositions select only IfcEdgeLoop bounds when inspecting edge geometry. The official semantic definition still restricts AdvancedFace bounds to IfcEdgeLoop or IfcVertexLoop. An IfcPolyLoop expresses a straight polygonal boundary and has its own topology. Kept the AdvancedBrep certificate restricted to explicitly admitted loop families and made no source changes for PolyLoop. [IfcAdvancedFace](https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcAdvancedFace.htm) · [IfcPolyLoop](https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcPolyLoop.htm)
+
+The AdvancedFace semantic description generally calls for an explicit outer-bound marker, with an exception for closed surfaces. The generic-bound fixture admitted in R398 meets the executable rules checked by IfcOpenShell. Its editor acceptance is a read-only geometric interpretation of the supplied loops. The test does not assert that a finite planar face with generic bounds satisfies the full semantic prose. The editor exports those records exactly. [R398 test evidence](ifc-r398-implicit-planar-bounds.md)

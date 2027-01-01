@@ -1,0 +1,46 @@
+{
+  "edgeCount": 8200,
+  "window": "trinity-rewriting-before-2",
+  "body": "trinity.rewriting.play.before",
+  "nodes": [
+    {
+      "id": "a",
+      "x": 321,
+      "y": -234
+    },
+    {
+      "id": "b",
+      "x": 654,
+      "y": 987
+    }
+  ],
+  "selected": [
+    "a",
+    "e0",
+    "e8199"
+  ],
+  "pages": [
+    {
+      "index": 0,
+      "visible": [
+        "a",
+        "e0"
+      ]
+    },
+    {
+      "index": 1,
+      "visible": [
+        "a",
+        "e8199"
+      ]
+    }
+  ],
+  "collision": {
+    "offPageNode": "r1:a",
+    "visibleHandle": "s1:a"
+  },
+  "payloadStress": {
+    "edgeCount": 4200,
+    "labelBytes": 1024
+  }
+}

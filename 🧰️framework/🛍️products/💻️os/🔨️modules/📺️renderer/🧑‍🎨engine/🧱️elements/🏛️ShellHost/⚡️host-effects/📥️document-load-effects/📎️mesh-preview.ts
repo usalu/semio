@@ -2,7 +2,7 @@ import type { SignedOriginalMediaPreview } from "@semio-tech/framework/browser-b
 import { verifyModelGlbPreviewV1 } from "../../../🛠️ShellHelpers/🧊️model-file/🟦️.ts";
 
 /** 🪟️ Keeps one transient model preview with the exact pickup owner until cancellation or landing. */
-export function requestedMeshPreviewV1(show: ((file: File) => () => void) | undefined, current: () => boolean) {
+export function requestedMeshPreviewV1(show: ((file: File) => (() => void) | null) | undefined, current: () => boolean) {
   let retired = false;
   let opening = false;
   let release: (() => void) | undefined;
@@ -14,18 +14,21 @@ export function requestedMeshPreviewV1(show: ((file: File) => () => void) | unde
   };
   return {
     offer(file: File, signal: AbortSignal) {
-      if (!show || retired || opening || release || signal.aborted || !current()) return;
+      if (!show || retired || opening || release || signal.aborted || !current()) return false;
       opening = true;
       try {
         const clear = show(file);
+        if (clear === null) return false;
         release = () => {
           signal.removeEventListener("abort", retire);
           clear();
         };
-        if (retired || signal.aborted || !current()) retire();
-        else signal.addEventListener("abort", retire, { once: true });
+        if (retired || signal.aborted || !current()) { retire(); return false; }
+        signal.addEventListener("abort", retire, { once: true });
+        return true;
       } catch (error) {
         console.warn("[os-shell] mesh preview could not be shown", error);
+        return false;
       } finally {
         opening = false;
       }
@@ -35,14 +38,17 @@ export function requestedMeshPreviewV1(show: ((file: File) => () => void) | unde
 }
 
 /** 🧩️ Assembles one contiguous provisional GLB for this signed picker, leaving import custody with the actor. */
-export function signedOriginalMeshPreviewV1(show: (file: File, signal: AbortSignal) => void, current: () => boolean) {
+export function signedOriginalMeshPreviewV1(show: (file: File, signal: AbortSignal) => boolean, current: () => boolean) {
   let bytes: Uint8Array<ArrayBuffer> | undefined;
   let received = 0;
   let source: AbortSignal | undefined;
+  let validation: AbortController | undefined;
   let closed = false;
   const retire = () => {
     closed = true;
     bytes = undefined;
+    validation?.abort();
+    validation = undefined;
     source?.removeEventListener("abort", retire);
     source = undefined;
   };
@@ -72,11 +78,19 @@ export function signedOriginalMeshPreviewV1(show: (file: File, signal: AbortSign
       received += page.bytes.length;
       if (received < bytes.length) return true;
       const file = new File([bytes], "preview.glb", { type: "model/gltf-binary" });
-      retire();
-      try { await verifyModelGlbPreviewV1(file, signal); } catch { return false; }
-      if (signal.aborted || !current()) return false;
-      show(file, signal);
-      return true;
+      closed = true;
+      bytes = undefined;
+      const check = new AbortController();
+      validation = check;
+      try {
+        await verifyModelGlbPreviewV1(file, AbortSignal.any([signal, check.signal]));
+        if (signal.aborted || check.signal.aborted || !current()) return false;
+        return show(file, signal);
+      } catch {
+        return false;
+      } finally {
+        retire();
+      }
     },
     retire,
   };

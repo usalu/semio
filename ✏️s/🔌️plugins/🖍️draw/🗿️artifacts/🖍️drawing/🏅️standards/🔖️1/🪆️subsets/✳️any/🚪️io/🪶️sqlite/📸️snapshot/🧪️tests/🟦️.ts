@@ -44,3 +44,27 @@ test("Draw ordered deep group forest without recursive SQL traversal",async()=>{
 test("Draw raw Binary64 words remain exact through its owning parser and independent SQLite",async()=>{for(const word of fixture.ieeeWords){const value=parseBinary64({bits:BigInt('0x'+word)}),s=snapshot(value);const bytes=await exportSqliteDatabase(await drawSnapshotToSqliteDatabase(s)),db=Database.deserialize(bytes);const words=db.query("SELECT printf('%016llx',bits) AS bits FROM draw_scalar ORDER BY id").all();expect(words.length).toBeGreaterThan(100);expect(words.every((row:any)=>row.bits===word)).toBe(true);db.close();const restored=await drawSnapshotFromSqliteDatabase(await importSqliteDatabase(bytes));expect(restored).toEqual(s);expect(parseDrawingSnapshot(restored)).toEqual(s);}});
 
 test("Draw typography words round-trip through independent SQLite",async()=>{const s=snapshot(),layer=s.layers.find(layer=>layer.kind==="text");if(!layer||layer.kind!=="text")throw Error("text fixture required");layer.typography={align:"center",boxWidth:binary64(120),lineHeight:binary64(1.5),letterSpacing:binary64(2),italic:true,weight:binary64(700)};const bytes=await exportSqliteDatabase(await drawSnapshotToSqliteDatabase(s)),db=Database.deserialize(bytes);expect(db.query("SELECT align,italic,weight FROM draw_text").get()).toEqual({align:"center",italic:1,weight:700});db.close();expect(await drawSnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(s);});
+
+test("Draw pattern fill and stroke opacity round-trip through independent SQLite",async()=>{
+ for(const row of fixture.patternOpacityCases){
+  const s=snapshot(),layer=s.layers[0]!;
+  const pattern=(opacity:number|null)=>({kind:"pattern" as const,asset:"",width:binary64(2),height:binary64(3),transform:[1,0,0,1,0,0].map(binary64) as [Binary64,Binary64,Binary64,Binary64,Binary64,Binary64],...(opacity===null?{}:{opacity:binary64(opacity)})});
+  layer.attributes.fill=pattern(row.fill);layer.attributes.stroke!.paint=pattern(row.stroke);
+  const bytes=await exportSqliteDatabase(await drawSnapshotToSqliteDatabase(s)),db=Database.deserialize(bytes);
+  const values=db.query("SELECT f.target, s.value FROM draw_fill f JOIN draw_fill_pattern p ON p.id=f.id LEFT JOIN draw_scalar s ON s.id=p.opacity ORDER BY f.target").all();
+  expect(values).toEqual([{target:"fill",value:row.fill},{target:"stroke",value:row.stroke}]);
+  db.close();expect(await drawSnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(s);
+ }
+});
+
+test("Draw pattern opacity preserves every neutral Binary64 word",async()=>{
+ for(const word of fixture.ieeeWords){
+  const s=snapshot(),layer=s.layers[0]!,opacity=parseBinary64({bits:BigInt("0x"+word)});
+  const paint={kind:"pattern" as const,asset:"",width:binary64(2),height:binary64(3),transform:[1,0,0,1,0,0].map(binary64) as [Binary64,Binary64,Binary64,Binary64,Binary64,Binary64],opacity};
+  layer.attributes.fill=paint;layer.attributes.stroke!.paint=paint;
+  const bytes=await exportSqliteDatabase(await drawSnapshotToSqliteDatabase(s)),db=Database.deserialize(bytes);
+  const rows=db.query("SELECT printf('%016llx',s.bits) AS bits FROM draw_fill_pattern p JOIN draw_scalar s ON s.id=p.opacity ORDER BY p.id").all();
+  expect(rows).toEqual([{bits:word},{bits:word}]);db.close();
+  expect(await drawSnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(s);
+ }
+});

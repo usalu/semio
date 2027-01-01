@@ -76,6 +76,10 @@ function windowMeasureSelectControl(measure: Extract<WindowMeasure, { kind: "sel
   return <WindowMeasureSelect measure={measure} onAction={onAction} />;
 }
 
+function windowMeasureActionControl(measure: Extract<WindowMeasure, { kind: "action" }>, onAction: (action: ActionDescriptor) => unknown): ReactNode {
+  return <button type="button" id={measure.id} aria-label={uiDataLabel(measure.label)} onClick={() => onAction(measure.onActivate)}> <Icon icon={measure.iconId as IconName} size={12} /> </button>;
+}
+
 function windowMeasureToggleControl(measure: Extract<WindowMeasure, { kind: "toggle" }>, onAction: (action: ActionDescriptor) => unknown): ReactNode {
   return <WindowMeasureToggle measure={measure} onAction={onAction} />;
 }
@@ -103,6 +107,9 @@ export function windowMeasuresToTreeItems(measures: readonly WindowMeasure[], on
         control: windowMeasureGroupHeaderSlider(measure, onAction),
         items: measure.children.length > 0 ? windowMeasuresToTreeItems(measure.children, onAction, false) : undefined,
       };
+    }
+    if (measure.kind === "action") {
+      return { id: measure.id, label: measure.label, icon: <Icon icon={measure.iconId as IconName} size={12} />, control: windowMeasureActionControl(measure, onAction) };
     }
     if (measure.kind === "slider") {
       return {
@@ -168,6 +175,9 @@ function renderWindowMeasure(measure: WindowMeasure, onAction: (action: ActionDe
         {windowMeasureNumberControl(measure, onAction)}
       </WindowMeasureTreeLeaf>
     );
+  }
+  if (measure.kind === "action") {
+    return <WindowMeasureTreeLeaf key={measure.id} label={uiDataLabel(measure.label)} icon={<Icon icon={measure.iconId as IconName} size={12} />}>{windowMeasureActionControl(measure, onAction)}</WindowMeasureTreeLeaf>;
   }
   if (measure.kind === "toggle") {
     return (

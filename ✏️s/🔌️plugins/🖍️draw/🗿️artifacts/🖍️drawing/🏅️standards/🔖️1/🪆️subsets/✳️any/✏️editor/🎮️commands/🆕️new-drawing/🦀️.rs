@@ -114,7 +114,3 @@ pub mod new_drawing {
 pub mod new_drawing_answer {
     pub use super::{answer_handle as handle, NewDrawingAnswer};
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

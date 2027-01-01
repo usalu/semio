@@ -136,8 +136,8 @@ pub fn window_measures(show: &RemodelingViewerShow, locale: semio_plugin::Locale
             "remodeling-view-cameras",
             name("Cameras", "Kameras"),
             vec![
-                toggle("remodeling-view-camera-previous".into(), "chevron-left", name("Previous camera", "Vorherige Kamera"), false, action(PREVIOUS_CAMERA, None)),
-                toggle("remodeling-view-camera-next".into(), "chevron-right", name("Next camera", "Nächste Kamera"), false, action(NEXT_CAMERA, None)),
+                WindowMeasure::Action { id: "remodeling-view-camera-previous".into(), icon_id: "chevron-left".into(), label: name("Previous camera", "Vorherige Kamera"), on_activate: action(PREVIOUS_CAMERA, None) },
+                WindowMeasure::Action { id: "remodeling-view-camera-next".into(), icon_id: "chevron-right".into(), label: name("Next camera", "Nächste Kamera"), on_activate: action(NEXT_CAMERA, None) },
                 toggle("remodeling-view-camera-view".into(), "eye", name("View from camera", "Aus der Kamera ansehen"), show.viewing, action(VIEW_CAMERA, None)),
             ],
         ),

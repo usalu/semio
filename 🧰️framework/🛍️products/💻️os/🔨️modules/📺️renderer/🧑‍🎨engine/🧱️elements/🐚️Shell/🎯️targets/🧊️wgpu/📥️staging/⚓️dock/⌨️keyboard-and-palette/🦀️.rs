@@ -66,17 +66,6 @@ pub fn resolve_device_window_kind(available: Option<&[String]>, requested: &str,
 }
 
 impl ShellDockState {
-    /// 📱️ The window kind a focus of `requested` lands on on `device` (see [`resolve_device_window_kind`]); a kind the app never declared passes through so [`Self::focus_window_of_kind`] refuses it with its own reason.
-    pub fn resolve_window_kind_for_device(&self, docs: &DocumentState, requested: &str, fallback: Option<&str>, device: FocusDevice) -> Option<String> {
-        let Some(session) = docs.session.as_ref() else {
-            return Some(requested.to_string());
-        };
-        if !session.app.window_kinds.iter().any(|kind| kind.id == requested) {
-            return Some(requested.to_string());
-        }
-        resolve_device_window_kind(device_layout_window_kinds(&session.app.named_layouts, device).as_deref(), requested, fallback)
-    }
-
     /// 🪟️ The body key one live window instance renders — the address a scoped refresh names a window
     /// by, resolved through the dock plan and the app's own window kinds.
     pub fn window_body_key(&self, window_id: &str, docs: &DocumentState) -> Option<String> {

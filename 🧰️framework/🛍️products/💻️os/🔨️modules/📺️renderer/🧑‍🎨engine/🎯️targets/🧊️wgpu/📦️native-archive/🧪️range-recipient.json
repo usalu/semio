@@ -1,0 +1,35 @@
+{
+  "size": 511,
+  "maximumFragment": 256,
+  "outputHash": "7e4ecd3a568f6137e05e3a398820ee61cc57553061b94605e35ae2a875e48496",
+  "steps": [
+    {
+      "action": "copy",
+      "copied": 256,
+      "pending": 256,
+      "offset": 0,
+      "complete": false
+    },
+    {
+      "action": "ack",
+      "copied": 256,
+      "pending": 0,
+      "offset": 256,
+      "complete": false
+    },
+    {
+      "action": "copy",
+      "copied": 511,
+      "pending": 255,
+      "offset": 256,
+      "complete": false
+    },
+    {
+      "action": "ack",
+      "copied": 511,
+      "pending": 0,
+      "offset": 511,
+      "complete": true
+    }
+  ]
+}

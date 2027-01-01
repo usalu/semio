@@ -26,14 +26,14 @@ async function opened(source:string|undefined):Promise<Readonly<{watchers:number
  const run=runGuardV1(root,typescriptFactsV1,stop.signal,()=>{},{refresh:async()=>{refreshed++;},received:()=>false}).finally(()=>{running=false;});
  await Bun.sleep(300);
  write(root,"a/mine.ts",'import "./gone.ts";\n');
- if(source!==undefined&&judgeGuardModeV1(source,guardMachineV1())!=="off"){for(const end=Date.now()+20_000;Date.now()<end&&listing(root).every(path=>before.includes(path)||path==="a"||path==="a/mine.ts");)await Bun.sleep(50);}
+ if(source!==undefined&&["observe","hold"].includes(judgeGuardModeV1(source,guardMachineV1()))){for(const end=Date.now()+20_000;Date.now()<end&&listing(root).every(path=>before.includes(path)||path==="a"||path==="a/mine.ts");)await Bun.sleep(50);}
  else await Bun.sleep(1500);
  const found={watchers:watched.mock.calls.length,refreshed:Math.min(refreshed,1),processes:spawned.mock.calls.length,written:listing(root).filter(path=>!before.includes(path)&&path!=="a"&&path!=="a/mine.ts").length,running};
  stop.abort();await run;watched.mockRestore();spawned.mockRestore();
  return found;
 }
 
-for(const source of[switched("off"),switched("on"),undefined])test(`with the switch ${source??"missing"} nothing is opened`,async()=>{
+for(const source of[switched("off"),switched("on"),switched("asked"),undefined])test(`with the switch ${source??"missing"} nothing is opened`,async()=>{
  expect(await opened(source)).toEqual({watchers:0,refreshed:0,processes:0,written:0,running:false});
 },30_000);
 
@@ -58,10 +58,10 @@ test("the role loads no parser and opens no courier while both switches are off,
   const root=temp();
   write(root,".cache/f/machine.json",JSON.stringify({originId:origin,storeRoot:temp()}));
   write(root,GUARD_SWITCH_PATH_V1,switched(mode));
-  const code=`const {changeGuardV1}=await import(${JSON.stringify(sidecar)});const stop=new AbortController();void changeGuardV1({root:${JSON.stringify(root)},signal:stop.signal,write:()=>{}});const parser=()=>Object.keys(require.cache).some(key=>key.includes("typescript/lib"));for(const end=Date.now()+(${mode==="off"?3000:30000});!parser()&&Date.now()<end;)await Bun.sleep(100);process.stdout.write(String(parser()));process.exit(0);`;
+  const code=`const {changeGuardV1}=await import(${JSON.stringify(sidecar)});const stop=new AbortController();void changeGuardV1({root:${JSON.stringify(root)},signal:stop.signal,write:()=>{}});const parser=()=>Object.keys(require.cache).some(key=>key.includes("typescript/lib"));for(const end=Date.now()+(${mode==="observe"?30000:3000});!parser()&&Date.now()<end;)await Bun.sleep(100);process.stdout.write(String(parser()));process.exit(0);`;
   return Bun.spawnSync([process.execPath,"-e",code],{env:{PATH:process.env.PATH??"",SEMIO_FLEET_ORIGIN:origin}}).stdout.toString()==="true";
  };
- expect([loaded("t1-m01","off"),loaded("t1-m01","observe")]).toEqual([false,process.platform!=="linux"]);
+ expect([loaded("t1-m01","off"),loaded("t1-m01","asked"),loaded("t1-m01","observe")]).toEqual([false,false,process.platform!=="linux"]);
 },60_000);
 
 test("the switch is decided as the vectors say, and Python judges them the same",()=>{

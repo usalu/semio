@@ -30,12 +30,23 @@ pub fn thumbnail(width: u32, height: u32, edge: u32, sample: impl Fn(usize) -> [
         let count = size.min(THUMBNAIL_SAMPLES);
         (0..count).map(move |index| start + (2 * index + 1) * size / (2 * count))
     };
+    let mut column_samples = Vec::with_capacity(columns as usize);
+    for column in 0..columns {
+        let mut offsets = [0; THUMBNAIL_SAMPLES as usize];
+        let mut count = 0;
+        for x in span(column, width, columns) {
+            offsets[count] = x;
+            count += 1;
+        }
+        column_samples.push((offsets, count));
+    }
     let mut pixels = Vec::with_capacity(columns as usize * rows as usize * 4);
     for row in 0..rows {
-        for column in 0..columns {
+        let row_samples = span(row, height, rows);
+        for (samples, columns) in &column_samples {
             let (mut sums, mut alpha, mut count) = ([0_u64; 3], 0_u64, 0_u64);
-            for y in span(row, height, rows) {
-                for x in span(column, width, columns) {
+            for y in row_samples.clone() {
+                for &x in &samples[..*columns] {
                     let pixel = sample((y * u64::from(width) + x) as usize);
                     let weight = u64::from(pixel[3]);
                     for channel in 0..3 {
@@ -57,3 +68,6 @@ pub fn thumbnail(width: u32, height: u32, edge: u32, sample: impl Fn(usize) -> [
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+/// 🪙️ Retained, incremental thumbnail generation.
+#[path="🎟️funded/🦀️.rs"]pub mod funded;

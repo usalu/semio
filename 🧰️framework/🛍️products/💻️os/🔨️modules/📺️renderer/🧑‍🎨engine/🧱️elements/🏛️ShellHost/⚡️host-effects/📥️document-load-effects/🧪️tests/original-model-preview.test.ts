@@ -59,12 +59,24 @@ test("stale owners cannot offer a preview and retiring twice is harmless", () =>
     calls.push("preview");
     return () => { calls.push("retire"); };
   }, () => current);
-  preview.offer(file, signals.signal);
+  expect(preview.offer(file, signals.signal)).toBe(false);
   current = true;
-  preview.offer(file, signals.signal);
-  preview.offer(file, signals.signal);
+  expect(preview.offer(file, signals.signal)).toBe(true);
+  expect(preview.offer(file, signals.signal)).toBe(false);
   preview.retire();
   signals.abort();
   preview.offer(file, new AbortController().signal);
   expect(calls).toEqual(["preview", "retire"]);
+});
+
+
+test("owner retirement during preview publication rejects and clears that publication", () => {
+  let current = true, clears = 0;
+  const preview = requestedMeshPreviewV1(() => { current = false; return () => { clears++; }; }, () => current);
+  expect(preview.offer(new File([], "part.glb"), new AbortController().signal)).toBe(false);
+  expect(clears).toBe(1);
+  current = true;
+  expect(preview.offer(new File([], "next.glb"), new AbortController().signal)).toBe(false);
+  preview.retire();
+  expect(clears).toBe(1);
 });

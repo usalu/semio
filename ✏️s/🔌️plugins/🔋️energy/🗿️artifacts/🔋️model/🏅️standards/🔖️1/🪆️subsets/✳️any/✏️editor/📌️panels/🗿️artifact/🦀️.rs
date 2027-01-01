@@ -21,7 +21,7 @@
 
 use crate::editor_interaction::catalogue::{self, Family};
 use crate::editor_interaction::{
-    energy_target_id, EnergyModelInteractionSnapshot, ENERGY_GRANULARITY_CONSTRUCTION, ENERGY_GRANULARITY_FENESTRATION, ENERGY_GRANULARITY_GAS_MATERIAL, ENERGY_GRANULARITY_GLAZING_MATERIAL, ENERGY_GRANULARITY_MATERIAL, ENERGY_GRANULARITY_SHADING,
+    energy_door_target_id, energy_target_id, EnergyModelInteractionSnapshot, ENERGY_GRANULARITY_DOOR, ENERGY_GRANULARITY_CONSTRUCTION, ENERGY_GRANULARITY_FENESTRATION, ENERGY_GRANULARITY_GAS_MATERIAL, ENERGY_GRANULARITY_GLAZING_MATERIAL, ENERGY_GRANULARITY_MATERIAL, ENERGY_GRANULARITY_SHADING,
     ENERGY_GRANULARITY_SPACE, ENERGY_GRANULARITY_SURFACE, ENERGY_GRANULARITY_ZONE, ENERGY_MODEL_INTERACTION_DOMAIN,
 };
 use crate::editor_commands::{surface_class_id, ui_label, ENERGY_MODEL_EDITOR_CONTROLLER_ID};
@@ -270,10 +270,18 @@ fn surface_row(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, interactio
     let item = entity_item(&surface_id, ENERGY_GRANULARITY_SURFACE, &surface_label(surface), say(locale, "Surface", "Fläche"), "square", dangling, MarkedAs::of(interaction, &surface_id))?;
     let owner = surface.id;
     let openings = model.fenestrations.positions(|window| window.surface_id == owner);
-    tree_window_indexed_item(windows, item, &surface_id, true, openings.len(), |index| {
-        let window = model.fenestrations.get(*openings.get(index).ok_or_else(missing_row)?).ok_or_else(missing_row)?;
-        let window_id = energy_target_id(window.id);
-        entity_row(&window_id, ENERGY_GRANULARITY_FENESTRATION, &fenestration_label(&window, system), say(locale, "Window", "Fenster"), "app-window", false, MarkedAs::of(interaction, &window_id))
+    let doors = model.doors.positions(|door| door.surface_id == owner);
+    tree_window_indexed_item(windows, item, &surface_id, true, openings.len() + doors.len(), |index| {
+        if index < openings.len() {
+            let window = model.fenestrations.get(openings[index]).ok_or_else(missing_row)?;
+            let window_id = energy_target_id(window.id);
+            entity_row(&window_id, ENERGY_GRANULARITY_FENESTRATION, &fenestration_label(&window, system), say(locale, "Window", "Fenster"), "app-window", false, MarkedAs::of(interaction, &window_id))
+        } else {
+            let door = model.doors.get(*doors.get(index - openings.len()).ok_or_else(missing_row)?).ok_or_else(missing_row)?;
+            let door_id = energy_door_target_id(door.id);
+            let label = format!("{} · {} {}", door.name, scalar(system.convert(Dimension::Area, door.area_m2)), system.symbol(Dimension::Area));
+            entity_row(&door_id, ENERGY_GRANULARITY_DOOR, &label, say(locale, "Door", "Tür"), "frame", false, MarkedAs::of(interaction, &door_id))
+        }
     })
 }
 

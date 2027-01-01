@@ -33,34 +33,3 @@ pub(crate) fn deserialize_text(text: &str) -> Result<Noticed<EnergyModelSnapshot
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn text_carrier_imports_energyplus_idf() {
-        let source = crate::bestest::model_json("600").unwrap();
-        let idf = crate::export::idf::idf_from_model_json(&source).unwrap();
-        let snapshot = super::deserialize_bytes(idf.as_bytes()).unwrap().value;
-        assert_eq!(crate::export::idf::serialize(&snapshot).unwrap(), idf);
-    }
-
-    #[test]
-    fn text_carrier_keeps_idf_discovered_after_an_unknown_first_record() {
-        let baseline = crate::bestest::model_json("600").unwrap();
-        let authored = crate::export::idf::idf_from_model_json(&baseline).unwrap();
-        let unknown = "FutureObject,Authored name;";
-        let first = super::deserialize_bytes(authored.as_bytes()).unwrap();
-        let later = super::deserialize_bytes(format!("{unknown}\n{authored}").as_bytes()).unwrap();
-        assert_eq!(crate::export::idf::serialize(&first.value).unwrap(), crate::export::idf::serialize(&later.value).unwrap());
-        assert_eq!(later.notices[0].code.as_str(), "idf.object.unknown-type");
-        assert_eq!(crate::export::report::object_of(&later.notices[0]), ("FutureObject", "Authored name"));
-        assert!(matches!(super::deserialize_bytes(b"Zone,unfinished"), Err(super::ImportError::Idf(_))));
-        assert!(matches!(super::deserialize_bytes(b"FutureObject,unfinished"), Err(super::ImportError::Text(_))));
-    }
-
-    #[test]
-    fn text_carrier_names_the_skipped_object_of_a_refused_idf() {
-        let error = super::deserialize_bytes(b"Version,25.2;UnknownObject,Named;").unwrap_err();
-        assert!(error.to_string().contains("UnknownObject \"Named\""), "{error}");
-    }
-}

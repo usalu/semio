@@ -1,0 +1,33 @@
+{
+  "maximumPixels": 16777216,
+  "cases": [
+    {
+      "width": 4096,
+      "height": 4096
+    },
+    {
+      "width": 4097,
+      "height": 4096
+    },
+    {
+      "width": 3000,
+      "height": 4000
+    },
+    {
+      "width": 8192,
+      "height": 2048
+    },
+    {
+      "width": 8192,
+      "height": 2049
+    }
+  ],
+  "overlapping": {
+    "held": { "width": 3072, "height": 4096 },
+    "candidates": [
+      { "width": 2049, "height": 2048 },
+      { "width": 2048, "height": 2048 },
+      { "width": 1024, "height": 1024 }
+    ]
+  }
+}

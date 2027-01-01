@@ -40,7 +40,7 @@ impl ArtifactApp for PreparationApp {
         let work = ORIGINAL.with(|probe| probe.get().map_or(0, |original| original.work));
         if work > cx.fuel_remaining() { return Err(semio_framework_value::ValueError::invariant("fixture preparation exceeds work grant").into()); }
         cx.consume_fuel(work);
-        Self::mounted_job_prepare_snapshot_read(operation, snapshot, windows, window_transients, view, grant).record(grant, cx)
+        Ok(Self::mounted_job_prepare_snapshot_read(operation, snapshot, windows, window_transients, view, grant).record(grant, cx)?)
     }
     fn mounted_job_preparation_retry_demand(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> {
         ORIGINAL.with(|probe| probe.get().and_then(|original| original.demand))

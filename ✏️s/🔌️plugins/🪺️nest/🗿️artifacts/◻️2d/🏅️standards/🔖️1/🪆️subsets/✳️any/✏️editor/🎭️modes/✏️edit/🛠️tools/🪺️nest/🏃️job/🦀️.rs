@@ -6,7 +6,7 @@
 mod outbox;
 
 use super::session::{contradicts, drag_rows, Nest2dNestSession};
-use super::{Nest2dRunView, LINEAR_WARM_STAGE, NEST_PREPARE_STAGE, REASON_LAYOUT_TOO_LARGE};
+use super::{Nest2dRunView, LINEAR_READY_STAGE, LINEAR_WARM_STAGE, NEST_PREPARE_STAGE, REASON_LAYOUT_TOO_LARGE};
 use crate::mutations::{move_placements::MovePlacements, resize_stock::ResizeStock, set_placements::SetPlacements, Nest2dMutation};
 use crate::schema::snapshot::*;
 use crate::inferences::linear::{LinearSolve, LinearSolvePreparation, LinearSolveSource, preserves_warm};
@@ -49,11 +49,11 @@ fn linear_accept_pending(announce: bool, restate: bool, chunks: bool, outbox: bo
 /// 📏️ The most encoded bytes one published operation may take: a member store folds no larger one.
 const OPERATION_BYTES_MAX: usize = 4096;
 
-fn bounded_linear_chunk<T, E>(rows: &[T], mut encode: impl FnMut(&[T]) -> Result<Vec<u8>, E>) -> Option<(usize, Vec<u8>)> {
+fn bounded_operation_chunk<T, O, E>(rows: &[T], mut build: impl FnMut(&[T]) -> Result<(O, Vec<u8>), E>) -> Option<(usize, O, Vec<u8>)> {
     let mut count = rows.len().min(32);
     while count > 0 {
-        let bytes = encode(&rows[..count]).ok()?;
-        if bytes.len() <= OPERATION_BYTES_MAX { return Some((count, bytes)); }
+        let (operation, bytes) = build(&rows[..count]).ok()?;
+        if bytes.len() <= OPERATION_BYTES_MAX { return Some((count, operation, bytes)); }
         count /= 2;
     }
     None
@@ -82,7 +82,8 @@ fn linear_next_offsets(current: (usize, usize), expected: (usize, usize), offset
     (next.0 <= expected.0 && next.1 <= expected.1).then_some(next)
 }
 
-struct LinearEmission {
+/// 🧾️ Produces one bounded, ordered Curve result operation at a time.
+pub struct LinearEmission {
     run_id: String,
     source: String,
     placement: usize,
@@ -93,6 +94,14 @@ struct LinearEmission {
 
 enum LinearRow<'a> { Placement(&'a Nest2dLinearPlacement), Unplaced(&'a Nest2dInstanceKey) }
 
+fn prepare_linear_source(plan: &Nest2dLinearSnapshot, preparation: &mut LinearSourcePreparation, budget: u32, should_yield: &mut dyn FnMut() -> bool) -> Option<String> {
+    for _ in 0..budget {
+        if should_yield() { break; }
+        if let Some(source) = preparation.advance(plan, 1) { return Some(source); }
+    }
+    None
+}
+
 fn linear_run_id(identity: ToolRunIdentity, publication: u64) -> String {
     use std::fmt::Write;
     let mut id = format!("{}:{}:{}:{}:", identity.id.app_instance_id, identity.id.run, identity.generation, publication);
@@ -101,7 +110,13 @@ fn linear_run_id(identity: ToolRunIdentity, publication: u64) -> String {
 }
 
 impl LinearEmission {
-    fn next(&mut self, plan: &Nest2dLinearSnapshot, result: &Nest2dLinearResult) -> Result<Option<Vec<u8>>, ()> {
+    /// 🏁️ Starts an ordered publication for the given result and authored source.
+    pub fn new(run_id: String, source: String) -> Self {
+        Self { run_id, source, placement: 0, unplaced: 0, began: false, sealed: false }
+    }
+
+    /// 📦️ Returns the owned operation and the same bytes used to check its wire budget.
+    pub fn next(&mut self, plan: &Nest2dLinearSnapshot, result: &Nest2dLinearResult) -> Result<Option<(Nest2dMutation, Vec<u8>)>, ()> {
         if self.sealed { return Ok(None); }
         if result.placements.len().checked_add(result.unplaced.len()) != Some(plan.elements.len()) { return Err(()); }
         if !self.began {
@@ -109,7 +124,7 @@ impl LinearEmission {
             let bytes = operation.encode_op().map_err(|_| ())?;
             if bytes.len() > OPERATION_BYTES_MAX { return Err(()); }
             self.began = true;
-            return Ok(Some(bytes));
+            return Ok(Some((operation, bytes)));
         }
         let placement_offset = u32::try_from(self.placement).map_err(|_| ())?;
         let unplaced_offset = u32::try_from(self.unplaced).map_err(|_| ())?;
@@ -126,19 +141,21 @@ impl LinearEmission {
                     _ => return Err(()),
                 }
             }
-            let (count, bytes) = bounded_linear_chunk(&rows, |batch| {
+            let (count, operation, bytes) = bounded_operation_chunk(&rows, |batch| {
                 let mut placements = Vec::new();
                 let mut unplaced = Vec::new();
                 for row in batch { match row { LinearRow::Placement(row) => placements.push((*row).clone()), LinearRow::Unplaced(row) => unplaced.push((*row).clone()) } }
-                Nest2dMutation::AppendLinearResult(AppendLinearResult { run_id: self.run_id.clone(), source: self.source.clone(), placement_offset, unplaced_offset, placements, unplaced }).encode_op()
+                let operation = Nest2dMutation::AppendLinearResult(AppendLinearResult { run_id: self.run_id.clone(), source: self.source.clone(), placement_offset, unplaced_offset, placements, unplaced });
+                operation.encode_op().map(|bytes| (operation, bytes))
             }).ok_or(())?;
             for row in &rows[..count] { match row { LinearRow::Placement(_) => self.placement += 1, LinearRow::Unplaced(_) => self.unplaced += 1 } }
-            return Ok(Some(bytes));
+            return Ok(Some((operation, bytes)));
         }
-        let bytes = Nest2dMutation::SealLinearResult(SealLinearResult { run_id: self.run_id.clone(), source: self.source.clone() }).encode_op().map_err(|_| ())?;
+        let operation = Nest2dMutation::SealLinearResult(SealLinearResult { run_id: self.run_id.clone(), source: self.source.clone() });
+        let bytes = operation.encode_op().map_err(|_| ())?;
         if bytes.len() > OPERATION_BYTES_MAX { return Err(()); }
         self.sealed = true;
-        Ok(Some(bytes))
+        Ok(Some((operation, bytes)))
     }
 }
 
@@ -220,10 +237,17 @@ fn phase_stage(phase: NestPhase) -> u16 {
     }
 }
 
-fn held_stock_preview(head: &Arc<Nest2dSnapshot>, edits: &BTreeMap<String, ResizeStock>) -> Arc<Nest2dSnapshot> {
+fn held_stock_preview(head: &Arc<Nest2dSnapshot>, edits: &BTreeMap<String, Vec<ResizeStock>>) -> Arc<Nest2dSnapshot> {
     let mut preview = None;
     for (index, row) in head.stock.iter().enumerate() {
-        let Some(changed) = edits.get(&row.id).and_then(|edit| edit.resized(row).ok()).filter(|changed| changed != row) else { continue };
+        let Some(edits) = edits.get(&row.id) else { continue; };
+        let mut changed = None;
+        for edit in edits {
+            if let Ok(next) = edit.resized_on(row, changed.as_ref().unwrap_or(row)) {
+                changed = Some(next);
+            }
+        }
+        let Some(changed) = changed.filter(|changed| changed != row) else { continue; };
         preview.get_or_insert_with(|| (**head).clone()).stock[index] = changed;
     }
     preview.map_or_else(|| head.clone(), Arc::new)
@@ -242,22 +266,31 @@ fn linear_solver(head: &Nest2dSnapshot, held: Option<&Nest2dLinearSnapshot>, fil
     }
 }
 
+fn accepted_linear_frontier(head: &Nest2dSnapshot) -> Option<(&str, &str)> {
+    head.linear_result.as_ref().map(|result| (result.run_id.as_str(), result.source.as_str()))
+}
+
+fn current_linear_acceptance(head: &Nest2dSnapshot) -> bool {
+    head.rules.linear.as_ref().zip(head.linear_result.as_ref())
+        .is_some_and(|(plan, result)| result.source == linear_source_identity(plan))
+}
+
 struct LinearJobSource {
     head: Arc<Nest2dSnapshot>,
     held: Option<Arc<Nest2dLinearSnapshot>>,
-    fill_curve: bool,
+    use_accepted: bool,
 }
 
 impl LinearSolveSource for LinearJobSource {
     fn plan(&self) -> &Nest2dLinearSnapshot { self.held.as_deref().or(self.head.rules.linear.as_ref()).expect("linear source has a plan") }
     fn accepted(&self) -> &[Nest2dLinearPlacement] {
-        if self.fill_curve { self.head.linear_result.as_ref().map_or(&[], |result| result.result.placements.as_slice()) } else { &[] }
+        if self.use_accepted { self.head.linear_result.as_ref().map_or(&[], |result| result.result.placements.as_slice()) } else { &[] }
     }
 }
 
-fn linear_preparation(head: Arc<Nest2dSnapshot>, held: Option<Arc<Nest2dLinearSnapshot>>, fill_curve: bool) -> (Option<Result<LinearSolve, Refusal>>, Option<LinearSolvePreparation<LinearJobSource>>) {
+fn linear_preparation(head: Arc<Nest2dSnapshot>, held: Option<Arc<Nest2dLinearSnapshot>>, fill_curve: bool, use_accepted: bool) -> (Option<Result<LinearSolve, Refusal>>, Option<LinearSolvePreparation<LinearJobSource>>) {
     if held.is_none() && head.rules.linear.is_none() { return (fill_curve.then_some(Err(Refusal::Curve)), None); }
-    (None, Some(LinearSolvePreparation::new(LinearJobSource { head, held, fill_curve })))
+    (None, Some(LinearSolvePreparation::new(LinearJobSource { head, held, use_accepted })))
 }
 
 /// 🏃️ The resident run job.
@@ -268,15 +301,18 @@ pub struct Nest2dNestRunJob {
     linear: Option<Result<LinearSolve, Refusal>>,
     linear_preparation: Option<LinearSolvePreparation<LinearJobSource>>,
     fill_curve: bool,
+    linear_uses_accepted: bool,
     held_linear: Option<Arc<Nest2dLinearSnapshot>>,
     linear_preview_at: usize,
     linear_progress_at: usize,
+    last_linear_preview: Option<Nest2dLinearResult>,
+    linear_source: Option<LinearSourcePreparation>,
     linear_emission: Option<LinearEmission>,
     linear_sealed: bool,
     linear_publication: u64,
     pending_fault: Option<&'static [u8]>,
     head: Arc<Nest2dSnapshot>,
-    held_stock: BTreeMap<String, ResizeStock>,
+    held_stock: BTreeMap<String, Vec<ResizeStock>>,
     stock_rebind: bool,
     outbox: Option<Box<Outbox>>,
     chunks: VecDeque<(ToolRunPayloadUpdate, Vec<u8>)>,
@@ -303,7 +339,7 @@ impl Nest2dNestRunJob {
 
     fn start(identity: ToolRunIdentity, base: Arc<Nest2dSnapshot>, port: ToolRunJobPort, provisional: &[Nest2dMutation], fill_curve: bool) -> Self {
         let published = base.placements.clone();
-        let (linear, linear_preparation) = linear_preparation(base.clone(), None, fill_curve);
+        let (linear, linear_preparation) = linear_preparation(base.clone(), None, fill_curve, fill_curve);
         Self {
             writer: ToolRunTickWriter::with_provisional_base(identity, u32::try_from(provisional.len()).unwrap_or(u32::MAX)),
             port,
@@ -311,9 +347,12 @@ impl Nest2dNestRunJob {
             linear,
             linear_preparation,
             fill_curve,
+            linear_uses_accepted: fill_curve,
             held_linear: None,
             linear_preview_at: 0,
             linear_progress_at: 0,
+            last_linear_preview: None,
+            linear_source: None,
             linear_emission: None,
             linear_sealed: false,
             linear_publication: 0,
@@ -385,6 +424,7 @@ impl Nest2dNestRunJob {
         let metrics = self.session.metrics();
         Nest2dRunView {
             linear: None,
+            retained_linear: None,
             source_revision: Some(self.writer.identity().base_revision),
             linear_provisional: false,
             phase: if self.session.preparation_progress().is_some() { "preparing" } else { metrics.phase.id() }.into(),
@@ -409,14 +449,27 @@ impl Nest2dNestRunJob {
     fn progress(&self, view: &Nest2dRunView) -> ToolRunProgress {
         let identity = self.writer.identity();
         let preparing_sheet = self.stock_rebind || self.session.has_pending_base() || self.session.preparation_progress().is_some();
+        let (stage, total) = match (&self.linear_preparation, &self.linear) {
+            (Some(preparation), _) => match preparation.warm_progress() {
+                Some((_, total)) => (LINEAR_WARM_STAGE, Some(total as u64)),
+                None => (NEST_PREPARE_STAGE, Some(preparation.progress().1 as u64)),
+            },
+            (None, Some(Ok(job))) => {
+                let stage = if view.phase == "done" { LINEAR_READY_STAGE } else { 0 };
+                (stage, Some(job.progress().1 as u64))
+            }
+            (None, Some(Err(_))) => (0, self.session.base().rules.work_limit),
+            (None, None) if preparing_sheet => (NEST_PREPARE_STAGE, None),
+            (None, None) => (phase_stage(self.session.metrics().phase), self.session.base().rules.work_limit),
+        };
         let counters = [u64::from(view.placed), u64::from(view.unplaced), (view.utilisation * 100.0).round() as u64, view.iterations];
         ToolRunProgress {
             identity,
             sequence: 0,
             state: ToolRunState::Running,
-            stage: if self.linear_preparation.as_ref().is_some_and(|preparation| preparation.warm_progress().is_some()) { LINEAR_WARM_STAGE } else if self.linear_preparation.is_some() { NEST_PREPARE_STAGE } else if self.linear.is_some() { if view.phase == "done" { 2 } else { 0 } } else if preparing_sheet { NEST_PREPARE_STAGE } else { phase_stage(self.session.metrics().phase) },
+            stage,
             completed: view.work_units,
-            total: if let Some(preparation) = &self.linear_preparation { Some(preparation.warm_progress().unwrap_or_else(|| preparation.progress()).1 as u64) } else if self.linear.is_none() && preparing_sheet { None } else { self.linear.as_ref().and_then(|job| job.as_ref().ok()).map_or(self.session.base().rules.work_limit, |job| Some(job.progress().1 as u64)) },
+            total,
             counters: counters.into_iter().enumerate().map(|(counter, value)| ToolRunCounter { counter: counter as u16, value }).collect(),
             units_per_second: 0.0,
             conflicts: u32::try_from(view.conflicts.len()).unwrap_or(u32::MAX),
@@ -455,7 +508,7 @@ impl Nest2dNestRunJob {
     }
 
     fn publish(&mut self) {
-        let view = self.view();
+        let mut view = self.view();
         let pending_sheet = self.linear.is_none() && self.linear_preparation.is_none() && (self.stock_rebind || self.session.has_pending_base());
         if (pending_sheet || self.linear.is_some() || self.linear_preparation.is_some()) && self.restate { self.writer.retract_to(0); }
         if !pending_sheet && self.linear.is_none() && self.linear_preparation.is_none() && (self.restate || view.best != self.published) {
@@ -474,7 +527,10 @@ impl Nest2dNestRunJob {
             self.published.clone_from(&view.best);
         }
         self.writer.progress(self.progress(&view));
+        let preparing_linear = self.linear_preparation.is_some();
+        if preparing_linear { view.retained_linear = self.last_linear_preview.take(); }
         let payload = semio_framework_pack_json::to_json_string(&view).into_bytes();
+        self.last_linear_preview = if preparing_linear { view.retained_linear } else { view.linear };
         self.chunks = chunk_run_payload(&mut self.publications, payload);
         let first = self.chunks.pop_front();
         if !pending_sheet { self.owed |= std::mem::take(&mut self.restate); }
@@ -499,18 +555,27 @@ impl Nest2dNestRunJob {
     fn emit_linear(&mut self, cx: &mut StepContext<'_>) {
         if self.linear_emission.is_none() {
             let Some(plan) = self.head.rules.linear.as_ref() else { return };
+            let preparation = self.linear_source.get_or_insert_with(|| LinearSourcePreparation::new(plan));
+            let Some(source) = prepare_linear_source(plan, preparation, QUANTA_PER_TICK, &mut || {
+                if cx.fuel_exhausted() || cx.deadline_exceeded() || cx.is_cancelled() { return true; }
+                cx.consume_fuel(1);
+                false
+            }) else { return };
+            self.linear_source = None;
             let identity = self.writer.identity();
             let Some(publication) = self.linear_publication.checked_add(1) else { self.outbox = Some(Outbox::new(JobPublicationKind::Fault, b"nest2d-linear-run-id-overflow".to_vec())); return };
             self.linear_publication = publication;
-            self.linear_emission = Some(LinearEmission { run_id: linear_run_id(identity, publication), source: linear_source_identity(plan), placement: 0, unplaced: 0, began: false, sealed: false });
+            self.linear_emission = Some(LinearEmission::new(linear_run_id(identity, publication), source));
+            return;
         }
+        if cx.fuel_exhausted() || cx.deadline_exceeded() || cx.is_cancelled() { return; }
         let Some(result) = self.linear.as_ref().and_then(|job| job.as_ref().ok()).map(|job| job.result()) else { return };
         let emission = self.linear_emission.as_mut().expect("linear emission exists");
         let first = !emission.began;
         let next = emission.next(self.head.rules.linear.as_ref().expect("linear plan exists"), result);
         let sealed = emission.sealed;
         match next {
-            Ok(Some(bytes)) => {
+            Ok(Some((_, bytes))) => {
                 if first { self.writer.retract_to(0); }
                 self.operations.push_back(bytes);
                 self.linear_sealed = sealed;
@@ -549,9 +614,14 @@ impl Nest2dNestRunJob {
             });
             let now_warming = self.linear_preparation.as_ref().is_some_and(|preparation| preparation.warm_progress().is_some());
             let completed = self.linear_preparation.as_ref().map_or(0, |preparation| preparation.warm_progress().unwrap_or_else(|| preparation.progress()).0);
-            if finished || warming != now_warming || (completed > before && completed >= self.linear_preview_at) {
-                self.linear_preview_at = next_linear_preview(completed);
+            if finished && self.linear.as_ref().and_then(|job| job.as_ref().ok()).is_some_and(|job| job.progress().1 > 0) {
+                self.announce = true;
+            } else if finished || warming != now_warming {
                 self.publish();
+            } else if completed > before && completed >= self.linear_preview_at {
+                self.linear_preview_at = next_linear_preview(completed);
+                self.writer.progress(self.progress(&self.view()));
+                self.lend(None);
             }
             return;
         }
@@ -609,6 +679,7 @@ impl Nest2dNestRunJob {
         self.restate = true;
         self.restating = true;
         self.replacing = false;
+        self.linear_source = None;
         self.linear_emission = None;
         self.linear_sealed = false;
         self.pending_fault = None;
@@ -638,9 +709,17 @@ impl Nest2dNestRunJob {
 impl<C: Send + Sync + 'static> ToolRunRetargetableJob<C, Nest2dSnapshot, Nest2dMutation> for Nest2dNestRunJob {
     fn rebind(&mut self, identity: ToolRunIdentity, base: Arc<Nest2dSnapshot>) {
         self.writer.rebind(identity);
-        let accepted_changed = self.fill_curve && self.head.linear_result != base.linear_result;
-        if self.held_linear.is_some() || self.head.rules.linear != base.rules.linear || accepted_changed {
-            (self.linear, self.linear_preparation) = linear_preparation(base.clone(), None, self.fill_curve);
+        let plan_changed = self.head.rules.linear != base.rules.linear;
+        let accepted_changed = if self.fill_curve {
+            self.head.linear_result != base.linear_result
+        } else {
+            accepted_linear_frontier(&self.head) != accepted_linear_frontier(&base)
+        };
+        if !self.fill_curve && (plan_changed || accepted_changed) {
+            self.linear_uses_accepted = accepted_changed && current_linear_acceptance(&base);
+        }
+        if self.held_linear.is_some() || plan_changed || accepted_changed {
+            (self.linear, self.linear_preparation) = linear_preparation(base.clone(), None, self.fill_curve, self.linear_uses_accepted);
             self.linear_preview_at = 0;
             self.linear_progress_at = 0;
         }
@@ -657,13 +736,13 @@ impl<C: Send + Sync + 'static> ToolRunRetargetableJob<C, Nest2dSnapshot, Nest2dM
 
     fn hold(&mut self, held: &[&Nest2dMutation]) {
         if let Some(base) = &self.head.rules.linear {
-            let next = held.iter().filter_map(|mutation| match mutation {
-                Nest2dMutation::ChangeLinear(change) if &change.expected == base => Some(&change.replacement),
+            let next = held.iter().rev().find_map(|mutation| match mutation {
+                Nest2dMutation::ChangeLinear(change) => change.plan_after(base),
                 _ => None,
-            }).last().filter(|plan| *plan != base);
-            if self.held_linear.as_deref() != next {
-                let held = next.cloned().map(Arc::new);
-                (self.linear, self.linear_preparation) = linear_preparation(self.head.clone(), held.clone(), self.fill_curve);
+            }).filter(|plan| plan.as_ref() != base);
+            if self.held_linear.as_deref() != next.as_deref() {
+                let held = next.map(|plan| Arc::new(plan.into_owned()));
+                (self.linear, self.linear_preparation) = linear_preparation(self.head.clone(), held.clone(), self.fill_curve, self.linear_uses_accepted);
                 self.held_linear = held;
                 self.linear_preview_at = 0;
                 self.linear_progress_at = 0;
@@ -671,10 +750,12 @@ impl<C: Send + Sync + 'static> ToolRunRetargetableJob<C, Nest2dSnapshot, Nest2dM
             }
             return;
         }
-        let edits = held.iter().filter_map(|mutation| match mutation {
-            Nest2dMutation::ResizeStock(edit) => Some((edit.id.clone(), edit.clone())),
-            _ => None,
-        }).collect();
+        let mut edits = BTreeMap::<_, Vec<_>>::new();
+        for mutation in held {
+            if let Nest2dMutation::ResizeStock(edit) = mutation {
+                edits.entry(edit.id.clone()).or_default().push(edit.clone());
+            }
+        }
         let stock_changed = self.held_stock != edits;
         if stock_changed {
             self.held_stock = edits;
@@ -771,10 +852,10 @@ fn sheet_fill_operations(base: &Nest2dSnapshot, edits: Vec<Nest2dMutation>) -> R
     let mut at = 0;
     let mut operations = VecDeque::new();
     while at < batch.changes.len() {
-        let (count, encoded) = bounded_linear_chunk(&batch.changes[at..], |changes| {
+        let (count, _, encoded) = bounded_operation_chunk(&batch.changes[at..], |changes| {
             let mut chunk = copy_state_batch(base, changes.to_vec());
             if at == 0 { chunk.packing_source = batch.packing_source.clone(); }
-            Nest2dMutation::ChangeCopyStates(chunk).encode_op()
+            Nest2dMutation::ChangeCopyStates(chunk).encode_op().map(|bytes| ((), bytes))
         }).ok_or(())?;
         operations.push_back(encoded);
         at += count;
@@ -1126,9 +1207,9 @@ mod publication_tests {
             let rows = vec![(); case["rows"].as_u64().unwrap() as usize];
             let size = case["rowBytes"].as_u64().unwrap() as usize;
             let header = fixture["header"].as_u64().unwrap() as usize;
-            let found = bounded_linear_chunk(&rows, |batch| Ok::<_, ()>(vec![0; header + size * batch.len()]));
-            assert_eq!(found.as_ref().map_or(0, |(count, _)| *count), case["first"].as_u64().unwrap() as usize);
-            assert!(found.is_none_or(|(_, bytes)| bytes.len() <= OPERATION_BYTES_MAX));
+            let found = bounded_operation_chunk(&rows, |batch| Ok::<_, ()>(((), vec![0; header + size * batch.len()])));
+            assert_eq!(found.as_ref().map_or(0, |(count, _, _)| *count), case["first"].as_u64().unwrap() as usize);
+            assert!(found.is_none_or(|(_, _, bytes)| bytes.len() <= OPERATION_BYTES_MAX));
         }
     }
 
@@ -1178,14 +1259,17 @@ mod publication_tests {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/linear-publication.json")).unwrap();
         let mixed = &fixture["mixed"];
         let elements = mixed["lengths"].as_array().unwrap().iter().enumerate().map(|(copy, length)| Nest2dLinearElement { part_id: "beam".into(), copy: copy as u32, start: [0.0, 0.0], end: [length.as_f64().unwrap(), 0.0], pinned_distance: None }).collect();
-        let plan = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 6.0]], elements, gap: 0.0 };
+        let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 6.0]], elements, gap: 0.0 };
         let result = crate::inferences::linear::solve(&plan, &mut || false).unwrap().unwrap();
         let copies = |name: &str| mixed[name].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u32).collect::<Vec<_>>();
         assert_eq!(result.placements.iter().map(|row| row.instance.copy).collect::<Vec<_>>(), copies("placed"));
         assert_eq!(result.unplaced.iter().map(|row| row.copy).collect::<Vec<_>>(), copies("unplaced"));
         let mut emission = LinearEmission { run_id: "mixed".into(), source: linear_source_identity(&plan), placement: 0, unplaced: 0, began: false, sealed: false };
         let mut operations = Vec::new();
-        while let Some(bytes) = emission.next(&plan, &result).unwrap() { operations.push(Nest2dMutation::decode_op(&bytes).unwrap()); }
+        while let Some((operation, bytes)) = emission.next(&plan, &result).unwrap() {
+            assert_eq!(operation, Nest2dMutation::decode_op(&bytes).unwrap());
+            operations.push(operation);
+        }
         let document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(plan), ..Default::default() }, ..Default::default() };
         assert!(!linear_publication_conflicts(&document, &operations));
         let mut unordered = operations.clone();
@@ -1197,14 +1281,15 @@ mod publication_tests {
     #[test]
     fn linear_publication_is_bounded_complete_and_rejects_stale_or_interrupted_streams() {
         let mut document = Nest2dSnapshot::default();
-        document.rules.linear = Some(Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [10.0, 0.0]], elements: (0..100).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None }).collect(), gap: 0.0 });
+        document.rules.linear = Some(Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [10.0, 0.0]], elements: (0..100).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None }).collect(), gap: 0.0 });
         let plan = document.rules.linear.as_ref().unwrap();
         let result = crate::inferences::linear::solve(plan, &mut || false).unwrap().unwrap();
         let mut emission = LinearEmission { run_id: "test:1:0".into(), source: linear_source_identity(plan), placement: 0, unplaced: 0, began: false, sealed: false };
         let mut operations = Vec::new();
-        while let Some(bytes) = emission.next(plan, &result).unwrap() {
+        while let Some((operation, bytes)) = emission.next(plan, &result).unwrap() {
             assert!(bytes.len() <= OPERATION_BYTES_MAX);
-            operations.push(Nest2dMutation::decode_op(&bytes).unwrap());
+            assert_eq!(operation, Nest2dMutation::decode_op(&bytes).unwrap());
+            operations.push(operation);
         }
         assert!(!linear_publication_conflicts(&document, &operations));
         assert!(linear_publication_conflicts(&document, &operations[..operations.len() - 1]));
@@ -1246,7 +1331,7 @@ mod publication_tests {
 
     #[test]
     fn linear_solve_stops_at_each_credit_and_yield() {
-        let plan = Nest2dLinearSnapshot { curve: vec![[0., 0.], [20., 0.]], elements: (0..20).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0., 0.], end: [1., 0.], pinned_distance: None }).collect(), gap: 0. };
+        let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0., 0.], [20., 0.]], elements: (0..20).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0., 0.], end: [1., 0.], pinned_distance: None }).collect(), gap: 0. };
         let mut job = LinearSolve::new(&plan).unwrap();
         assert_eq!(advance_linear_solve(&mut job, 8, &mut || true), (0, 20));
         let mut spent = 0;
@@ -1263,7 +1348,7 @@ mod publication_tests {
     #[test]
     fn linear_job_stages_startup_and_resets_held_plan() {
         let mut document = Nest2dSnapshot::default();
-        document.rules.linear = Some(Nest2dLinearSnapshot { curve: vec![[0., 0.], [20., 0.]], elements: (0..20).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0., 0.], end: [1., 0.], pinned_distance: None }).collect(), gap: 0. });
+        document.rules.linear = Some(Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0., 0.], [20., 0.]], elements: (0..20).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0., 0.], end: [1., 0.], pinned_distance: None }).collect(), gap: 0. });
         let identity = ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, [3; 32]);
         let mut job = Nest2dNestRunJob::new(identity, Arc::new(document.clone()), ToolRunJobPort::default(), &[]);
         assert_eq!(job.view().phase, "preparing");
@@ -1296,26 +1381,39 @@ mod publication_tests {
     #[test]
     fn linear_job_retargets_from_partial_result() {
         let mut document = Nest2dSnapshot::default();
-        document.rules.linear = Some(Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [10.0, 0.0]], elements: (0..20).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None }).collect(), gap: 0.0 });
+        document.rules.linear = Some(Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [10.0, 0.0]], elements: (0..20).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None }).collect(), gap: 0.0 });
         let identity = ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, [0; 32]);
         let mut job = Nest2dNestRunJob::new(identity, Arc::new(document.clone()), ToolRunJobPort::default(), &[]);
         finish_linear_preparation(&mut job);
         assert!(!job.linear.as_mut().unwrap().as_mut().unwrap().advance(8));
-        assert_eq!(job.view().placed, 8);
+        let working = job.view();
+        assert_eq!(working.placed, 8);
+        assert_eq!(job.progress(&working).stage, 0);
+        job.publish();
+        assert_eq!(job.last_linear_preview.as_ref().unwrap().placements.len(), 8);
         document.rules.linear.as_mut().unwrap().curve[1][0] = 4.0;
         let next = ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, [1; 32]);
         <Nest2dNestRunJob as ToolRunRetargetableJob<(), Nest2dSnapshot, Nest2dMutation>>::rebind(&mut job, next, Arc::new(document));
         assert_eq!(job.view().work_units, 0);
         assert_eq!(job.view().phase, "preparing");
+        job.publish();
+        let tick = semio_framework_tool_run::ToolRunTick::decode(job.outbox.as_ref().unwrap().test_bytes()).unwrap();
+        let json = std::str::from_utf8(tick.payload.as_ref().unwrap()).unwrap();
+        let preview: Nest2dRunView = semio_framework_pack_json::from_json_str(json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        assert_eq!(preview.source_revision, Some([1; 32]));
+        assert!(preview.linear.as_ref().unwrap().placements.is_empty());
+        assert_eq!(preview.linear_for_display().unwrap().placements, working.linear.unwrap().placements);
         finish_linear_preparation(&mut job);
         assert!(job.linear.as_mut().unwrap().as_mut().unwrap().advance(20));
-        assert_eq!((job.view().placed, job.view().unplaced), (4, 16));
+        let ready = job.view();
+        assert_eq!((ready.placed, ready.unplaced), (4, 16));
+        assert_eq!(job.progress(&ready).stage, LINEAR_READY_STAGE);
     }
 
     #[test]
     fn linear_accept_waits_for_complete_result_and_pending_publication() {
         let mut document = Nest2dSnapshot::default();
-        document.rules.linear = Some(Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [10.0, 0.0]], elements: (0..2).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None }).collect(), gap: 0.0 });
+        document.rules.linear = Some(Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [10.0, 0.0]], elements: (0..2).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None }).collect(), gap: 0.0 });
         let identity = ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, [0; 32]);
         let mut job = Nest2dNestRunJob::new(identity, Arc::new(document), ToolRunJobPort::default(), &[]);
         let pending = |job: &Nest2dNestRunJob| <Nest2dNestRunJob as ToolRunRetargetableJob<(), Nest2dSnapshot, Nest2dMutation>>::restating(job);
@@ -1373,6 +1471,7 @@ mod publication_tests {
     fn curve_fill_publishes_only_layouts_that_keep_compatible_accepted_poses() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../⚙️engine/📏️linear/🧪️tests/warm-fill.json")).unwrap();
         let mut plan = Nest2dLinearSnapshot {
+            priority: Default::default(),
             curve: vec![[0.0, 0.0], [fixture["oldLength"].as_f64().unwrap(), 0.0]],
             elements: fixture["sizes"].as_array().unwrap().iter().enumerate().map(|(copy, size)| Nest2dLinearElement {
                 part_id: "beam".into(), copy: copy as u32, start: [0.0, 0.0],
@@ -1393,8 +1492,9 @@ mod publication_tests {
         let staged = |result: &Nest2dLinearResult| {
             let mut emission = LinearEmission { run_id: "latest".into(), source: linear_source_identity(&plan), placement: 0, unplaced: 0, began: false, sealed: false };
             let mut ops = Vec::new();
-            while let Some(bytes) = emission.next(&plan, result).unwrap() {
-                ops.push(Nest2dMutation::decode_op(&bytes).unwrap());
+            while let Some((operation, bytes)) = emission.next(&plan, result).unwrap() {
+                assert_eq!(operation, Nest2dMutation::decode_op(&bytes).unwrap());
+                ops.push(operation);
             }
             ops
         };
@@ -1407,6 +1507,46 @@ mod publication_tests {
         assert!(curve_fill_conflicts(&document, &moved));
         document.linear_result.as_mut().unwrap().result = regular;
         assert!(curve_fill_conflicts(&document, &filled));
+    }
+
+    #[test]
+    fn ordinary_curve_adopts_a_new_durable_result_from_the_current_plan() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../⚙️engine/📏️linear/🧪️tests/warm-fill.json")).unwrap();
+        let mut plan = Nest2dLinearSnapshot {
+            curve: vec![[0.0, 0.0], [fixture["oldLength"].as_f64().unwrap(), 0.0]],
+            elements: fixture["sizes"].as_array().unwrap().iter().enumerate().map(|(copy, size)| Nest2dLinearElement {
+                part_id: "beam".into(), copy: copy as u32, start: [0.0, 0.0],
+                end: [size.as_f64().unwrap(), 0.0], pinned_distance: None,
+            }).collect(),
+            priority: Default::default(), gap: 0.0,
+        };
+        let warm = crate::inferences::linear::solve(&plan, &mut || false).unwrap().unwrap();
+        let old_source = linear_source_identity(&plan);
+        plan.curve[1][0] = fixture["newLength"].as_f64().unwrap();
+        let mut child = LinearSolve::with_warm(&plan, &warm.placements).unwrap();
+        assert!(child.advance(plan.elements.len()));
+        let mut document = Nest2dSnapshot::default();
+        document.rules.linear = Some(plan.clone());
+        let identity = |revision| ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, [revision; 32]);
+        let mut job = Nest2dNestRunJob::new(identity(0), Arc::new(document.clone()), ToolRunJobPort::default(), &[]);
+        finish_linear_preparation(&mut job);
+        let rebind = |job: &mut Nest2dNestRunJob, revision, head| {
+            <Nest2dNestRunJob as ToolRunRetargetableJob<(), Nest2dSnapshot, Nest2dMutation>>::rebind(job, identity(revision), Arc::new(head))
+        };
+        let stored = |run_id: &str, source: String| Nest2dStoredLinearResult { run_id: run_id.into(), source, result: child.result().clone() };
+        document.linear_result = Some(stored("stale", old_source));
+        rebind(&mut job, 1, document.clone());
+        finish_linear_preparation(&mut job);
+        assert!(job.view().linear.unwrap().placements.is_empty());
+        document.linear_result = Some(stored("filled", linear_source_identity(&plan)));
+        rebind(&mut job, 2, document.clone());
+        finish_linear_preparation(&mut job);
+        assert_eq!(job.writer.identity(), identity(2));
+        assert_eq!(job.view().linear.unwrap().placements, child.result().placements);
+        document.linear_result = None;
+        rebind(&mut job, 3, document);
+        finish_linear_preparation(&mut job);
+        assert!(job.view().linear.unwrap().placements.is_empty());
     }
 
     #[test]
@@ -1435,7 +1575,7 @@ mod publication_tests {
         }
         assert!(publications < fixture["maxPublications"].as_u64().unwrap() as usize);
         let mut document = Nest2dSnapshot::default();
-        document.rules.linear = Some(Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [10.0, 0.0]], elements: (0..20).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None }).collect(), gap: 0.0 });
+        document.rules.linear = Some(Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [10.0, 0.0]], elements: (0..20).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None }).collect(), gap: 0.0 });
         let identity = ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, [0; 32]);
         let mut job = Nest2dNestRunJob::new(identity, Arc::new(document.clone()), ToolRunJobPort::default(), &[]);
         finish_linear_preparation(&mut job);
@@ -1483,7 +1623,7 @@ mod publication_tests {
         document.placements = vec![authored.clone()];
         let mut job = Nest2dNestRunJob::new(
             ToolRunIdentity::new(run, revision("previousRevisionByte")), Arc::new(document.clone()),
-            ToolRunJobPort::default(), std::slice::from_ref(&warm),
+            ToolRunJobPort::default(), &[Nest2dMutation::SetPlacements(SetPlacements { placements: vec![warm] })],
         );
         assert!(job.view().live.iter().any(|row| row.stock_id == old_stock));
         document.stock.remove(0);
@@ -1515,6 +1655,9 @@ mod publication_tests {
         let identity = ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, [0; 32]);
         let mut job = Nest2dNestRunJob::new(identity, base.clone(), ToolRunJobPort::default(), &[]);
         let earlier = Nest2dMutation::ResizeStock(ResizeStock { id: target.clone(), expected: initial.clone(), rectangle: Nest2dRectangle { width: 1100.0, height: 900.0 } });
+        let taller = Nest2dMutation::ResizeStock(ResizeStock {
+            id: target.clone(), expected: initial.clone(), rectangle: Nest2dRectangle { width: 1000.0, height: 1100.0 },
+        });
         let resize = Nest2dMutation::ResizeStock(ResizeStock { id: target, expected: initial.clone(), rectangle: rectangle.clone() });
         let hold = |job: &mut Nest2dNestRunJob, mutations: &[&Nest2dMutation]| {
             <Nest2dNestRunJob as ToolRunRetargetableJob<(), Nest2dSnapshot, Nest2dMutation>>::hold(job, mutations);
@@ -1529,6 +1672,10 @@ mod publication_tests {
         hold(&mut job, &[&resize]);
         assert_eq!(job.session.base().stock[0].outline, Nest2dStockOutline::Rectangle(rectangle));
         assert_eq!(job.head.stock[0].outline, Nest2dStockOutline::Rectangle(initial));
+        hold(&mut job, &[&earlier, &resize, &taller]);
+        assert_eq!(job.session.base().stock[0].outline, Nest2dStockOutline::Rectangle(Nest2dRectangle { width: 1250.0, height: 1100.0 }));
+        hold(&mut job, &[&taller]);
+        assert_eq!(job.session.base().stock[0].outline, Nest2dStockOutline::Rectangle(Nest2dRectangle { width: 1000.0, height: 1100.0 }));
         job.publish();
         assert_eq!(job.writer.provisional_len(), 0);
         hold(&mut job, &[]);

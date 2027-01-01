@@ -28,23 +28,28 @@ pub type RunJob = dyn ToolRunRetargetableJob<Nest2dConfig, Nest2dSnapshot, Nest2
 
 /// 🧱️ The toolbar entry with its run.
 pub fn definition() -> ToolDefinition {
-    let mut run = run_definition();
-    run.stages.push(ToolRunStageDefinition { id: "prepare".into(), label: LocalizedLabel::native("Preparing shapes", "Formen vorbereiten") });
-    run.stages.push(ToolRunStageDefinition { id: "warm".into(), label: LocalizedLabel::native("Preparing placements", "Platzierungen vorbereiten") });
+    let run = nest_run_definition(LocalizedLabel::native("Preparing shapes", "Formen vorbereiten"));
     ToolDefinition { run: Some(run), ..semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Nest", "Verschachteln"), "play")) }
 }
 
 /// 📏️ Progressive curve fill using the regular layout and report surfaces.
 pub fn curve_fill_definition() -> ToolDefinition {
-    let mut run = ToolRunDefinition {
+    let run = ToolRunDefinition {
         run_job: JobKindId::new(CURVE_FILL_JOB_KIND),
         revalidate_job: Some(JobKindId::new(CURVE_FILL_REVALIDATE_JOB_KIND)),
-        ..run_definition()
+        ..nest_run_definition(LocalizedLabel::native("Preparing curve", "Kurve vorbereiten"))
     };
-    run.stages[2] = ToolRunStageDefinition { id: "curve-ready".into(), label: LocalizedLabel::native("Curve ready", "Kurve bereit") };
-    run.stages.push(ToolRunStageDefinition { id: "prepare".into(), label: LocalizedLabel::native("Preparing curve", "Kurve vorbereiten") });
-    run.stages.push(ToolRunStageDefinition { id: "warm".into(), label: LocalizedLabel::native("Preparing placements", "Platzierungen vorbereiten") });
     ToolDefinition { run: Some(run), ..semio_framework_async::poll::resolve_ready(ToolDefinition::new(CURVE_FILL_TOOL_ID, LocalizedLabel::native("Fill Curve", "Kurve füllen"), "play")) }
+}
+
+fn nest_run_definition(preparing: LocalizedLabel) -> ToolRunDefinition {
+    let mut run = run_definition();
+    run.stages.extend([
+        ToolRunStageDefinition { id: "prepare".into(), label: preparing },
+        ToolRunStageDefinition { id: "warm".into(), label: LocalizedLabel::native("Preparing placements", "Platzierungen vorbereiten") },
+        ToolRunStageDefinition { id: "curve-ready".into(), label: LocalizedLabel::native("Curve ready", "Kurve bereit") },
+    ]);
+    run
 }
 
 /// 📐️ Progressive sheet fill with automatic guarded publication.
@@ -145,13 +150,16 @@ pub fn build_tool_run_job(request: ToolRunJobRequest<'_, EditorApp<Nest2dEditor>
 #[cfg(test)]
 mod registration_tests {
     #[test]
-    fn curve_fill_ready_does_not_relabel_sheet_compression() {
+    fn curve_ready_has_its_own_stage_in_nest_and_fill() {
         use semio_ui_locale::{Locale, Terminology};
         let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/curve-fill-stage.json")).unwrap();
-        let index = fixture["stage"].as_u64().unwrap() as usize;
+        use semio_s_artifact_nest_2d_run::nest::LINEAR_READY_STAGE;
+        let nest = super::definition().run.unwrap();
         let fill = super::curve_fill_definition().run.unwrap();
-        let sheet = super::definition().run.unwrap();
-        for (stage, key) in [(&fill.stages[index], "curve"), (&sheet.stages[index], "sheet")] {
+        assert_eq!(u64::from(LINEAR_READY_STAGE), fixture["curve"]["index"].as_u64().unwrap());
+        for (run, key) in [(&nest, "curve"), (&fill, "curve"), (&nest, "sheet"), (&fill, "sheet")] {
+            let index = fixture[key]["index"].as_u64().unwrap() as usize;
+            let stage = &run.stages[index];
             assert_eq!(stage.id, fixture[key]["id"].as_str().unwrap());
             for (locale, lang) in [(Locale::En, "en"), (Locale::De, "de")] {
                 assert_eq!(stage.label.resolve(Terminology::Native, locale).to_string(), fixture[key][lang].as_str().unwrap());

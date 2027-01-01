@@ -1,0 +1,7 @@
+# Curved crop native source preflight
+
+The reviewed native fixture in bim-view-curved-crop-frozen-review.json constructs PlanLinework without the required pens field and PlanRegion without the required fill field. The authoritative frozen plan-linework postimage is fd7d03604ed7f0a93d0a29f28d65f26cbf5bbe608ba103d683bfa514553fd357. Add pens: Vec::new() and fill: None to the corresponding fixture constructors, then reissue the test object and dependent review and selection pins. This identifies source-level compile failures; no native compiler was run.
+
+The view-linework unit file is included under cfg(test) by frozen test mirror e1c779cac3c00a38843e6557dd12dd4ddffde17574e3687dda7d7829c8bed097. The frozen test crate manifest at snapshot 11ee309f406c95cbf112c7ba8ec810dcac07810c88033397afe5377387a3c7d0 hashes to 52dd8f5b7f2bf3ba43afc124f14aadb548e25a64a2cfaac41ac2e973502e6da8. It declares the imported plan-linework and wall-layout crates directly, serde_json and async-macros as dev dependencies. The candidate fixture is in the same folder as the unit file, matching include_str.
+
+Frozen plan-linework manifest object 638473d70e71f8c5c3b4b4c0e3770690a25697cba65216c29c3128503484ccba declares geometry and wall-layout. Successor geometry object edc3c06e1d50e13f35baf3ea58b7d588316604bd738c0ebfb02912b9b0c08c4e exposes BulgeSeg::bounds and rect object b7200835aa925e7d104c8a9b9f4df8363531f720462b89959dfe219d9da10606 exposes the called accessors. PlanPolyline fields match. These checks are static and do not establish successful compilation or execution.

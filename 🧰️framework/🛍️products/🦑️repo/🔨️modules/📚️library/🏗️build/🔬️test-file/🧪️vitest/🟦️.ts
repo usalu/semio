@@ -1,4 +1,4 @@
-import {spawnSync} from "node:child_process";
+import {runToolSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import {existsSync,readFileSync} from "node:fs";
 import {isAbsolute,posix as unix,relative,resolve,sep} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -43,15 +43,14 @@ const evaluateSelection:TestFileVitestLoadV1=async(checkout,project,config)=>{
  const {repositoryVitestPolicyV1}=await import("../../../🏃️process/📋️context/🔣️policy/🟦️.ts"),directory=resolve(checkout,project),path=resolve(directory,config),previous=process.env.SEMIO_VITEST_POLICY,previousLevel=process.env.SEMIO_TEST_LEVEL;
  process.env.SEMIO_VITEST_POLICY=JSON.stringify(repositoryVitestPolicyV1(directory));process.env.SEMIO_TEST_LEVEL??="long";
  try{
-  const child=spawnSync(process.execPath,[fileURLToPath(new URL("./📜️load/🟦️.ts",import.meta.url)),path,directory],{cwd:directory,env:process.env,encoding:"utf8",maxBuffer:67108864});
+  const child=runToolSyncV1("node",[fileURLToPath(new URL("./📜️load/🟦️.ts",import.meta.url)),path,directory],{root:checkout,cwd:directory,encoding:"utf8",maxBuffer:67108864});
   if(child.status!==0)throw Error((lines=>lines.find(line=>/^error:/u.test(line.trim()))??lines.find(line=>line.trim()!==""))(child.stderr.split("\n"))??"exit "+String(child.status),{cause:child.error});
   const loaded=JSON.parse(child.stdout.trim().split("\n").at(-1)??"null") as object|null;
   if(loaded===null)throw refuseBuildV1("invalid","test-file.vitest-configuration-was-not-loaded");
-  const resolved=loaded as {root?:string;test?:{root?:string;dir?:string;include?:readonly string[];includeSource?:readonly string[];exclude?:readonly string[];environment?:string;browser?:{enabled?:boolean}}};
-  const defaults=resolved.test?.include===undefined||resolved.test?.exclude===undefined?(await import("vitest/config")).configDefaults:undefined;
+  const resolved=loaded as {root?:string;test:{root?:string;dir?:string;include:readonly string[];includeSource?:readonly string[];exclude:readonly string[];environment?:string;browser?:{enabled?:boolean}}};
   const selectionRoot=resolve(directory,resolved.test?.dir??resolved.test?.root??resolved.root??".");
   const patterns=(values:readonly string[])=>Object.freeze(values.map(value=>posix(isAbsolute(value)?relative(selectionRoot,value):value)));
-  return Object.freeze({root:posix(relative(checkout,selectionRoot)),include:patterns(resolved.test?.include??defaults?.include??[]),includeSource:patterns(resolved.test?.includeSource??[]),exclude:patterns(resolved.test?.exclude??defaults?.exclude??[]),environment:resolved.test?.browser?.enabled===true?"browser":resolved.test?.environment==="jsdom"||resolved.test?.environment==="happy-dom"?"dom":"node"});
+  return Object.freeze({root:posix(relative(checkout,selectionRoot)),include:patterns(resolved.test.include),includeSource:patterns(resolved.test?.includeSource??[]),exclude:patterns(resolved.test.exclude),environment:resolved.test?.browser?.enabled===true?"browser":resolved.test?.environment==="jsdom"||resolved.test?.environment==="happy-dom"?"dom":"node"});
  }finally{if(previous===undefined)delete process.env.SEMIO_VITEST_POLICY;else process.env.SEMIO_VITEST_POLICY=previous;if(previousLevel===undefined)delete process.env.SEMIO_TEST_LEVEL;else process.env.SEMIO_TEST_LEVEL=previousLevel;}
 };
 

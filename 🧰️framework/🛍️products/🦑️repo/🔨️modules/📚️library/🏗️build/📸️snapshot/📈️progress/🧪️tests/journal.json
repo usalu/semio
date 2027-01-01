@@ -1,0 +1,71 @@
+{
+  "lines": [
+    "[\"src/first\",\"0600:a\",null,\"offset:1\"]",
+    "[\"src/nested/🟦.rs\",\"0700:b\",\"h2\",\"offset:2\"]",
+    "[\"../escape\",\"bad\",\"ignored\",\"offset:3\"]",
+    "[\"src//empty\",\"bad\",null,\"offset:4\"]",
+    "[\"src/first\",\"0600:c\",\"h3\",\"offset:5\"]",
+    "{bad JSON",
+    "",
+    "[\"café\", \"0600:d\", null, \"offset:6\"]"
+  ],
+  "expected": [
+    [
+      "src/first",
+      [
+        "0600:c",
+        "h3"
+      ],
+      "offset:5"
+    ],
+    [
+      "src/nested/🟦.rs",
+      [
+        "0700:b",
+        "h2"
+      ],
+      "offset:2"
+    ],
+    [
+      "café",
+      [
+        "0600:d",
+        null
+      ],
+      "offset:6"
+    ]
+  ],
+  "streamed": [
+    [
+      "src/first",
+      "offset:1"
+    ],
+    [
+      "src/nested/🟦.rs",
+      "offset:2"
+    ],
+    [
+      "src/first",
+      "offset:5"
+    ],
+    [
+      "café",
+      "offset:6"
+    ]
+  ],
+  "reopened": {
+    "prior": [
+      "src/old",
+      "print-old",
+      null,
+      "18"
+    ],
+    "torn": "[\"src/incomplete\",",
+    "next": [
+      "src/new",
+      "print-new",
+      "verified",
+      "19"
+    ]
+  }
+}

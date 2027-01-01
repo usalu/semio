@@ -23,5 +23,22 @@
     10,
     0
   ],
-  "expectedDistance": 10
+  "expectedDistance": 10,
+  "retarget": {
+    "curve": [
+      [
+        0,
+        4
+      ],
+      [
+        30,
+        4
+      ]
+    ],
+    "drop": [
+      16,
+      4
+    ],
+    "expectedDistance": 16
+  }
 }

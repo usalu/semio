@@ -1,0 +1,13 @@
+{
+  "extends": "../../../../../../../tsconfig.json",
+  "include": [],
+  "exclude": [],
+  "files": [
+    "ifc-positive-preview-proof.ts",
+    "ifc-positive-preview-proof.test.ts",
+    "ifc-positive-frame-classifier.ts",
+    "ifc-positive-frame-classifier.test.ts",
+    "ifc-positive-proof-audit.test.ts",
+    "ifc-open-texture.test.ts"
+  ]
+}

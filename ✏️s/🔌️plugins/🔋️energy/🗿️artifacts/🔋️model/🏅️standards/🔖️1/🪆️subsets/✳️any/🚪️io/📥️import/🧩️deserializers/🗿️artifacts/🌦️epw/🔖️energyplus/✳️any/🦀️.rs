@@ -63,7 +63,3 @@ pub fn deserialize_bytes(bytes: &[u8], address: &str, latitude_deg: f64, longitu
     }
     Ok(WeatherImport { link, city: weather.location.city.clone(), records: weather.records.len(), warnings })
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

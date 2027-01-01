@@ -1,3 +1,4 @@
+import { startedTypedOperationV1, type StartedTypedOperationV1 } from "../🏁️operation-settle/🟦️.ts";
 /** 🆕️ File ▸ New: a new, empty, untitled document of the focused app. The document it replaces stays kept in the local catalogue. */
 import type { DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import { decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
@@ -15,6 +16,38 @@ export function offersNewDocumentV1(app: Readonly<{ role?: string; io?: Readonly
 export function newDocumentViewStateV1<T extends object>(spawned: T, windowKinds: readonly Readonly<{ id: string }>[], locale: string, terminology: string) {
   const [first] = windowKinds;
   return { ...spawned, locale, terminology, windowInstances: windowKinds.map((kind) => ({ id: kind.id, windowKindId: kind.id })), windowId: first?.id, activeWindowKindId: first?.id };
+}
+
+/** 🏁️ Collects an offscreen action’s admission and correlated terminal effects before its document is kept. */
+export async function settleNewDocumentActionV1<E, C extends Readonly<{ operation: bigint; requestedEffects: readonly E[]; fault?: unknown }>>(port: Readonly<{
+  signal: AbortSignal;
+  subscribe(listener: (completion: C) => void): () => void;
+  dispatch(): Promise<Readonly<{ output?: unknown; requestedEffects?: readonly E[] }>>;
+  cancel(operation: StartedTypedOperationV1): Promise<unknown>;
+  deadlineMs?: number;
+}>): Promise<readonly E[]> {
+  port.signal.throwIfAborted();
+  const arrived = new Map<bigint, C>();
+  let waiting: ((completion: C) => void) | undefined;
+  const unsubscribe = port.subscribe((completion) => { arrived.set(completion.operation, completion); waiting?.(completion); });
+  try {
+    const response = await port.dispatch();
+    const operation = startedTypedOperationV1(response.output);
+    if (operation === undefined) { port.signal.throwIfAborted(); return response.requestedEffects ?? []; }
+    const cancel = () => { void port.cancel(operation).catch(() => {}); };
+    if (port.signal.aborted) { cancel(); port.signal.throwIfAborted(); }
+    const completion = arrived.get(operation.operation) ?? await new Promise<C>((resolve, reject) => {
+      const finish = () => { clearTimeout(deadline); port.signal.removeEventListener("abort", abort); waiting = undefined; };
+      const abort = () => { finish(); cancel(); reject(port.signal.reason); };
+      const deadline = setTimeout(() => { finish(); cancel(); reject(new Error("new-document.operation-timeout")); }, port.deadlineMs ?? 60000);
+      waiting = (value) => { if (value.operation === operation.operation) { finish(); resolve(value); } };
+      port.signal.addEventListener("abort", abort, { once: true });
+      if (port.signal.aborted) abort();
+    });
+    port.signal.throwIfAborted();
+    if (completion.fault !== undefined) throw completion.fault;
+    return [...(response.requestedEffects ?? []), ...completion.requestedEffects];
+  } finally { unsubscribe(); }
 }
 
 /** 🫙️ The empty document a program answered the empty-example switch with, `null` when it answered with none. */

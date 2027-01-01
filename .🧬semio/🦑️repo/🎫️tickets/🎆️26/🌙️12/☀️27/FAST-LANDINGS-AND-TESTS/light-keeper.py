@@ -3,7 +3,7 @@
 How a turn is put together (coordinating session, 31 December, 05:58): the first waiting run by `light-turns/order`, then every further one, in order, that shares no file of its stage with those already in (or belongs to the same stage), up to MOST test files. Green sides first; red and live sides (their result is wanted as it falls) together afterwards. A run with a file that took LONG seconds last time comes at the end, and never on more than all turns but one. Alone goes: a stage whose reach is not clean (a stricter lock would hold for all), one that does not fit live, and a run that was red or gave no result in a shared turn. So a green file counts, tested together with the others; a red one is repeated alone before it counts. The same stage with the same sum and test files is never taken twice; `--again` asks for it on purpose.
 Memory of a group: the highest peak its files are known to have had, plus a quarter, at least 768 MB; what `--memory` asked is the least that is booked; a file once ended for its memory counts with that figure and a fifth more.
 Usage: add <stage> [--memory MB] [--again] [--alone] (<test file>... | --list <file>) | drop <stage or part of an id> (one that waits) | first <part of an id> (before all others; only for what a landing waits for) | apart <log> <command>... (any other command, just as detached; its last line is EXIT <number>) | status (only tells, starts nothing) | rate | keep (starts the keeper when none runs) | --test
-While the line is paused (`quiet`), only the stages named in `light-turns/quiet-pass` go, one run at a time, in the order of that file."""
+While the line is paused (`quiet`), only the stages named in `light-turns/quiet-pass` go, one run at a time, in the order of that file; they stand there by the word of the coordinating session, so the load of the hub is not asked for them."""
 import fcntl,glob,hashlib,json,os,re,shutil,signal,subprocess,sys,tempfile,time
 from concurrent.futures import ThreadPoolExecutor
 H=os.path.dirname(os.path.abspath(__file__));S=os.environ.get("KEEPER_STAGES") or os.path.expanduser("~/.local/share/semio/");D=os.environ.get("LIGHT_TURNS") or S+"light-turns";J=D+"/jobs/";B=D+"/shared/";LIVE=os.environ.get("KEEPER_LIVE") or os.path.expanduser("~/Documents/semio");AHEAD=int(os.environ.get("KEEPER_AHEAD") or 2);SIDE=int(os.environ.get("KEEPER_SIDE") or 2);MOST=15;LONG=300;GROUP=5
@@ -23,7 +23,11 @@ def total(stage):
     t=hashlib.sha256();b=S+stage+"/tree/"
     for p in sorted(os.path.join(a,f) for a,_,fs in os.walk(b) for f in fs if not f.startswith("._")):t.update((p[len(b):]+"\0"+sha(p)+"\n").encode())
     return t.hexdigest()[:16]
-def born(pid):return subprocess.run(["ps","-o","lstart=","-p",str(pid)],capture_output=True,text=True).stdout.strip()
+BORN=[0.0,{}]
+def born(pid,fresh=False):
+    """🐣️ When a process began, from one look at all processes that counts for two seconds: a question per turn started some thirty processes a second on the hub (31 December, 22:41)."""
+    if fresh or time.time()-BORN[0]>2 or time.time()<BORN[0]:BORN[:]=[time.time(),{int(l.split(None,1)[0]):l.split(None,1)[1].strip() for l in subprocess.run(["ps","-axo","pid=,lstart="],capture_output=True,text=True).stdout.split("\n") if len(l.split(None,1))==2}]
+    return BORN[1].get(int(pid),"")
 def lives(x):
     """💓️ Whether the program of a run or a turn still lives: its number and its start time, so a number used again does not count."""
     return bool(x and x.get("pid") and x.get("born")) and born(x["pid"])==x["born"]
@@ -39,6 +43,9 @@ def state(j):
 def order():
     try:return [n for n in (l.split("#")[0].strip() for l in open(D+"/order",encoding="utf8")) if n]
     except OSError:return []
+def begun(text):
+    """🎬️ Whether a turn has really begun: its log holds more than the words of the line that it is waiting (on 1 January 2027 two turns "ran" for twenty minutes that only waited)."""
+    return any(l.strip() and not l.startswith(("[light] nothing starts now","[light] waiting for a turn","[light] another run of this stage")) for l in text.split("\n"))
 def place(j,names):return (next((i for i,n in enumerate(names) if j["stage"].startswith(n)),len(names)),len(j["tests"]),j["added"])
 plain=lambda j:bool(re.search(r"-red-|-RED-|-live-|-live-side",j["stage"])) and not j["stage"].startswith("landed-")
 def known():
@@ -108,7 +115,7 @@ def start(group,files):
     tests=sorted({t for j in group for t in j["tests"]});env={k:v for k,v in os.environ.items() if k in("HOME","PATH","USER","LANG","LC_ALL","TMPDIR","SHELL","LOGNAME") or k.startswith(("LIGHT_TURNS","KEEPER_"))};env.update(GROUP=str(GROUP),BOUNDED_MEMORY=str(memory(tests,files,max(int(j.get("env",{}).get("BOUNDED_MEMORY",0)) for j in group))))
     t=dict(id=i,stage=stage,jobs=[j["id"] for j in group],sums={j["id"]:total(j["stage"]) for j in group},tests=tests,memory=env["BOUNDED_MEMORY"],long=any(longest(j,files)>=LONG for j in group),began=time.time());write(B+i+".json",t)
     for j in group:j.update(turn=i,tries=j.get("tries",0)+1,pid=None);write(J+j["id"]+".json",j)
-    t["pid"]=detach([sys.executable,"-I",os.path.abspath(__file__),"turn",i],B+i+".log",env,LIVE if os.path.isdir(LIVE) else "/");time.sleep(.3);t["born"]=born(t["pid"]);write(B+i+".json",t)
+    t["pid"]=detach([sys.executable,"-I",os.path.abspath(__file__),"turn",i],B+i+".log",env,LIVE if os.path.isdir(LIVE) else "/");time.sleep(.3);t["born"]=born(t["pid"],True);write(B+i+".json",t)
 def spoils(whole,text,run):
     """🎯️ What spoils this run of a shared turn: live moving under the copy only when it met a file this run loads (`[moved] <run> yes|no` of moved-by-run.py; without such a line it counts for all); a file loaded from live itself likewise (`[copied]`)."""
     mark={"live moved under the copy":"moved","a loaded file is live's":"copied"};return [w for w in whole if w not in mark or f"[{mark[w]}] {run} no" not in text]
@@ -146,9 +153,12 @@ def records(old):
     """🧷️ The known times and peaks, or the last ones when they cannot be read: the line never stops because of its own book-keeping."""
     try:return known()
     except Exception as e:print(time.strftime("%T"),"the records could not be read, the last ones stay:",repr(e),flush=True);return old
+ASKED=[0.0]
 def calm():
     """🌡️ Whether a new turn may begin by the load of the hub (`hub-calm.py`, the same figure for everybody)."""
-    return bool(os.environ.get("KEEPER_ANY_LOAD")) or subprocess.run([sys.executable,"-I",H+"/hub-calm.py"],capture_output=True).returncode==0
+    if os.environ.get("KEEPER_ANY_LOAD"):return True
+    if time.time()<ASKED[0]:return False
+    ok=subprocess.run([sys.executable,"-I",H+"/hub-calm.py"],capture_output=True).returncode==0;ASKED[0]=0 if ok else time.time()+45;return ok
 def keep():
     f=open(D+"/keeper.lock","a+")
     try:fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -159,7 +169,7 @@ def keep():
         if time.time()-fresh>120:files=records(files);fresh=time.time()
         on=[t for t in every(B) if lives(t)];queued=[t for t in on if "[time]" not in body(B+t["id"]+".log")];wait=[j for j in jobs() if state(j)=="waits"];named=passes()
         if named is not None:queued=[t for t in on if t["stage"] in named];wait=[j for j in wait if j["stage"] in named]
-        if wait and len(queued)<AHEAD-1 and len(on)<SIDE and calm():
+        if wait and len(queued)<AHEAD-1 and (named is not None or len(on)<SIDE and calm()):
             group=together(wait,files,order(),not any(t["long"] for t in on)) if named is None else [min(wait,key=lambda j:(named.index(j["stage"]),j["added"]))]
             if group:start(group,files)
         idle=0 if on or wait else idle+1;time.sleep(float(os.environ.get("KEEPER_REST") or 5))
@@ -194,7 +204,7 @@ def drop(part):
 def show():
     names=order();files=(read(D+"/known.json") or {"files":{}})["files"];rank=lambda j:({"runs":0,"waits":1,"cut off":2,"ended":3}[state(j)],not j.get("first"),longest(j,files)>=LONG,plain(j),place(j,names))
     for j in sorted(jobs(),key=rank):
-        r=result(j) or {};print(state(j),j["id"],f"{len(j['tests'])} files",(r.get("official") or f"exit {r['exit']}")+("" if r.get("same") else " | THE STAGE CHANGED") if r else f"tries {j.get('tries',0)}"+(f", turn {j['turn']}" if state(j)=="runs" and j.get("turn") else "")+(", alone" if j.get("alone") else ""),sep=" | ")
+        r=result(j) or {};print(state(j),j["id"],f"{len(j['tests'])} files",(r.get("official") or f"exit {r['exit']}")+("" if r.get("same") else " | THE STAGE CHANGED") if r else f"tries {j.get('tries',0)}"+(f", turn {j['turn']}"+("" if begun(body(B+j["turn"]+".log")) else ", NOT BEGUN, waits for its start") if state(j)=="runs" and j.get("turn") else "")+(", alone" if j.get("alone") else ""),sep=" | ")
 def rate():
     """📈️ Results of the last hour: runs and test files, by the keeper's records and by all result folders."""
     now=time.time();r=[x for n in os.listdir(J) if n.endswith(".result") for x in [read(J+n)] if x and now-x["ended"]<3600];d=[];tmp=(os.environ.get("TMPDIR") or tempfile.gettempdir()).rstrip("/")
@@ -203,7 +213,8 @@ def rate():
         if e:d.append(len(e))
     print(time.strftime("%T"),f"last hour: {len(r)} results by the keeper in {len({x.get('turn') or x['began'] for x in r})} turns; all light runs together: {len(d)} turns, {sum(d)} test files")
 def test():
-    gone=subprocess.Popen(["true"]);gone.wait();assert not lives(dict(pid=gone.pid,born="")) and lives(dict(pid=os.getpid(),born=born(os.getpid()))),"a program that ended before its start time was read does not live"
+    assert not begun("") and not begun("[light] waiting for a turn, 1 before this one (5 files)\n[light] nothing starts now: x\n") and begun("[light] waiting for a turn, 1 before\n[slot] a\n")
+    gone=subprocess.Popen(["true"]);gone.wait();assert not lives(dict(pid=gone.pid,born="")) and lives(dict(pid=os.getpid(),born=born(os.getpid(),True))),"a program that ended before its start time was read does not live"
     with tempfile.TemporaryDirectory() as d:
         d=os.path.realpath(d);os.makedirs(d+"/turns");os.makedirs(d+"/live/x");os.makedirs(d+"/tmp");open(d+"/live/x/m","w").write("old");open(d+"/reach.py","w").write("import sys;print('STOP' if sys.argv[1].startswith('native') else 'clean')")
         def stage(n,files):

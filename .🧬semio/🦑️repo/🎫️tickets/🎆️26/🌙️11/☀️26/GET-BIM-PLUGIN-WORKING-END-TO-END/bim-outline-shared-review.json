@@ -1,0 +1,26 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🦀️.rs",
+      "before": "fdc1fc861fe2fda180058776e722e4c876c42c81fa333d7b1d60ba7bca27af7b",
+      "after": "995c5e1fac90d2cbe43708109a7e83519c89d31ce0ef28967933f41bbe3d0460",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🌳️canvas-outline/🦀️.rs",
+      "before": null,
+      "after": "81296ffb578031b12e8ac40946317858210fe436fe68afae37154fd8e772c69d",
+      "source": "object"
+    },
+    {
+      "stage": "host",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🌳️outline/🟦️.tsx",
+      "before": "cc02d06c2b6014af2693a45ea801a9287f4ff60a52720a296e5ab762cacda5d8",
+      "after": "d7aad7a3f815762d8358099a01032a41717e3952381b5330caa2cba0206c2b40",
+      "source": "object"
+    }
+  ]
+}

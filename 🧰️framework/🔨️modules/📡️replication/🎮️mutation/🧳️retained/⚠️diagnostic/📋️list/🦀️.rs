@@ -24,7 +24,7 @@ fn validated_string(bytes:Vec<u8>)->String{unsafe{String::from_utf8_unchecked(by
 
 /// 📋️ Owns each target, its partial copy and the original retirement cursor.
 pub struct RetainedDiagnosticList{
- expected:usize,joined_bytes:usize,rows:ManuallyDrop<Option<Vec<String>>>,partial:ManuallyDrop<Option<Vec<u8>>>,binding:Option<(u8,usize,usize)>,cursor:TextReadCursor,utf8:Utf8Window,retirement:RetainedCloneClose,flight:Flight,closing:bool,transferred:bool,
+ expected:usize,joined_bytes:usize,rows:ManuallyDrop<Option<Vec<String>>>,partial:ManuallyDrop<Option<Vec<u8>>>,binding:Option<semio_framework_value_paged_text::paged_text::TextReadIdentity>,cursor:TextReadCursor,utf8:Utf8Window,retirement:RetainedCloneClose,flight:Flight,closing:bool,transferred:bool,
 }
 impl RetainedDiagnosticList{
  /// 🌱️ Declares the exact number of selected source targets.
@@ -42,7 +42,7 @@ impl RetainedDiagnosticList{
   if self.closing||self.transferred||self.is_done(){return Err(invalid())}
   if self.rows.is_none(){return Ok(RetirementDemand{capacity_bytes:self.expected.checked_mul(size_of::<String>()).ok_or_else(invalid)?,..fixed(size_of::<Vec<String>>())})}
   let source=source.ok_or_else(invalid)?;if self.binding.is_some_and(|id|id!=source.identity()){return Err(invalid())}
-  if self.partial.is_none(){return Ok(RetirementDemand{capacity_bytes:source.len(),..fixed(size_of::<Vec<u8>>()+size_of::<Option<(u8,usize,usize)>>()+size_of::<Utf8Window>())})}
+  if self.partial.is_none(){return Ok(RetirementDemand{capacity_bytes:source.len(),..fixed(size_of::<Vec<u8>>()+size_of::<Option<semio_framework_value_paged_text::paged_text::TextReadIdentity>>()+size_of::<Utf8Window>())})}
   let pending=self.partial.as_ref().ok_or_else(invalid)?;if pending.len()==source.len(){return Ok(fixed(size_of::<String>()+size_of::<Vec<u8>>()+size_of::<usize>()+size_of::<Utf8Window>()))}
   let n=(source.len()-pending.len()).min(body.max(1)).min(1024).min(usize::try_from(max.saturating_sub(1)/3).unwrap_or(usize::MAX));
   Ok(fixed(size_of::<TextReadCursor>()+size_of::<usize>()+size_of::<Utf8Window>()+n))

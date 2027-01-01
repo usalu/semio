@@ -28,7 +28,7 @@ impl Default for RenderPlanLimits {
 pub const RENDER_PLAN_LIMITS: RenderPlanLimits = RenderPlanLimits {
     max_tree_depth: 64,
     max_node_count: 4096,
-    max_json_payload_bytes: 4 * 1024 * 1024,
+    max_json_payload_bytes: semio_ui_declaration::SCENE_JSON_PAYLOAD_MAX_BYTES,
     max_texture_dimension: 8192,
     max_mesh_count: 2048,
     max_tool_run_trace_bytes: infinite_world::world::tool_run_trace::TOOL_RUN_TRACE_LANE_BYTES_MAX,

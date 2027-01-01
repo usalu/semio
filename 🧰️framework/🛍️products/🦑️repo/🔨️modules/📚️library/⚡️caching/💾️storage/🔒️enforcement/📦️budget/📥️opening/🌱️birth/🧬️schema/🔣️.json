@@ -1,0 +1,37 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Birth of a cache partition as a plain folder / Geburt einer Cache-Partition als einfacher Ordner",
+ "$comment": "EN: The `rust` partition of a machine whose volume cannot spare an image is born as a folder (`fixed.dir`) with a stated capacity. The birth moves nothing and removes only an empty shell: it refuses while the partition holds a receipt, a backing or any content, and while anybody works in it. The capacity is a multiple of `alignBytes` between `minimumBytes` and the declared capacity of the partition; its receipt pins it. DE: Die Partition `rust` eines Rechners, dessen Datenträger kein Abbild entbehren kann, wird als Ordner (`fixed.dir`) mit genannter Kapazität geboren. Die Geburt verschiebt nichts und entfernt nur eine leere Hülle: sie verweigert sich, solange die Partition eine Quittung, einen Träger oder Inhalt hält und solange jemand darin arbeitet. Die Kapazität ist ein Vielfaches von `alignBytes` zwischen `minimumBytes` und der erklärten Kapazität der Partition; ihre Quittung hält sie fest.",
+ "definitions": {
+  "Partition": {"enum": ["rust"]},
+  "Policy": {"const": {"version": 1, "alignBytes": 1073741824, "minimumBytes": 8589934592, "maximumMilliseconds": 120000, "emptyFolder": "m"}},
+  "Verdict": {"enum": ["born", "capacity", "receipt", "content", "in-use", "unknown"]},
+  "Outcome": {
+   "type": "object", "additionalProperties": false,
+   "required": ["version", "partition", "directory", "backing", "capacityBytes"],
+   "properties": {"version": {"const": 1}, "partition": {"$ref": "#/definitions/Partition"}, "directory": {"type": "string", "minLength": 1}, "backing": {"const": "fixed.dir"}, "capacityBytes": {"type": "integer", "minimum": 8589934592}}
+  },
+  "Texts": {
+   "const": {
+    "en": {
+     "syntax": "Usage: birth rust --capacity=<whole GiB>",
+     "capacity": "Partition {partition}: a capacity of {capacity} GiB is outside {minimum} to {maximum} GiB; nothing was created.",
+     "receipt": "Partition {partition} is already born or holds a backing ({detail}); nothing was changed.",
+     "content": "Partition {partition} holds content ({detail}); move it out first, nothing was changed.",
+     "in-use": "Partition {partition} is in use ({detail}); nothing was changed.",
+     "unknown": "Whether somebody works in partition {partition} is not known ({detail}); nothing was changed.",
+     "born": "Partition {partition} is born as a folder with {capacity} GiB."
+    },
+    "de": {
+     "syntax": "Aufruf: birth rust --capacity=<ganze GiB>",
+     "capacity": "Partition {partition}: eine Kapazität von {capacity} GiB liegt nicht zwischen {minimum} und {maximum} GiB; es wurde nichts angelegt.",
+     "receipt": "Partition {partition} ist schon geboren oder hat einen Träger ({detail}); es wurde nichts geändert.",
+     "content": "Partition {partition} enthält etwas ({detail}); zuerst herausbewegen, es wurde nichts geändert.",
+     "in-use": "Partition {partition} wird benutzt ({detail}); es wurde nichts geändert.",
+     "unknown": "Ob jemand in Partition {partition} arbeitet, ist nicht bekannt ({detail}); es wurde nichts geändert.",
+     "born": "Partition {partition} ist als Ordner mit {capacity} GiB geboren."
+    }
+   }
+  }
+ }
+}

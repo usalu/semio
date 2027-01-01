@@ -1,0 +1,22 @@
+[
+  {
+    "id": "window:bim-edit-section",
+    "touched": true
+  },
+  {
+    "id": "window:[\"instance\",\"bim-edit-section\"]",
+    "touched": true
+  },
+  {
+    "id": "window:[\"instance\",\"bim-edit-section-other\"]",
+    "touched": false
+  },
+  {
+    "id": "aside:[\"instance\",\"bim-edit-section\"]",
+    "touched": false
+  },
+  {
+    "id": "window:bim-edit-plan",
+    "touched": false
+  }
+]

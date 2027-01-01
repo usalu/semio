@@ -5,21 +5,33 @@ import Ajv from "ajv";
 import memberCases from "../../../../📡️spr/🧵️channel/📦️archive/🧪️tests/🧫️fixtures/📏️member-bytes.json" with { type: "json" };
 import { GUEST_HOST_ANSWER_CEILING_BYTES } from "@semio-tech/framework-trace/memory";
 import { createShardCommandIngressPages } from "@semio-tech/framework/actor/shard-client/wire";
-import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES, decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
+import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES, decodeDocumentArchiveBytes, documentArchiveEncodedLength } from "@semio-tech/framework/wire-contracts";
+import { FolderArchivePersistenceV1 } from "../../🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { handleDocumentEventMessage } from "../../🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts";
 import { OpenWithPromptHostV1 } from "../../🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx";
 import { deriveSavedStateV1, saveFailureTextV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { archiveExcessV1, DOCUMENT_FILLING_LABEL_V1, DocumentFillWatchV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, documentFillingTextV1, encodeSavableArchiveV1, SAVED_DOCUMENT_MAXIMUM_BYTES_V1, tellDocumentFillingV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 
 const archive = (bytes: number) => ({ parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(bytes), members: [] });
+type Document = Parameters<typeof archiveExcessV1>[0];
+
+function largestArchive(make: (payload: Uint8Array) => Document): Document {
+  const capacity = new Uint8Array(SAVED_DOCUMENT_MAXIMUM_BYTES_V1);
+  let lower = 0, upper = capacity.length;
+  while (lower + 1 < upper) {
+    const next = Math.floor((lower + upper) / 2);
+    if (documentArchiveEncodedLength(make(capacity.subarray(0, next))) <= capacity.length) lower = next;
+    else upper = next;
+  }
+  return make(capacity.subarray(0, lower));
+}
 
 describe("the size of a saved document", () => {
   it("saves up to the largest archive that opens again and nothing above it", () => {
-    let largest = SAVED_DOCUMENT_MAXIMUM_BYTES_V1 - 8;
-    while (encodeSavableArchiveV1(archive(largest + 1)) !== null) largest += 1;
-    const bytes = encodeSavableArchiveV1(archive(largest))!;
+    const document = largestArchive(parent_spr => ({ parent_pack: new Uint8Array(1), parent_spr, members: [] }));
+    const bytes = encodeSavableArchiveV1(document)!;
     expect(bytes.length).toBe(SAVED_DOCUMENT_MAXIMUM_BYTES_V1);
-    expect(decodeDocumentArchiveBytes(bytes).parent_spr.length).toBe(largest);
+    expect(decodeDocumentArchiveBytes(bytes).parent_spr.length).toBe(document.parent_spr.length);
     const pages = (length: number, kind = 32) => [...createShardCommandIngressPages({ owner: 0n, generation: 0n, commandIndex: 0, commandCount: 1, instance: 0, seq: 1, command: new Uint8Array(length).fill(kind, 0, 1) } as unknown as Parameters<typeof createShardCommandIngressPages>[0])].length;
     expect(pages(bytes.length + 32)).toBeGreaterThan(0);
     expect(SAVED_DOCUMENT_MAXIMUM_BYTES_V1).toBeGreaterThan(GUEST_HOST_ANSWER_CEILING_BYTES);
@@ -48,15 +60,14 @@ describe("the size of a saved document", () => {
   });
 
   it("gives back the same document at each limit, and no reader allows less than is saved", () => {
-    type Document = Parameters<typeof archiveExcessV1>[0];
-    const largest = (make: (bytes: number) => Document): Document => {
-      let bytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1 - 64;
-      while (encodeSavableArchiveV1(make(bytes + 1)) !== null) bytes += 1;
-      return make(bytes);
-    };
     const member = { ordinal: 0, reference: { artifact_id: "a", artifact_kind: "b", standard: "c", subset: "d" }, owner: { parent: { artifact_id: "e", artifact_kind: "f", standard: "g", subset: "h" }, slot: "i", child_id: "a" }, envelope_pack: new Uint8Array(DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES) };
-    const atLimit = [largest(archive), largest((bytes) => ({ parent_pack: new Uint8Array(bytes), parent_spr: new Uint8Array(1), members: [] })), { parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(1), members: [member] } as unknown as Document];
-    for (const document of atLimit) {
+    const atLimit = [
+      () => largestArchive(parent_spr => ({ parent_pack: new Uint8Array(1), parent_spr, members: [] })),
+      () => largestArchive(parent_pack => ({ parent_pack, parent_spr: new Uint8Array(1), members: [] })),
+      () => ({ parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(1), members: [member] } as unknown as Document),
+    ];
+    for (const atBoundary of atLimit) {
+      const document = atBoundary();
       const saved = encodeSavableArchiveV1(document)!;
       expect(encodedArchiveExcessV1(saved)).toBeNull();
       const reopened = decodeDocumentArchiveBytes(saved);
@@ -139,7 +150,7 @@ describe("the size of a saved document", () => {
     host.window = { semioWgpuHubProjection: { publishDocumentStatus } };
     try {
       const dispatch = vi.fn();
-      const entry = { clientInstanceId: "live", tooLarge: true };
+      const entry = { clientInstanceId: "live", tooLarge: true, persistence: new FolderArchivePersistenceV1(async () => {}) };
       const send = (status: object) => handleDocumentEventMessage({ openDocumentSessionsRef: { current: new Map([["doc", entry]]) }, dispatch, message: { kind: "event", documentId: "doc", clientInstanceId: "live", event: { kind: "status", ...status } } } as unknown as Parameters<typeof handleDocumentEventMessage>[0]);
       const shown = () => deriveSavedStateV1(dispatch.mock.lastCall![0].status);
       for (const pendingMutations of [1, 0]) {

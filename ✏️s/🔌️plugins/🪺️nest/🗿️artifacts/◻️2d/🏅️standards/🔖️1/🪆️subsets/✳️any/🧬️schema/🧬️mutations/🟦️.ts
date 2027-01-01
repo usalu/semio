@@ -1,5 +1,5 @@
 /** 🧬️ The mutations of `s.nest.nest2d`. */
-import type { Nest2dArcSegment, Nest2dContour, Nest2dCorner, Nest2dCubicSegment, Nest2dInstanceKey, Nest2dLineSegment, Nest2dLinearSnapshot, Nest2dLinearPlacement, Nest2dStoredLinearResult, Nest2dListOrientation, Nest2dMargin, Nest2dObjective, Nest2dOrientation, Nest2dPart, Nest2dPlacement, Nest2dPose, Nest2dQualityZone, Nest2dRectangle, Nest2dRules, Nest2dSegment, Nest2dSnapshot, Nest2dStepOrientation, Nest2dStock, Nest2dStockOutline, Nest2dZone, Nest2dZoneKind } from "../📸️snapshot/🟦️.ts";
+import type { Nest2dArcSegment, Nest2dContour, Nest2dCorner, Nest2dCubicSegment, Nest2dInstanceKey, Nest2dLineSegment, Nest2dLinearSnapshot, Nest2dLinearElement, Nest2dLinearPlacement, Nest2dStoredLinearResult, Nest2dListOrientation, Nest2dMargin, Nest2dObjective, Nest2dOrientation, Nest2dPart, Nest2dPlacement, Nest2dPose, Nest2dQualityZone, Nest2dRectangle, Nest2dRules, Nest2dSegment, Nest2dSnapshot, Nest2dStepOrientation, Nest2dStock, Nest2dStockOutline, Nest2dZone, Nest2dZoneKind } from "../📸️snapshot/🟦️.ts";
 import type { ContourAnchorEdit } from "../🔺️diff/🟦️.ts";
 
 /** Adds one part at its canonical position. */
@@ -102,6 +102,11 @@ export interface Nest2dResizeStock {
   rectangle: Nest2dRectangle;
 }
 
+/** 🔢️ Consecutive authored Curve rows at their positions in the larger plan. */
+export interface Nest2dLinearQuantityRun { index: number; firstCopy: number; count: number; start: [number, number]; end: [number, number] }
+/** 🔢️ A guarded, reversible Curve group quantity transition. */
+export interface Nest2dSetLinearGroupQuantity { id: string; expected: number; quantity: number; expectedTotal: number; template: Nest2dLinearElement; runs: Nest2dLinearQuantityRun[] }
+
 export interface Nest2dChangeLinear {
   expected: Nest2dLinearSnapshot;
   replacement: Nest2dLinearSnapshot;
@@ -155,7 +160,7 @@ export interface Nest2dTruncateLinearStage { runId: string; source: string; plac
 export interface Nest2dUnsealLinearResult { runId: string; source: string; previous: Nest2dStoredLinearResult | null; expectedResult: string; }
 
 /** Every durable change, externally tagged. */
-export type Nest2dMutation = { CreatePart: Nest2dCreatePart } | { DeletePart: Nest2dDeletePart } | { ChangePart: Nest2dChangePart } | { SetPartQuantity: Nest2dSetPartQuantity } | { CreateStock: Nest2dCreateStock } | { DeleteStock: Nest2dDeleteStock } | { ChangeStock: Nest2dChangeStock } | { SetStockQuantity: Nest2dSetStockQuantity } | { ChangeRules: Nest2dChangeRules } | { ChangeLinear: Nest2dChangeLinear } | { BeginLinearResult: Nest2dBeginLinearResult } | { AppendLinearResult: Nest2dAppendLinearResult } | { SealLinearResult: Nest2dSealLinearResult } | { ClearLinearStage: Nest2dClearLinearStage } | { TruncateLinearStage: Nest2dTruncateLinearStage } | { UnsealLinearResult: Nest2dUnsealLinearResult } | { ResizeStock: Nest2dResizeStock } | { MoveStockAnchor: Nest2dMoveStockAnchor } | { ChangePlacement: Nest2dChangePlacement } | { ChangePlacements: Nest2dChangePlacements } | { ChangeCopyStates: Nest2dChangeCopyStates } | { MovePlacements: Nest2dMovePlacements } | { SetPlacements: Nest2dSetPlacements } | { PinPlacements: Nest2dPinPlacements } | { UnpinPlacements: Nest2dUnpinPlacements } | { UnplacePlacements: Nest2dUnplacePlacements } | { ReplaceContent: Nest2dReplaceContent };
+export type Nest2dMutation = { CreatePart: Nest2dCreatePart } | { DeletePart: Nest2dDeletePart } | { ChangePart: Nest2dChangePart } | { SetPartQuantity: Nest2dSetPartQuantity } | { CreateStock: Nest2dCreateStock } | { DeleteStock: Nest2dDeleteStock } | { ChangeStock: Nest2dChangeStock } | { SetStockQuantity: Nest2dSetStockQuantity } | { ChangeRules: Nest2dChangeRules } | { ChangeLinear: Nest2dChangeLinear } | { SetLinearGroupQuantity: Nest2dSetLinearGroupQuantity } | { BeginLinearResult: Nest2dBeginLinearResult } | { AppendLinearResult: Nest2dAppendLinearResult } | { SealLinearResult: Nest2dSealLinearResult } | { ClearLinearStage: Nest2dClearLinearStage } | { TruncateLinearStage: Nest2dTruncateLinearStage } | { UnsealLinearResult: Nest2dUnsealLinearResult } | { ResizeStock: Nest2dResizeStock } | { MoveStockAnchor: Nest2dMoveStockAnchor } | { ChangePlacement: Nest2dChangePlacement } | { ChangePlacements: Nest2dChangePlacements } | { ChangeCopyStates: Nest2dChangeCopyStates } | { MovePlacements: Nest2dMovePlacements } | { SetPlacements: Nest2dSetPlacements } | { PinPlacements: Nest2dPinPlacements } | { UnpinPlacements: Nest2dUnpinPlacements } | { UnplacePlacements: Nest2dUnplacePlacements } | { ReplaceContent: Nest2dReplaceContent };
 
 /** The kebab-case kinds in declaration order. */
 export const NEST_2D_MUTATION_KINDS = ["create-part", "delete-part", "change-part", "set-part-quantity", "create-stock", "delete-stock", "change-stock", "set-stock-quantity", "change-rules", "change-linear", "begin-linear-result", "append-linear-result", "seal-linear-result", "clear-linear-stage", "truncate-linear-stage", "unseal-linear-result", "resize-stock", "change-placement", "change-placements", "move-placements", "set-placements", "pin-placements", "unpin-placements", "unplace-placements", "replace-content"] as const;

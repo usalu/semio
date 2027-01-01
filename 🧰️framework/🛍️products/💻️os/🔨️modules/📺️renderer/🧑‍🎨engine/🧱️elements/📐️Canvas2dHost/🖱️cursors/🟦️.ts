@@ -1,5 +1,6 @@
 /** 🖱️ Canvas2dHost cursors: the world discs a window's meta layer asks a pointer cursor over, such as resize handles. */
 import { canvasMetaValueV1 } from "../🧾️meta/🟦️.ts";
+import { screenToWorldLogical, type CanvasCamera } from "../📷️camera-math/🟦️.ts";
 export type CanvasCursorZoneV1 = { readonly x: number; readonly y: number; readonly radius: number; readonly cursor: string };
 
 /** 📥️ The cursor zones of the meta layer in a `layersJson` picture, none when it asks for none. */
@@ -19,4 +20,19 @@ export function canvasCursorAtV1(zones: readonly CanvasCursorZoneV1[], x: number
     }
   }
   return cursor;
+}
+
+/** 📍️ Keeps the cursor synchronized with the last pointer position, current scene and live camera. */
+export function createCanvasCursorTrackerV1(element: () => HTMLElement | null, camera: () => CanvasCamera, zones: () => readonly CanvasCursorZoneV1[]) {
+  let point: readonly [number, number] | null = null;
+  const refresh = () => {
+    const host = element();
+    if (!host) return;
+    if (!point) { host.style.cursor = ""; return; }
+    const rect = host.getBoundingClientRect(), x = point[0] - rect.left, y = point[1] - rect.top;
+    if (x < 0 || y < 0 || x > rect.width || y > rect.height || rect.width <= 0 || rect.height <= 0) { host.style.cursor = ""; return; }
+    const world = screenToWorldLogical(x, y, camera(), rect.width, rect.height);
+    host.style.cursor = canvasCursorAtV1(zones(), world.x, world.y);
+  };
+  return { move(x: number, y: number) { point = [x, y]; refresh(); }, leave() { point = null; refresh(); }, refresh };
 }

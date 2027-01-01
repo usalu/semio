@@ -57,6 +57,7 @@ impl ArtifactActor {
             blobs,
             blob_staging: semio_framework_blob_folder::guest_staging(),
             catalog_sources: None,
+            private_custody: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             unsecured_references: Vec::new(),
             secured_blobs: HashSet::new(),
             secured_byte_blobs: HashSet::new(),
@@ -251,6 +252,12 @@ impl ArtifactActor {
         }
         if self.command_turns < 32 {
             if let Some(message) = self.cmd_rx.try_recv_item() {
+                let carries_private = match &message {
+                    semio_os_store_sync::ArtifactMailboxItem::Catalog(semio_os_store_sync::CatalogMailboxMessage::Backbone { source, .. }) => source.is_some(),
+                    semio_os_store_sync::ArtifactMailboxItem::Atomic(frame) => frame.source.is_some(),
+                    _ => false,
+                };
+                if carries_private { self.private_custody.store(true, std::sync::atomic::Ordering::Release); }
                 self.command_turns += 1;
                 let stop = match message {
                     semio_os_store_sync::ArtifactMailboxItem::Command(message) => self.handle_cmd(message).await,

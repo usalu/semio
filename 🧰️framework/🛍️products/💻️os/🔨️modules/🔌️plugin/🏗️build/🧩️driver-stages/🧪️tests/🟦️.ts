@@ -16,12 +16,14 @@ import lockAdmission from "./🔣️lock-admission.json" with {type:"json"};
 import schedulerSources from "./🔣️scheduler-source.json" with {type:"json"};
 
 const driver = readFileSync(new URL("../🟦️.ts", import.meta.url), "utf8");
+const capture = readFileSync(new URL("../📸️capture/🟦️.ts", import.meta.url), "utf8");
 const script = readFileSync(new URL("../📜️script.ts", import.meta.url), "utf8");
 const body = (name: string): string => {
-  const start = driver.indexOf(`export async function ${name}`);
+  const source = name === "prepareComponentCutCandidatesV1" ? capture : driver;
+  const start = source.indexOf(`export async function ${name}`);
   expect(start).toBeGreaterThan(0);
-  const next = driver.indexOf("\n/** ", start);
-  return driver.slice(start, next < 0 ? undefined : next);
+  const next = source.indexOf("\n/** ", start);
+  return source.slice(start, next < 0 ? undefined : next);
 };
 
 test("release receipts bind the digest to the plan job and lockfile checkout",()=>{
@@ -73,7 +75,7 @@ test("every component build entry prepares declared crate preparations before th
 });
 
 test("component owner preparation reuses the Cargo owner preparation and names no generator", () => {
-  const helper = driver.split("async function prepareComponentOwnersV1")[1]!.split("\n}\n")[0]!;
+  const helper = capture.split("async function prepareComponentOwnersV1")[1]!.split("\n}\n")[0]!;
   expect(helper).toContain("prepareCargoWorkspaceInvocation(");
   expect(helper).toContain("componentOwnerPreparationArgumentsV1(pass)");
   expect(driver).not.toContain("prepareCargoOwners?");
@@ -133,8 +135,8 @@ test("describe forwards the retained snapshot to the proved write-mode driver",(
 });
 
 test("selected and uncertain lock plans retain the admitted Cargo resolver",async()=>{
- const signature="function componentSnapshotLockSettlementV1",start=driver.indexOf(signature),end=driver.indexOf("\n/** ",start);
- const code=new Bun.Transpiler({loader:"ts"}).transformSync(driver.slice(start,end));
+ const signature="function componentSnapshotLockSettlementV1",start=capture.indexOf(signature),end=capture.indexOf("\n/** ",start);
+ const code=new Bun.Transpiler({loader:"ts"}).transformSync(capture.slice(start,end));
  const db=new Database(":memory:");
  const pass={passes:[{manifest:"/live/plugin/Cargo.toml"}]},ensure=async()=>({}),signal=new AbortController().signal;
  try{for(const row of lockAdmission){
@@ -157,8 +159,8 @@ test("selected and uncertain lock plans retain the admitted Cargo resolver",asyn
 });
 
 test("the component capture owns the Cargo registry before running staged Cargo",async()=>{
- const signature="async function captureRepositoryComponentSnapshotV1",start=driver.indexOf(signature),end=driver.indexOf("\n/** ",start);
- const code=new Bun.Transpiler({loader:"ts"}).transformSync(driver.slice(start,end));
+ const signature="async function captureRepositoryComponentSnapshotV1",start=capture.indexOf(signature),end=capture.indexOf("\n/** ",start);
+ const code=new Bun.Transpiler({loader:"ts"}).transformSync(capture.slice(start,end));
  const names=["holdOwnedRunSourceV1","scriptInvocationEnvironment","withRepositoryCompilerStoreV1","readNativeStorageReservationPolicyV1","requireNativeStoragePathV1","acquireQueuedResourceLease","randomBytes","captureCheckoutSnapshotV1","withCompilerWorkspaceSharedWriteV1","stagedCargoLockEnsurerV1","captureOwnedCommandResultV1","settleSnapshotCargoLocksV1"];
  const root="/live",stage="/stage",home="/rust/Cargo",signal=new AbortController().signal,control={signal},writer={signal};
  for(const {fails} of lockAdmission.filter(row=>row.scope==="selected")){

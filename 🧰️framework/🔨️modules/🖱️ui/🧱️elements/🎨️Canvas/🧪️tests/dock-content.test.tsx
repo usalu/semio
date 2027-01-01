@@ -9,6 +9,21 @@ import { Canvas, Layout, Mode, Panel, Tabs, TabsList, TabsTrigger } from "@semio
 import rows from "./dock-content.cases.json";
 import { ModeDockStack } from "../⚓️dock/🟦️.tsx";
 
+it("keeps document metadata on the inactive dock tab when its body is unmounted", () => {
+  const identity = rows.find(row => row.inactiveTab)?.inactiveTab;
+  expect(identity).toBeDefined();
+  const windows = [
+    { id: "scene", iconId: "app-window" as const, children: <div /> },
+    { id: "other", iconId: "app-window" as const, children: <div id="inactive-body" />, tabDataAttributes: { "data-dock-owner": identity! } },
+  ];
+  const layout = { kind: "stack" as const, activeWindowId: "scene", children: windows.map(({ id }) => ({ kind: "window" as const, windowKindId: id })) };
+  const markup = renderToStaticMarkup(<Canvas><Mode windows={windows} activeWindowId="scene" layout={layout} /></Canvas>);
+  const tab = markup.match(/<div[^>]*data-slot="mode-dock-tab"[^>]*data-window-id="other"[^>]*>/u)?.[0];
+  expect(tab).toContain(`data-dock-owner="${identity}"`);
+  expect(markup).not.toContain('id="inactive-body"');
+  expect(markup).not.toContain("tabDataAttributes");
+});
+
 it("keeps the mounted app window, tab strips and active content inside their frame", async context => {
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
   if (!executablePath && !(await chromiumProvisioned())) context.skip("Chromium is unavailable");

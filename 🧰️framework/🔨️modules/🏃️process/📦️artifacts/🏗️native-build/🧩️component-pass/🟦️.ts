@@ -73,12 +73,12 @@ import { cargoComponentInvocationInputsV1, cargoInvocationLeafV1, cargoBuildRunL
 import { ADMISSION_POLICY_V1, NATIVE_BUILD_UNIT_CACHE_LANE_V1, decideGrantGrowthV1, admissionMemoryBytesV1, appendUnitHistoryV1, unitOutputNamesV1, admissionMemoryShareV1, admissionReserveBytesV1, buildSchedulerV1,schedulerCargoSelectionV1, compilerWrapperEnvironmentV1, capacityFloorMegabytesV1, parentCompilerGrantExactV1, parentCompilerMemoryAllowanceBytesV1, quantileR7V1, readUnitHistoryV1, recordUnitHistoryV1, startAdmissionBrokerV1, requireAdmissionProtocolAtManifestV1, unitHistoryPathV1, unitHistoryProfileV1, unitKeyV1, unitObservationV1, unitCeilingAlarmV1, unitObservationsV1, unitOutputBytesV1, type UnitObservationV1, type UnitRecordV1 } from "../🎟️admission/🟦️.ts";
 import { grantGrowthPortV1 } from "../🎟️admission/🌱️growth-port/🟦️.ts";
 import { cargoArtifactProfileLtoV1 } from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts";
-import { admitPassStorageV1, nativeBuildStorageFloorV1, NativeBuildReserveShortfallV1, laneStorageShortfallDeviceV1, runtimeLaneShortfallDeviceV1, scopedMountHeadroomV1, measureWriteMountsV1, batchAdditionsV1, learnedBatchBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageGrowthKeyV1, type StorageGrowPortV1, type RetainedChargeV1, type RetainedLedgerV1, retainedBatchBytesV1, reclaimDemandV1, retainedMatchV1, retainRunUnitsV1, observeRetainedFileV1, readRetainedAttemptV1, writeRetainedAttemptV1, reclaimWhileV1, stageHeadroomBytesV1, readStageGrowthV1, recordStageGrowthV1 } from "./💾️storage-gate/🟦️.ts";
+import { admitPassStorageV1, nativeBuildStorageFloorV1, NativeBuildReserveShortfallV1, laneStorageShortfallDeviceV1, runtimeLaneShortfallDeviceV1, observeProvisionalMountedBackingV1, type ProvisionalMountedBackingV1, scopedMountHeadroomV1, measureWriteMountsV1, batchAdditionsV1, learnedBatchBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageGrowthKeyV1, type StorageGrowPortV1, type RetainedChargeV1, type RetainedLedgerV1, retainedBatchBytesV1, reclaimDemandV1, retainedMatchV1, retainRunUnitsV1, observeRetainedFileV1, readRetainedAttemptV1, writeRetainedAttemptV1, reclaimWhileV1, stageHeadroomBytesV1, readStageGrowthV1, recordStageGrowthV1 } from "./💾️storage-gate/🟦️.ts";
 import { declareHostCapacityNeedV1 } from "../../../🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
 import { fittingPassPeakV1, describeParentGrowthV1, CargoAttemptScopeV1, componentFleetChargeV1, componentFleetRemoteV1, serialFinalUnitGrowthV1, componentJobsLimitV1, componentPassPeakMegabytesV1, describeFleetComponentJobsV1, describeLocalComponentJobsV1, FleetPlacementFailedErrorV1, nativeBuildPassOffloadableV1, ParentComponentMemoryV1, planComponentJobSlotsV1, planLocalComponentJobsV1, runPassesInJobSlotsV1, type ComponentJobsDecisionV1, type FleetJobEventV1, type LocalJobSampleV1, type PassJobSlotV1 } from "./🧵️job-slots/🟦️.ts";
 import { cargoJobsV1, createJobserverV1, defaultJobserverStyleV1, localCargoJobserverTokensV1, withoutJobserverEnvironmentV1, type JobSlotV1 } from "../🎰️jobserver/🟦️.ts";
 import { criticalPathV1, startTimelineV1, TELEMETRY_POLICY_V1, writeBuildReportV1, type BuildScriptRunV1, type StageRecordV1 } from "../📈️telemetry/🟦️.ts";
-import { STAGE_CACHE_POLICY_V1, stageCacheV1, type StageCacheV1 } from "../🗃️stage-cache/🟦️.ts";
+import { STAGE_CACHE_POLICY_V1, stageCacheV1, stageEntryCustodyV1, type StageCacheV1 } from "../🗃️stage-cache/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { refuseNativeBuildV1 } from "../📖️texts/🟦️.ts";
 
@@ -588,7 +588,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
   const jobLogNames = nativeBuildJobLogNamesV1(jobs.map(job => job.id)), lastJobAttempt = 1 + formatStampProtocolV1().maximumReexecutions;
   for (const name of jobLogNames.values()) requireMaterializedPathV1(nativeBuildJobAttemptLogPathV1(join(planned.logs, name), lastJobAttempt) + ".tail");
   requireMaterializedPathV1(unitHistoryPathV1(options.cacheRoot));
-  const generation = nativeBuildGenerationV1(options.generation, options.cacheRoot, options.shared), startedMs = Date.now(), cache = (options.decorateStageCache ?? ((local: StageCacheV1) => local))(stageCacheV1(generation.stages));
+  const generation = nativeBuildGenerationV1(options.generation, options.cacheRoot, options.shared), startedMs = Date.now(), cache = (options.decorateStageCache ?? ((local: StageCacheV1) => local))(stageCacheV1(generation.stages, stageEntryCustodyV1(options.leaseDirectory, options.control)));
   const signal = options.control.signal, children = new Set<ChildProcess>(), stages: StageRecordV1[] = [], runs: BuildScriptRunV1[] = [], staged: string[] = [], failures: { pass: string; package: string }[] = [];
   const planningChildren = new Set<ChildProcess>();
   let guestIssued = false, describeDrain: { error: unknown } | undefined;
@@ -1241,9 +1241,23 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
           try {
             const failure = nativeBuildStorageFloorV1(observedStorageBytes(), reserveBytes, () => { const host = hostBytes(); return mountHeadroom(compilerMounts,statfsBytes(),host); });
             if (failure) {
-              let laneDevice:string|undefined;
-              try { const homeDevice=String(statSync(storageRoot).dev),lane=String(statSync(options.shared.build).dev),host=hostBytes(),root=statfsBytes(),mounts=measureWriteMountsV1("",compilerMounts,path=>{const info=statSync(path,{throwIfNoEntry:false});return info===undefined?undefined:{dev:String(info.dev)};},availableOn).map(row=>row.device===homeDevice?{...row,available:root}:row);laneDevice=runtimeLaneShortfallDeviceV1({laneDevice:lane,homeDevice,hostBytes:host,neededBytes:reserveBytes,stageActive:stageWriters>0,effectsStarted:replayEffectsStarted||generation.kind!=="warm",mounts}); } catch { void 0; }
-              stop(new NativeBuildReserveShortfallV1(failure.availableBytes,failure.reserveBytes,laneDevice));
+              let laneDevice: string | undefined, provisional: ProvisionalMountedBackingV1 | undefined;
+              try {
+                const homeDevice = String(statSync(storageRoot).dev), lane = String(statSync(generation.build).dev);
+                const host = hostBytes(), free = statfsBytes();
+                const mounts = measureWriteMountsV1("", compilerMounts, path => {
+                  const info = statSync(path, {throwIfNoEntry:false});
+                  return info && {dev:String(info.dev)};
+                }, availableOn).map(row => row.device === homeDevice ? {...row, available:free} : row);
+                const effectsStarted = replayEffectsStarted || generation.kind !== "warm";
+                const stageActive = stageWriters > 0;
+                laneDevice = runtimeLaneShortfallDeviceV1({laneDevice:lane, homeDevice, hostBytes:host, neededBytes:reserveBytes, stageActive, effectsStarted, mounts});
+                if (process.platform === "darwin" && laneDevice === undefined && lane === homeDevice && !effectsStarted && !stageActive
+                    && host >= reserveBytes && free < reserveBytes && mounts.every(row => row.device === homeDevice || row.available >= reserveBytes)) {
+                  provisional = observeProvisionalMountedBackingV1(storageRoot, generation.build, nativeImageBackingFilenameV1(), options.storage.backing.identity, reserveBytes, compilerMounts);
+                }
+              } catch { void 0; }
+              stop(new NativeBuildReserveShortfallV1(failure.availableBytes, failure.reserveBytes, laneDevice, provisional));
             }
           } catch (error) { stop(error); }
         }, Math.min(policy.watchdogMs, 1000));

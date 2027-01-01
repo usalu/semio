@@ -7,7 +7,7 @@ import "./🎨️.css";
 
 
 import type { AppRole } from "@semio-tech/framework";
-import { resolvePlaygroundBoot } from "@semio-tech/framework";
+import { resolvePlaygroundBoot, resolvePluginRegistryId } from "@semio-tech/framework";
 import { admitPluginCatalogV1, pluginCatalogV1 } from "../🔌️plugin/📇️registry/🟦️.ts";
 import type { PluginCatalogRowsV1, PluginCatalogAdmissionV1 } from "@semio-tech/framework/plugin-catalog";
 import { resolveShellBrandById } from "./🏷️brand/🟦️.ts";
@@ -20,7 +20,7 @@ const rows = admitPluginCatalogV1(options.catalogRows, options.admission), catal
 const site = typeof document === "undefined" ? undefined : readEmbeddedSiteV1(document);
 const variant = selectPlaygroundVariantV1({ built: options.variant, playgrounds: catalog.playgrounds, search: typeof window === "undefined" ? "" : window.location.search, site });
 const boot = resolvePlaygroundBoot(catalog, variant);
-if (variant && boot.plugins.length === 0) throw new Error(`plugin-catalog-invalid: selected variant ${variant} is absent`);
+if (variant && ![...catalog.plugins, ...catalog.extensions].some(row => row.pluginId === resolvePluginRegistryId(catalog, variant))) throw new Error(`plugin-catalog-invalid: selected variant ${variant} is absent`);
 const pluginFilter = boot.variant;
 /** 📌️ Pinned app: the serve passes `VITE_SEMIO_APP_ID` as `""` when the playground row declares no
  * `app`, and ShellHost treats any defined `appId` as a pin it must find in the primary manifest — so an

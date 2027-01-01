@@ -3,9 +3,12 @@ import Ajv from "ajv";
 import schema from "./🧬️schema/🔣️.json";
 import fixture from "./🧪️tests/🔣️.json";
 import identity from "./🧪️tests/preview-identity.json";
+import multiBore from "./🧪️tests/multi-bore-preview.json";
 import ordered from "./🧪️tests/ordered-sources.json";
 import liveness from "./🧪️tests/worker-liveness.json";
-import { createExactSolidWorkerPort, validateExactCutRequest, validateExactPreviewIdentity, type ExactCutWorkerRequest, type ExactCutWorkerResult, type ExactWorkerEndpoint, type ExactWorkerReply } from "./🟦️";
+import sphere from "./🧪️tests/sphere-preview.json";
+import pairedCases from "./🧪️tests/paired-source-cases.json";
+import { createExactSolidWorkerPort, validateExactCutRequest, validateExactSeparationRequest, validateExactPreviewIdentity, MAX_EXACT_SOURCE_BYTES, MAX_EXACT_SOURCE_PACK_BYTES, MAX_EXACT_PAIRED_SOURCE_BYTES, type ExactCutWorkerRequest, type ExactCutWorkerResult, type ExactWorkerEndpoint, type ExactWorkerReply } from "./🟦️";
 import { serveExactSolidWorker, type ExactSolidSession } from "../../../../../../../✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/👷️exact-worker/🟦️";
 
 const request = (): ExactCutWorkerRequest => ({ stock: Uint8Array.from(fixture.stock), cutters: fixture.cutters.map(cutter => ({ bytes: Uint8Array.from(cutter.bytes), relativeTransform: Float64Array.from(cutter.relativeTransform) })), tolerance: fixture.tolerance });
@@ -16,6 +19,22 @@ test("worker schema agrees with independently validated bounded input", () => {
   expect(() => validateExactCutRequest(request())).not.toThrow();
   expect(() => validateExactCutRequest({ ...request(), tolerance: 0 })).toThrow();
   expect(new Ajv().validate(schema, { ...fixture, tolerance: 0 })).toBe(false);
+});
+
+test("a difference with zero cutters never opens a native session", async () => {
+  const empty = { ...fixture, cutters: [] };
+  const channel = new MessageChannel();
+  let started = false;
+  serveExactSolidWorker(channel.port2, () => {
+    started = true;
+    throw new Error("Unexpected native session creation");
+  });
+  const worker = createExactSolidWorkerPort(() => channel.port1);
+  try {
+    await expect(worker.render({ ...request(), cutters: empty.cutters })).rejects.toThrow("geometry.exact-worker-request");
+    expect(started).toBe(false);
+    expect(new Ajv().validate(schema, empty)).toBe(false);
+  } finally { await worker.close(); }
 });
 
 test("worker transfers copies and retires the single native session", async () => {
@@ -45,6 +64,37 @@ test("worker transfers copies and retires the single native session", async () =
   expect(validate({ ...json, certificate: { family: "bore", solidLabel: "1", cutterCount: 1 } })).toBe(false);
   expect(calls).toEqual(["import:0","import:1","place:cutter:3","cut:stock:placed","preview:result:0.01","close"]);
   expect(progress).toContain("retire"); expect(samples).toBe(12); await worker.close();
+});
+
+test("only a sphere certificate carries the labeled analytic intersection circle", async () => {
+  const { edgeSources, edgeFeatures, ...base } = preview();
+  const valid: ExactCutWorkerResult = { ...base, certificate: { ...sphere.certificate, family: "sphere" }, labels: sphere.labels,
+    faceIds: Uint32Array.from(sphere.faceIds), triangleSources: Uint8Array.from(sphere.triangleSources), indices: new Uint32Array([0, 1, 2, 0, 2, 1]),
+    edgeIds: Uint32Array.from(sphere.edgeIds), edgeSeams: Uint8Array.from(sphere.edgeSeams), edgePositions: new Float32Array(18),
+    sphereRim: { ...sphere.sphereRim, center: sphere.sphereRim.center as [number, number, number], normal: sphere.sphereRim.normal as [number, number, number] } };
+  const channel = new MessageChannel();
+  let retired = false;
+  serveExactSolidWorker(channel.port2, () => ({
+    async ready() {}, async importExactGlb() { return "imported"; }, async exactPlacement() { return "placed"; },
+    async exactDifference() { return "result"; }, async previewExact() { return valid; }, async close() { retired = true; },
+  }));
+  const worker = createExactSolidWorkerPort(() => channel.port1);
+  try {
+    const result = await worker.render(request());
+    expect(retired).toBe(true);
+    expect(result.sphereRim).toEqual(valid.sphereRim);
+    const json = Object.fromEntries(Object.entries(result).map(([field, value]) => [field, ArrayBuffer.isView(value) ? Array.from(value as Uint8Array) : value]));
+    const validate = new Ajv().addSchema(schema, "sphere-preview").getSchema("sphere-preview#/$defs/result")!;
+    expect(validate(json)).toBe(true);
+    expect(validate({ ...json, sphereRim: undefined })).toBe(false);
+    expect(validate({ ...json, certificate: { ...result.certificate, family: "bore" } })).toBe(false);
+    const rim = result.sphereRim!;
+    expect(() => validateExactPreviewIdentity({ ...result, sphereRim: { ...rim, edgeId: 10 } })).toThrow();
+    expect(() => validateExactPreviewIdentity({ ...result, sphereRim: { ...rim, normal: [2, 0, 0] } })).toThrow();
+    expect(() => validateExactPreviewIdentity({ ...result, sphereRim: { ...rim, radius: Infinity } })).toThrow();
+    expect(() => validateExactPreviewIdentity({ ...result, edgeSeams: new Uint8Array([0, 0, 0]) })).toThrow();
+    expect(() => validateExactPreviewIdentity({ ...result, triangleSources: new Uint8Array([0, 0]) })).toThrow();
+  } finally { await worker.close(); }
 });
 
 test("worker owns bounded copies of aliased input views", async () => {
@@ -416,4 +466,350 @@ test("worker refuses a certificate for fewer cutters and transfers a valid order
     expect(placements).toEqual([3, 9, 3, 9]);
     expect(retired).toBe(2);
   } finally { await worker.close(); }
+});
+
+for (const answer of [true, false]) {
+  test(`separation keeps the claimed stock through ordered placements and retires before returning ${answer}`, async () => {
+    const validate = new Ajv().addSchema(schema, "exact-separation").getSchema("exact-separation#/$defs/separationReply")!;
+    const calls: string[] = [];
+    const { port1, port2 } = new MessageChannel();
+    const session: ExactSolidSession = {
+      async ready() {},
+      async importExactGlb(bytes) { return `source-${bytes[0]}`; },
+      async exactPlacement(source, matrix) { calls.push(`place:${source}`); return `placed-${matrix[3]}`; },
+      async exactSolidsDisjoint(stock, cutter) { calls.push(`check:${stock}:${cutter}`); return answer; },
+      async exactDifference() { throw new Error("unexpected difference"); },
+      async previewExact() { throw new Error("unexpected preview"); },
+      async close() { calls.push("close"); },
+    };
+    serveExactSolidWorker(port2, () => session);
+    const worker = createExactSolidWorkerPort(() => port1);
+    const input = request(), first = input.cutters[0]!;
+    const second = { bytes: first.bytes.slice(), relativeTransform: first.relativeTransform.slice() };
+    second.bytes[0] = 2; second.relativeTransform[3] = 6;
+    try {
+      const stages: string[] = [];
+      expect(await worker.proveSeparation({ ...input, cutters: [first, second] }, { onProgress: item => stages.push(item.stage) })).toBe(answer);
+      expect(calls).toEqual(["place:source-1", "check:source-0:placed-3", ...(answer ? ["place:source-2", "check:source-0:placed-6"] : []), "close"]);
+      expect(stages.filter(stage => stage === "separation")).toHaveLength(answer ? 2 : 1);
+      expect(validate({ kind: "separation", id: 1, disjoint: answer })).toBe(true);
+      expect(validate({ kind: "separation", id: 1, disjoint: String(answer) })).toBe(false);
+    } finally { await worker.close(); }
+  });
+}
+
+test("cancelled separation retires before a queued preview can open its session", async () => {
+  const { port1, port2 } = new MessageChannel();
+  const controller = new AbortController();
+  const events: string[] = [];
+  let release!: () => void;
+  const retired = new Promise<void>(resolve => { release = resolve; });
+  let entered!: () => void;
+  const checking = new Promise<void>(resolve => { entered = resolve; });
+  let session = 0;
+  serveExactSolidWorker(port2, () => {
+    const id = ++session;
+    events.push("opened:" + id);
+    return {
+      async ready() {},
+      async importExactGlb() { return "source"; },
+      async exactPlacement() { return "placed"; },
+      async exactSolidsDisjoint(_stock, _cutter, { signal }) {
+        entered();
+        await new Promise<void>(resolve => signal.addEventListener("abort", () => resolve(), { once: true }));
+        return true;
+      },
+      async exactDifference() { return "cut"; },
+      async previewExact() { return preview(); },
+      async close() { if (id === 1) await retired; events.push("closed:" + id); },
+    };
+  });
+  const worker = createExactSolidWorkerPort(() => port1);
+  try {
+    const separation = worker.proveSeparation(request(), { signal: controller.signal });
+    const outcome = separation.then(() => undefined, error => error as Error);
+    const render = worker.render(request());
+    await checking;
+    controller.abort();
+    expect(events).toEqual(["opened:1"]);
+    release();
+    expect((await outcome)?.message).toBe("geometry.exact-solid-cancelled");
+    expect((await render).indices).toHaveLength(3);
+    expect(events).toEqual(["opened:1", "closed:1", "opened:2", "closed:2"]);
+  } finally { release(); await worker.close(); }
+});
+
+for (const terminal of [{ kind: "separation", disjoint: "true" }, { kind: "result", result: preview() }]) {
+  test("separation rejects an invalid " + terminal.kind + " terminal reply", async () => {
+    const { port1, port2 } = new MessageChannel();
+    port2.onmessage = ({ data }) => {
+      port2.postMessage({ kind: "ready", id: data.id });
+      port2.postMessage({ ...terminal, id: data.id });
+    };
+    const worker = createExactSolidWorkerPort(() => port1);
+    try {
+      await expect(worker.proveSeparation(request())).rejects.toThrow("geometry.exact-worker-result");
+      expect(worker.closed).toBe(true);
+    } finally { await worker.close(); port2.close(); }
+  });
+}
+
+
+test("separation admits original topology and GLB operands through distinct native intake", async () => {
+  const { port1, port2 } = new MessageChannel();
+  const calls: string[] = [];
+  serveExactSolidWorker(port2, () => ({
+    async ready() {},
+    async importExactGlb(bytes) { calls.push("glb:" + bytes[0]); return "glb"; },
+    async importExactTopology(bytes) { calls.push("topology:" + bytes[0]); return "topology-" + bytes[0]; },
+    async exactPlacement(source) { return "placed-" + source; },
+    async exactSolidsDisjoint(stock, cutter) { calls.push(stock + "/" + cutter); return true; },
+    async exactDifference() { throw new Error("unexpected difference"); },
+    async previewExact() { throw new Error("unexpected preview"); },
+    async close() { calls.push("close"); },
+  }));
+  const worker = createExactSolidWorkerPort(() => port1);
+  const input = request(), glb = input.cutters[0]!;
+  const topology = { bytes: Uint8Array.of(42), format: "topology" as const, relativeTransform: glb.relativeTransform };
+  const proof = { stock: Uint8Array.of(41), stockFormat: "topology" as const, cutters: [glb, topology], tolerance: input.tolerance };
+  const schemaValid = new Ajv().addSchema(schema, "exact-separation-input").getSchema("exact-separation-input#/$defs/separationRequest")!;
+  const json = { ...proof, stock: [...proof.stock], cutters: proof.cutters.map(cutter => ({ ...cutter, bytes: [...cutter.bytes], relativeTransform: [...cutter.relativeTransform] })) };
+  try {
+    expect(schemaValid(json)).toBe(true);
+    expect(schemaValid({ ...json, stockFormat: undefined })).toBe(false);
+    expect(schemaValid({ ...json, stock: [] })).toBe(false);
+    await expect(worker.proveSeparation({ ...proof, stockFormat: undefined })).rejects.toThrow("geometry.exact-worker-request");
+    const invalidCut = { ...input, stockSource: Uint8Array.of(83,66,82,80,1,1,1,1,0,1,0,0,0,65,3) };
+    await expect(worker.render(invalidCut)).rejects.toThrow("geometry.exact-worker-request");
+    expect(await worker.proveSeparation(proof)).toBe(true);
+    expect(calls).toEqual(["topology:41", "glb:1", "topology-41/placed-glb", "topology:42", "topology-41/placed-topology-42", "close"]);
+    expect([...proof.stock]).toEqual([41]);
+    expect([...topology.bytes]).toEqual([42]);
+  } finally { await worker.close(); }
+});
+
+test("paired topology sources are copied and dispatched only through paired native intake", async () => {
+  const { port1, port2 } = new MessageChannel(), calls: string[] = [];
+  serveExactSolidWorker(port2, () => ({
+    async ready() {}, async importExactGlb() { throw new Error("unexpected GLB"); },
+    async importExactTopology() { throw new Error("unexpected topology-only intake"); },
+    async importExactTopologyWithSource(topology, source) { calls.push(`${topology[0]}:${source.at(-1)}`); return `solid-${topology[0]}`; },
+    async exactPlacement(source) { return source; }, async exactSolidsDisjoint() { return true; },
+    async exactDifference() { throw new Error("unexpected difference"); }, async previewExact() { throw new Error("unexpected preview"); }, async close() {},
+  }));
+  const worker = createExactSolidWorkerPort(() => port1);
+  const source = (last: number) => Uint8Array.of(83,66,82,80,1,1,1,1,0,1,0,0,0,65,last);
+  const backing = new Uint8Array(30); backing.set(source(3), 0); backing.set(source(4), 15);
+  const stockSource = backing.subarray(0, 15), cutterSource = backing.subarray(15), input = request();
+  const paired = { stock: Uint8Array.of(41), stockFormat: "topology" as const, stockSource,
+    cutters: [{ bytes: Uint8Array.of(42), format: "topology" as const, source: cutterSource, relativeTransform: input.cutters[0]!.relativeTransform }], tolerance: input.tolerance };
+  try {
+    const pending = worker.proveSeparation(paired);
+    stockSource[14] = 8; cutterSource[14] = 9;
+    expect(await pending).toBe(true);
+    expect(calls).toEqual(["41:3", "42:4"]);
+    expect(backing.byteLength).toBe(30);
+  } finally { await worker.close(); }
+});
+
+test("paired intake rejects invalid carriers, tags and absent binding without topology fallback", async () => {
+  const { port1, port2 } = new MessageChannel(), calls: string[] = [];
+  serveExactSolidWorker(port2, () => ({
+    async ready() {}, async importExactGlb() { return "glb"; }, async importExactTopology() { calls.push("topology"); return "topology"; },
+    async exactPlacement(source) { return source; }, async exactSolidsDisjoint() { return true; },
+    async exactDifference() { throw new Error("unexpected difference"); }, async previewExact() { throw new Error("unexpected preview"); }, async close() {},
+  }));
+  const worker = createExactSolidWorkerPort(() => port1), input = request();
+  const carrier = Uint8Array.of(83,66,82,80,1,1,1,1,0,1,0,0,0,65,3);
+  const paired = { stock: Uint8Array.of(41), stockFormat: "topology" as const, stockSource: carrier, cutters: input.cutters, tolerance: input.tolerance };
+  try {
+    await expect(worker.proveSeparation({ ...paired, stockFormat: undefined })).rejects.toThrow("geometry.exact-worker-request");
+    await expect(worker.proveSeparation({ ...paired, stockSource: Uint8Array.of(1) })).rejects.toThrow("geometry.exact-worker-request");
+    await expect(worker.proveSeparation({ ...paired, cutters: [{ ...input.cutters[0]!, source: carrier }] })).rejects.toThrow("geometry.exact-worker-request");
+    await expect(worker.render({ ...input, stockSource: carrier } as typeof input)).rejects.toThrow("geometry.exact-worker-request");
+    await expect(worker.render({ ...input, cutters: [{ ...input.cutters[0]!, source: carrier }] } as unknown as typeof input)).rejects.toThrow("geometry.exact-worker-request");
+    await expect(worker.proveSeparation(paired)).rejects.toThrow("geometry.exact-paired-binding-required");
+    expect(calls).toEqual([]);
+  } finally { await worker.close(); }
+});
+
+test("paired-source schema and semantic bounds reject malformed or excessive carriers", () => {
+  const carrier = (pack: number, id = "A") => {
+    const name = new TextEncoder().encode(id), data = new Uint8Array(13 + name.length + pack), view = new DataView(data.buffer);
+    data.set([83,66,82,80,1,1,1]); view.setUint16(7, name.length, true); view.setUint32(9, pack, true); data.set(name, 13);
+    return data;
+  };
+  const input = request(), schemaValid = new Ajv().addSchema(schema, "paired-input").getSchema("paired-input#/$defs/separationRequest")!, schemaCut = new Ajv().compile(schema);
+  for (const row of pairedCases) {
+    let source = carrier(1), format: "topology" | undefined = "topology";
+    if (row.change === "tag") format = undefined;
+    if (row.change === "short") source = source.slice(0, 10);
+    if (row.change === "magic") source[0] = 0;
+    if (row.change === "extent") source[9] = 2;
+    if (row.change === "pack") source = carrier(MAX_EXACT_SOURCE_PACK_BYTES + 1);
+    const paired = { stock: Uint8Array.of(41), stockFormat: format, stockSource: source, cutters: input.cutters, tolerance: input.tolerance };
+    const json = { ...paired, stock: [...paired.stock], stockSource: [...source], cutters: paired.cutters.map(cutter => ({ ...cutter, bytes: [...cutter.bytes], relativeTransform: [...cutter.relativeTransform] })) };
+    expect(schemaValid(json)).toBe(row.schema);
+    expect(schemaCut(json)).toBe(row.schema);
+    let valid = true; try { validateExactSeparationRequest(paired); } catch { valid = false; }
+    expect(valid).toBe(row.runtime);
+    let validCut = true; try { validateExactCutRequest(paired); } catch { validCut = false; }
+    expect(validCut).toBe(row.runtime);
+  }
+  const maximum = carrier(MAX_EXACT_SOURCE_PACK_BYTES, "😀".repeat(256));
+  expect(maximum.byteLength).toBe(MAX_EXACT_SOURCE_BYTES);
+  const repeated = { bytes: Uint8Array.of(42), format: "topology" as const, source: maximum, relativeTransform: input.cutters[0]!.relativeTransform };
+  const bounded = { stock: Uint8Array.of(41), stockFormat: "topology" as const, stockSource: maximum, cutters: Array(62).fill(repeated), tolerance: input.tolerance };
+  expect((bounded.cutters.length + 1) * maximum.byteLength).toBeLessThanOrEqual(MAX_EXACT_PAIRED_SOURCE_BYTES);
+  expect(() => validateExactSeparationRequest(bounded)).not.toThrow();
+  expect(() => validateExactCutRequest(bounded)).not.toThrow();
+  expect(() => validateExactSeparationRequest({ ...bounded, cutters: [...bounded.cutters, repeated] })).toThrow("geometry.exact-worker-request");
+  expect(() => validateExactCutRequest({ ...bounded, cutters: [...bounded.cutters, repeated] })).toThrow("geometry.exact-worker-request");
+});
+
+test("worker server rejects an untagged companion before opening a native session", async () => {
+  const { port1, port2 } = new MessageChannel(), input = request();
+  let opened = false;
+  serveExactSolidWorker(port2, () => { opened = true; throw new Error("unexpected session"); });
+  const carrier = Uint8Array.of(83,66,82,80,1,1,1,1,0,1,0,0,0,65,3);
+  const reply = new Promise<ExactWorkerReply>(resolve => { port1.onmessage = event => resolve(event.data); });
+  try {
+    port1.postMessage({ kind: "separation", id: 1, request: { ...input, stockSource: carrier } });
+    expect(await reply).toEqual({ kind: "error", id: 1, error: "geometry.exact-worker-request" });
+    expect(opened).toBe(false);
+  } finally { port1.postMessage({ kind: "close" }); port1.close(); }
+});
+
+test("native paired refusal cannot fall back to topology-only intake", async () => {
+  const { port1, port2 } = new MessageChannel(), calls: string[] = [];
+  serveExactSolidWorker(port2, () => ({
+    async ready() {}, async importExactGlb() { return "glb"; },
+    async importExactTopology() { calls.push("topology-only"); return "topology"; },
+    async importExactTopologyWithSource() { calls.push("paired"); throw new Error("geometry.paired-source-mismatch"); },
+    async exactPlacement(source) { return source; }, async exactSolidsDisjoint() { return true; },
+    async exactDifference() { throw new Error("unexpected difference"); }, async previewExact() { throw new Error("unexpected preview"); }, async close() { calls.push("close"); },
+  }));
+  const worker = createExactSolidWorkerPort(() => port1), input = request();
+  const carrier = Uint8Array.of(83,66,82,80,1,1,1,1,0,1,0,0,0,65,3);
+  try {
+    await expect(worker.proveSeparation({ stock: Uint8Array.of(41), stockFormat: "topology", stockSource: carrier, cutters: input.cutters, tolerance: input.tolerance })).rejects.toThrow("geometry.paired-source-mismatch");
+    expect(calls).toEqual(["paired", "close"]);
+  } finally { await worker.close(); }
+});
+
+test("difference transports paired and topology-only operands through their distinct native intakes", async () => {
+  const { port1, port2 } = new MessageChannel(), calls: string[] = [], stages: string[] = [];
+  serveExactSolidWorker(port2, () => ({
+    async ready() {}, async importExactGlb() { throw new Error("unexpected GLB"); },
+    async importExactTopology(bytes) { calls.push(`topology:${bytes[0]}`); return "tool"; },
+    async importExactTopologyWithSource(topology, source) { calls.push(`paired:${topology[0]}:${source.at(-1)}`); return "stock"; },
+    async exactPlacement(source) { return `placed-${source}`; },
+    async exactDifference(stock, cutter, options) { calls.push(`${stock}/${cutter}`); options.onProgress({ phase: "difference", turns: 1 }); return "result"; },
+    async previewExact(_source, _tolerance, options) { options.onProgress({ phase: "preview", turns: 1 }); return preview(); }, async close() { calls.push("close"); },
+  }));
+  const worker = createExactSolidWorkerPort(() => port1), input = request();
+  const carrier = Uint8Array.of(83,66,82,80,1,1,1,1,0,1,0,0,0,65,3);
+  const cut = { stock: Uint8Array.of(41), stockFormat: "topology" as const, stockSource: carrier,
+    cutters: [{ bytes: Uint8Array.of(42), format: "topology" as const, relativeTransform: input.cutters[0]!.relativeTransform }], tolerance: input.tolerance };
+  const schemaValid = new Ajv().compile(schema);
+  const json = { ...cut, stock: [...cut.stock], stockSource: [...carrier], cutters: cut.cutters.map(cutter => ({ ...cutter, bytes: [...cutter.bytes], relativeTransform: [...cutter.relativeTransform] })) };
+  try {
+    expect(schemaValid(json)).toBe(true);
+    expect(schemaValid({ ...json, stockFormat: undefined })).toBe(false);
+    const pending = worker.render(cut, { onProgress: progress => stages.push(progress.stage) });
+    carrier[14] = 9;
+    expect((await pending).indices).toHaveLength(3);
+    expect(calls).toEqual(["paired:41:3", "topology:42", "stock/placed-tool", "close"]);
+    expect(stages).toContain("difference");
+    expect(stages).toContain("preview");
+    expect(stages.at(-1)).toBe("retire");
+  } finally { await worker.close(); }
+});
+
+test("difference refuses paired-source mismatches without topology fallback", async () => {
+  const { port1, port2 } = new MessageChannel(), calls: string[] = [];
+  let refused = false;
+  serveExactSolidWorker(port2, () => ({
+    async ready() {}, async importExactGlb() { return "glb"; },
+    async importExactTopology() { calls.push("topology-only"); return "topology"; },
+    async importExactTopologyWithSource() { calls.push("paired"); if (!refused) { refused = true; throw new Error("geometry.paired-source-mismatch"); } return "stock"; },
+    async exactPlacement(source) { return source; }, async exactDifference() { return "result"; },
+    async previewExact() { return preview(); }, async close() { calls.push("close"); },
+  }));
+  const worker = createExactSolidWorkerPort(() => port1), input = request();
+  const source = Uint8Array.of(83,66,82,80,1,1,1,1,0,1,0,0,0,65,3);
+  try {
+    const cut = { stock: Uint8Array.of(41), stockFormat: "topology" as const, stockSource: source, cutters: input.cutters, tolerance: input.tolerance };
+    await expect(worker.render(cut)).rejects.toThrow("geometry.paired-source-mismatch");
+    expect((await worker.render(cut)).indices).toHaveLength(3);
+    expect(calls).toEqual(["paired", "close", "paired", "close"]);
+  } finally { await worker.close(); }
+});
+
+test("paired cutter intake still enforces the output certificate", async () => {
+  const { port1, port2 } = new MessageChannel(), calls: string[] = [];
+  serveExactSolidWorker(port2, () => ({
+    async ready() {}, async importExactGlb() { calls.push("glb"); return "stock"; },
+    async importExactTopologyWithSource(topology, source) { calls.push(`paired:${topology[0]}:${source.at(-1)}`); return "tool"; },
+    async exactPlacement(source) { return source; }, async exactDifference() { return "result"; },
+    async previewExact() { const result = preview(); return { ...result, certificate: { ...result.certificate, cutterCount: 2 } }; },
+    async close() { calls.push("close"); },
+  }));
+  const worker = createExactSolidWorkerPort(() => port1), input = request();
+  const source = Uint8Array.of(83,66,82,80,1,1,1,1,0,1,0,0,0,65,3);
+  try {
+    const cutter = { bytes: Uint8Array.of(42), format: "topology" as const, source, relativeTransform: input.cutters[0]!.relativeTransform };
+    const pending = worker.render({ ...input, cutters: [cutter] });
+    source[14] = 9;
+    await expect(pending).rejects.toThrow("geometry.exact-preview-certificate");
+    expect(calls).toEqual(["glb", "paired:42:3", "close"]);
+  } finally { await worker.close(); }
+});
+
+test("cancelled paired difference retires before rejecting", async () => {
+  const { port1, port2 } = new MessageChannel(), calls: string[] = [];
+  let release!: () => void, entered!: () => void;
+  const started = new Promise<void>(resolve => { entered = resolve; });
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  serveExactSolidWorker(port2, () => ({
+    async ready() {}, async importExactGlb() { return "glb"; },
+    async importExactTopologyWithSource() { calls.push("paired"); entered(); await gate; return "stock"; },
+    async exactPlacement() { throw new Error("unexpected placement"); }, async exactDifference() { throw new Error("unexpected difference"); },
+    async previewExact() { throw new Error("unexpected preview"); }, async close() { calls.push("close"); },
+  }));
+  const worker = createExactSolidWorkerPort(() => port1), input = request(), stop = new AbortController();
+  const source = Uint8Array.of(83,66,82,80,1,1,1,1,0,1,0,0,0,65,3);
+  try {
+    const outcome = worker.render({ stock: Uint8Array.of(41), stockFormat: "topology", stockSource: source, cutters: input.cutters, tolerance: input.tolerance }, { signal: stop.signal });
+    await started;
+    stop.abort(); release();
+    await expect(outcome).rejects.toThrow("geometry.exact-solid-cancelled");
+    expect(calls).toEqual(["paired", "close"]);
+  } finally { release(); await worker.close(); }
+});
+
+
+test("multi-bore certificates retain two visible rim identities per cutter", () => {
+  const result: ExactCutWorkerResult = {
+    ...preview(), certificate: { ...multiBore.certificate, family: "multi-bore" }, labels: multiBore.labels,
+    faceIds: Uint32Array.from(multiBore.faceIds), triangleSources: Uint8Array.from(multiBore.triangleSources),
+    indices: Uint32Array.of(0, 1, 2, 0, 1, 2, 0, 1, 2),
+    edgeIds: Uint32Array.from(multiBore.edgeIds), edgePositions: new Float32Array(multiBore.edgeIds.length * 6),
+    edgeSources: Uint8Array.from(multiBore.edgeSources), edgeFeatures: Uint8Array.from(multiBore.edgeFeatures),
+    edgeSeams: Uint8Array.from(multiBore.edgeSeams),
+  };
+  const validate = new Ajv().addSchema(schema, "multi-bore-preview").getSchema("multi-bore-preview#/$defs/result")!;
+  const json = Object.fromEntries(Object.entries(result).map(([field, value]) => [field, ArrayBuffer.isView(value) ? Array.from(value as Uint8Array) : value]));
+  expect(validate(json)).toBe(true);
+  expect(validate({ ...json, certificate: { ...result.certificate, cutterCount: 1 } })).toBe(false);
+  expect(validate({ ...json, edgeSources: undefined })).toBe(false);
+  expect(() => validateExactPreviewIdentity(result, 2)).not.toThrow();
+  expect(() => validateExactPreviewIdentity(result, 3)).toThrow("geometry.exact-preview-certificate");
+  expect(() => validateExactPreviewIdentity({ ...result, triangleSources: Uint8Array.of(0, 1, 1) })).toThrow("geometry.exact-preview-edges");
+  const hidden = Uint8Array.from(result.edgeFeatures!);
+  hidden[3] = 0;
+  const seam = Uint8Array.from(result.edgeSeams);
+  seam[3] = 1;
+  expect(() => validateExactPreviewIdentity({ ...result, edgeFeatures: hidden, edgeSeams: seam })).toThrow("geometry.exact-preview-edges");
+  expect(() => validateExactPreviewIdentity({ ...result, edgeSeams: seam })).toThrow("geometry.exact-preview-edges");
 });

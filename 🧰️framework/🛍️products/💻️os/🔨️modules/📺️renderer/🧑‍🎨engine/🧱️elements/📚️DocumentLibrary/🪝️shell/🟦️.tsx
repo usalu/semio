@@ -1,7 +1,7 @@
 import { createDocumentPictureTrackerV1 } from "../🖼️thumbnail/🌐️browser/🟦️.ts";
 import { useBeforeUnloadGuardV1 } from "../../🏛️ShellHost/🚪️close-guard/🟦️.tsx";
 import { documentActivityForRootV1 } from "../🧭️session/🪟️activity/🟦️.ts";
-import { useEditorCoverV1 } from "../../🚦️input-order/🪟️cover/🟦️.ts";
+import { FrozenDocumentV1 } from "../🧊️frozen/🟦️.tsx";
 import { SharedBorderRow, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { StoredRecoveryScopeV1, useStoredBackupNoticeV1 } from "./💾️backup-notice/🟦️.tsx";
@@ -13,16 +13,17 @@ import { createBrowserDocumentWritersV1 } from "../🗄️browser-documents/🟦
 import { parseSurfaceAppId, type AppDefinition } from "@semio-tech/framework";
 import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import type { PluginWasmHandle } from "../../🔌️PluginRuntime/🟦️.tsx";
-import { saveBrowserFileV1 } from "../../../../../🏪️store/🌐️browser-store/📄️files/🟦️.ts";
+import { saveBrowserFileV1, savePreparedBrowserFileV1 } from "../../../../../🏪️store/🌐️browser-store/📄️files/🟦️.ts";
 import { BROWSER_STORE_POLICY_V1, BrowserStoreErrorV1, browserStoreTextV1, createBrowserStoreV1, holdUpdateUntil, persistOnFirstSaveV1, type BrowserPersistenceV1, type BrowserRecoverySelectionV1, type BrowserStoreV1 } from "../../../../../🏪️store/🌐️browser-store/🟦️.ts";
 import { openIndexedRecordStoreV1 } from "../../../../../🏪️store/🌐️browser-store/🗄️indexed-db/🟦️.ts";
-import { BROWSER_DOCUMENT_FILE_V1, browserLibraryV1, documentFileV1, storedDocumentFileV1, type BrowserBlobsV1, type BrowserLibraryV1 } from "../../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
+import { BROWSER_DOCUMENT_FILE_V1, browserLibraryV1, documentFileV1, linkedBrowserDocumentKeyV1, storedDocumentFileV1, type BrowserBlobsV1, type BrowserLibraryV1 } from "../../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
 import { browserBlobStore } from "../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
 import { DocumentLibraryV1, documentLibraryFilesV1, documentLibraryTextV1, type DocumentLibraryCommandV1 } from "../🟦️.tsx";
 import { createBrowserTabV1, type BrowserTabV1 } from "../../../../../🏪️store/🌐️browser-store/🤝️handover/🟦️.ts";
 import { leaveDocumentV1, replaceUnattachedV1, storeShownAgainV1, switchShownV1, settlePreviousDocumentV1 } from "../🧳️previous/🟦️.ts";
 import { documentChangeCountV1 } from "../../🏛️ShellHost/🗃️browser-documents/🟦️.ts";
 import { readEmbeddedSiteV1, siteDocumentExampleV1 } from "../../../../../🧑‍💻dev/🌐️site/🟦️.ts";
+import { freeDocumentNameV1 } from "../../🏛️ShellHost/🗂️local-documents/🟦️.ts";
 import { storeHeldDocumentV1, storeImportedDocumentV1 } from "../📥️imported/🟦️.ts";
 import { browserReferenceBookV1, chooseStartupDocumentV1, keepUnmergedV1, storeRecoveredV1, watchStartV1, openingAfterStallV1, openingOverV1, followNewerV1, visibleWaitV1, drawingFailedToLoadV1, START_WATCH_V1, takeOpeningFaultV1, freshHistoryV1, settleForHandoverV1, readLastDocumentV1, writeLastDocumentV1, rememberRecoveryIntentV1, takeRecoveryIntentV1, type BrowserDocumentRoleV1 } from "../🧭️session/🟦️.ts";
 import { pluginUiRefusedV1 } from "../../🔌️PluginRuntime/🧺️handle-ui-intake/rejection.ts";
@@ -39,6 +40,7 @@ import { DocumentSwitchCoverV1 } from "../../🏛️ShellHost/🔀️document-sw
 import { keptWindowConfigsV1 } from "../../💾️kept-view/🪟️window-configs/🟦️.ts";
 import { archiveByteFileLinesV1, archiveDeclaresByteFilesV1, byteReferenceLinesV1, readArchiveByteReferencesV1 } from "../../🏛️ShellHost/📤️document-transfer-tabs/📦️archive-byte-references/🟦️.ts";
 import { archiveByteFileStoreV1 } from "../../🏛️ShellHost/📤️document-transfer-tabs/🫧️byte-files/🟦️.ts";
+import { withSavedBrowserByteCustodyV1 } from "../../../../../🏪️store/🌐️browser-store/🔒️custody/🧱️active/🟦️.ts";
 import { BrowserCustodyUnavailableV1 } from "../../../../../🏪️store/🌐️browser-store/🔒️custody/🟦️.ts";
 import { bindBrowserCustodyRecoveryV1, startBrowserCustodyRecoveryV1 } from "../../../../../🏪️store/🌐️browser-store/🔒️custody/🔄️sweep/🟦️.ts";
 import { keepBrowserImagesV1, withTemporaryBrowserImagesV1, type BrowserArchiveBlobSourceV1 } from "../../../../../🏪️store/🌐️browser-store/🫧️images/🟦️.ts";
@@ -110,6 +112,8 @@ export type ShellDocumentTaskV1 = Readonly<{ signal: AbortSignal; progress(compl
 export type ShellDocumentHostV1 = Readonly<{
   programs(): readonly Readonly<{ handle: PluginWasmHandle; app: AppDefinition }>[];
   primaryApp(): AppDefinition | null;
+  initializeNew?(handle: PluginWasmHandle, app: AppDefinition, instanceId: number, task: ShellDocumentTaskV1): Promise<void>;
+  restoreMenuFocus?(): void;
   captureRevision?(handle: PluginWasmHandle, app: AppDefinition, instanceId: number, key: string): Promise<() => boolean>;
   attach(handle: PluginWasmHandle, app: AppDefinition, instanceId: number, documentId: string, key: string, binding?: Extract<PersistenceBinding, { kind: "browser" }>): Promise<ShellDocumentReceiptV1 | null>;
   currentProgram(handle: PluginWasmHandle, app: AppDefinition, instanceId: number): boolean;
@@ -170,6 +174,7 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
         signal.throwIfAborted();
         noteLoadedArchiveV1(`${handle.pluginId}:${instanceId}`, archive);
       },
+      initializeNew: async () => { await host.initializeNew?.(handle, app, instanceId, task); },
       archive: async () => {
         const present = encodeDocumentArchiveBytes(await handle.readAppDocumentArchive!(instanceId, task.signal));
         task.signal.throwIfAborted();
@@ -264,6 +269,11 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
   /** 🎟️ Lends the library’s owning tab to browser-backed document attachments. */
   const browserDocumentTabV1 = async (): Promise<BrowserTabV1> => (await browserSession()).tab;
   const savedBrowserBlobHashesV1 = async (key: string): Promise<readonly string[]> => (await browserSession()).store.references(key);
+  const withSavedBrowserBlobCustodyV1 = async (key: string, hashes: readonly string[], current: () => boolean, release: () => Promise<boolean>): Promise<boolean> => {
+    const { store } = await browserSession();
+    const blobs = browserBlobStore({ factory: globalThis.indexedDB, storage: globalThis.navigator?.storage });
+    return withSavedBrowserByteCustodyV1(store, blobs, globalThis.navigator?.locks, key, hashes, current, release);
+  };
   const browserDocumentWritersV1 = createBrowserDocumentWritersV1(browserDocumentTabV1, () => host?.notify?.(documentLibraryTextV1(globalThis.document?.documentElement.lang || "en", "otherEntry")));
   const releaseBrowserDocumentBindingV1 = browserDocumentWritersV1.release;
   const browserRecoveryStoredV1 = async (key: string): Promise<boolean> => (await (await browserSession()).store.committedRevision(key)) !== null;
@@ -559,7 +569,10 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
       {ready === null
         ? <p role={unreadable ? "alert" : "status"} className="h-full w-full bg-background px-double py-double">{documentLibraryTextV1(locale, unreadable ? "failedList" : "loading")}</p>
         : <DocumentLibraryV1 library={ready.library} protect={ready.tab.protect} subscribePresence={ready.tab.subscribePresence} persistence={view.persistence ?? ready.persistence} locale={locale} activeId={host?.activeKey?.() ?? view.activeId} command={view.command} renameRequest={view.rename}
-          onClose={view.activeId === null && host?.activeKey?.() == null ? undefined : () => publish({ shown: false, command: undefined, rename: undefined })}
+          onClose={view.activeId === null && host?.activeKey?.() == null ? undefined : () => {
+            publish({ shown: false, command: undefined, rename: undefined });
+            host?.restoreMenuFocus?.();
+          }}
           open={async (entry, signal) => {
             if (entry.id === (host?.activeKey?.() ?? view.activeId)) return publish({ shown: false, command: undefined, rename: undefined });
             await opening(entry.name || documentLibraryTextV1(locale, "untitled"), signal, async (port, cancel, roleOf) => { await roleOf(entry.id); await openBrowserDocumentV1(port, entry, cancel); return entry.id; });
@@ -570,7 +583,7 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
           create={(signal) => opening(documentLibraryTextV1(locale, "untitled"), signal, (port, cancel) => {
             const schema = host?.primaryApp()?.io?.artifactSchema;
             if (!schema) throw new Error("browser-document.program-unavailable");
-            return createBrowserDocumentV1(port, ready.library, schema, cancel, bornExampleV1());
+            return createBrowserDocumentV1(port, ready.library, schema, cancel);
           })} />}
     </div>;
   }
@@ -581,13 +594,21 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
 
   /** 🆕️ Opens a document a program of this page created and kept in the browser, the way the list opens one; `false` when
    * `documentId` names none. */
-  function openCreatedBrowserDocumentV1(documentId: string): Promise<boolean> {
-    return createdDocuments.open(documentId, async (key) => {
-      const { library } = await browserSession(), entry = (await library.list()).find((row) => row.id === key);
-      if (entry === undefined) return false;
-      await openInShell(entry.name, new AbortController().signal, async (port, signal, roleOf) => { await roleOf(key); await openBrowserDocumentV1(port, entry, signal); return key; });
+  async function openCreatedBrowserDocumentV1(documentId: string): Promise<boolean> {
+    const { library } = await browserSession(), entries = await library.list();
+    const open = async (key: string) => {
+      const entry = entries.find((row) => row.id === key);
+      if (!entry) return false;
+      await openInShell(entry.name, new AbortController().signal, async (port, signal, roleOf) => {
+        await roleOf(key);
+        await openBrowserDocumentV1(port, entry, signal, { expectedDocumentId: documentId });
+        return key;
+      });
       return true;
-    });
+    };
+    if (await createdDocuments.open(documentId, open)) return true;
+    const key = linkedBrowserDocumentKeyV1(documentId);
+    return key !== null && open(key);
   }
 
   /** 🚚️ One opening through the shell: the role is fixed before the program starts, and the started program is remembered as the open document. */
@@ -977,6 +998,29 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     }
   }
 
+  /** 📎️ Verifies the captured archive and keeps it under one atomic browser library publication. */
+  async function keepVerifiedImportedProgramV1(handle: PluginWasmHandle, app: AppDefinition, instanceId: number, name: string, signal: AbortSignal, verifyArchive: (archive: Uint8Array) => Promise<void>, verifyPublication?: () => Promise<void>): Promise<string> {
+    const schema = app.io?.artifactSchema;
+    if (!schema || !handle.readAppDocumentArchive) throw new Error("browser-document.archive-port-unavailable");
+    signal.throwIfAborted();
+    const identity = await handle.readAppDocumentIdentity(instanceId), documentId = identity.parent_document_id;
+    signal.throwIfAborted();
+    if (documentId === null || identity.app_instance_id !== instanceId) throw new Error("browser-document.identity-unavailable");
+    const { library } = await browserSession();
+    const title = name === "" ? name : freeDocumentNameV1(name, await library.list());
+    const archive = encodeDocumentArchiveBytes(await handle.readAppDocumentArchive(instanceId, signal));
+    signal.throwIfAborted();
+    return library.keepLinkedArchive(title, schema, documentId, archive, async (id, custody) => {
+      await verifyArchive(archive);
+      signal.throwIfAborted();
+      const lines = await archiveByteFileLinesV1(handle, app, instanceId, decodeDocumentArchiveBytes(archive), signal);
+      const current = await handle.readAppDocumentIdentity(instanceId);
+      signal.throwIfAborted();
+      if (current.parent_document_id !== documentId || current.app_instance_id !== instanceId || current.base_revision !== identity.base_revision) throw new Error("browser-document.identity-mismatch");
+      return keepBrowserImagesV1(archiveByteFileStoreV1(), id, lines, signal, undefined, undefined, tellMissingFileV1, custody);
+    }, signal, verifyPublication);
+  }
+
   /** 💽️ Stores the open document as it is right now, over whatever its own writes have stored by then. */
   async function storePresentV1(store: BrowserStoreV1, id: string, present: Uint8Array, port: BrowserByteCapturePortV1): Promise<void> {
     const epoch = tab?.epoch(id);
@@ -1269,9 +1313,24 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     useBeforeUnloadGuardV1(leaveAsksV1(present ? saveStateNameV1({ ...truth, failure, handover: view.handover, viewer: following ?? view.viewer, cut: view.cut }) : null));
     if (!present || view.shown) return null;
     const save = async (): Promise<void> => {
-      const shown = active, file = await presentFile(locale);
-      const saved = await saveBrowserFileV1(window, file.name, file.bytes, { description: documentLibraryTextV1(locale, "title"), mime: BROWSER_DOCUMENT_FILE_V1.mime, extension: BROWSER_DOCUMENT_FILE_V1.extension as `.${string}` });
-      if (saved && file.incomplete && active === shown) host?.notify?.(documentLibraryTextV1(locale, "savedWithoutImages"));
+      const shown = active;
+      const kind = { description: documentLibraryTextV1(locale, "title"), mime: BROWSER_DOCUMENT_FILE_V1.mime, extension: BROWSER_DOCUMENT_FILE_V1.extension as `.${string}` };
+      let incomplete: boolean | undefined, saved: boolean;
+      if (state.handover === "lost") {
+        const id = state.activeId;
+        const suggested = documentLibraryTextV1(locale, "recovered", { time: new Date().toISOString().slice(0, 10) });
+        saved = await savePreparedBrowserFileV1(window, suggested, async () => {
+          if (active !== shown || state.activeId !== id || state.handover !== "lost") throw new Error("browser-document.changed");
+          const file = await detachedPresentFile(locale, false);
+          incomplete = file.incomplete;
+          return file.bytes;
+        }, kind);
+      } else {
+        const file = await presentFile(locale);
+        incomplete = file.incomplete;
+        saved = await saveBrowserFileV1(window, file.name, file.bytes, kind);
+      }
+      if (saved && incomplete && active === shown) host?.notify?.(documentLibraryTextV1(locale, "savedWithoutImages"));
     };
     const failed = (doing: string) => (error: unknown) => console.error(`[os-shell] ${doing} failed`, error);
     const storedId = view.unstored ? null : host?.activeKey?.() ?? view.activeId;
@@ -1279,14 +1338,7 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
       if (state.unstored || (host?.activeKey?.() ?? state.activeId) !== storedId) return Promise.reject(new Error("browser-document.changed"));
       return saveStoredV1(locale, storedId, documentLibraryTextV1(locale, "untitled"));
     };
-    return <StorageLimitNoticeV1 locale={locale} onSaveStored={saveStored}><BrowserSaveStateV1 locale={locale} {...truth} failure={failure} onRetry={view.retryStore} viewer={following ?? view.viewer} cut={view.cut} handover={view.handover} onTakeOver={takeOver} onSaveFile={() => { const shown = active, id = host?.activeKey?.() ?? state.activeId, unstored = state.unstored; void save().catch((error) => { failed("saving the document as a file")(error); if (active === shown && state.unstored === unstored && (host?.activeKey?.() ?? state.activeId) === id) host?.notify?.(unstored ? documentLibraryTextV1(locale, "failedSave", { name: documentLibraryTextV1(locale, "untitled") }) : documentLibraryTextV1(locale, "failedSaveCurrent")); }); }} onOpenCopy={() => { const shown = active, id = state.activeId; void openCopy(locale).catch((error) => { failed("opening the document as a copy")(error); if (active === shown && state.activeId === id) host?.notify?.(documentLibraryTextV1(locale, "failedOpenCopy")); }); }} /></StorageLimitNoticeV1>;
-  }
-
-  /** 🧊️ While a document is handed over, or after it was taken by force, nothing of it takes input. */
-  function FrozenDocumentV1({ locale, handover }: Readonly<{ locale: string; handover: "giving" | "lost" }>): React.ReactElement {
-    const cover = React.useRef<HTMLDivElement | null>(null);
-    useEditorCoverV1(cover, true);
-    return <div ref={cover} tabIndex={-1} data-editor-cover="" role="alert" className="absolute inset-0 z-40 flex items-center justify-center bg-background/80 px-double">{documentLibraryTextV1(locale, handover === "giving" ? "handingOver" : "lost")}</div>;
+    return <StorageLimitNoticeV1 locale={locale} onSaveStored={saveStored}><BrowserSaveStateV1 locale={locale} {...truth} failure={failure} onRetry={view.retryStore} viewer={following ?? view.viewer} cut={view.cut} handover={view.handover} onTakeOver={takeOver} onSaveFile={() => { const shown = active, id = host?.activeKey?.() ?? state.activeId, unstored = state.unstored; return save().catch((error) => { failed("saving the document as a file")(error); if (active === shown && state.unstored === unstored && (host?.activeKey?.() ?? state.activeId) === id) host?.notify?.(unstored ? documentLibraryTextV1(locale, "failedSave", { name: documentLibraryTextV1(locale, "untitled") }) : documentLibraryTextV1(locale, "failedSaveCurrent")); }); }} onOpenCopy={() => { const shown = active, id = state.activeId; return openCopy(locale).catch((error) => { failed("opening the document as a copy")(error); if (active === shown && state.activeId === id) host?.notify?.(documentLibraryTextV1(locale, "failedOpenCopy")); }); }} /></StorageLimitNoticeV1>;
   }
 
   /** 🪝️ The start view over the canvas of a shell that keeps its documents in the browser. */
@@ -1323,6 +1375,7 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     browserBindingV1,
     browserDocumentTabV1,
     savedBrowserBlobHashesV1,
+    withSavedBrowserBlobCustodyV1,
     browserDocumentWritersV1,
     releaseBrowserDocumentBindingV1,
     browserRecoveryBindingV1,
@@ -1342,6 +1395,7 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     keepInBrowserV1,
     openCreatedBrowserDocumentV1,
     keepImportedProgramV1,
+    keepVerifiedImportedProgramV1,
     replaceBrowserDocumentV1,
     ShellDocumentSwitchCoverV1,
     ShellDocumentSaveStateV1,

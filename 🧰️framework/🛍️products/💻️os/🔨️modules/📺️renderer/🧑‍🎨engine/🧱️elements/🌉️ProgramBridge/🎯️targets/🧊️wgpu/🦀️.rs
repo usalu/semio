@@ -8,6 +8,10 @@
 //! 🔌️ Plugin bridge for wasm C-ABI modules (browser JS loader + wasmtime host).
 
 #[cfg(not(target_arch = "wasm32"))]
+#[path = "native-range-response.rs"]
+pub mod native_range_response;
+
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "🔐️native-query-replies.rs"]
 pub mod native_query_replies;
 
@@ -35,7 +39,11 @@ use semio_renderer_wgpu_kernel_pool::KernelClient;
 #[cfg(not(target_arch = "wasm32"))]
 pub type NativeQueryPublication = semio_renderer_wgpu_kernel_pool::PublicationLease<semio_renderer_wgpu_kernel_pool::BackgroundPublication, Result<semio_renderer_wgpu_kernel_protocol::ExchangeOutcome, semio_renderer_wgpu_contracts::ProgramFault>>;
 #[cfg(not(target_arch = "wasm32"))]
-pub use semio_renderer_wgpu_kernel_pool::BackgroundCheckout as NativeBackgroundCheckout;
+pub use semio_renderer_wgpu_kernel_pool::{
+    BackgroundCheckout as NativeBackgroundCheckout, NativeRangeHostSourceWitness, NativeRangeLease, prepare_native_range,
+};
+#[cfg(not(target_arch = "wasm32"))]
+pub use semio_renderer_wgpu_native_archive::native_current_byte_receipt::CurrentByteIdentity as NativeCurrentByteIdentity;
 #[cfg(not(target_arch = "wasm32"))]
 pub use semio_renderer_wgpu_kernel_pool::{WindowRegistry as NativeWindowRegistry, WindowWitness as NativeWindowWitness};
 #[cfg(not(target_arch = "wasm32"))]
@@ -52,7 +60,7 @@ pub use native_save::{NativeDownloadSink, PreparedNativeDownload, NativeMediaDec
 #[cfg(not(target_arch = "wasm32"))]
 pub use native_handle_doors::{
     collect_media_export,
-    ProgramDocumentPack, ProgramMediaExportChunk, ProgramMediaExportStatus, ProgramMediaOut, ProgramMergeOutcome,
+    ProgramDocumentPack, ProgramMediaExportChunk, ProgramMediaExportStatus, ProgramMediaOut, ProgramMediaPlaybackResource, ProgramMergeOutcome,
     ProgramTransactionCommitted, ProgramTransactionPrepared, ProgramTransactionRequest,
 };
 #[cfg(not(target_arch = "wasm32"))]
@@ -71,7 +79,7 @@ mod program_bridge_entry;
 #[cfg(target_arch = "wasm32")]
 pub use program_bridge_entry::{BrowserNaturalControl, BrowserNaturalRange};
 #[cfg(not(target_arch = "wasm32"))]
-pub use program_bridge_entry::{NativeOperationWitness, NativePickerOwner};
+pub use program_bridge_entry::{native_command_needs_custody, NativeOperationWitness, NativePickerOwner, NativeRangeBodyChallenge, NativeRangeMembershipReceipt};
 pub use program_bridge_entry::{
     tool_measures_from_section, window_engagements_from_section, window_measures_from_section,
     ProgramBridgeEntry,

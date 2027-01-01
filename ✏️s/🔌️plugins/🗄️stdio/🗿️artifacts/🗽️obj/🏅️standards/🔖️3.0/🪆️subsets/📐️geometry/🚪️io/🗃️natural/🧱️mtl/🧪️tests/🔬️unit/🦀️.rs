@@ -45,7 +45,7 @@ fn faces_carry_the_active_material_through_a_round_trip() {
     let snapshot = decode_obj(fixture["obj"].as_str().unwrap()).unwrap();
     let expected: Vec<Option<&str>> = fixture["faceMaterials"].as_array().unwrap().iter().map(serde_json::Value::as_str).collect();
     assert_eq!(face_materials(&snapshot), expected);
-    assert_eq!(face_materials(&decode_obj(&encode_obj(&snapshot)).unwrap()), expected);
+    assert_eq!(face_materials(&decode_obj(&encode_obj(&snapshot).unwrap()).unwrap()), expected);
 }
 
 #[test]

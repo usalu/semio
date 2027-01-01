@@ -20,7 +20,11 @@ import { appendCutCavities } from "../🌐️sphere-cut/multi-cut-cavities.ts";
 import { generateTripleSphereCut, isTripleSphereCutApplicable } from "../🌐️sphere-cut/triple-cut.ts";
 import type { BoxBore } from "../../🖋️drawing/✂️section/🪈️cylinder/bore-section.ts";
 import { boxBoreDifference } from "./box-bore.ts";
-import { boxDifference } from "./box-difference.ts";
+import { multiBoreDifference } from "./multi-bore.ts";
+import { boxDifference, hasExactBoxInputs } from "./box-difference.ts";
+import type { AssemblyPart } from "../../assembly-corroboration/🟦️.ts";
+import { proveWholeAssemblyParts, proveSeparatedAssemblyParts, proveStandaloneSeparation, type SeparatedAssemblyPart } from "./separation.ts";
+import { nativeSphereDifference } from "./sphere-difference.ts";
 import { registerGeneratedSphereSection, type SphereCavitySection } from "../../🖋️drawing/✂️section/🌐️sphere/cavities.ts";
 import { solidFaces, SolidSubtraction, type CutFace, type CutPoint, type CutTriangle, type CutVertex } from "../🟦️.ts";
 import { meshPrimitiveWorldMatrix, posedMeshPrimitive, type Primitive } from "../../🖋️drawing/🧊️model/🟦️.ts";
@@ -31,6 +35,8 @@ const ATTRIBUTES = ["uv", "uv1", "uv2", "uv3", "color"] as const;
 const MAX_INPUT_FACES = 100_000;
 const MAX_POSED_BOUND_VERTICES = 300_000;
 
+export type ProveExactSeparation = ReturnType<typeof import("../../../../../🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts").createExactSolidWorkerPort>["proveSeparation"];
+
 export type RenderExactCut = ReturnType<typeof import("../../../../../🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts").createExactSolidWorkerPort>["render"];
 
 export interface PlacedCutModel {
@@ -40,6 +46,9 @@ export interface PlacedCutModel {
   readonly cutAccuracy?: "mesh";
   readonly nativeBoreFallback?: true;
   readonly exactGlb?: Uint8Array;
+  readonly exactAssembly?: readonly AssemblyPart[];
+  readonly pairedSourceVerified?: true;
+  readonly retainedAssemblyAnchors?: readonly { readonly node: number; readonly path: readonly number[]; readonly topology: Uint8Array }[];
   readonly exactBox?: { readonly size: CutPoint; readonly frame: THREE.Object3D };
   readonly polyhedron?: { readonly band: ConvexBoundary; readonly frame: THREE.Object3D };
   readonly cylinder?: { readonly band: CylinderBand; readonly frame: THREE.Object3D };
@@ -52,16 +61,21 @@ export interface PlacedCutModel {
   readonly dispose?: () => void;
 }
 
-interface FaceOwner {
+interface OperandInstance {
   readonly object: THREE.Mesh;
+  readonly cutterSource?: number;
+}
+
+interface FaceOwner {
+  readonly instance: OperandInstance;
   readonly material: THREE.Material;
   readonly indices: readonly [number, number, number];
-  readonly cutterSource?: number;
   readonly normal?: { readonly attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute; readonly matrix: THREE.Matrix3 };
 }
 
 interface Part {
   readonly material: THREE.Material;
+  readonly bounds: THREE.Box3;
   readonly positions: number[];
   readonly normals: number[];
   readonly attributes: ReadonlyMap<string, { readonly source: THREE.BufferAttribute | THREE.InterleavedBufferAttribute; readonly data: number[] }>;
@@ -89,13 +103,48 @@ function localRadialBounds({ frame, radius }: Pick<CylinderBand, "frame" | "radi
   return new THREE.Box3(new THREE.Vector3(envelope(0, -1), envelope(1, -1), envelope(2, -1)), new THREE.Vector3(envelope(0, 1), envelope(1, 1), envelope(2, 1)));
 }
 
-async function operandBounds({ model, exactBox, polyhedron, cylinder, cone, torus, sphere }: PlacedCutModel, slices: Slices): Promise<THREE.Box3 | undefined> {
+async function geometryBounds(geometry: THREE.BufferGeometry, slices: Slices, advance: () => void): Promise<THREE.Box3> {
+  if (geometry.boundingBox) return geometry.boundingBox;
+  const position = geometry.getAttribute("position");
+  if (position && (position as THREE.BufferAttribute & { isGLBufferAttribute?: boolean }).isGLBufferAttribute) {
+    geometry.computeBoundingBox();
+    return geometry.boundingBox!;
+  }
+  const bounds = new THREE.Box3(), morphBounds = new THREE.Box3(), vertex = new THREE.Vector3();
+  const scan = async (attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, target: THREE.Box3) => {
+    target.makeEmpty();
+    for (let i = 0; i < attribute.count; i++) {
+      if (slices.due()) { advance(); await slices.pause(); }
+      target.expandByPoint(vertex.fromBufferAttribute(attribute, i));
+    }
+  };
+  if (position) {
+    await scan(position, bounds);
+    for (const morph of geometry.morphAttributes.position ?? []) {
+      await scan(morph, morphBounds);
+      if (geometry.morphTargetsRelative) {
+        bounds.expandByPoint(vertex.addVectors(bounds.min, morphBounds.min));
+        bounds.expandByPoint(vertex.addVectors(bounds.max, morphBounds.max));
+      } else {
+        bounds.expandByPoint(morphBounds.min);
+        bounds.expandByPoint(morphBounds.max);
+      }
+    }
+  }
+  slices.signal?.throwIfAborted();
+  geometry.boundingBox = bounds;
+  return bounds;
+}
+
+async function operandBounds({ model, exactBox, polyhedron, cylinder, cone, torus, sphere }: PlacedCutModel, slices: Slices, progress?: (completed: number) => void): Promise<THREE.Box3 | undefined> {
+  let steps = 0;
+  const advance = () => { progress?.(++steps / (steps + 16)); slices.signal?.throwIfAborted(); };
   const solid = exactBox ?? polyhedron ?? cylinder ?? cone ?? torus ?? sphere;
   model.updateWorldMatrix(true, false);
   const mesh = new THREE.Box3(), box = new THREE.Box3(), instance = new THREE.Matrix4(), matrix = new THREE.Matrix4();
   const pending: THREE.Object3D[] = [model], deformed: THREE.Mesh[] = [];
   while (pending.length) {
-    if (slices.due()) await slices.pause();
+    if (slices.due()) { advance(); await slices.pause(); }
     const object = pending.pop()!;
     if (object !== model) {
       if (object.matrixAutoUpdate) object.updateMatrix();
@@ -106,7 +155,7 @@ async function operandBounds({ model, exactBox, polyhedron, cylinder, cone, toru
       else if (object.bindMode === "detached") object.bindMatrixInverse.copy(object.bindMatrix).invert();
     }
     for (const child of object.children) {
-      if (slices.due()) await slices.pause();
+      if (slices.due()) { advance(); await slices.pause(); }
       pending.push(child);
     }
     const candidate = object as THREE.Mesh;
@@ -117,11 +166,11 @@ async function operandBounds({ model, exactBox, polyhedron, cylinder, cone, toru
       continue;
     }
     if (isIconInstancedMesh(object)) {
-      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      if (!geometry.boundingBox) await geometryBounds(geometry, slices, advance);
       if (!geometry.boundingBox || geometry.boundingBox.isEmpty()) continue;
       if (!Number.isSafeInteger(object.count) || object.count < 0 || object.count > object.instanceMatrix.count) throw new Error("Cutter instance count is invalid");
       for (let i = 0; i < object.count; i++) {
-        if (slices.due()) await slices.pause();
+        if (slices.due()) { advance(); await slices.pause(); }
         object.getMatrixAt(i, instance);
         matrix.multiplyMatrices(object.matrixWorld, instance);
         mesh.union(box.copy(geometry.boundingBox).applyMatrix4(matrix));
@@ -132,7 +181,7 @@ async function operandBounds({ model, exactBox, polyhedron, cylinder, cone, toru
         if (bounded.boundingBox === null) bounded.computeBoundingBox?.();
         if (bounded.boundingBox) mesh.union(box.copy(bounded.boundingBox).applyMatrix4(object.matrixWorld));
       } else {
-        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        if (!geometry.boundingBox) await geometryBounds(geometry, slices, advance);
         if (geometry.boundingBox) mesh.union(box.copy(geometry.boundingBox).applyMatrix4(object.matrixWorld));
       }
     }
@@ -151,17 +200,18 @@ async function operandBounds({ model, exactBox, polyhedron, cylinder, cone, toru
     }
     remaining -= count * position.count;
     for (let i = 0; i < count; i++) {
-      if (slices.due()) await slices.pause();
+      if (slices.due()) { advance(); await slices.pause(); }
       const primitive: Primitive = { object, instance: i, layer: "" };
       const posed = posedMeshPrimitive(primitive);
       meshPrimitiveWorldMatrix(primitive, matrix);
       for (let j = 0; j < position.count; j++) {
-        if (slices.due()) await slices.pause();
+        if (slices.due()) { advance(); await slices.pause(); }
         mesh.expandByPoint(posed.getVertexPosition(j, vertex).applyMatrix4(matrix));
       }
     }
   }
   if (!finiteBounds(mesh) && !mesh.equals(new THREE.Box3())) throw new Error("Cutter operand bounds must be finite");
+  progress?.(1);
   if (!solid) return mesh;
   solid.frame.updateWorldMatrix(true, false);
   let local: THREE.Box3;
@@ -180,7 +230,7 @@ async function operandBounds({ model, exactBox, polyhedron, cylinder, cone, toru
   return mesh.union(proven);
 }
 
-async function collectSolid({ model: root, exactBox, polyhedron }: PlacedCutModel, slices: Slices, cutterSource?: number): Promise<CutFace<FaceOwner>[]> {
+async function collectSolidTriangles({ model: root, exactBox, polyhedron }: PlacedCutModel, slices: Slices, cutterSource?: number): Promise<CutTriangle<FaceOwner>[]> {
   const planar = exactBox ?? polyhedron;
 
   if (planar) {
@@ -228,6 +278,7 @@ async function collectSolid({ model: root, exactBox, polyhedron }: PlacedCutMode
     for (let instance = 0; instance < count; instance++) {
       if (slices.due()) await slices.pause();
       const primitive: Primitive = { object, instance, layer };
+      const placement: OperandInstance = { object, cutterSource };
       const mesh = posedMeshPrimitive(primitive);
       const { geometry } = mesh;
       const position = geometry.getAttribute("position");
@@ -266,7 +317,7 @@ async function collectSolid({ model: root, exactBox, polyhedron }: PlacedCutMode
           if (triangles.length >= MAX_INPUT_FACES) throw new Error("Cutter operand exceeded its triangle budget");
           const indices = order.map((offset) => index?.getX(first + offset) ?? first + offset) as [number, number, number];
           const points = indices.map(polyhedron ? local : worldPoint) as [CutPoint, CutPoint, CutPoint];
-          triangles.push({ points, source: { object, material, indices, normal, cutterSource } });
+          triangles.push({ points, source: { instance: placement, material, indices, normal } });
           if (planar) {
             const [a, b, c] = polyhedron ? points : indices.map(local) as [CutPoint, CutPoint, CutPoint];
             localFaces.push(mirrored ? [a, c, b] : [a, b, c]);
@@ -295,12 +346,52 @@ async function collectSolid({ model: root, exactBox, polyhedron }: PlacedCutMode
       triangles[index] = { points: mirrored ? [place(a), place(c), place(b)] : [place(a), place(b), place(c)], source: triangles[index]!.source };
     }
   }
-  return slices.drain(solidFaces(triangles));
+  return triangles;
 }
 
-function appendVertex(part: Part, vertex: CutVertex, face: CutFace<FaceOwner>, origin: THREE.Vector3, normal: THREE.Vector3): void {
+/** 🪓️ Certifies independent solid parts, while keeping coupled boundaries together. */
+async function collectOperandSolids(model: PlacedCutModel, slices: Slices, sourceIndex?: number): Promise<readonly CutFace<FaceOwner>[][]> {
+  const triangles = await collectSolidTriangles(model, slices, sourceIndex);
+  if (triangles[0]?.source.instance === triangles.at(-1)?.source.instance) return [await slices.drain(solidFaces(triangles))];
+  const parts = new Map<OperandInstance, CutTriangle<FaceOwner>[]>();
+  for (const triangle of triangles) {
+    if (slices.due()) await slices.pause();
+    const { instance } = triangle.source;
+    const part = parts.get(instance);
+    if (part) part.push(triangle);
+    else parts.set(instance, [triangle]);
+  }
+  if (parts.size > 1) {
+    const solids: CutFace<FaceOwner>[][] = [];
+    try {
+      for (const part of parts.values()) solids.push(await slices.drain(solidFaces(part)));
+      return solids;
+    } catch (error) {
+      if (slices.signal?.aborted) throw error;
+    }
+  }
+  return [await slices.drain(solidFaces(triangles))];
+}
+
+function assemblyBodyNodes(model: PlacedCutModel, bodies: readonly (readonly CutFace<FaceOwner>[])[]): readonly number[] | undefined {
+  if (!model.exactAssembly || model.exactAssembly.length !== bodies.length) return;
+  const expected = new Set(model.exactAssembly.map(part => part.node)), found = new Set<number>();
+  if (expected.size !== bodies.length) return;
+  const nodes: number[] = [];
+  for (const body of bodies) {
+    const object = body[0]?.source.instance.object, node = object?.userData[ICON_SOURCE_NODE];
+    if (!object || !Number.isInteger(node) || !expected.has(node) || found.has(node) ||
+      body.some(face => face.source.instance.object !== object || face.source.instance.cutterSource !== undefined)) return;
+    found.add(node);
+    nodes.push(node);
+  }
+  return nodes;
+}
+
+function appendVertex(part: Part, vertex: CutVertex, face: CutFace<FaceOwner>, position: THREE.Vector3, normal: THREE.Vector3): void {
   const [x, y, z] = vertex.point;
-  part.positions.push(x - origin.x, y - origin.y, z - origin.z);
+  part.positions.push(x, y, z);
+  part.bounds.expandByPoint(position.set(x, y, z));
   const { indices: [a, b, c], normal: authored } = face.source;
   const [u, v, w] = vertex.weights;
   normal.set(0, 0, 0);
@@ -320,50 +411,63 @@ function appendVertex(part: Part, vertex: CutVertex, face: CutFace<FaceOwner>, o
   }
 }
 
-async function reconstruct(faces: readonly CutFace<FaceOwner>[], origin: THREE.Vector3, slices: Slices): Promise<PlacedCutModel> {
-  const groups = new Map<THREE.Mesh, { readonly cutterSource?: number; readonly parts: Map<THREE.Material, Part> }>();
-  const normal = new THREE.Vector3();
-  for (const face of faces) {
-    if (slices.due()) await slices.pause();
-    const { object, material, cutterSource } = face.source;
-    let group = groups.get(object);
-    if (!group) groups.set(object, (group = { cutterSource, parts: new Map() }));
-    const { parts } = group;
-    let part = parts.get(material);
-    if (!part) {
-      const attributes = new Map<string, { source: THREE.BufferAttribute | THREE.InterleavedBufferAttribute; data: number[] }>();
-      for (const name of ATTRIBUTES) {
-        const source = object.geometry.getAttribute(name);
-        if (source) attributes.set(name, { source, data: [] });
-      }
-      parts.set(material, (part = { material, attributes, positions: [], normals: [] }));
-    }
-    const vertices = face.vertices;
-    for (let index = 1; index + 1 < vertices.length; index++) {
+/** 🧱️ Packs each retained instance and material around its own bounds before rounding to Float32. */
+async function reconstruct(bodies: readonly (readonly CutFace<FaceOwner>[])[], slices: Slices, bodyNodes?: readonly number[]): Promise<PlacedCutModel> {
+  const groups: Map<OperandInstance, Map<THREE.Material, Part>>[] = [];
+  const position = new THREE.Vector3(), normal = new THREE.Vector3();
+  for (const faces of bodies) {
+    const group = new Map<OperandInstance, Map<THREE.Material, Part>>();
+    groups.push(group);
+    for (const face of faces) {
       if (slices.due()) await slices.pause();
-      const a = vertices[0]!, b = vertices[index]!, c = vertices[index + 1]!;
-      appendVertex(part, a, face, origin, normal);
-      appendVertex(part, b, face, origin, normal);
-      appendVertex(part, c, face, origin, normal);
+      const { instance, material } = face.source;
+      const { object } = instance;
+      let parts = group.get(instance);
+      if (!parts) group.set(instance, (parts = new Map()));
+      let part = parts.get(material);
+      if (!part) {
+        const attributes = new Map<string, { source: THREE.BufferAttribute | THREE.InterleavedBufferAttribute; data: number[] }>();
+        for (const name of ATTRIBUTES) {
+          const source = object.geometry.getAttribute(name);
+          if (source) attributes.set(name, { source, data: [] });
+        }
+        parts.set(material, (part = { material, bounds: new THREE.Box3(), attributes, positions: [], normals: [] }));
+      }
+      const vertices = face.vertices;
+      for (let index = 1; index + 1 < vertices.length; index++) {
+        if (slices.due()) await slices.pause();
+        const a = vertices[0]!, b = vertices[index]!, c = vertices[index + 1]!;
+        appendVertex(part, a, face, position, normal);
+        appendVertex(part, b, face, position, normal);
+        appendVertex(part, c, face, position, normal);
+      }
     }
   }
   const model = new THREE.Group(), geometries: THREE.BufferGeometry[] = [];
-  model.position.copy(origin);
   model.userData[ICON_SOURCE_ROOT] = true;
   const dispose = () => { for (const geometry of geometries) geometry.dispose(); };
   try {
-    for (const [object, { parts, cutterSource }] of groups) for (const part of parts.values()) {
+    for (const [body, group] of groups.entries()) for (const [{ object, cutterSource }, parts] of group) for (const part of parts.values()) {
       await slices.tick();
       const geometry = new THREE.BufferGeometry();
       geometries.push(geometry);
-      geometry.setAttribute("position", new THREE.Float32BufferAttribute(part.positions, 3));
+      const origin = part.bounds.getCenter(position);
+      const vertices = new Float32Array(part.positions.length);
+      for (let at = 0; at < vertices.length; at += 3) {
+        if (slices.due()) await slices.pause();
+        vertices[at] = part.positions[at]! - origin.x;
+        vertices[at + 1] = part.positions[at + 1]! - origin.y;
+        vertices[at + 2] = part.positions[at + 2]! - origin.z;
+      }
+      geometry.setAttribute("position", new THREE.BufferAttribute(vertices, 3));
       geometry.setAttribute("normal", new THREE.Float32BufferAttribute(part.normals, 3));
       for (const [name, { source, data }] of part.attributes) geometry.setAttribute(name, new THREE.Float32BufferAttribute(data, source.itemSize));
       const mesh = new THREE.Mesh(geometry, part.material);
+      mesh.position.copy(origin);
       mesh.castShadow = object.castShadow;
       mesh.receiveShadow = object.receiveShadow;
       mesh.userData[ICON_SOURCE_LAYER] = object.userData[ICON_SOURCE_LAYER];
-      mesh.userData[ICON_SOURCE_NODE] = 0;
+      mesh.userData[ICON_SOURCE_NODE] = bodyNodes?.[body] ?? body;
       if (cutterSource !== undefined) mesh.userData[ICON_CUTTER_SOURCE] = cutterSource;
       model.add(mesh);
     }
@@ -666,7 +770,7 @@ async function sphereDifference(subject: PlacedCutModel, tools: readonly SphereT
       crossings: overlap ? [] : crossingSpheres.map(({ center, radius }) => ({ center, radius })),
       maxAngle: result.sampling.maxAngle,
     });
-    return { model, dispose, cutLinework, sphereCavities };
+    return { model, dispose, cutLinework, sphereCavities, cutAccuracy: subject.hasBrep || tools.some(({ source }) => source.hasBrep) ? "mesh" : undefined };
   } catch (error) {
     dispose();
     throw error;
@@ -678,49 +782,166 @@ function sourceRequiresCorroboration(model: PlacedCutModel): boolean {
 }
 
 /** ➖️ Applies ordered cutters and returns only the remaining visible subjects. */
-export async function prepareCutModels<Model extends PlacedCutModel>(models: readonly Model[], slices: Slices, progress?: (completed: number) => void, renderExactCut?: RenderExactCut): Promise<readonly Model[]> {
+export async function prepareCutModels<Model extends PlacedCutModel>(models: readonly Model[], slices: Slices, progress?: (completed: number) => void, renderExactCut?: RenderExactCut, proveSeparation?: ProveExactSeparation, admitted?: (source: PlacedCutModel) => boolean): Promise<readonly Model[]> {
   const subjects = models.filter(({ role }) => role !== "cutter");
   const cutters: { source: Model; sourceIndex: number; bounds: THREE.Box3 | undefined }[] = [];
-  for (const [sourceIndex, source] of models.entries()) if (source.role === "cutter") cutters.push({ source, sourceIndex, bounds: await operandBounds(source, slices) });
-  const inputs = new Map<PlacedCutModel, CutFace<FaceOwner>[]>();
+  const cutterSources = models.map((source, sourceIndex) => ({ source, sourceIndex })).filter(({ source }) => source.role === "cutter");
+  let lastProgress = 0;
+  const publish = (value: number) => { if (value > lastProgress) { lastProgress = value; progress?.(value); slices.signal?.throwIfAborted(); } };
+  for (const [index, { source, sourceIndex }] of cutterSources.entries()) {
+    const bounds = await operandBounds(source, slices, subjects.length ? value => publish(.05 * (index + value) / cutterSources.length) : undefined);
+    cutters.push({ source, sourceIndex, bounds });
+  }
+  const inputs = new Map<PlacedCutModel, readonly CutFace<FaceOwner>[][]>();
   const results: Model[] = [];
   const owned: PlacedCutModel[] = [];
   try {
     for (const [index, subject] of subjects.entries()) {
-      const bounds = await operandBounds(subject, slices);
-      const touching = cutters.filter((cutter) => sourceRequiresCorroboration(subject) || sourceRequiresCorroboration(cutter.source) || overlaps(bounds, cutter.bounds));
-      const report = progress && ((completed: number) => progress(index + completed));
-      const analytic = touching.length && subject.sphere && touching.every(({ source }) => source.sphere)
-        ? await sphereDifference(subject, touching, slices, report)
-        : touching.length && subject.exactBox && touching.every(({ source }) => source.exactBox)
-          ? await boxDifference(subject, touching, slices, report, renderExactCut)
+      const start = index === 0 && cutters.length ? .05 : index;
+      const span = index === 0 && cutters.length ? .95 : 1;
+      let bounds = await operandBounds(subject, slices, value => publish(start + span * .1 * value));
+      let touching = cutters.filter((cutter) => sourceRequiresCorroboration(subject) || sourceRequiresCorroboration(cutter.source) || overlaps(bounds, cutter.bounds));
+      let reported = 0;
+      const report = progress && ((completed: number) => {
+        if (completed <= reported) return;
+        reported = completed;
+        publish(start + span * (.1 + .9 * completed));
+      });
+      const candidateBounds = bounds;
+      const candidatesSeparated = proveSeparation && admitted && admitted(subject) && candidateBounds && !candidateBounds.isEmpty() && cutters.length > 0 && cutters.every(cutter => admitted(cutter.source) && cutter.bounds && !cutter.bounds.isEmpty() && !candidateBounds.intersectsBox(cutter.bounds));
+      const cutterSources = cutters.map(cutter => cutter.source);
+      const wholeAssembly = candidatesSeparated && subject.exactAssembly
+        ? await proveWholeAssemblyParts(subject, cutterSources, slices, proveSeparation, admitted, report)
+        : undefined;
+      const separated = !!wholeAssembly || (candidatesSeparated && !subject.exactAssembly
+        && await proveStandaloneSeparation(subject, cutterSources, slices, proveSeparation, admitted, report));
+      const withVerifiedAnchors = (owners?: readonly SeparatedAssemblyPart[]): Model => {
+        if (![subject, ...cutterSources].some(source => source.exactAssembly?.some(part => part.sourceBytes))) return subject;
+        return {
+          ...subject, pairedSourceVerified: true,
+          ...(owners && subject.exactAssembly?.some(part => part.sourceBytes)
+            ? { retainedAssemblyAnchors: owners.map(({ node, path, topology }) => ({ node, path, topology })) }
+            : {}),
+        };
+      };
+      if (candidatesSeparated && !separated) {
+        const refreshStart = reported, refreshSpan = (1 - refreshStart) * .05;
+        bounds = await operandBounds(subject, slices, value => report?.(refreshStart + refreshSpan * value / (cutters.length + 1)));
+        for (const [index, cutter] of cutters.entries()) {
+          cutter.bounds = await operandBounds(cutter.source, slices, value => report?.(refreshStart + refreshSpan * (index + 1 + value) / (cutters.length + 1)));
+          inputs.delete(cutter.source);
+        }
+        touching = cutters.filter(cutter => sourceRequiresCorroboration(subject) || sourceRequiresCorroboration(cutter.source) || overlaps(bounds, cutter.bounds));
+      }
+      const analytic = separated ? subject : touching.length && subject.sphere && touching.every(({ source }) => source.sphere)
+        ? (touching.length === 1 ? await nativeSphereDifference(subject, touching[0]!.source, touching[0]!.sourceIndex, slices, report, renderExactCut) : undefined) ?? await sphereDifference(subject, touching, slices, report)
+        : hasExactBoxInputs(subject, touching)
+          ? await boxDifference(subject, touching, slices, report, renderExactCut, admitted)
           : touching.length === 1 && subject.exactBox && touching[0]!.source.cylinder
           ? await boxBoreDifference(subject, touching[0]!.source, touching[0]!.sourceIndex, slices, report, renderExactCut)
+          : touching.length > 1 && subject.exactBox && touching.every(({ source }) => source.cylinder)
+          ? await multiBoreDifference(subject, touching, slices, report, renderExactCut)
           : undefined;
-      if (!touching.length || analytic === subject) results.push(subject);
+      if (!touching.length || analytic === subject) results.push(separated ? withVerifiedAnchors(wholeAssembly) : subject);
       else if (analytic) {
         owned.push(analytic);
-        results.push({ ...subject, ...analytic, hasBrep: false, exactGlb: undefined, exactBox: undefined, polyhedron: undefined, cylinder: undefined, cone: undefined, torus: undefined, sphere: undefined });
+        results.push({ ...subject, ...analytic, hasBrep: false, exactGlb: undefined, exactAssembly: undefined, retainedAssemblyAnchors: undefined, exactBox: undefined, polyhedron: undefined, cylinder: undefined, cone: undefined, torus: undefined, sphere: undefined });
       } else {
         if (!bounds) throw new Error("Exact B-rep cutter operations require native solid topology");
-        const cutOperation = new SolidSubtraction(await collectSolid(subject, slices));
-        for (const { source, sourceIndex, bounds: toolBounds } of touching) {
-          if (!cutOperation.faces.length) break;
-          if (!sourceRequiresCorroboration(subject) && !sourceRequiresCorroboration(source) && !overlaps(bounds, toolBounds)) continue;
-          let tool = inputs.get(source);
-          if (!tool) inputs.set(source, (tool = await collectSolid(source, slices, sourceIndex)));
-          await slices.drain(cutOperation.apply(tool));
-          const remaining = cutOperation.bounds;
-          if (remaining) {
-            bounds.min.set(...remaining.min);
-            bounds.max.set(...remaining.max);
+        let partial = subject.exactAssembly && proveSeparation && admitted
+          ? await proveSeparatedAssemblyParts(subject, cutterSources, slices, proveSeparation, admitted, report && (completed => report(completed * .25)))
+          : undefined;
+        if (!partial?.retained.length) partial = undefined;
+        const meshStart = reported;
+        const reportMesh = report && ((completed: number) => report(meshStart + (1 - meshStart) * completed));
+        const refresh = async () => {
+          inputs.clear();
+          const refreshStart = reported, refreshSpan = (1 - refreshStart) * .05;
+          bounds = await operandBounds(subject, slices, value => report?.(refreshStart + refreshSpan * value / (cutters.length + 1)));
+          for (const [index, cutter] of cutters.entries()) cutter.bounds = await operandBounds(cutter.source, slices, value => report?.(refreshStart + refreshSpan * (index + 1 + value) / (cutters.length + 1)));
+          touching = cutters.filter(cutter => sourceRequiresCorroboration(subject) || sourceRequiresCorroboration(cutter.source) || overlaps(bounds, cutter.bounds));
+        };
+        for (;;) {
+          const bodies = await collectOperandSolids(subject, slices);
+          const nodes = assemblyBodyNodes(subject, bodies);
+          if (partial && (!nodes || partial.retained.length > bodies.length || partial.retained.some(owner => {
+            const index = nodes.indexOf(owner.node);
+            return index < 0 || bodies[index]?.[0]?.source.instance.object !== owner.object;
+          }) || new Set(partial.retained.map(owner => owner.node)).size !== partial.retained.length)) partial = undefined;
+          if (partial && partial.retained.length === bodies.length) {
+            if (await partial.current()) { results.push(withVerifiedAnchors(partial.retained)); break; }
+            partial = undefined;
+            await refresh();
+            continue;
           }
+          const retainedNodes = new Set(partial?.retained.map(owner => owner.node));
+          const selected = bodies.map((body, index) => ({ body, node: nodes?.[index] })).filter(({ node }) => node === undefined || !retainedNodes.has(node));
+          const operations = selected.map(({ body }) => new SolidSubtraction(body));
+          const candidateBounds = new THREE.Box3();
+          reportMesh?.(0.1);
+          for (const [cutIndex, { source, sourceIndex, bounds: toolBounds }] of touching.entries()) {
+            slices.signal?.throwIfAborted();
+            const active = operations.filter(operation => operation.faces.length);
+            if (!active.length) break;
+            const candidates: SolidSubtraction<FaceOwner>[] = [];
+            for (const operation of active) {
+              if (sourceRequiresCorroboration(subject) || sourceRequiresCorroboration(source)) candidates.push(operation);
+              else {
+                const { min, max } = await slices.drain(operation.measureBounds());
+                candidateBounds.min.set(...min);
+                candidateBounds.max.set(...max);
+                if (overlaps(candidateBounds, toolBounds)) candidates.push(operation);
+              }
+            }
+            if (!candidates.length) continue;
+            let tools = inputs.get(source);
+            if (!tools) inputs.set(source, (tools = await collectOperandSolids(source, slices, sourceIndex)));
+            for (const [partIndex, tool] of tools.entries()) {
+              for (const [bodyIndex, operation] of candidates.entries()) {
+                slices.signal?.throwIfAborted();
+                await slices.drain(operation.apply(tool));
+                const fraction = (partIndex + (bodyIndex + 1) / candidates.length) / tools.length;
+                reportMesh?.(0.1 + 0.8 * (cutIndex + fraction) / touching.length);
+              }
+            }
+          }
+          slices.signal?.throwIfAborted();
+          const cut = await reconstruct(operations.map(operation => operation.faces), slices, nodes && selected.map(({ node }) => node!));
+          let retainedAssemblyAnchors: NonNullable<PlacedCutModel["retainedAssemblyAnchors"]> | undefined;
+          if (partial) {
+            let current: boolean;
+            try { current = await partial.current(); } catch (error) { cut.dispose?.(); throw error; }
+            if (!current) {
+              cut.dispose?.();
+              partial = undefined;
+              await refresh();
+              continue;
+            }
+            try {
+              const retained: NonNullable<PlacedCutModel["retainedAssemblyAnchors"]>[number][] = [];
+              for (const owner of partial.retained) {
+                const wrapper = new THREE.Group(), leaf = owner.object.clone(false);
+                wrapper.matrixAutoUpdate = false;
+                wrapper.matrix.copy(owner.matrixWorld);
+                leaf.matrixAutoUpdate = false;
+                leaf.position.set(0, 0, 0);
+                leaf.quaternion.identity();
+                leaf.scale.set(1, 1, 1);
+                leaf.matrix.identity();
+                wrapper.add(leaf);
+                const path = [cut.model.children.length, 0];
+                cut.model.add(wrapper);
+                retained.push({ node: owner.node, path, topology: owner.topology });
+              }
+              retainedAssemblyAnchors = retained;
+            } catch (error) { cut.dispose?.(); throw error; }
+          }
+          owned.push(cut);
+          results.push({ ...subject, ...cut, hasBrep: false, cutAccuracy: subject.hasBrep || touching.some(({ source }) => source.hasBrep) ? "mesh" : undefined, exactGlb: undefined, exactAssembly: undefined, retainedAssemblyAnchors, cutLinework: undefined, sphereCavities: undefined, boxBore: undefined, exactBox: undefined, polyhedron: undefined, cylinder: undefined, cone: undefined, torus: undefined, sphere: undefined });
+          break;
         }
-        const cut = await reconstruct(cutOperation.faces, bounds.getCenter(new THREE.Vector3()), slices);
-        owned.push(cut);
-        results.push({ ...subject, ...cut, hasBrep: false, cutAccuracy: subject.hasBrep || touching.some(({ source }) => source.hasBrep) ? "mesh" : undefined, exactGlb: undefined, cutLinework: undefined, sphereCavities: undefined, boxBore: undefined, exactBox: undefined, polyhedron: undefined, cylinder: undefined, cone: undefined, torus: undefined, sphere: undefined });
       }
-      progress?.(index + 1);
+      publish(index + 1);
     }
     return results;
   } catch (error) {

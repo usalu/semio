@@ -41,6 +41,15 @@ impl CurrentByteIdentity {
         Ok(identity)
     }
 
+    /// 🔗️ Captures the current actor identity and authorizes one exact retained URL in the same reply.
+    pub fn capture_owned(url: &str, expected_revision: [u8; 32], bytes: &[u8]) -> Result<(Self, ByteReference), &'static str> {
+        let expected = parse_byte_file_url(url).ok_or("current-byte-references.unowned")?;
+        let (identity, roots) = decode(bytes)?;
+        if identity.revision != expected_revision { return Err("current-byte-references.changed"); }
+        if roots.as_slice() != [expected] { return Err("current-byte-references.unowned"); }
+        Ok((identity, expected))
+    }
+
     /// 🎯 Accepts one canonical URL only when its fresh actor reply matches this same snapshot identity.
     pub fn authorize(self, url: &str, bytes: &[u8]) -> Result<ByteReference, &'static str> {
         let expected = parse_byte_file_url(url).ok_or("current-byte-references.unowned")?;
@@ -78,5 +87,37 @@ mod tests {
         assert!(held.authorize(&url, &receipt("2", "3", &revision, &[line.clone(), line])).is_err());
         assert!(CurrentByteIdentity::capture(&receipt("02", "3", &revision, &[]), [1; 32]).is_err());
         assert!(held.revalidate(&receipt("2", "3", &"02".repeat(32), &[])).is_err());
+    }
+}
+
+#[cfg(test)]
+mod membership_tests {
+    use super::*;
+
+    #[test]
+    fn exact_membership_reply_captures_and_revalidates_current_actor() {
+        let contract: serde_json::Value = serde_json::from_str(include_str!("native-current-byte-membership.json")).unwrap();
+        let correct = format!("{}:17b", "ab".repeat(32));
+        let other = format!("{}:17b", "cd".repeat(32));
+        let url = format!("semio-blob:{correct}");
+        let mut original = None;
+        for row in contract["cases"].as_array().unwrap() {
+            let references: Vec<_> = row["references"].as_array().unwrap().iter().map(|value| {
+                match value.as_str().unwrap() { "expected" => &correct, "other" => &other, _ => panic!("fixture reference") }
+            }).collect();
+            let wire = serde_json::json!({
+                "version": 1, "generation": row["generation"], "incarnation": row["incarnation"],
+                "revision": (if row["revision"] == "original" { "01" } else { "02" }).repeat(32),
+                "references": references,
+            });
+            let packet = serde_json::to_vec(&wire).unwrap();
+            let captured = CurrentByteIdentity::capture_owned(&url, [1; 32], &packet);
+            assert_eq!(captured.is_ok(), row["capture"].as_bool().unwrap(), "{row}");
+            if let Some((identity, _)) = original {
+                assert_eq!(CurrentByteIdentity::authorize(identity, &url, &packet).is_ok(), row["current"].as_bool().unwrap(), "{row}");
+            } else {
+                original = Some(captured.unwrap());
+            }
+        }
     }
 }

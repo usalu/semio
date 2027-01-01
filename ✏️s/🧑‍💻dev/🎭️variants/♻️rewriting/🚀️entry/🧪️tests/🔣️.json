@@ -4,5 +4,11 @@
     "s.trinity.rewriting@1/*#editor",
     "s.trinity.rewriting@1/*#viewer"
   ],
-  "kind": "board-2d"
+  "kind": "board-2d",
+  "puzzleApps": [
+    "s.puzzle.puzzle2d@1/*#editor",
+    "s.puzzle.puzzle2d@1/*#viewer",
+    "s.puzzle.puzzle5d@1/*#editor",
+    "s.puzzle.puzzle5d@1/*#viewer"
+  ]
 }

@@ -1,0 +1,54 @@
+[
+  {
+    "events": [
+      "point",
+      "finish",
+      "point",
+      "finish"
+    ],
+    "storeys": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "counts": [
+      1,
+      1,
+      2,
+      0
+    ],
+    "writes": [
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "events": [
+      "point",
+      "point",
+      "finish",
+      "finish"
+    ],
+    "storeys": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "counts": [
+      1,
+      2,
+      2,
+      0
+    ],
+    "writes": [
+      0,
+      0,
+      0,
+      1
+    ]
+  }
+]

@@ -1,5 +1,6 @@
 {
   "inherited": {
+    "CAD_ACTION_INTERACTION_WITNESS": "1",
     "CAD_CANCEL_FIXTURE": "1",
     "CAD_CANCEL_WAIT_PROGRESS": "1",
     "CAD_EXPECTED_INDEX_SHA256": "1",
@@ -166,12 +167,37 @@
       ]
     },
     {
+      "name": "production Actions inventory enables its trusted interaction witness",
+      "strict": true,
+      "overrides": {
+        "LIST": "1",
+        "PANEL": "1",
+        "CAD_ACTION_INTERACTION_WITNESS": "1"
+      },
+      "expected": {
+        "CAD_BROWSER_CHANNEL": "chrome",
+        "PATH": "/tools",
+        "PLAYWRIGHT_BROWSERS_PATH": "/cache/chromium",
+        "SEMIO_TOOLCHAIN": "pinned",
+        "CAD_REQUIRE_EMPTY_NEW": "1",
+        "CAD_PREVIEW_HOPS": "0",
+        "CAD_PREVIEW_CONFIRM_DIAGNOSTIC": "0",
+        "LIST": "1",
+        "PANEL": "1",
+        "CAD_ACTION_INTERACTION_WITNESS": "1"
+      },
+      "flags": [
+        "--no-env-file"
+      ]
+    },
+    {
       "name": "manual gate keeps intentional diagnostic settings",
       "strict": false,
       "overrides": {
         "CAD_CANCEL_FIXTURE": "scene"
       },
       "expected": {
+        "CAD_ACTION_INTERACTION_WITNESS": "1",
         "CAD_CANCEL_FIXTURE": "scene",
         "CAD_CANCEL_WAIT_PROGRESS": "1",
         "CAD_EXPECTED_INDEX_SHA256": "1",

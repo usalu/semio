@@ -140,6 +140,17 @@ impl SpaceDirectory for PostgresDirectory {
         Ok(row.and_then(|(role,)| SpaceRole::parse(&role)))
     }
 
+    async fn membership_generation(&self, space_id: &str, user_id: &str) -> DirectoryResult<Option<u64>> {
+        let (seq,): (Option<i64>,) = sqlx_core::query_as::query_as(
+            "SELECT MAX(seq) AS generation FROM (
+            SELECT MAX(seq) AS seq FROM hub_directory_event WHERE space_id = $1 AND user_id = $2 AND kind IN ('member.upserted', 'member.removed', 'invite.redeemed')
+            UNION ALL
+            SELECT MAX(seq) AS seq FROM hub_directory_event WHERE space_id = $1 AND kind IN ('space.archived', 'space.deleted')
+        ) AS authority_events",
+        ).bind(space_id).bind(user_id).fetch_one(&self.pool).await.map_err(backend)?;
+        seq.map(u64::try_from).transpose().map_err(backend)
+    }
+
     async fn list_space_administration_members_page(&self, space_id: &str, after_user_id: Option<&str>, limit: usize) -> DirectoryResult<Vec<SpaceAdministrationMemberRow>> {
         if limit == 0 || limit > semio_hub_directory_contract::SPACE_ADMINISTRATION_PAGE_FETCH_MAX {
             return Err(DirectoryError::Conflict(format!("space administration member page limit must be 1..={}", semio_hub_directory_contract::SPACE_ADMINISTRATION_PAGE_FETCH_MAX)));

@@ -60,6 +60,18 @@ impl ArtifactViewer for WavViewer {
     const DIALECT: Dialect = WAV_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = STDIO_WAV_DOCUMENT_SCHEMA;
 
+    fn register_tool_job_factories(registry: &mut semio_plugin::ArtifactToolFactoryRegistry<'_, semio_plugin::ViewerApp<Self>>) -> Result<(), Fault> {
+        let controller = registry.controller_id().to_string();
+        registry.register(semio_plugin::native_snapshot_export::NativeSnapshotPackExportFactory::<semio_plugin::ViewerApp<Self>>::new(&controller))
+    }
+    fn io() -> Option<semio_plugin::AppIo> { Some(snapshot_io()) }
+    fn build_media_export_job(request: &mut Option<semio_plugin::ArtifactMediaExportJobRequest<semio_plugin::ViewerApp<Self>>>, output: &mut Option<Box<dyn semio_plugin::ArtifactReservedJob + Send>>, construction: &mut semio_plugin::MediaConstruction, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+        if request.as_ref().is_some_and(|request| request.port != semio_plugin::native_snapshot_export::SNAPSHOT_PACK_PORT) {
+            return Err(semio_framework_value::ValueError::invariant("WAV media port has no producer").into());
+        }
+        semio_plugin::native_snapshot_export::NativeSnapshotPackExportJob::<semio_plugin::ViewerApp<Self>>::admit_original(request, output, construction, cx)
+    }
+
     fn reference_birth()->Option<fn()->Result<Self::Snapshot,semio_plugin::Fault>>{Some(||{
         Ok(WavSnapshot::default())
     })}
@@ -84,10 +96,20 @@ impl ArtifactViewer for WavViewer {
 }
 //#endregion 🔖️Viewer
 
+fn snapshot_io() -> semio_plugin::AppIo {
+    semio_plugin::AppIo {
+        artifact_schema: STDIO_WAV_DOCUMENT_SCHEMA.into(),
+        artifact_media_type: semio_framework::MediaType { class: semio_framework::MediaClass::Data, form: semio_framework::MediaForm::Value },
+        ports: vec![semio_plugin::native_snapshot_export::snapshot_pack_output_port()],
+        export_formats: Vec::new(), import_formats: Vec::new(),
+        artifact: semio_plugin::ArtifactPresentation { id: "data.audio".into(), name: "WAV".into(), dimension: "data".into(), component_kind: "audio".into() },
+    }
+}
+
 //#region 🔖️Manifest
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn create_wav_viewer() -> semio_plugin::AppDefinition {
-    Viewer::builder(WAV_DIALECT).document(["semio", "wav"]).icon_id("play").mode_def(view::definition()).default_mode_id(view::MODE_ID).window_kind_def(main::definition()).default_layout(view::layout()).build_definition()
+    Viewer::builder(WAV_DIALECT).document(["semio", "wav"]).icon_id("play").mode_def(view::definition()).default_mode_id(view::MODE_ID).window_kind_def(main::definition()).default_layout(view::layout()).io(snapshot_io()).media_output(semio_plugin::native_snapshot_export::snapshot_pack_output_port()).command(semio_plugin::native_snapshot_export::snapshot_pack_export_command("wav-snapshot.pack")).build_definition()
 }
 //#endregion 🔖️Manifest
 

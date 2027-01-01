@@ -4,7 +4,7 @@ use semio_framework_value::{RetirementDemand,RetirementPollExit,RetainedAllocati
 use protocol::retained_mutation_demand_fits;
 use std::mem::size_of;
 #[path="🛂️guard/🦀️.rs"]mod guard;pub use guard::{RowDeletionGuard,NoRowReferences,RowReferenceSource,ReferenceRowGuard,AllRowReferences,RootReferenceSource,RootReferenceGuard};
-pub use guard::{DoorBayDeletionGuard,DoorScalarDeletionGuard,DoorConstructionRestoreGuard,OutdoorAirDesignGuard};
+pub use guard::{DoorBayDeletionGuard,DoorScalarDeletionGuard,DoorConstructionRestoreGuard,OutdoorAirDesignGuard,FenestrationDoorHostGuard};
 /// 🧭️ Authored delete paths provide their actual inverse create record and retained reference restriction.
 pub trait DeleteRowPath:RowBranchPath where Self::Row:EntityRow{
  type Payload:Send+Sync+'static;type Inverse:RetireOwned+Send+Sync;type Recreate:RowBirthSpec<Payload=Self::Row,Row=Self::Inverse,Context=usize>;type Guard:RowDeletionGuard<Self::Row>;

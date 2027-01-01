@@ -1,0 +1,11 @@
+# Shell scheduling for native range membership
+
+The Shell frame pump now stages a native range separately from the I/O that must settle before a background checkout can return. The membership check requires both the original actor's returned turn and the exact older Shell checkout's acknowledgement. A newer checkout for the same instance is also excluded while the query is outstanding. The worker owns its lease and result and never borrows Shell across the await. It asks for the packet's exact retained URL, checks the original revision, and returns the resulting actor identity to Shell only while the captured source binding remains current. Transient query admission refusal returns the lease to its waiting phase.
+
+The query publication route can settle an exact operation reply after its waiter cancels or the document changes. The reply consumes the reserved slot, while the revoked or cancelled waiter does not receive root data. The bridge also accepts the previously observed actor identity for the later membership recheck.
+
+The native pool now records a Source epoch only after the actual retained actor turn is accepted by the Kernel. Merely sending a shard acknowledgement leaves the packet waiting for return. A bounded fixture exercises many epochs, stale replays and foreign returns. Production packet retirement and paid positive admission remain open, so the lease's actor-return readiness is still fail-closed. See [the retained native packet lifecycle](📓️native-range-resident-turn.md).
+
+The new retained response handback can lend exact verified slices in paid fragments and preserve its cursor on denial or a dropped stage. It does not construct an actor completion. Recipient ownership, the physical read worker, the post-read membership check and the final dispatch remain to be connected. See [the range collector and handback](📓️native-range-collector.md).
+
+Independent scheduling and reply-retirement checks passed eight total cases in runs 20270101T085241303Z-74371-526mpz and 20270101T085352617Z-76205-lvrdlu. These runs also parsed the changed Shell, Bridge, pool and handback Rust sources. The independent handback oracle passed nine cases in run 20270101T084857960Z-68622-a3crhj. Rust compilation and mounted execution remain unverified. The full release job remains live and queued under hard disk and memory admission.

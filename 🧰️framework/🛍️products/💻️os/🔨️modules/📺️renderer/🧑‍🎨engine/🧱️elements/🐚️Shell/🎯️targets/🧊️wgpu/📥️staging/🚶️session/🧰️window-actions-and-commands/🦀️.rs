@@ -199,8 +199,10 @@ impl<'ctx> SessionCtx<'ctx> {
             let mut rows: Vec<_> = staged_form_issue_row(
                 format!("command.category.{category_id}.form.issues"), &expanded.definition.args, &unresolved, terminology, locale,
             ).into_iter().collect();
+            let owner = self.dock.focused_command_session(self.docs, self.plugins, &expanded.address.owner, self.windows.active_window_id.as_deref());
+            let selection = self.docs.interaction_selection_for(owner);
             for arg in expanded.definition.args.iter().filter(|arg| !matches!(arg.presentation, Some(semio_framework::ArgPresentation::Hidden))) {
-                rows.push(staged_command_arg_row(&key, &draft_generation, arg, effective.get(&arg.id), &self.input.interaction_selection, terminology, locale));
+                rows.push(staged_command_arg_row(&key, &draft_generation, arg, effective.get(&arg.id), selection, terminology, locale));
             }
             let element_key = key.replace(':', ".");
             let toolbar = staged_form_toolbar(

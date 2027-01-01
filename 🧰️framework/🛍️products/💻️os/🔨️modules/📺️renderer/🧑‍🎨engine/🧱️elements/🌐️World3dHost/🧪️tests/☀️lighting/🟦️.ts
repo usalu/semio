@@ -63,7 +63,7 @@ describe("☀️ world 3d lighting", () => {
         const datum = world3dGroundDatumV1(box);
         const frustum = world3dShadowFrustumV1(box, direction, datum);
         const light = new DirectionalLight();
-        applyWorld3dShadowFrustumV1(light, frustum, { mapSize: 1024, radius: 4 });
+        applyWorld3dShadowFrustumV1(light, frustum, { mapSize: 1024, radius: 4, opacity: 1 });
         light.shadow.updateMatrices(light);
         const d = new Vector3(...direction);
         const slope = Math.max(d.z, Math.sin((5 * Math.PI) / 180));
@@ -76,6 +76,18 @@ describe("☀️ world 3d lighting", () => {
         expect(frustum.right - frustum.left).toBeLessThanOrEqual(widest * 1.1);
         expect(frustum.top - frustum.bottom).toBeLessThanOrEqual(widest * 1.1);
       }
+    }
+  });
+
+  it("applies saved shadow opacity and softness to the same Three.js light across viewport updates", () => {
+    const light = new DirectionalLight();
+    const frustum = world3dShadowFrustumV1(bounds, world3dLightRigV1(null).key!.direction, world3dGroundDatumV1(bounds));
+    for (const setting of fixture.shadowAppearance) {
+      const rig = world3dLightRigV1({ shadow: { enabled: true, opacity: setting.opacity, softness: setting.softness } });
+      const controls = { mapSize: 1024, radius: rig.shadow.radius, opacity: rig.shadow.opacity };
+      applyWorld3dShadowFrustumV1(light, frustum, controls);
+      expect(light.shadow.intensity).toBe(setting.opacity);
+      expect(light.shadow.radius).toBe(setting.radius);
     }
   });
 

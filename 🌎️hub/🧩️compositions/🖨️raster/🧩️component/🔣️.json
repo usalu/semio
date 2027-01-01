@@ -6257,6 +6257,59 @@
             }
           },
           {
+            "id": "exportPsd",
+            "label": {
+              "native": {
+                "en": "Export Photoshop (PSD)",
+                "de": "Photoshop (PSD) exportieren"
+              },
+              "reuse": {
+                "en": "Export Photoshop (PSD)",
+                "de": "Photoshop (PSD) exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Downloads the editable RGB document with its pixel layers, groups and supported masks.",
+                  "de": "Lädt das bearbeitbare RGB-Dokument mit Pixelebenen, Gruppen und unterstützten Masken herunter."
+                },
+                "reuse": {
+                  "en": "Downloads the editable RGB document with its pixel layers, groups and supported masks.",
+                  "de": "Lädt das bearbeitbare RGB-Dokument mit Pixelebenen, Gruppen und unterstützten Masken herunter."
+                }
+              }
+            }
+          },
+          {
             "id": "strokeSelection",
             "label": {
               "native": {
@@ -12338,6 +12391,414 @@
               },
               "audience": "chrome"
             }
+          },
+          {
+            "id": "saveArtifactFile",
+            "label": {
+              "native": {
+                "en": "Save File",
+                "de": "Datei speichern"
+              },
+              "reuse": {
+                "en": "Save File",
+                "de": "Datei speichern"
+              }
+            },
+            "category": "transfer",
+            "iconId": "save",
+            "kind": "shell",
+            "args": [
+              {
+                "id": "formatKind",
+                "label": {
+                  "native": {
+                    "en": "Format kind",
+                    "de": "Formatart"
+                  },
+                  "reuse": {
+                    "en": "Format kind",
+                    "de": "Formatart"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": "s.stdio.psd@1"
+              },
+              {
+                "id": "extension",
+                "label": {
+                  "native": {
+                    "en": "File extension",
+                    "de": "Dateiendung"
+                  },
+                  "reuse": {
+                    "en": "File extension",
+                    "de": "Dateiendung"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": ".psd"
+              },
+              {
+                "id": "mediaType",
+                "label": {
+                  "native": {
+                    "en": "Media type",
+                    "de": "Medientyp"
+                  },
+                  "reuse": {
+                    "en": "Media type",
+                    "de": "Medientyp"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": "image/vnd.adobe.photoshop"
+              },
+              {
+                "id": "binary",
+                "label": {
+                  "native": {
+                    "en": "Binary",
+                    "de": "Binär"
+                  },
+                  "reuse": {
+                    "en": "Binary",
+                    "de": "Binär"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "audience": "chrome"
+            }
+          },
+          {
+            "id": "openArtifactFile",
+            "label": {
+              "native": {
+                "en": "Open File…",
+                "de": "Datei öffnen…"
+              },
+              "reuse": {
+                "en": "Open File…",
+                "de": "Datei öffnen…"
+              }
+            },
+            "category": "transfer",
+            "iconId": "folder-open",
+            "kind": "shell",
+            "args": [
+              {
+                "id": "formatKind",
+                "label": {
+                  "native": {
+                    "en": "Format kind",
+                    "de": "Formatart"
+                  },
+                  "reuse": {
+                    "en": "Format kind",
+                    "de": "Formatart"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": "s.stdio.psd@1"
+              },
+              {
+                "id": "extension",
+                "label": {
+                  "native": {
+                    "en": "File extension",
+                    "de": "Dateiendung"
+                  },
+                  "reuse": {
+                    "en": "File extension",
+                    "de": "Dateiendung"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": ".psd"
+              },
+              {
+                "id": "mediaType",
+                "label": {
+                  "native": {
+                    "en": "Media type",
+                    "de": "Medientyp"
+                  },
+                  "reuse": {
+                    "en": "Media type",
+                    "de": "Medientyp"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": "image/vnd.adobe.photoshop"
+              },
+              {
+                "id": "binary",
+                "label": {
+                  "native": {
+                    "en": "Binary",
+                    "de": "Binär"
+                  },
+                  "reuse": {
+                    "en": "Binary",
+                    "de": "Binär"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": true
+              },
+              {
+                "id": "openExtensions",
+                "label": {
+                  "native": {
+                    "en": "Further file extensions",
+                    "de": "Weitere Dateiendungen"
+                  },
+                  "reuse": {
+                    "en": "Further file extensions",
+                    "de": "Weitere Dateiendungen"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": ".psb"
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "audience": "chrome"
+            }
+          },
+          {
+            "id": "exportMediaFile",
+            "label": {
+              "native": {
+                "en": "Export Photoshop File",
+                "de": "Photoshop-Datei exportieren"
+              },
+              "reuse": {
+                "en": "Export Photoshop File",
+                "de": "Photoshop-Datei exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "export",
+            "kind": "shell",
+            "args": [
+              {
+                "id": "outputPort",
+                "label": {
+                  "native": {
+                    "en": "outputPort",
+                    "de": "outputPort"
+                  },
+                  "reuse": {
+                    "en": "outputPort",
+                    "de": "outputPort"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": "artifact:native"
+              },
+              {
+                "id": "filename",
+                "label": {
+                  "native": {
+                    "en": "filename",
+                    "de": "filename"
+                  },
+                  "reuse": {
+                    "en": "filename",
+                    "de": "filename"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": "image.psd"
+              },
+              {
+                "id": "mediaType",
+                "label": {
+                  "native": {
+                    "en": "mediaType",
+                    "de": "mediaType"
+                  },
+                  "reuse": {
+                    "en": "mediaType",
+                    "de": "mediaType"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": "image/vnd.adobe.photoshop"
+              },
+              {
+                "id": "formatKind",
+                "label": {
+                  "native": {
+                    "en": "formatKind",
+                    "de": "formatKind"
+                  },
+                  "reuse": {
+                    "en": "formatKind",
+                    "de": "formatKind"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": "s.stdio.psd@1"
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "audience": "chrome"
+            }
           }
         ],
         "interactions": [
@@ -12629,8 +13090,12 @@
             "form": "value"
           },
           "ports": [],
-          "exportFormats": [],
-          "importFormats": [],
+          "exportFormats": [
+            "s.stdio.psd@1"
+          ],
+          "importFormats": [
+            "s.stdio.psd@1"
+          ],
           "artifact": {
             "id": "",
             "name": "",
@@ -13442,6 +13907,32 @@
               "reuse": {
                 "en": "This JSON document is too large to import again. Use File → Export Document to save the editable project.",
                 "de": "Dieses JSON-Dokument ist zu groß für den erneuten Import. Unter Datei → Dokument exportieren das bearbeitbare Projekt speichern."
+              }
+            }
+          },
+          {
+            "code": "raster.psd.export-profile",
+            "label": {
+              "native": {
+                "en": "Photoshop export supports RGB pixel layers at their original size, normal groups and masks linked to their layers.",
+                "de": "Der Photoshop-Export unterstützt RGB-Pixelebenen in Originalgröße, normale Gruppen und Masken, die mit ihren Ebenen verknüpft sind."
+              },
+              "reuse": {
+                "en": "Photoshop export supports RGB pixel layers at their original size, normal groups and masks linked to their layers.",
+                "de": "Der Photoshop-Export unterstützt RGB-Pixelebenen in Originalgröße, normale Gruppen und Masken, die mit ihren Ebenen verknüpft sind."
+              }
+            }
+          },
+          {
+            "code": "raster.psd.output-quota",
+            "label": {
+              "native": {
+                "en": "This Photoshop file is too large to download and reopen. Reduce the canvas size or the number of layers.",
+                "de": "Diese Photoshop-Datei ist zu groß zum Herunterladen und erneuten Öffnen. Die Leinwand oder die Anzahl der Ebenen verkleinern."
+              },
+              "reuse": {
+                "en": "This Photoshop file is too large to download and reopen. Reduce the canvas size or the number of layers.",
+                "de": "Diese Photoshop-Datei ist zu groß zum Herunterladen und erneuten Öffnen. Die Leinwand oder die Anzahl der Ebenen verkleinern."
               }
             }
           },
@@ -18132,6 +18623,32 @@
             }
           },
           {
+            "code": "raster.psd.export-profile",
+            "label": {
+              "native": {
+                "en": "Photoshop export supports RGB pixel layers at their original size, normal groups and masks linked to their layers.",
+                "de": "Der Photoshop-Export unterstützt RGB-Pixelebenen in Originalgröße, normale Gruppen und Masken, die mit ihren Ebenen verknüpft sind."
+              },
+              "reuse": {
+                "en": "Photoshop export supports RGB pixel layers at their original size, normal groups and masks linked to their layers.",
+                "de": "Der Photoshop-Export unterstützt RGB-Pixelebenen in Originalgröße, normale Gruppen und Masken, die mit ihren Ebenen verknüpft sind."
+              }
+            }
+          },
+          {
+            "code": "raster.psd.output-quota",
+            "label": {
+              "native": {
+                "en": "This Photoshop file is too large to download and reopen. Reduce the canvas size or the number of layers.",
+                "de": "Diese Photoshop-Datei ist zu groß zum Herunterladen und erneuten Öffnen. Die Leinwand oder die Anzahl der Ebenen verkleinern."
+              },
+              "reuse": {
+                "en": "This Photoshop file is too large to download and reopen. Reduce the canvas size or the number of layers.",
+                "de": "Diese Photoshop-Datei ist zu groß zum Herunterladen und erneuten Öffnen. Die Leinwand oder die Anzahl der Ebenen verkleinern."
+              }
+            }
+          },
+          {
             "code": "raster.export.too-large",
             "label": {
               "native": {
@@ -20848,6 +21365,17 @@
     "memoryBytes": 1073741824
   },
   "contributions": {
+    "fileTypes": [
+      {
+        "formatKind": "s.stdio.psd@1",
+        "mediaType": {
+          "class": "data",
+          "form": "value"
+        },
+        "imports": true,
+        "exports": true
+      }
+    ],
     "panels": [
       {
         "kind": {

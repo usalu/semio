@@ -72,3 +72,18 @@ async fn shooting_native_carriers_agree_with_the_stored_codecs() {
         assert_eq!(with_decoding(|owner| ShootingSnapshot::decode_native_snapshot(payload, owner.native())).expect("native decoding"), snapshot);
     }
 }
+
+#[test]
+fn shot_request_preserves_shadow_settings() {
+    let mut snapshot = representative_snapshot();
+    let cases: serde_json::Value = serde_json::from_str(include_str!("shadow-request.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        snapshot.scene.shadow.opacity = case["opacity"].as_f64().unwrap();
+        snapshot.scene.shadow.softness = case["softness"].as_f64().unwrap();
+        let request = shooting_icon_render_request_json(&snapshot, &snapshot.shots[0], &ShootingCamera::default(), false).unwrap();
+        let actual: serde_json::Value = serde_json::from_str(&request).unwrap();
+        assert_eq!(actual["shadowEnabled"], false);
+        assert_eq!(actual["shadowOpacity"], case["expectedOpacity"]);
+        assert_eq!(actual["shadowSoftness"], case["expectedSoftness"]);
+    }
+}

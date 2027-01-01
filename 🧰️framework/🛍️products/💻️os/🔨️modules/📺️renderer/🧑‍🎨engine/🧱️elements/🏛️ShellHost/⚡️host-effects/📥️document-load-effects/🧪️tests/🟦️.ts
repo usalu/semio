@@ -1,9 +1,12 @@
+import { blake3 } from "@noble/hashes/blake3.js";
+import catalogRefusal from "../../../../../../../../../../../✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✍️artifact-editor/📥️catalog-file/🔣️refusal.json";
 import { File as NodeFile } from "node:buffer";
 import { writeZip } from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🟦️.ts";
 import { browserBlobStore } from "../../../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
 import { IndexedDbDouble } from "../../../../../../../🏪️store/👷️worker/🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
+import { retireSavedByteFilesV1 } from "../../../../🛠️ShellHelpers/🗂️byte-file-import/🟦️.ts";
 import { ownedEffectInvocationV1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
-import { parseByteFileUrl, readByteFile } from "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { parseByteFileUrl, readByteFile, visitByteFileBlobs } from "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import {afterEach,expect,test,vi} from "vitest";
 import fixture from "./🔣️.json";
 import {operationTasksV1} from "../../../../🧵️TaskManager/🟦️.tsx";
@@ -16,9 +19,12 @@ import {droppedFileImportEffectV1} from "../../../../🛠️ShellHelpers/🛬️
 import {cancelOperationTaskV1,operationTasksSnapshotV1} from "../../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 import { cancelFileIntakeV1, fileIntakeSnapshotV1, subscribeFileIntakeV1, type FileIntakeRowV1 } from "../../../🏁️operation-settle/📥️handoff/intake.ts";
 import intakeGlb from "./intake-glb.json";
+import { writeGlbBlob } from "../../../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-blob.ts";
+import { verifyModelGlbPreviewV1 } from "../../../../🛠️ShellHelpers/🧊️model-file/🟦️.ts";
 import terminalFault from "./terminal-fault.json";
 import { getEventListeners } from "node:events";
 
+const acceptedCustody = async (_hashes: readonly string[], release: () => Promise<boolean>) => release();
 const pendingPicture = vi.hoisted(() => vi.fn());
 vi.mock("../../../../🛠️ShellHelpers/🫥️pending-picture/🟦️.tsx", () => ({ showPendingImportV1: pendingPicture }));
 
@@ -148,10 +154,12 @@ test("signed chooser stops at its first refused import chunk and tells the progr
   expect(finish).toHaveBeenCalledOnce();
 });
 
-for (const mode of ["typed", "typed-fault", "retired", "synchronous", "chunked", "cancel-queued", "superseded"] as const) test(`direct actor serializes non-pick imports (${mode})`, async () => {
+for (const mode of ["typed", "typed-fault", "retired", "synchronous", "chunked", "cancel-queued", "cancel-admission", "superseded"] as const) test(`direct actor serializes non-pick imports (${mode})`, async () => {
   const { files, operations } = fixture.directImportFifo;
   const chunked = mode === "chunked";
   const firstChunk = Promise.withResolvers<void>();
+  const firstAdmission = new AbortController();
+  const cancelDuringAdmission = mode === "cancel-admission";
   mocks.read.mockImplementation(async (selected: { name: string }[]) => selected.map(file => ({
     name: file.name, contents: chunked && file.name === files[0] ? fixture.payload + "A".repeat(IMPORT_CHUNK_BYTES) : fixture.payload,
   })));
@@ -172,6 +180,7 @@ for (const mode of ["typed", "typed-fault", "retired", "synchronous", "chunked",
       return { outcome: "applied" };
     }
     const operationId = operations[files.indexOf(name)]!;
+    if (cancelDuringAdmission && name === files[0]) await firstChunk.promise;
     return mode === "synchronous" ? { outcome: "applied" } : { outcome: "applied", started: { operationId, generation: fixture.generation } };
   });
   const handle = { pluginId: fixture.pluginId };
@@ -181,9 +190,17 @@ for (const mode of ["typed", "typed-fault", "retired", "synchronous", "chunked",
   ] }] : [];
   const session = { pluginId: fixture.pluginId, instanceId: fixture.instanceId, app: { id: "block3d", controllerId: "block3d", actions: [], commands, windowKinds: [], faultNotices: fixture.refusedImport.faultNotices }, viewState: { windowId: fixture.windowId } };
   const notify = vi.fn(), notice = vi.fn();
-  const onAction = vi.fn(async () => ({kind: "applied"}));
+  let cancelObserved = false;
+  const onAction = vi.fn(async () => {
+    if (cancelDuringAdmission) {
+      const receive = completed.get(operations[0]!);
+      cancelObserved = receive !== undefined;
+      receive?.({ fault: JSON.stringify({ code: "operation.cancelled", message: "Cancelled" }) });
+    }
+    return { kind: "applied" };
+  });
   const core = { onActionRef: {current: onAction}, directBrowserActorForSession: () => actor, dispatchDirectBrowserActorCommand, openDocumentSessionsRef: { current: new Map() },
-    documentTransferRef: { current: { trackDocumentTransfer: (name: string) => ({ signal: name === files[1] ? queued.signal : new AbortController().signal, progress: vi.fn(), finish: vi.fn() }), notifyDocumentTransfer: notify } } };
+    documentTransferRef: { current: { trackDocumentTransfer: (name: string) => ({ signal: name === files[1] ? queued.signal : firstAdmission.signal, progress: vi.fn(), finish: vi.fn() }), notifyDocumentTransfer: notify } } };
   const open = (name: string) => {
     mocks.selection.mockResolvedValueOnce([{ name }]);
     return applyRequestFileOpenEffect({ loadedPlugins: [{ handle }], isCurrentEffectOwner: () => name !== files[0] || firstCurrent, resolvedTargetViewState: () => session.viewState,
@@ -194,7 +211,7 @@ for (const mode of ["typed", "typed-fault", "retired", "synchronous", "chunked",
   const first = open(files[0]!);
   let second: Promise<void> | undefined;
   try {
-    if (chunked) await vi.waitFor(() => expect(dispatched).toEqual([files[0]]));
+    if (chunked || cancelDuringAdmission) await vi.waitFor(() => expect(dispatched).toEqual([files[0]]));
     else if (mode !== "synchronous") await vi.waitFor(() => expect(completed.has(operations[0]!)).toBe(true));
     else await first;
     second = open(files[1]!);
@@ -225,9 +242,20 @@ for (const mode of ["typed", "typed-fault", "retired", "synchronous", "chunked",
           undefined, false, undefined, expect.objectContaining({ inputSeq: 3 }),
         );
       }
-      if (mode === "retired") firstCurrent = false;
-      const failure = mode === "typed-fault" || mode === "retired" || mode === "superseded";
-      completed.get(operations[0]!)!(failure ? { fault: JSON.stringify(fixture.refusedImport.refusal) } : {});
+      if (cancelDuringAdmission) {
+        firstAdmission.abort();
+        firstChunk.resolve();
+        await vi.waitFor(() => expect(onAction).toHaveBeenCalledOnce());
+        expect(cancelObserved).toBe(true);
+        expect(onAction).toHaveBeenCalledWith(
+          expect.objectContaining({ action: "cancelTypedOperation", args: { operationId: BigInt(operations[0]!).toString(16).padStart(16, "0"), generation: fixture.generationHex } }),
+          undefined, false, undefined, expect.objectContaining({ inputSeq: 3 }),
+        );
+      } else {
+        if (mode === "retired") firstCurrent = false;
+        const failure = mode === "typed-fault" || mode === "retired" || mode === "superseded";
+        completed.get(operations[0]!)!(failure ? { fault: JSON.stringify(fixture.refusedImport.refusal) } : {});
+      }
       await vi.waitFor(() => expect(completed.has(operations[1]!)).toBe(true));
       completed.get(operations[1]!)!({});
     }
@@ -235,6 +263,7 @@ for (const mode of ["typed", "typed-fault", "retired", "synchronous", "chunked",
     expect(dispatched).toEqual(chunked ? [files[0], ...files] : files);
     expect(dispatchDirectBrowserActorCommand).toHaveBeenCalledWith(actor, expect.anything(), session.viewState, 3, true);
     if (mode === "cancel-queued") expect(notify.mock.calls).toEqual([["import-cancelled", files[1], "info"]]);
+    else if (cancelDuringAdmission) expect(notify.mock.calls).toEqual([["import-cancelled", files[0], "info"]]);
     else expect(notify).not.toHaveBeenCalled();
     if (mode === "typed-fault") expect(notice.mock.calls).toEqual([[fixture.refusedImport.expected.en.text, fixture.refusedImport.expected.en.kind, fixture.refusedImport.expected.en.code]]);
     else expect(notice).not.toHaveBeenCalled();
@@ -434,6 +463,66 @@ test("imports take turns and an overtaken one runs again until it lands",async()
   await second;expect(order).toEqual(runs.map(entry=>entry.file));expect(notify).not.toHaveBeenCalled();
 });
 
+test("a cancelled queued mesh import finishes before its predecessor and keeps the successor ordered", async () => {
+  const { names, operations, dispatchOrder, notice } = fixture.queuedMeshImport;
+  const settles = new Map<bigint, (value: unknown) => void>();
+  const order: string[] = [];
+  const selected = new Map<string, { signal: AbortController; finish: ReturnType<typeof vi.fn> }>();
+  const notify = vi.fn(), onAction = vi.fn();
+  const ledger = createSessionWorkLedgerV1();
+  mocks.read.mockImplementation(async (files: { name: string }[]) => files.map(file => ({ name: file.name, contents: fixture.payload })));
+  mocks.dispatch.mockImplementation((_action: string, args: { name: string }) => {
+    mocks.response = { output: { operationId: operations[order.length]!, generation: fixture.generation } };
+    order.push(args.name);
+  });
+  const session = { pluginId: fixture.pluginId, instanceId: fixture.instanceId, app: { id: "block3d", controllerId: "block3d", actions: [], windowKinds: [] }, viewState: { windowId: fixture.windowId } };
+  const handle = { pluginId: fixture.pluginId, subscribeOperationCompletions: () => () => {}, subscribeOperationTerminals: () => () => {} };
+  const effectOwner = { inputSeq: 3, source: null, plugin: handle, session };
+  const core = {
+    sessionWorkRef: { current: ledger }, openDocumentSessionsRef: { current: new Map() }, operationRevealDelay: 1,
+    onActionRef: { current: onAction },
+    awaitOperationSettle: (_handle: unknown, _instance: number, operation: bigint) => new Promise(resolve => settles.set(operation, resolve)),
+    documentTransferRef: { current: {
+      trackDocumentTransfer(name: string) {
+        const signal = new AbortController();
+        const finish = vi.fn();
+        selected.set(name, { signal, finish });
+        return { signal: signal.signal, progress() {}, finish };
+      },
+      notifyDocumentTransfer: notify,
+    } },
+  };
+  const open = (name: string) => {
+    mocks.selection.mockResolvedValueOnce([new File([], name, { type: "model/gltf-binary" })]);
+    return applyRequestFileOpenEffect({ loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true,
+      resolvedTargetViewState: () => session.viewState, effect: { requestFileOpen: { accept: ".glb", readAs: "dataUrl", importAction: "importMesh", multiple: false, maxFileBytes: 1024 } },
+      baseSession: session, core, applyDeferredResponse: async () => {}, effectOwner, uiTerminologyRef: { current: "native" }, showTransientNoticeRef: { current: vi.fn() } } as never);
+  };
+  const active = BigInt(operations[0]!), following = BigInt(operations[1]!);
+  const settle = (operation: bigint) => settles.get(operation)?.({ instanceId: session.instanceId, operation });
+  await open(names[0]!);
+  await vi.waitFor(() => expect(settles.has(active)).toBe(true));
+  const cancelled = open(names[1]!);
+  await vi.waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(2));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const next = open(names[2]!);
+  try {
+    await vi.waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(3));
+    selected.get(names[1]!)!.signal.abort();
+    await vi.waitFor(() => expect(selected.get(names[1]!)!.finish).toHaveBeenCalledOnce(), { timeout: 350 });
+    expect(order).toEqual(dispatchOrder.slice(0, 1));
+    expect(notify.mock.calls).toEqual([notice]);
+    expect(onAction).not.toHaveBeenCalled();
+  } finally {
+    settle(active);
+    await cancelled;
+    await next;
+    await vi.waitFor(() => expect(settles.has(following)).toBe(true));
+    settle(following);
+  }
+  expect(order).toEqual(dispatchOrder);
+});
+
 for(const testCase of fixture.importFeedback)test(`a stepped import reports its owner’s outcome (${testCase.id})`,async()=>{
   mocks.selection.mockResolvedValue([{name:fixture.fileName}]);mocks.read.mockResolvedValue([{name:fixture.fileName,contents:fixture.payload}]);
   mocks.response={output:{operationId:fixture.operationId,generation:fixture.generation}};
@@ -618,15 +707,22 @@ test.each(["completed", "owner retired", "cancelled"])("generic WebP sniff never
  if(retirement!=="completed"){read.resolve([]);await work;}
 });
 
-test("a signed Puzzle picker delivers the original manifest and held byte trees, then releases a rejected catalog", async () => {
-  const factory = new IndexedDbDouble().factory;
+const streamedCatalogFactory = new IndexedDbDouble().factory;
+
+const streamedCatalogInputs = fixture.streamedCatalogs.flatMap(law => (["picker", "drop"] as const).map(input => ({ ...law, input })));
+test.each(streamedCatalogInputs)("the $app $input stages a stored catalog beyond its document payload allowance", async law => {
+  const factory = streamedCatalogFactory;
   const store = browserBlobStore({ factory });
   vi.stubGlobal("indexedDB", factory);
   vi.stubGlobal("FileReader", undefined);
   try {
-    const manifest = '{"schema":"manifest","objectKinds":[{"representations":[{"url":"semio-catalog:meshes/0.glb"}]}],"coordinate":-0.0,"description":"' + "ä".repeat(36_000) + '"}';
+    const rows = '[{"url":"semio-catalog:meshes/0.glb"}]';
+    const projection = law.schema === "manifest"
+      ? ',"objectKinds":[{"representations":' + rows + '}]'
+      : ',"representations":' + rows;
+    const manifest = '{"schema":"' + law.schema + '"' + projection + ',"coordinate":-0.0,"description":"' + "ä".repeat(law.descriptionChars) + '"}';
     const name = "test.puzzle-catalog.zip";
-    const glb = Buffer.alloc(1_440_388, 0x74);
+    const glb = Buffer.alloc(law.meshBytes, 0x74);
     glb.write("glTF");
     glb.writeUInt32LE(2, 4);
     glb.writeUInt32LE(glb.length, 8);
@@ -635,12 +731,13 @@ test("a signed Puzzle picker delivers the original manifest and held byte trees,
     glb.writeUInt32LE(glb.length - 32, 24);
     glb.write("BIN\0", 28);
     const file = new NodeFile([writeZip([{ name: "catalog.json", bytes: new TextEncoder().encode(manifest) }, { name: "meshes/0.glb", bytes: glb }])], name);
-    mocks.selection.mockResolvedValue([file]);
+    expect(file.size).toBeGreaterThan(law.requestBytes);
+    if (law.input === "picker") mocks.selection.mockResolvedValue([file]);
     const action = "importSnapshot";
     const app = {
-      id: "puzzle3d", actions: [], windowKinds: [],
+      id: law.app, actions: [], windowKinds: [],
       commands: [{ id: action, args: [
-        { id: "fileCatalog", schema: { kind: "string", options: [{ value: "manifest" }] } },
+        { id: "fileCatalog", schema: { kind: "string", options: [{ value: law.schema }] } },
         { id: "fileCatalogAssets", schema: { kind: "string" } },
       ] }],
     };
@@ -677,15 +774,19 @@ test("a signed Puzzle picker delivers the original manifest and held byte trees,
     await applyRequestFileOpenEffect({
       loadedPlugins: [{ handle: { pluginId: session.pluginId } }], isCurrentEffectOwner: () => true,
       resolvedTargetViewState: () => session.viewState,
-      effect: { requestFileOpen: { accept: ".zip", readAs: "dataUrl", importAction: action, multiple: false, maxFileBytes: 3 * 1024 * 1024 } },
+      effect: law.input === "drop"
+        ? droppedFileImportEffectV1({ action, accept: [".zip"], maximumBytes: law.requestBytes }, [file])
+        : { requestFileOpen: { accept: ".zip", readAs: "dataUrl", importAction: action, multiple: false, maxFileBytes: law.requestBytes } },
       baseSession: session, core, applyDeferredResponse: vi.fn(), effectOwner: { browserActor: {}, inputSeq: 3 },
       uiTerminologyRef: { current: "native" }, showTransientNoticeRef: { current: vi.fn() },
     } as never);
+    expect(mocks.selection).toHaveBeenCalledTimes(law.input === "picker" ? 1 : 0);
     expect(mocks.read).not.toHaveBeenCalled();
-    expect(commands).toHaveLength(3);
+    const chunkCount = Math.ceil(Buffer.byteLength(manifest, "utf8") / IMPORT_CHUNK_BYTES);
+    expect(commands).toHaveLength(chunkCount);
     expect(commands.map(({ payload }) => payload).join("")).toBe(manifest);
     for (const [chunk, args] of commands.entries()) {
-      expect(args).toMatchObject({ name, fileCatalog: "manifest", fileCatalogAssets: commands[0]!.fileCatalogAssets, chunk, chunkCount: 3 });
+      expect(args).toMatchObject({ name, fileCatalog: law.schema, fileCatalogAssets: commands[0]!.fileCatalogAssets, chunk, chunkCount });
     }
     expect(readError).toBeUndefined();
     expect(observed).toEqual({ refs: ["0"], size: glb.length, holders: 1, exact: true });
@@ -695,6 +796,426 @@ test("a signed Puzzle picker delivers the original manifest and held byte trees,
     vi.unstubAllGlobals();
   }
 });
+
+test.each(streamedCatalogInputs)("the $app $input keeps catalog roots after actor completion until durable coverage", async law => {
+  const factory = streamedCatalogFactory;
+  const store = browserBlobStore({ factory });
+  vi.stubGlobal("indexedDB", factory);
+  vi.stubGlobal("FileReader", undefined);
+  try {
+    const rows = '[{"url":"semio-catalog:meshes/0.glb"}]';
+    const projection = law.schema === "manifest"
+      ? ',"objectKinds":[{"representations":' + rows + '}]'
+      : ',"representations":' + rows;
+    const manifest = '{"schema":"' + law.schema + '"' + projection + ',"coordinate":-0.0,"description":"' + "ä".repeat(law.descriptionChars) + '"}';
+    const name = "test.puzzle-catalog.zip";
+    const glb = Buffer.alloc(law.meshBytes, 0x74);
+    glb.write("glTF");
+    glb.writeUInt32LE(2, 4);
+    glb.writeUInt32LE(glb.length, 8);
+    glb.writeUInt32LE(4, 12);
+    glb.write("JSON{}  ", 16);
+    glb.writeUInt32LE(glb.length - 32, 24);
+    glb.write("BIN\0", 28);
+    const file = new NodeFile([writeZip([{ name: "catalog.json", bytes: new TextEncoder().encode(manifest) }, { name: "meshes/0.glb", bytes: glb }])], name);
+    expect(file.size).toBeGreaterThan(law.requestBytes);
+    if (law.input === "picker") mocks.selection.mockResolvedValue([file]);
+    const action = "importSnapshot";
+    const app = {
+      id: law.app, actions: [], windowKinds: [],
+      commands: [{ id: action, args: [
+        { id: "fileCatalog", schema: { kind: "string", options: [{ value: law.schema }] } },
+        { id: "fileCatalogAssets", schema: { kind: "string" } },
+      ] }],
+    };
+    const session = { pluginId: "puzzle", instanceId: fixture.instanceId, app, viewState: { windowId: fixture.windowId } };
+    const attachment = { session, documentId: "catalog-document", persistenceBindings: [{ kind: "browser", epoch: 1 }] };
+    const commands: Record<string, string | number>[] = [];
+    let observed: { refs: string[]; size: number | undefined; holders: number; exact: boolean } | undefined;
+    let readError: unknown;
+    let selectedReference: string | undefined;
+    let terminalCount = 0;
+    const actor = { retained: { actions: { watchOperationCompletion: (_result: unknown, receive: (result: object) => void) => { queueMicrotask(() => { terminalCount++; receive({}); }); return () => {}; } } } };
+    const dispatchDirectBrowserActorCommand = vi.fn(async (_actor, invocation: { args: Record<string, string | number> }) => {
+      const args = invocation.args;
+      commands.push(args);
+      if (Number(args.chunk) + 1 !== args.chunkCount) return { outcome: "applied" };
+      try {
+        const refs = JSON.parse(String(args.fileCatalogAssets));
+        selectedReference = refs["0"];
+        const reference = parseByteFileUrl(refs["0"]);
+        observed = {
+          refs: Object.keys(refs), size: reference?.byteSize, holders: (await store.holders()).length,
+          exact: reference !== null && glb.equals(await readByteFile(reference, async hash => (await store.get(hash))?.bytes)),
+        };
+      } catch (error) { readError = error; }
+      return { outcome: "applied", started: { operationId: "42", generation: "1" } };
+    });
+    vi.mocked(ownedEffectInvocationV1).mockImplementation((_, command, args) => ({ command, args }) as never);
+    const core = {
+      openDocumentSessionsRef: { current: new Map([[attachment.documentId, attachment]]) },
+      directBrowserActorForSession: () => actor, dispatchDirectBrowserActorCommand,
+      documents: { browserWriteGoneV1: () => false, withSavedBrowserBlobCustodyV1: async (_key: string, _hashes: readonly string[], current: () => boolean, release: () => Promise<boolean>) => current() && release(), savedBrowserBlobHashesV1: async () => [] },
+      documentTransferRef: {
+        current: {
+          trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: vi.fn(), finish: vi.fn() }),
+          notifyDocumentTransfer: vi.fn(),
+        },
+      },
+    };
+    await applyRequestFileOpenEffect({
+      loadedPlugins: [{ handle: { pluginId: session.pluginId } }], isCurrentEffectOwner: () => true,
+      resolvedTargetViewState: () => session.viewState,
+      effect: law.input === "drop"
+        ? droppedFileImportEffectV1({ action, accept: [".zip"], maximumBytes: law.requestBytes }, [file])
+        : { requestFileOpen: { accept: ".zip", readAs: "dataUrl", importAction: action, multiple: false, maxFileBytes: law.requestBytes } },
+      baseSession: session, core, applyDeferredResponse: vi.fn(), effectOwner: { browserActor: {}, inputSeq: 3 },
+      uiTerminologyRef: { current: "native" }, showTransientNoticeRef: { current: vi.fn() },
+    } as never);
+    expect(mocks.selection).toHaveBeenCalledTimes(law.input === "picker" ? 1 : 0);
+    expect(mocks.read).not.toHaveBeenCalled();
+    const chunkCount = Math.ceil(Buffer.byteLength(manifest, "utf8") / IMPORT_CHUNK_BYTES);
+    expect(commands).toHaveLength(chunkCount);
+    expect(commands.map(({ payload }) => payload).join("")).toBe(manifest);
+    for (const [chunk, args] of commands.entries()) {
+      expect(args).toMatchObject({ name, fileCatalog: law.schema, fileCatalogAssets: commands[0]!.fileCatalogAssets, chunk, chunkCount });
+    }
+    expect(readError).toBeUndefined();
+    expect(observed).toEqual({ refs: ["0"], size: glb.length, holders: 1, exact: true });
+    expect(terminalCount).toBe(1);
+    expect((await store.holders()).length).toBe(1);
+    const reference = parseByteFileUrl(selectedReference!)!;
+    const hashes = new Set<string>();
+    await visitByteFileBlobs(reference, async hash => (await store.get(hash))?.bytes, link => { hashes.add(link.hash); });
+    const saved = [...hashes];
+    expect(saved.length).toBeGreaterThan(1);
+    await retireSavedByteFilesV1(attachment, async () => saved.slice(1), () => true, acceptedCustody);
+    expect((await store.holders()).length).toBe(1);
+    expect(await store.hold("browser:catalog-document", saved)).toEqual([]);
+    await retireSavedByteFilesV1(attachment, async () => saved, () => true, acceptedCustody);
+    expect(await store.holders()).toEqual(["browser:catalog-document"]);
+    expect(glb.equals(await readByteFile(reference, async hash => (await store.get(hash))?.bytes))).toBe(true);
+    await store.acknowledge("browser:catalog-document");
+    expect(await store.holders()).toEqual([]);
+  } finally {
+    vi.mocked(ownedEffectInvocationV1).mockReset();
+    vi.unstubAllGlobals();
+  }
+});
+
+
+test.each(streamedCatalogInputs)("the $app $input retires already durable catalog roots after confirmed actor completion", async law => {
+  const factory = streamedCatalogFactory;
+  const store = browserBlobStore({ factory });
+  vi.stubGlobal("indexedDB", factory);
+  vi.stubGlobal("FileReader", undefined);
+  try {
+    const rows = '[{"url":"semio-catalog:meshes/0.glb"}]';
+    const projection = law.schema === "manifest"
+      ? ',"objectKinds":[{"representations":' + rows + '}]'
+      : ',"representations":' + rows;
+    const manifest = '{"schema":"' + law.schema + '"' + projection + ',"coordinate":-0.0,"description":"' + "ä".repeat(law.descriptionChars) + '"}';
+    const name = "test.puzzle-catalog.zip";
+    const glb = Buffer.alloc(law.meshBytes, 0x74);
+    glb.write("glTF");
+    glb.writeUInt32LE(2, 4);
+    glb.writeUInt32LE(glb.length, 8);
+    glb.writeUInt32LE(4, 12);
+    glb.write("JSON{}  ", 16);
+    glb.writeUInt32LE(glb.length - 32, 24);
+    glb.write("BIN\0", 28);
+    const file = new NodeFile([writeZip([{ name: "catalog.json", bytes: new TextEncoder().encode(manifest) }, { name: "meshes/0.glb", bytes: glb }])], name);
+    expect(file.size).toBeGreaterThan(law.requestBytes);
+    if (law.input === "picker") mocks.selection.mockResolvedValue([file]);
+    const action = "importSnapshot";
+    const app = {
+      id: law.app, actions: [], windowKinds: [],
+      commands: [{ id: action, args: [
+        { id: "fileCatalog", schema: { kind: "string", options: [{ value: law.schema }] } },
+        { id: "fileCatalogAssets", schema: { kind: "string" } },
+      ] }],
+    };
+    const session = { pluginId: "puzzle", instanceId: fixture.instanceId, app, viewState: { windowId: fixture.windowId } };
+    const attachment = { session, documentId: "catalog-document", persistenceBindings: [{ kind: "browser", epoch: 1 }] };
+    const commands: Record<string, string | number>[] = [];
+    let observed: { refs: string[]; size: number | undefined; holders: number; exact: boolean } | undefined;
+    let readError: unknown;
+    const saved: string[] = [];
+    let selectedReference: string | undefined;
+    let terminalCount = 0;
+    const actor = { retained: { actions: { watchOperationCompletion: (_result: unknown, receive: (result: object) => void) => { queueMicrotask(() => { terminalCount++; receive({}); }); return () => {}; } } } };
+    const dispatchDirectBrowserActorCommand = vi.fn(async (_actor, invocation: { args: Record<string, string | number> }) => {
+      const args = invocation.args;
+      commands.push(args);
+      if (Number(args.chunk) + 1 !== args.chunkCount) return { outcome: "applied" };
+      try {
+        const refs = JSON.parse(String(args.fileCatalogAssets));
+        selectedReference = refs["0"];
+        const reference = parseByteFileUrl(refs["0"]);
+        if (reference !== null) {
+          await visitByteFileBlobs(reference, async hash => (await store.get(hash))?.bytes, (link, bytes) => { expect(Buffer.from(blake3(bytes)).toString("hex")).toBe(link.hash); saved.push(link.hash); });
+          expect(await store.hold("browser:catalog-document", saved)).toEqual([]);
+        }
+        observed = {
+          refs: Object.keys(refs), size: reference?.byteSize, holders: (await store.holders()).length,
+          exact: reference !== null && glb.equals(await readByteFile(reference, async hash => (await store.get(hash))?.bytes)),
+        };
+      } catch (error) { readError = error; }
+      return { outcome: "applied", started: { operationId: "42", generation: "1" } };
+    });
+    vi.mocked(ownedEffectInvocationV1).mockImplementation((_, command, args) => ({ command, args }) as never);
+    const core = {
+      openDocumentSessionsRef: { current: new Map([[attachment.documentId, attachment]]) },
+      directBrowserActorForSession: () => actor, dispatchDirectBrowserActorCommand,
+      documents: { browserWriteGoneV1: () => false, withSavedBrowserBlobCustodyV1: async (_key: string, _hashes: readonly string[], current: () => boolean, release: () => Promise<boolean>) => current() && release(), savedBrowserBlobHashesV1: async () => saved },
+      documentTransferRef: {
+        current: {
+          trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: vi.fn(), finish: vi.fn() }),
+          notifyDocumentTransfer: vi.fn(),
+        },
+      },
+    };
+    await applyRequestFileOpenEffect({
+      loadedPlugins: [{ handle: { pluginId: session.pluginId } }], isCurrentEffectOwner: () => true,
+      resolvedTargetViewState: () => session.viewState,
+      effect: law.input === "drop"
+        ? droppedFileImportEffectV1({ action, accept: [".zip"], maximumBytes: law.requestBytes }, [file])
+        : { requestFileOpen: { accept: ".zip", readAs: "dataUrl", importAction: action, multiple: false, maxFileBytes: law.requestBytes } },
+      baseSession: session, core, applyDeferredResponse: vi.fn(), effectOwner: { browserActor: {}, inputSeq: 3 },
+      uiTerminologyRef: { current: "native" }, showTransientNoticeRef: { current: vi.fn() },
+    } as never);
+    expect(mocks.selection).toHaveBeenCalledTimes(law.input === "picker" ? 1 : 0);
+    expect(mocks.read).not.toHaveBeenCalled();
+    const chunkCount = Math.ceil(Buffer.byteLength(manifest, "utf8") / IMPORT_CHUNK_BYTES);
+    expect(commands).toHaveLength(chunkCount);
+    expect(commands.map(({ payload }) => payload).join("")).toBe(manifest);
+    for (const [chunk, args] of commands.entries()) {
+      expect(args).toMatchObject({ name, fileCatalog: law.schema, fileCatalogAssets: commands[0]!.fileCatalogAssets, chunk, chunkCount });
+    }
+    expect(readError).toBeUndefined();
+    expect(observed).toEqual({ refs: ["0"], size: glb.length, holders: 2, exact: true });
+    expect(terminalCount).toBe(1);
+    expect(await store.holders()).toEqual(["browser:catalog-document"]);
+    const reference = parseByteFileUrl(selectedReference!)!;
+    expect(glb.equals(await readByteFile(reference, async hash => (await store.get(hash))?.bytes))).toBe(true);
+    await store.acknowledge("browser:catalog-document");
+    expect(await store.holders()).toEqual([]);
+  } finally {
+    vi.mocked(ownedEffectInvocationV1).mockReset();
+    vi.unstubAllGlobals();
+  }
+});
+
+
+
+test.each(streamedCatalogInputs.filter(row => row.input === "picker"))("the $app in-flight catalog stays pinned across an earlier archive receipt", async law => {
+  const factory = streamedCatalogFactory;
+  const store = browserBlobStore({ factory });
+  vi.stubGlobal("indexedDB", factory);
+  vi.stubGlobal("FileReader", undefined);
+  try {
+    const rows = '[{"url":"semio-catalog:meshes/0.glb"}]';
+    const projection = law.schema === "manifest"
+      ? ',"objectKinds":[{"representations":' + rows + '}]'
+      : ',"representations":' + rows;
+    const manifest = '{"schema":"' + law.schema + '"' + projection + ',"coordinate":-0.0,"description":"' + "ä".repeat(law.descriptionChars) + '"}';
+    const name = "test.puzzle-catalog.zip";
+    const glb = Buffer.alloc(law.meshBytes, 0x74);
+    glb.write("glTF");
+    glb.writeUInt32LE(2, 4);
+    glb.writeUInt32LE(glb.length, 8);
+    glb.writeUInt32LE(4, 12);
+    glb.write("JSON{}  ", 16);
+    glb.writeUInt32LE(glb.length - 32, 24);
+    glb.write("BIN\0", 28);
+    const file = new NodeFile([writeZip([{ name: "catalog.json", bytes: new TextEncoder().encode(manifest) }, { name: "meshes/0.glb", bytes: glb }])], name);
+    expect(file.size).toBeGreaterThan(law.requestBytes);
+    if (law.input === "picker") mocks.selection.mockResolvedValue([file]);
+    const action = "importSnapshot";
+    const app = {
+      id: law.app, actions: [], windowKinds: [],
+      commands: [{ id: action, args: [
+        { id: "fileCatalog", schema: { kind: "string", options: [{ value: law.schema }] } },
+        { id: "fileCatalogAssets", schema: { kind: "string" } },
+      ] }],
+    };
+    const session = { pluginId: "puzzle", instanceId: fixture.instanceId, app, viewState: { windowId: fixture.windowId } };
+    const attachment = { session, documentId: "catalog-document", persistenceBindings: [{ kind: "browser", epoch: 1 }] };
+    const commands: Record<string, string | number>[] = [];
+    let observed: { refs: string[]; size: number | undefined; holders: number; exact: boolean } | undefined;
+    let readError: unknown;
+    const saved: string[] = [];
+    let selectedReference: string | undefined;
+    let terminalCount = 0;
+    let complete: ((result: object) => void) | undefined;
+    const actor = { retained: { actions: { watchOperationCompletion: (_result: unknown, receive: (result: object) => void) => { complete = result => { terminalCount++; receive(result); }; return () => {}; } } } };
+    const dispatchDirectBrowserActorCommand = vi.fn(async (_actor, invocation: { args: Record<string, string | number> }) => {
+      const args = invocation.args;
+      commands.push(args);
+      if (Number(args.chunk) + 1 !== args.chunkCount) return { outcome: "applied" };
+      try {
+        const refs = JSON.parse(String(args.fileCatalogAssets));
+        selectedReference = refs["0"];
+        const reference = parseByteFileUrl(refs["0"]);
+        if (reference !== null) {
+          await visitByteFileBlobs(reference, async hash => (await store.get(hash))?.bytes, (link, bytes) => { expect(Buffer.from(blake3(bytes)).toString("hex")).toBe(link.hash); saved.push(link.hash); });
+          expect(await store.hold("browser:catalog-document", saved)).toEqual([]);
+        }
+        observed = {
+          refs: Object.keys(refs), size: reference?.byteSize, holders: (await store.holders()).length,
+          exact: reference !== null && glb.equals(await readByteFile(reference, async hash => (await store.get(hash))?.bytes)),
+        };
+      } catch (error) { readError = error; }
+      return { outcome: "applied", started: { operationId: "42", generation: "1" } };
+    });
+    vi.mocked(ownedEffectInvocationV1).mockImplementation((_, command, args) => ({ command, args }) as never);
+    const core = {
+      openDocumentSessionsRef: { current: new Map([[attachment.documentId, attachment]]) },
+      directBrowserActorForSession: () => actor, dispatchDirectBrowserActorCommand,
+      documents: { browserWriteGoneV1: () => false, withSavedBrowserBlobCustodyV1: async (_key: string, _hashes: readonly string[], current: () => boolean, release: () => Promise<boolean>) => current() && release(), savedBrowserBlobHashesV1: async () => saved },
+      documentTransferRef: {
+        current: {
+          trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: vi.fn(), finish: vi.fn() }),
+          notifyDocumentTransfer: vi.fn(),
+        },
+      },
+    };
+    const opening = applyRequestFileOpenEffect({
+      loadedPlugins: [{ handle: { pluginId: session.pluginId } }], isCurrentEffectOwner: () => true,
+      resolvedTargetViewState: () => session.viewState,
+      effect: law.input === "drop"
+        ? droppedFileImportEffectV1({ action, accept: [".zip"], maximumBytes: law.requestBytes }, [file])
+        : { requestFileOpen: { accept: ".zip", readAs: "dataUrl", importAction: action, multiple: false, maxFileBytes: law.requestBytes } },
+      baseSession: session, core, applyDeferredResponse: vi.fn(), effectOwner: { browserActor: {}, inputSeq: 3 },
+      uiTerminologyRef: { current: "native" }, showTransientNoticeRef: { current: vi.fn() },
+    } as never);
+    await vi.waitFor(() => expect(complete).toBeDefined());
+    await retireSavedByteFilesV1(attachment, async () => saved, () => true, acceptedCustody);
+    expect((await store.holders()).length).toBe(2);
+    complete!({});
+    await opening;
+    expect(mocks.selection).toHaveBeenCalledTimes(law.input === "picker" ? 1 : 0);
+    expect(mocks.read).not.toHaveBeenCalled();
+    const chunkCount = Math.ceil(Buffer.byteLength(manifest, "utf8") / IMPORT_CHUNK_BYTES);
+    expect(commands).toHaveLength(chunkCount);
+    expect(commands.map(({ payload }) => payload).join("")).toBe(manifest);
+    for (const [chunk, args] of commands.entries()) {
+      expect(args).toMatchObject({ name, fileCatalog: law.schema, fileCatalogAssets: commands[0]!.fileCatalogAssets, chunk, chunkCount });
+    }
+    expect(readError).toBeUndefined();
+    expect(observed).toEqual({ refs: ["0"], size: glb.length, holders: 2, exact: true });
+    expect(terminalCount).toBe(1);
+    expect(await store.holders()).toEqual(["browser:catalog-document"]);
+    const reference = parseByteFileUrl(selectedReference!)!;
+    expect(glb.equals(await readByteFile(reference, async hash => (await store.get(hash))?.bytes))).toBe(true);
+    await store.acknowledge("browser:catalog-document");
+    expect(await store.holders()).toEqual([]);
+  } finally {
+    vi.mocked(ownedEffectInvocationV1).mockReset();
+    vi.unstubAllGlobals();
+  }
+});
+
+
+
+
+test.each(Object.values(catalogRefusal))("a staged 5D catalog terminal refusal releases its owner: $code", async refusal => {
+  const law = streamedCatalogInputs.find(row => row.schema === "block5d.catalog.geometry.v2" && row.input === "picker")!;
+  const factory = streamedCatalogFactory;
+  const store = browserBlobStore({ factory });
+  vi.stubGlobal("indexedDB", factory);
+  vi.stubGlobal("FileReader", undefined);
+  try {
+    const rows = '[{"url":"semio-catalog:meshes/0.glb"}]';
+    const projection = law.schema === "manifest"
+      ? ',"objectKinds":[{"representations":' + rows + '}]'
+      : ',"representations":' + rows;
+    const manifest = '{"schema":"' + law.schema + '"' + projection + ',"coordinate":-0.0,"description":"' + "ä".repeat(law.descriptionChars) + '"}';
+    const name = "test.puzzle-catalog.zip";
+    const glb = Buffer.alloc(law.meshBytes, 0x74);
+    glb.write("glTF");
+    glb.writeUInt32LE(2, 4);
+    glb.writeUInt32LE(glb.length, 8);
+    glb.writeUInt32LE(4, 12);
+    glb.write("JSON{}  ", 16);
+    glb.writeUInt32LE(glb.length - 32, 24);
+    glb.write("BIN\0", 28);
+    const file = new NodeFile([writeZip([{ name: "catalog.json", bytes: new TextEncoder().encode(manifest) }, { name: "meshes/0.glb", bytes: glb }])], name);
+    expect(file.size).toBeGreaterThan(law.requestBytes);
+    if (law.input === "picker") mocks.selection.mockResolvedValue([file]);
+    const action = "importSnapshot";
+    const app = {
+      id: law.app, actions: [], windowKinds: [],
+      faultNotices: [{ code: refusal.code, label: { native: { en: refusal.en, de: refusal.de }, reuse: { en: refusal.en, de: refusal.de } } }],
+      commands: [{ id: action, args: [
+        { id: "fileCatalog", schema: { kind: "string", options: [{ value: law.schema }] } },
+        { id: "fileCatalogAssets", schema: { kind: "string" } },
+      ] }],
+    };
+    const session = { pluginId: "puzzle", instanceId: fixture.instanceId, app, viewState: { windowId: fixture.windowId } };
+    const attachment = { session, documentId: "catalog-document", persistenceBindings: [{ kind: "browser", epoch: 1 }] };
+    const commands: Record<string, string | number>[] = [];
+    let observed: { refs: string[]; size: number | undefined; holders: number; exact: boolean } | undefined;
+    let readError: unknown;
+    let selectedReference: string | undefined;
+    let terminalCount = 0;
+    const actor = { retained: { actions: { watchOperationCompletion: (_result: unknown, receive: (result: object) => void) => { queueMicrotask(() => { terminalCount++; receive({ fault: JSON.stringify({origin:"app", code:refusal.code, severity:"error", message:refusal.code, scope:{}, retryable:false}) }); }); return () => {}; } } } };
+    const dispatchDirectBrowserActorCommand = vi.fn(async (_actor, invocation: { args: Record<string, string | number> }) => {
+      const args = invocation.args;
+      commands.push(args);
+      if (Number(args.chunk) + 1 !== args.chunkCount) return { outcome: "applied" };
+      try {
+        const refs = JSON.parse(String(args.fileCatalogAssets));
+        selectedReference = refs["0"];
+        const reference = parseByteFileUrl(refs["0"]);
+        observed = {
+          refs: Object.keys(refs), size: reference?.byteSize, holders: (await store.holders()).length,
+          exact: reference !== null && glb.equals(await readByteFile(reference, async hash => (await store.get(hash))?.bytes)),
+        };
+      } catch (error) { readError = error; }
+      return { outcome: "applied", started: { operationId: "42", generation: "1" } };
+    });
+    vi.mocked(ownedEffectInvocationV1).mockImplementation((_, command, args) => ({ command, args }) as never);
+    const core = {
+      openDocumentSessionsRef: { current: new Map([[attachment.documentId, attachment]]) },
+      directBrowserActorForSession: () => actor, dispatchDirectBrowserActorCommand,
+      documentTransferRef: {
+        current: {
+          trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: vi.fn(), finish: vi.fn() }),
+          notifyDocumentTransfer: vi.fn(),
+        },
+      },
+    };
+    const notice = vi.fn();
+    await applyRequestFileOpenEffect({
+      loadedPlugins: [{ handle: { pluginId: session.pluginId } }], isCurrentEffectOwner: () => true,
+      resolvedTargetViewState: () => session.viewState,
+      effect: law.input === "drop"
+        ? droppedFileImportEffectV1({ action, accept: [".zip"], maximumBytes: law.requestBytes }, [file])
+        : { requestFileOpen: { accept: ".zip", readAs: "dataUrl", importAction: action, multiple: false, maxFileBytes: law.requestBytes } },
+      baseSession: session, core, applyDeferredResponse: vi.fn(), effectOwner: { browserActor: {}, inputSeq: 3 },
+      uiTerminologyRef: { current: "native" }, showTransientNoticeRef: { current: notice },
+    } as never);
+    expect(mocks.selection).toHaveBeenCalledTimes(law.input === "picker" ? 1 : 0);
+    expect(mocks.read).not.toHaveBeenCalled();
+    const chunkCount = Math.ceil(Buffer.byteLength(manifest, "utf8") / IMPORT_CHUNK_BYTES);
+    expect(commands).toHaveLength(chunkCount);
+    expect(commands.map(({ payload }) => payload).join("")).toBe(manifest);
+    for (const [chunk, args] of commands.entries()) {
+      expect(args).toMatchObject({ name, fileCatalog: law.schema, fileCatalogAssets: commands[0]!.fileCatalogAssets, chunk, chunkCount });
+    }
+    expect(readError).toBeUndefined();
+    expect(observed).toEqual({ refs: ["0"], size: glb.length, holders: 1, exact: true });
+    expect(terminalCount).toBe(1);
+    expect(await store.holders()).toEqual([]);
+    expect(notice).toHaveBeenCalledWith(refusal.en, "error", refusal.code);
+  } finally {
+    vi.mocked(ownedEffectInvocationV1).mockReset();
+    vi.unstubAllGlobals();
+  }
+});
+
+
 
 test.each(terminalFault)("a sequenced guest fault retires import status while abort cleanup stays owned: $code", async (fault) => {
   const header = Promise.withResolvers<ArrayBuffer>(), head = Uint8Array.from([82,73,70,70,0,0,0,0,87,69,66,80]);
@@ -821,10 +1342,13 @@ test("a superseded local document open cancels an operation admitted after retir
   expect(mocks.dispatch.mock.calls.map(([, args]) => args.name)).toEqual(["older.gltf", "newer.gltf"]);
 });
 
-test.each(fixture.documentSetLimit)("document set admission $name", async ({ files, maximumBytes, accepted }) => {
-  const values = files.map(({name, bytes}) => new NodeFile([new Uint8Array(bytes)], name) as unknown as File);
+test.each(fixture.documentSetLimit)("document set admission $name", async ({ files, maximumBytes, perFileBytes, readLimit, accepted }) => {
+  const values = files.map(({ name, bytes }) => new File([new Uint8Array(bytes)], name));
   mocks.selection.mockResolvedValueOnce(values);
-  mocks.read.mockImplementation(async (selected: {name: string}[]) => selected.map(({name}) => ({name, contents: "data:application/octet-stream;base64,QQ=="})));
+  const { readSelectedFilesBoundedV1 } = await vi.importActual<typeof import("../../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts")>(
+    "../../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts",
+  );
+  mocks.read.mockImplementation(readSelectedFilesBoundedV1);
   const handle = {pluginId: fixture.pluginId};
   const action = {id: "gltfImportFiles", args: [{id: "fileDropSet", schema: {max: maximumBytes}}, {id: "fileDropSetDocuments", schema: {options: [{value: ".gltf"}]}}]};
   const session = {pluginId: fixture.pluginId, instanceId: fixture.instanceId, app: {id: "gltf", actions: [], commands: [action], windowKinds: []}, viewState: {windowId: fixture.windowId}};
@@ -836,13 +1360,20 @@ test.each(fixture.documentSetLimit)("document set admission $name", async ({ fil
   };
   vi.mocked(ownedEffectInvocationV1).mockImplementation((_, command, args) => ({command, args}) as never);
   await applyRequestFileOpenEffect({loadedPlugins: [{handle}], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState,
-    effect: {requestFileOpen: {accept: ".gltf,.bin", readAs: "dataUrl", importAction: action.id, multiple: true, maxFileBytes: 16}},
+    effect: {requestFileOpen: {accept: ".gltf,.bin", readAs: "dataUrl", importAction: action.id, multiple: true, ...(perFileBytes === undefined ? {} : { maxFileBytes: perFileBytes })}},
     baseSession: session, core, applyDeferredResponse: vi.fn(), effectOwner: {browserActor: {}, inputSeq: 32},
     uiTerminologyRef: {current: "native"}, showTransientNoticeRef: {current: vi.fn()},
   } as never);
   if (accepted) {
     expect(mocks.read).toHaveBeenCalledOnce();
+    expect(mocks.read).toHaveBeenCalledWith(values, "dataUrl", readLimit, expect.anything());
     expect(dispatch).toHaveBeenCalledTimes(files.length);
+    for (const [index, { name, bytes }] of files.entries()) {
+      const payload = `data:application/octet-stream;base64,${Buffer.alloc(bytes).toString("base64")}`;
+      expect(dispatch).toHaveBeenNthCalledWith(index + 1, actor, expect.objectContaining({
+        args: expect.objectContaining({ name, payload }),
+      }), expect.anything(), 32, expect.any(Boolean));
+    }
     expect(notify).not.toHaveBeenCalled();
   } else {
     expect(mocks.read).not.toHaveBeenCalled();
@@ -1006,12 +1537,22 @@ test.each(fixture.documentSetTerminal.cases)("local document sets wait for the p
 
 
 test("a normalized dropped GLB preview belongs to its import and retires on cancel", async () => {
-  const json = Buffer.from(JSON.stringify({ asset: { version: intakeGlb.assetVersion } }));
-  const length = (json.length + 3) & ~3;
-  const bytes = Buffer.alloc(20 + length, 0x20);
-  bytes.write("glTF", 0); bytes.writeUInt32LE(2, 4); bytes.writeUInt32LE(bytes.length, 8);
-  bytes.writeUInt32LE(length, 12); bytes.writeUInt32LE(0x4e4f534a, 16); json.copy(bytes, 20);
-  const file = new NodeFile([bytes], "part.glb", { type: "model/gltf-binary" });
+  const positions = new Uint8Array(intakeGlb.trianglePositions.length * 4);
+  const buffer = new DataView(positions.buffer);
+  intakeGlb.trianglePositions.forEach((value, index) => buffer.setFloat32(index * 4, value, true));
+  const triangle = writeGlbBlob({
+    asset: { version: intakeGlb.assetVersion },
+    buffers: [{ byteLength: positions.length }],
+    bufferViews: [{ buffer: 0, byteLength: positions.length }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    nodes: [{ mesh: 0 }],
+    scenes: [{ nodes: [0] }],
+    scene: 0,
+  }, [positions]);
+  const file = new File([triangle], "part.glb", { type: "model/gltf-binary" });
+  await verifyModelGlbPreviewV1(file, new AbortController().signal);
+  mocks.response = { output: { operationId: fixture.operationId, generation: fixture.generation } };
   let release!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
   mocks.read.mockImplementation(async () => { await held; return [{ name: file.name, contents: "data:model" }]; });
@@ -1019,7 +1560,8 @@ test("a normalized dropped GLB preview belongs to its import and retires on canc
   const handle = { pluginId: "studio", subscribeOperationCompletions: () => () => {}, subscribeOperationTerminals: () => () => {} };
   const session = { pluginId: "studio", instanceId: 1, app: { id: "studio", controllerId: "studio", actions: [], windowKinds: [], commands: [{ id: "importModel", args: [{ id: "fileReferenceAbove", schema: { max: 4096 } }, { id: "fileModelAsGlb" }] }] }, viewState: { windowId: "scene" } };
   const effectOwner = { inputSeq: 3, plugin: handle, session, source: { document: { runtimeKey: "document-a" } } };
-  const core = { scope: { rootRef: shell }, sessionWorkRef: { current: createSessionWorkLedgerV1() }, openDocumentSessionsRef: { current: new Map() }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: controller.signal, cancel: () => controller.abort(), progress: vi.fn(), finish: vi.fn() }), notifyDocumentTransfer: vi.fn() } } };
+  const awaitOperationSettle = vi.fn(async () => ({ instanceId: session.instanceId, operation: BigInt(fixture.operationId) }));
+  const core = { scope: { rootRef: shell }, awaitOperationSettle, sessionWorkRef: { current: createSessionWorkLedgerV1() }, openDocumentSessionsRef: { current: new Map() }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: controller.signal, cancel: () => controller.abort(), progress: vi.fn(), finish: vi.fn() }), notifyDocumentTransfer: vi.fn() } } };
   const effect = droppedFileImportEffectV1({ action: "importModel", accept: [".glb"], maximumBytes: 4096 }, [file as unknown as File]);
   const operation = applyRequestFileOpenEffect({ originWindow: "scene", loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner, showPendingMesh: show } as never);
   try {
@@ -1027,6 +1569,7 @@ test("a normalized dropped GLB preview belongs to its import and retires on canc
     expect(show).toHaveBeenCalledWith({ shell, plugin: "studio", app: "studio", instance: 1, window: "scene", document: "document-a" }, file);
     controller.abort();
     expect(clear).toHaveBeenCalledOnce();
+    expect(awaitOperationSettle).not.toHaveBeenCalled();
   } finally { release(); await operation; }
   expect(clear).toHaveBeenCalledOnce();
 });

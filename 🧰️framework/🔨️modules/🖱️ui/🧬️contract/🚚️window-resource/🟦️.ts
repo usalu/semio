@@ -34,15 +34,36 @@ export function windowResourceTextDigest(fragments: readonly string[]): string {
 export type WindowResource = Readonly<{ key: string; owner: bigint; digest: bigint; bytes: number; pages: number }>;
 export type WindowResourcePage = Readonly<{ resource: WindowResource; index: number }>;
 
-export function parseWindowResourcePage(key: string): WindowResourcePage | undefined {
+export function windowResourceAttemptKey(resource: WindowResource, generation: number): string {
+  if (!Number.isInteger(generation) || generation < 0 || generation > WINDOW_RESOURCE.maximumGeneration) {
+    throw new RangeError("Invalid resource attempt generation");
+  }
+  return generation === 0 ? resource.key : resource.key + WINDOW_RESOURCE.attemptSeparator + generation;
+}
+
+export function parseWindowResourcePageKey(key: string): Readonly<{ page: WindowResourcePage; generation: number }> | undefined {
   if (!key.startsWith(WINDOW_RESOURCE.prefix)) return;
-  const fields = /^([0-9a-f]{16})\.([0-9a-f]{16})\.([1-9][0-9]*)\.([1-9][0-9]*)$/.exec(key.slice(WINDOW_RESOURCE.prefix.length));
-  if (!fields) return;
+  const pageAt = key.lastIndexOf(".");
+  const request = key.slice(0, pageAt);
+  const attemptAt = request.lastIndexOf(WINDOW_RESOURCE.attemptSeparator);
+  const resourceKey = attemptAt === -1 ? request : request.slice(0, attemptAt);
+  const fields = /^([0-9a-f]{16})\.([0-9a-f]{16})\.([1-9][0-9]*)(?![\s\S])/.exec(resourceKey.slice(WINDOW_RESOURCE.prefix.length));
+  const indexText = key.slice(pageAt + 1);
+  const generationText = attemptAt === -1 ? undefined : request.slice(attemptAt + WINDOW_RESOURCE.attemptSeparator.length);
+  const positive = /^[1-9][0-9]*(?![\s\S])/;
+  if (!fields || !positive.test(indexText) || (generationText !== undefined && !positive.test(generationText))) return;
   const bytes = Number(fields[3]);
-  const index = Number(fields[4]);
+  const index = Number(indexText);
+  const generation = generationText === undefined ? 0 : Number(generationText);
   const pages = Math.ceil(bytes / WINDOW_RESOURCE.pageBytes);
-  if (!Number.isSafeInteger(bytes) || !Number.isSafeInteger(index) || bytes > WINDOW_RESOURCE.maximumBytes || index > pages) return;
-  return { resource: { key: key.slice(0, key.lastIndexOf(".")), owner: BigInt("0x" + fields[1]), digest: BigInt("0x" + fields[2]), bytes, pages }, index };
+  if (bytes > WINDOW_RESOURCE.maximumBytes || index > pages || generation > WINDOW_RESOURCE.maximumGeneration) return;
+  const resource = { key: resourceKey, owner: BigInt("0x" + fields[1]), digest: BigInt("0x" + fields[2]), bytes, pages };
+  return { page: { resource, index }, generation };
+}
+
+export function parseWindowResourcePage(key: string): WindowResourcePage | undefined {
+  const carrier = parseWindowResourcePageKey(key);
+  return carrier?.generation === 0 ? carrier.page : undefined;
 }
 
 /** 🪪️ The hex owner half of every resource key of one semantic path within one window. */

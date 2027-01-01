@@ -1,7 +1,7 @@
 //! 🚚️ Borrowed, bounded inspection of scene resource manifests and page text.
 use semio_ui_retained_tree_tree::UiDocumentTree;
 use ui_contract::{UiNodeId, UiNodeRecord, UI_DOCUMENT_NODES};
-use ui_contract::window_resource::WindowResourcePage;
+use ui_contract::window_resource::{WindowResourcePage, WINDOW_RESOURCE_SCENE_PAGE_SEAL_PREFIX};
 #[path = "🧵️manifest/🦀️.rs"]
 mod manifest;
 pub use manifest::{WorldManifestCursor, WorldManifestStep};
@@ -93,6 +93,32 @@ pub fn inspect_world3d_lane<'a>(document: &'a UiDocumentTree, surface: &'a UiNod
 #[derive(Clone, Copy, Default)]
 struct TextFrame { id: UiNodeId, lookup: u8, record_index: Option<u8>, piece: u8, child: u8, entered: bool }
 
+#[derive(Default)]
+struct ScenePageSeal {
+    leaves: u8,
+    declared_leaves: Option<u8>,
+}
+
+impl ScenePageSeal {
+    fn record_leaf(&mut self, key: &str) -> Result<(), WorldResourceScanFault> {
+        if self.declared_leaves.is_some() { return Err(WorldResourceScanFault::Marker); }
+        self.leaves += 1;
+        if let Some(text) = key.strip_prefix(WINDOW_RESOURCE_SCENE_PAGE_SEAL_PREFIX) {
+            if text.len() > 3 || text.starts_with('0') || !text.bytes().all(|byte| byte.is_ascii_digit()) {
+                return Err(WorldResourceScanFault::Marker);
+            }
+            let count = text.parse::<u8>().map_err(|_| WorldResourceScanFault::Marker)?;
+            if count < self.leaves || usize::from(count) >= UI_DOCUMENT_NODES {
+                return Err(WorldResourceScanFault::Marker);
+            }
+            self.declared_leaves = Some(count);
+        }
+        Ok(())
+    }
+
+    fn complete(&self) -> bool { self.declared_leaves == Some(self.leaves) }
+}
+
 /// 🧵️ A fixed-stack DFS cursor bound to one exact admitted document revision and page marker.
 pub struct WorldResourceTextCursor {
     source: usize,
@@ -105,6 +131,8 @@ pub struct WorldResourceTextCursor {
     depth: usize,
     visited: usize,
     awaiting: bool,
+    scene_seal: Option<ScenePageSeal>,
+    waiting_for_revision: bool,
 }
 
 pub enum WorldResourceText<'a> { Advanced(semio_framework_value::retained_clone::RetainedCloneProgress), Chunk(&'a str), Pending, End }
@@ -114,9 +142,13 @@ impl WorldResourceTextCursor {
     pub const fn birth_copy_bytes() -> usize { std::mem::size_of::<Self>() }
     /// 📏️ The selected marker's canonical parsing reads at most this many bytes once.
     pub const fn marker_scan_bytes() -> usize { ui_contract::UI_TEXT_MAX_BYTES }
-    /// ⛽️ Bounds work of the next transition, including all passes over the canonical marker key.
+    /// ⛽️ Bounds work of the next transition, including the passes over page and seal keys.
     pub fn next_work(&self) -> u64 {
-        if self.depth == 1 && self.stack[0].record_index.is_some() && !self.stack[0].entered { 1 + 6 * Self::marker_scan_bytes() as u64 } else { 1 }
+        let Some(frame) = self.depth.checked_sub(1).map(|index| &self.stack[index]) else { return 1 };
+        if frame.record_index.is_none() || frame.entered { return 1; }
+        if self.depth == 1 { return 1 + 6 * Self::marker_scan_bytes() as u64; }
+        if self.scene_seal.is_some() { return 1 + WINDOW_RESOURCE_SCENE_PAGE_SEAL_PREFIX.len() as u64 + 9; }
+        1
     }
 
     /// 🪪️ Binds traversal to the inspected marker; its canonical page is rechecked on entry.
@@ -125,10 +157,20 @@ impl WorldResourceTextCursor {
         if UI_DOCUMENT_NODES >= u8::MAX as usize || ui_contract::UI_FIXED_LIST_ITEMS + 1 >= u8::MAX as usize { return Err(WorldResourceScanFault::Extent); }
         let mut stack = [TextFrame::default(); UI_DOCUMENT_NODES];
         stack[0].id = marker;
-        let cursor = Self { source: document as *const UiDocumentTree as usize, generation: document.generation(), revision: document.revision(), marker, page: Some(page), content_surface: None, stack, depth: 1, visited: 0, awaiting: false };
+        let cursor = Self { source: document as *const UiDocumentTree as usize, generation: document.generation(), revision: document.revision(), marker, page: Some(page), content_surface: None, stack, depth: 1, visited: 0, awaiting: false, scene_seal: None, waiting_for_revision: false };
         let progress = semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: Self::birth_copy_bytes(), ..Default::default() };
         Ok(Some((cursor, progress)))
     }
+
+    /// ✅️ Traverses an authored scene page whose final packed text leaf declares its completeness.
+    pub fn new_scene(document: &UiDocumentTree, marker: UiNodeId, page: WindowResourcePage, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<Option<(Self, semio_framework_value::retained_clone::RetainedCloneProgress)>, WorldResourceScanFault> {
+        let Some((mut cursor, progress)) = Self::new(document, marker, page, grant)? else { return Ok(None) };
+        cursor.scene_seal = Some(ScenePageSeal::default());
+        Ok(Some((cursor, progress)))
+    }
+
+    /// ⏸️ The current scene revision cannot make further page progress.
+    pub fn waits_for_scene_revision(&self) -> bool { self.waiting_for_revision }
 
     /// ⛽️ Maximum document probes needed to bind a content carrier to its surface.
     pub const fn content_birth_work() -> u64 { (UI_DOCUMENT_NODES as u64) * 2 + ui_contract::UI_FIXED_LIST_ITEMS as u64 + 64 }
@@ -142,7 +184,7 @@ impl WorldResourceTextCursor {
         if !matches!(&owner.component, ui_contract::Component::Surface(props) if props.kind == ui_contract::SurfaceKind::World3d) || !owner.children.iter().any(|id| *id == marker) || root.key.as_str() != ui_contract::window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY || !matches!(&root.component, ui_contract::Component::Container(_)) { return Err(WorldResourceScanFault::Identity); }
         let mut stack = [TextFrame::default(); UI_DOCUMENT_NODES];
         stack[0].id = marker;
-        let cursor = Self { source: document as *const UiDocumentTree as usize, generation: document.generation(), revision: document.revision(), marker, page: None, content_surface: Some(surface), stack, depth: 1, visited: 0, awaiting: false };
+        let cursor = Self { source: document as *const UiDocumentTree as usize, generation: document.generation(), revision: document.revision(), marker, page: None, content_surface: Some(surface), stack, depth: 1, visited: 0, awaiting: false, scene_seal: None, waiting_for_revision: false };
         let progress = semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: Self::birth_copy_bytes(), ..Default::default() };
         Ok(Some((cursor, progress)))
     }
@@ -163,14 +205,26 @@ impl WorldResourceTextCursor {
         (grant.maximum_items >= 1 && grant.maximum_depth >= 1 && grant.maximum_copy_bytes >= Self::step_copy_bytes()).then_some(semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: Self::step_copy_bytes(), ..Default::default() })
     }
 
+    fn wait_for_scene_records(&mut self, progress: semio_framework_value::retained_clone::RetainedCloneProgress) -> WorldResourceText<'static> {
+        if self.scene_seal.is_none() { return WorldResourceText::Pending; }
+        self.waiting_for_revision = true;
+        WorldResourceText::Advanced(progress)
+    }
+
     /// 📜️ Advances at most one node, link, or field; a yielded fragment stays current until committed.
     pub fn step<'a>(&mut self, document: &'a UiDocumentTree, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<WorldResourceText<'a>, WorldResourceScanFault> {
         if !self.matches_document(document) { return Err(WorldResourceScanFault::Identity); }
         let Some(progress) = Self::credit(grant) else { return Ok(WorldResourceText::Pending) };
-        if self.depth == 0 { return Ok(WorldResourceText::End); }
+        if self.waiting_for_revision { return Ok(WorldResourceText::Pending); }
+        if self.depth == 0 {
+            if self.scene_seal.as_ref().is_some_and(|seal| !seal.complete()) { return Ok(self.wait_for_scene_records(progress)); }
+            return Ok(WorldResourceText::End);
+        }
         let frame = &mut self.stack[self.depth - 1];
         if frame.record_index.is_none() {
-            let Some(candidate) = document.nodes.get_index(usize::from(frame.lookup)) else { return Ok(WorldResourceText::Pending) };
+            let Some(candidate) = document.nodes.get_index(usize::from(frame.lookup)) else {
+                return Ok(self.wait_for_scene_records(progress));
+            };
             if candidate.id == frame.id { frame.record_index = Some(frame.lookup); } else { frame.lookup += 1; }
             return Ok(WorldResourceText::Advanced(progress));
         }
@@ -181,7 +235,12 @@ impl WorldResourceTextCursor {
             if self.depth == 1 {
                 let matches = match self.page { Some(page) => WindowResourcePage::parse(record.key.as_str()) == Some(page), None => record.key.as_str() == ui_contract::window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY };
                 if !matches || !matches!(&record.component, ui_contract::Component::Container(_)) { return Err(WorldResourceScanFault::Marker); }
-                if record.children.is_empty() { return Ok(WorldResourceText::Pending); }
+                if record.children.is_empty() {
+                    return Ok(self.wait_for_scene_records(progress));
+                }
+            }
+            if let Some(seal) = self.scene_seal.as_mut() {
+                if matches!(&record.component, ui_contract::Component::Text(_)) { seal.record_leaf(record.key.as_str())?; }
             }
             self.visited += 1; frame.entered = true;
             return Ok(WorldResourceText::Advanced(progress));
@@ -363,6 +422,44 @@ mod tests {
         let foreign = make_document(vec![record(1,"section",ui_contract::Component::Surface(props),&[])]);
         let (mut wrong, _) = WorldManifestCursor::new(&foreign, 1, UiNodeId(1), "window", "section", lane, reference, grant).unwrap().unwrap();
         assert!(matches!(wrong.step(&foreign, 1, grant), Err(WorldResourceScanFault::Identity)));
+    }
+
+    #[test]
+    fn native_scene_cursor_finishes_only_the_sealed_page_of_its_exact_revision() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/scene-seal.json")).unwrap();
+        let resource = ui_contract::window_resource::WindowResource::new("window", "scene/lane/0", "abcdefgh").unwrap();
+        let page = WindowResourcePage { resource, index: 1 };
+        let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: WorldResourceTextCursor::birth_copy_bytes().max(WorldResourceTextCursor::step_copy_bytes()), maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+        for case in cases.as_array().unwrap() {
+            let keys = case["keys"].as_array().unwrap();
+            let children = (0..keys.len()).map(|index| (index + 2) as u64).collect::<Vec<_>>();
+            let mut records = vec![record(1, &page.key(), container(), &children)];
+            for (id, value) in children.into_iter().zip(keys) {
+                let Some(key) = value.as_str() else { continue };
+                let leaf = serde_json::from_value(serde_json::json!({"type":"text","value":"page"})).unwrap();
+                records.push(record(id, key, leaf, &[]));
+            }
+            let mut document = make_document(records);
+            let (mut cursor, _) = WorldResourceTextCursor::new_scene(&document, UiNodeId(1), page, grant).unwrap().unwrap();
+            let mut result = None;
+            let mut paid_wait = false;
+            for _ in 0..128 {
+                match cursor.step(&document, grant) {
+                    Ok(WorldResourceText::Advanced(progress)) => { if cursor.waits_for_scene_revision() { assert_eq!(progress.copied_items, 1); paid_wait = true; } },
+                    Ok(WorldResourceText::Chunk(_)) => { cursor.commit_chunk(&document, grant).unwrap().unwrap(); },
+                    Ok(WorldResourceText::End) => { result = Some("ready"); break; },
+                    Ok(WorldResourceText::Pending) if cursor.waits_for_scene_revision() => { assert!(paid_wait); result = Some("waiting"); break; },
+                    Ok(WorldResourceText::Pending) => {},
+                    Err(WorldResourceScanFault::Marker) => { result = Some("invalid"); break; },
+                    Err(error) => panic!("{}: {error:?}", case["name"]),
+                }
+            }
+            assert_eq!(result, case["expected"].as_str(), "{}", case["name"]);
+            if result == Some("waiting") {
+                document.revision = ui_contract::UiRevision(2);
+                assert!(matches!(cursor.step(&document, grant), Err(WorldResourceScanFault::Identity)));
+            }
+        }
     }
 
     #[test]

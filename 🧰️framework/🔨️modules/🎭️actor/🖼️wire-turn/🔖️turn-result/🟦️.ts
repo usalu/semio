@@ -288,6 +288,16 @@ export type TypedOperationPage = {
   readonly acknowledgement: TypedOperationAckEvent;
 };
 
+/** 🧾️ Reads the native artifact store receipt without rounding either generation. */
+export function typedOperationArtifactReceipt(page: TypedOperationPage): Readonly<{ before: bigint; after: bigint }> | null {
+  if (page.lane !== TYPED_OPERATION_LANE_ARTIFACT || page.payload.byteLength > 80) return null;
+  const text = new TextDecoder().decode(page.payload);
+  const match = /^\{"generationBefore":(0|[1-9][0-9]{0,19}),"generationAfter":(0|[1-9][0-9]{0,19})\}$/u.exec(text);
+  if (match === null || match[0] !== text) return null;
+  const before = BigInt(match[1]!), after = BigInt(match[2]!);
+  return after === page.token.generation && after === before + 1n ? { before, after } : null;
+}
+
 /** 🩺️ A borrowed original diagnostic JSON window keeps exact operation and row provenance. */
 export type TypedOperationDiagnosticFragment = {
   readonly token: TypedOperationToken;

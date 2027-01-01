@@ -507,9 +507,10 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                 }
             },
             ChromeDialogPaintOp::Hit { .. } | ChromeDialogPaintOp::Segment { .. } | ChromeDialogPaintOp::Nudge { .. } | ChromeDialogPaintOp::Clicks { .. } if closing => {}
-            ChromeDialogPaintOp::Hit { rect, control_id, event, kind, .. } => {
+            ChromeDialogPaintOp::Hit { rect, control_id, event, kind, stop, .. } => {
                 note_chrome_dialog_control(op);
-                input.register_hit(HitTarget { rect: *rect, event: event.clone(), control_id: Some(control_id.clone()), kind: *kind, drag_axis: None, drag_data: None });
+                let event = self.chrome.chrome_build.dialog_stack.last().filter(|_| event.is_some() || *stop == ChromeDialogStop::Cancel).map(|request| request.pointer_activation());
+                input.register_hit(HitTarget { rect: *rect, event, control_id: Some(control_id.clone()), kind: *kind, drag_axis: None, drag_data: None });
             }
             ChromeDialogPaintOp::Segment { rect, control_id, .. } | ChromeDialogPaintOp::Nudge { rect, control_id, .. } => {
                 note_chrome_dialog_control(op);
@@ -517,7 +518,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
             }
             ChromeDialogPaintOp::Clicks { dialog } => {
                 if self.chrome.chrome_build.clicked_this_frame {
-                    self.input.resolve_chrome_dialog_click(&ops, *dialog, input.pointer_x, input.pointer_y, &mut self.chrome, &mut self.settle);
+                    self.input.resolve_chrome_dialog_click(&ops, *dialog, input.pointer_x, input.pointer_y, self.docs.dialog_interaction_selection(self.chrome.chrome_build.dialog_stack.last()), &mut self.chrome, &mut self.settle);
                 }
             }
         }
@@ -547,9 +548,10 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                 }
                 ChromeDialogPaintOp::Fill { rect, color } => overlay.push_rounded([rect.x, rect.y, rect.w, rect.h], *color, theme.border_radius),
                 ChromeDialogPaintOp::Text { value, x, y, size, color, .. } => chrome_text(overlay, atlas, input, theme, value, *x, *y, *size, *color),
-                ChromeDialogPaintOp::Hit { rect, control_id, event, kind, .. } => {
+                ChromeDialogPaintOp::Hit { rect, control_id, event, kind, stop, .. } => {
                     note_chrome_dialog_control(op);
-                    input.register_hit(HitTarget { rect: *rect, event: event.clone(), control_id: Some(control_id.clone()), kind: *kind, drag_axis: None, drag_data: None });
+                    let event = self.chrome.chrome_build.dialog_stack.last().filter(|_| event.is_some() || *stop == ChromeDialogStop::Cancel).map(|request| request.pointer_activation());
+                input.register_hit(HitTarget { rect: *rect, event, control_id: Some(control_id.clone()), kind: *kind, drag_axis: None, drag_data: None });
                 }
                 ChromeDialogPaintOp::Segment { rect, control_id, .. } | ChromeDialogPaintOp::Nudge { rect, control_id, .. } => {
                     note_chrome_dialog_control(op);
@@ -558,7 +560,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                 ChromeDialogPaintOp::Clicks { dialog } => {
                     overlay.end_glass_content();
                     if self.chrome.chrome_build.clicked_this_frame {
-                        self.input.resolve_chrome_dialog_click(&ops, *dialog, input.pointer_x, input.pointer_y, &mut self.chrome, &mut self.settle);
+                        self.input.resolve_chrome_dialog_click(&ops, *dialog, input.pointer_x, input.pointer_y, self.docs.dialog_interaction_selection(self.chrome.chrome_build.dialog_stack.last()), &mut self.chrome, &mut self.settle);
                     }
                 }
             }

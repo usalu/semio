@@ -15,7 +15,7 @@ impl RequestRegistry {
         if !inner.get(id.0).is_some_and(|entry| entry.instance == self.instance && matches!(entry.value, Slot::Shared { .. })) {
             return false;
         }
-        inner.outbound.retain(|(_, effect)| !matches!(effect, Effect::BlobWrite { req, .. } | Effect::BlobLoad { req, .. } | Effect::CurrentByteRange { req, .. } if *req == id));
+        inner.outbound.retain(|(_, effect)| !matches!(effect, Effect::BlobWrite { req, .. } | Effect::BlobLoad { req, .. } | Effect::CurrentByteRange { req, .. } | Effect::LinkResolve { req, .. } if *req == id));
         let entry = inner.take(id.0);
         drop(inner);
         drop(entry);

@@ -1,0 +1,24 @@
+{
+  "locales": [
+    "en",
+    "de"
+  ],
+  "keys": [
+    {
+      "key": "ArrowDown",
+      "ctrlKey": true
+    },
+    {
+      "key": "ArrowDown",
+      "altKey": true
+    },
+    {
+      "key": "End",
+      "metaKey": true
+    },
+    {
+      "key": "Home",
+      "ctrlKey": true
+    }
+  ]
+}

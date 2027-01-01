@@ -4,7 +4,45 @@ import { renderedColourBoundsV1 } from "./🎯️pixel-target.mjs";
 import { canvasPixelsV1 } from "./📷️canvas-picture.mjs";
 import { touchPinchPlanV1, touchDragPlanV1 } from "./🫳️touch-plan.mjs";
 import { verifyTouchPersistenceV1 } from "./🫳️touch-persistence.mjs";
+import { verifyInterruptedTouchMenuV1 } from "./🫳️touch-menu.mjs";
 import fixture from "./🫳️touch-plan.json" with { type: "json" };
+
+/** 🔤️ A real pinch must never hand focus to the armed text tool's waiting field. */
+async function verifyTextToolPinchV1(draw) {
+  await draw.key("t");
+  await draw.keyboardReady("text");
+  const box = await draw.canvas.boundingBox();
+  assert(box, "The text tool has a visible canvas");
+  const plan = touchPinchPlanV1(box, fixture);
+  const witness = await draw.canvas.evaluateHandle((canvas, points) => {
+    const host = canvas.closest("[data-drawing-surface]");
+    const panel = host?.querySelector("[data-text-ahead-frame]");
+    if (!host || !panel || points.some(({x,y}) => document.elementFromPoint(x,y) !== canvas)) throw Error("Text pinch needs an unobstructed canvas and its waiting field");
+    const controller = new AbortController();
+    const contacts = new Set();
+    let focused = false;
+    canvas.addEventListener("pointerdown", event => {
+      if (event.isTrusted && event.pointerType === "touch") contacts.add(event.pointerId);
+    }, {capture:true,signal:controller.signal});
+    panel.addEventListener("focusin", () => { focused = true; }, {signal:controller.signal});
+    return {
+      read: () => ({contacts:contacts.size,focused,visible:getComputedStyle(panel).visibility !== "hidden"}),
+      abort: () => controller.abort(),
+    };
+  }, plan.flatMap(step => step.touchPoints));
+  const client = await draw.page.context().newCDPSession(draw.page);
+  try {
+    for (const step of plan) { await client.send("Input.dispatchTouchEvent", step); await delay(20); }
+    const result = await witness.evaluate(probe => probe.read());
+    assert.deepEqual(result, {contacts:2,focused:false,visible:false}, "Pinching with the text tool keeps its waiting field inactive");
+    return result;
+  } finally {
+    await client.send("Input.dispatchTouchEvent", {type:"touchCancel",touchPoints:[]}).catch(()=>undefined);
+    await client.detach();
+    await witness.evaluate(probe => probe.abort());
+    await witness.dispose();
+  }
+}
 
 /** 🫳️ Pinches the mounted canvas with native Chromium touch, then checks the picture and document. */
 export async function touchPinchJourneyV1(draw, colour, persistence) {
@@ -81,5 +119,11 @@ export async function touchPinchJourneyV1(draw, colour, persistence) {
   await draw.counts(2);
   assert.deepEqual(JSON.parse(await draw.saved()).layers,edited,"One redo restores the exact authored touch edit");
   const restored = await verifyTouchPersistenceV1(draw, edited, persistence);
-  return {viewport:fixture.viewport,before,after,touchPointerIds:[...new Set(presses.map(event=>event.id))],editPointerId:editPresses[0].id,rectangle:shape.rect,restored,protocol:"Input.dispatchTouchEvent"};
+  await draw.key("v");
+  await draw.keyboardReady("selectDirect");
+  const interruptedMenu = await verifyInterruptedTouchMenuV1(draw.canvas, fixture.interruptedMenu);
+  assert.deepEqual(JSON.parse(await draw.saved()).layers, edited, "Interrupting a touch menu must preserve the recovered drawing");
+  const textToolPinch = await verifyTextToolPinchV1(draw);
+  assert.deepEqual(JSON.parse(await draw.saved()).layers, edited, "Pinching with the text tool preserves the drawing");
+  return {viewport:fixture.viewport,before,after,textToolPinch,touchPointerIds:[...new Set(presses.map(event=>event.id))],editPointerId:editPresses[0].id,rectangle:shape.rect,restored,interruptedMenu,protocol:"Input.dispatchTouchEvent"};
 }

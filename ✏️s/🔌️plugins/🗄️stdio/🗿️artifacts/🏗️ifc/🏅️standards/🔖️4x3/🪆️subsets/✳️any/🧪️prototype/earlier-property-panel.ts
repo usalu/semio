@@ -28,12 +28,23 @@ export type EarlierPropertyCommit = {owner: EarlierPropertyOwner; revision: stri
 type Language = "en" | "de";
 type Phase = "idle" | "querying" | "ready" | "applying" | "failed" | "limited" | "checking" | "stale" | "invalid" | "ineligible" | "cancelled" | "applied" | "commitFailed";
 const propertyLabels = {
- en: {revalidate:"Recheck retained draft",revalidateFailed:"The property changed or could not be rechecked. Your draft is retained.",fork:"Edit as a local copy",forkApply:"Apply local copy",forkCancel:"Cancel local copy",forkNote:"Only a shared Identifier in an exclusively occurrence-owned set of up to 4096 properties is eligible. Up to 64 local copies per document can be active. Eligibility is checked on apply; an unchanged value creates no copy.",inspect:"Inspect properties", check:"Check editing", checking:"Checking edit eligibility", ineligible:"This property cannot be edited.", stale:"Selection or revision changed. Inspect again.",staleDraft:"Model changed. Your draft is retained. Inspect properties to refresh.", invalid:"The value is invalid or too long.", cancel:"Cancel property operation", readOnly:"Read-only", binary64:"Binary64 approximation", parsedDecimal:"Parsed decimal", projectUnit:"Project unit unresolved", resolvedProject:"Project unit", resolvedExplicit:"Explicit unit", explicitUnit:"Explicit unit reference", unset:"Not set", unsupported:"Unsupported value", unavailable:"Properties unavailable", limited:"Property operation limit reached", loading:"Inspecting properties", applying:"Applying property", cancelled:"Property operation cancelled", applied:"Property updated. Inspect again.", commitFailed:"Edit acknowledged; the view could not update.", empty:"No properties", previous:"Previous properties", next:"Next properties"},
- de: {revalidate:"Entwurf erneut prüfen",revalidateFailed:"Die Eigenschaft wurde geändert oder konnte nicht erneut geprüft werden. Ihr Entwurf bleibt erhalten.",fork:"Als lokale Kopie bearbeiten",forkApply:"Lokale Kopie anwenden",forkCancel:"Lokale Kopie abbrechen",forkNote:"Nur ein gemeinsam verwendeter Identifier in einem ausschließlich dem Vorkommen gehörenden Satz mit bis zu 4096 Eigenschaften ist zulässig. Pro Dokument können bis zu 64 lokale Kopien aktiv sein. Die Zulässigkeit wird beim Anwenden geprüft; ein unveränderter Wert erzeugt keine Kopie.",inspect:"Eigenschaften untersuchen", check:"Bearbeitung prüfen", checking:"Bearbeitbarkeit wird geprüft", ineligible:"Diese Eigenschaft kann nicht bearbeitet werden.", stale:"Auswahl oder Version geändert. Erneut prüfen.",staleDraft:"Das Modell wurde geändert. Ihr Entwurf bleibt erhalten. Untersuchen Sie die Eigenschaften erneut.", invalid:"Der Wert ist ungültig oder zu lang.", cancel:"Eigenschaftsvorgang abbrechen", readOnly:"Schreibgeschützt", binary64:"Binär64-Näherungswert", parsedDecimal:"Gelesener Dezimalwert", projectUnit:"Projekteinheit ungeklärt", resolvedProject:"Projekteinheit", resolvedExplicit:"Explizite Einheit", explicitUnit:"Expliziter Einheitenverweis", unset:"Nicht gesetzt", unsupported:"Nicht unterstützter Wert", unavailable:"Eigenschaften nicht verfügbar", limited:"Grenze für Eigenschaften erreicht", loading:"Eigenschaften werden untersucht", applying:"Eigenschaft wird angewendet", cancelled:"Eigenschaftsvorgang abgebrochen", applied:"Eigenschaft aktualisiert. Erneut untersuchen.", commitFailed:"Änderung bestätigt; die Ansicht konnte nicht aktualisiert werden.", empty:"Keine Eigenschaften", previous:"Vorherige Eigenschaften", next:"Nächste Eigenschaften"},
+ en: {revalidate:"Recheck retained draft",revalidateFailed:"The property changed or could not be rechecked. Your draft is retained.",fork:"Edit as a local copy",forkApply:"Apply local copy",forkCancel:"Cancel local copy",forkNote:"Only a shared Identifier in an exclusively occurrence-owned set of up to 4096 properties is eligible. Up to 64 local copies per document can be active. Eligibility is checked on apply; an unchanged value creates no copy.",inspect:"Inspect properties", check:"Check editing", checking:"Checking edit eligibility", ineligible:"This property cannot be edited.", stale:"Selection or revision changed. Inspect again.",staleDraft:"Model changed. Your draft is retained. Inspect properties to refresh.",staleRecheck:"Model changed. Your draft is retained. Recheck it before applying.", invalid:"The value is invalid or too long.", cancel:"Cancel property operation", readOnly:"Read-only", binary64:"Binary64 approximation", parsedDecimal:"Parsed decimal", projectUnit:"Project unit unresolved", resolvedProject:"Project unit", resolvedExplicit:"Explicit unit", explicitUnit:"Explicit unit reference", unset:"Not set", unsupported:"Unsupported value", unavailable:"Properties unavailable", limited:"Property operation limit reached", loading:"Inspecting properties", applying:"Applying property", cancelled:"Property operation cancelled", applied:"Property updated. Inspect again.", commitFailed:"Edit acknowledged; the view could not update.", empty:"No properties", previous:"Previous properties", next:"Next properties"},
+ de: {revalidate:"Entwurf erneut prüfen",revalidateFailed:"Die Eigenschaft wurde geändert oder konnte nicht erneut geprüft werden. Ihr Entwurf bleibt erhalten.",fork:"Als lokale Kopie bearbeiten",forkApply:"Lokale Kopie anwenden",forkCancel:"Lokale Kopie abbrechen",forkNote:"Nur ein gemeinsam verwendeter Identifier in einem ausschließlich dem Vorkommen gehörenden Satz mit bis zu 4096 Eigenschaften ist zulässig. Pro Dokument können bis zu 64 lokale Kopien aktiv sein. Die Zulässigkeit wird beim Anwenden geprüft; ein unveränderter Wert erzeugt keine Kopie.",inspect:"Eigenschaften untersuchen", check:"Bearbeitung prüfen", checking:"Bearbeitbarkeit wird geprüft", ineligible:"Diese Eigenschaft kann nicht bearbeitet werden.", stale:"Auswahl oder Version geändert. Erneut prüfen.",staleDraft:"Das Modell wurde geändert. Ihr Entwurf bleibt erhalten. Untersuchen Sie die Eigenschaften erneut.",staleRecheck:"Das Modell wurde geändert. Ihr Entwurf bleibt erhalten. Prüfen Sie ihn vor dem Anwenden erneut.", invalid:"Der Wert ist ungültig oder zu lang.", cancel:"Eigenschaftsvorgang abbrechen", readOnly:"Schreibgeschützt", binary64:"Binär64-Näherungswert", parsedDecimal:"Gelesener Dezimalwert", projectUnit:"Projekteinheit ungeklärt", resolvedProject:"Projekteinheit", resolvedExplicit:"Explizite Einheit", explicitUnit:"Expliziter Einheitenverweis", unset:"Nicht gesetzt", unsupported:"Nicht unterstützter Wert", unavailable:"Eigenschaften nicht verfügbar", limited:"Grenze für Eigenschaften erreicht", loading:"Eigenschaften werden untersucht", applying:"Eigenschaft wird angewendet", cancelled:"Eigenschaftsvorgang abgebrochen", applied:"Eigenschaft aktualisiert. Erneut untersuchen.", commitFailed:"Änderung bestätigt; die Ansicht konnte nicht aktualisiert werden.", empty:"Keine Eigenschaften", previous:"Vorherige Eigenschaften", next:"Nächste Eigenschaften"},
 } as const;
 const maxId = 18446744073709551615n, pageSize = 256;
 const scalarType=(row:EarlierPropertyRow|undefined,quantityEnabled=false):"IFCBOOLEAN"|"IFCLOGICAL"|"IFCINTEGER"|"IFCTEXT"|"IFCREAL"|"IFCPOSITIVELENGTHMEASURE"|"IFCCOUNTMEASURE"|"IFCLENGTHMEASURE"|"IFCAREAMEASURE"|"IFCVOLUMEMEASURE"|"IFCPLANEANGLEMEASURE"|"IFCTHERMODYNAMICTEMPERATUREMEASURE"|"IFCMASSMEASURE"|"IFCNORMALISEDRATIOMEASURE"|"IFCIDENTIFIER"|"IFCQUANTITYLENGTH"|"IFCQUANTITYAREA"|"IFCQUANTITYVOLUME"|undefined=>quantityEnabled&&row?.value.kind==="quantity"&&row.value.unit.kind==="resolved"&&row.value.unit.via==="project"&&(row.value.type==="IFCQUANTITYLENGTH"&&row.value.unit.dimension==="length"||row.value.type==="IFCQUANTITYAREA"&&row.value.unit.dimension==="area"||row.value.type==="IFCQUANTITYVOLUME"&&row.value.unit.dimension==="volume")?row.value.type as "IFCQUANTITYLENGTH"|"IFCQUANTITYAREA"|"IFCQUANTITYVOLUME":row?.value.kind==="measure"&&row.value.type==="IFCMASSMEASURE"&&row.value.unit.kind==="resolved"&&row.value.unit.dimension==="mass"?"IFCMASSMEASURE":row?.value.kind==="measure"&&row.value.type==="IFCTHERMODYNAMICTEMPERATUREMEASURE"&&row.value.unit.kind==="resolved"&&(row.value.unit.dimension==="temperature"||row.value.unit.dimension==="temperature-celsius")?"IFCTHERMODYNAMICTEMPERATUREMEASURE":row?.value.kind==="measure"&&row.value.type==="IFCPLANEANGLEMEASURE"?"IFCPLANEANGLEMEASURE":row?.value.kind==="measure"&&row.value.type==="IFCVOLUMEMEASURE"?"IFCVOLUMEMEASURE":row?.value.kind==="measure"&&row.value.type==="IFCAREAMEASURE"?"IFCAREAMEASURE":row?.value.kind==="measure"&&row.value.type==="IFCLENGTHMEASURE"?"IFCLENGTHMEASURE":row?.value.kind==="measure"&&row.value.type==="IFCPOSITIVELENGTHMEASURE"?"IFCPOSITIVELENGTHMEASURE":row?.value.kind==="scalar"&&(row.value.type==="IFCBOOLEAN"||row.value.type==="IFCLOGICAL"||row.value.type==="IFCINTEGER"||row.value.type==="IFCTEXT"||row.value.type==="IFCIDENTIFIER"||row.value.type==="IFCREAL"||row.value.type==="IFCCOUNTMEASURE"||row.value.type==="IFCNORMALISEDRATIOMEASURE")?row.value.type:undefined;
 const sameScalar=(a:EarlierScalarValue,b:EarlierScalarValue)=>a.kind===b.kind&&a.value===b.value;
+function sameScalarSource(before: EarlierPropertyValue, after: EarlierPropertyValue): boolean {
+ if ("type" in before && "type" in after && before.kind===after.kind && before.type===after.type && before.value===after.value) {
+  if (before.kind==="scalar") return true;
+  if (after.kind==="scalar") return false;
+  const a=before.unit,b=after.unit;
+  if (a.kind==="project") return b.kind==="project";
+  if (a.kind==="explicit") return b.kind==="explicit" && a.id===b.id;
+  return a.kind==="resolved" && b.kind==="resolved" && a.id===b.id && a.via===b.via && a.dimension===b.dimension && a.scale10===b.scale10;
+ }
+ return false;
+}
 const idValid = (id: unknown): id is bigint => typeof id === "bigint" && id > 0n && id <= maxId;
 const rowKey = (row: EarlierPropertyRow) => row.ownership.kind === "occurrence" ? `o:${row.ownership.relation}:${row.set}:${row.property}` : `t:${row.ownership.type}:${row.ownership.viaRelation ?? ""}:${row.set}:${row.property}`;
 /** 🔢 Render a bounded exact coefficient-times-ten-power decimal without binary floating point. */
@@ -91,6 +102,7 @@ export function createEarlierPropertyPanel(doc: Document, portFor: (session: obj
  const quantityNote=doc.createElement("p"),numberDescription=number.getAttribute("aria-describedby");quantityNote.id="earlier-quantity-note";quantityNote.hidden=true;numberField.insertAdjacentElement("afterend",quantityNote);
  const typeNote=doc.createElement("p");typeNote.id="earlier-type-scope";typeNote.setAttribute("role","status");typeNote.hidden=true;checkButton.insertAdjacentElement("afterend",typeNote);
  let retained:{handle:object;key:string;port:HeldLabelPort;rechecked:boolean}|undefined,retainedFailed=false;
+ let retainedScalarKey: string | undefined;
  let typeCount:number|undefined;
  let forkMode=false;
  let eligible="";
@@ -99,13 +111,14 @@ export function createEarlierPropertyPanel(doc: Document, portFor: (session: obj
  const currentRow=()=>rows.find(row=>rowKey(row)===selected);
  const directType=(row:EarlierPropertyRow|undefined)=>!!owner&&!!row&&row.ownership.kind==="type"&&row.ownership.viaRelation===undefined&&row.ownership.type===owner.product&&row.value.kind==="label"&&!!portFor(owner.session)?.canEditTypeLabel;
  const cancelActive=()=>{serial++;active?.abort();active=undefined;};
- const dropRetained=()=>{const old=retained;retained=undefined;retainedFailed=false;if(old)void Promise.resolve().then(()=>old.port.discard(old.handle)).catch(()=>{})};
+ const dropRetained=()=>{const old=retained;retained=undefined;retainedScalarKey=undefined;retainedFailed=false;if(old)void Promise.resolve().then(()=>old.port.discard(old.handle)).catch(()=>{})};
  let renderedOptions: {rows:typeof rows;page:number;language:Language|undefined;eligible:string}|undefined;
  const render=()=>{
   onDraftChange();
   if(!owner){revalidateButton.hidden=true;quantityNote.hidden=true;if(numberDescription===null)number.removeAttribute("aria-describedby");else number.setAttribute("aria-describedby",numberDescription);typeNote.hidden=true;renderedOptions=undefined;cancel.hidden=true;checkButton.hidden=true;forkButton.hidden=true;forkCancel.hidden=true;forkNote.hidden=true;return;}
   const text=language && propertyLabels[language],pending=busy(),row=currentRow(),canEdit=!!row&&allowEditing&&eligible===rowKey(row);
-  revalidateButton.hidden=!retained||!(phase==="stale"||phase==="checking"&&revision===undefined);revalidateButton.disabled=locked||pending||!text;if(text)revalidateButton.textContent=text.revalidate;
+  const canRecheck=!!retained||retainedScalarKey===selected;
+  revalidateButton.hidden=!canRecheck||!(phase==="stale"||phase==="checking"&&revision===undefined);revalidateButton.disabled=locked||pending||!text;if(text)revalidateButton.textContent=text.revalidate;
   group.hidden=!owner;
   const querying = phase === "querying";
   const staleDraft=phase==="stale"&&revision===undefined&&rows.length>0;
@@ -140,7 +153,7 @@ export function createEarlierPropertyPanel(doc: Document, portFor: (session: obj
   }
   if(selected&&selector.value!==selected)selector.value=selected;
   const kind=scalarType(row,!!owner&&!!portFor(owner.session)?.canEditReportedQuantity);quantityNote.hidden=kind!=="IFCQUANTITYLENGTH"&&kind!=="IFCQUANTITYAREA"&&kind!=="IFCQUANTITYVOLUME"||!language;quantityNote.textContent=language==="de"?"Die Bearbeitung dieser angegebenen Menge ändert die Modellgeometrie nicht.":language==="en"?"Editing this reported quantity does not change model geometry.":"";if(quantityNote.hidden){if(numberDescription===null)number.removeAttribute("aria-describedby");else number.setAttribute("aria-describedby",numberDescription)}else number.setAttribute("aria-describedby",[numberDescription,quantityNote.id].filter(Boolean).join(" "));textField.hidden=!row||!!kind&&kind!=="IFCTEXT"&&kind!=="IFCIDENTIFIER";numberField.hidden=kind!=="IFCQUANTITYLENGTH"&&kind!=="IFCQUANTITYAREA"&&kind!=="IFCQUANTITYVOLUME"&&kind!=="IFCINTEGER"&&kind!=="IFCREAL"&&kind!=="IFCPOSITIVELENGTHMEASURE"&&kind!=="IFCCOUNTMEASURE"&&kind!=="IFCLENGTHMEASURE"&&kind!=="IFCAREAMEASURE"&&kind!=="IFCVOLUMEMEASURE"&&kind!=="IFCPLANEANGLEMEASURE"&&kind!=="IFCTHERMODYNAMICTEMPERATUREMEASURE"&&kind!=="IFCMASSMEASURE"&&kind!=="IFCNORMALISEDRATIOMEASURE";booleanField.hidden=kind!=="IFCBOOLEAN"&&kind!=="IFCLOGICAL";const unknown=get<HTMLOptionElement>("property-unknown");unknown.hidden=kind!=="IFCLOGICAL";unknown.disabled=kind!=="IFCLOGICAL";if(value.value!==draft)value.value=draft;if(number.value!==draft)number.value=draft;if(boolean.value!==draft)boolean.value=draft;number.inputMode=kind==="IFCQUANTITYLENGTH"||kind==="IFCQUANTITYAREA"||kind==="IFCQUANTITYVOLUME"||kind==="IFCREAL"||kind==="IFCPOSITIVELENGTHMEASURE"||kind==="IFCCOUNTMEASURE"||kind==="IFCLENGTHMEASURE"||kind==="IFCAREAMEASURE"||kind==="IFCVOLUMEMEASURE"||kind==="IFCPLANEANGLEMEASURE"||kind==="IFCTHERMODYNAMICTEMPERATUREMEASURE"||kind==="IFCMASSMEASURE"||kind==="IFCNORMALISEDRATIOMEASURE"?"decimal":"numeric";value.readOnly=locked||pending||!(canEdit||forkMode&&canFork);number.readOnly=locked||pending||!canEdit;boolean.disabled=locked||pending||!canEdit;apply.disabled=locked||pending||forkMode||!canEdit||!revision||!text;type.textContent=row?.value.kind==="label"?"IfcLabel":row?.value.kind==="scalar"?row.value.type+(row.value.type==="IFCREAL"&&text?" · "+text.binary64:""):(row?.value.kind==="quantity"||row?.value.kind==="measure")&&text?row.value.type+" · "+text.parsedDecimal+" · "+(row.value.unit.kind==="project"?text.projectUnit:row.value.unit.kind==="explicit"?text.explicitUnit+" #"+row.value.unit.id:row.value.unit.kind==="conversion-length"?text.resolvedProject+": "+depthLengthSymbol(row.value.unit.unit):(row.value.unit.via==="project"?text.resolvedProject:text.resolvedExplicit)+": "+(row.value.unit.dimension==="area"?"m²":row.value.unit.dimension==="volume"?"m³":row.value.unit.dimension==="angle"?"rad":row.value.unit.dimension==="temperature"?"K":row.value.unit.dimension==="temperature-celsius"?"°C":row.value.unit.dimension==="mass"?(row.value.unit.scale10===0?"kg":"g"):({[-18]:"a",[-15]:"f",[-12]:"p",[-9]:"n",[-6]:"µ",[-3]:"m",[-2]:"c",[-1]:"d",[0]:"",[1]:"da",[2]:"h",[3]:"k",[6]:"M",[9]:"G",[12]:"T",[15]:"P",[18]:"E"} as Record<number,string>)[row.value.unit.scale10]+"m")):"";
-  status.textContent=!text?"":phase==="querying"?text.loading+(work?" · "+work:""):phase==="checking"?text.checking+(work?" · "+work:""):phase==="applying"?text.applying:phase==="stale"?(retainedFailed?text.revalidateFailed:staleDraft?text.staleDraft:text.stale):phase==="invalid"?text.invalid:phase==="ineligible"?text.ineligible:phase==="failed"?text.unavailable:phase==="limited"?text.limited:phase==="cancelled"?text.cancelled:phase==="applied"?text.applied:phase==="commitFailed"?text.commitFailed:phase==="ready"&&!rows.length?text.empty:row?.value.kind==="unset"?text.unset:row?.value.kind==="unsupported"?text.unsupported:row&&!canEdit?text.readOnly:"";
+  status.textContent=!text?"":phase==="querying"?text.loading+(work?" · "+work:""):phase==="checking"?text.checking+(work?" · "+work:""):phase==="applying"?text.applying:phase==="stale"?(retainedFailed?text.revalidateFailed:staleDraft?(canRecheck?text.staleRecheck:text.staleDraft):text.stale):phase==="invalid"?text.invalid:phase==="ineligible"?text.ineligible:phase==="failed"?text.unavailable:phase==="limited"?text.limited:phase==="cancelled"?text.cancelled:phase==="applied"?text.applied:phase==="commitFailed"?text.commitFailed:phase==="ready"&&!rows.length?text.empty:row?.value.kind==="unset"?text.unset:row?.value.kind==="unsupported"?text.unsupported:row&&!canEdit?text.readOnly:"";
  };
  const renderSettled=()=>{const hadFocus=doc.activeElement===cancel;render();if(hadFocus)(rows.length?selector:inspectButton).focus();};
  const reset=(nextPhase:Phase="idle")=>{cancelActive();dropRetained();forkMode=false;eligible="";phase=nextPhase;rows=[];revision=undefined;selected="";draft="";draftLanguage=undefined;page=0;work="";};
@@ -194,9 +207,60 @@ export function createEarlierPropertyPanel(doc: Document, portFor: (session: obj
    if(!isCurrent())return;active=undefined;eligible=key;phase="ready";renderSettled();
   },error=>{if(isCurrent()){active=undefined;phase=failurePhase(error);if(phase!=="invalid")eligible="";renderSettled();}});
  };
+ const revalidateScalar=()=>{
+  const row=currentRow(),port=owner&&portFor(owner.session);
+  if (!owner || !port || !row || row.ownership.kind!=="occurrence" || retainedScalarKey!==selected) return;
+  const kind=scalarType(row,port.canEditReportedQuantity);
+  const original=kind&&parseScalarDraft(kind,rowText(row));
+  if (!kind || !original) return;
+  const captured={...owner},key=selected,priorDraft=draft,hadFocus=doc.activeElement===revalidateButton;
+  const tuple={product:captured.product,relation:row.ownership.relation,set:row.set,property:row.property};
+  const controller=new AbortController(),token=++serial,requestId=token.toString();
+  active=controller;
+  phase="checking";
+  retainedFailed=false;
+  work="";
+  render();
+  const current=()=>!disposed&&serial===token&&sameOwner(owner,captured)&&!controller.signal.aborted&&
+   retainedScalarKey===key&&selected===key&&currentRow()===row&&revision===undefined&&draft===priorDraft;
+  const progress=(completed:number,total:number)=>{if(current()){work=completed+" / "+total;render();}};
+  const control={signal:controller.signal,progress:({completed,total}:{completed:number;total:number})=>progress(completed,total)};
+  const fail=()=>{
+   if(!current())return;
+   active=undefined;
+   phase="stale";
+   retainedFailed=true;
+   renderSettled();
+  };
+  void (async()=>{
+   const result=await port.readProperties(captured.product,requestId,control);
+   if(!current())return;
+   if(result?.kind!=="properties" || result.requestId!==requestId || result.product!==captured.product ||
+    typeof result.revision!=="string" || !result.revision || result.truncated!==false) return fail();
+   const refreshed=await copyValidRows(result.rows,maxRows,controller.signal,progress);
+   if(!current())return;
+   const index=refreshed?.findIndex(candidate=>rowKey(candidate)===key)??-1;
+   if(!refreshed || index<0 || !sameScalarSource(row.value,refreshed[index]!.value)) return fail();
+   const proof=await port.checkPrivateScalar(result.revision,tuple,requestId,kind,control);
+   if(!current())return;
+   if(proof?.kind!=="property-scalar-eligibility" || proof.eligible!==true || proof.revision!==result.revision ||
+    proof.requestId!==requestId || proof.product!==tuple.product || proof.relation!==tuple.relation ||
+    proof.set!==tuple.set || proof.property!==tuple.property || !sameScalar(original,proof.value)) return fail();
+   active=undefined;
+   rows=refreshed;
+   page=Math.floor(index/pageSize);
+   revision=proof.revision;
+   eligible=key;
+   phase="ready";
+   renderSettled();
+   if(hadFocus) (textField.hidden?(numberField.hidden?boolean:number):value).focus();
+  })().catch(fail);
+ };
  const revalidate=()=>{
+  if(disposed||!owner||!language||locked||busy()||phase!=="stale"||revision!==undefined)return;
+  if(retainedScalarKey===selected){revalidateScalar();return;}
   const held=retained,row=currentRow();
-  if(disposed||!owner||!language||locked||busy()||phase!=="stale"||revision!==undefined||!held||!row||row.value.kind!=="label"||held.key!==rowKey(row))return;
+  if(!held||!row||row.value.kind!=="label"||held.key!==rowKey(row))return;
   const captured={...owner},key=selected,before=row.value.value,priorDraft=draft,hadFocus=doc.activeElement===revalidateButton,controller=new AbortController(),token=++serial;active=controller;phase="checking";retainedFailed=false;render();
   const current=()=>!disposed&&serial===token&&sameOwner(owner,captured)&&!controller.signal.aborted&&retained===held&&selected===key&&revision===undefined&&draft===priorDraft;
   void Promise.resolve().then(()=>held.port.recheck(held.handle,{signal:controller.signal,progress:({completed,total})=>{if(current()){work=completed+" / "+total;render()}}})).then(proof=>{
@@ -219,7 +283,7 @@ export function createEarlierPropertyPanel(doc: Document, portFor: (session: obj
    if(!isCurrent())return;active=undefined;
    if(!change||change.id!==edit.property||change.product!==edit.product||change.set!==edit.set||change.relation!==edit.relation||change.property!==edit.property||!Number.isSafeInteger(change.slot)||change.slot<0||(edit.kind==="setPrivateScalar"?(change.kind!=="property-scalar"||!sameScalar(change.value,edit.value)):(change.kind!=="property"||change.value!==edit.value))){phase="failed";renderSettled();return;}
    if(retained?.rechecked)retained=undefined;reset("applied");renderSettled();if(change.unchanged)return;try{onCommit({owner:captured,revision:expected,edit,change});}catch{phase="commitFailed";render();}
-  },error=>{if(isCurrent()){active=undefined;phase=failurePhase(error);if(phase!=="invalid"){eligible="";if(retained?.rechecked){retained.rechecked=false;revision=undefined;retainedFailed=true;phase="stale"}}renderSettled();}});
+  },error=>{if(isCurrent()){active=undefined;phase=failurePhase(error);if(phase!=="invalid"){eligible="";if(retained?.rechecked){retained.rechecked=false;revision=undefined;retainedFailed=true;phase="stale"}else if(phase==="stale"&&retainedScalarKey===selected){revision=undefined;retainedFailed=true;}}renderSettled();}});
  };
  const fork=()=>{const row=currentRow();if(disposed||!owner||!language||locked||busy()||!revision||!row||row.ownership.kind!=="occurrence"||row.value.kind!=="scalar"||row.value.type!=="IFCIDENTIFIER")return;const port=portFor(owner.session);if(!port?.canForkIdentifier)return;if(!forkMode){forkMode=true;eligible="";render();value.focus();return;}const captured={...owner},expected=revision,key=rowKey(row),before=row.value.value,edit={kind:"forkIdentifier" as const,product:captured.product,relation:row.ownership.relation,set:row.set,property:row.property,value:draft};const focus=doc.activeElement===forkButton,controller=new AbortController(),token=++serial;active=controller;phase="applying";render();const isCurrent=()=>!disposed&&serial===token&&sameOwner(owner,captured)&&!controller.signal.aborted&&selected===key&&revision===expected;void port.forkIdentifierAtRevision(expected,edit,{signal:controller.signal}).then(change=>{if(!isCurrent()){if(focus&&sameOwner(owner,captured)&&doc.activeElement===doc.body&&!locked)inspectButton.focus();return;}active=undefined;if(!change||change.kind!=="fork-property"||change.direction!=="set"||change.product!==edit.product||change.relation!==edit.relation||change.set!==edit.set||change.property!==edit.property||change.before!==before||change.after!==edit.value||!change.unchanged&&(typeof change.newProperty!=="bigint"||change.newProperty<=0n)){phase="failed";renderSettled();return;}reset("applied");renderSettled();},error=>{if(isCurrent()){active=undefined;phase=failurePhase(error);const code=error instanceof Error?error.message:"";if(code==="ifc.fork.stale")phase="stale";else if(["ifc.fork.text","ifc.fork.input","ifc.fork.exchange-length"].includes(code))phase="invalid";else if(["ifc.fork.capacity","ifc.fork.members","ifc.fork.type","ifc.fork.modified-source"].includes(code))phase="ineligible";renderSettled();}});};
  const select=()=>{if(!owner)return;const target=selector.value;selector.value=selected;if(target===selected||!rows.some(row=>rowKey(row)===target))return;switchGuard(selector,()=>{dropRetained();forkMode=false;eligible="";selected=target;draft=rowText(currentRow());render();});};
@@ -228,13 +292,25 @@ export function createEarlierPropertyPanel(doc: Document, portFor: (session: obj
  const changePage=(nextPage:number,origin:HTMLElement)=>{if(!owner||nextPage<0||nextPage*pageSize>=rows.length||nextPage===page)return;switchGuard(origin,()=>{dropRetained();forkMode=false;eligible="";page=nextPage;selected=rowKey(rows[page*pageSize]!);draft=rowText(currentRow());render();});};
  const previousPage=()=>changePage(page-1,previous);
  const nextPage=()=>changePage(page+1,next);
- const cancelOperation=()=>{if(busy()){const hadFocus=doc.activeElement===cancel;cancelActive();eligible="";phase=retained&&revision===undefined?"stale":"cancelled";retainedFailed=!!retained&&revision===undefined;render();if(hadFocus)(retained&&revision===undefined?revalidateButton:inspectButton).focus();}};
+ const cancelOperation=()=>{
+  if(!busy())return;
+  const hadFocus=doc.activeElement===cancel;
+  const rechecking=revision===undefined&&(!!retained||retainedScalarKey===selected);
+  cancelActive();
+  eligible="";
+  phase=rechecking?"stale":"cancelled";
+  retainedFailed=rechecking;
+  render();
+  if(hadFocus)(rechecking?revalidateButton:inspectButton).focus();
+ };
  revalidateButton.addEventListener("click",revalidate);
  forkCancel.addEventListener("click",()=>{if(!forkMode||busy()||locked)return;forkMode=false;draft=rowText(currentRow());phase="ready";render();forkButton.focus()});forkButton.addEventListener("click",fork);checkButton.addEventListener("click",check);inspectButton.addEventListener("click",inspect);form.addEventListener("submit",submit);selector.addEventListener("change",select);value.addEventListener("input",input);number.addEventListener("input",numberInput);boolean.addEventListener("change",booleanInput);previous.addEventListener("click",previousPage);next.addEventListener("click",nextPage);cancel.addEventListener("click",cancelOperation);
  const dispose=()=>{if(disposed)return;disposed=true;reset();onDraftChange();inspectButton.removeEventListener("click",inspect);form.removeEventListener("submit",submit);selector.removeEventListener("change",select);value.removeEventListener("input",input);number.removeEventListener("input",numberInput);boolean.removeEventListener("change",booleanInput);previous.removeEventListener("click",previousPage);next.removeEventListener("click",nextPage);cancel.removeEventListener("click",cancelOperation);cancel.remove();revalidateButton.remove();checkButton.remove();typeNote.remove();forkButton.remove();forkCancel.remove();forkNote.remove();};
  const invalidate=()=>{if(!disposed){const focus=forkMode&&(doc.activeElement===forkButton||doc.activeElement===forkCancel||doc.activeElement===value);reset();render();if(focus)inspectButton.focus();}};
  const markStale=()=>{
   if(disposed||!rows.length)return;
+  const row=currentRow(),port=owner&&portFor(owner.session);
+  if(row?.ownership.kind==="occurrence"&&eligible===selected&&draft!==rowText(row)&&scalarType(row,!!port?.canEditReportedQuantity))retainedScalarKey=selected;
   cancelActive();if(retained)retained.rechecked=false;retainedFailed=false;revision=undefined;eligible="";typeCount=undefined;forkMode=false;phase="stale";render();
  };
  const hasDraft=()=>!!currentRow()&&(draft!==rowText(currentRow())||number.validity.badInput);

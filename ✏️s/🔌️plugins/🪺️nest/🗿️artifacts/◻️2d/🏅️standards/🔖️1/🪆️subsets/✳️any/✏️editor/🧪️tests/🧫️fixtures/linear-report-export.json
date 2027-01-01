@@ -1,5 +1,6 @@
 {
   "linear": {
+    "priority": "Input",
     "curve": [[0, 0], [4, 0], [4, 6]],
     "elements": [
       {"partId": "beam", "copy": 0, "start": [0, 0], "end": [3, 0]},

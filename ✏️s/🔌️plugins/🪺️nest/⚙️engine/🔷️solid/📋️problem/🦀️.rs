@@ -168,6 +168,11 @@ pub struct SpatialRules {
 }
 
 impl SpatialRules {
+    /// ⏱️ Whether the improvement budget is supported by the resident portfolio.
+    pub fn supports_stall_rounds(rounds: u32) -> bool {
+        (1..=10_000).contains(&rounds)
+    }
+
     /// 🎚️ The active subset-sum volume limit.
     pub fn volume_limit(&self) -> Option<f64> {
         self.target_volume.filter(|_| self.objective == SpatialObjective::SubsetSum)
@@ -282,7 +287,7 @@ impl SpatialProblem {
         if !non_negative(rules.clearance) || !(0.0..=1.0).contains(&rules.min_support) || rules.balance.is_some_and(|b| !non_negative(b.x) || !non_negative(b.y)) {
             return Err(NestRefusal::InvalidRules { reason: "clearance, support or balance out of range" });
         }
-        if !(1..=16).contains(&rules.search_lanes) || !(1..=10_000).contains(&rules.stall_rounds) {
+        if !(1..=16).contains(&rules.search_lanes) || !SpatialRules::supports_stall_rounds(rules.stall_rounds) {
             return Err(NestRefusal::InvalidRules { reason: "search lanes or stall rounds out of range" });
         }
         if rules.target_volume.is_some_and(|v| !finite_positive(v)) || (rules.objective == SpatialObjective::SubsetSum && rules.target_volume.is_none()) {

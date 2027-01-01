@@ -124,6 +124,24 @@ mod browser {
             self.session.session().ok_or_else(|| JsValue::from_str("geometry.session-closed"))?
                 .import_exact_glb(bytes).map_err(|error| JsValue::from_str(&error.to_string()))
         }
+        /// 🧬️ Sends canonical topology bytes to the owned exact-solid admission path.
+        pub fn import_exact_topology(&self, bytes: &[u8]) -> Result<String, JsValue> {
+            if self.geometry_job_active() { return Err(JsValue::from_str("geometry.exact-solid-active")); }
+            self.session.session().ok_or_else(|| JsValue::from_str("geometry.session-closed"))?
+                .import_exact_topology(bytes).map_err(|error| JsValue::from_str(&error.to_string()))
+        }
+        /// 📦️ Sends the original Pack and companion topology through bounded native correspondence and admission.
+        pub fn import_exact_topology_with_source(&self, topology: &[u8], source: &[u8]) -> Result<String, JsValue> {
+            if self.geometry_job_active() { return Err(JsValue::from_str("geometry.exact-solid-active")); }
+            self.session.session().ok_or_else(|| JsValue::from_str("geometry.session-closed"))?
+                .import_exact_topology_with_source(topology, source).map_err(|error| JsValue::from_str(&error.to_string()))
+        }
+        /// 🛡️ Checks strict separation of two claimed original solids, returning false for unknown.
+        pub fn exact_solids_disjoint(&self, stock: &str, cutter: &str) -> Result<bool, JsValue> {
+            if self.geometry_job_active() { return Err(JsValue::from_str("geometry.exact-solid-active")); }
+            self.session.session().ok_or_else(|| JsValue::from_str("geometry.session-closed"))?
+                .exact_solids_disjoint(stock, cutter, EXACT_STEP_DEPTH).map_err(value_error)
+        }
         /// 🪚️ Starts a certified difference between handles admitted by this session.
         pub fn begin_exact_difference(&mut self, stock: &str, cutter: &str) -> Result<(), JsValue> {
             self.start_exact_solid(ExactSolidInput::Difference { stock, cutter })
@@ -276,6 +294,11 @@ mod browser {
         pub fn exact_preview_family(&self) -> Result<String, JsValue> {
             let (session, job) = self.ready_exact_preview()?;
             job.cursor.family(session, &job.handle).map(str::to_owned).map_err(value_error)
+        }
+        /// ⭕️ Returns the analytic sphere rim with its sampled edge ordinal.
+        pub fn exact_preview_sphere_rim(&self) -> Result<Vec<f64>, JsValue> {
+            let (session, job) = self.ready_exact_preview()?;
+            job.cursor.sphere_rim(session, &job.handle).map(|rim| rim.to_vec()).map_err(value_error)
         }
         /// 🏷️ Returns the persistent identity of the previewed solid.
         pub fn exact_preview_source_label(&self) -> Result<String, JsValue> {

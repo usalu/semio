@@ -149,6 +149,7 @@ pub fn board_scene(document: &Puzzle5dSnapshot) -> Board2dScene {
         selection_json: "[]".into(),
         highlighted_ids_json: "[]".into(),
         interactive: false,
+        browse: true, page_resolution: None,
         hovered_id: None,
         active_utility: None,
         selection_method: "rectangle".into(),

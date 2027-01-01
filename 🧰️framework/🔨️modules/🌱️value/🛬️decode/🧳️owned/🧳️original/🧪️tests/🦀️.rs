@@ -257,3 +257,22 @@ fn refuse_list(rows:Vec<DslValue>,allow:Option<usize>)->String{
  for allow in [0usize,1,3,8,31,256]{let refusal=refuse_list(list_rows(17,None),Some(allow));assert!(refusal.contains("Canceled"),"allow {allow}: {refusal}");}
  assert_eq!(law["version"],1);
 }
+
+
+#[derive(crate::RetireOwned)]
+struct ProjectedValue { value: DslValue }
+impl crate::retained_clone::OriginalSourceProjection<DslValue> for ProjectedValue {
+ fn projection_work_demand(&self)->Result<u64,ValueError>{Ok(1)}
+ fn project_source<'reply,'source>(&'source self,effect:&mut crate::RetainedAllocationEffect<'_>,reply:crate::retained_clone::OriginalProjectionReply<'reply,'source,DslValue>)->Result<crate::retained_clone::OriginalEffectReplyComplete<'reply,std::ptr::NonNull<DslValue>,ValueError>,ValueError>{
+  if !effect.performed(1)? { return Ok(reply.complete(Err(ValueError::invariant("projected fixture is unfunded")))); }
+  Ok(reply.complete(Ok(&self.value)))
+ }
+ fn recover_source_projection<'reply,'source>(&'source self,_:&mut crate::RetainedAllocationEffect<'_>,reply:crate::retained_clone::OriginalProjectionReply<'reply,'source,DslValue>)->Result<crate::retained_clone::OriginalEffectReplyComplete<'reply,std::ptr::NonNull<DslValue>,ValueError>,ValueError>{Ok(reply.pending())}
+}
+#[test]
+fn staged_projection_accepts_a_distinct_retained_owner() {
+ let projection=StagedProjection::<DslValue,ProjectedValue>::default();
+ assert!(projection.terminal_is_empty());
+ fn accepts(_: &StagedProjection<DslValue,ProjectedValue>, _: &crate::retained_clone::RetainedCloneSourceAdmission<DslValue,ProjectedValue>) {}
+ let _ = accepts;
+}

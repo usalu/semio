@@ -496,6 +496,7 @@ members = [
     "🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🪟️axial-face-preview/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📐️planar-preview/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🪡️spline-trim/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/💡️queries/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/📦️packages/🦀️rust",
@@ -614,6 +615,7 @@ exclude = [
     "**/🔮️oracles/**",
     "🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust",
     "🔨️modules/🎒️pack/🔤️json/🎟️source/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/📦️packages/🦀️rust",
     "🔨️modules/🎠️kernel/📤️return/🔤️json/📦️packages/🦀️rust",
     "🔨️modules/🎭️actor/📮️shard-client/📤️segmented-download/📦️packages/🦀️rust",
     "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-client/📦️packages/🦀️rust",
@@ -937,6 +939,7 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛂️identity/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️record-set/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🗜️deflate/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🧪️tests/🧿️companion/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🧪️tests/🧿️companion/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️testing/♻️retirement/📦️packages/🦀️rust",
@@ -1733,6 +1736,9 @@ semio-framework-value-original-slot = { path = "🔨️modules/🌱️value/🧬
 
     [workspace.dependencies.semio-framework-3d-brep-axial-face-preview]
     path = "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🪟️axial-face-preview/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-planar-preview]
+    path = "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📐️planar-preview/📦️packages/🦀️rust"
 
     [workspace.dependencies.semio-framework-3d-brep-spline-trim]
     path = "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🪡️spline-trim/📦️packages/🦀️rust"

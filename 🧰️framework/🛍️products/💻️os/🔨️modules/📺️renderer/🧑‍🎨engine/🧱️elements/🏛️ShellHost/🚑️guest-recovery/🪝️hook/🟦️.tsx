@@ -171,9 +171,10 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
 
   /** 🚪️ Nothing modal outlives the instance it asked: its dialog, and every menu and palette, whose rows were built for it. */
   const closeOverlaysOfLostInstance = useCallback((gone: Readonly<{ pluginId: string; instanceId: number }>, appId: string) => {
-    const dialog = core.liveDialogRef.current;
-    const controllerId = core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === gone.pluginId)?.manifest.apps.find((app) => app.id === appId)?.controllerId;
-    if (dialog && (dialog.target === undefined ? dialog.origin.pluginId === gone.pluginId && dialog.origin.sessionInstanceId === gone.instanceId : dialog.target.controllerId === controllerId)) core.closeOwnedDialog(dialog.openingId);
+    const openingIds = core.shellStateRef.current.overlays.dialogs.filter(dialog =>
+      [dialog.origin, dialog.target?.origin].some(owner => owner?.pluginId === gone.pluginId && owner.sessionInstanceId === gone.instanceId && owner.appId === appId),
+    ).map(dialog => dialog.openingId);
+    if (openingIds.length > 0) core.dispatch({ type: "RETIRE_DIALOGS", openingIds });
     core.setShellContextMenu(null);
     core.dispatch({ type: "SET_SEARCH_OPEN", value: false });
     core.dispatch({ type: "SET_FIND_OPEN", value: false });

@@ -35,3 +35,14 @@ test("OBJ diff face references retain unsigned32 without accepting wider or nega
  }
  expect(parseObjFaceAdded({index:0,face:{vertices:[{vertex:4294967295,texcoord:4294967295,normal:4294967295}]}}).face.vertices[0]).toEqual({vertex:4294967295,texcoord:4294967295,normal:4294967295});
 });
+
+
+test("OBJ vertex color is retained in additions and tri-state patches", () => {
+  const color = [binary64(1), binary64(0.5), binary64(0)] as const;
+  expect(parseObjVertexAdded({index: 0, vertex: {x: binary64(0), y: binary64(0), z: binary64(0), color}}).vertex.color).toEqual(color);
+  expect(parseObjVertexModified({index: 0, diff: {color}}).diff.color).toEqual(color);
+  expect(parseObjVertexModified({index: 0, diff: {color: null}}).diff.color).toBeNull();
+  expect(() => parseObjVertexAdded({index: 0, vertex: {x: binary64(0), y: binary64(0), z: binary64(0), color: [binary64(0), binary64(1)]}})).toThrow();
+  expect(() => parseObjVertexAdded({index: 0, vertex: {x: binary64(0), y: binary64(0), z: binary64(0), w: binary64(1), color}})).toThrow();
+  expect(() => parseObjVertexModified({index: 0, diff: {color: [binary64(1.5), binary64(0), binary64(0)]}})).toThrow();
+});

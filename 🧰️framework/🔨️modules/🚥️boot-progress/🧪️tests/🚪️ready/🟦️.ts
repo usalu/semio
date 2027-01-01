@@ -3,13 +3,14 @@ import { describe, expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
 import failures from "./🔣️.json" with { type: "json" };
 import handoffs from "./handoffs.json" with { type: "json" };
-import { BOOT_PROGRESS_LANGUAGES, BOOT_READY_SHELL, bootLanguages, bootProgressRuntime, bootProgressTotals, missingBootRequirements } from "../../🟦️.ts";
+import texts from "../../🔣️.json" with { type: "json" };
+import { BOOT_PROGRESS_LANGUAGES, BOOT_READY_SHELL, bootLanguages, bootProgressRuntime, bootProgressScript, bootProgressTotals, missingBootRequirements } from "../../🟦️.ts";
 
 const settled = () => new Promise<void>((done) => setTimeout(done, 0));
 const boot = async (markup: string, beforeReady?: (window: JSDOM["window"]) => void) => {
   const { window } = new JSDOM(`<body><div id="root"></div></body>`, { url: "https://host/" });
   const scope = Object.assign(window, { PerformanceObserver: undefined, BroadcastChannel: undefined });
-  bootProgressRuntime({ files: [], requirements: [], ready: BOOT_READY_SHELL, channel: "test", languages: BOOT_PROGRESS_LANGUAGES }, scope, bootLanguages, bootProgressTotals, missingBootRequirements);
+  bootProgressRuntime({ files: [], requirements: [], ready: BOOT_READY_SHELL, channel: "test", planEvent: texts.planEvent, languages: BOOT_PROGRESS_LANGUAGES }, scope, bootLanguages, bootProgressTotals, missingBootRequirements);
   beforeReady?.(window);
   window.document.getElementById("root")!.innerHTML = markup;
   await settled();
@@ -67,4 +68,24 @@ describe("boot card", () => {
   ])("stays for %s", async (_name, markup) => {
     expect(await boot(markup)).not.toBeNull();
   });
+});
+
+it("counts the admitted modules and keeps static chunks in the first-screen total", () => {
+  const { window } = new JSDOM("<body><div id=root></div></body>", { url: "https://host/map/", runScripts: "outside-only" });
+  try {
+    const files = [
+      ["assets/entry.js", 1000000],
+      ["🔌️plugin-modules/utility/program.core.wasm.gz.bin", 2000000],
+      ["🔌️plugin-modules/drawing/program.core.wasm.gz.bin", 4000000],
+    ] as const;
+    window.eval(bootProgressScript([], BOOT_READY_SHELL, JSON.stringify(files)));
+    const overlay = window.document.getElementById("semio-boot");
+    expect(overlay?.textContent).toContain("of 7.0 MB");
+    window.dispatchEvent(new window.CustomEvent(texts.planEvent, { detail: ["/🔌️plugin-modules/drawing/bridge.js?revision=1"] }));
+    expect(overlay?.textContent).toContain("of 5.0 MB");
+    window.dispatchEvent(new window.CustomEvent(texts.planEvent, { detail: ["https://unrelated.example/🔌️plugin-modules/utility/bridge.js"] }));
+    expect(overlay?.textContent).toContain("of 5.0 MB");
+  } finally {
+    window.close();
+  }
 });

@@ -3,7 +3,7 @@ import { PendingPictureWindowV1 } from "../../../🛠️ShellHelpers/🫥️pend
 import { windowInputReadersV1 } from "../🖱️input-registers/🟦️.ts";
 import { focusedProgramKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { windowOwnedDispatchV1 } from "../../🎯️input-ledger/🟦️.ts";
-import { mountedWindowDocumentV1, windowDocumentScopeV1, windowIdentityAttributesV1 } from "../🪪️window-identity/🟦️.ts";
+import { mountedWindowDocumentV1, spawnedWindowTabIdentityAttributesV1, windowIdentityAttributesV1 } from "../🪪️window-identity/🟦️.ts";
 import type { ShellCoreAfterDockAssembly } from "../../🏗️dock-assembly/🟦️.ts";
 import { CurrentDocumentUnsavedMarker } from "../../🚪️close-guard/🟦️.tsx";
 import { type CSSProperties, useLayoutEffect, useMemo, useState } from "../../../⚛️react-port/🟦️.ts";
@@ -11,6 +11,8 @@ import { type AppDefinition, type LocalizedLabel } from "@semio-tech/framework";
 import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { childElementId, ChromeAwareWindowScrollSurface, type ModeWindowDescriptor, WindowBodySkeleton } from "@semio-tech/ui-react";
 import { surfaceContentLayout } from "../../../🗣️Interpreter/🖼️surface-views/content-layout";
+import { InteractionSelectionContextV1, interactionSelectionPortV1 } from "../../../🗣️Interpreter/🗺️element-host-registry/🟦️.ts";
+import { interactionSelectionIdsV1 } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
 import { InterpretedUiNode } from "../../../🗣️Interpreter/🟦️.tsx";
 import { TreeWindowContext } from "../../../🗣️Interpreter/🪟️tree-windows/🟦️.ts";
 import { MediaTransportOwnerScope } from "../../../🎬️MediaTransportHost/🔗️owner-scope/🟦️.tsx";
@@ -40,9 +42,11 @@ import { actorArgumentOptions, argumentOptionsScope, mountedArgumentOptions } fr
 const armedForGesture = (armed: string | null | undefined): boolean => !!armed && !armed.startsWith("select");
 
 /** 🟡 Builds modeWindows of usePanelHosting. */
-export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, toolRegisters, searchWindows, commandSearchItems, openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFaults, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ShellCoreAfterDockAssembly, "scope" | "focusedModeId" | "utilityRegisterCell" | "toolRegisters"> & Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFaults" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null } & { readonly searchWindows: ReadonlyMap<string, AppDefinition["windowKinds"][number]>; readonly commandSearchItems: Parameters<typeof windowSearchCommandsV1>[0] }) {
+export function useModeWindows({ scope, programInteractions, focusedModeId, utilityRegisterCell, toolRegisters, searchWindows, commandSearchItems, openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFaults, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ShellCoreAfterDockAssembly, "programInteractions" | "scope" | "focusedModeId" | "utilityRegisterCell" | "toolRegisters"> & Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFaults" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null } & { readonly searchWindows: ReadonlyMap<string, AppDefinition["windowKinds"][number]>; readonly commandSearchItems: Parameters<typeof windowSearchCommandsV1>[0] }) {
   const gestureRoot = scope.rootRef;
-  const primaryScope = session === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId });
+  const primaryDocument = session === null ? null : mountedWindowDocumentV1(openDocumentSessionsRef.current, { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId });
+  const primaryScope = primaryDocument?.scope ?? null;
+  const primaryDocumentKey = primaryDocument?.runtimeKey;
   const spawnedDocument = activeSpawnedEntry == null ? null : mountedWindowDocumentV1(openDocumentSessionsRef.current, activeSpawnedEntry);
   const spawnedScope = spawnedDocument?.scope ?? null;
   const [descriptorCache] = useState(() => createWindowDescriptorCacheV1<ModeWindowDescriptor>());
@@ -59,6 +63,9 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
   }, [searchLifetime]);
   const modeWindows = useMemo((): ModeWindowDescriptor[] => {
     if (!session) return [];
+    const primaryInteraction = programInteractions.forProgram(session);
+    const primarySelectionPort = interactionSelectionPortV1(primaryInteraction, scope.rootRef, null);
+    const primarySelection = (domain?: string) => interactionSelectionIdsV1(primaryInteraction.get(), domain);
     const ownedAction = (windowId: string) => windowOwnedDispatchV1(onActionStable, windowId);
     const cameraSync = allowsWorld3dCameraSync(session.app);
     const primaryMediaHandle = loadedPlugins.find((entry) => entry.handle.pluginId === session.pluginId)?.handle;
@@ -111,6 +118,9 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
     };
     if (hostMode && activeSpawnedEntry && activeSpawnedApp && focusedSpawnedId !== null) {
       const spawned = activeSpawnedEntry;
+      const spawnedInteraction = programInteractions.forProgram(spawned);
+      const spawnedSelectionPort = interactionSelectionPortV1(spawnedInteraction, scope.rootRef, spawned.id);
+      const spawnedSelection = (domain?: string) => interactionSelectionIdsV1(spawnedInteraction.get(), domain);
       const spawnedApp = activeSpawnedApp;
       const cameraSync = allowsWorld3dCameraSync(spawnedApp);
       const spawnedActorUi = currentBrowserActorUi?.sessionInstanceId === spawned.instanceId ? currentBrowserActorUi : undefined;
@@ -133,6 +143,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
         const queryDraft = bodyStore ? browserActorStore === undefined ? mountedXlsxDraftQuery(bodyStore, guestId, currentLocalDocumentOwner, spawnedMediaHandle, spawned.instanceId, spawnedApp.controllerId) : browserXlsxDraftQuery(bodyStore, guestId, currentLocalDocumentOwner, spawnedActorUi, spawnedApp.controllerId) : undefined;
         return {
           id: windowId,
+          tabDataAttributes: spawnedWindowTabIdentityAttributesV1({ app: spawnedApp.id, id: spawned.id, plugin: spawned.pluginId, window: windowId }),
           iconId: windowIconsById[windowId] ?? windowKind.iconId ?? "app-window",
           title: wireLabel(declaredTitle !== undefined ? appWindowLabel(spawnedApp, uiTerminology, declaredTitle, uiLocale) : spawnedApp.windowKinds.length > 1 ? appWindowLabel(spawnedApp, uiTerminology, resolveAppLabel(appLabelsOverlay, "windowKind", windowKind.id, resolveManifestLabel(windowKind.label as LocalizedLabel | string, uiTerminology, uiLocale)), uiLocale) : appBreadcrumb(resolveAppBreadcrumb(spawnedApp, uiTerminology, uiLocale))),
           fill: true,
@@ -143,13 +154,14 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
           search: searchFor(windowId, resolveWindowEngagement(windowKind, windowId, spawnedWindowEngagements)),
           utilityBar: utilityBarNode(spawnedUtilities, windowId, ownedAction(windowId), introductionUtilityId, chrome.utilityOptions),
           revealUtilityBar: chrome.utilityOptions ? activeUtilityByWindowId[windowId] ?? undefined : undefined,
-          actionPane: argumentOptionsScope(browserActorStore === undefined ? mountedArgumentOptions(spawnedMediaHandle, spawned.instanceId, uiLocale) : actorArgumentOptions(spawnedActorUi!, guestId, browserActorStore, uiLocale), windowActionPaneNode(spawnedApp, windowKind, windowId, actionPaneSlice, ownedAction(windowId), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds, resolveWindowEngagement(windowKind, windowId, spawnedWindowEngagements), spawnedWindowMeasures[windowId])),
+          actionPane: argumentOptionsScope(browserActorStore === undefined ? mountedArgumentOptions(spawnedMediaHandle, spawned.instanceId, uiLocale) : actorArgumentOptions(spawnedActorUi!, guestId, browserActorStore, uiLocale), windowActionPaneNode(spawnedApp, windowKind, windowId, actionPaneSlice, ownedAction(windowId), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds, resolveWindowEngagement(windowKind, windowId, spawnedWindowEngagements), spawnedWindowMeasures[windowId]), spawnedSelection),
           actionsFolded: actionsFoldedFor(windowId, windowKind.id),
           onActionsFoldedChange: onActionsFoldedFor(windowId),
           status: (actorState?.root == null ? undefined : actorState.nodes.get(actorState.root)?.activity) ?? spawnedWindowActivityByWindowId[windowId],
           skeleton: <WindowBodySkeleton />,
           children: (
             <ChromeAwareWindowScrollSurface data-window-focus-boundary="" data-window-content-layout={surfaceContentLayout(windowKind.surfaceKind)} {...windowIdentityAttributesV1({ app: spawnedApp.id, role: spawnedApp.role, instance: spawned.instanceId, window: windowId, kind: windowKind.id, document: spawnedScope })} id={childElementId("framework.window", windowId)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(spawnedApp, windowId)} {...windowHostEventHandlersV1(spawnedApp.controllerId, windowId, ownedAction(windowId), gestureMayBeOpen(windowId, resolveWindowEngagement(windowKind, windowId, spawnedWindowEngagements)))}>
+              <InteractionSelectionContextV1.Provider value={spawnedSelectionPort}>
               <World3dWindowViewStoreContext.Provider key={`${spawned.pluginId}:${spawned.appId}:${spawned.instanceId}`} value={spawnedWorld3dViews}>
                 <World3dHoverSyncContext.Provider value={allowsWorld3dHoverSync(spawnedApp)}>
                 <World3dCameraSyncContext.Provider value={cameraSync}>
@@ -169,6 +181,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
                 </World3dCameraSyncContext.Provider>
                 </World3dHoverSyncContext.Provider>
               </World3dWindowViewStoreContext.Provider>
+              </InteractionSelectionContextV1.Provider>
             </ChromeAwareWindowScrollSurface>
           ),
         };
@@ -180,7 +193,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
     const shared = [
       tool, utilityRegisterCell, searchLifetime, focusedModeId, commandSearchItems, searchWindows, ...peers.flatMap(peer => [peer.title, windowEngagementsByWindowId[peer.windowId]]),
       session.app, session.instanceId, session.pluginId, uiTerminology, uiLocale, appLabelsOverlay, timeTravelIndicator, onActionStable, onIntentStable, onBrowserActorIntent, dispatch, introductionActionWindowSegment, introductionMeasureWindowId, introductionUtilityWindowId, introductionUtilityId,
-      browserActorUi, browserActorUiVersion, primaryMediaHandle, actionPaneStagedArgsByKey, localPrograms, selectedSpaceArtifactKinds, primaryScope, primaryWorld3dOwner, world3dWindowViews, instanceFault, currentLocalDocumentOwner, currentDocumentRuntimeKey, windowTreeContext,
+      browserActorUi, browserActorUiVersion, primaryMediaHandle, actionPaneStagedArgsByKey, localPrograms, selectedSpaceArtifactKinds, primaryScope, primaryDocumentKey, primaryWorld3dOwner, world3dWindowViews, instanceFault, currentLocalDocumentOwner, currentDocumentRuntimeKey, windowTreeContext,
     ];
     const inputsOf = (id: string, bodyStore: unknown, engagement: unknown) => [...shared, bodyStore, engagement, utilityGenerationFor(id), activeUtilityByWindowId[id], windowMeasuresByWindowId[id], windowIconsById[id], windowTitlesById[id], windowUiByWindowId[id]?.activity, actionPaneExpandedByWindowId[id], actionPaneFoldedByWindowId[id], paneFolds.revision];
     const baseWindows = session.app.windowKinds.map((kind) => {
@@ -203,13 +216,14 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
         search: searchFor(kind.id, resolvedEngagement),
         utilityBar: utilityBarNode(utilities, kind.id, ownedAction(kind.id), introductionUtilityId, chrome.utilityOptions),
         revealUtilityBar: chrome.utilityOptions ? activeUtilityByWindowId[kind.id] ?? undefined : undefined,
-        actionPane: argumentOptionsScope(browserActorStore === undefined ? mountedArgumentOptions(primaryMediaHandle, session.instanceId, uiLocale) : actorArgumentOptions(browserActorUi!, kind.id, browserActorStore, uiLocale), windowActionPaneNode(session.app, kind, kind.id, actionPaneSlice, ownedAction(kind.id), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds, resolvedEngagement, windowMeasuresByWindowId[kind.id])),
+        actionPane: argumentOptionsScope(browserActorStore === undefined ? mountedArgumentOptions(primaryMediaHandle, session.instanceId, uiLocale) : actorArgumentOptions(browserActorUi!, kind.id, browserActorStore, uiLocale), windowActionPaneNode(session.app, kind, kind.id, actionPaneSlice, ownedAction(kind.id), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds, resolvedEngagement, windowMeasuresByWindowId[kind.id]), primarySelection),
         actionsFolded: actionsFoldedFor(kind.id, kind.id),
         onActionsFoldedChange: onActionsFoldedFor(kind.id),
         status: browserActorStore?.getState().root === null ? windowUiByWindowId[kind.id]?.activity : browserActorStore?.getState().nodes.get(browserActorStore.getState().root!)?.activity ?? windowUiByWindowId[kind.id]?.activity,
         skeleton: <WindowBodySkeleton />,
         children: (
           <ChromeAwareWindowScrollSurface data-window-focus-boundary="" data-window-content-layout={surfaceContentLayout(kind.surfaceKind)} {...windowIdentityAttributesV1({ app: session.app.id, role: session.app.role, instance: session.instanceId, window: kind.id, kind: kind.id, document: primaryScope })} id={childElementId("framework.window", kind.id)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(session.app, kind.id)} {...windowHostEventHandlersV1(session.app.controllerId, kind.id, ownedAction(kind.id), gestureMayBeOpen(kind.id, resolvedEngagement))}>
+            <InteractionSelectionContextV1.Provider value={primarySelectionPort}>
             <KeptViewDocumentContext.Provider key={`${primaryWorld3dOwner}/${currentDocumentRuntimeKey ?? ""}`} value={currentDocumentRuntimeKey}>
               <World3dWindowViewStoreContext.Provider key={primaryWorld3dOwner} value={world3dWindowViews}>
               <World3dHoverSyncContext.Provider value={allowsWorld3dHoverSync(session.app)}>
@@ -218,7 +232,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
               <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(session.app, kind)}>
               <WindowProgramIdContext.Provider value={windowProgramIdV1(session.pluginId, session.app.id, session.instanceId)}>
               <WindowInstanceIdContext.Provider value={kind.id}>
-                <PendingPictureWindowV1 shell={gestureRoot} owner={{ plugin: session.pluginId, app: session.app.id, instance: session.instanceId, window: kind.id }} locale={uiLocale}>
+                <PendingPictureWindowV1 shell={gestureRoot} document={primaryDocumentKey} owner={{ plugin: session.pluginId, app: session.app.id, instance: session.instanceId, window: kind.id }} locale={uiLocale}>
                   <ShellFaultBoundary boundaryId={`window-${kind.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
                     {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
                      <TreeWindowContext.Provider value={windowTreeContext(kind.id)}>
@@ -234,6 +248,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
               </World3dHoverSyncContext.Provider>
             </World3dWindowViewStoreContext.Provider>
               </KeptViewDocumentContext.Provider>
+            </InteractionSelectionContextV1.Provider>
           </ChromeAwareWindowScrollSurface>
         ),
       };
@@ -261,7 +276,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
           search: searchFor(instance.id, resolvedEngagement),
           utilityBar: utilityBarNode(utilities, instance.id, ownedAction(instance.id), introductionUtilityId, chrome.utilityOptions),
           revealUtilityBar: chrome.utilityOptions ? activeUtilityByWindowId[instance.id] ?? undefined : undefined,
-          actionPane: argumentOptionsScope(browserActorStore === undefined ? mountedArgumentOptions(primaryMediaHandle, session.instanceId, uiLocale) : actorArgumentOptions(browserActorUi!, instance.id, browserActorStore, uiLocale), windowActionPaneNode(session.app, kind, instance.id, actionPaneSlice, ownedAction(instance.id), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds, resolvedEngagement, windowMeasuresByWindowId[instance.id])),
+          actionPane: argumentOptionsScope(browserActorStore === undefined ? mountedArgumentOptions(primaryMediaHandle, session.instanceId, uiLocale) : actorArgumentOptions(browserActorUi!, instance.id, browserActorStore, uiLocale), windowActionPaneNode(session.app, kind, instance.id, actionPaneSlice, ownedAction(instance.id), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds, resolvedEngagement, windowMeasuresByWindowId[instance.id]), primarySelection),
           actionsFolded: actionsFoldedFor(instance.id, instance.windowKindId),
           onActionsFoldedChange: onActionsFoldedFor(instance.id),
           status: windowUiByWindowId[instance.id]?.activity,
@@ -276,6 +291,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
               style={cursorFor(session.app, instance.id)}
               {...windowHostEventHandlersV1(session.app.controllerId, instance.id, ownedAction(instance.id), gestureMayBeOpen(instance.id, resolvedEngagement))}
             >
+              <InteractionSelectionContextV1.Provider value={primarySelectionPort}>
               <KeptViewDocumentContext.Provider key={`${primaryWorld3dOwner}/${currentDocumentRuntimeKey ?? ""}`} value={currentDocumentRuntimeKey}>
               <World3dWindowViewStoreContext.Provider key={primaryWorld3dOwner} value={world3dWindowViews}>
                 <World3dHoverSyncContext.Provider value={allowsWorld3dHoverSync(session.app)}>
@@ -284,7 +300,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
                 <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(session.app, kind)}>
                 <WindowProgramIdContext.Provider value={windowProgramIdV1(session.pluginId, session.app.id, session.instanceId)}>
                 <WindowInstanceIdContext.Provider value={instance.id}>
-                  <PendingPictureWindowV1 shell={gestureRoot} owner={{ plugin: session.pluginId, app: session.app.id, instance: session.instanceId, window: instance.id }} locale={uiLocale}>
+                  <PendingPictureWindowV1 shell={gestureRoot} document={primaryDocumentKey} owner={{ plugin: session.pluginId, app: session.app.id, instance: session.instanceId, window: instance.id }} locale={uiLocale}>
                     <ShellFaultBoundary boundaryId={`window-${instance.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
                       {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
                        <TreeWindowContext.Provider value={windowTreeContext(instance.id)}>
@@ -300,6 +316,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
                 </World3dHoverSyncContext.Provider>
               </World3dWindowViewStoreContext.Provider>
               </KeptViewDocumentContext.Provider>
+              </InteractionSelectionContextV1.Provider>
             </ChromeAwareWindowScrollSurface>
           ),
         };
@@ -309,6 +326,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
     descriptorCache.keep(new Set(windows.map((window) => window.id)));
     return windows;
   }, [
+    programInteractions,
     toolRegisters,
     utilityRegisterCell,
     searchLifetime,

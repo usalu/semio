@@ -1,0 +1,1 @@
+{"extends":"../../../../../../../tsconfig.json","include":[],"exclude":[],"files":["ifc-type-corner-witness.ts","ifc-type-reflection-overlay.ts","ifc-type-reflection.test.ts"]}

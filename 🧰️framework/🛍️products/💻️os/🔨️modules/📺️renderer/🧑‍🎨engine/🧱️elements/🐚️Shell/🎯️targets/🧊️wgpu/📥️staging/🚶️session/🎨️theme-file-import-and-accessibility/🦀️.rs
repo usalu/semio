@@ -95,6 +95,8 @@ impl<'ctx> SessionCtx<'ctx> {
     /// 🏁️ Settles a whole-file receipt and leaves failed transfers for a scoped abort.
     pub fn settle_pick_file(&mut self, owner: &(String, u32), sequence: &str, success: bool) {
         let Some(transfer) = self.opening.import_transfers.iter_mut().find(|transfer| &transfer.owner == owner && transfer.pick_sequence.as_deref() == Some(sequence)) else { return };
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(catalog) = &mut transfer.native_catalog { catalog.note_terminal(success); }
         if success {
             transfer.guest_delivered += 1;
             transfer.staging = None;
@@ -127,7 +129,7 @@ impl<'ctx> SessionCtx<'ctx> {
             let owner = transfer.owner.clone();
             let file = transfer.first_file.clone();
             let controller_id = transfer.controller_id.clone();
-            if let Some((operation, generation, semio_renderer_wgpu_shell_doc_open::PickOperationStage::File)) = self.opening.pick_schedule.pending(&owner) {
+            if let Some((operation, generation, semio_renderer_wgpu_shell_doc_open::PickOperationStage::File)) = transfer.pick_sequence.as_deref().and_then(|sequence| self.opening.pick_schedule.pending(&owner, sequence)) {
                 let args = semio_framework::DslValue::Object(vec![("operationId".into(), semio_framework::DslValue::String(format!("{operation:016x}"))), ("generation".into(), semio_framework::DslValue::String(format!("{generation:016x}")))]);
                 let action = ActionDescriptor { controller_id, action: "cancelTypedOperation".into(), args: Some(args) };
                 self.settle.deferred_actions.push_owned(action, owner);

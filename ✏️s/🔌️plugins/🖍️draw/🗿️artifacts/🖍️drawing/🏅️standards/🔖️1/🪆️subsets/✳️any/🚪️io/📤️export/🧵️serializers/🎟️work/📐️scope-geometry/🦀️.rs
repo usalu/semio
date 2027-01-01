@@ -8,24 +8,24 @@ use semio_s_artifact_draw_drawing_scene::view::prepared_segment_bounds;
 use semio_framework_value_persistent::list::PagedList;
 
 /// 🥧️ Flat wedges of one conic gradient: one degree each.
-pub(crate) const CONIC_WEDGES: usize = 360;
+pub const CONIC_WEDGES: usize = 360;
 /// 🫙️ The extent of nothing.
-pub(crate) const UNPAINTED: [f64; 4] = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+pub const UNPAINTED: [f64; 4] = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
 
 /// 🖌️ Fill, stroke and winding rule of a painted node.
-pub(crate) fn paint(node: &DocumentSceneNode) -> (Option<&FillStyle>, Option<&StrokeStyle>, &str) {
+pub fn paint(node: &DocumentSceneNode) -> (Option<&FillStyle>, Option<&StrokeStyle>, &str) {
     match &node.content { DocumentSceneContent::Path { fill, stroke, fill_rule, .. } | DocumentSceneContent::Glyphs { fill, stroke, fill_rule, .. } => (fill.as_ref(), stroke.as_ref(), fill_rule.as_str()), _ => (None, None, "nonzero") }
 }
 /// ✂️ Whether one mask member is a hard outline: an opaque unstroked shape that nothing fades, filters or blends.
-pub(crate) fn hard_outline(node: &DocumentSceneNode, depth: usize) -> bool {
+pub fn hard_outline(node: &DocumentSceneNode, depth: usize) -> bool {
     node.opacity == 1.0 && node.blend_mode == "normal" && node.groups[depth + 1].blend_mode == "maskAlpha" && node.groups[depth + 1].opacity == 1.0 && node.groups[depth + 1].effect.is_none() && node.groups[depth + 2..].iter().all(|group| group.opacity == 1.0 && group.blend_mode == "normal" && group.effect.is_none()) && matches!(paint(node), (Some(FillStyle::Solid { color }), stroke, _) if color[3] == 1.0 && stroke.is_none_or(|stroke| stroke.width <= 0.0))
 }
 /// 🔍️ One effect in pixels at `k` pixels per unit.
-pub(crate) fn scaled(effect: DrawingSceneEffect, k: f64) -> DrawingSceneEffect { DrawingSceneEffect { blur: effect.blur * k, shadow: effect.shadow.map(|shadow| DrawingSceneShadow { dx: shadow.dx * k, dy: shadow.dy * k, blur: shadow.blur * k, color: shadow.color }) } }
+pub fn scaled(effect: DrawingSceneEffect, k: f64) -> DrawingSceneEffect { DrawingSceneEffect { blur: effect.blur * k, shadow: effect.shadow.map(|shadow| DrawingSceneShadow { dx: shadow.dx * k, dy: shadow.dy * k, blur: shadow.blur * k, color: shadow.color }) } }
 /// ✨️ How far one effect paints beyond its content.
-pub(crate) fn spread(effect: DrawingSceneEffect) -> f64 { effect_spread(&CompositeEffect { blur: effect.blur, shadow: effect.shadow.map(|shadow| CompositeShadow { dx: shadow.dx, dy: shadow.dy, blur: shadow.blur, color: shadow.color }) }) }
+pub fn spread(effect: DrawingSceneEffect) -> f64 { effect_spread(&CompositeEffect { blur: effect.blur, shadow: effect.shadow.map(|shadow| CompositeShadow { dx: shadow.dx, dy: shadow.dy, blur: shadow.blur, color: shadow.color }) }) }
 /// 🌗️ Adds blur and the directional reach of its translated shadow.
-pub(crate) fn add_effect_insets(insets: &mut [f64; 4], effect: DrawingSceneEffect) {
+pub fn add_effect_insets(insets: &mut [f64; 4], effect: DrawingSceneEffect) {
     let blur = (3.0 * effect.blur).ceil();
     if let Some(shadow) = effect.shadow {
         let halo = 3.0 * shadow.blur;
@@ -38,7 +38,7 @@ pub(crate) fn add_effect_insets(insets: &mut [f64; 4], effect: DrawingSceneEffec
 }
 
 /// 🖼️ Unions world bounds after expanding one member by its directional reach.
-pub(crate) fn union_expanded(bounds: &mut [f64; 4], member: [f64; 4], reach: [f64; 4]) {
+pub fn union_expanded(bounds: &mut [f64; 4], member: [f64; 4], reach: [f64; 4]) {
     *bounds = [
         bounds[0].min(member[0] - reach[0]), bounds[1].min(member[1] - reach[1]),
         bounds[2].max(member[2] + reach[2]), bounds[3].max(member[3] + reach[3]),
@@ -52,7 +52,7 @@ fn fit_raster_scale(width: f64, height: f64, pad: f64, limit: f64) -> f64 {
 }
 
 /// 🖨️ Clips the output and fits both it and its effect input halo inside the raster contract.
-pub(crate) fn effect_raster_extent(bounds: [f64;4], page: [f64;4], full: f64, limit: f64, effects: usize, sample_halo: f64) -> Option<([f64;2],f64,u32,u32)> {
+pub fn effect_raster_extent(bounds: [f64;4], page: [f64;4], full: f64, limit: f64, effects: usize, sample_halo: f64) -> Option<([f64;2],f64,u32,u32)> {
     let [x,y,width,height]=page;
     let [left,top,right,bottom]=[x.max(bounds[0]),y.max(bounds[1]),(x+width).min(bounds[2]),(y+height).min(bounds[3])];
     if !(right>left&&bottom>top) { return None; }
@@ -79,9 +79,9 @@ pub(crate) fn effect_raster_extent(bounds: [f64;4], page: [f64;4], full: f64, li
     Some((origin,scale,wide,high))
 }
 /// 📍️ One point under an affine matrix.
-pub(crate) fn place(m: [f64; 6], p: [f64; 2]) -> [f64; 2] { [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]] }
+pub fn place(m: [f64; 6], p: [f64; 2]) -> [f64; 2] { [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]] }
 /// 📌️ Expands world bounds by a transformed point and world padding.
-pub(crate) fn extend_point(bounds: &mut [f64; 4], m: [f64; 6], point: [f64; 2], pad: f64) {
+pub fn extend_point(bounds: &mut [f64; 4], m: [f64; 6], point: [f64; 2], pad: f64) {
     extend_world(bounds, place(m, point), pad);
 }
 
@@ -91,13 +91,13 @@ fn extend_world(bounds: &mut [f64; 4], [x, y]: [f64; 2], pad: f64) {
 
 /// 🖼️ Accumulates transformed path bounds from one segment per turn.
 #[derive(Default)]
-pub(crate) struct PaintPathCursor {
+pub struct PaintPathCursor {
     from: Option<[f64; 2]>,
     start: Option<[f64; 2]>,
 }
 
 impl PaintPathCursor {
-    pub(crate) fn extend(&mut self, bounds: &mut [f64; 4], m: [f64; 6], segment: &PathSegment, pad: f64) {
+    pub fn extend(&mut self, bounds: &mut [f64; 4], m: [f64; 6], segment: &PathSegment, pad: f64) {
         let to = match *segment {
             PathSegment::Move { to } => { self.start = Some(to); to }
             PathSegment::Line { to } => to,
@@ -122,16 +122,16 @@ impl PaintPathCursor {
     }
 }
 /// ↔️ Whether two extents share no area.
-pub(crate) fn apart(a: [f64; 4], b: [f64; 4]) -> bool { a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1] }
+pub fn apart(a: [f64; 4], b: [f64; 4]) -> bool { a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1] }
 /// 📏️ Incremental radius of a path from the conic centre, in local space.
 #[derive(Default)]
-pub(crate) struct ConicPathReach {
+pub struct ConicPathReach {
     from: Option<[f64; 2]>,
     start: Option<[f64; 2]>,
 }
 
 impl ConicPathReach {
-    pub(crate) fn include(&mut self, segment: &PathSegment, cx: f64, cy: f64) -> f64 {
+    pub fn include(&mut self, segment: &PathSegment, cx: f64, cy: f64) -> f64 {
         let from = self.from;
         let far = |point: [f64; 2]| (point[0] - cx).hypot(point[1] - cy);
         match *segment {
@@ -149,7 +149,7 @@ impl ConicPathReach {
     }
 }
 /// 🥧️ Corners and flat colour of wedge `part`: the centre and two points at radius `2 * reach`, coloured at the middle angle. `order` lists the stops by offset.
-pub(crate) fn conic_wedge(center: [f64; 2], angle: f64, reach: f64, part: usize, stops: &PagedList<GradientStop, {usize::MAX}>, order: &[usize]) -> ([[f64; 2]; 3], [f64; 4]) {
+pub fn conic_wedge(center: [f64; 2], angle: f64, reach: f64, part: usize, stops: &PagedList<GradientStop, {usize::MAX}>, order: &[usize]) -> ([[f64; 2]; 3], [f64; 4]) {
     let [cx, cy] = center;
     let turn = |step: f64| angle + step / CONIC_WEDGES as f64 * std::f64::consts::TAU;
     let (from, to, k) = (turn(part as f64), turn(part as f64 + 1.0), 2.0 * reach);

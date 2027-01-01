@@ -1,0 +1,7 @@
+# Outline and pointer publication merge
+
+The held candidate models probe, underlay, marks, running and surface under its pointer generation. A stale page publication could restore an older probe because the merge copied the other pointer fields but omitted probe. The live preview has no probe or underlay; its surface field was likewise omitted from pointer stamping and merge. The live source now treats surface as pointer-owned and hides it with other stale preview data.
+
+The additive [candidate review](bim-outline-pointer-merge-review.json), SHA-256 `ed8ebf660f1262f1db7283b112e5db9c24f0b593c6f2af89448fd7c8907e5780`, applies against the selected cursor source and test postimages. It adds probe and surface copying, surface stamping and clearing, a Rust reordering test and the neutral fixture; the three exact payloads are in `🗑️generated/outline-pointer-objects`. The fixture path was absent in the held snapshot. Existing cursor review objects remain unchanged.
+
+The neutral cases cover page and pointer arriving in either order; SQLite independently selects the newest pointer and outline generation. Governed run `20261231T162553426Z-81820-r9unrb` demonstrated the missing live surface stamp, then `20261231T162709565Z-84295-fjb68p` passed three tests and 16 assertions including exact parent and output hashes and Rust syntax. Rust tests were authored but not compiled or executed, and the candidate review still requires composition and a real candidate build.

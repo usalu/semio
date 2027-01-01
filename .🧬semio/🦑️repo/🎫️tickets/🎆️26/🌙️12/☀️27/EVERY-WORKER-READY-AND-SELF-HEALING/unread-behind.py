@@ -1,8 +1,9 @@
 """📖️ How far each worker is behind the hub by its own reading position: the age of the first entry of the hub's journal it has not read, and how many are unread, split into git objects and everything else. An entry read but not yet applied is not in it (see its queue). Reads only. The columns are read by relief.py of change-sets: do not change them without telling that session. Usage: unread-behind.py"""
-import json,os,time
+import json,os,time,sys
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../FAST-LANDINGS-AND-TESTS'));import macs
 S='/Users/Shared/semio-store/v1/origins/';D=S+'g1-server/segments/';seg=sorted(x for x in os.listdir(D) if x.endswith('.jsonl') and not x.startswith('._'));size={x:os.path.getsize(D+x) for x in seg};now=time.time()
 print('| machine | first unread entry of the hub | minutes behind | unread: git objects | other | read, not applied |')
-for m in 'm02 m03 m06 m07 m08 m10 m11 m14 m15 m16 m17 m18 m20 m21 m22'.split():
+for m in macs.asked():
     a=json.load(open(S+'g1-'+m+'/attest.json'));c=a['cursors'].get('g1-server')
     if not c:print('|',m,'| no position |');continue
     first=None;git=other=0

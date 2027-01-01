@@ -66,7 +66,7 @@ weird_directive foo bar\n";
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn demo_obj_snapshot() -> ObjSnapshot {
     let gen1 = decode_obj(DEMO_OBJ_TEXT).unwrap_or_else(|_| crate::standards::v3_0::subsets::any::schema::empty_obj_snapshot());
-    let gen2_text = encode_obj(&gen1);
+    let gen2_text = encode_obj(&gen1).unwrap();
     decode_obj(&gen2_text).unwrap_or(gen1)
 }
 //#endregion 🔖️DemoSnapshot

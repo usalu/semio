@@ -109,6 +109,7 @@ semio_ui_locale::app_labels! {
         png_ellipse: native_en "PNG Ellipse", native_de "PNG Ellipse", reuse_en "PNG Ellipse", reuse_de "PNG Ellipse";
         a4_drawing: native_en "A4 drawing (SVG, landscape)", native_de "A4-Zeichnung (SVG, Querformat)", reuse_en "A4 drawing (SVG, landscape)", reuse_de "A4-Zeichnung (SVG, Querformat)";
         model_asset: native_en "Import 3D model…", native_de "3D-Modell importieren …", reuse_en "Import 3D model…", reuse_de "3D-Modell importieren …";
+        import_brep: native_en "Import BRep…", native_de "BRep importieren …", reuse_en "Import BRep…", reuse_de "BRep importieren …";
         shot: native_en "Shot", native_de "Aufnahme", reuse_en "Shot", reuse_de "Aufnahme";
         active_row: native_en "Active", native_de "Aktiv", reuse_en "Active", reuse_de "Aktiv";
         select_shot: native_en "Add to or remove from selection", native_de "Zur Auswahl hinzufügen oder entfernen", reuse_en "Add to or remove from selection", reuse_de "Zur Auswahl hinzufügen oder entfernen";
@@ -137,6 +138,8 @@ semio_ui_locale::app_labels! {
         measure_sun_intensity: native_en "Sun Intensity", native_de "Sonnenintensität", reuse_en "Sun Intensity", reuse_de "Sonnenintensität";
         measure_ambient: native_en "Ambient", native_de "Umgebungslicht", reuse_en "Ambient", reuse_de "Umgebungslicht";
         measure_shadow: native_en "Shadow", native_de "Schatten", reuse_en "Shadow", reuse_de "Schatten";
+        measure_shadow_softness: native_en "Shadow softness", native_de "Schattenweichheit", reuse_en "Shadow softness", reuse_de "Schattenweichheit";
+        measure_shadow_opacity: native_en "Shadow opacity", native_de "Schattendeckkraft", reuse_en "Shadow opacity", reuse_de "Schattendeckkraft";
         measure_roughness: native_en "Roughness", native_de "Rauheit", reuse_en "Roughness", reuse_de "Rauheit";
         field_label: native_en "Name", native_de "Name", reuse_en "Name", reuse_de "Name";
         field_format: native_en "Format", native_de "Format", reuse_en "Format", reuse_de "Format";
@@ -185,6 +188,7 @@ semio_ui_locale::app_labels! {
         asset_scale_z: native_en "Scale Z", native_de "Skalierung Z", reuse_en "Scale Z", reuse_de "Skalierung Z";
         asset_name: native_en "Asset name", native_de "Objektname", reuse_en "Asset name", reuse_de "Objektname";
         replace_model: native_en "Replace model…", native_de "Modell ersetzen …", reuse_en "Replace model…", reuse_de "Modell ersetzen …";
+        replace_with_brep: native_en "Replace with BRep…", native_de "Durch BRep ersetzen …", reuse_en "Replace with BRep…", reuse_de "Durch BRep ersetzen …";
         model_unsupported: native_en "\"{name}\" is not a model this app reads. Use GLB, glTF, OBJ, STL or PLY.", native_de "„{name}“ ist kein Modell, das diese App liest. Verwenden Sie GLB, glTF, OBJ, STL oder PLY.", reuse_en "\"{name}\" is not a model this app reads. Use GLB, glTF, OBJ, STL or PLY.", reuse_de "„{name}“ ist kein Modell, das diese App liest. Verwenden Sie GLB, glTF, OBJ, STL oder PLY.";
         model_damaged: native_en "\"{name}\" was not imported: the file is damaged or incomplete.", native_de "„{name}“ wurde nicht importiert: Die Datei ist beschädigt oder unvollständig.", reuse_en "\"{name}\" was not imported: the file is damaged or incomplete.", reuse_de "„{name}“ wurde nicht importiert: Die Datei ist beschädigt oder unvollständig.";
         model_damaged_at_line: native_en "\"{name}\" was not imported: line {line} is damaged or incomplete.", native_de "„{name}“ wurde nicht importiert: Zeile {line} ist beschädigt oder unvollständig.", reuse_en "\"{name}\" was not imported: line {line} is damaged or incomplete.", reuse_de "„{name}“ wurde nicht importiert: Zeile {line} ist beschädigt oder unvollständig.";

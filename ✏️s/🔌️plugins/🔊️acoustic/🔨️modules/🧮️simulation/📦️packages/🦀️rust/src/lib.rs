@@ -1,5 +1,6 @@
 pub mod analysis_report;
 pub mod room_shell;
+pub mod room_obj;
 pub mod journal;
 pub mod impulse;
 pub mod specular;
@@ -7,6 +8,12 @@ pub mod modes;
 pub mod frequency_response;
 pub mod room_frequency;
 pub mod binaural_correlation;
+mod coverage;
+mod coverage_mesh;
+pub use coverage_mesh::{coverage_mesh, CoverageMesh};
+pub mod coverage_record;
+pub mod coverage_csv;
+pub use coverage::{coverage_row, CoverageGrid, CoveragePlan, CoveragePoint};
 
 use std::f64::consts::PI;
 
@@ -126,24 +133,41 @@ fn sound_speed(temperature: f64) -> f64 {
     343.0 * ((temperature + 273.15) / 293.15).sqrt()
 }
 
+fn position_inside(position: Position, dimensions: [f64; 3]) -> bool {
+    position.values().iter().zip(dimensions).all(|(value, limit)| value.is_finite() && *value >= 0.0 && *value <= limit)
+}
+
+fn valid_source(source: &Source, dimensions: [f64; 3]) -> bool {
+    !source.id.is_empty() && source.id.chars().count() <= 128 && position_inside(source.position, dimensions)
+        && (0.01..=100.0).contains(&source.power) && (-180.0..=180.0).contains(&source.heading)
+}
+
 pub fn validate_scene(scene: &Scene) -> Vec<String> {
     let mut errors = validate_room(&scene.room);
     let dimensions = [scene.room.width, scene.room.depth, scene.room.height];
     if !(1..=MAX_POINTS).contains(&scene.sources.len()) || !(1..=MAX_POINTS).contains(&scene.receivers.len()) { errors.push("sources and receivers must each contain between one and eight entries".into()); }
-    let inside = |p: Position| p.values().iter().zip(dimensions).all(|(v, d)| v.is_finite() && *v >= 0.0 && *v <= d);
     for (i, s) in scene.sources.iter().enumerate() {
-        if s.id.is_empty() || s.id.chars().count() > 128 || scene.sources[..i].iter().any(|x| x.id == s.id) || !inside(s.position) || !(0.01..=100.0).contains(&s.power) || !(-180.0..=180.0).contains(&s.heading) { errors.push("invalid source".into()); }
+        if !valid_source(s, dimensions) || scene.sources[..i].iter().any(|x| x.id == s.id) { errors.push("invalid source".into()); }
     }
     for (i, r) in scene.receivers.iter().enumerate() {
-        if r.id.is_empty() || r.id.chars().count() > 128 || scene.receivers[..i].iter().any(|x| x.id == r.id) || !inside(r.position) || !(-180.0..=180.0).contains(&r.heading) { errors.push("invalid receiver".into()); }
+        if r.id.is_empty() || r.id.chars().count() > 128 || scene.receivers[..i].iter().any(|x| x.id == r.id) || !position_inside(r.position, dimensions) || !(-180.0..=180.0).contains(&r.heading) { errors.push("invalid receiver".into()); }
         if scene.sources.iter().any(|s| s.position == r.position) { errors.push("source and receiver must occupy different positions".into()); }
     }
     errors
 }
 
-fn path(source: &Source, receiver: &Receiver, image: Position, departure: Position, coefficients: [f64; 6], speed: f64, attenuation: [f64; 6]) -> Option<Path> {
+#[derive(Clone, Copy)]
+struct Radiator { position: Position, power: f64, aim: [f64; 2], pattern: Directivity }
+
+impl From<&Source> for Radiator {
+    fn from(source: &Source) -> Self {
+        Self { position: source.position, power: source.power, aim: heading_aim(source.heading), pattern: source.directivity }
+    }
+}
+
+fn path(source: Radiator, receiver: Position, image: Position, departure: Position, coefficients: [f64; 6], speed: f64, attenuation: [f64; 6]) -> Option<Path> {
     let image = image.values();
-    let receiver = receiver.position.values();
+    let receiver = receiver.values();
     let delta = std::array::from_fn::<_, 3, _>(|i| image[i] - receiver[i]);
     let squared = delta[0]*delta[0] + delta[1]*delta[1] + delta[2]*delta[2];
     let scale = delta[0].abs().max(delta[1].abs()).max(delta[2].abs());
@@ -151,7 +175,7 @@ fn path(source: &Source, receiver: &Receiver, image: Position, departure: Positi
     if distance == 0.0 { return None; }
     let start = source.position.values();
     let target = departure.values();
-    let gain = direction_gain(source.directivity, heading_aim(source.heading), std::array::from_fn(|i| target[i] - start[i]));
+    let gain = direction_gain(source.pattern, source.aim, std::array::from_fn(|i| target[i] - start[i]));
     let bands = std::array::from_fn(|i| source.power*gain*coefficients[i]*(if attenuation[i] == 0.0 { 1.0 } else { 10_f64.powf(-attenuation[i]*distance/10.0) })/(4.0*PI*distance.max(REFERENCE_RADIUS).powi(2)));
     Some(Path { order: 0, points: Vec::new(), boundaries: Vec::new(), distance, delay: distance/speed, direction: Position::from(delta.map(|v| v/distance)), energy: bands.iter().sum::<f64>()/6.0, bands })
 }
@@ -208,56 +232,80 @@ fn wall_intersection(from: [f64; 3], target: [f64; 3], axis: usize, plane: f64, 
     Some(point)
 }
 
-/// 🪞️ Finds up to six first-order reflections for a validated source and listener.
-pub fn first_order_reflections(room: &Room, source: &Source, receiver: &Receiver) -> Vec<Path> {
-    let [w, d, h] = [room.width, room.depth, room.height];
-    let speed = sound_speed(room.temperature);
-    let attenuation = air_attenuation(room);
-    let planes = [(0, 0.0), (0, w), (1, 0.0), (1, d), (2, 0.0), (2, h)];
-    planes.into_iter().enumerate().filter_map(|(index, (axis, plane))| {
+fn for_each_reflection(
+    room: &Room, source: Radiator, receiver: Position, speed: f64, attenuation: [f64; 6],
+    second_order: bool, mut visit: impl FnMut(Path, &[Position], &[&'static str]),
+) {
+    let dimensions = [room.width, room.depth, room.height];
+    let planes = [(0, 0.0), (0, room.width), (1, 0.0), (1, room.depth), (2, 0.0), (2, room.height)];
+    let receiver_coordinates = receiver.values();
+    for (index, (axis, plane)) in planes.into_iter().enumerate() {
         let mut image = source.position.values();
         image[axis] = 2.0 * plane - image[axis];
-        let point = wall_intersection(receiver.position.values(), image, axis, plane, [w, d, h])?;
-        let mut reflection = path(source, receiver, Position::from(image), Position::from(point), room.boundaries[index].map(|absorption| 1.0 - absorption), speed, attenuation)?;
-        reflection.order = 1;
-        reflection.points = vec![Position::from(point)];
-        reflection.boundaries = vec![BOUNDARIES[index]];
-        Some(reflection)
-    }).collect()
+        let Some(point) = wall_intersection(receiver_coordinates, image, axis, plane, dimensions) else { continue; };
+        let point = Position::from(point);
+        let coefficients = room.boundaries[index].map(|absorption| 1.0 - absorption);
+        if let Some(reflection) = path(source, receiver, Position::from(image), point, coefficients, speed, attenuation) {
+            visit(reflection, &[point], &[BOUNDARIES[index]]);
+        }
+    }
+    if !second_order { return; }
+    for (first_index, &(first_axis, first_plane)) in planes.iter().enumerate() {
+        let mut first_image = source.position.values();
+        first_image[first_axis] = 2.0 * first_plane - first_image[first_axis];
+        for (last_index, &(last_axis, last_plane)) in planes.iter().enumerate() {
+            if first_index == last_index { continue; }
+            let mut image = first_image;
+            image[last_axis] = 2.0 * last_plane - image[last_axis];
+            let Some(last) = wall_intersection(receiver_coordinates, image, last_axis, last_plane, dimensions) else { continue; };
+            let Some(first) = wall_intersection(last, first_image, first_axis, first_plane, dimensions) else { continue; };
+            let coefficients = std::array::from_fn(|i| (1.0 - room.boundaries[first_index][i]) * (1.0 - room.boundaries[last_index][i]));
+            let first = Position::from(first);
+            if let Some(reflection) = path(source, receiver, Position::from(image), first, coefficients, speed, attenuation) {
+                visit(reflection, &[first, Position::from(last)], &[BOUNDARIES[first_index], BOUNDARIES[last_index]]);
+            }
+        }
+    }
+}
+
+fn reflection_geometry(mut reflection: Path, points: &[Position], boundaries: &[&'static str]) -> Path {
+    reflection.order = boundaries.len();
+    reflection.points = points.to_vec();
+    reflection.boundaries = boundaries.to_vec();
+    reflection
+}
+
+/// 🪞️ Finds up to six first-order reflections for a validated source and listener.
+pub fn first_order_reflections(room: &Room, source: &Source, receiver: &Receiver) -> Vec<Path> {
+    let mut reflections = Vec::new();
+    for_each_reflection(room, Radiator::from(source), receiver.position, sound_speed(room.temperature), air_attenuation(room), false,
+        |p, points, boundaries| reflections.push(reflection_geometry(p, points, boundaries)));
+    reflections
+}
+
+fn diffuse_energy(band: &Band, volume: f64, surface_area: f64, source_power: f64) -> f64 {
+    if band.rt60.is_none() { return 0.0; }
+    source_power * (1.0 - band.absorption_area / surface_area).max(0.0)
+        / (PI * (band.absorption_area + 0.161 * volume * 343.0 * band.air_attenuation_db_per_meter / 60.0))
 }
 
 fn simulate_scene(scene: &Scene, include_decay: bool) -> Result<Simulation, Vec<String>> {
     let errors = validate_scene(scene);
     if !errors.is_empty() { return Err(errors); }
     let room = &scene.room;
-    let (w, d, h) = (room.width, room.depth, room.height);
     let RoomAcoustics { speed_of_sound, volume, surface_area, bands } = room_acoustics(room)?;
     let attenuation = std::array::from_fn(|i| bands[i].air_attenuation_db_per_meter);
     let mut pairs = Vec::new();
     for source in &scene.sources { for receiver in &scene.receivers {
-        let direct = path(source, receiver, source.position, receiver.position, [1.0; 6], speed_of_sound, attenuation).unwrap();
-        let dimensions = [w,d,h];
-        let mut reflections = first_order_reflections(room, source, receiver);
-        let planes = [(0,0.0),(0,w),(1,0.0),(1,d),(2,0.0),(2,h)];
-        for (first_index, &(first_axis, first_plane)) in planes.iter().enumerate() {
-            for (last_index, &(last_axis, last_plane)) in planes.iter().enumerate() {
-                if first_index == last_index { continue; }
-                let mut first_image = source.position.values();
-                first_image[first_axis] = 2.0*first_plane-first_image[first_axis];
-                let mut image = first_image;
-                image[last_axis] = 2.0*last_plane-image[last_axis];
-                let Some(last) = wall_intersection(receiver.position.values(), image, last_axis, last_plane, dimensions) else { continue; };
-                let Some(first) = wall_intersection(last, first_image, first_axis, first_plane, dimensions) else { continue; };
-                let coefficients = std::array::from_fn(|i| (1.0-room.boundaries[first_index][i])*(1.0-room.boundaries[last_index][i]));
-                if let Some(mut p) = path(source, receiver, Position::from(image), Position::from(first), coefficients, speed_of_sound, attenuation) {
-                    p.order = 2; p.points = vec![Position::from(first), Position::from(last)]; p.boundaries = vec![BOUNDARIES[first_index], BOUNDARIES[last_index]]; reflections.push(p);
-                }
-            }
-        }
+        let radiator = Radiator::from(source);
+        let direct = path(radiator, receiver.position, source.position, receiver.position, [1.0; 6], speed_of_sound, attenuation).unwrap();
+        let mut reflections = Vec::new();
+        for_each_reflection(room, radiator, receiver.position, speed_of_sound, attenuation, true,
+            |p, points, boundaries| reflections.push(reflection_geometry(p, points, boundaries)));
         reflections.sort_by(|a,b| a.delay.total_cmp(&b.delay).then_with(|| a.boundaries.cmp(&b.boundaries)));
         let late = std::array::from_fn(|i| {
             let band: &Band = &bands[i];
-            Tail { start: direct.delay+0.08, rt60: band.rt60, energy: if band.rt60.is_some() { source.power*(1.0-band.absorption_area/surface_area).max(0.0)/(PI*(band.absorption_area+0.161*volume*343.0*band.air_attenuation_db_per_meter/60.0)) } else { 0.0 } }
+            Tail { start: direct.delay+0.08, rt60: band.rt60, energy: diffuse_energy(band, volume, surface_area, source.power) }
         });
         let metrics = |indices: &[usize]| -> Metrics {
             if indices.iter().any(|&i| late[i].rt60.is_none()) { return Metrics::default(); }
@@ -291,34 +339,6 @@ fn simulate_scene(scene: &Scene, include_decay: bool) -> Result<Simulation, Vec<
 }
 
 pub fn simulate(scene: &Scene) -> Result<Simulation, Vec<String>> { simulate_scene(scene, true) }
-
-#[derive(Clone, Debug)]
-pub struct CoverageGrid { pub height: f64, pub columns: usize, pub rows: usize }
-#[derive(Clone, Debug)]
-pub struct CoveragePoint { pub x: f64, pub y: f64, pub relative_direct_level: Option<f64>, pub direct_to_reverberant: Option<f64>, pub clarity50: Option<f64> }
-
-pub fn coverage_row(scene: &Scene, source_id: &str, grid: &CoverageGrid, row: usize) -> Result<Vec<CoveragePoint>, Vec<String>> {
-    let errors = validate_scene(scene);
-    if !errors.is_empty() { return Err(errors); }
-    let source = scene.sources.iter().find(|source| source.id == source_id).ok_or_else(|| vec!["source not found".to_string()])?;
-    if !(1..=32).contains(&grid.columns) || !(1..=32).contains(&grid.rows) || !grid.height.is_finite() || grid.height < 0.0 || grid.height > scene.room.height || row >= grid.rows { return Err(vec!["invalid coverage grid".into()]); }
-    let y = scene.room.depth*(row as f64+0.5)/grid.rows as f64;
-    let mut points = Vec::with_capacity(grid.columns);
-    for column in 0..grid.columns {
-        let x = scene.room.width*(column as f64+0.5)/grid.columns as f64;
-        let position = Position { x, y, z:grid.height };
-        if position == source.position {
-            points.push(CoveragePoint { x, y, relative_direct_level: None, direct_to_reverberant: None, clarity50: None });
-            continue;
-        }
-        let input = Scene { room: scene.room.clone(), sources: vec![source.clone()], receivers: vec![Receiver { id:"coverage".into(), position, heading:0.0 }] };
-        let result = simulate_scene(&input, false)?;
-        let pair = &result.pairs[0];
-        let relative_direct_level = 10.0*(4.0*PI*pair.direct.energy).log10();
-        points.push(CoveragePoint { x, y, relative_direct_level: Some(relative_direct_level), direct_to_reverberant: pair.direct_to_reverberant, clarity50: pair.clarity50 });
-    }
-    Ok(points)
-}
 
 #[cfg(test)]
 mod centre_time_tests {

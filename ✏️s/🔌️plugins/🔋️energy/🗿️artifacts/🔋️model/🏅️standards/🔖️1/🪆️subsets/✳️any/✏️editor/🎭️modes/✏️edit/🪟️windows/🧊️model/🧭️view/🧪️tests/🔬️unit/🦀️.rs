@@ -30,8 +30,9 @@ impl EnergySceneModel for Geometry {
         self.surfaces.iter().map(|ring| EnergySceneSurface { id: EntityId(1), zone_id: EntityId(1), name: "surface", class: SurfaceClass::ExteriorWall, vertices_m: ring })
     }
     fn fenestrations(&self) -> impl Iterator<Item = EnergySceneWindow<'_>> {
-        self.fenestrations.iter().map(|ring| EnergySceneWindow { id: EntityId(2), surface_id: EntityId(1), name: "window", area_m2: 1.0, height_m: 1.0, sill_height_m: 0.0, vertices_m: ring })
+        self.fenestrations.iter().map(|ring| EnergySceneWindow { id: EntityId(2), surface_id: EntityId(1), name: "window", area_m2: 1.0, height_m: 1.0, sill_height_m: 0.0, overhang_depth_m: 0.0, overhang_offset_m: 0.0, fin_depth_m: 0.0, fin_offset_m: 0.0, vertices_m: ring })
     }
+    fn doors(&self) -> impl Iterator<Item = crate::scene::EnergySceneDoor<'_>> { std::iter::empty() }
     fn shading_surfaces(&self) -> impl Iterator<Item = EnergySceneShading<'_>> {
         self.shading.iter().map(|ring| EnergySceneShading { id: EntityId(3), name: "shading", vertices_m: ring })
     }

@@ -55,6 +55,27 @@ mod artifact_media_export_credit_tests {
     }
 
     #[test]
+    fn terminal_credit_refuses_a_previously_drained_result() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️undrained-media.json")).unwrap();
+        let maximum = fixture["maximum"].as_u64().unwrap() as usize;
+        let credited = fixture["creditedBytes"].as_u64().unwrap() as usize;
+        let chunks = ArtifactOutputChunks::new(maximum);
+        for page in fixture["pages"].as_array().unwrap() {
+            chunks.push(page.as_array().unwrap().iter().map(|n| n.as_u64().unwrap() as u8).collect()).unwrap();
+        }
+        chunks.seal().unwrap();
+        let result = ArtifactMediaExportResult::structured(MediaType { class: MediaClass::TwoD, form: MediaForm::Vector }, fixture["schema"].as_str().unwrap(), "application/json", chunks.clone()).unwrap();
+        assert_eq!(fixture["before"], "accept");
+        assert!(validate_media_export_structure(&result, &chunks, credited, maximum).is_ok());
+        chunks.take_chunk().unwrap().unwrap();
+        assert_eq!(fixture["afterOne"], "refuse");
+        assert!(validate_media_export_structure(&result, &chunks, credited, maximum).is_err());
+        chunks.take_chunk().unwrap().unwrap();
+        assert_eq!(fixture["afterAll"], "refuse");
+        assert!(validate_media_export_structure(&result, &chunks, credited, maximum).is_err());
+    }
+
+    #[test]
     fn segmented_output_preallocates_exact_former_growth_boundary_and_drains_terminal_storage_to_zero() {
         const SLOTS: usize = 65;
         let maximum = SLOTS * ARTIFACT_OUTPUT_CHUNK_BYTES;

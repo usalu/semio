@@ -1,6 +1,6 @@
 //! 📂 Owns one picked natural file until its fresh program and archive can be mounted.
 use super::*;
-use semio_renderer_wgpu_program_bridge::{NativeMediaDeclaration, ProgramFault};
+use semio_renderer_wgpu_program_bridge::{NativeMediaDeclaration, ProgramFault, ProgramMediaPlaybackResource};
 use std::{io::Read, path::{Path, PathBuf}, sync::{Arc, atomic::{AtomicU8, Ordering}}};
 
 pub struct NativeOpenedFile {
@@ -11,15 +11,26 @@ pub struct NativeOpenedFile {
     pub name: String,
     pub folder: PathBuf,
     published: bool,
+    kept_output: bool,
+}
+
+/// 🎯️ The declared native editor that will receive exported natural media.
+pub struct NativeMediaArtifactTarget {
+    pub program: ProgramBridgeEntry,
+    pub app: String,
+    pub declaration: NativeMediaDeclaration,
 }
 
 impl NativeOpenedFile {
     /// 🗂️ A fresh instance holding a kept document read back from its `folder`, to be published or destroyed.
     pub fn kept(program: ProgramBridgeEntry, name: String, source_instance: u32, instance: u32, document_id: String, folder: PathBuf) -> Self {
-        Self { program, source_instance, instance, document_id, name, folder, published: false }
+        Self { program, source_instance, instance, document_id, name, folder, published: false, kept_output: false }
     }
 
     pub fn publish(mut self) { self.published = true; }
+
+    /// 📌️ Signals that a committed output belongs in the catalog while the current editor stays mounted.
+    pub fn is_kept_output(&self) -> bool { self.kept_output }
 }
 
 impl Drop for NativeOpenedFile {
@@ -55,6 +66,49 @@ impl OpeningState {
 }
 
 impl OpeningState {
+    /// 🎧️ Captures mounted playback and imports it through the target editor's natural format.
+    pub fn start_native_media_artifact(
+        &mut self, source: ProgramBridgeEntry, declaration: NativeMediaDeclaration,
+        selection: ProgramMediaPlaybackResource, target: NativeMediaArtifactTarget, folder: PathBuf,
+    ) -> bool {
+        if self.document_opening.as_ref().is_some_and(ShellDocumentOpening::running) || self.native_media_save.is_some() { return false; }
+        let plugin_id = target.program.plugin_id.clone();
+        let app_id = target.app.clone();
+        let label = declaration.filename().to_owned();
+        let name = label.clone();
+        let cancel = CancelToken::root_now();
+        let worker_cancel = cancel.clone();
+        let progress = Arc::new(AtomicU8::new(0));
+        let worker_progress = progress.clone();
+        let pending = ShellDetached::spawn_io_waking(async move {
+            let result = async {
+                if worker_cancel.is_cancelled_now() { return Ok(None); }
+                let instance = selection.instance;
+                let owner = source.read_app_document_identity(instance).await.map_err(|error| error.to_string())?;
+                let maximum = target.declaration.natural_file_payload_limit().await?;
+                let captured = source.capture_selected_native_media(&owner, &declaration, &selection, maximum,
+                    || worker_cancel.is_cancelled_now(), |bytes| {
+                        let limit = maximum.max(1) as u128;
+                        let completed = u128::from(bytes).min(limit);
+                        worker_progress.store(1 + (completed * 79 / limit) as u8, Ordering::Release);
+                    }).await?;
+                let Some(bytes) = captured else { return Ok(None); };
+                worker_progress.store(81, Ordering::Release);
+                let Some(mut imported) = import_native_bytes(target.program, &target.app, instance, &target.declaration,
+                    folder, name, bytes, &worker_cancel).await? else { return Ok(None); };
+                imported.kept_output = true;
+                worker_progress.store(96, Ordering::Release);
+                keep_native_import(imported, &target.app, &worker_cancel).await
+            }.await;
+            result.map(ShellDocumentOpenAnswer::NativeFile).map_err(ProgramFault::from)
+        });
+        let mut opening = ShellDocumentOpening::new(label, ShellDocumentOpenPhase::Instantiating, plugin_id, app_id, None, Some(pending));
+        opening.cancel = Some(cancel);
+        opening.native_transfer_progress = progress;
+        self.document_opening = Some(opening);
+        true
+    }
+
     /// 📦️ Opens a portable or canonical archive under the existing native document owner.
     pub fn start_native_archive_import(
         &mut self, program: ProgramBridgeEntry, app: String, source_instance: u32,
@@ -124,7 +178,7 @@ async fn open_native_archive(
     let archive = protocol::os_spr::decode_document_archive_bytes(&encoded).await.map_err(|error| error.to_string())?;
     let instance = program.create_app(&app).await.map_err(|error| error.to_string())?;
     let mut opened = NativeOpenedFile { program, source_instance, instance, document_id: String::new(),
-        name: path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_owned(), folder, published: false };
+        name: path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_owned(), folder, published: false, kept_output: false };
     if cancel.is_cancelled_now() { return Ok(None); }
     opened.program.load_app_document_archive(instance, &archive).await.map_err(|error| error.to_string())?;
     if cancel.is_cancelled_now() { return Ok(None); }
@@ -187,29 +241,39 @@ async fn open_native_file(
     if !declaration.accepts_open_path(&path) { return Err("open-file.no-native-codec".into()); }
     if !route_native_pick(&path, &cancel)? { return Ok(None); }
     let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_owned();
-    let mut opened = if declaration.natural_pdf_source().is_some() {
-        let (file, extent) = open_selected_file(&path, u32::MAX as u64)?;
-        let mut retained = None;
-        let imported = program.import_native_pdf_source(
-            &app, &declaration, file, extent as u32, &cancel,
-            |done, total| progress.store((done * 100 / total) as u8 + 1, Ordering::Release),
-            |instance| retained = Some(NativeOpenedFile {
-                program: program.clone(), source_instance, instance, document_id: String::new(), name: name.clone(),
-                folder: folder.clone(), published: false,
-            }),
-        ).await?;
-        if imported.is_none() { return Ok(None); }
-        retained.ok_or("open-file.lost-source-instance")?
-    } else {
+    if declaration.natural_pdf_source().is_none() {
         let maximum_bytes = declaration.natural_file_payload_limit().await?;
         let Some(bytes) = read_selected_file(&path, maximum_bytes, || cancel.is_cancelled_now()).await? else { return Ok(None); };
-        let instance = program.create_app(&app).await.map_err(|error| error.to_string())?;
-        let opened = NativeOpenedFile { program, source_instance, instance, document_id: String::new(), name, folder, published: false };
-        if cancel.is_cancelled_now() || !wait_native_file_import(&cancel, opened.program.import_native_file(instance, &declaration, bytes)).await? {
-            return Ok(None);
-        }
-        opened
-    };
+        let Some(opened) = import_native_bytes(program, &app, source_instance, &declaration, folder, name, bytes, &cancel).await? else { return Ok(None); };
+        return keep_native_import(opened, &app, &cancel).await;
+    }
+    let (file, extent) = open_selected_file(&path, u32::MAX as u64)?;
+    let mut retained = None;
+    let imported = program.import_native_pdf_source(
+        &app, &declaration, file, extent as u32, &cancel,
+        |done, total| progress.store((done * 100 / total) as u8 + 1, Ordering::Release),
+        |instance| retained = Some(NativeOpenedFile::kept(program.clone(), name.clone(), source_instance, instance, String::new(), folder.clone())),
+    ).await?;
+    if imported.is_none() { return Ok(None); }
+    keep_native_import(retained.ok_or("open-file.lost-source-instance")?, &app, &cancel).await
+}
+
+/// 📥️ Imports natural bytes into a fresh, unpublished actor.
+async fn import_native_bytes(
+    program: ProgramBridgeEntry, app: &str, source_instance: u32, declaration: &NativeMediaDeclaration,
+    folder: PathBuf, name: String, bytes: Vec<u8>, cancel: &CancelToken,
+) -> Result<Option<NativeOpenedFile>, String> {
+    if cancel.is_cancelled_now() { return Ok(None); }
+    let instance = program.create_app(app).await.map_err(|error| error.to_string())?;
+    let opened = NativeOpenedFile::kept(program, name, source_instance, instance, String::new(), folder);
+    if cancel.is_cancelled_now() || !wait_native_file_import(cancel, opened.program.import_native_file(instance, declaration, bytes)).await? {
+        return Ok(None);
+    }
+    Ok(Some(opened))
+}
+
+/// 🗂️ Keeps an imported actor's archive only after its document identity and bytes can be verified.
+async fn keep_native_import(mut opened: NativeOpenedFile, app: &str, cancel: &CancelToken) -> Result<Option<NativeOpenedFile>, String> {
     let instance = opened.instance;
     if cancel.is_cancelled_now() { return Ok(None); }
     let owner = opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())?;
@@ -223,9 +287,11 @@ async fn open_native_file(
     }
     if cancel.is_cancelled_now() { return Ok(None); }
     let storage = store_sync::sync::FolderEventLogStorage::new(opened.folder.clone());
-    storage.create_archive_if_absent(document, schema, &encoded).await.map_err(|error| error.to_string())?;
-    let readback = storage.archive_matches(document, &encoded, || cancel.is_cancelled_now());
-    if cancel.is_cancelled_now() { return Ok(None); }
+    let created = storage.create_archive_if_absent(document, schema, &encoded).await.map_err(|error| error.to_string())?;
+    if opened.is_kept_output() && !created { return Err("media-artifact.destination-identity-exists".into()); }
+    let before_publish_cancelled = || !opened.is_kept_output() && cancel.is_cancelled_now();
+    let readback = storage.archive_matches(document, &encoded, before_publish_cancelled);
+    if before_publish_cancelled() { return Ok(None); }
     if !readback.map_err(|error| error.to_string())? { return Err("open-file.archive-unverified".into()); }
     opened.document_id = document.to_owned();
     Ok(Some(opened))

@@ -13,6 +13,7 @@ fn linear_idle_preview_is_bounded_and_report_uses_the_same_result() {
         let expected: bool = fields[2].parse().unwrap();
         let mut document = Nest2dSnapshot::default();
         document.rules.linear = Some(Nest2dLinearSnapshot {
+            priority: Default::default(),
             curve: (0..vertices).map(|i| [i as f64 * 2.0, 0.0]).collect(),
             elements: (0..count).map(|i| Nest2dLinearElement { part_id: "beam".into(), copy: i as u32, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None }).collect(),
             gap: 0.0,
@@ -55,6 +56,7 @@ fn accepts_a_saved_layout_after_reopen_and_ignores_an_unsealed_or_stale_result()
     let size = fixture["elementLength"].as_f64().unwrap();
     let gap = fixture["gap"].as_f64().unwrap();
     let plan = Nest2dLinearSnapshot {
+        priority: Default::default(),
         curve: vec![[0.0, 0.0], [fixture["targetLength"].as_f64().unwrap(), 0.0]],
         elements: (0..count).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [size, 0.0], pinned_distance: None }).collect(),
         gap,

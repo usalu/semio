@@ -121,10 +121,10 @@ pub fn data_uri(asset: &DrawingImageAsset) -> String {
     format!("data:{};base64,{}", asset.media_type.to_string_owner(), base64_codec::base64_standard_encode(data(asset)))
 }
 
-/// 🗃️ The smallest pixels decoded for this content, whatever side they were asked for.
-pub fn cached_any(key: &[u8; 32]) -> Option<Arc<RasterImage>> {
-    let entries = CACHE.lock().ok()?;
-    entries.iter().filter(|entry| entry.0 == *key).filter_map(|entry| match &entry.2 { Decoded::Flat(image) => Some(Arc::clone(image)), Decoded::Pages(_) => None }).min_by_key(|image| image.pixels.len())
+/// 🖼️ Encodes a bounded preview from borrowed straight RGBA samples.
+pub fn pattern_preview_png_from_samples(width: u32, height: u32, sample: impl Fn(usize) -> [u8; 4]) -> Option<Vec<u8>> {
+    let (width, height, pixels) = crate::thumbnail::thumbnail(width, height, crate::thumbnail::THUMBNAIL_EDGE, sample)?;
+    semio_framework_pixels::encode_png(&RasterImage { width, height, pixels }).ok()
 }
 
 /// 🧾️ The stored hash of a picture file, computed once when it is admitted.
@@ -132,6 +132,76 @@ pub fn content_hash(bytes: &[u8]) -> String {
     let mut hash = semio_framework_hash::Sha256::new();
     hash.update(bytes);
     hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// 🔎️ Checks one immutable original in bounded turns before using its claimed content key.
+#[derive(Default)]
+pub struct AssetIntegrityCursor {
+    source: Option<(usize, usize, usize)>,
+    hash: semio_framework_hash::Sha256,
+    read: usize,
+    result: Option<bool>,
+    digest: [u8; 32],
+}
+
+/// 🪪️ A content identity verified against the actual immutable asset bytes.
+pub struct VerifiedPicture<'a> {
+    asset: &'a DrawingImageAsset,
+    digest: [u8; 32],
+}
+
+impl<'a> VerifiedPicture<'a> {
+    /// 📄️ The exact original whose identity was checked.
+    pub fn asset(&self) -> &'a DrawingImageAsset { self.asset }
+
+    /// 🔑️ The content key computed from the verified original.
+    pub fn digest(&self) -> [u8; 32] { self.digest }
+}
+
+impl AssetIntegrityCursor {
+    /// 📏️ The maximum number of source bytes inspected by one step.
+    pub const STEP_BYTES: usize = 256;
+
+    fn source(asset: &DrawingImageAsset) -> (usize, usize, usize) {
+        let bytes = asset.bytes();
+        (asset as *const DrawingImageAsset as usize, bytes.as_ptr() as usize, bytes.len())
+    }
+
+    /// 🪪️ Borrows the verified original from the same captured source.
+    pub fn verified<'a>(&self, asset: &'a DrawingImageAsset) -> Option<VerifiedPicture<'a>> {
+        (self.result == Some(true) && self.source == Some(Self::source(asset)))
+            .then_some(VerifiedPicture { asset, digest: self.digest })
+    }
+
+    /// 📄️ Reads the asset-owned bytes from the same immutable owner until a verdict is ready.
+    pub fn step(&mut self, asset: &DrawingImageAsset) -> Option<bool> {
+        let bytes = asset.bytes();
+        let source = Self::source(asset);
+        if *self.source.get_or_insert(source) != source {
+            self.result = Some(false);
+        }
+        if self.result.is_some() {
+            return self.result;
+        }
+        if bytes.is_empty() || asset.hash().len() != 64 {
+            self.result = Some(false);
+            return self.result;
+        }
+        let end = (self.read + Self::STEP_BYTES).min(bytes.len());
+        self.hash.update(&bytes[self.read..end]);
+        self.read = end;
+        if end == bytes.len() {
+            self.digest = std::mem::take(&mut self.hash).finalize();
+            let mut hex = [0; 64];
+            let digits = b"0123456789abcdef";
+            for (at, byte) in self.digest.into_iter().enumerate() {
+                hex[at * 2] = digits[(byte >> 4) as usize];
+                hex[at * 2 + 1] = digits[(byte & 15) as usize];
+            }
+            self.result = Some(asset.hash().eq_str(std::str::from_utf8(&hex).expect("hexadecimal ASCII")));
+        }
+        self.result
+    }
 }
 
 /// 🔑️ The content key of one stored picture, parsed from the stored hash; nothing is hashed.
@@ -144,8 +214,9 @@ pub fn key(asset: &DrawingImageAsset) -> [u8; 32] {
 static ORIGINALS: Mutex<Vec<([u8; 32], Weak<Vec<u8>>)>> = Mutex::new(Vec::new());
 
 /// 📄️ The original file as one shared copy per content in this process: whoever holds it shares the handle, never the bytes.
-pub fn original(asset: &DrawingImageAsset) -> Arc<Vec<u8>> {
-    let key = key(asset);
+pub fn original(picture: &VerifiedPicture<'_>) -> Arc<Vec<u8>> {
+    let asset = picture.asset();
+    let key = picture.digest;
     let Ok(mut held) = ORIGINALS.lock() else { return Arc::new(data(asset).to_vec()) };
     held.retain(|(_, bytes)| bytes.strong_count() > 0);
     if let Some(bytes) = held.iter().find(|(known, _)| *known == key).and_then(|(_, bytes)| bytes.upgrade()) {
@@ -177,9 +248,9 @@ pub fn cached(key: &[u8; 32], longest_side: Option<u32>) -> Option<Arc<RasterIma
 }
 
 /// 🗂️ The pages a scene already holds for this content and longest side, now the most recently used.
-pub fn cached_pages(key: &[u8; 32], longest_side: Option<u32>) -> Option<Arc<PagedRaster>> {
+pub fn cached_pages(picture: &VerifiedPicture<'_>, longest_side: Option<u32>) -> Option<Arc<PagedRaster>> {
     let mut entries = CACHE.lock().ok()?;
-    let at = entries.iter().position(|(held, side, entry)| held == key && *side == longest_side && matches!(entry, Decoded::Pages(_)))?;
+    let at = entries.iter().position(|(held, side, entry)| *held == picture.digest && *side == longest_side && matches!(entry, Decoded::Pages(_)))?;
     let entry = entries.remove(at);
     let raster = match &entry.2 { Decoded::Pages(raster) => Some(Arc::clone(raster)), Decoded::Flat(_) => None };
     entries.push(entry);
@@ -193,8 +264,8 @@ fn keep(key: [u8; 32], longest_side: Option<u32>, image: RasterImage) -> Arc<Ras
 }
 
 /// 📥️ Keeps the pages a scene built in place of the flat pixels of the same content and longest side.
-pub fn keep_pages(key: [u8; 32], longest_side: Option<u32>, raster: &Arc<PagedRaster>) {
-    place(key, longest_side, Decoded::Pages(Arc::clone(raster)));
+pub fn keep_pages(picture: &VerifiedPicture<'_>, longest_side: Option<u32>, raster: &Arc<PagedRaster>) {
+    place(picture.digest, longest_side, Decoded::Pages(Arc::clone(raster)));
 }
 
 fn place(key: [u8; 32], longest_side: Option<u32>, decoded: Decoded) {

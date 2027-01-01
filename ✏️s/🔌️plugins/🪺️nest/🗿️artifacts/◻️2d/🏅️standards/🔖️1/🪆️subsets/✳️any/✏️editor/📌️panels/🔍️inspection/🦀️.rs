@@ -2,7 +2,7 @@
 
 use super::artifact::{CONTROLLER_ID, DOMAIN};
 use crate::scene::contour_handles;
-use crate::schema::snapshot::{Nest2dInstanceKey, Nest2dSnapshot, Nest2dStockOutline};
+use crate::schema::snapshot::{inventory_row_source, Nest2dInstanceKey, Nest2dSnapshot, Nest2dStockOutline};
 use semio_s_artifact_nest_2d_mut_any::standards::v1::subsets::any::schema::mutations::Nest2dMutation;
 use semio_plugin::{tree_item_desc, tree_item_with_action, ActionFactory, BuiltNode, PanelGroup, PanelTabDefinition, PanelTabKind, PanelTreeBuilder, PluginAssemblyError, UiAssemblyResult, UiMapBuilder, UiText, UiValue, ViewModel, FRAMEWORK_PANEL_TAB_INSPECTION_ID, FRAMEWORK_PANEL_TAB_INSPECTION_LABEL};
 use semio_ui_contract as ui;
@@ -131,14 +131,30 @@ fn action_row(id: &str, caption: &str, action: &str, entries: &[(&'static str, &
     tree_item_with_action(format!("{ROOT}.{id}"), label(caption)?, None, bound)
 }
 
+fn copy_action(caption: &str, action: &str, key: &str) -> UiAssemblyResult<BuiltNode> {
+    let mut keys = semio_plugin::UiListBuilder::try_new().ok_or_else(|| refused(()))?;
+    keys.push(UiValue::Text(text_value(key)?)).map_err(refused)?;
+    let mut args = UiMapBuilder::try_new().ok_or_else(|| refused(()))?;
+    args.push("keys".into(), UiValue::List(keys.finish())).map_err(refused)?;
+    let bound = ActionFactory::new(CONTROLLER_ID).action(action, Some(UiValue::Map(args.finish())))?;
+    tree_item_with_action(format!("{ROOT}.{action}.{}", inventory_row_source(&key.to_owned())), label(caption)?, None, bound)
+}
+
 fn fact(id: &str, caption: &str, value: String) -> UiAssemblyResult<BuiltNode> {
     tree_item_desc(format!("{ROOT}.{id}"), label(caption)?, Some(value))
 }
 
 fn field(id: &str, caption: &str, kind: ui::InputKind, value: &str, action: &str, entries: &[(&'static str, &str)]) -> UiAssemblyResult<BuiltNode> {
     let input = ui::input(kind).value(text_value(value)?);
+    let field = entries.iter().find_map(|&(key, value)| (key == "field").then_some(value)).unwrap_or_default();
+    let guarded = match (action, field) {
+        ("change-part", "quantity") | ("change-stock", "quantity" | "width" | "height") => true,
+        ("change-rules", field) => crate::operations::fields::retains_rule_draft(field),
+        _ => false,
+    };
     let (mut control, trigger): (BuiltNode, ui::Trigger) = match kind {
-        ui::InputKind::Number if !matches!(id, "quantity" | "linear-group-Quantity") && !(action == "change-stock" && matches!(id, "width" | "height")) => (input.into(), ui::Trigger::Change),
+        ui::InputKind::Number | ui::InputKind::Text if guarded => (input.commit(text_value(ui::UI_EXPECTED_VALUE_COMMIT)?).into(), ui::Trigger::Commit),
+        ui::InputKind::Number => (input.into(), ui::Trigger::Change),
         _ => (input.commit(text_value("blur")?).into(), ui::Trigger::Commit),
     };
     let id = format!("{ROOT}.{id}");
@@ -191,7 +207,11 @@ pub fn rows_live(document: &Nest2dSnapshot, selection: &[String], locale: Locale
                 out.push(fact("copies", say("Selected copies", "Gewählte Stücke"), copies.len().to_string())?);
             }
             for (action, en, de) in [("pin", "Pin", "Fixieren"), ("unpin", "Unpin", "Lösen"), ("rotate-left", "Rotate 90° left", "90° nach links drehen"), ("rotate-right", "Rotate 90° right", "90° nach rechts drehen"), ("mirror", "Mirror", "Spiegeln"), ("duplicate", "Duplicate", "Duplizieren"), ("unplace", "Unplace", "Vom Material nehmen"), ("compact", "Compact", "Verdichten")] {
-                out.push(button(say(en, de), action)?);
+                let row = match (action, copies.as_slice()) {
+                    ("pin" | "unpin", [key]) => copy_action(say(en, de), action, key),
+                    _ => button(say(en, de), action),
+                };
+                out.push(row?);
             }
         }
         Inspected::Linear(id) => {
@@ -212,9 +232,10 @@ pub fn rows_live(document: &Nest2dSnapshot, selection: &[String], locale: Locale
                     None => say("Waiting", "Wartend").to_string(),
                 };
                 out.push(fact("linear-state", say("State", "Zustand"), state)?);
-                out.push(field("linear-distance", say("Pin centre distance along target (mm)", "Mittelpunktabstand entlang des Ziels fixieren (mm)"), Number, &selected.pinned_distance.map(|distance| distance.to_string()).unwrap_or_default(), "change-rules", &[("field", "linearDistance")])?);
-                if placement.is_some() { out.push(button(say("Pin at displayed position", "An angezeigter Position fixieren"), "pin")?); }
-                if selected.pinned_distance.is_some() || placement.is_some() { out.push(button(say("Unpin", "Lösen"), "unpin")?); }
+                let copy_id = crate::scene::interaction::linear_id(&selected.part_id, selected.copy);
+                out.push(field("linear-distance", say("Pin centre distance along target (mm)", "Mittelpunktabstand entlang des Ziels fixieren (mm)"), Number, &selected.pinned_distance.map(|distance| distance.to_string()).unwrap_or_default(), "change-rules", &[("field", &format!("linearDistance:{copy_id}"))])?);
+                if placement.is_some() { out.push(copy_action(say("Pin at displayed position", "An angezeigter Position fixieren"), "pin", &copy_id)?); }
+                if selected.pinned_distance.is_some() || placement.is_some() { out.push(copy_action(say("Unpin", "Lösen"), "unpin", &copy_id)?); }
                 for (name, en, de, value) in [
                     ("Quantity", "Quantity", "Anzahl", group.len().to_string()),
                     ("StartX", "Start X (mm)", "Start X (mm)", selected.start[0].to_string()),
@@ -225,6 +246,7 @@ pub fn rows_live(document: &Nest2dSnapshot, selection: &[String], locale: Locale
                     let rule = format!("linearGroup{name}:{id}");
                     out.push(field(&format!("linear-group-{name}"), say(en, de), Number, &value, "change-rules", &[("field", &rule)])?);
                 }
+                out.push(action_row("linear-group-remove", say("Remove group", "Gruppe entfernen"), "change-rules", &[("field", &format!("linearGroupQuantity:{id}")), ("value", "0")])?);
             }
         }
         Inspected::Waiting(key) => {
@@ -233,7 +255,8 @@ pub fn rows_live(document: &Nest2dSnapshot, selection: &[String], locale: Locale
                 out.push(fact("waiting-copy", say("Copy", "Stück"), format!("{} · {copy}", part.label.as_deref().unwrap_or(&part.id)))?);
                 let reserved = document.waiting_reservations.binary_search(&key).is_ok();
                 out.push(fact("state", say("State", "Zustand"), if reserved { say("Reserved [P]", "Fixiert [P]") } else { say("Waiting", "Wartend") }.into())?);
-                out.push(button(if reserved { say("Unpin", "Lösen") } else { say("Pin", "Fixieren") }, if reserved { "unpin" } else { "pin" })?);
+                let target = crate::scene::interaction::copy_id(&key.part_id, key.copy);
+                out.push(copy_action(if reserved { say("Unpin", "Lösen") } else { say("Pin", "Fixieren") }, if reserved { "unpin" } else { "pin" }, &target)?);
                 out.push(fact("waiting-place", say("Placement", "Platzierung"), say("Drag its row from the parts table to place this copy.", "Ziehe die Teilezeile in die Anordnung, um dieses Stück zu platzieren.").into())?);
                 for (index, stock) in document.stock.iter().enumerate().filter(|(_, stock)| part.allows_stock(&stock.id)) {
                     let name: String = stock.label.as_deref().unwrap_or(&stock.id).chars().take(40).collect();
@@ -270,7 +293,7 @@ pub fn rows_live(document: &Nest2dSnapshot, selection: &[String], locale: Locale
                         out.push(action_row(&format!("place-{index}"), &caption, "place-part", &[("id", &part.id), ("stock", &stock.id)])?);
                     }
                 }
-                out.push(button(say("Delete part", "Teil löschen"), "delete-part")?);
+                out.push(action_row(&format!("delete-part.{}", inventory_row_source(&part.id)), say("Delete part", "Teil löschen"), "delete-part", &[("id", &part.id)])?);
             }
         }
         Inspected::Stock(id) => {
@@ -319,7 +342,7 @@ pub fn rows_live(document: &Nest2dSnapshot, selection: &[String], locale: Locale
                         out.push(field(name, say(en, de), Text, &value, "change-stock", &[("id", &stock.id), ("field", name)])?);
                     }
                 }
-                out.push(button(say("Delete stock", "Material löschen"), "delete-stock")?);
+                out.push(action_row(&format!("delete-stock.{}", inventory_row_source(&stock.id)), say("Delete stock", "Material löschen"), "delete-stock", &[("id", &stock.id)])?);
             }
         }
         Inspected::Rules => {
@@ -361,8 +384,13 @@ pub fn rows_live(document: &Nest2dSnapshot, selection: &[String], locale: Locale
                 out.push(rule_choice(name, caption, if enabled { "true" } else { "false" }, toggles)?);
             }
             if let Some(linear) = &rules.linear {
-                let curve = linear.curve.iter().map(|p| format!("{},{}", p[0], p[1])).collect::<Vec<_>>().join(";");
+                let curve = crate::operations::linear::curve_points_text(&linear.curve);
                 out.push(field("linearGap", say("Linear gap (mm)", "Linearer Abstand (mm)"), Number, &linear.gap.to_string(), "change-rules", &[("field", "linearGap")])?);
+                out.push(rule_choice("linearPriority", say("Processing order", "Sortierreihenfolge"), linear.priority.as_str(), [
+                    ("Input", say("Input order", "Eingabereihenfolge")),
+                    ("LongestFirst", say("Longest first", "Längste zuerst")),
+                    ("ShortestFirst", say("Shortest first", "Kürzeste zuerst")),
+                ])?);
                 out.push(field("linearCurve", say("Target points: x,y; x,y", "Zielpunkte: x,y; x,y"), Text, &curve, "change-rules", &[("field", "linearCurve")])?);
                 out.push(field("linearVertex", say("Set target point: number (from 1),x,y", "Zielpunkt setzen: Nummer (ab 1),x,y"), Text, "", "change-rules", &[("field", "linearVertex")])?);
                 out.push(field("linearNewGroup", say("Add linear group (name)", "Lineare Gruppe hinzufügen (Name)"), Text, "", "change-rules", &[("field", "linearNewGroup")])?);

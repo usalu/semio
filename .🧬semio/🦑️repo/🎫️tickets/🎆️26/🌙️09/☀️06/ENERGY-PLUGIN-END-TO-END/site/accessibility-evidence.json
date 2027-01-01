@@ -1,0 +1,47 @@
+[
+  {
+    "id": "both locales and all views",
+    "change": "none",
+    "accepted": true
+  },
+  {
+    "id": "missing German compact menu",
+    "change": "missing",
+    "accepted": false
+  },
+  {
+    "id": "duplicate German compact menu",
+    "change": "duplicate",
+    "accepted": false
+  },
+  {
+    "id": "one accessibility violation",
+    "change": "violation",
+    "accepted": false
+  },
+  {
+    "id": "English pointer focus lost",
+    "change": "pointerFocus",
+    "accepted": false
+  },
+  {
+    "id": "English shortcut was intercepted",
+    "change": "contextShortcut",
+    "accepted": false
+  },
+  {
+    "id": "English double-click was not observed",
+    "change": "doubleClick",
+    "accepted": false
+  },
+  {
+    "id": "English model selection changed",
+    "change": "selectionPreserved",
+    "accepted": false
+  },
+  {
+    "id": "German preview observations absent",
+    "change": "probeMissing",
+    "accepted": false
+  }
+]

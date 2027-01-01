@@ -4,6 +4,14 @@
   "detached": 97,
   "app": "sample:editor",
   "port": "image:out",
+  "activeEditor": {"visibleHistory": 0, "savedHistory": 1, "rectangleWidth": "30", "archiveReads": 1},
+  "delayedLookup": {
+    "oldHistory": 0,
+    "newHistory": 1,
+    "expectedRevision": 2,
+    "expectedWidth": "30",
+    "releaseWhile": ["pending", "exporting"]
+  },
   "pack": [83, 69, 77],
   "history": [[11, 12], [21, 22]],
   "drawings": [

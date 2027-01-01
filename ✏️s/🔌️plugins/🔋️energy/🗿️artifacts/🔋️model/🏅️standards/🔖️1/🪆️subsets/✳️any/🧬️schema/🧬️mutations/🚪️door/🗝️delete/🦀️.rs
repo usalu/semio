@@ -19,3 +19,7 @@ pub fn delete_door<Op: From<DeleteDoor>>(id: crate::model::EntityId) -> Op {
     DeleteDoor { id }.into()
 }
 //#endregion 🔖️Mutation
+
+#[cfg(test)]
+#[path = "🧪️native/🦀️.rs"]
+mod native_tests;

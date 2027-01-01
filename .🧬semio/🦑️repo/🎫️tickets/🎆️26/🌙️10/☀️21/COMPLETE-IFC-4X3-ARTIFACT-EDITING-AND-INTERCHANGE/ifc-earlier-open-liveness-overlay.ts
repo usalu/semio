@@ -1,0 +1,22 @@
+/** 🛟 Bounds only the initial earlier-edition open, preserving edit/reconnect semantics. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {existsSync,readFileSync} from "node:fs";
+import {dirname,relative,resolve} from "node:path";
+import {readR367ReleaseSource} from "./ifc-r367-release-source";
+const prior=await readR367ReleaseSource();
+import {standaloneReleaseCommand} from "./ifc-standalone-release-command";
+const app=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts"),root=dirname(app),edition=resolve(root,"edition.ts"),sha=(s:string)=>createHash("sha256").update(s).digest("hex");
+let source=prior.get(edition)!;
+assert.equal(sha(source),"d7f5515af8a90532e75fa876da3875f95ef6c7419b9d38d854542e8d0e32fbd9");
+const start=source.indexOf("  #request(request: EditionSessionRequest"),end=source.indexOf("\n}\n\nexport interface IfcProbeControl",start);assert.ok(start>0&&end>start);
+let body=source.slice(start,end);
+const once=(before:string,after:string)=>{assert.equal(body.split(before).length,2,before);body=body.replace(before,()=>after)};
+once('      let settled = false;','      let settled = false;\n      let phase="",completed=-1;\n      let deadline:IfcLivenessDeadline|undefined;');
+once('      const dispose = () => {\n        control.signal?', '      const dispose = () => {\n        deadline?.close();\n        control.signal?');
+once('      this.#pending = { worker, fail };', '      if(request.kind==="open"&&request.preview===true)deadline=new IfcLivenessDeadline(ifcLivenessClock,()=>fail(new IfcWorkerLivenessError()));\n      this.#pending = { worker, fail };');
+once('          if(!editionProgress(data)){invalid();return}\n          try{control.progress?.(data)}', '          if(!editionProgress(data)){invalid();return}\n          if(deadline&&(data.phase!==phase||data.completed>completed)){phase=data.phase;completed=data.completed;deadline.progress()}\n          try{control.progress?.(data)}');
+source=source.slice(0,start)+body+source.slice(end);
+export const updates=new Map(prior);updates.set(edition,source);
+const plan=[...updates].map(([file,text])=>({file:relative(process.cwd(),file),before:existsSync(file)?sha(readFileSync(file,"utf8")):null,after:sha(text),bytes:Buffer.byteLength(text)}));
+if(import.meta.main)await standaloneReleaseCommand({app,html:resolve(root,"index.html"),build:resolve(root,"build.ts"),scope:"ifc-earlier-initial-open-liveness-test",updates,plan,planFile:"ifc-standalone-r999994-plan.json"});

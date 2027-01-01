@@ -1,0 +1,19 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🧪️tests/🔬️unit/🦀️.rs",
+      "stage": "guest",
+      "source": "object",
+      "before": "94c63b460f689c6228b4c4375df5d1ad28572621279df431a01dd013a84a638a",
+      "after": "5bf2862d7bc2d3d8a43c8d716107d9ed16f2a19cdaaf3ee7d52fa20d8d42aa65"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🧪️tests/🔬️unit/schedule-preview.json",
+      "stage": "guest",
+      "source": "object",
+      "before": null,
+      "after": "44b1dddaf86d6d82f14439139117cbd506b81de1ec946a92db01ea2ddc7c797a"
+    }
+  ]
+}

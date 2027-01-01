@@ -1,0 +1,266 @@
+{
+  "epjson": {
+    "Building": {
+      "References": {}
+    },
+    "Zone": {
+      "ZONE WEST": {
+        "volume": 27
+      },
+      "zone west": {
+        "volume": 81
+      },
+      "East zone": {
+        "volume": 40
+      },
+      "Büro": {
+        "volume": 30
+      }
+    },
+    "Material": {
+      "BOARD": {
+        "roughness": "MediumRough",
+        "thickness": 0.1,
+        "conductivity": 0.4,
+        "density": 1100,
+        "specific_heat": 900
+      },
+      "board": {
+        "roughness": "MediumRough",
+        "thickness": 0.1,
+        "conductivity": 0.8,
+        "density": 1100,
+        "specific_heat": 900
+      }
+    },
+    "WindowMaterial:SimpleGlazingSystem": {
+      "OPTICS": {
+        "u_factor": 2.5,
+        "solar_heat_gain_coefficient": 0.55,
+        "visible_transmittance": 0.65
+      },
+      "optics": {
+        "u_factor": 5,
+        "solar_heat_gain_coefficient": 0.55,
+        "visible_transmittance": 0.65
+      }
+    },
+    "Construction": {
+      "WALL": {
+        "outside_layer": "BoArD"
+      },
+      "wall": {
+        "outside_layer": "board"
+      },
+      "SIMPLE": {
+        "outside_layer": "OpTiCs"
+      },
+      "simple": {
+        "outside_layer": "optics"
+      }
+    },
+    "BuildingSurface:Detailed": {
+      "SOUTH": {
+        "surface_type": "Wall",
+        "zone_name": "zOnE wEsT",
+        "construction_name": "wAlL",
+        "outside_boundary_condition": "Outdoors",
+        "vertices": [
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 3
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 6,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 6,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 3
+          }
+        ]
+      },
+      "EAST": {
+        "surface_type": "Wall",
+        "zone_name": "East zone",
+        "construction_name": "wAlL",
+        "outside_boundary_condition": "Surface",
+        "vertices": [
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 3
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 6,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 6,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 3
+          }
+        ],
+        "outside_boundary_condition_object": "sOuTh"
+      },
+      "south": {
+        "surface_type": "Wall",
+        "zone_name": "East zone",
+        "construction_name": "wall",
+        "outside_boundary_condition": "Outdoors",
+        "vertices": [
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 3
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 6,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 6,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 3
+          }
+        ]
+      },
+      "Unmatched zone": {
+        "surface_type": "Wall",
+        "zone_name": "BÜRO",
+        "construction_name": "WALL",
+        "outside_boundary_condition": "Outdoors",
+        "vertices": [
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 3
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 6,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 6,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 3
+          }
+        ]
+      },
+      "Unmatched construction": {
+        "surface_type": "Wall",
+        "zone_name": "East zone",
+        "construction_name": "missing",
+        "outside_boundary_condition": "Outdoors",
+        "vertices": [
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 3
+          },
+          {
+            "vertex_x_coordinate": 0,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 6,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 0
+          },
+          {
+            "vertex_x_coordinate": 6,
+            "vertex_y_coordinate": 0,
+            "vertex_z_coordinate": 3
+          }
+        ]
+      }
+    },
+    "FenestrationSurface:Detailed": {
+      "WINDOW": {
+        "surface_type": "Window",
+        "construction_name": "sImPlE",
+        "building_surface_name": "sOuTh",
+        "vertex_1_x_coordinate": 1,
+        "vertex_1_y_coordinate": 0,
+        "vertex_1_z_coordinate": 2,
+        "vertex_2_x_coordinate": 1,
+        "vertex_2_y_coordinate": 0,
+        "vertex_2_z_coordinate": 1,
+        "vertex_3_x_coordinate": 3,
+        "vertex_3_y_coordinate": 0,
+        "vertex_3_z_coordinate": 1,
+        "vertex_4_x_coordinate": 3,
+        "vertex_4_y_coordinate": 0,
+        "vertex_4_z_coordinate": 2
+      }
+    },
+    "Shading:Overhang:Projection": {
+      "A Overhang": {
+        "window_or_door_name": "WINDOW",
+        "height_above_window_or_door": 0.2,
+        "depth_as_fraction_of_window_door_height": 0.6
+      },
+      "B Overhang": {
+        "window_or_door_name": "WINDOW",
+        "height_above_window_or_door": 0.2,
+        "depth_as_fraction_of_window_door_height": 0.9
+      },
+      "Unmatched projection": {
+        "window_or_door_name": "window",
+        "height_above_window_or_door": 0.2,
+        "depth_as_fraction_of_window_door_height": 0.7
+      }
+    }
+  },
+  "expected": {
+    "zone": "ZONE WEST",
+    "material": "BOARD",
+    "wallConstruction": "WALL",
+    "windowHost": "SOUTH",
+    "eastPeer": "SOUTH",
+    "uFactor": 2.5,
+    "windowArea": 2,
+    "overhangDepth": 0.6,
+    "missing": [
+      [
+        "epjson.surface.unknown-zone",
+        "Unmatched zone"
+      ],
+      [
+        "epjson.surface.unknown-construction",
+        "Unmatched construction"
+      ],
+      [
+        "epjson.shading.unknown-window",
+        "Unmatched projection"
+      ]
+    ]
+  }
+}

@@ -46,7 +46,7 @@ fn record<T>(kind: u8, index: usize, corner: Option<ObjCorner>, cursor: &BasicOb
     let p = corner.position;
     let n = corner.normal.unwrap_or([0.; 3]);
     let uv = corner.uv.unwrap_or([0.; 2]);
-    let vertex = ObjVertex { x: p[0], y: p[1], z: p[2], w: None };
+    let vertex = ObjVertex { x: p[0], y: p[1], z: p[2], w: None , color: None };
     let normal = ObjNormal { x: n[0], y: n[1], z: n[2] };
     let texcoord = ObjTexCoord { u: uv[0], v: uv[1], w: None };
     let start = index.checked_mul(3).ok_or_else(|| ValueError::invariant("OBJ face index overflow"))?;

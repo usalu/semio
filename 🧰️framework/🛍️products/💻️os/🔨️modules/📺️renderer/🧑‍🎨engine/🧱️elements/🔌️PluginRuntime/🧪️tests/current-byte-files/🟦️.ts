@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import Ajv2020 from "ajv/dist/2020";
 import { blake3 } from "@noble/hashes/blake3.js";
-import fixture from "../../../../../../🔌️plugin/🧵️instance/🔌️plugin-app-impl/🧪️current-byte-references.json";
+import fixture from "../../../../../../🔌️plugin/🧵️instance/📄️docs/📦️archive-byte-references/🧪️current-byte-references.json";
 import schema from "../../../../../../🔌️plugin/🧵️instance/🔌️plugin-app-impl/🧬️current-byte-references.json";
 import { beginCurrentByteFileReadV1, decodeCurrentByteReferencesV1, parseBrowserDocumentQuery, decodeCurrentByteRange, CURRENT_BYTE_RANGE_MAXIMUM_BYTES } from "@semio-tech/framework/browser-bundle/document-query";
 import rangeLaw from "./range.json";

@@ -76,13 +76,17 @@ async function run(){
         const a=rect(panel);
         if(a.x<bounds.x-.5 || a.right>bounds.right+.5 || a.y<bounds.y-.5 || a.bottom>bounds.bottom+.5)errors.push("outside "+panel.id);
       }
-      const upper=panels.filter(el=>el.dataset.anchor.startsWith("top"));
-      const utility=document.querySelector('[data-slot=utility-bar-body]');
-      if(utility){
-        const top=Math.max(...upper.filter(el=>rect(el).left<rect(utility).right-.5).map(el=>rect(el).bottom));
-        const seam=rect(utility).top-top;
-        if(seam<-.51 || (row.utilityRows===row.rows || document.querySelector("[data-slot=window-engagement-body]")) && Math.abs(seam-row.seamPx)>1)errors.push("utilities seam "+seam);
-        if(Math.abs(bounds.bottom-rect(utility).bottom-row.edgeInsetPx)>.51)errors.push("bottom edge");
+      const engagement=document.querySelector('[data-slot=window-engagement-overlay]');
+      const utility=document.querySelector('[data-slot=utility-bar-overlay]');
+      if(engagement&&utility){
+        const top=rect(engagement), bottom=rect(utility);
+        const seam=bottom.top-top.bottom;
+        if(Math.min(top.right,bottom.right)>Math.max(top.left,bottom.left)+0.5) {
+          const actions=engagement.querySelector('[data-slot=window-engagement-body]');
+          const constrained=actions && actions.scrollHeight>actions.clientHeight+1;
+          if(seam<-.51 || constrained && Math.abs(seam-row.seamPx)>1) errors.push("utilities seam "+seam);
+        }
+        if(Math.abs(bounds.bottom-bottom.bottom-row.edgeInsetPx)>.51)errors.push("bottom edge");
       }
       for(const scroller of all("[data-slot=utility-bar-body],[data-slot=window-engagement-body],[data-slot=window-measures-body]")){
         const rows=Array.from(scroller.querySelectorAll("[data-row]"));

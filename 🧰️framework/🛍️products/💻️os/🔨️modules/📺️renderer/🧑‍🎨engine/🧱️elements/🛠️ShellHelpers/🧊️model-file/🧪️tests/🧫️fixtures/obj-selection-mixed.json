@@ -1,0 +1,74 @@
+{
+  "orders": [
+    [
+      "mesh.stl",
+      "models/surface.mtl",
+      "models/scene.obj",
+      "shape.ply",
+      "models/textures/checker.png",
+      "fixed.glb"
+    ],
+    [
+      "models/textures/checker.png",
+      "fixed.glb",
+      "models/scene.obj",
+      "models/surface.mtl",
+      "mesh.stl",
+      "shape.ply"
+    ]
+  ],
+  "expected": [
+    [
+      "mesh.stl",
+      "models/scene.obj",
+      "shape.ply",
+      "fixed.glb"
+    ],
+    [
+      "fixed.glb",
+      "models/scene.obj",
+      "mesh.stl",
+      "shape.ply"
+    ]
+  ],
+  "stl": "solid facet\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid facet\n",
+  "ply": "ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\nelement face 1\nproperty list uchar int vertex_indices\nend_header\n0 0 0\n1 0 0\n0 1 0\n3 0 1 2\n",
+  "ambiguous": [
+    [
+      "fixed.glb",
+      "models/scene.obj",
+      "second.obj",
+      "models/surface.mtl",
+      "models/textures/checker.png"
+    ],
+    [
+      "models/scene.obj",
+      "other.gltf",
+      "models/surface.mtl",
+      "models/textures/checker.png"
+    ],
+    [
+      "models/scene.obj",
+      "other.gltf",
+      "models/textures/checker.png"
+    ]
+  ],
+  "directory": {
+    "root": "selection",
+    "files": [
+      {
+        "name": "scene.obj",
+        "path": "selection/models/scene.obj"
+      },
+      {
+        "name": "surface.mtl",
+        "path": "selection/models/surface.mtl"
+      },
+      {
+        "name": "checker.png",
+        "path": "selection/models/textures/checker.png"
+      }
+    ],
+    "outputName": "scene.obj"
+  }
+}

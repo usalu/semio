@@ -21,6 +21,8 @@ fn frozen_reveal_uncovers_rows_and_keeps_window_authority() {
     let other = law["otherWindow"].as_str().unwrap();
     let domain = law["domain"].as_str().unwrap();
     let table = law["table"].as_str().unwrap();
+    let width = law["viewport"][0].as_f64().unwrap() as f32;
+    let height = law["viewport"][1].as_f64().unwrap() as f32;
     let mut ui = UiFixture::new(semio_ui_locale::Locale::En);
     let mut atlas = FontAtlas::builtin();
     for (generation, window) in [(1, window), (2, other)] {
@@ -35,10 +37,10 @@ fn frozen_reveal_uncovers_rows_and_keeps_window_authority() {
         }
         assert!(ui.publish_document(window, document));
         drive_scene_lifetime_reconcile(&mut ui, window, generation);
-        drive_layout(&mut ui, window, 400.0, 200.0, &mut atlas);
+        drive_layout(&mut ui, window, width, height, &mut atlas);
         acknowledge_scene_lifetime_candidate(&mut ui, window, 100 + generation);
         drive_scene_lifetime_reconcile(&mut ui, window, generation);
-        drive_layout(&mut ui, window, 400.0, 200.0, &mut atlas);
+        drive_layout(&mut ui, window, width, height, &mut atlas);
     }
     {
         let tree = &mut ui.windows.get_mut(window).unwrap().presented_tree;
@@ -53,7 +55,7 @@ fn frozen_reveal_uncovers_rows_and_keeps_window_authority() {
         assert!(row.y < band.y + band.h && row.y + row.h > band.y);
     }
     let covered = &law["covered"];
-    let target = ui_contract::TableCellPick { operation: 1, row: covered["row"].as_u64().unwrap() as u32, column: covered["column"].as_u64().unwrap() as u32, window, table, scope: covered["scope"].as_str().unwrap() };
+    let target = ui_contract::TableCellPick { row: covered["row"].as_u64().unwrap() as u32, column: covered["column"].as_u64().unwrap() as u32, window, table, scope: covered["scope"].as_str().unwrap() };
     assert!(ui.reveal_table_cell(domain, ui_contract::TableCellPick { scope: "wrong", ..target }).is_none());
     assert!(ui.reveal_table_cell("wrong-domain", target).is_none());
     assert!(ui.reveal_table_cell(domain, target).unwrap().scrolled);
@@ -69,9 +71,15 @@ fn frozen_reveal_uncovers_rows_and_keeps_window_authority() {
         assert_eq!(sibling.node(sibling.document_node(UiNodeId(0)).unwrap()).unwrap().state.scroll_offset.1, 0.0);
     }
     let remote = &law["offscreen"];
-    let reveal = ui.reveal_table_cell(domain, ui_contract::TableCellPick { operation: 2, row: remote["row"].as_u64().unwrap() as u32, column: remote["column"].as_u64().unwrap() as u32, scope: remote["scope"].as_str().unwrap(), ..target }).unwrap();
+    let reveal = ui.reveal_table_cell(domain, ui_contract::TableCellPick { row: remote["row"].as_u64().unwrap() as u32, column: remote["column"].as_u64().unwrap() as u32, scope: remote["scope"].as_str().unwrap(), ..target }).unwrap();
     assert!(reveal.scrolled);
-    assert_eq!(reveal.columns, Some((remote["columnOffset"].as_u64().unwrap() as u32, 3)));
+    assert_eq!(reveal.columns, Some((remote["columnOffset"].as_u64().unwrap() as u32, remote["columnRows"].as_u64().unwrap() as u32)));
+    let compact = &law["compactViewport"];
+    drive_layout(&mut ui, window, compact[0].as_f64().unwrap() as f32, compact[1].as_f64().unwrap() as f32, &mut atlas);
+    let tree = &ui.windows.get(window).unwrap().presented_tree;
+    let table_node = tree.document_node(UiNodeId(0)).unwrap();
+    assert_eq!(tree.pinned_table_row_count(table_node), 0);
+    assert!(!tree.is_fixed_table_child(table_node, tree.document_node(UiNodeId(1)).unwrap()));
 }
 
 #[test]
@@ -115,7 +123,7 @@ fn find_reveal_moves_the_mounted_table_and_leaves_the_sibling_window_alone() {
         drive_layout(&mut ui, window, width, height, &mut atlas);
     }
 
-    let origin = ui_contract::TableCellPick { operation: 1, row: 0, column: 0, window: left, table, scope: law["visibleCell"].as_str().unwrap() };
+    let origin = ui_contract::TableCellPick { row: 0, column: 0, window: left, table, scope: law["visibleCell"].as_str().unwrap() };
     assert!(ui.reveal_table_cell(domain, ui_contract::TableCellPick { scope: "unrelated!A1", ..origin }).is_none());
     assert!(ui.reveal_table_cell("wrong-domain", origin).is_none());
     assert!(!ui.reveal_table_cell(domain, origin).unwrap().scrolled);

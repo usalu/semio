@@ -1,0 +1,7 @@
+# Cancelling a queued mesh import
+
+The document-load effect now passes the owning task signal when a selected mesh waits for the program instance’s import turn. Cancellation withdraws the queued task and releases its UI promptly. Its queue entry holds the existing ordering barrier until the immediately preceding import settles, then releases the next import. A cancelled waiter never dispatches a guest mutation or a cancel action for the preceding operation. The typed-operation work ledger starts after the lane is secured. A pick’s required abort and finish controls still run through their original ordering boundary.
+
+The language-neutral case enumerates an active, cancelled and following GLB plus the expected dispatch order and cancellation notice. The React document-load suite exercises the actual file effect and import lane with simulated guest admission and settlement. It held the first operation open, queued two more, cancelled the middle transfer, and verified the cancellation notice and task retirement before settling the first. The prior source failed because the cancelled task had not finished in run 20270101T143112886Z-60048-ehh3wy. The full React document-load suite passed all 77 cases in 20270101T143154642Z-63216-7qpnl4. The test did not mount a Block guest or exercise native Wasm.
+
+The canonical Pages release watcher was still live and below its memory threshold. No new Pages artifact was produced here.

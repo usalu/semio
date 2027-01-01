@@ -10,7 +10,7 @@ export type PendingMeshOwnerV1 = Readonly<{
 }>;
 
 type Listener = () => void;
-type Slot = { value?: { file: File }; listeners: Set<Listener> };
+type Slot = { value?: { file: File }; listeners: Set<Listener>; notification?: object };
 const shells = new WeakMap<object, Map<string, Slot>>();
 
 function ownerSlots({ shell, plugin, app, instance, window, document }: PendingMeshOwnerV1) {
@@ -22,20 +22,32 @@ function ownerSlots({ shell, plugin, app, instance, window, document }: PendingM
     if (!slot) slots.set(key, slot = { listeners: new Set() });
     return slot;
   };
-  return { slots, key, ensure };
+  const removeIfEmpty = (slot: Slot) => {
+    if (!slot.listeners.size && !slot.value && slots.get(key) === slot) slots.delete(key);
+  };
+  return { slots, key, ensure, removeIfEmpty };
+}
+
+function notify(slot: Slot) {
+  const notification = slot.notification = {};
+  for (const listener of [...slot.listeners]) {
+    if (slot.notification !== notification) return;
+    if (!slot.listeners.has(listener)) continue;
+    try { listener(); } catch (error) { console.warn("[os-shell] pending mesh observer failed", error); }
+  }
 }
 
 /** 🪟️ Reads the transient model published for one window on one mounted document. */
 export function pendingMeshSlotV1(owner: PendingMeshOwnerV1) {
-  const { slots, key, ensure } = ownerSlots(owner);
+  const { slots, key, ensure, removeIfEmpty } = ownerSlots(owner);
   return {
     read: () => slots.get(key)?.value?.file ?? null,
     subscribe(listener: Listener) {
       const slot = ensure();
-      slot.listeners.add(listener);
+      const subscription = () => listener();
+      slot.listeners.add(subscription);
       return () => {
-        slot.listeners.delete(listener);
-        if (!slot.listeners.size && !slot.value) slots.delete(key);
+        if (slot.listeners.delete(subscription)) removeIfEmpty(slot);
       };
     },
   };
@@ -43,15 +55,15 @@ export function pendingMeshSlotV1(owner: PendingMeshOwnerV1) {
 
 /** 🧊️ Publishes a provisional mesh and returns a cleanup scoped to that exact publication. */
 export function showPendingMeshV1(owner: PendingMeshOwnerV1, file: File): () => void {
-  const { slots, key, ensure } = ownerSlots(owner);
+  const { ensure, removeIfEmpty } = ownerSlots(owner);
   const slot = ensure();
   const value = { file };
   slot.value = value;
-  for (const listener of slot.listeners) listener();
+  notify(slot);
   return () => {
     if (slot.value !== value) return;
     delete slot.value;
-    for (const listener of slot.listeners) listener();
-    if (!slot.listeners.size && !slot.value) slots.delete(key);
+    notify(slot);
+    removeIfEmpty(slot);
   };
 }

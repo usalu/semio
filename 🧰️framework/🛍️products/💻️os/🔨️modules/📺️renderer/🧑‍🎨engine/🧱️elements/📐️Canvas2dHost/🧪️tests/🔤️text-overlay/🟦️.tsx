@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import opentype from "opentype.js";
 import Ajv from "ajv";
 import lineGoalSchema from "../🧫️fixtures/📝️text/line-goal.schema.json" with { type: "json" };
-import { bisectRight, leastIndex } from "d3-array";
+import { bisectRight, extent, leastIndex } from "d3-array";
+import largeBounds from "../🧫️fixtures/📝️text/large-overlay-bounds.json" with { type: "json" };
 import { DatabaseSync } from "node:sqlite";
 import emptyFirstLine from "../🧫️fixtures/📝️text/empty-first-line.json" with { type: "json" };
 import delayedLineLayout from "../🧫️fixtures/📝️text/delayed-line-layout.json" with { type: "json" };
@@ -20,9 +21,49 @@ import modifiedLineGoal from "../🧫️fixtures/📝️text/modified-line-goal.
 import modifiedLineGoalSchema from "../🧫️fixtures/📝️text/modified-line-goal.schema.json" with { type: "json" };
 import { afterEach, expect, it, vi } from "vitest";
 import corpus from "../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🔤️text-overlay/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
-import { Canvas2dTextOverlay } from "../../🔤️text-overlay/🟦️.tsx";
+import { Canvas2dTextOverlay, parseCanvas2dTextOverlay } from "../../🔤️text-overlay/🟦️.tsx";
+import { canvas2dLayerRecords, parseTextOverlay, rememberCanvas2dLayerChunks } from "@semio-tech/framework";
+import admission from "../🧫️fixtures/📝️text/overlay-admission.json" with { type: "json" };
 
 afterEach(cleanup);
+
+it("admits a retained text overlay once across distinct canvas pictures", () => {
+  const chunks = new Map([
+    ["utility", JSON.stringify([{ role: "meta", utility: "select" }])],
+    ["selection", JSON.stringify([{ role: "meta", selection: ["shape"] }])],
+  ]);
+  const reads = new Map<string, number>();
+  const costs = new Map<string, number>();
+  for (const [id, value] of Object.entries({
+    draft: { ...corpus.overlay, id: "draft" },
+    edited: { ...corpus.overlay, id: "edited", revision: 1 },
+    invalid: { ...corpus.overlay, id: "invalid", transform: [] },
+  })) {
+    const chunk = JSON.stringify([{ role: "meta", textEdit: value }]);
+    chunks.set(id, chunk);
+    const picture = "canvas2d:picture:overlay-probe-" + id;
+    rememberCanvas2dLayerChunks(picture, [chunk]);
+    const record = canvas2dLayerRecords(picture)[0]!.textEdit as typeof value;
+    const input = record.actions.input;
+    Object.defineProperty(record.actions, "input", { enumerable: true, get() {
+      reads.set(id, (reads.get(id) ?? 0) + 1);
+      return input;
+    }});
+    parseTextOverlay(record);
+    expect(reads.get(id)).toBeGreaterThan(0);
+    costs.set(id, reads.get(id)!);
+    reads.delete(id);
+  }
+
+  for (const row of admission.pictures) {
+    const picture = "canvas2d:picture:overlay-fixture-" + row.picture;
+    rememberCanvas2dLayerChunks(picture, row.chunks.map(id => chunks.get(id)!));
+    expect(parseCanvas2dTextOverlay(picture)?.id ?? null).toBe(row.expected);
+    const expected = Object.entries(row.validations).map(([id, count]) => [id, (count ?? 0) * costs.get(id)!] as const);
+    expect(Object.fromEntries(reads), row.picture).toEqual(Object.fromEntries(expected));
+  }
+});
+
 
 const anta = () => {
   const bytes = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../../../../../../🛍️products/📓️print/🖼️assets/🔤️font/🅰️anta/🅰️Anta-Regular.ttf"));
@@ -36,7 +77,7 @@ const mount = (textEdit: unknown) => {
   const surface = { current: null as HTMLElement | null };
   const element = (value: unknown) => (
     <div ref={(node) => { surface.current = node; }}>
-      <Canvas2dTextOverlay layersJson={layers(value)} camera={{ x: 0, y: 0, zoom: 2 }} viewportWidth={800} viewportHeight={600} surface={surface} onDispatch={onDispatch} />
+      <Canvas2dTextOverlay published={parseCanvas2dTextOverlay(layers(value))} camera={{ x: 0, y: 0, zoom: 2 }} viewportWidth={800} viewportHeight={600} surface={surface} onDispatch={onDispatch} />
     </div>
   );
   const view = render(element(textEdit));
@@ -228,7 +269,7 @@ it("hands the wheel to the canvas under it", () => {
   const view = render(
     <div ref={(node) => { surface.current = node; }}>
       <canvas />
-      <Canvas2dTextOverlay layersJson={layers(corpus.overlay)} camera={{ x: 0, y: 0, zoom: 1 }} viewportWidth={800} viewportHeight={600} surface={surface} onDispatch={vi.fn()} />
+      <Canvas2dTextOverlay published={parseCanvas2dTextOverlay(layers(corpus.overlay))} camera={{ x: 0, y: 0, zoom: 1 }} viewportWidth={800} viewportHeight={600} surface={surface} onDispatch={vi.fn()} />
     </div>,
   );
   view.container.querySelector("canvas")!.addEventListener("wheel", onWheel);
@@ -320,4 +361,11 @@ it.each(delayedLineLayout.cases)("leaves $key to the native field until the publ
   textarea.setSelectionRange(caret,caret);
   expect(fireEvent.keyDown(textarea,{key,shiftKey})).toBe(false);
   expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([expected,shiftKey?caret:expected]);
+});
+
+it.each(largeBounds)("keeps $stopsCount published caret stops usable", ({stopsCount,left,right,width}) => {
+  const stops=Array.from({length:stopsCount},(_,offset)=>({offset,x:offset%2 ? offset : -offset}));
+  expect(extent(stops,stop=>stop.x)).toEqual([left,right]);
+  const {field}=mount({...corpus.overlay,live:true,value:"a".repeat(stopsCount-1),lines:[{top:0,height:20,stops}]});
+  expect(field()!.style.width).toBe(`${width}px`);
 });

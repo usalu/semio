@@ -5,3 +5,9 @@
 A mock orchestration test is queued in managed run `20261230T173341302Z-96961-f0o2ql`; capacity is currently unavailable. Syntax-only Bun transpilation of all changed scripts and the mock test passed in `20261230T173450968Z-12694-ep6pgk`. The prior scoped typecheck of a similarly sized dependency closure requested 3192 MB above available capacity, so no typecheck was launched. No mounted browser or build was run; live persistence and offline export are not yet established.
 
 The originally queued mock runner was cancelled while waiting for capacity. A subsequent managed direct Bun run executed the mock, passed with the assembly suite, and passed a strict scoped TypeScript check in `20261230T173621801Z-31515-n7ufdd`. Mounted proof remains pending.
+
+## Raw Block5D catalog in Puzzle5D
+
+The mounted raw BRep producer already sent the downloaded Block5D catalog to Puzzle5D. Its consumer check now recognizes the exact inline, retained byte-file, or verified object-URL mesh and checks that it renders. It records the active document progression through import, placement, undo and redo, compares the surviving 2D board and exact instance transform, then reopens the saved document from a reloaded blank state with the network disabled. For ZIP catalogs it also checks the exact GLB byte root in each saved revision. The offline reopen helper is shared with the two-representation catalog check.
+
+Chrome exercised that helper against real IndexedDB in 20270101T061012711Z-25061-22s24a, including both stored roots and restoration of connectivity on success and a consumer failure. The exact BRep payload and Khronos preview oracle passed in 20270101T060823291Z-95018-zwmscb. The ordered two-GLB catalog fixture passed in 20270101T060823277Z-95017-n117dm. The current Puzzle5D candidate is still unavailable, so the complete raw picker and Puzzle5D browser path is unverified.

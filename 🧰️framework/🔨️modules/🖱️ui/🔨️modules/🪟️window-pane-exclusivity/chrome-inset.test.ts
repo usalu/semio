@@ -4,7 +4,10 @@ import cases from "./chrome-inset.cases.json";
 import { windowBottomChromeInsetPx, type WindowRectV1 } from "./🟦️.ts";
 
 const oracle = (surface: WindowRectV1, chrome: readonly WindowRectV1[]) => {
-  for (let y = Math.floor((surface.top + surface.bottom) / 2) + 1; y < surface.bottom; y++) if (chrome.some((row) => row.top === y && row.bottom > row.top && row.right > surface.left && row.left < surface.right)) return surface.bottom - y;
+  const middle = (surface.top + surface.bottom) / 2;
+  for (let pixel = surface.top; pixel < surface.bottom; pixel += 0.25) {
+    if (chrome.some(row => row.top <= pixel && row.bottom > Math.max(pixel, middle) && row.right > surface.left && row.left < surface.right)) return surface.bottom - pixel;
+  }
   return 0;
 };
 

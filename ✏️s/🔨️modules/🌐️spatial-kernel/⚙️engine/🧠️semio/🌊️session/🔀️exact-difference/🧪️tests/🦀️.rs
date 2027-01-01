@@ -95,6 +95,92 @@ fn exact_difference_refuses_sibling_authority_handles() {
 }
 
 #[test]
+fn direct_topology_import_claims_placed_separation_in_original_authority() {
+    let bytes = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json"));
+    let session = Session::new();
+    let stock = session.import_exact_topology(bytes).unwrap();
+    let cutter = session.import_exact_topology(bytes).unwrap();
+    assert!(!session.exact_solids_disjoint(&stock, &cutter, 4096).unwrap());
+    let affine = [[1.0,0.0,0.0,3.0],[0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0]];
+    let mut slot = None;
+    cold(|effect| ExactSolidJob::admit_placement(&session, &cutter, affine, &mut slot, effect));
+    let mut job = slot.unwrap();
+    let mut result = None;
+    for _ in 0..100000 {
+        if let ExactSolidJobStep::Ready(_) = cold(|effect| job.step(&session, &mut result, effect)) { break; }
+    }
+    let placed = result.expect("topology placement did not publish");
+    retire(&mut job, &session);
+    assert!(session.exact_solids_disjoint(&stock, &placed, 4096).unwrap());
+    let port = session.admitted_port();
+    let sibling = port.authority.session().unwrap();
+    assert!(!sibling.exact_solids_disjoint(&stock, &placed, 4096).unwrap());
+    let mut retirement = semio_os_flow::geometry::GeometryPortRetirement::new(Box::new(port));
+    for _ in 0..100000 { if retirement.terminal_is_empty() { break; } cold(|effect| retirement.close_step(effect)); }
+    assert!(retirement.terminal_is_empty());
+    let before = session.claimed_geometry_handles();
+    assert!(session.import_exact_topology(b"{}").is_err());
+    assert!(session.import_exact_topology(&vec![b' '; 262_145]).is_err());
+    assert_eq!(session.claimed_geometry_handles(), before);
+    session.dispose_geometry(&placed).unwrap();
+    assert!(!session.exact_solids_disjoint(&stock, &placed, 4096).unwrap());
+    session.close();
+}
+
+#[test]
+fn unverified_pack_cannot_claim_a_companion_topology_solid() {
+    let topology = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json"));
+    let carrier = [83, 66, 82, 80, 1, 1, 1, 1, 0, 3, 0, 0, 0, 65, 1, 2, 3];
+    let session = Session::new();
+    assert!(session.import_exact_topology_with_source(topology, &carrier).is_err());
+    assert!(session.claimed_geometry_handles().is_empty());
+    let matched = semio_s_artifact_stdio_semio_brep_schema::testkit::canonical_box_carrier();
+    let handle = session.import_exact_topology_with_source(topology, &matched).unwrap();
+    assert_eq!(invoke(&session, "volume", json!({"shape":handle}))["value"].as_f64(), Some(1.0));
+    let mut wrong_frame = matched.clone();
+    wrong_frame[6] = 2;
+    assert!(session.import_exact_topology_with_source(topology, &wrong_frame).is_err());
+    assert_eq!(session.claimed_geometry_handles().len(), 1);
+    session.close();
+}
+
+#[test]
+fn matched_pack_box_is_claimed_and_supports_certified_difference() {
+    use parry3d::shape::{Cuboid, Shape};
+    let topology = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json"));
+    let carrier = semio_s_artifact_stdio_semio_brep_schema::testkit::canonical_box_carrier();
+    let session = Session::new();
+    let stock = session.import_exact_topology_with_source(topology, &carrier).unwrap();
+    let cutter = session.import_exact_topology_with_source(topology, &carrier).unwrap();
+    let mut placed_job = None;
+    cold(|effect| ExactSolidJob::admit_placement(&session, &cutter, [[0.5,0.0,0.0,0.0],[0.0,0.5,0.0,0.0],[0.0,0.0,0.5,0.0]], &mut placed_job, effect));
+    let mut placed_job = placed_job.unwrap();
+    let mut placed = None;
+    for _ in 0..100000 {
+        if let ExactSolidJobStep::Ready(_) = cold(|effect| placed_job.step(&session, &mut placed, effect)) { break; }
+    }
+    let placed = placed.expect("paired cutter placement did not publish");
+    retire(&mut placed_job, &session);
+    assert!(session.claimed_geometry_handles().contains(&stock));
+    assert!(session.claimed_geometry_handles().contains(&placed));
+    assert!(!session.exact_solids_disjoint(&stock, &placed, 4096).unwrap());
+    let mut job = begin(&session, &stock, &placed);
+    let mut result = None;
+    for _ in 0..100000 {
+        if let ExactSolidJobStep::Ready(_) = cold(|effect| job.step(&session, &mut result, effect)) { break; }
+    }
+    let result = result.expect("paired box difference did not publish");
+    retire(&mut job, &session);
+    assert!(session.claimed_geometry_handles().contains(&result));
+    let volume = invoke(&session, "volume", json!({"shape":result}))["value"].as_f64().unwrap();
+    let oracle = Cuboid::new(parry3d::na::Vector3::repeat(0.5)).mass_properties(1.0).mass()
+        - Cuboid::new(parry3d::na::Vector3::repeat(0.25)).mass_properties(1.0).mass();
+    assert!((volume - f64::from(oracle)).abs() < 1e-6);
+    assert_eq!(invoke(&session, "volume", json!({"shape":stock}))["value"].as_f64(), Some(1.0));
+    session.close();
+}
+
+#[test]
 fn exact_affine_placement_publishes_and_refuses_invalid_matrices() {
     let case: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
     let (session, source, _) = setup(&case);
@@ -133,4 +219,41 @@ fn exact_affine_placement_publishes_and_refuses_invalid_matrices() {
         assert!((center[axis].as_f64().unwrap() - oracle[axis]).abs() < 1e-10);
     }
     session.close();
+}
+
+#[test]
+fn exact_separation_requires_live_claims_and_native_proof() {
+    use parry3d::{na::{Isometry3, Vector3}, query::intersection_test, shape::Cuboid};
+    let case: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let (session, a, b) = setup(&case);
+    let affine = [[1.0, 0.0, 0.0, 3.0], [0.0, 1.0, 0.0, -2.0], [0.0, 0.0, 1.0, 5.0]];
+    let mut slot = None;
+    cold(|effect| ExactSolidJob::admit_placement(&session, &b, affine, &mut slot, effect));
+    let mut job = slot.unwrap();
+    let mut placed = None;
+    for _ in 0..100000 {
+        if let ExactSolidJobStep::Ready(_) = cold(|effect| job.step(&session, &mut placed, effect)) { break; }
+    }
+    let placed = placed.expect("placement did not publish");
+    retire(&mut job, &session);
+    let stock = Cuboid::new(Vector3::repeat(1.0));
+    let tool = Cuboid::new(Vector3::repeat(0.5));
+    let stock_pose = Isometry3::translation(1.0, 1.0, 1.0);
+    let tool_pose = Isometry3::translation(3.5, -1.5, 5.5);
+    assert!(!intersection_test(&stock_pose, &stock, &tool_pose, &tool).unwrap());
+    assert!(session.exact_solids_disjoint(&a, &placed, 4096).unwrap());
+    assert!(!session.exact_solids_disjoint(&a, &b, 4096).unwrap());
+    assert!(!session.exact_solids_disjoint(&a, &a, 4096).unwrap());
+    assert!(!session.exact_solids_disjoint(&a, &placed, 0).unwrap());
+    assert!(!session.exact_solids_disjoint(&a, "missing", 4096).unwrap());
+    let port = session.admitted_port();
+    let sibling = port.authority.session().unwrap();
+    assert!(!sibling.exact_solids_disjoint(&a, &placed, 4096).unwrap());
+    let mut retirement = semio_os_flow::geometry::GeometryPortRetirement::new(Box::new(port));
+    for _ in 0..100000 { if retirement.terminal_is_empty() { break; } cold(|effect| retirement.close_step(effect)); }
+    assert!(retirement.terminal_is_empty());
+    session.dispose_geometry(&placed).unwrap();
+    assert!(!session.exact_solids_disjoint(&a, &placed, 4096).unwrap());
+    session.close();
+    assert!(!session.exact_solids_disjoint(&a, &b, 4096).unwrap());
 }

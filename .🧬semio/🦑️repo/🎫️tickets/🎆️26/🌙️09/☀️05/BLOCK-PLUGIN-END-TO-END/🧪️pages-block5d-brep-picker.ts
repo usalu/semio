@@ -4,8 +4,8 @@ import { readFile } from "node:fs/promises";
 import { chromium, devices, type Browser, type Page, type Locator } from "playwright";
 import { unzipSync, strFromU8 } from "fflate";
 import gltfValidator from "gltf-validator";
-import { parseByteFileUrl } from "../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
-import { savedDocument } from "./🧪️browser-saved-document.ts";
+import { byteFileUrl, parseByteFileUrl, writeByteFile } from "../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { savedDocument, savedDocumentReceipt, verifyOfflineSavedDocument } from "./🧪️browser-saved-document.ts";
 import { verifyBrepOffline } from "./🧪️browser-raw-brep-offline.ts";
 import { watchRawBrepPreview } from "./🧪️browser-brep-pending.ts";
 
@@ -336,16 +336,26 @@ async function pickFile(page: Page, item: Locator, touch = false) {
 }
 
 async function verifyPuzzleHandoff(page: Page, destination: URL, file: { name: string; mimeType: string; buffer: Buffer }, kindId: string, label: string, expectedUrl: string, expectedGlb: Buffer) {
+  assert.notEqual(destination.origin, origin.origin, "The Puzzle adopter must use separate origin storage");
   destination.searchParams.set("plugin", "puzzle5d");
   assert.ok((await page.goto(destination.href))?.ok());
-  await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
-  await page.locator("[data-semio-document-switch]").waitFor({ state: "hidden", timeout: 45_000 });
+  const ready = async () => {
+    await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
+    await page.locator("[data-semio-document-switch]").waitFor({ state: "hidden", timeout: 45_000 });
+  };
+  await ready();
   const worldSelector = '[data-slot="window"][id="puzzle5d-3d"] [data-instances-json]';
   const boardSelector = '[data-slot="window"][id="puzzle5d-2d"] [data-board-positions-json]';
   const world = page.locator(worldSelector).first(), board = page.locator(boardSelector).first();
   await world.locator("canvas").first().waitFor({ timeout: 45_000 });
   await board.waitFor({ timeout: 45_000 });
-  const baseline = Object.keys(JSON.parse((await board.getAttribute("data-board-positions-json")) ?? "{}"));
+  const boardPositions = async () => JSON.parse((await board.getAttribute("data-board-positions-json")) ?? "{}");
+  const baseline = await boardPositions();
+  const initial = await savedDocumentReceipt(page, []);
+  const reference = await writeByteFile(expectedGlb.length, async (from, to) => expectedGlb.subarray(from, to), async () => {});
+  const retainedUrl = byteFileUrl(reference);
+  assert.ok(retainedUrl);
+  const roots = file.mimeType === "application/zip" ? [reference.root] : [];
   const item = await command(page, world, "openImportSnapshot", "Import");
   await (await pickFile(page, item)).setFiles(file);
   const panel = page.locator('button[data-slot="panel-tab-button"][id="framework.panel.catalogue"]:visible').first();
@@ -363,22 +373,74 @@ async function verifyPuzzleHandoff(page: Page, destination: URL, file: { name: s
   const row = page.locator(`[role="treeitem"][data-ui-node-key=${JSON.stringify(key)}]:visible`);
   assert.equal(await row.count(), 1, "Imported kind ID must identify exactly one visible catalogue row");
   assert.ok((await row.innerText()).includes(label), "Imported kind must show its exported label");
-  await row.click();
-  await page.waitForFunction(async ({ baseline, boardSelector, worldSelector, expectedUrl, glb }) => {
-    const world = document.querySelector(worldSelector), board = document.querySelector(boardSelector);
-    const positions = JSON.parse(board?.getAttribute("data-board-positions-json") ?? "{}");
-    const instances = JSON.parse(world?.getAttribute("data-instances-json") ?? "[]");
-    const meshes = JSON.parse(world?.getAttribute("data-meshes-json") ?? "[]");
-    for (const mesh of meshes) {
-      let matches = mesh.url === expectedUrl;
-      if (!matches && typeof mesh.url === "string" && mesh.url.startsWith("blob:")) {
-        try { const data = new Uint8Array(await (await fetch(mesh.url)).arrayBuffer()); matches = data.length === glb.length && data.every((byte, i) => byte === glb[i]); } catch { matches = false; }
+  assert.deepEqual(await boardPositions(), baseline, "Import must leave the existing board intact");
+  const imported = await savedDocumentReceipt(page, roots, initial);
+  const placement = async (id?: string) => {
+    const handle = await page.waitForFunction(async ({ id, existing, boardSelector, worldSelector, expectedUrl, retainedUrl, glb }) => {
+      const world = document.querySelector(worldSelector), board = document.querySelector(boardSelector);
+      const positions = JSON.parse(board?.getAttribute("data-board-positions-json") ?? "{}");
+      const instances = JSON.parse(world?.getAttribute("data-instances-json") ?? "[]") as {
+        id: string; meshId: string; scale: number[]; rotation: number[]; provisional?: boolean;
+      }[];
+      const meshes = JSON.parse(world?.getAttribute("data-meshes-json") ?? "[]") as { id: string; url?: string }[];
+      for (const part of instances) {
+        if ((id ? part.id !== id : existing.includes(part.id)) || !(part.id in positions) || part.provisional) continue;
+        const url = meshes.find(mesh => mesh.id === part.meshId)?.url;
+        let matches = url === expectedUrl || url === retainedUrl;
+        if (!matches && url?.startsWith("blob:")) {
+          try {
+            const response = await fetch(url);
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            matches = response.ok && bytes.length === glb.length && bytes.every((byte, index) => byte === glb[index]);
+          } catch { matches = false; }
+        }
+        if (matches) return { id: part.id, position: positions[part.id], rotation: part.rotation, scale: part.scale };
       }
-      if (matches && instances.some((part: {id:string;meshId:string;provisional?:boolean}) => !baseline.includes(part.id) && part.id in positions && !part.provisional && part.meshId === mesh.id)) return true;
-    }
-    return false;
-  }, { baseline, boardSelector, worldSelector, expectedUrl, glb: [...expectedGlb] }, { timeout: 30_000 });
-  console.log("Puzzle5D imported the exact Block5D BRep catalog and placed its matching GLB in both views");
+      return false;
+    }, { id, existing: Object.keys(baseline), boardSelector, worldSelector, expectedUrl, retainedUrl, glb: [...expectedGlb] }, { timeout: 30_000 });
+    try {
+      const result = await handle.jsonValue();
+      assert.ok(result);
+      assert.deepEqual(await boardPositions(), { ...baseline, [result.id]: result.position });
+      return result;
+    } finally { await handle.dispose(); }
+  };
+  const rendered = async () => {
+    const failure = world.locator('[data-slot="world-mesh-failed"]');
+    await failure.waitFor({ state: "attached", timeout: 20_000 });
+    await world.getByRole("progressbar", { name: "Loading meshes" }).waitFor({ state: "hidden", timeout: 30_000 });
+    assert.equal(await failure.getAttribute("data-failed-meshes"), "0");
+  };
+  await row.click();
+  const part = await placement();
+  await rendered();
+  const placed = await savedDocumentReceipt(page, roots, imported);
+  await world.focus();
+  await page.keyboard.press("ControlOrMeta+Z");
+  await page.waitForFunction(({ id, boardSelector, worldSelector }) => {
+    const board = document.querySelector(boardSelector), world = document.querySelector(worldSelector);
+    if (!board || !world) return false;
+    return !(id in JSON.parse(board.getAttribute("data-board-positions-json") ?? "{}")) &&
+      !JSON.parse(world.getAttribute("data-instances-json") ?? "[]").some((part: { id: string }) => part.id === id);
+  }, { id: part.id, boardSelector, worldSelector }, { timeout: 30_000 });
+  assert.deepEqual(await boardPositions(), baseline);
+  const undone = await savedDocumentReceipt(page, roots, placed);
+  await world.focus();
+  await page.keyboard.press("ControlOrMeta+Shift+Z");
+  assert.deepEqual(await placement(part.id), part);
+  const saved = await savedDocumentReceipt(page, roots, undone);
+
+  const library = async () => {
+    await (await command(page, world, "documents.show", "Documents")).click({ timeout: 15_000 });
+    const panel = page.locator("[data-semio-document-library]");
+    await panel.waitFor({ timeout: 30_000 });
+    return panel;
+  };
+  await verifyOfflineSavedDocument(page, library, ready, saved, roots, async () => {
+    assert.deepEqual(await placement(part.id), part);
+    await rendered();
+  });
+  console.log("Puzzle5D placed, undid, redid and reopened the same raw BRep catalog mesh offline");
 }
 
 if (paddingOracle) {

@@ -11,7 +11,7 @@ fn fixed(copy_bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes,depth:1
 
 /// 🧵️ Owns one exact-size message and its incremental source cursor.
 pub struct RetainedDiagnosticMessage{
- total:usize,start:usize,partial:ManuallyDrop<Option<Vec<u8>>>,complete:ManuallyDrop<Option<String>>,binding:Option<(u8,usize,usize)>,cursor:TextReadCursor,utf8:Utf8Check,retirement:RetainedCloneClose,flight:Flight,closing:bool,transferred:bool,failed:bool,segment_done:bool,
+ total:usize,start:usize,partial:ManuallyDrop<Option<Vec<u8>>>,complete:ManuallyDrop<Option<String>>,binding:Option<semio_framework_value_paged_text::paged_text::TextReadIdentity>,cursor:TextReadCursor,utf8:Utf8Check,retirement:RetainedCloneClose,flight:Flight,closing:bool,transferred:bool,failed:bool,segment_done:bool,
 }
 impl RetainedDiagnosticMessage{
  /// 🌱️ Declares the exact final byte length without allocating.
@@ -22,8 +22,8 @@ impl RetainedDiagnosticMessage{
  pub fn demand(&self,source:TextReadView<'_>,body:usize,max:u64)->Result<RetirementDemand,ValueError>{
   if self.closing||self.transferred||self.failed||self.segment_done||self.binding.is_some_and(|id|id!=source.identity()){return Err(invalid())}
   if self.start.checked_add(source.len()).is_none_or(|end|end>self.total){return Err(invalid())}
-  if self.partial.is_none(){return Ok(RetirementDemand{capacity_bytes:self.total,..fixed(size_of::<Vec<u8>>()+size_of::<Option<(u8,usize,usize)>>())})}
-  if self.binding.is_none(){return Ok(fixed(size_of::<Option<(u8,usize,usize)>>()+size_of::<TextReadCursor>()+size_of::<Utf8Check>()))}
+  if self.partial.is_none(){return Ok(RetirementDemand{capacity_bytes:self.total,..fixed(size_of::<Vec<u8>>()+size_of::<Option<semio_framework_value_paged_text::paged_text::TextReadIdentity>>())})}
+  if self.binding.is_none(){return Ok(fixed(size_of::<Option<semio_framework_value_paged_text::paged_text::TextReadIdentity>>()+size_of::<TextReadCursor>()+size_of::<Utf8Check>()))}
   let offset=self.partial.as_ref().ok_or_else(invalid)?.len().checked_sub(self.start).ok_or_else(invalid)?;if offset==source.len(){return Ok(fixed(size_of::<bool>()))}if offset>source.len(){return Err(invalid())}
   let n=(source.len()-offset).min(body.max(1)).min(1024).min(usize::try_from(max.saturating_sub(1)/2).unwrap_or(usize::MAX));Ok(fixed(size_of::<TextReadCursor>()+size_of::<Utf8Check>()+size_of::<usize>()+size_of::<bool>()+n))
  }
@@ -45,7 +45,7 @@ impl RetainedDiagnosticMessage{
   })();if let Ok(step)=&result{if step.progress().retained_capacity_bytes!=0&&effect.actual().is_none(){*effect.actual()=Some(step.progress().retained_capacity_bytes)}}conclude(effect,base,result,work,|step|step.progress(),reply)
  }
  /// 📐️ Quotes release of the completed segment binding.
- pub fn next_segment_demand()->RetirementDemand{fixed(size_of::<usize>()+size_of::<Option<(u8,usize,usize)>>() + size_of::<bool>())}
+ pub fn next_segment_demand()->RetirementDemand{fixed(size_of::<usize>()+size_of::<Option<semio_framework_value_paged_text::paged_text::TextReadIdentity>>() + size_of::<bool>())}
  /// ⏭️ Admits another segment after a completed segment.
  pub fn next_segment(&mut self,grant:RetainedCloneGrant)->Result<Option<RetainedCloneProgress>,ValueError>{if !self.segment_done(){return Err(invalid())}let d=Self::next_segment_demand();if !retained_mutation_demand_fits(d,grant){return Ok(None)}self.start=self.partial.as_ref().ok_or_else(invalid)?.len();self.binding=None;self.segment_done=false;Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
  /// 📤️ Quotes final transfer of the exact-size validated message.

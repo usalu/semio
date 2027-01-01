@@ -7,6 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import fixture from "../🧫️fixtures/📐️dxf/🔣️.json";
+import * as THREE from "three";
+import { iconRenderCameraPose } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx";
+import { drawIconSvg } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
 import { writeIconDxf } from "../../📤️export/📐️dxf/🟦️.ts";
 import { writeSvg } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/📤️svg/🟦️.ts";
 
@@ -32,6 +35,36 @@ describe("Icon DXF export", () => {
     for (const [index, sample] of fixture.drawings.entries()) expect(summaries[index], sample.name).toEqual(sample.expected);
   }, 120_000);
 
+  it("preserves calibrated orthographic scale in paper millimetres at both densities", async () => {
+    const [modelWidth, modelHeight] = fixture.calibrated.modelMetres;
+    const scene = new THREE.Scene();
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(modelWidth, 0.2, modelHeight), new THREE.MeshStandardMaterial()));
+    const outputs: Uint8Array[] = [];
+    for (const sample of fixture.calibrated.cases) {
+      const request = {
+        assetUrl: "calibration.glb", format: "svg" as const, width: sample.width, height: sample.height,
+        resolution: sample.dpi, scale: sample.scale,
+        camera: { position: [0, -10, 0] as [number, number, number], target: [0, 0, 0] as [number, number, number], up: [0, 0, 1] as [number, number, number], zoom: 20, projection: "orthographic" as const },
+        lights: { sunAzimuth: 45, sunElevation: 35, sunIntensity: 1, ambientIntensity: 1 },
+        drawing: { background: false, fill: false, visibleLines: true },
+      };
+      const pose = iconRenderCameraPose(request, scene);
+      const camera = new THREE.OrthographicCamera(-sample.width / 2, sample.width / 2, sample.height / 2, -sample.height / 2, 0.1, 100);
+      camera.position.fromArray(pose.position); camera.up.fromArray(pose.up); camera.lookAt(...pose.target); camera.zoom = pose.zoom; camera.updateProjectionMatrix();
+      outputs.push(writeIconDxf(await drawIconSvg(scene, camera, request, { stroke: "#000000" })));
+    }
+    const drawings = read(outputs);
+    for (const [index, sample] of fixture.calibrated.cases.entries()) {
+      const drawing = drawings[index]!;
+      expect(drawing.audit).toEqual([]);
+      const points = drawing.entities.flatMap((entity) => (entity as { points?: number[][] }).points ?? []);
+      expect(points.length).toBeGreaterThan(0);
+      const extent = [0, 1].map((axis) => Math.max(...points.map((point) => point[axis]!)) - Math.min(...points.map((point) => point[axis]!)));
+      expect(extent[0]).toBeCloseTo(sample.expectedMm[0]!, 1);
+      expect(extent[1]).toBeCloseTo(sample.expectedMm[1]!, 1);
+    }
+  }, 120_000);
+
   it("retains nested stroke opacity while clipping to the sheet", () => {
     const svg = '<svg width="10mm" height="10mm" viewBox="0 0 10 10"><g opacity="0.5" fill="none"><path d="M-5,5L15,5" stroke="#ff0000" stroke-opacity="0.5"/></g></svg>';
     const [drawing] = read([writeIconDxf(svg)]);
@@ -51,6 +84,33 @@ describe("Icon DXF export", () => {
     const [drawing] = read([writeIconDxf(svg)]);
     expect(drawing!.audit).toEqual([]);
     expect(drawing!.entities).toMatchObject([{ type: "HATCH", loops: [{ hole: false }, { hole: false }] }]);
+  }, 120_000);
+
+  it("keeps distinct source layers distinct in CAD", () => {
+    const sample = fixture.layerIdentity;
+    const sources = [...sample.sources, ...sample.longSuffixes.map(suffix => sample.longPrefix.repeat(sample.longRepeat) + suffix)];
+    const group = (source: string, index: number) => `<g data-layer="${source}"><path d="M0,${index}L10,${index}"/></g>`;
+    const svg = (items: string[]) => `<svg width="10mm" height="10mm" viewBox="0 0 10 10"><g id="visible-lines" fill="none" stroke="black">${items.map(group).join("")}</g></svg>`;
+    const [drawing, reversed] = read([writeIconDxf(svg(sources)), writeIconDxf(svg([...sources].reverse()))]);
+    expect(drawing!.audit).toEqual([]);
+    expect(reversed!.audit).toEqual([]);
+    const names = drawing!.entities.map(entity => entity.layer);
+    expect(names[0]).toBe(names[4]);
+    expect(new Set(names.map(name => name.toLowerCase())).size).toBe(sources.length - 1);
+    expect(names[2]).toBe("VISIBLE-Walls_A");
+    expect(names.every(name => name.length <= 255)).toBe(true);
+    expect(reversed!.entities.map(entity => entity.layer).reverse()).toEqual(names);
+  }, 120_000);
+
+  it("decodes layer metadata exactly once before naming CAD layers", () => {
+    const groups = fixture.layerEntities.map((source, index) => `<g data-layer="${source}"><path d="M0,${index}L10,${index}"/></g>`).join("");
+    const svg = `<svg width="10mm" height="10mm" viewBox="0 0 10 10"><g id="visible-lines" fill="none" stroke="black">${groups}</g></svg>`;
+    const [drawing] = read([writeIconDxf(svg)]);
+    expect(drawing!.audit).toEqual([]);
+    expect(drawing!.entities.map(entity => entity.layer)).toEqual([
+      "VISIBLE-Walls&lt_", "VISIBLE-Walls_", "VISIBLE-Line_Break", "VISIBLE-Line_Break",
+      "VISIBLE-Line&#xA_Break", "VISIBLE-Quote's", "VISIBLE-Tabs_and_returns",
+    ]);
   }, 120_000);
 
   it("is deterministic", () => {

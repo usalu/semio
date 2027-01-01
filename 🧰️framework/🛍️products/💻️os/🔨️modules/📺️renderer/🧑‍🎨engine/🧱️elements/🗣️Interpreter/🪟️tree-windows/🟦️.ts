@@ -61,6 +61,7 @@ export type TreeWindowContextValue = {
   readonly revision?: () => number;
   readonly setOpen: (nodeKey: string, open: boolean) => void;
   readonly setFormPage?: (windowId: string, page: number) => void;
+  readonly resolveFormPage?: (windowId: string, requested: number, resolved: number, generation: number) => boolean;
   readonly reportWindows: (requests: readonly TreeWindowReportV1[], viewportRows: number) => void;
 };
 

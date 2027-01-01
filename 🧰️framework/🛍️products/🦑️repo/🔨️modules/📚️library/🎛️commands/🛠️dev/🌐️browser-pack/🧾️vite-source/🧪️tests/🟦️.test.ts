@@ -1,13 +1,44 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
+import { Ajv2020 } from "ajv/dist/2020.js";
 import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { DRAW_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_OWNER, drawSourceWitnessPluginsV2, DRAW_VITE_WITNESS } from "../../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts";
+import { DRAW_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_OWNER, IFC_VITE_WITNESS_INPUTS, IFC_VITE_WITNESS_OWNER, drawPagesSourceWitnessV2, drawSourceWitnessPluginsV2, DRAW_VITE_WITNESS } from "../../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts";
 import { verifyDrawViteSourcesV2, verifyDrawViteStartupV2 } from "../🟦️.ts";
+import witnessSchema from "../../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🔣️.schema.json" with { type: "json" };
 
 const ticket = join(process.cwd(), ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/🗑️generated");
 const row = (path: string, value: string) => ({ path, bytes: Buffer.byteLength(value), sha256: createHash("sha256").update(value).digest("hex") });
 const order = (a: { path: string }, b: { path: string }) => Buffer.from(a.path).compare(Buffer.from(b.path));
+
+test("IFC Pages binds the exact entry, owner and startup assets", async () => {
+  const generated = join(process.cwd(), ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️21/COMPLETE-IFC-4X3-ARTIFACT-EDITING-AND-INTERCHANGE/🗑️generated");
+  await mkdir(generated, { recursive: true });
+  const root = await mkdtemp(join(generated, "ifc-witness-"));
+  try {
+    const entry = join(root, IFC_VITE_WITNESS_INPUTS[0]);
+    await mkdir(dirname(entry), { recursive: true });
+    await writeFile(entry, 'console.log("IFC entry");');
+    await writeFile(join(root, "index.html"), '<script type="module" src="/@fs/' + entry.replaceAll("\\", "/") + '"></script>');
+    const witness = drawPagesSourceWitnessV2(root, { command: "build", profile: "release", variant: "stdio-ifc-4x3", renderer: "react", staticSite: "1" })!;
+    const { build } = await import("vite");
+    await build({ root, configFile: false, logLevel: "silent", plugins: [witness.main as never], worker: { plugins: () => [witness.worker() as never] }, build: { outDir: "dist" } });
+    const dist = join(root, "dist");
+    const evidence = await verifyDrawViteSourcesV2(root, dist, undefined, "stdio-ifc-4x3");
+    const manifest = JSON.parse(await readFile(join(dist, DRAW_VITE_WITNESS), "utf8"));
+    expect(new Ajv2020({ strict: true }).validate(witnessSchema, manifest)).toBe(true);
+    expect(manifest.owner).toBe(IFC_VITE_WITNESS_OWNER);
+    const entryRow = evidence.startup.find(row => row.path.endsWith(".js"))!;
+    verifyDrawViteStartupV2({ entry: entryRow.path, files: evidence.startup.map(row => ({ ...row, start: true })) }, evidence, evidence);
+    await expect(verifyDrawViteSourcesV2(root, dist, undefined, "stdio-gltf")).rejects.toThrow();
+    const asset = await readFile(join(dist, entryRow.path));
+    await writeFile(join(dist, entryRow.path), "stale asset");
+    await expect(verifyDrawViteSourcesV2(root, dist, undefined, "stdio-ifc-4x3")).rejects.toThrow();
+    await writeFile(join(dist, entryRow.path), asset);
+    await writeFile(entry, 'console.log("changed");');
+    await expect(verifyDrawViteSourcesV2(root, dist, undefined, "stdio-ifc-4x3")).rejects.toThrow();
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
 
 test("admits only a complete current source and exact assets witness", async () => {
   await mkdir(ticket, { recursive: true });

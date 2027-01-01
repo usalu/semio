@@ -1,0 +1,86 @@
+{
+  "catalog": {
+    "parts": [
+      {
+        "id": "kind",
+        "representations": [
+          {
+            "url": "  ",
+            "id": "empty"
+          },
+          {
+            "url": "catalog.glb",
+            "id": "primary"
+          },
+          {
+            "url": "later.glb",
+            "id": "secondary"
+          }
+        ]
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "explicit",
+      "partKind": "kind",
+      "3d": {
+        "meshUrl": "own.glb"
+      }
+    },
+    {
+      "id": "catalog",
+      "partKind": "kind",
+      "3d": {
+        "meshUrl": "  "
+      }
+    },
+    {
+      "id": "duplicate",
+      "partKind": "kind"
+    },
+    {
+      "id": "missing",
+      "partKind": "unknown"
+    },
+    {
+      "id": "selected",
+      "partKind": "kind",
+      "3d": {
+        "representationId": "secondary"
+      }
+    },
+    {
+      "id": "invalid",
+      "partKind": "kind",
+      "3d": {
+        "representationId": "missing"
+      }
+    },
+    {
+      "id": "empty",
+      "partKind": "kind",
+      "3d": {
+        "representationId": "empty"
+      }
+    },
+    {
+      "id": "explicit-selected",
+      "partKind": "kind",
+      "3d": {
+        "representationId": "secondary",
+        "meshUrl": "own.glb"
+      }
+    }
+  ],
+  "resolved": [
+    "own.glb",
+    "catalog.glb",
+    "catalog.glb",
+    null,
+    "later.glb",
+    null,
+    null,
+    "own.glb"
+  ]
+}

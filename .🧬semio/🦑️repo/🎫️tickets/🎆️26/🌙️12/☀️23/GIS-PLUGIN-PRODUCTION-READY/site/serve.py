@@ -38,6 +38,8 @@ def create_server(directory, port, unavailable=None):
 
 if __name__ == "__main__":
     port = int(sys.argv[2]) if len(sys.argv) > 2 else 6099
-    unavailable = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    unavailable = Path(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] else None
     with create_server(sys.argv[1], port, unavailable) as server:
+        if sys.argv[4:] == ["--ready"]:
+            print("READY", flush=True)
         server.serve_forever()

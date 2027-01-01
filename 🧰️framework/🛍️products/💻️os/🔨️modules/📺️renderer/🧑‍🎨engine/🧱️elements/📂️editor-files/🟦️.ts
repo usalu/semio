@@ -1,10 +1,14 @@
 import { useLayoutEffect, useMemo } from "../⚛️react-port/🟦️.ts";
+import { requestBrowserFileSelectionV1 } from "../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 
 /** 📂 Own pending image and file reads for one editor. A cancelled read never publishes a late result. */
 export function useEditorFileReads() {
   const reads = useMemo(() => {
     const pending = new Set<FileReader>();
+    const choosers = new Set<AbortController>();
     const cancel = () => {
+      for (const chooser of choosers) chooser.abort();
+      choosers.clear();
       for (const reader of pending) {
         pending.delete(reader);
         reader.abort();
@@ -23,7 +27,14 @@ export function useEditorFileReads() {
       };
       reader.readAsDataURL(file);
     };
-    return { read, cancel };
+    const pick = (accept: string, receive: (data: string) => void) => {
+      const chooser = new AbortController();
+      choosers.add(chooser);
+      void requestBrowserFileSelectionV1(accept, false, chooser.signal).then(([file]) => {
+        if (choosers.delete(chooser) && file !== undefined) read(file, receive);
+      });
+    };
+    return { read, pick, cancel };
   }, []);
   useLayoutEffect(() => reads.cancel, [reads]);
   return reads;

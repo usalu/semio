@@ -1,7 +1,8 @@
 {
   "identity": [
     "name",
-    "key"
+    "key",
+    "reporting_frequency"
   ],
   "cases": [
     {
@@ -24,7 +25,7 @@
       ]
     },
     {
-      "id": "duplicate-frequency",
+      "id": "insert-distinct-cadence",
       "insert": true,
       "before": [
         {
@@ -39,7 +40,19 @@
         "reportingFrequency": "Hourly",
         "index": null
       },
-      "outcome": "duplicate"
+      "outcome": "changed",
+      "after": [
+        {
+          "name": "Temperature",
+          "key": "*",
+          "reporting_frequency": "Daily"
+        },
+        {
+          "name": "Temperature",
+          "key": "*",
+          "reporting_frequency": "Hourly"
+        }
+      ]
     },
     {
       "id": "blank",
@@ -82,7 +95,8 @@
       ],
       "payload": {
         "name": "Temperature",
-        "key": "*"
+        "key": "*",
+        "reportingFrequency": "Daily"
       },
       "outcome": "changed",
       "after": [
@@ -105,7 +119,83 @@
       "before": [],
       "payload": {
         "name": "Temperature",
-        "key": "*"
+        "key": "*",
+        "reportingFrequency": "Daily"
+      },
+      "outcome": "missing"
+    },
+    {
+      "id": "duplicate-exact-cadence",
+      "insert": true,
+      "before": [
+        {
+          "name": "Temperature",
+          "key": "*",
+          "reporting_frequency": "Daily"
+        },
+        {
+          "name": "Temperature",
+          "key": "*",
+          "reporting_frequency": "Hourly"
+        }
+      ],
+      "payload": {
+        "name": "Temperature",
+        "key": "*",
+        "reportingFrequency": "Hourly",
+        "index": null
+      },
+      "outcome": "duplicate"
+    },
+    {
+      "id": "remove-second-cadence",
+      "insert": false,
+      "before": [
+        {
+          "name": "Temperature",
+          "key": "*",
+          "reporting_frequency": "Hourly"
+        },
+        {
+          "name": "Temperature",
+          "key": "*",
+          "reporting_frequency": "Daily"
+        }
+      ],
+      "payload": {
+        "name": "Temperature",
+        "key": "*",
+        "reportingFrequency": "Daily"
+      },
+      "outcome": "changed",
+      "after": [
+        {
+          "name": "Temperature",
+          "key": "*",
+          "reporting_frequency": "Hourly"
+        }
+      ],
+      "inverse": {
+        "name": "Temperature",
+        "key": "*",
+        "reportingFrequency": "Daily",
+        "index": 1
+      }
+    },
+    {
+      "id": "missing-distinct-cadence",
+      "insert": false,
+      "before": [
+        {
+          "name": "Temperature",
+          "key": "*",
+          "reporting_frequency": "Hourly"
+        }
+      ],
+      "payload": {
+        "name": "Temperature",
+        "key": "*",
+        "reportingFrequency": "Daily"
       },
       "outcome": "missing"
     }
@@ -113,6 +203,8 @@
   "cancelCuts": [
     0,
     1,
+    6,
+    7,
     8,
     32,
     128,

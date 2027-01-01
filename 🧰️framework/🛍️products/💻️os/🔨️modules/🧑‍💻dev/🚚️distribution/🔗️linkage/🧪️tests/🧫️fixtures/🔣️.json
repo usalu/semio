@@ -1,5 +1,7 @@
 {
   "files": {
+    "src/worker-query-entry.ts": "import workerUrl from \"./worker.ts?worker&url\";\nexport const production = workerUrl;\n",
+    "src/production-entry.ts": "if (import.meta.vitest) await import(\"./test-only-missing.ts\");\nexport const production = \"drawing shell\";\n",
     "package.json": "{}",
     "src/entry.ts": "import { present, absent } from \"./library.ts\";\nimport \"./nowhere.ts\";\nimport { useState } from \"react\";\nimport url from \"./asset.svg\";\nconsole.log(present, absent, useState, url);\nimport \"./🤖️generated/claims.json\";\nimport \"@semio-tech/flow-core\";\n",
     "src/library.ts": "export const present: number = 1;\n",

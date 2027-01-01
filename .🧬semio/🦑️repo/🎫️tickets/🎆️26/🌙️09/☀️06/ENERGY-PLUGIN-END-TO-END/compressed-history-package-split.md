@@ -1,0 +1,12 @@
+# Compressed History owner package
+
+The existing paid Deflate owner and its private two-source identity planner are now defined as the `semio-os-history-deflate` production workspace package; the History crate reexports the same public types when its existing `deflate` feature is enabled. The original owner source was retained in place. The Deflate law was previously mounted through `semio-os-history-file-decode-tests`; that mount has moved into the new owning package because the newer laws need private source provenance access. The file and frame companion suites remain in the companion package. No semantic compressed frame reader has been enabled.
+
+Test-inclusive source admission passed in run 20261231T203012123Z-12191-gjxeaq: History 248146/270336 bytes and the new owner 34834/262144 bytes. Independent Rust grammar passed run 20261231T202748253Z-73949-g3phyq; TOML workspace membership and direct dependency paths passed 20261231T202748242Z-73947-768rxo; embedded fixture paths passed 20261231T202754313Z-75593-77cktu; optional feature and unique suite ownership passed 20261231T203012115Z-12192-ze493a. These checks do not compile Rust. Native tests remain unrun due negative capacity headroom and the existing queue.
+
+The root Cargo.lock is still missing an edge and the new package. Claim `Cargo.lock` is held by `stdio-runtime-root-lock` since 2026-12-31 19:24:40 UTC, with note “Repair current declared workspace lock edges for mounted stdio release verification”; the claim interface exposes no expiry. Claim attempts were refused, and no supported direct contact for that external holder was found. The coordinator has been notified. Do not run locked workspace builds until its owner incorporates the exact following additions:
+
+- Add `semio-os-history-deflate` to the `semio-os-history` dependency array.
+- Add package `semio-os-history-deflate` version `0.1.0`, with dependency array `semio-framework-replication`, `semio-framework-value`, `semio-framework-value-native-decoding-loan`, `semio-framework-value-native-owned`, `semio-framework-value-persistent`, `semio-os-history-record-decode`, `semio-os-history-testing-retirement`, `serde_json`.
+
+The independent fixture oracle remains the earlier Python zlib run 20261231T202322846Z-4103-26t37w. The typed plan has not been consumed by a semantic identity field decoder. That integration must authenticate and retain both dictionary and inflated sources, settle receipts and cancellation, and execute full archive parity before removing the compressed frame refusal.

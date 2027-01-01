@@ -1,0 +1,9 @@
+# Progressive Section shape and room samples
+
+Shape review SHA-256 0a76f7d599745ca0be42f932e204f37d426e4a39bceaefd8df4d51b23f6a913b; room review SHA-256 1c4c6c396b7af4bd8107594decb740fb888c31c7250b3a4fa088cde0d81fd317; objects under `🗑️generated/section-pick-work-objects`. These layers require the separately staged BulgeSamples geometry review and follow the cold-work and partial retirement layers.
+
+Shape preparation retains a source/ring/edge cursor and the BulgeSamples iterator. Each budget visit emits at most one sample or performs one state transition; original region, opening, room and edge order is unchanged. For unlined rooms, the cold worker retains the room ID, ring and edge cursors, scans one sample at a time, and incrementally stores crossings in total floating-point order with duplicate counts. It emits one crossing or interval per turn instead of sorting a complete crossing vector. Cold APIs, external revision/lease responsibility and the two partial shape-vector retirement ingress methods remain unchanged.
+
+SQLite independently checked ten curve probes and the neutral room-crossing fixture; schemas passed. Staged Rust tests compare progressive shape paths and room intervals against synchronous flatten/sort for straight and curved rings and check one-sample growth, in addition to the prior cold parity regression. Both postimages parsed with tree-sitter. Rust compilation and tests were not run.
+
+This remains a work-unit boundary, not a fully funded operation: category/view scans, string clones, Vec growth and native BTree node insertion/removal are not physically quoted. A cancelled active ShapeConstruction or RoomCrossing retains additional data that the two vector ingress methods do not retire. SpatialGrid, maps, unlined state and completed picks still need funded retirement; no owner or job was mounted.

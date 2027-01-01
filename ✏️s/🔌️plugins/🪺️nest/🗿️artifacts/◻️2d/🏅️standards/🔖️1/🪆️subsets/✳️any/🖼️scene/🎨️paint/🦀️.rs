@@ -4,6 +4,11 @@ use super::*;
 use semio_framework_pack_json::Value;
 use semio_ui_locale::Locale;
 
+/// 🖼️ Builds the shared 2D canvas surface from a completed scene.
+pub fn canvas_surface(id: &str, scene: &semio_plugin::Canvas2dScene, name: &str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    semio_plugin::scene_surface(id, semio_ui_contract::SurfaceKind::Canvas2d, scene, name, None)
+}
+
 /// 🪡️ Provisional outline point and adjacent authored spans in layout coordinates.
 #[derive(Clone, Debug)]
 pub struct OutlineDraft {
@@ -15,6 +20,7 @@ pub struct OutlineDraft {
 /// 🏷️ What the viewing client adds on top of the document.
 #[derive(Clone, Debug, Default)]
 pub struct Marks<'a> {
+    pub hover_geometry: Option<String>,
     pub selected: BTreeSet<Nest2dInstanceKey>,
     pub hovered: BTreeSet<String>,
     pub selected_ids: BTreeSet<String>,
@@ -269,6 +275,9 @@ pub fn layers(document: &Nest2dSnapshot, marks: &Marks<'_>, locale: Locale) -> S
         }
     };
     let mut painter = Painter { fit: projection.fit, layers: Vec::new() };
+    if let Some(revision) = &marks.hover_geometry {
+        painter.layers.push(format!(r#"{{"id":"nest-hover-geometry","role":"meta","hoverGeometry":{}}}"#, quoted(revision)));
+    }
     if let Some(linear) = linear {
         let moved_target = marks.linear_plan.is_some() && document.rules.linear.as_ref().is_some_and(|authored| authored.curve != linear.curve);
         paint_linear(&mut painter, linear, marks, moved_target);
@@ -397,6 +406,21 @@ fn instance_target_id(key: &Nest2dInstanceKey) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scene_meta_carries_the_pointer_geometry_witness() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../✏️editor/🧪️tests/🧫️fixtures/hover-geometry.json")).unwrap();
+        let revision = fixture[0]["digest"].as_str().unwrap();
+        let document = Nest2dSnapshot::default();
+        let marks = Marks { hover_geometry: Some(revision.into()), ..Default::default() };
+        let output: serde_json::Value = serde_json::from_str(&layers(&document, &marks, Locale::En)).unwrap();
+        let metadata: Vec<_> = output.as_array().unwrap().iter().filter(|row| row["role"] == "meta").collect();
+        assert_eq!(metadata.len(), 1);
+        assert_eq!(metadata[0]["id"], "nest-hover-geometry");
+        assert_eq!(metadata[0]["hoverGeometry"], revision);
+        let viewer: serde_json::Value = serde_json::from_str(&layers(&document, &Marks::default(), Locale::En)).unwrap();
+        assert!(viewer.as_array().unwrap().iter().all(|row| row.get("hoverGeometry").is_none()));
+    }
 
     #[test]
     fn paint_keeps_finite_layers_and_limits_hatch_output() {

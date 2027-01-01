@@ -1,0 +1,9 @@
+{
+  "file": "Front.svg",
+  "retireDuring": [
+    "render",
+    "copy"
+  ],
+  "outcome": "cancelled",
+  "expectedCompletions": []
+}

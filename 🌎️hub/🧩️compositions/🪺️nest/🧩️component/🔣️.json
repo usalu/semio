@@ -227,6 +227,52 @@
             }
           },
           {
+            "id": "canvasPointerLeave",
+            "label": {
+              "native": {
+                "en": "Leave the Layout",
+                "de": "Anordnung verlassen"
+              },
+              "reuse": {
+                "en": "Leave the Layout",
+                "de": "Anordnung verlassen"
+              }
+            },
+            "kind": "view",
+            "iconId": "eye",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "audience": "input"
+            }
+          },
+          {
             "id": "canvasPointerMove",
             "label": {
               "native": {

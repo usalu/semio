@@ -39,6 +39,22 @@ export function cargoWasmArtifactsV1(stdout:string,packages:readonly string[],ta
  return[...found.values()].sort((left,right)=>left.path<right.path?-1:left.path>right.path?1:0);
 }
 
+/** 💾️ The programs the same report names for the requested packages, in order of the result path `native/<configuration>/<file>`: only what Cargo itself calls the executable of a `bin` target. Tests, build scripts and libraries are skipped, a program named twice is kept once. Pure.
+ * @see ../🧪️tests/📦️artifacts/💾️programs/🟦️.ts */
+export function cargoProgramArtifactsV1(stdout:string,packages:readonly string[],configuration:string):readonly RemoteArtifactSourceV1[]{
+ const wanted=new Set(packages),found=new Map<string,RemoteArtifactSourceV1>();
+ for(const line of stdout.split("\n")){
+  if(!line.startsWith("{"))continue;
+  let message:{reason?:unknown;package_id?:unknown;executable?:unknown;target?:{kind?:unknown};profile?:{test?:unknown}};
+  try{message=JSON.parse(line);}catch{continue;}
+  const {executable:source,target}=message;
+  if(message.reason!=="compiler-artifact"||typeof message.package_id!=="string"||!wanted.has(cargoPackageNameV1(message.package_id))||typeof source!=="string"||message.profile?.test===true||!Array.isArray(target?.kind)||!target.kind.includes("bin"))continue;
+  const path=`native/${configuration}/${basename(source)}`;
+  if(!found.has(path))found.set(path,{source,path});
+ }
+ return[...found.values()].sort((left,right)=>left.path<right.path?-1:left.path>right.path?1:0);
+}
+
 /** 🛡️ Why a set of artifacts is refused, or `undefined`: more files or more bytes than the policy allows, an unsafe or repeated path, a malformed digest. Pure. */
 export function remoteArtifactsProblemV1(artifacts:readonly RemoteArtifactV1[]):string|undefined{
  const limits=policy.limits,seen=new Set<string>();

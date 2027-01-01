@@ -140,8 +140,11 @@ impl NativeMediaPlayer {
 
     /// ⌨️ Applies a keyboard command.
     pub fn apply(&mut self, command: MediaKeyCommand) {
+        let position = self.transport.position_ms;
         self.transport.apply(command);
-        self.sync_cursor();
+        if command != MediaKeyCommand::Toggle || self.transport.position_ms != position {
+            self.sync_cursor();
+        }
     }
 
     /// ⏱️ Advances a video's clock by `delta_ms`; an audio player is advanced by [`Self::pull_audio`] instead.

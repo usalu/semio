@@ -119,8 +119,12 @@ fn segments_require_order_and_clearing_before_handoff() {
 fn scene_carrier_keys_are_bound_to_their_surface_kind() {
     let canvas = semio_ui_scene::Canvas2dSceneLane::Layers.body_key();
     let world = semio_ui_scene::World3dSceneLane::Meshes.body_key();
+    let board = semio_ui_scene::Board2dSceneLane::Snapshot.body_key();
     assert!(is_scene_resource_lane_key(canvas));
     assert!(is_scene_resource_lane_key(world));
+    assert!(is_scene_resource_lane_key(board));
+    assert!(scene_lane_matches_surface(board, ui_contract::SurfaceKind::Board2d));
+    assert!(!scene_lane_matches_surface(board, ui_contract::SurfaceKind::Canvas2d));
     assert!(scene_lane_matches_surface(canvas, ui_contract::SurfaceKind::Canvas2d));
     assert!(scene_lane_matches_surface(world, ui_contract::SurfaceKind::World3d));
     assert!(!scene_lane_matches_surface(canvas, ui_contract::SurfaceKind::World3d));
@@ -225,4 +229,60 @@ fn native_canvas_raster_pages_reach_verified_scene() {
     assert_eq!(node.canvas_2d.take().unwrap().raster_sources_json.unwrap().as_ptr(), pointer);
     assert_eq!(retained.as_ptr(), pointer);
     assert_eq!(retained.as_str(), wire);
+}
+
+#[test]
+fn native_board_segments_reconstruct_the_verified_graph() {
+    use semio_framework_value::serde_json::{self, Value};
+    use semio_ui_declaration::ui::{SurfaceKind, UiComponentSceneNode, UiPresence};
+    use semio_ui_scene::{Board2dScene, Board2dSceneLane, SceneLaneRef, SceneResourceKind};
+    let fixture: Value = serde_json::from_str(include_str!("🔣️board-transport.json")).unwrap();
+    let window = fixture["window"].as_str().unwrap();
+    let surface = fixture["surface"].as_str().unwrap();
+    let mut snapshot = fixture["snapshot"].clone();
+    snapshot["meta"] = serde_json::json!({"preview": "x".repeat(fixture["previewBytes"].as_u64().unwrap() as usize)});
+    let wire = snapshot.to_string();
+    let split = wire.len() / 2;
+    let parts = [&wire[..split], &wire[split..]];
+    let lane = Board2dSceneLane::Snapshot;
+    let owners = [0, 1].map(|index| format!("{surface}/{}/{index}", lane.body_key()));
+    let resources = [0, 1].map(|index| WindowResource::new(window, &owners[index], parts[index]).unwrap());
+    assert!(resources.iter().all(|resource| resource.pages() > 1));
+    let whole = WindowResource::new(window, "whole", &wire).unwrap();
+    let quote = WindowLaneQuote::new(wire.len(), resources, wire.len()).unwrap();
+    let grant = quote.turn_grant();
+    let mut reader = WindowLaneResource::new(quote, whole.digest);
+    assert_eq!(reader.begin_segment(1, resources[1], window, &owners[1]), Err(WindowResourceRefusal::Sequence));
+    assert_eq!(reader.begin_segment(0, resources[0], "wrong", &owners[0]), Err(WindowResourceRefusal::Authority));
+    for (index, (resource, part)) in resources.into_iter().zip(parts).enumerate() {
+        reader.begin_segment(index, resource, window, &owners[index]).unwrap();
+        for page_index in 1..=resource.pages() {
+            assert!(reader.acknowledge_action(index, resource, page_index, grant).is_some());
+            let page = WindowResourcePage { resource, index: page_index };
+            if page_index == 1 { assert_eq!(reader.begin_page(WindowResourcePage { resource, index: 2 }), Err(WindowResourceRefusal::Sequence)); }
+            reader.begin_page(page).unwrap();
+            let text = page.text(part).unwrap();
+            for chunk in text.as_bytes().chunks(4096) {
+                let chunk = std::str::from_utf8(chunk).unwrap();
+                assert!((0..3).any(|_| reader.append(chunk, &mut RetainedWorkLedger::new(grant), &mut None).unwrap()));
+            }
+            reader.finish_page().unwrap();
+            assert!(reader.acknowledge_action(index, resource, 0, grant).is_some());
+        }
+    }
+    let mut verified = VerifiedWorldLanes::default();
+    assert!(verified.store(7, ui_contract::UiNodeId(1), surface, lane, &mut reader, grant).is_some());
+    assert!(verified.matches_kind(SceneResourceKind::Board2d));
+    let mut source = Some(verified.get_mut(lane).unwrap().owner.take_original().unwrap());
+    let mut board = Board2dScene::base("old".into(), "camera-new".into(), true);
+    board.selection_json = "selection-new".into();
+    board.lanes.push(SceneLaneRef { lane: lane.name().into(), bytes: wire.len() as u32, hash: format!("{:016x}", whole.digest) });
+    let mut node = UiComponentSceneNode { host_id: String::new(), surface_id: window.into(), controller_id: String::new(), component_kind: SurfaceKind::Board2d, pane_id: None, binding_id: None, presence: UiPresence::default(), menu: None, canvas_2d: None, world_3d: None, node_graph: None, text_editor: None, table: None, paint_2d: None, virtual_file_system: None, tiled_map: None, board2d: Some(board), icon_render: None, ink_canvas: None, graph_timeline: None, block_list: None, diff_view: None, event_feed: None };
+    assert!(semio_ui_retained_tree::reconcile::handoff_verified_board2d_lane_digest(&mut node, lane, wire.len(), whole.digest, &mut source, grant).is_some());
+    let board = node.board2d.as_ref().unwrap();
+    assert_eq!(board.snapshot_json, wire);
+    assert_eq!(serde_json::from_str::<Value>(&board.snapshot_json).unwrap(), snapshot);
+    assert_eq!(board.camera_json, "camera-new");
+    assert_eq!(board.selection_json, "selection-new");
+    assert_eq!(source.as_deref(), Some("old"));
 }

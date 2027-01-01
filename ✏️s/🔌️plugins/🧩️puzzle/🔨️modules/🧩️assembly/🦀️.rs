@@ -17,6 +17,18 @@ use std::collections::{HashMap, HashSet};
 /// 📦️ Largest part geometry one import accepts, in bytes of the normalised GLB.
 pub const MAXIMUM_PART_BYTES: usize = 8 * 1024 * 1024;
 
+#[path = "🧵️glb-stl-pump.rs"]
+pub mod glb_stl_pump;
+
+#[path = "🧊️stream-stl.rs"]
+pub mod stream_stl;
+
+#[path = "📖️glb-ranges.rs"]
+pub mod glb_ranges;
+
+#[path = "🔺️glb-triangles.rs"]
+pub mod glb_triangles;
+
 #[path = "🖌️obj-file-set.rs"]
 pub mod obj_file_set;
 

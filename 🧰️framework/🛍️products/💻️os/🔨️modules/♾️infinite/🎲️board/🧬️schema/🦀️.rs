@@ -19,7 +19,7 @@ use semio_framework_value::retirement::*;
 
 #[path = "📸️board-snapshot-records/🦀️.rs"]
 mod board_snapshot_records;
-pub use board_snapshot_records::{BoardEdgeSnapshot, BoardHandleSnapshot, BoardNodeShape, BoardNodeSnapshot, BoardRegionSnapshot, BoardSnapshot, BoardSnapshotSchema};
+pub use board_snapshot_records::{BoardEdgeSnapshot, BoardHandleSnapshot, BoardLinkPolicy, BoardNodeShape, BoardNodeSnapshot, BoardRegionSnapshot, BoardSnapshot, BoardSnapshotSchema};
 
 #[path = "🧾️dag-output-sources/🦀️.rs"]
 mod dag_output_sources;
@@ -84,4 +84,25 @@ pub use layout_progress_error_and_dag_options::{DagLayoutOptions, DagLayoutOrien
 
 #[path = "🏷️edge-tips-and-descriptors/🦀️.rs"]
 mod edge_tips_and_descriptors;
-pub use edge_tips_and_descriptors::{board_edge_handle_ids, builtin_edge_tips, CameraDescriptor, EdgeTipCatalogEntry, EdgeTipDef, EdgeTipGeometry, NodeDescriptor};
+pub use edge_tips_and_descriptors::{board_edge_handle_ids, builtin_edge_tips, BoardDescriptorCensus, BOARD_DESCRIPTOR_MAX_ENTITY_ID_BYTES, BOARD_DESCRIPTOR_MAX_ITEMS, CameraDescriptor, EdgeTipCatalogEntry, EdgeTipDef, EdgeTipGeometry, NodeDescriptor};
+
+#[cfg(test)]
+mod descriptor_census_tests {
+    use super::*;
+
+    #[test]
+    fn descriptor_census_matches_capacity_oracle() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️descriptor-census.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let census = case["parts"].as_array().unwrap().iter().try_fold(BoardDescriptorCensus::default(), |sum, part| {
+                sum.checked_add(BoardDescriptorCensus { items: part[0].as_u64().unwrap() as usize, entity_id_bytes: part[1].as_u64().unwrap() as usize })
+            }).unwrap();
+            let oracle = case["parts"].as_array().unwrap().iter().fold((0u128, 0u128), |(items, bytes), part| (items + u128::from(part[0].as_u64().unwrap()), bytes + u128::from(part[1].as_u64().unwrap())));
+            let expected = case["admits"].as_bool().unwrap();
+            assert_eq!(expected, oracle.0 <= 8192 && oracle.1 <= 393216);
+            assert_eq!(census.admits(), expected);
+        }
+        assert!(BoardDescriptorCensus { items: usize::MAX, entity_id_bytes: 0 }.checked_add(BoardDescriptorCensus { items: 1, entity_id_bytes: 0 }).is_none());
+        assert!(BoardDescriptorCensus { items: 0, entity_id_bytes: usize::MAX }.checked_add(BoardDescriptorCensus { items: 0, entity_id_bytes: 1 }).is_none());
+    }
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs",
+      "before": "33bfc36d5efc605b70d6d0656f73bad65057544e1414adcab58e42651a66d0f6",
+      "after": "e1eeabdc5c6438ee9196507485e4433eff864e1b6da3762df4bf4eb4324ca43a",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs",
+      "before": "b6001b7e0552b006683bef01f32b23c5acfc564767687302153e1e69b19bcbcb",
+      "after": "8c1a134094bfeacd743c04dd672617105b60dc2c3eb8ad43d984a34b1fb4eca6",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "8c1e2615cab6f485f9450d214d9ca0ae83fd4d1f6dc609d724f580ccc0860c20",
+      "after": "dce20fd8443e6ae41016fa0c741c80ec5aa3ad39ba3d859fb29b7dd430500eba",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🧪️tests/🔬️unit/🧫️section-memo.json",
+      "before": null,
+      "after": "441da5cdfe8e712a8d702de43b66195a48345f9eaad257a06ef43b0fafbbe310",
+      "source": "object"
+    }
+  ]
+}

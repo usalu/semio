@@ -14,7 +14,7 @@ import type { ShellCoreAfterPanelHosting } from "../../📋️panel-hosting/🟦
 import { acceptsEditorTargetV1 } from "./editor-targets.ts";
 import { AGENT_SHELL_TARGET_FAULT, executeAgentShellCommandV1, focusAgentWindowV1, projectShellStateV1, setAgentPanelPathV1, type AgentChromeV1, type AgentShellHostV1 } from "../🟦️.ts";
 import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
-import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { spawnedIdOfWindowInstanceV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { windowHostEventActionV1 } from "../../📨️window-invocation/🟦️.ts";
 
 export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
@@ -63,13 +63,24 @@ export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
     writeUtility: (windowId, utilityId) => core.writeUtilityRegister(windowId, utilityId, null).kind !== "refused",
     writeTool: (toolId) => core.writeToolRegister(toolId, null).kind !== "refused",
     openDialog: (command) => {
-      const session = core.sessionRef.current;
+      const primary = core.sessionRef.current;
+      const windowId = core.activeWindowIdRef.current;
+      const spawnedId = windowId === null ? null : spawnedIdOfWindowInstanceV1(windowId, core.spawnedIdsRef.current);
+      const binding = core.spawnedAppsRef.current.find(entry => entry.id === spawnedId);
+      const app = binding && core.loadedPlugins.find(entry => entry.handle.pluginId === binding.pluginId)?.manifest.apps.find(entry => entry.id === binding.appId);
+      const session = spawnedId === null ? primary : binding && app ? { pluginId: binding.pluginId, instanceId: binding.instanceId, app } : null;
       const plan = planAgentOpenDialogV1(session, command);
       if (!plan.ok) return plan.fault;
-      const dialog = core.makeOwnedDialog(plan.dialogId, core.captureDialogOrigin(session), plan.seedArgs);
+      const source = core.captureDialogOrigin(session);
+      if (source === null) return "dialog.no-session";
+      const target = spawnedId === null ? undefined : { origin: source, spawnedId };
+      const mount = windowId === null ? undefined : core.mountedWindowOwnersRef.current.get(windowId);
+      const dialog = core.makeOwnedDialog(
+        plan.dialogId, target === undefined ? source : core.captureDialogOrigin(primary), plan.seedArgs, target,
+        windowId === null ? undefined : { id: windowId, mount: mount ?? null },
+      );
       if (dialog === null) return "dialog.no-session";
-      core.liveDialogRef.current = dialog;
-      core.dispatch({ type: "SET_DIALOG", value: dialog });
+      core.dispatch({ type: "OPEN_DIALOG", value: dialog });
       return null;
     },
     setExample: (exampleId) => {

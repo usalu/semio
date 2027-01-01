@@ -97,3 +97,11 @@ test("an invalid source pin produces a failed governed run and no marker",()=>{
  expect(record.state).toBe("failed");expect(record.exitCode).not.toBe(0);expect(record.command).toBe(truncate(["repo",...args].join(" ")));
  expect(readFileSync(join(dir,"output.log"),"utf8")).not.toContain("BIM_MOUNTED_DXF_VERIFIED ");
 });
+
+test("combined intent is authenticated in both terminal markers",()=>{
+ const options={sourceIntent:"lturn-route-schedule" as const};
+ const tagged=good.map(line=>line.startsWith("BIM_MOUNTED_DXF_")?line+" lturn-route-schedule":line).join("\n");
+ expect(()=>verifyBimMountedDxfTerminalV1(tagged,sourcePin,sourceDigest,codePin,options)).not.toThrow();
+ expect(()=>verifyBimMountedDxfTerminalV1(good.join("\n"),sourcePin,sourceDigest,codePin,options)).toThrow();
+ expect(()=>verifyBimMountedDxfTerminalV1(tagged,sourcePin,sourceDigest,codePin)).toThrow();
+});

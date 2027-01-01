@@ -31,19 +31,20 @@ const isLiteral=(node:Parser.SyntaxNode|undefined):node is Parser.SyntaxNode=>no
 /** 🌳️ The same references as read by a real Rust parser. */
 function parsedRustReferences(text:string):string[]{
  const root=rustParser.parse(text).rootNode,included:string[]=[],modules:string[]=[];
- let inline=false;
  for(const macro of root.descendantsOfType("macro_invocation")){
   const body=macro.namedChildren.find(child=>child.type==="token_tree"),parts=body?.namedChildren.filter(child=>!child.type.endsWith("comment"))??[];
   if(/^include(?:_str|_bytes)?$/u.test(macro.childForFieldName("macro")?.text??"")&&parts.length===1&&isLiteral(parts[0]))included.push(literalOf(parts[0]));
  }
  for(const module of root.descendantsOfType("mod_item")){
-  if(module.childForFieldName("body")){inline=true;continue;}
+  let around=module.parent;
+  while(around&&around.type!=="mod_item")around=around.parent;
+  if(module.childForFieldName("body")||around)continue;
   for(let before=module.previousNamedSibling;before&&(before.type==="attribute_item"||before.type.endsWith("comment"));before=before.previousNamedSibling){
    const attribute=before.namedChildren.find(child=>child.type==="attribute");
    if(attribute?.namedChildren[0]?.text==="path"&&isLiteral(attribute.childForFieldName("value")??undefined))modules.push(literalOf(attribute.childForFieldName("value")!));
   }
  }
- return inline?included:[...included,...modules];
+ return[...included,...modules];
 }
 
 describe("missing half",()=>{
@@ -84,6 +85,11 @@ describe("missing half",()=>{
  test("the reference vectors match the schema and the Python scanner",()=>{
   expect(valid("ReferenceFixture",references)).toBe(true);
   expect(Bun.spawnSync(["python3",`${import.meta.dir}/🦀️oracle.py`]).exitCode).toBe(0);
+ });
+ test("the reference vectors agree with tree-sitter",()=>{for(const row of references.cases)expect([row.name,rustReferencesV1(row.text).sort()]).toEqual([row.name,parsedRustReferences(row.text).sort()]);});
+ test("a new module named beside an inline one belongs to the source that names it",()=>{
+  const files:Record<string,string>={"a/🦀️.rs":'#[path = "part.rs"]\nmod part;\npub mod testkit { pub use super::part::x; }\n'};
+  expect(missingHalvesV1(["a/🦀️.rs"],viewOf(files),facts).map(row=>[row.kind,row.path,row.importer])).toEqual([["missing-file","a/part.rs","a/🦀️.rs"]]);
  });
  for(const row of references.cases)test(row.name,()=>{expect([...rustReferencesV1(row.text)].sort()).toEqual([...row.references].sort());});
  test("placement refuses a moved live file, foreign bytes, a file that adds nothing and one that removes exports",()=>{

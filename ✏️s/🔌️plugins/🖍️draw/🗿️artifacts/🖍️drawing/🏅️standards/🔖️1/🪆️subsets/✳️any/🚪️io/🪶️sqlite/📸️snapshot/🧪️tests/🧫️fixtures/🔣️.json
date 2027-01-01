@@ -485,5 +485,23 @@
     "fff8000000000001",
     "0000000000000001"
   ],
-  "intrinsicSamples": 100000
+  "intrinsicSamples": 100000,
+  "patternOpacityCases": [
+    {
+      "fill": null,
+      "stroke": null
+    },
+    {
+      "fill": 0.25,
+      "stroke": 0.75
+    },
+    {
+      "fill": 0,
+      "stroke": null
+    },
+    {
+      "fill": null,
+      "stroke": 1
+    }
+  ]
 }

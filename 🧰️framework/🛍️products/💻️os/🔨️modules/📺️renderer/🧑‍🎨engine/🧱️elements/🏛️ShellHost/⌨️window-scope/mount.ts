@@ -41,8 +41,8 @@ export function captureFilePreviewWindowV1(
   const current = captureWindowMountV1(() => windows.current, id);
   return {
     id,
-    retain(begin: () => () => void): () => void {
-      if (!current()) return () => {};
+    retain(begin: () => () => void): (() => void) | null {
+      if (!current()) return null;
       const release = begin();
       let active = true;
       const unsubscribe = windows.subscribe(() => { if (!current()) retire(); });
@@ -52,7 +52,7 @@ export function captureFilePreviewWindowV1(
         unsubscribe();
         release();
       }
-      if (!current()) retire();
+      if (!current()) { retire(); return null; }
       return retire;
     },
   };

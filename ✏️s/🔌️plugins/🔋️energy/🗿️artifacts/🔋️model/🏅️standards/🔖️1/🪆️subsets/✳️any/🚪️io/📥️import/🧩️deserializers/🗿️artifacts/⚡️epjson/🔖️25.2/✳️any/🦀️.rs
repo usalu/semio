@@ -22,17 +22,18 @@
 //! @see https://energyplus.readthedocs.io/en/latest/schema.html
 //! @see ../../../../../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/📓️w6-epjson-io.md
 use crate::air_exchange::InfiltrationMethod;
-use crate::export::epjson::{glazing_material_name, surface_basis, surface_normal, CONSTANT_DESIGN_FLOW_COEFFICIENTS, CONTRACT_OUTPUT_METERS, CONTRACT_OUTPUT_VARIABLES, DUAL_SETPOINT_CONTROL_SCHEDULE};
+use crate::export::epjson::{glazing_material_name, is_contract_output, parse_output_cadence, surface_basis, surface_normal, CONSTANT_DESIGN_FLOW_COEFFICIENTS, CONTRACT_OUTPUT_METERS, DUAL_SETPOINT_CONTROL_SCHEDULE, WallInfiltrationExchange};
 use crate::export::report::notice;
 use semio_framework_diagnostic::notice::{Notice, Noticed};
 use crate::model::{
-    Construction, EntityId, EquipmentGain, Fenestration, GasKind, GasMaterial, GlazingMaterial, GroundTemperatureConfig, IdealLoadsSystem, Infiltration, LightingGain, Material, Model, OutputReportFrequency, OutputVariableSpec, OutsideBoundary,
+    Construction, EntityId, EquipmentGain, Fenestration, GasKind, GasMaterial, GlazingMaterial, GroundTemperatureConfig, IdealLoadsSystem, Infiltration, LightingGain, Material, Model, OutputVariableSpec, OutsideBoundary,
     PeopleGain, ShadingSurface, Site, Space, Surface, SurfaceClass, Thermostat, Zone,
 };
 use crate::schedule::ScheduleId;
 use crate::schedule::{AnnualSchedule, CompactScheduleRule, ConstantSchedule, DailySchedule, ScheduleInterpolation, WeeklySchedule};
 use crate::snapshot::EnergyModelSnapshot;
 use semio_framework_pack_json::{Object, Value};
+use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "🔎️audit/🦀️.rs"]
 mod field_audit;
@@ -95,10 +96,6 @@ fn number_or(fields: &Object, key: &str, fallback: f64) -> f64 {
 
 fn text<'a>(fields: &'a Object, key: &str) -> Option<&'a str> {
     fields.get(key).and_then(Value::as_str)
-}
-
-fn name_matches(actual: &str, expected: Option<&str>) -> bool {
-    expected.is_some_and(|name| actual.eq_ignore_ascii_case(name))
 }
 
 fn flag(fields: &Object, key: &str, fallback: bool) -> bool {
@@ -204,11 +201,13 @@ pub fn decode_model(document: &Value) -> Result<EpJsonImport, String> {
     let glazing = decode_constructions(root, &mut model, &material_names, &mut diagnostics);
     let zone_names = decode_zones(root, &mut model);
     decode_surfaces(root, &mut model, &zone_names, &geometry, &mut diagnostics);
-    derive_volumes(root, &mut model, &mut diagnostics);
+    let floor_areas = derive_zone_geometry(root, &mut model, &mut diagnostics);
     decode_apertures(root, &mut model, &glazing, &geometry, &mut diagnostics);
     decode_shading(root, &mut model, &schedules, &geometry, &mut diagnostics);
     let targets = Targets::of(root, &zone_names);
-    decode_gains(root, &mut model, &targets, &schedules, &mut diagnostics);
+    let wall_exchange = objects(root, "ZoneInfiltration:DesignFlowRate").iter().any(|(_, fields)| text(fields, "design_flow_rate_calculation_method").is_some_and(|method| method.eq_ignore_ascii_case("Flow/ExteriorWallArea"))).then(|| WallInfiltrationExchange::from_document(root)).flatten();
+    let wall_zones = wall_exchange.as_ref().map(|exchange| exchange.model_zone_ids(&model, |zone| zone.name.clone(), |surface| surface.name.clone()));
+    decode_gains(root, &mut model, &floor_areas, &targets, &schedules, wall_exchange.as_ref().zip(wall_zones.as_ref()), &mut diagnostics);
     decode_hvac(root, &mut model, &targets, &schedules, &mut diagnostics);
     decode_outputs(root, &mut model, &mut diagnostics);
     Ok(EpJsonImport { model, diagnostics })
@@ -235,7 +234,7 @@ impl Geometry {
 
     /// 🌍️ A ring of a zone in world coordinates, wound counter-clockwise seen from outside.
     fn world(&self, zone: &str, mut ring: Vec<[f64; 3]>) -> Vec<[f64; 3]> {
-        if let Some((origin, degrees)) = self.origins.get(&zone.to_lowercase()) {
+        if !self.origins.is_empty() && let Some((origin, degrees)) = self.origins.get(&zone.to_lowercase()) {
             let (sin, cos) = degrees.to_radians().sin_cos();
             for vertex in &mut ring {
                 let [x, y, z] = *vertex;
@@ -348,17 +347,19 @@ fn decode_constructions(root: &Object, model: &mut Model, material_names: &[Stri
         .into_iter()
         .map(|(name, fields)| (name.to_string(), number_or(fields, "u_factor", 0.0), number_or(fields, "solar_heat_gain_coefficient", 0.0), number_or(fields, "visible_transmittance", 0.0)))
         .collect();
+    let materials = doors::first_named(material_names, String::as_str);
+    let glazing_names = doors::first_named(&glazing_materials, |(name, _, _, _)| name);
     let mut glazing_constructions = Vec::new();
     let mut next = CONSTRUCTION_BASE;
     for (name, fields) in objects(root, "Construction") {
         let layers: Vec<&str> = LAYER_KEYS.iter().filter_map(|key| text(fields, key)).collect();
-        if let Some(single) = layers.first().filter(|_| layers.len() == 1).and_then(|layer| glazing_materials.iter().find(|(material, _, _, _)| material.eq_ignore_ascii_case(layer))) {
+        if let Some(single) = layers.first().filter(|_| layers.len() == 1).and_then(|layer| doors::named(&glazing_names, Some(layer))).map(|index| &glazing_materials[index]) {
             glazing_constructions.push((name.to_string(), single.1, single.2, single.3));
             continue;
         }
         let mut ids = Vec::new();
         for (index, layer) in layers.iter().enumerate() {
-            match material_names.iter().position(|material| material.eq_ignore_ascii_case(layer)) {
+            match doors::named(&materials, Some(layer)) {
                 Some(position) => ids.push(EntityId(MATERIAL_BASE + position as u32)),
                 None => {
                     diagnostics.push(notice("epjson.construction.unknown-layer", "Construction", name, format!("layer {index} \"{layer}\" is not an imported material and is left out"), format!("die Schicht {index} \"{layer}\" ist kein übernommenes Material und fehlt")));
@@ -384,6 +385,7 @@ fn decode_zones(root: &Object, model: &mut Model) -> Vec<String> {
         });
         names.push(name.to_string());
     }
+    let zones = doors::first_named(&names, String::as_str);
     for (index, (name, fields)) in objects(root, "Space").into_iter().enumerate() {
         let Some(zone) = text(fields, "zone_name").and_then(|zone| names.iter().position(|candidate| candidate.eq_ignore_ascii_case(zone))) else { continue };
         model.spaces.push(Space { id: EntityId(SPACE_BASE + index as u32), name: name.to_string(), zone_id: EntityId(ZONE_BASE + zone as u32), floor_area_m2: number_or(fields, "floor_area", 0.0) });
@@ -394,14 +396,16 @@ fn decode_zones(root: &Object, model: &mut Model) -> Vec<String> {
 fn decode_surfaces(root: &Object, model: &mut Model, zone_names: &[String], geometry: &Geometry, diagnostics: &mut Vec<Notice>) {
     const KIND: &str = "BuildingSurface:Detailed";
     let rows = objects(root, KIND);
-    let surface_names: Vec<&str> = rows.iter().map(|(name, _)| *name).collect();
+    let surface_names = doors::first_named(&rows, |(name, _)| name);
+    let zones = doors::first_named(zone_names, String::as_str);
+    let constructions = doors::first_named(&model.constructions, |row| &row.name);
     for (index, (name, fields)) in rows.iter().enumerate() {
         let zone_name = text(fields, "zone_name").unwrap_or_default();
-        let Some(zone) = zone_names.iter().position(|candidate| candidate.eq_ignore_ascii_case(zone_name)) else {
+        let Some(zone) = doors::named(&zones, Some(zone_name)) else {
             diagnostics.push(notice("epjson.surface.unknown-zone", KIND, name, "skipped, its zone is not defined", "übersprungen, seine Zone ist nicht definiert"));
             continue;
         };
-        let construction = model.constructions.iter().find(|construction| name_matches(&construction.name, text(fields, "construction_name"))).map(|construction| construction.id);
+        let construction = doors::named(&constructions, text(fields, "construction_name")).map(|position| model.constructions[position].id);
         let Some(construction_id) = construction else {
             diagnostics.push(notice("epjson.surface.unknown-construction", KIND, name, "skipped, its construction is not imported", "übersprungen, sein Aufbau wurde nicht übernommen"));
             continue;
@@ -413,7 +417,7 @@ fn decode_surfaces(root: &Object, model: &mut Model, zone_names: &[String], geom
             "ground" => OutsideBoundary::Ground,
             "adiabatic" => OutsideBoundary::Adiabatic,
             "othersidecoefficients" => OutsideBoundary::OtherSideTemperature,
-            "surface" => match text(fields, "outside_boundary_condition_object").and_then(|peer| surface_names.iter().position(|candidate| candidate.eq_ignore_ascii_case(peer))) {
+            "surface" => match doors::named(&surface_names, text(fields, "outside_boundary_condition_object")) {
                 Some(position) if position != index => OutsideBoundary::Interzone(EntityId(SURFACE_BASE + position as u32)),
                 _ => {
                     approximate("adiabatic, its partner surface is missing", "adiabat, die Partnerfläche fehlt");
@@ -433,10 +437,10 @@ fn decode_surfaces(root: &Object, model: &mut Model, zone_names: &[String], geom
                 OutsideBoundary::OutdoorAir
             }
         };
-        let class = match (text(fields, "surface_type").unwrap_or("Wall"), &outside) {
-            ("Roof", _) => SurfaceClass::Roof,
-            ("Ceiling", _) => SurfaceClass::Ceiling,
-            ("Floor", _) => SurfaceClass::Floor,
+        let class = match (text(fields, "surface_type").unwrap_or("Wall").to_ascii_lowercase().as_str(), &outside) {
+            ("roof", _) => SurfaceClass::Roof,
+            ("ceiling", _) => SurfaceClass::Ceiling,
+            ("floor", _) => SurfaceClass::Floor,
             (_, OutsideBoundary::Interzone(_)) => SurfaceClass::Interzone,
             (_, OutsideBoundary::Adiabatic) => SurfaceClass::Adiabatic,
             _ => SurfaceClass::ExteriorWall,
@@ -456,44 +460,49 @@ fn decode_surfaces(root: &Object, model: &mut Model, zone_names: &[String], geom
     }
 }
 
-/// 📦️ Fills the volume of a zone that states none from its closed surface set, and the floor area of a space that states none from the zone floor.
-fn derive_volumes(root: &Object, model: &mut Model, diagnostics: &mut Vec<Notice>) {
-    for index in 0..model.zones.len() {
-        let zone = &model.zones[index];
-        if zone.volume_m3 > 0.0 {
-            continue;
+/// 📦️ Accumulates geometric volumes and floor areas once, in the authored surface order.
+fn derive_zone_geometry(root: &Object, model: &mut Model, diagnostics: &mut Vec<Notice>) -> BTreeMap<u32, f64> {
+    let mut six_volumes: BTreeMap<_, f64> = model.zones.iter().filter(|zone| zone.volume_m3 <= 0.0 || zone.volume_m3.is_nan())
+        .map(|zone| (zone.id.0, -0.0)).collect();
+    let mut floor_areas = BTreeMap::new();
+    for surface in &model.surfaces {
+        if let Some(six) = six_volumes.get_mut(&surface.zone_id.0) {
+            for term in six_volume_terms(&surface.vertices_m) { *six += term; }
         }
-        let volume = enclosed_volume(model.surfaces.iter().filter(|surface| surface.zone_id == zone.id).map(|surface| surface.vertices_m.as_slice()));
+        if surface.class == SurfaceClass::Floor {
+            *floor_areas.entry(surface.zone_id.0).or_insert(-0.0) += crate::geometry::surface_area_m2(&surface.vertices_m);
+        }
+    }
+    for zone in &mut model.zones {
+        let Some(six) = six_volumes.get(&zone.id.0) else { continue; };
+        let volume = (*six / 6.0).abs();
         diagnostics.push(notice("epjson.zone.volume-derived", "Zone", &zone.name, format!("states no volume; {volume:.3} m3 is computed from its surfaces"), format!("nennt kein Volumen; {volume:.3} m3 werden aus den Flächen berechnet")));
-        model.zones[index].volume_m3 = volume;
+        zone.volume_m3 = volume;
     }
-    for (name, fields) in objects(root, "Space") {
-        if number(fields, "floor_area").is_some() {
-            continue;
-        }
-        let Some(index) = model.spaces.iter().position(|space| space.name == name) else { continue };
-        let zone_id = model.spaces[index].zone_id;
-        if model.spaces.iter().filter(|space| space.zone_id == zone_id).count() == 1 {
-            model.spaces[index].floor_area_m2 = floor_area(model, zone_id);
+    if let Some(spaces) = root.get("Space").and_then(Value::as_object) {
+        let mut counts = BTreeMap::new();
+        for space in &model.spaces { *counts.entry(space.zone_id.0).or_insert(0) += 1; }
+        for space in &mut model.spaces {
+            let stated = spaces.get(&space.name).and_then(Value::as_object).and_then(|fields| number(fields, "floor_area"));
+            if stated.is_none() && counts.get(&space.zone_id.0) == Some(&1) {
+                space.floor_area_m2 = floor_areas.get(&space.zone_id.0).copied().unwrap_or(-0.0);
+            }
         }
     }
+    floor_areas
 }
 
 /// 🧊️ The volume a closed set of outward wound polygons encloses.
 pub fn enclosed_volume<'a>(rings: impl Iterator<Item = &'a [[f64; 3]]>) -> f64 {
-    let six: f64 = rings
-        .flat_map(|ring| {
-            (1..ring.len().saturating_sub(1)).map(move |index| {
-                let (a, b, c) = (ring[0], ring[index], ring[index + 1]);
-                a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])
-            })
-        })
-        .sum();
+    let six: f64 = rings.flat_map(six_volume_terms).sum();
     (six / 6.0).abs()
 }
 
-fn floor_area(model: &Model, zone_id: EntityId) -> f64 {
-    model.surfaces.iter().filter(|surface| surface.zone_id == zone_id && surface.class == SurfaceClass::Floor).map(|surface| crate::geometry::surface_area_m2(&surface.vertices_m)).sum()
+fn six_volume_terms(ring: &[[f64; 3]]) -> impl Iterator<Item = f64> + '_ {
+    (1..ring.len().saturating_sub(1)).map(move |index| {
+        let (a, b, c) = (ring[0], ring[index], ring[index + 1]);
+        a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])
+    })
 }
 
 fn decode_shading(root: &Object, model: &mut Model, schedules: &ScheduleNames, geometry: &Geometry, diagnostics: &mut Vec<Notice>) {
@@ -505,6 +514,16 @@ fn decode_shading(root: &Object, model: &mut Model, schedules: &ScheduleNames, g
         } else { None };
         model.shading_surfaces.push(ShadingSurface { id: EntityId(SHADING_BASE + index as u32), name: name.to_string(), vertices_m: geometry.world("", vertices_of(fields)), transmittance_schedule_id });
     }
+}
+
+fn projections_by_window<'a>(rows: &[(&str, &'a Object)]) -> std::collections::BTreeMap<&'a str, &'a Object> {
+    let mut index = std::collections::BTreeMap::new();
+    for &(_, fields) in rows {
+        if let Some(window) = text(fields, "window_or_door_name") {
+            index.entry(window).or_insert(fields);
+        }
+    }
+    index
 }
 
 /// 🪟️ Decodes every `FenestrationSurface:Detailed`. The glazing is either a single-layer simple-glazing
@@ -520,26 +539,42 @@ fn decode_apertures(root: &Object, model: &mut Model, glazing: &[(String, f64, f
         .into_iter()
         .map(|(material, fields)| (material, number_or(fields, "u_factor", 0.0), number_or(fields, "solar_heat_gain_coefficient", 0.0), number_or(fields, "visible_transmittance", 0.0)))
         .collect();
-    let mirrored = doors::mirrored_openings(root, model, glazing, geometry, diagnostics);
-    for (index, (name, fields)) in objects(root, "FenestrationSurface:Detailed").into_iter().enumerate() {
-        let Some(host) = model.surfaces.iter().find(|surface| name_matches(&surface.name, text(fields, "building_surface_name"))).cloned() else {
+    let overhang_by_window = projections_by_window(&overhangs);
+    let fin_by_window = projections_by_window(&fins);
+    let constructions = doors::first_named(&model.constructions, |row| &row.name);
+    let glazing_names = doors::first_named(glazing, |(name, _, _, _)| name);
+    let fallback_names = doors::first_named(&fallbacks, |(name, _, _, _)| name);
+    let openings = objects(root, KIND);
+    let hosts = doors::first_named(&model.surfaces, |surface| &surface.name);
+    let mirrored = doors::mirrored_openings(&openings, &hosts, model, glazing, geometry, diagnostics);
+    let zones: std::collections::BTreeMap<_, _> = model.zones.iter().enumerate().map(|(index, zone)| (zone.id.0, index)).collect();
+    let mut occupied = std::collections::BTreeSet::new();
+    for (index, (name, fields)) in openings.into_iter().enumerate() {
+        let Some(host) = doors::named(&hosts, text(fields, "building_surface_name"))
+            .map(|index| model.surfaces[index].clone()) else {
             diagnostics.push(notice("epjson.fenestration.unknown-host", KIND, name, "skipped, its building surface is not imported", "übersprungen, seine Gebäudefläche wurde nicht übernommen"));
             continue;
         };
-        if doors::left_out(name, &mirrored, &host, model, diagnostics) { continue; }
-        let zone_name = model.zones.iter().find(|zone| zone.id == host.zone_id).map_or(String::new(), |zone| zone.name.clone());
-        let corners = geometry.world(&zone_name, aperture_corners(fields));
-        if doors::decode_door(name, fields, &host, &corners, model, diagnostics) { continue; }
-        let surface_type = text(fields, "surface_type").unwrap_or("Window");
-        if !surface_type.eq_ignore_ascii_case("Window") {
-            diagnostics.push(notice("epjson.fenestration.type-approximated", KIND, name, format!("\"{surface_type}\" is read as a window"), format!("\"{surface_type}\" wird als Fenster gelesen")));
+        if doors::left_out(name, &mirrored, &host, &occupied, diagnostics) { continue; }
+        let zone_name = zones.get(&host.zone_id.0).map_or("", |index| model.zones[*index].name.as_str());
+        let corners = geometry.world(zone_name, aperture_corners(fields));
+        let doors_before = model.doors.len();
+        let construction = text(fields, "construction_name");
+        let stack = doors::named(&constructions, construction);
+        if doors::decode_door(name, fields, &host, &corners, stack, model, diagnostics) {
+            if model.doors.len() > doors_before { occupied.insert(host.id.0); }
+            continue;
         }
-        let construction = text(fields, "construction_name").unwrap_or_default();
-        let simple = glazing.iter().find(|(candidate, _, _, _)| candidate.eq_ignore_ascii_case(construction)).map(|(_, u_value, shgc, vlt)| (None, *u_value, *shgc, *vlt));
+        let construction = construction.unwrap_or_default();
+        let simple = doors::named(&glazing_names, Some(construction)).map(|index| {
+            let (_, u, shgc, vlt) = &glazing[index];
+            (None, *u, *shgc, *vlt)
+        });
         let layered = || {
-            let stack = model.constructions.iter().find(|candidate| candidate.name.eq_ignore_ascii_case(construction))?.id;
-            let fallback = glazing_material_name(name);
-            fallbacks.iter().find(|(material, _, _, _)| material.eq_ignore_ascii_case(&fallback)).map(|(_, u_value, shgc, vlt)| (Some(stack), *u_value, *shgc, *vlt))
+            let stack = model.constructions[stack?].id;
+            let index = doors::named(&fallback_names, Some(&glazing_material_name(name)))?;
+            let (_, u, shgc, vlt) = fallbacks[index];
+            Some((Some(stack), u, shgc, vlt))
         };
         let Some((glazing_construction_id, u_value, shgc, vlt)) = simple.or_else(layered) else {
             diagnostics.push(notice("epjson.fenestration.unknown-glazing", KIND, name, format!("skipped, construction \"{construction}\" is neither a simple glazing system nor a layered glazing with the window's own simple values"), format!("übersprungen, der Aufbau \"{construction}\" ist weder eine einfache Verglasung noch ein Schichtaufbau mit eigenen einfachen Fensterwerten")));
@@ -549,20 +584,16 @@ fn decode_apertures(root: &Object, model: &mut Model, glazing: &[(String, f64, f
             diagnostics.push(notice("epjson.fenestration.degenerate", KIND, name, "skipped, it has fewer than three corners", "übersprungen, es hat weniger als drei Ecken"));
             continue;
         }
-        let (sill, height) = match surface_normal(&host.vertices_m) {
-            Some(normal) => {
-                let (_, up) = surface_basis(normal);
-                let along = |point: [f64; 3]| point[0] * up[0] + point[1] * up[1] + point[2] * up[2];
-                let base = host.vertices_m.iter().map(|vertex| along(*vertex)).fold(f64::INFINITY, f64::min);
-                let lowest = corners.iter().map(|corner| along(*corner)).fold(f64::INFINITY, f64::min);
-                let highest = corners.iter().map(|corner| along(*corner)).fold(f64::NEG_INFINITY, f64::max);
-                (lowest - base, highest - lowest)
-            }
-            None => (0.0, 0.0),
-        };
-        let area = aperture_area(&corners);
-        let overhang = overhangs.iter().find(|(_, shade)| text(shade, "window_or_door_name") == Some(name));
-        let fin = fins.iter().find(|(_, shade)| text(shade, "window_or_door_name") == Some(name));
+        let surface_type = text(fields, "surface_type").unwrap_or("Window");
+        if surface_type.eq_ignore_ascii_case("GlassDoor") {
+            diagnostics.push(notice("epjson.fenestration.door-as-window", KIND, name, "imported as a window using the stated glazing; the door type is not preserved", "als Fenster mit der angegebenen Verglasung importiert; der Türtyp bleibt nicht erhalten"));
+        } else if !surface_type.eq_ignore_ascii_case("Window") {
+            diagnostics.push(notice("epjson.fenestration.type-approximated", KIND, name, format!("\"{surface_type}\" is read as a window"), format!("\"{surface_type}\" wird als Fenster gelesen")));
+        }
+        let (sill, height, area) = doors::extent_on_host(&host, &corners);
+        let overhang = overhang_by_window.get(name).copied();
+        let fin = fin_by_window.get(name).copied();
+        occupied.insert(host.id.0);
         model.fenestrations.push(Fenestration {
             id: EntityId(FENESTRATION_BASE + index as u32),
             name: name.to_string(),
@@ -575,17 +606,18 @@ fn decode_apertures(root: &Object, model: &mut Model, glazing: &[(String, f64, f
             sill_height_m: sill,
             frame_conductance_w_k: 0.0,
             divider_conductance_w_k: 0.0,
-            overhang_depth_m: overhang.map_or(0.0, |(_, shade)| number_or(shade, "depth_as_fraction_of_window_door_height", 0.0) * height),
-            overhang_offset_m: overhang.map_or(0.0, |(_, shade)| number_or(shade, "height_above_window_or_door", 0.0)),
-            fin_depth_m: fin.map_or(0.0, |(_, shade)| number_or(shade, "left_depth_as_fraction_of_window_door_width", 0.0) * height),
-            fin_offset_m: fin.map_or(0.0, |(_, shade)| number_or(shade, "left_extension_from_window_door", 0.0)),
+            overhang_depth_m: overhang.map_or(0.0, |shade| number_or(shade, "depth_as_fraction_of_window_door_height", 0.0) * height),
+            overhang_offset_m: overhang.map_or(0.0, |shade| number_or(shade, "height_above_window_or_door", 0.0)),
+            fin_depth_m: fin.map_or(0.0, |shade| number_or(shade, "left_depth_as_fraction_of_window_door_width", 0.0) * height),
+            fin_offset_m: fin.map_or(0.0, |shade| number_or(shade, "left_extension_from_window_door", 0.0)),
             glazing_construction_id,
             vertices_m: corners,
         });
     }
-    for kind in ["Shading:Overhang:Projection", "Shading:Fin:Projection"] {
-        for (name, fields) in objects(root, kind) {
-            if !model.fenestrations.iter().any(|window| text(fields, "window_or_door_name") == Some(window.name.as_str())) {
+    let windows: std::collections::BTreeSet<_> = model.fenestrations.iter().map(|window| window.name.as_str()).collect();
+    for (kind, projections) in [("Shading:Overhang:Projection", overhangs), ("Shading:Fin:Projection", fins)] {
+        for (name, fields) in projections {
+            if !text(fields, "window_or_door_name").is_some_and(|window| windows.contains(window)) {
                 diagnostics.push(notice("epjson.shading.unknown-window", kind, name, "skipped, its window is not imported", "übersprungen, sein Fenster wurde nicht übernommen"));
             }
         }
@@ -594,7 +626,7 @@ fn decode_apertures(root: &Object, model: &mut Model, glazing: &[(String, f64, f
 
 /// 🎯️ What a gain or control may name: zones, zone lists and spaces, resolved to the zones they cover.
 struct Targets {
-    zones: Vec<String>,
+    zones: BTreeMap<String, EntityId>,
     lists: std::collections::BTreeMap<String, Vec<String>>,
     spaces: std::collections::BTreeMap<String, String>,
 }
@@ -609,21 +641,32 @@ impl Targets {
             })
             .collect();
         let spaces = objects(root, "Space").into_iter().filter_map(|(name, fields)| Some((name.to_lowercase(), text(fields, "zone_name")?.to_string()))).collect();
-        Self { zones: zones.to_vec(), lists, spaces }
+        let mut names = BTreeMap::new();
+        for (index, zone) in zones.iter().enumerate() {
+            let zone = zone.to_ascii_lowercase();
+            let id = EntityId(ZONE_BASE + index as u32);
+            names.entry(format!("{zone}_space")).or_insert(id);
+            names.entry(zone).or_insert(id);
+        }
+        Self { zones: names, lists, spaces }
     }
 
     fn zone(&self, name: &str) -> Option<EntityId> {
-        self.zones.iter().position(|candidate| candidate.eq_ignore_ascii_case(name) || format!("{candidate}_Space").eq_ignore_ascii_case(name)).map(|position| EntityId(ZONE_BASE + position as u32))
+        self.zones.get(&name.to_ascii_lowercase()).copied()
     }
 
     /// 🔎️ The zones `fields[key]` covers, noticed when the document defines none of that name.
     fn resolve(&self, fields: &Object, key: &str, kind: &str, subject: &str, diagnostics: &mut Vec<Notice>) -> Vec<EntityId> {
         let named = text(fields, key).unwrap_or_default();
-        let zones: Vec<EntityId> = match (self.zone(named), self.lists.get(&named.to_lowercase()), self.spaces.get(&named.to_lowercase())) {
-            (Some(zone), _, _) => vec![zone],
-            (None, Some(members), _) => members.iter().filter_map(|member| self.zone(member)).collect(),
-            (None, None, Some(zone)) => self.zone(zone).into_iter().collect(),
-            _ => Vec::new(),
+        let zones = if let Some(zone) = self.zone(named) {
+            vec![zone]
+        } else {
+            let key = named.to_lowercase();
+            match (self.lists.get(&key), self.spaces.get(&key)) {
+                (Some(members), _) => members.iter().filter_map(|member| self.zone(member)).collect(),
+                (None, Some(zone)) => self.zone(zone).into_iter().collect(),
+                _ => Vec::new(),
+            }
         };
         if zones.is_empty() {
             diagnostics.push(notice("epjson.target.unknown-zone", kind, subject, format!("skipped, it names \"{named}\", which is no zone, zone list or space of this document"), format!("übersprungen, \"{named}\" ist weder Zone noch Zonenliste noch Raum dieses Dokuments")));
@@ -649,20 +692,18 @@ fn codec_gain_id(name: &str, marker: &str, zones: usize, next: &mut u32) -> Enti
 
 /// 🧮️ A per-floor-area value from an object's calculation method: stated per area, or a zone total divided by the zone floor, or a per-person value times the people density.
 #[allow(clippy::too_many_arguments)]
-fn per_area(model: &Model, zone_id: EntityId, fields: &Object, kind: &str, subject: &str, method_key: &str, default_method: &str, per_area_key: &str, total: (&str, &str), per_person: (&str, &str), diagnostics: &mut Vec<Notice>) -> Option<f64> {
+fn per_area(area: f64, people_density: f64, fields: &Object, kind: &str, subject: &str, method_key: &str, default_method: &str, per_area_key: &str, total: (&str, &str), per_person: (&str, &str), diagnostics: &mut Vec<Notice>) -> Option<f64> {
     let method = text(fields, method_key).filter(|method| !method.is_empty()).unwrap_or(default_method);
-    let area = floor_area(model, zone_id);
     if method.eq_ignore_ascii_case("Watts/Area") || method.eq_ignore_ascii_case("People/Area") {
         return Some(number_or(fields, per_area_key, 0.0));
     }
     let value = if method.eq_ignore_ascii_case(total.0) && area > 0.0 {
         Some(number_or(fields, total.1, 0.0) / area)
     } else if method.eq_ignore_ascii_case(per_person.0) {
-        let density: f64 = model.people.iter().filter(|people| people.zone_id == zone_id).map(|people| people.people_per_area).sum();
         if method.eq_ignore_ascii_case("Area/Person") {
             number(fields, per_person.1).filter(|area| *area > 0.0).map(|area| 1.0 / area)
         } else {
-            Some(number_or(fields, per_person.1, 0.0) * density)
+            Some(number_or(fields, per_person.1, 0.0) * people_density)
         }
     } else {
         None
@@ -674,22 +715,40 @@ fn per_area(model: &Model, zone_id: EntityId, fields: &Object, kind: &str, subje
     value
 }
 
-fn decode_gains(root: &Object, model: &mut Model, targets: &Targets, schedules: &ScheduleNames, diagnostics: &mut Vec<Notice>) {
+fn decode_gains(root: &Object, model: &mut Model, floor_areas: &BTreeMap<u32, f64>, targets: &Targets, schedules: &ScheduleNames, wall_exchange: Option<(&WallInfiltrationExchange, &BTreeMap<String, EntityId>)>, diagnostics: &mut Vec<Notice>) {
     const TARGET: &str = "zone_or_zonelist_or_space_or_spacelist_name";
+    let area = |zone: &EntityId| floor_areas.get(&zone.0).copied().unwrap_or(-0.0);
     let mut next = GAIN_BASE;
     let infiltration = "ZoneInfiltration:DesignFlowRate";
     for (name, fields) in objects(root, infiltration) {
-        let zones = targets.resolve(fields, TARGET, infiltration, name, diagnostics);
-        let Some(schedule_id) = schedules.reference(fields, "schedule_name", infiltration, name, diagnostics) else { continue };
         let method_text = text(fields, "design_flow_rate_calculation_method").unwrap_or("Flow/Zone");
+        let wall_basis = method_text.eq_ignore_ascii_case("Flow/ExteriorWallArea");
+        let mut zones = if wall_basis { Vec::new() } else { targets.resolve(fields, TARGET, infiltration, name, diagnostics) };
+        let Some(schedule_id) = schedules.reference(fields, "schedule_name", infiltration, name, diagnostics) else { continue };
         let method = match method_text {
             "AirChanges/Hour" => InfiltrationMethod::ScheduledAch,
-            "Flow/ExteriorArea" | "Flow/ExteriorWallArea" => InfiltrationMethod::PerExteriorArea,
+            "Flow/ExteriorArea" => InfiltrationMethod::PerExteriorArea,
+            _ if wall_basis => InfiltrationMethod::PerExteriorWallArea,
             other => {
                 diagnostics.push(notice("epjson.infiltration.method-unsupported", infiltration, name, format!("skipped, the calculation method \"{other}\" has no counterpart"), format!("übersprungen, für die Berechnungsmethode \"{other}\" gibt es keine Entsprechung")));
                 continue;
             }
         };
+        let rate_key = if method == InfiltrationMethod::ScheduledAch { "air_changes_per_hour" } else { "flow_rate_per_exterior_surface_area" };
+        if fields.get(rate_key).is_some_and(|value| value.as_f64().is_none_or(|rate| !rate.is_finite() || rate < 0.0)) {
+            diagnostics.push(notice("epjson.infiltration.invalid-rate", infiltration, name, format!("skipped, \"{rate_key}\" must be a finite nonnegative number"), format!("übersprungen, \"{rate_key}\" muss eine endliche nichtnegative Zahl sein")));
+            continue;
+        }
+        if wall_basis {
+            let admitted = wall_exchange.and_then(|(exchange, model_zones)| {
+                exchange.supports_conditions(fields, CONSTANT_DESIGN_FLOW_COEFFICIENTS).then(|| exchange.resolve(text(fields, TARGET).unwrap_or_default(), model_zones)).flatten()
+            });
+            let Some(admitted) = admitted else {
+                diagnostics.push(notice("epjson.infiltration.method-unsupported", infiltration, name, "skipped, the calculation method \"Flow/ExteriorWallArea\" requires exact outdoor wall geometry for a zone or complete zone list, a constant fraction schedule, outdoor density and constant airflow coefficients", "übersprungen, die Berechnungsmethode \"Flow/ExteriorWallArea\" erfordert exakte Außenwandgeometrie einer Zone oder vollständigen Zonenliste, einen konstanten Anteilszeitplan, Außenluftdichte und konstante Luftstromkoeffizienten"));
+                continue;
+            };
+            zones = admitted;
+        }
         let coefficients = [
             number_or(fields, "constant_term_coefficient", 1.0),
             number_or(fields, "temperature_term_coefficient", 0.0),
@@ -723,7 +782,7 @@ fn decode_gains(root: &Object, model: &mut Model, targets: &Targets, schedules: 
         let activity_schedule_id = schedules.reference(fields, "activity_level_schedule_name", "People", name, diagnostics);
         let (Some(schedule_id), Some(activity_schedule_id)) = (schedule_id, activity_schedule_id) else { continue };
         for zone_id in &zones {
-            let Some(people_per_area) = per_area(model, *zone_id, fields, "People", name, "number_of_people_calculation_method", "People", "people_per_floor_area", ("People", "number_of_people"), ("Area/Person", "floor_area_per_person"), diagnostics) else { continue };
+            let Some(people_per_area) = per_area(area(zone_id), 0.0, fields, "People", name, "number_of_people_calculation_method", "People", "people_per_floor_area", ("People", "number_of_people"), ("Area/Person", "floor_area_per_person"), diagnostics) else { continue };
             let sensible_fraction = number(fields, "sensible_heat_fraction").unwrap_or_else(|| {
                 diagnostics.push(notice("epjson.people.sensible-fraction-assumed", "People", name, "states no sensible heat fraction; 0.6 is assumed", "nennt keinen sensiblen Wärmeanteil; 0,6 wird angenommen"));
                 0.6
@@ -740,11 +799,14 @@ fn decode_gains(root: &Object, model: &mut Model, targets: &Targets, schedules: 
             });
         }
     }
+    let mut people_density = BTreeMap::new();
+    for people in &model.people { *people_density.entry(people.zone_id.0).or_insert(-0.0) += people.people_per_area; }
+    let density = |zone: &EntityId| people_density.get(&zone.0).copied().unwrap_or(-0.0);
     for (name, fields) in objects(root, "Lights") {
         let zones = targets.resolve(fields, TARGET, "Lights", name, diagnostics);
         let Some(schedule_id) = schedules.reference(fields, "schedule_name", "Lights", name, diagnostics) else { continue };
         for zone_id in &zones {
-            let Some(watts_per_area) = per_area(model, *zone_id, fields, "Lights", name, "design_level_calculation_method", "LightingLevel", "watts_per_floor_area", ("LightingLevel", "lighting_level"), ("Watts/Person", "watts_per_person"), diagnostics) else { continue };
+            let Some(watts_per_area) = per_area(area(zone_id), density(zone_id), fields, "Lights", name, "design_level_calculation_method", "LightingLevel", "watts_per_floor_area", ("LightingLevel", "lighting_level"), ("Watts/Person", "watts_per_person"), diagnostics) else { continue };
             model.lighting.push(LightingGain {
                 id: codec_gain_id(name, "Lights", zones.len(), &mut next),
                 zone_id: *zone_id,
@@ -760,7 +822,7 @@ fn decode_gains(root: &Object, model: &mut Model, targets: &Targets, schedules: 
         let zones = targets.resolve(fields, TARGET, "ElectricEquipment", name, diagnostics);
         let Some(schedule_id) = schedules.reference(fields, "schedule_name", "ElectricEquipment", name, diagnostics) else { continue };
         for zone_id in &zones {
-            let Some(watts_per_area) = per_area(model, *zone_id, fields, "ElectricEquipment", name, "design_level_calculation_method", "EquipmentLevel", "watts_per_floor_area", ("EquipmentLevel", "design_level"), ("Watts/Person", "watts_per_person"), diagnostics) else { continue };
+            let Some(watts_per_area) = per_area(area(zone_id), density(zone_id), fields, "ElectricEquipment", name, "design_level_calculation_method", "EquipmentLevel", "watts_per_floor_area", ("EquipmentLevel", "design_level"), ("Watts/Person", "watts_per_person"), diagnostics) else { continue };
             model.equipment.push(EquipmentGain {
                 id: codec_gain_id(name, "Equipment", zones.len(), &mut next),
                 zone_id: *zone_id,
@@ -775,12 +837,13 @@ fn decode_gains(root: &Object, model: &mut Model, targets: &Targets, schedules: 
 
 fn decode_hvac(root: &Object, model: &mut Model, targets: &Targets, schedules: &ScheduleNames, diagnostics: &mut Vec<Notice>) {
     let dual = objects(root, "ThermostatSetpoint:DualSetpoint");
+    let setpoints = doors::first_named(&dual, |(name, _)| name);
     let mut next = HVAC_BASE;
     let control = "ZoneControl:Thermostat";
     let mut resolved_setpoints = std::collections::BTreeMap::new();
     for (name, fields) in objects(root, control) {
         let zones = targets.resolve(fields, "zone_or_zonelist_name", control, name, diagnostics);
-        let Some((setpoint_name, setpoint)) = dual.iter().find(|(candidate, _)| name_matches(candidate, text(fields, "control_1_name"))) else {
+        let Some((setpoint_name, setpoint)) = doors::named(&setpoints, text(fields, "control_1_name")).map(|index| dual[index]) else {
             diagnostics.push(notice("epjson.thermostat.unsupported-control", control, name, "skipped, only a dual setpoint control is supported", "übersprungen, nur eine Regelung mit zwei Sollwerten wird unterstützt"));
             continue;
         };
@@ -806,29 +869,29 @@ fn decode_hvac(root: &Object, model: &mut Model, targets: &Targets, schedules: &
     let systems = objects(root, "ZoneHVAC:IdealLoadsAirSystem");
     let lists = objects(root, "ZoneHVAC:EquipmentList");
     let connections = "ZoneHVAC:EquipmentConnections";
-    let mut connected: Vec<&str> = Vec::new();
+    let system_names = doors::first_named(&systems, |(name, _)| name);
+    let list_names = doors::first_named(&lists, |(name, _)| name);
+    let zones_by_id: BTreeMap<_, _> = model.zones.iter().enumerate().map(|(index, zone)| (zone.id.0, index)).collect();
+    let mut connected = BTreeSet::new();
     for (name, fields) in objects(root, connections) {
         let Some(zone_id) = text(fields, "zone_name").and_then(|zone| targets.zone(zone)) else {
             diagnostics.push(notice("epjson.equipment-connections.unknown-zone", connections, name, "skipped, its zone is not defined", "übersprungen, seine Zone ist nicht definiert"));
             continue;
         };
-        let equipment: Vec<&Object> = lists
-            .iter()
-            .find(|(candidate, _)| name_matches(candidate, text(fields, "zone_conditioning_equipment_list_name")))
-            .and_then(|(_, list)| list.get("equipment").and_then(Value::as_array))
-            .map_or_else(Vec::new, |items| items.iter().filter_map(Value::as_object).collect());
-        for (index, item) in equipment.iter().enumerate() {
+        let equipment = doors::named(&list_names, text(fields, "zone_conditioning_equipment_list_name"))
+            .and_then(|index| lists[index].1.get("equipment").and_then(Value::as_array));
+        for (index, item) in equipment.into_iter().flatten().filter_map(Value::as_object).enumerate() {
             let kind = text(item, "zone_equipment_object_type").unwrap_or("?");
             let item_name = text(item, "zone_equipment_name").unwrap_or("?");
             if index > 0 || !kind.eq_ignore_ascii_case("ZoneHVAC:IdealLoadsAirSystem") {
                 diagnostics.push(notice("epjson.zone-equipment.unsupported-type", kind, item_name, "skipped, a zone is conditioned by one ideal loads system only", "übersprungen, eine Zone wird nur von einem idealen Lastsystem konditioniert"));
                 continue;
             }
-            let Some((system_name, system)) = systems.iter().find(|(candidate, _)| candidate.eq_ignore_ascii_case(item_name)) else {
+            let Some((system_name, system)) = doors::named(&system_names, Some(item_name)).map(|index| systems[index]) else {
                 diagnostics.push(notice("epjson.zone-equipment.missing", kind, item_name, "skipped, the equipment is not defined", "übersprungen, das Gerät ist nicht definiert"));
                 continue;
             };
-            connected.push(*system_name);
+            connected.insert(system_name);
             let mut capacity = |limit: &str, value: &str| match text(system, limit).unwrap_or("NoLimit") {
                 "NoLimit" => None,
                 "LimitCapacity" if number(system, value).is_some() => number(system, value),
@@ -850,8 +913,8 @@ fn decode_hvac(root: &Object, model: &mut Model, targets: &Targets, schedules: &
                 outdoor_air_per_area_m3_s_m2: 0.0,
             });
             next += 1;
-            if let Some(zone) = model.zones.iter_mut().find(|zone| zone.id == zone_id) {
-                zone.conditioned = true;
+            if let Some(index) = zones_by_id.get(&zone_id.0) {
+                model.zones[*index].conditioned = true;
             }
         }
     }
@@ -867,19 +930,18 @@ fn decode_outputs(root: &Object, model: &mut Model, diagnostics: &mut Vec<Notice
             diagnostics.push(notice("epjson.output.meter-dropped", "Output:Meter", name, format!("the meter \"{meter}\" is not requested by the model"), format!("der Zähler \"{meter}\" wird vom Modell nicht angefordert")));
         }
     }
-    for (_, fields) in objects(root, "Output:Variable") {
+    for (object, fields) in objects(root, "Output:Variable") {
         let Some(name) = text(fields, "variable_name") else { continue };
-        if CONTRACT_OUTPUT_VARIABLES.contains(&name) {
+        let raw_frequency = fields.get("reporting_frequency").map_or(Some(""), Value::as_str);
+        let Some(frequency) = raw_frequency.and_then(parse_output_cadence) else {
+            diagnostics.push(notice("epjson.output.frequency-unsupported", "Output:Variable", object,
+                format!("skipped {name}: the reporting frequency is unsupported"), format!("{name} übersprungen: Die Ausgabehäufigkeit wird nicht unterstützt")));
             continue;
-        }
-        let frequency = match text(fields, "reporting_frequency").unwrap_or("Hourly") {
-            "Detailed" | "Timestep" => OutputReportFrequency::Timestep,
-            "Daily" => OutputReportFrequency::Daily,
-            "Monthly" => OutputReportFrequency::Monthly,
-            "RunPeriod" | "Annual" | "Environment" => OutputReportFrequency::RunPeriod,
-            _ => OutputReportFrequency::Hourly,
         };
         let key = text(fields, "key_value").unwrap_or("*");
+        if is_contract_output(name, key, frequency) {
+            continue;
+        }
         model.output_variables.push(OutputVariableSpec { name: name.to_string(), key: if key == "*" { String::new() } else { key.to_string() }, reporting_frequency: frequency });
     }
 }

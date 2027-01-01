@@ -1,0 +1,19 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪑️place/🦀️.rs",
+      "source": "object",
+      "before": "7ae787c93b8b1fd721daaebb8f3a9254b00f90de7b0c744b2671c8869efd5605",
+      "after": "c409d3caa88a0cf633917cc7a7fbc16854de2c4cd4c39266274c691124a1ae34"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪑️place/🧪️tests/🔬️unit/🦀️.rs",
+      "source": "object",
+      "before": "67684e6ed9da65ed9fa3ac641958c234474923f43e786910e74a4df76b069d89",
+      "after": "5023e445bcb6973624b340f37e518672e861c5f5338622167e9cbb848535cea9"
+    }
+  ]
+}

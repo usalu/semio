@@ -391,6 +391,60 @@ async fn tab_steps_through_siblings_without_editing() {
     assert_eq!(app.snapshot().unwrap(), before);
 }
 
+/// ⌨️ A hidden or locked parent cannot trap Tab on its inaccessible children.
+#[semio_framework_async_macros::async_test]
+async fn tab_leaves_a_parent_hidden_or_locked_after_child_selection() {
+    for locked in [true,false] {
+        let (mut app,meta)=selecting_app(vec![block("bottom",200.0),group_of("group",vec![block("a",0.0),block("b",50.0)]),block("top",400.0)]).await;
+        assert_eq!(click(&mut app,&meta,false,true).await,["a"]);
+        let command=if locked {DrawingCommand::ToggleLayerLocked(semio_s_artifact_draw_drawing_editor_commands::toggle_layer_locked::ToggleLayerLocked {ids:vec!["group".into()]})}
+            else {DrawingCommand::ToggleLayerVisible(semio_s_artifact_draw_drawing_editor_commands::toggle_layer_visible::ToggleLayerVisible {ids:vec!["group".into()]})};
+        settled(&mut app,command,&meta).await;
+        let before=app.snapshot().unwrap();
+        settled(&mut app,DrawingCommand::GestureNext(gesture_next::GestureNext {}),&meta).await;
+        assert_eq!(selected_strokes(&app).await,["top"]);
+        assert_eq!(app.snapshot().unwrap(),before);
+    }
+}
+
+/// 📋️ Both duplicate entry points select the admitted copy and keep one undo boundary.
+#[semio_framework_async_macros::async_test]
+async fn duplicate_selects_the_copy_and_undo_redo_restores_the_document() {
+    for layer_command in [false,true] {
+        let (mut app,meta)=selecting_app(vec![block("source",0.0)]).await;
+        assert_eq!(click(&mut app,&meta,false,false).await,["source"]);
+        let before=app.snapshot().unwrap();
+        let command=if layer_command {DrawingCommand::DuplicateLayer(semio_s_artifact_draw_drawing_editor_commands::duplicate_layer::DuplicateLayer {layer_id:"source".into()})}
+            else {DrawingCommand::EditSelection(edit_selection::EditSelection {operation:"duplicate".into(),ids:Vec::new(),value:String::new()})};
+        settled(&mut app,command,&meta).await;
+        let after=app.snapshot().unwrap();assert_eq!(after.layers.len(),2);
+        let copy=after.layers.iter().map(|layer|semio_s_artifact_draw_drawing_model::layer_base(layer).id.to_string_owner()).find(|id|id!="source").unwrap();
+        assert_eq!(selected_strokes(&app).await,[copy]);
+        artifact_laws::settle_history_verb(&mut app.0,"undo",meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx()).await;
+        assert_eq!(app.snapshot().unwrap(),before);
+        artifact_laws::settle_history_verb(&mut app.0,"redo",meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx()).await;
+        assert_eq!(app.snapshot().unwrap(),after);
+    }
+}
+
+/// 🧵️ Duplicating separate text and guide roots keeps the copied pair connected through undo and redo.
+#[semio_framework_async_macros::async_test]
+async fn duplicate_text_and_path_rebinds_the_copy_in_one_history_step() {
+    let identity=|id:&str|semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(id.to_string().into()).unwrap();
+    let mut path=semio_s_artifact_draw_drawing_model::create_drawing_path_layer(identity("guide"),"Guide",vec![semio_s_artifact_draw_drawing_model::PathSegment::Move {to:[0.0,0.0]},semio_s_artifact_draw_drawing_model::PathSegment::Line {to:[20.0,0.0]}].into());
+    semio_s_artifact_draw_drawing_model::layer_base_mut(&mut path).id="guide".into();
+    let mut text=semio_s_artifact_draw_drawing_model::create_drawing_text_layer(identity("text"),"Text");
+    let DrawingLayerNode::Text(body)=&mut text else {unreachable!()};body.base.id="text".into();body.path=Some(semio_s_artifact_draw_drawing_model::text_path::DrawingTextPath {layer_id:"guide".into(),start_offset:2.0,..Default::default()});
+    let (mut app,meta)=selecting_app(vec![path,text]).await;let before=app.snapshot().unwrap();
+    settled(&mut app,DrawingCommand::EditSelection(edit_selection::EditSelection {operation:"duplicate".into(),ids:vec!["guide".into(),"text".into()],value:String::new()}),&meta).await;
+    let after=app.snapshot().unwrap();assert_eq!(after.layers.len(),4);
+    let copied_path=after.layers.iter().find_map(|node|match node {DrawingLayerNode::Path(path) if !path.base.id.eq_str("guide")=>Some(path.base.id.to_string_owner()),_=>None}).unwrap();
+    let copied_text=after.layers.iter().find_map(|node|match node {DrawingLayerNode::Text(text) if !text.base.id.eq_str("text")=>Some(text),_=>None}).unwrap();
+    assert!(copied_text.path.as_ref().unwrap().layer_id.eq_str(&copied_path));assert_eq!(copied_text.path.as_ref().unwrap().start_offset,2.0);
+    artifact_laws::settle_history_verb(&mut app.0,"undo",meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx()).await;assert_eq!(app.snapshot().unwrap(),before);
+    artifact_laws::settle_history_verb(&mut app.0,"redo",meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx()).await;assert_eq!(app.snapshot().unwrap(),after);
+}
+
 /// 👯️ Alt held on release leaves the original and places one selected copy, as one undo step.
 #[semio_framework_async_macros::async_test]
 async fn an_alt_drag_duplicates_in_one_history_edit() {

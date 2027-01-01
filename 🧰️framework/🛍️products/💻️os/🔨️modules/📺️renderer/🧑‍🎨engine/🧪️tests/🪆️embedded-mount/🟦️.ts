@@ -18,6 +18,8 @@ import { createRoot } from "react-dom/client";
 import { inject, afterEach, describe, expect, it, vi } from "vitest";
 import { PlaygroundBootPlanner, expandPluginRegistry, orderPluginRegistryEntries, createMemoryStoragePort, type PluginCatalog } from "@semio-tech/framework";
 import { admitWgpuPluginModules, prepareWgpuPluginModules, assertWgpuPluginPlan, createWgpuOnDemandActivator } from "@semio-tech/framework-renderer-wgpu/plugin-modules";
+import descriptorLiveness from "../🧫️fixtures/🧩️plugin-modules/descriptor-liveness.json";
+import { withDescriptorLivenessV1 } from "../../🧬️schema/🧩️plugin-modules/🫀️liveness.ts";
 import pluginModulesFixture from "../🧫️fixtures/🧩️plugin-modules/🔣️.json";
 import pluginModulesSchema from "../../🧬️schema/🧩️plugin-modules/🔣️.json";
 import fixture from "../🧫️fixtures/🪆️embedded-mount/🔣️.json";
@@ -242,7 +244,7 @@ describe("embedded WGPU mount lifecycle", () => {
       if (locks) Object.defineProperty(navigator, "locks", locks); else delete (navigator as any).locks;
     }
   });
-  
+
 
   it("keeps independent DOM roots and retirement equal to React's root oracle", async () => {
     const roots = mountRoots();
@@ -380,7 +382,7 @@ describe("embedded WGPU introduction policy", () => {
     }
   });
 
-  
+
   it("matches the neutral first-frame policy against the authored React predicate", () => {
     const tree = ts.createSourceFile("focus-and-input.tsx", reactHostSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     let call: ts.CallExpression | undefined;
@@ -560,7 +562,7 @@ it("matches neutral public React registry omission and unfiltered primary select
 const browserTurn = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
 describe("public WGPU boot progress and cancellation", () => {
-  
+
 
   it("refuses pre-aborted ownership before touching DOM or allocating a Worker", async () => {
     installBrowserRuntime();
@@ -792,5 +794,55 @@ describe("actual admitted General Dev receiving", () => {
         expect(root.childElementCount).toBe(0);
       });
     } finally { capability.remove(); vi.unstubAllEnvs(); }
+  });
+});
+
+describe("shared descriptor request liveness", () => {
+  it.each(descriptorLiveness.cases)("withdraws at $name", async ({ idleMs, ceilingMs, heartbeats, expectedAt, reason }) => {
+    vi.useFakeTimers();
+    try {
+      let beat = () => {}, stoppedAt = -1;
+      const start = Date.now();
+      const outcome = withDescriptorLivenessV1((signal, progress) => {
+        beat = progress;
+        signal.addEventListener("abort", () => { stoppedAt = Date.now() - start; });
+        return new Promise(() => {});
+      }, undefined, { idleMs, ceilingMs }).catch(error => error);
+      await vi.advanceTimersByTimeAsync(0);
+      let elapsed = 0;
+      for (const at of heartbeats) {
+        await vi.advanceTimersByTimeAsync(at - elapsed);
+        beat();
+        elapsed = at;
+      }
+      await vi.advanceTimersByTimeAsync(expectedAt - elapsed);
+      expect(await outcome).toMatchObject({ message: expect.stringContaining(reason) });
+      expect(stoppedAt).toBe(expectedAt);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("releases timers on success and refuses a late heartbeat", async () => {
+    vi.useFakeTimers();
+    try {
+      let beat = () => {};
+      const onProgress = vi.fn();
+      expect(await withDescriptorLivenessV1(async (_, progress) => {
+        beat = progress;
+        return "published";
+      }, undefined, { onProgress })).toBe("published");
+      beat();
+      expect(onProgress).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("withdraws a reader that ignores its signal when its parent cancels", async () => {
+    const parent = new AbortController();
+    const reason = new Error("owner retired");
+    const pending = withDescriptorLivenessV1(() => new Promise(() => {}), parent.signal);
+    await Promise.resolve();
+    parent.abort(reason);
+    await expect(pending).rejects.toBe(reason);
   });
 });

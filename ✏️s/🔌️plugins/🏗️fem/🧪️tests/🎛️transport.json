@@ -1,0 +1,33 @@
+{
+  "wrap": true,
+  "gap": "none",
+  "children": [
+    "back",
+    "play",
+    "forward"
+  ],
+  "en": {
+    "step": "Step",
+    "play": "Play",
+    "playing": "Playing"
+  },
+  "de": {
+    "step": "Schritt",
+    "play": "Abspielen",
+    "playing": "Läuft"
+  },
+  "solid": {
+    "en": {
+      "normal": "Plane Normal",
+      "offset": "Plane Offset (m)",
+      "finishRing": "Finish Ring",
+      "finishSolid": "Finish Solid"
+    },
+    "de": {
+      "normal": "Ebenennormale",
+      "offset": "Ebenenversatz (m)",
+      "finishRing": "Kontur abschließen",
+      "finishSolid": "Volumenkörper abschließen"
+    }
+  }
+}

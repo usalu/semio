@@ -1,0 +1,72 @@
+[
+  {
+    "url": "semio-blob:1212121212121212121212121212121212121212121212121212121212121212:32b",
+    "offset": 5,
+    "length": 20,
+    "actor": 7,
+    "sequence": 1,
+    "epoch": 4,
+    "trailing": false,
+    "admitted": true
+  },
+  {
+    "url": "semio-blob:1212121212121212121212121212121212121212121212121212121212121212:32b",
+    "offset": 5,
+    "length": 20,
+    "actor": 8,
+    "sequence": 1,
+    "epoch": 4,
+    "trailing": false,
+    "admitted": false
+  },
+  {
+    "url": "semio-blob:1212121212121212121212121212121212121212121212121212121212121212:32b",
+    "offset": 5,
+    "length": 20,
+    "actor": 7,
+    "sequence": 2,
+    "epoch": 4,
+    "trailing": false,
+    "admitted": false
+  },
+  {
+    "url": "semio-blob:1212121212121212121212121212121212121212121212121212121212121212:32b",
+    "offset": 5,
+    "length": 20,
+    "actor": 7,
+    "sequence": 1,
+    "epoch": 5,
+    "trailing": false,
+    "admitted": false
+  },
+  {
+    "url": "semio-blob:1212121212121212121212121212121212121212121212121212121212121212:032b",
+    "offset": 5,
+    "length": 20,
+    "actor": 7,
+    "sequence": 1,
+    "epoch": 4,
+    "trailing": false,
+    "admitted": false
+  },
+  {
+    "url": "semio-blob:1212121212121212121212121212121212121212121212121212121212121212:32b",
+    "offset": 14,
+    "length": 20,
+    "actor": 7,
+    "sequence": 1,
+    "epoch": 4,
+    "trailing": false,
+    "admitted": false
+  },
+  {
+    "url": "semio-blob:1212121212121212121212121212121212121212121212121212121212121212:32b",
+    "offset": 5,
+    "length": 20,
+    "actor": 7,
+    "sequence": 1,
+    "epoch": 4,
+    "trailing": true,
+    "admitted": false
+  }
+]

@@ -1,25 +1,60 @@
 import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import { JSDOM } from "jsdom";
+import databaseCases from "./storage-worker-database.cases.json";
 import { readFileSync } from "node:fs";
 import texts from "./texts.json";
+import savedCases from "./storage-worker-saved-page.cases.json";
+import cacheTimeoutCases from "./storage-worker-cache-timeout.cases.json";
 import { parseRange, rangeResponse, responseLength } from "./range.mjs";
 
 const workerSource = readFileSync(new URL("./storage-worker.ts", import.meta.url), "utf8")
   .replace('import { blake3Hex } from "semio:blake3";', "")
   .replace('import texts from "./texts.json";', "")
   .replace('import { parseRange, rangeResponse, responseLength } from "./range.mjs";', "");
-const loadWorker = new Function("SEMIO_RELEASE", "texts", "parseRange", "rangeResponse", "responseLength", "blake3Hex",
+const loadWorker = new Function("SEMIO_RELEASE", "texts", "parseRange", "rangeResponse", "responseLength", "blake3Hex", "setTimeout", "clearTimeout",
   new Bun.Transpiler({ loader: "ts" }).transformSync(workerSource));
 
 /** 🧪️ Loads a fresh worker over the test's browser API adapters and the real byte-range implementation. */
-function startWorker(release: unknown = { trees: [], large: {} }): void {
-  loadWorker(release, texts, parseRange, rangeResponse, responseLength, () => "");
+function startWorker(release: unknown = { trees: [], large: {} }, schedule: unknown = setTimeout, cancel: unknown = clearTimeout): void {
+  loadWorker(release, texts, parseRange, rangeResponse, responseLength, () => "", schedule, cancel);
 }
 
 test("two tabs: the second writer of an unseen version is refused, a re-read lets it through, a restarted worker refuses until a read", async () => {
   const rows = new Map<string, any>(), handlers: any = {};
   (globalThis as any).addEventListener = (type: string, handler: any) => (handlers[type] = handler);
   const later = (request: any, result: unknown) => queueMicrotask(() => { request.result = result; request.onsuccess?.(); });
-  (globalThis as any).indexedDB = { open: () => { const request: any = {}; later(request, { transaction: () => { const change: any = {}; change.objectStore = () => ({ getAllKeys: () => { const got: any = {}; queueMicrotask(() => { got.result = [...rows.keys()].sort(); got.onsuccess?.(); }); return got; }, get: (key: string) => { const got: any = {}; queueMicrotask(() => { got.result = rows.get(key); got.onsuccess?.(); change.oncomplete?.(); }); return got; }, put: (value: any, key: string) => void rows.set(key, value) }); return change; } }); return request; } };
+  (globalThis as any).indexedDB = { open: () => {
+    const request: any = {};
+    later(request, { transaction: () => {
+      const change: any = {};
+      const cursor = () => {
+        const request: any = {}, keys = [...rows.keys()].sort();
+        let index = 0;
+        const step = () => {
+          const key = keys[index++];
+          let continued = false;
+          request.result = key === undefined ? null : { key, value: rows.get(key), continue() { continued = true; queueMicrotask(step); } };
+          request.onsuccess?.();
+          if (!continued) change.oncomplete?.();
+        };
+        queueMicrotask(step);
+        return request;
+      };
+      change.objectStore = () => ({
+        openCursor: cursor, openKeyCursor: cursor,
+        getKey: (key: string) => { const got: any = {}; later(got, rows.has(key) ? key : undefined); return got; },
+        get: (key: string) => {
+          const got: any = {};
+          queueMicrotask(() => { got.result = rows.get(key); got.onsuccess?.(); change.oncomplete?.(); });
+          return got;
+        },
+        put: (value: any, key: string) => void rows.set(key, value),
+      });
+      return change;
+    } });
+    return request;
+  } };
   (globalThis as any).location = new URL("https://site.test/");
   startWorker();
   const call = async (clientId: string, method: string, body?: string) => { let reply!: Promise<Response>; handlers.fetch({ clientId, request: new Request("https://site.test/semio-backbone?uri=a&documentId=d", { method, body }), respondWith: (value: Promise<Response>) => (reply = value) }); const response = await reply; return [response.status, await response.text()]; };
@@ -188,4 +223,333 @@ test("full-digest decoded asset with Accept-Encoding Vary is shared only after d
 test("vary exception rejects mixed fields, unpinned paths and mismatched decoded bytes", async () => {
  const real=globalThis.fetch, data="decoded response body",full=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(data)))].map(x=>x.toString(16).padStart(2,"0")).join("");
  try {for(const [vary,pin] of [["Accept-Encoding, Accept-Language",full],["*",full],["Accept-Encoding",null],["Accept-Encoding","0".repeat(64)]] as const) {const handlers:any={},entries=new Map<string,Response>(),pending:Promise<unknown>[]=[];let calls=0;(globalThis as any).addEventListener=(type:string,handler:any)=>handlers[type]=handler;(globalThis as any).location=new URL("https://site.test/");(globalThis as any).caches={open:async()=>({match:async(key:string)=>entries.get(key)?.clone(),put:async(key:string,value:Response)=>void entries.set(key,value)})};(globalThis as any).fetch=async()=>{calls++;return new Response(data,{headers:{vary}});};startWorker({trees:["/tree/"],large:pin?{"/tree/a":pin}:{}});const send=()=>{let reply!:Promise<Response>;handlers.fetch({request:new Request("https://site.test/tree/a"),respondWith:(x:Promise<Response>)=>reply=x,waitUntil:(x:Promise<unknown>)=>pending.push(x)});return reply;};expect(await (await send()).text()).toBe(data);await Promise.all(pending);expect(entries.size).toBe(0);expect(await (await send()).text()).toBe(data);await Promise.all(pending);expect(calls).toBe(2);}} finally {(globalThis as any).fetch=real;}
+});
+
+type TestRow = { bytes: ArrayBuffer; changedAtMs: number; version: number };
+function documentDatabaseHarness(failSynchronously = false) {
+  const handlers: Record<string, (event: any) => void> = {};
+  const requests: any[] = [];
+  let opens = 0;
+  Object.assign(globalThis, {
+    addEventListener: (type: string, handler: (event: any) => void) => handlers[type] = handler,
+    location: new URL("https://site.test"),
+    indexedDB: { open() {
+      opens++;
+      if (failSynchronously && opens === 1) throw new DOMException("temporarily denied", "SecurityError");
+      const request = {} as any;
+      requests.push(request);
+      return request;
+    } },
+  });
+  const replyWith = (index: number, rows: Map<string, TestRow>) => {
+    const db = {
+      closed: 0,
+      onclose: undefined as (() => void) | undefined,
+      onversionchange: undefined as (() => void) | undefined,
+      close() { this.closed++; },
+      transaction() {
+        const change: any = {};
+        change.objectStore = () => ({
+          get(key: string) {
+            const got = {} as any;
+            queueMicrotask(() => { got.result = rows.get(key); got.onsuccess?.(); change.oncomplete?.(); });
+            return got;
+          },
+          put(value: TestRow, key: string) { rows.set(key, value); },
+        });
+        return change;
+      },
+    };
+    requests[index].result = db;
+    requests[index].onsuccess?.();
+    return db;
+  };
+  const call = (method: string, body?: string) => {
+    let reply: Promise<Response> | undefined;
+    handlers.fetch!({
+      clientId: "tab", request: new Request("https://site.test/semio-backbone?uri=a&documentId=d", { method, body }),
+      respondWith: (response: Promise<Response>) => { reply = response; },
+    });
+    if (!reply) throw Error("No database response");
+    return reply;
+  };
+  const clock = new Map<number, () => void>();
+  let nextTimer = 0;
+  startWorker(undefined, (callback: () => void) => { clock.set(++nextTimer, callback); return nextTimer; }, (id: number) => clock.delete(id));
+  return { requests, replyWith, call, clock, get opens() { return opens; } };
+}
+
+const key = JSON.stringify(["a", "d"]);
+const stored = (content: string, version: number): TestRow => ({ bytes: new TextEncoder().encode(content).buffer, changedAtMs: 1, version });
+const observe = (reply: Promise<Response>) => Promise.race([reply, Bun.sleep(80).then(() => null)]);
+
+test(databaseCases.connection.name, async () => {
+  const row = databaseCases.connection;
+  const h = documentDatabaseHarness();
+  const first = h.call("GET");
+  const retired = h.replyWith(0, new Map([[key, stored(row.first, row.version)]]));
+  expect(await (await first).text()).toBe(row.first);
+  retired.onversionchange?.();
+  const write = h.call("PUT", "stale");
+  await Bun.sleep(0);
+  const reopened = new Map([[key, stored(row.replacement, row.version)]]);
+  h.replyWith(1, reopened);
+  expect((await write).status).toBe(row.expectedStatus);
+  expect(new TextDecoder().decode(reopened.get(key)!.bytes)).toBe(row.replacement);
+  retired.onclose?.();
+  const read = await observe(h.call("GET"));
+  expect(await read?.text()).toBe(row.replacement);
+  expect(h.opens).toBe(2);
+  expect(h.clock.size).toBe(0);
+  using db = new Database(":memory:");
+  expect(db.query("SELECT (?1 = ?2 AND ?3 = ?4) AS allowed").get(row.version, row.version, 1, 2)).toEqual({ allowed: 0 });
+});
+
+test(databaseCases.sync.name, async () => {
+  const h = documentDatabaseHarness(true);
+  expect((await h.call("GET")).status).toBe(databaseCases.sync.firstStatus);
+  const next = h.call("GET");
+  expect(h.opens).toBe(2);
+  h.replyWith(0, new Map([[key, stored("saved", 1)]]));
+  expect((await next).status).toBe(200);
+  expect(h.clock.size).toBe(0);
+});
+
+for (const row of databaseCases.temporary) test(row.name, async () => {
+  const h = documentDatabaseHarness();
+  const first = h.call("GET"), second = h.call("GET");
+  expect(h.opens).toBe(1);
+  if (row.event === "blocked") h.requests[0].onblocked?.();
+  else {
+    expect(h.clock.size).toBe(1);
+    const [id, expire] = h.clock.entries().next().value!;
+    h.clock.delete(id);
+    expire();
+  }
+  expect((await observe(first))?.status).toBe(row.expectedStatus);
+  expect((await observe(second))?.status).toBe(row.expectedStatus);
+  expect((await h.call("GET")).status).toBe(row.expectedStatus);
+  expect(h.opens).toBe(1);
+  const late = h.replyWith(0, new Map([[key, stored("discarded", 1)]]));
+  expect(late.closed).toBe(1);
+  const next = h.call("GET");
+  const active = h.replyWith(1, new Map([[key, stored("saved", 1)]]));
+  expect(await (await next).text()).toBe("saved");
+  expect(h.opens).toBe(2);
+  expect(active.closed).toBe(0);
+  expect(h.clock.size).toBe(0);
+});
+
+test("optional release cache operations cannot strand editor startup", async () => {
+  for (const phase of cacheTimeoutCases) {
+    const timers = new Map<number, { callback: () => void; delay: number }>();
+    const handlers: Record<string, (event: any) => void> = {};
+    const events: Promise<unknown>[] = [], entries = new Map<string, Response>();
+    const permanent = new Promise<never>(() => {});
+    const originalFetch = globalThis.fetch;
+    let next = 0, fetches = 0, writes = 0;
+    Object.assign(globalThis, {
+      addEventListener: (type: string, handler: (event: any) => void) => handlers[type] = handler,
+      location: new URL("https://site.test"),
+      clients: { claim: async () => {} },
+      fetch: async () => { fetches++; return new Response("immutable"); },
+      caches: { open: async () => phase.name === "open" ? permanent : {
+        match: async (key: string) => phase.name === "match" ? permanent : entries.get(key)?.clone(),
+        put: async (key: string, value: Response) => {
+          writes++;
+          if (phase.name === "put" && writes === 1) return permanent;
+          entries.set(key, value);
+        },
+        keys: async () => phase.name === "evict" ? permanent : [],
+      } },
+    });
+    try {
+      startWorker({ trees: ["/tree/"], large: {} },
+        (callback: () => void, delay: number) => { const id = ++next; timers.set(id, { callback, delay }); return id; },
+        (id: number) => timers.delete(id));
+      const send = () => {
+        let response!: Promise<Response>;
+        handlers.fetch!({
+          request: new Request("https://site.test/tree/core"), respondWith: (reply: Promise<Response>) => { response = reply; },
+          waitUntil: (settled: Promise<unknown>) => events.push(settled),
+        });
+        return response;
+      };
+      if (phase.name === "evict") handlers.activate!({ waitUntil: (settled: Promise<unknown>) => events.push(settled) });
+      const first = phase.name === "evict" ? undefined : send();
+      const follower = phase.name === "put" ? send() : undefined;
+      await Bun.sleep(0);
+      expect(fetches, phase.name).toBe(phase.fetchesBefore);
+      const deadline = [...timers].find(([, timer]) => timer.delay === phase.deadlineMs);
+      expect(deadline, phase.name).toBeDefined();
+      timers.delete(deadline![0]);
+      deadline![1].callback();
+      if (first) expect(await (await first).text()).toBe("immutable");
+      if (follower) expect(await (await follower).text()).toBe("immutable");
+      await Promise.all(events);
+      expect(fetches, phase.name).toBe(phase.fetchesAfter);
+      expect(timers.size, phase.name).toBe(0);
+    } finally { globalThis.fetch = originalFetch; }
+  }
+});
+
+test("a verified historical asset still serves offline while its promotion is stalled", async () => {
+  const timers = new Map<number, () => void>();
+  const handlers: Record<string, (event: any) => void> = {};
+  const waiters: Promise<unknown>[] = [];
+  const originalFetch = globalThis.fetch;
+  const data = "local immutable component";
+  const digest = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(data))).toString("hex");
+  const prefix = digest.slice(0, 16);
+  let next = 0, writes = 0, online = 0;
+  Object.assign(globalThis, {
+    addEventListener: (type: string, handler: (event: any) => void) => handlers[type] = handler,
+    location: new URL("https://site.test"),
+    fetch: async () => { online++; throw Error("offline"); },
+    caches: { open: async () => ({
+      match: async (key: string) => key === "/semio-release/" + prefix ? new Response(data) : undefined,
+      put: async () => { writes++; return new Promise(() => {}); },
+    }) },
+  });
+  try {
+    startWorker({ trees: ["/tree/"], large: { "/tree/core": digest }, aliases: { [digest]: prefix } },
+      (callback: () => void) => { timers.set(++next, callback); return next; }, (id: number) => timers.delete(id));
+    let received: Promise<Response> | undefined;
+    handlers.fetch!({
+      request: new Request("https://site.test/tree/core", { headers: { range: "bytes=0-4" } }),
+      respondWith: (response: Promise<Response>) => { received = response; },
+      waitUntil: (settled: Promise<unknown>) => waiters.push(settled),
+    });
+    const reply = await observe(received!);
+    expect(reply?.status).toBe(206);
+    expect(await reply?.text()).toBe("local");
+    expect(online).toBe(0);
+    expect(writes).toBe(1);
+    expect(timers.size).toBe(1);
+    const [id, expire] = timers.entries().next().value!;
+    timers.delete(id);
+    expire();
+    await Promise.all(waiters);
+    expect(timers.size).toBe(0);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("saved-copy recovery reads one bounded page and HEAD never loads a document body", async () => {
+  const handlers: Record<string, (event: any) => void> = {};
+  const rows = new Map<string, unknown>();
+  const reference = (id: string) => JSON.stringify(["local", id]);
+  for (let i=0;i<savedCases.valid;i++) rows.set(reference("model-"+String(i).padStart(2,"0")), stored("archive-"+i, 1));
+  rows.set(reference("bad-date"), { bytes: new Uint8Array([0]).buffer, changedAtMs: Number.NaN });
+  rows.set(reference("bad-bytes"), { changedAtMs: 1 });
+  rows.set("bad-key", stored("other", 1));
+  let bodyReads=0;
+  Object.assign(globalThis, {
+    addEventListener: (type: string, handler: (event: any) => void) => handlers[type]=handler,
+    location:new URL("https://site.test"),
+    IDBKeyRange:{ lowerBound:(lower:string, open:boolean)=>({lower,open}) },
+    indexedDB:{ open(){
+      const request:any={};
+      const makeCursor=(change:any, load:boolean, lower?:{lower:string;open:boolean})=>{
+        const cursor:any={};
+        const keys=[...rows.keys()].sort().filter(key=>!lower||key>lower.lower||key===lower.lower&&!lower.open);
+        let index=0, stepped=false;
+        const step=()=>{
+          stepped=false;
+          const key=keys[index++];
+          cursor.result=key===undefined?null:{
+            key, get value(){expect(load).toBe(true);bodyReads++;return rows.get(key);},
+            continue(){stepped=true;queueMicrotask(step);},
+          };
+          cursor.onsuccess?.();
+          if(!stepped)change.oncomplete?.();
+        };
+        queueMicrotask(step);
+        return cursor;
+      };
+      request.result={ transaction(){
+        const change:any={};
+        change.objectStore=()=>({
+          get(key:string){bodyReads++;const q:any={};queueMicrotask(()=>{q.result=rows.get(key);q.onsuccess?.();});return q;},
+          getKey(key:string){const q:any={};queueMicrotask(()=>{q.result=rows.has(key)?key:undefined;q.onsuccess?.();});return q;},
+          getAllKeys(){const q:any={};queueMicrotask(()=>{q.result=[...rows.keys()];q.onsuccess?.();});return q;},
+          openKeyCursor(){return makeCursor(change,false);},
+          openCursor(lower?:{lower:string;open:boolean}){return makeCursor(change,true,lower);},
+        });
+        return change;
+      } };
+      queueMicrotask(()=>request.onsuccess?.());
+      return request;
+    } },
+  });
+  startWorker();
+  const call=(path:string,method="GET")=>{
+    let response!:Promise<Response>;
+    handlers.fetch!({request:new Request("https://site.test"+path,{method}),respondWith:(reply:Promise<Response>)=>response=reply});
+    return response;
+  };
+  expect((await call("/semio-documents","HEAD")).status).toBe(200);
+  const head = await call("/semio-documents/raw?uri=local&documentId=model-00","HEAD");
+  expect(head.status).toBe(200);
+  expect((await head.arrayBuffer()).byteLength).toBe(0);
+  expect((await call("/semio-documents/raw?uri=local&documentId=absent","HEAD")).status).toBe(404);
+  expect(bodyReads).toBe(0);
+  const page=await call("/semio-documents");
+  expect(page.status).toBe(200);
+  const html=await page.text();
+  expect((html.match(/<li>/gu)??[]).length).toBe(savedCases.firstPage);
+  expect(bodyReads).toBeLessThanOrEqual(savedCases.firstPage+1);
+  expect(html).toContain("bad-date");
+  expect(html).not.toContain("bad-bytes");
+  expect(html).not.toContain("bad-key");
+  const next=html.match(/href="(\/semio-documents\?after=[^"]+)"/u)?.[1];
+  expect(next).toBeDefined();
+  const last=await (await call(next!)).text();
+  expect((last.match(/<li>/gu)??[]).length).toBe(savedCases.lastPage);
+  expect(last).not.toContain("model-00");
+  expect(last).toContain("model-27");
+  expect((await call("/semio-documents?after=malformed")).status).toBe(400);
+  const ids = (markup: string) => {
+    const dom = new JSDOM(markup, { url: "https://site.test" });
+    try { return Array.from(dom.window.document.querySelectorAll<HTMLAnchorElement>("li a"), link => new URL(link.href).searchParams.get("documentId")); }
+    finally { dom.window.close(); }
+  };
+  const download=await call("/semio-documents/raw?uri=local&documentId=model-27");
+  expect(await download.text()).toBe("archive-27");
+  using db=new Database(":memory:");
+  const downloadable = JSON.stringify([...rows].flatMap(([key, row]) => key.startsWith("[") && (row as TestRow).bytes instanceof ArrayBuffer ? [JSON.parse(key)[1]] : []));
+  const expected = db.query("SELECT value AS id FROM json_each(?1) ORDER BY value LIMIT ?2 OFFSET ?3");
+  expect(ids(html)).toEqual(expected.all(downloadable, savedCases.firstPage, 0).map(row => (row as { id: string }).id));
+  expect(ids(last)).toEqual(expected.all(downloadable, savedCases.lastPage, savedCases.firstPage).map(row => (row as { id: string }).id));
+});
+
+test("a startup cache receipt checks immutable keys and byte lengths without reading bodies", async () => {
+  const handlers: Record<string, (event: any) => void> = {};
+  const matches: string[] = [];
+  const full = "d".repeat(64);
+  const bytes = new Map<string, number>([["/semio-release/"+full, 41], ["/tree/chunk", 12]]);
+  Object.assign(globalThis, {
+    addEventListener:(type:string,handler:(event:any)=>void)=>handlers[type]=handler,
+    location:new URL("https://site.test"),
+    caches:{open:async()=>({match:async(key:string)=>{
+      matches.push(key);
+      const size=bytes.get(key);
+      if(size===undefined)return undefined;
+      return {status:200,headers:new Headers({"content-length":String(size)}),arrayBuffer(){throw Error("cache receipt read a body");}};
+    }})},
+  });
+  startWorker({trees:["/tree/"],large:{"/tree/core":full}});
+  const send=async(files:unknown)=>{
+    let reply: unknown, pending:Promise<unknown>|undefined;
+    handlers.message!({
+      data:{kind:"semio.release-cache",files},ports:[{postMessage:(answer:unknown)=>{reply=answer;}}],
+      waitUntil:(operation:Promise<unknown>)=>{pending=operation;},
+    });
+    await pending;
+    return reply;
+  };
+  expect(await send([{path:"/tree/core",size:41},{path:"/tree/chunk",size:12}])).toEqual(["/tree/core","/tree/chunk"]);
+  expect(matches.sort()).toEqual(["/semio-release/"+full,"/tree/chunk"]);
+  expect(await send([{path:"/tree/core",size:40}])).toEqual([]);
+  expect(await send([{path:"/unpublished/core",size:41}])).toEqual([]);
+  expect(await send([{path:"/tree/core?preview=1",size:41}])).toEqual([]);
 });

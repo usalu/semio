@@ -34,6 +34,7 @@ fn owned_focus_uses_the_mounted_hosted_pane() {
     let law: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🎯️focus-window-of-kind/🔣️.json")).unwrap();
     let fixture = &law["hosted"];
     let mut shell = focus_window_shell();
+    install_device_layouts(&mut shell, &law, true);
     let mut hosted = shell.docs.session.clone().unwrap();
     hosted.instance_id += 1;
     let pane = fixture["pane"].as_str().unwrap();
@@ -52,17 +53,26 @@ fn owned_focus_uses_the_mounted_hosted_pane() {
         semio_framework_async::block_on(ActionsCtx::of(shell).dispatch_action_for_owner(action, Some(owner.clone())))
     };
     for row in fixture["cases"].as_array().unwrap() {
+        present_as(&mut shell, row["device"].as_str().unwrap());
         shell.windows.active_window_id = Some("a".into());
-        let raised = row["raised"].as_bool().unwrap();
+        shell.chrome.chrome_build.transient_notice = None;
+        let target = row["target"].as_str();
+        let opened = row["opened"].as_bool().unwrap();
         let result = focus(&mut shell, row["requested"].as_str().unwrap(), row["fallback"].as_str());
-        assert_eq!(result.is_ok(), raised, "{row}");
+        assert_eq!(result.is_ok(), target.is_some(), "{row}");
         SessionCtx::of(&mut shell).sync_dock();
-        let opened = raised && row["requested"].as_str() != Some(fixture["kind"].as_str().unwrap());
-        assert_eq!(shell.windows.active_window_id.as_deref(), Some(if raised && !opened { pane } else { "a" }));
-        assert_eq!(shell.dock.hosted_workspace.as_ref().and_then(|workspace| workspace.pending.as_ref()).is_some(), opened);
-        if let Some(workspace) = shell.dock.hosted_workspace.as_mut() { workspace.pending = None; }
+        assert_eq!(shell.windows.active_window_id.as_deref(), Some(if target.is_some() && !opened { pane } else { "a" }), "{row}");
+        assert_eq!(shell.chrome.transient_notice().and_then(|notice| notice.code.as_deref()), row["notice"].as_str(), "{row}");
+        let workspace = shell.dock.hosted_workspace.as_mut().unwrap();
+        let candidate = workspace.pending.take();
+        assert_eq!(candidate.is_some(), opened, "{row}");
+        if let Some(candidate) = candidate {
+            assert_eq!(candidate.active_window_id.as_deref().and_then(|id| candidate.window_kind_id(id)), target, "{row}");
+        }
+        workspace.pending_authored_ids = None;
         assert_eq!(mounted(&shell), ["a"]);
     }
+    present_as(&mut shell, "desktop");
     focus(&mut shell, "a", None).unwrap();
     shell.docs.spawned_session.as_mut().unwrap().view_state.window_instances.clear();
     SessionCtx::of(&mut shell).sync_dock();
@@ -264,8 +274,6 @@ fn a_window_kind_missing_from_the_device_layout_maps_to_its_stand_in_or_is_refus
         install_device_layouts(&mut shell, &law, row["withoutDeviceLayouts"] != true);
         let requested = row["requested"].as_str().unwrap();
         let fallback = row["fallback"].as_str();
-        let resolved = shell.dock.resolve_window_kind_for_device(&shell.docs, requested, fallback, device);
-        assert_eq!(resolved.as_deref(), row["target"].as_str(), "{id}");
         let layouts = &shell.docs.session.as_ref().unwrap().app.named_layouts;
         let available = semio_renderer_wgpu_shell_dock::device_layout_window_kinds(layouts, device);
         assert_eq!(resolve_device_window_kind(available.as_deref(), requested, fallback).as_deref(), row["target"].as_str(), "{id}: the pure resolver agrees");

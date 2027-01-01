@@ -8,10 +8,22 @@ test("native site forwards the exact live proof and verified core observer acros
  mock.module(pin.href,()=>({requirePinnedLocalSiteSelectionV1:()=>{}}));
  mock.module(collector.href,()=>({requireNativeSiteGenerationsV1:(value:unknown)=>value}));
  mock.module(group.href,()=>({localSiteBrowserSupportRequestsV1:()=>[]}));
- const {LocalSiteBuildScript}=await import(base.href),obj=Object.create(LocalSiteBuildScript.prototype),invocation={},generation={},support={},pinned={},proof={},cores=[{pluginId:"neutral",file:"core",path:"/core",bytes:1,sha256:"a".repeat(64)}];
- obj.invocation=invocation;obj.repoRoot="/";let received:unknown;obj.buildDistributionV1=async(_args:unknown,options:unknown)=>{received=options;return "built";};
+ const frontend=new URL("../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🌐️frontend/🟦️.ts",base);
+ const control={},lane={},frontendEnvironment={SEMIO_WORKSPACE_ROOT:"/frozen"};
+ const frozenCalls:unknown[][]=[];
+ mock.module(frontend.href,()=>({withFrozenBrowserFrontendV1:async(workspace:unknown,invocation:unknown,heldControl:unknown,heldLane:unknown,build:(root:string,environment:typeof frontendEnvironment)=>Promise<string>)=>{
+  frozenCalls.push([workspace,invocation,heldControl,heldLane]);
+  return build("/frozen",frontendEnvironment);
+ }}));
+ const {LocalSiteBuildScript}=await import(base.href),obj=Object.create(LocalSiteBuildScript.prototype),invocation={},generation={},support={},pinned={control,lane},proof={},cores=[{pluginId:"neutral",file:"core",path:"/core",bytes:1,sha256:"a".repeat(64)}];
+ obj.invocation=invocation;obj.repoRoot="/";let received:unknown;let receivedFrontend:unknown;obj.buildDistributionV1=async(_args:unknown,options:unknown,_catalog:unknown,frontend:unknown)=>{received=options;receivedFrontend=frontend;return "built";};
  const published=async(value:unknown)=>expect(value).toBe(proof),observe=(value:unknown)=>expect(value).toBe(cores);
  expect(await obj.runWithNativeGenerationsV1(["neutral","react","release"],generation,support,pinned,published,observe)).toBe("built");
+ expect(frozenCalls).toHaveLength(1);
+ expect(frozenCalls[0]).toEqual(["/",invocation,control,lane]);
+ expect(frozenCalls[0]?.[2]).toBe(control);
+ expect(frozenCalls[0]?.[3]).toBe(lane);
+ expect(receivedFrontend).toEqual({root:"/frozen",environment:frontendEnvironment});
  const options=received as {onPublished:(proof:unknown)=>Promise<void>;onCores:(cores:unknown)=>void};await options.onPublished(proof);options.onCores(cores);
  const source=readFileSync(base,"utf8"),tree=ts.createSourceFile("distribution.ts",source,ts.ScriptTarget.Latest,true),rows:string[]=[];
  const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&["buildViteArtifact","withLocalSiteBrowserGroupV1"].includes(node.expression.getText(tree)))rows.push(node.getText(tree));ts.forEachChild(node,visit);};visit(tree);

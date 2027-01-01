@@ -177,6 +177,8 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
     pub fn bound_copy_bytes(&mut self,ceiling:usize){self.copy_ceiling=ceiling}
     pub fn position(&self) -> usize { self.position }
     pub fn is_complete(&self) -> bool { self.complete }
+    /// ⛽️ Quotes one admitted nonnumeric turn with bulk and units bounded to one.
+    pub fn paid_nonnumeric_work(&self) -> Option<u64> { (!self.complete && !matches!(&self.lexeme, Some(JsonLexeme::Number(_)))).then_some(1) }
     /// 🔬️ Reports how many source bytes the scalar validation frontier has already covered.
     pub fn validated_position(&self) -> usize { self.validated_position }
     pub fn phase(&self)->&'static str {match &self.lexeme {Some(JsonLexeme::String(scan))=>if scan.writing {"materialize-string"}else {"measure-string"},Some(JsonLexeme::Number(_))=>"number",None=>match self.frames.last(){Some(frame) if frame.state==8=>if frame.object {"materialize-object"}else {"materialize-array"},Some(frame)=>if frame.object {"collect-object"}else {"collect-array"},None=>"grammar"}}}

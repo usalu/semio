@@ -7,5 +7,17 @@
     "id": "mesh",
     "old": "cancelled",
     "replacement": "ready"
-  }
+  },
+  "transient": [
+    {
+      "locale": "en",
+      "failure": "A material or texture could not be applied",
+      "retry": "Retry"
+    },
+    {
+      "locale": "de",
+      "failure": "Ein Material oder eine Textur konnte nicht angewendet werden",
+      "retry": "Erneut versuchen"
+    }
+  ]
 }

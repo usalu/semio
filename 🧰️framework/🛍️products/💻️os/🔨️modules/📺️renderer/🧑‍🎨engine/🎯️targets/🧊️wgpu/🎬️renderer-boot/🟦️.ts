@@ -11,7 +11,7 @@ import { type WgpuBootDefaults, type WgpuBootHub, type WgpuBootLocks } from "../
 import type {WgpuHubDiscoveryScopeV1} from "../🌐️browser-host/📇️hub-discovery/🟦️.ts";
 import { mountWgpuBrowserHost, type WgpuBrowserMount, type WgpuBootProgress } from "../🌐️browser-host/🟦️.ts";
 import { Locale } from "@semio-tech/ui-locale-rs/index";
-import { publishedPageUrl } from "@semio-tech/assets/published-page";
+import { publishedModuleUrl } from "@semio-tech/assets/published-page";
 
 /** 🧊️ The embeddable wgpu boot door. Field-for-field React's `FrameworkOsBootOptions`
  * (`🧱️elements/🐚️Shell/🟦️.tsx`), so one call site can swap renderers without dropping options: it
@@ -60,14 +60,19 @@ export async function bootFrameworkOsWgpu(options: FrameworkOsWgpuBootOptions, e
   const rootId = options.rootId ?? "root";
   const root = document.getElementById(rootId);
   if (!root) throw new Error("missing #" + rootId);
+  const catalog: PluginCatalogRowsV1 = {
+    ...options.catalog,
+    targets: options.catalog.targets.map((row) => ({ ...row, moduleUrl: publishedModuleUrl(row.moduleUrl) })),
+  };
   const { plugins, descriptor, pluginRegistrySelection } = resolveEmbeddedWgpuBoot({
-    modules: (options.plugins ?? options.catalog.targets).map(({ pluginId, moduleUrl }) => ({ pluginId, moduleUrl: publishedPageUrl(moduleUrl) })), baseUrl: window.location.href, hash: window.location.hash,
+    modules: options.plugins?.map(({ pluginId, moduleUrl }) => ({ pluginId, moduleUrl: publishedModuleUrl(moduleUrl) })) ?? catalog.targets, baseUrl: window.location.href, hash: window.location.hash,
     overrides: { plugin: options.plugin, appId: options.appId, appRole: options.appRole, appMode: options.appMode, appExample: options.appExample, brandId: options.brand, locks: options.locks, defaults: options.defaults, hub: options.hub },
   });
-  const moduleUrl = new URL(publishedPageUrl(options.rendererModuleUrl ?? DEFAULT_RENDERER_MODULE_URL), window.location.href).href;
-  const wasmUrl = execution.rendererWasmUrl ?? moduleUrl.replace(/\.js(?=[?#]|$)/u, "_bg.wasm");
+  const moduleUrl = new URL(publishedModuleUrl(options.rendererModuleUrl ?? DEFAULT_RENDERER_MODULE_URL), window.location.href).href;
+  const wasmUrl = execution.rendererWasmUrl === undefined ? moduleUrl.replace(/\.js(?=[?#]|$)/u, "_bg.wasm") : publishedModuleUrl(execution.rendererWasmUrl);
+  const frameWorkerUrl = execution.frameWorkerUrl === undefined ? undefined : publishedModuleUrl(execution.frameWorkerUrl);
   const locale = Locale.fromLanguageTag(descriptor.locks.locale || navigator.language).id as "en" | "de";
-  return mountWgpuBrowserHost(root, { extensionStoreConfigured: options.extensionStoreConfigured ?? readWgpuExtensionStoreCapability(document), hubPluginDiscovery: options.hubPluginDiscovery, catalog: options.catalog, formatCatalog: options.formatCatalog, nativeCatalog: options.nativeCatalog ?? emptyNativeCatalogV1(), descriptor, locale, mountId: rootId, rendererModuleUrl: moduleUrl, rendererWasmUrl: wasmUrl, plugins, pluginRegistrySelection, frameWorkerUrl: execution.frameWorkerUrl, pageBindings: execution.pageBindings, suppressAutoIntroduction: execution.suppressAutoIntroduction, signal: execution.signal, onProgress: execution.onProgress });
+  return mountWgpuBrowserHost(root, { extensionStoreConfigured: options.extensionStoreConfigured ?? readWgpuExtensionStoreCapability(document), hubPluginDiscovery: options.hubPluginDiscovery, catalog, formatCatalog: options.formatCatalog, nativeCatalog: options.nativeCatalog ?? emptyNativeCatalogV1(), descriptor, locale, mountId: rootId, rendererModuleUrl: moduleUrl, rendererWasmUrl: wasmUrl, plugins, pluginRegistrySelection, frameWorkerUrl, pageBindings: execution.pageBindings, suppressAutoIntroduction: execution.suppressAutoIntroduction, signal: execution.signal, onProgress: execution.onProgress });
 }
 
 export type { WgpuBootProgress } from "../🌐️browser-host/🟦️.ts";

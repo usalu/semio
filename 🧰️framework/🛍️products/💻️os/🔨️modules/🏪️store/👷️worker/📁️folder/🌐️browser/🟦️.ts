@@ -1,3 +1,4 @@
+import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "../../../../../../../🔨️modules/🪢️wire-contracts/📦️archive/🟦️.ts";
 /** 🌐️ The data folder of a shell that runs without a server: the store worker's folder requests answered from browser storage.
  * One write is one transaction, so a crash leaves the previous archive whole. One tab at a time writes a document (Web Locks);
  * the others read it, follow its changes and take over once it lets go. A head of a newer format is neither read nor overwritten.
@@ -7,7 +8,7 @@ export const BROWSER_DATA_DIR = "/@browser";
 export const BROWSER_DOCUMENT_FORMAT = 1;
 export const BROWSER_DOCUMENT_CHANNEL = "semio-browser-documents";
 
-export type BrowserDocumentHeadV1 = Readonly<{ key: string; path: string; documentId: string; format: number; bytes: number; savedAtMs: number }>;
+export type BrowserDocumentHeadV1 = Readonly<{ key: string; path: string; documentId: string; format: number; bytes: number; savedAtMs: number; generation?: string; pendingPublication?: string; publicationState?: "prepared" | "pending" }>;
 export type BrowserDocumentEventV1 = Readonly<{ kind: "renamed"; key: string; name: string; atMs: number } | { kind: "removed"; key: string; atMs: number }>;
 export type BrowserDocumentListingV1 = BrowserDocumentHeadV1 & Readonly<{ name: string | null }>;
 export type BrowserSavedCopyV1 = Readonly<{ head: BrowserDocumentHeadV1; archive: Uint8Array }>;
@@ -16,15 +17,18 @@ export const BROWSER_REMOVAL_PREFLIGHT_BYTES_V1 = 1024 * 1024;
 /** ⚖️ A deletion applies only to the same stored head and exact archive observed before confirmation. */
 export function sameBrowserSavedCopyV1(head: BrowserDocumentHeadV1 | undefined, archive: Uint8Array | undefined, expected: BrowserSavedCopyV1): boolean {
   const wanted = expected.head;
-  return head !== undefined && archive !== undefined && head.key === wanted.key && head.path === wanted.path && head.documentId === wanted.documentId && head.format === wanted.format && head.bytes === wanted.bytes && head.savedAtMs === wanted.savedAtMs && archive.length === expected.archive.length && archive.every((byte, index) => byte === expected.archive[index]);
+  return head !== undefined && archive !== undefined && head.key === wanted.key && head.path === wanted.path && head.documentId === wanted.documentId && head.format === wanted.format && head.bytes === wanted.bytes && head.savedAtMs === wanted.savedAtMs && head.generation === wanted.generation && head.pendingPublication === wanted.pendingPublication && head.publicationState === wanted.publicationState && archive.length === expected.archive.length && archive.every((byte, index) => byte === expected.archive[index]);
 }
 
 /** 🗄️ The storage port; `commit` and `remove` are each one atomic transaction. */
 export type BrowserDocumentRecordsV1 = Readonly<{
   head(key: string): Promise<BrowserDocumentHeadV1 | undefined>;
   heads(): Promise<readonly BrowserDocumentHeadV1[]>;
+  headPage?(after: string | null, limit: number): Promise<readonly BrowserDocumentHeadV1[]>;
   archive(key: string): Promise<Uint8Array | undefined>;
   commit(head: BrowserDocumentHeadV1, archive: Uint8Array): Promise<void>;
+  commitIfAbsent?(head: BrowserDocumentHeadV1, archive: Uint8Array): Promise<boolean>;
+  advancePublication?(key: string, generation: string, payload: string, state: "prepared" | "pending"): Promise<boolean>;
   remove(event: Extract<BrowserDocumentEventV1, { kind: "removed" }>): Promise<void>;
   removeIfUnchanged(event: Extract<BrowserDocumentEventV1, { kind: "removed" }>, expected: BrowserSavedCopyV1): Promise<boolean>;
   append(event: BrowserDocumentEventV1): Promise<void>;
@@ -129,6 +133,17 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
     channel.post({ kind: "changed", key });
   };
 
+  const dropClaim = (key: string, client: string): void => {
+    const known = clients.get(key);
+    if (!known) return;
+    known.delete(client);
+    if (known.size) return;
+    clients.delete(key);
+    waiting.get(key)?.abort();
+    waiting.delete(key);
+    if (!removing.has(key) && held.has(key)) unlock(key);
+  };
+
   channel.listen((message) => {
     if (message.kind === "changed") for (const listener of watchers.get(message.key) ?? []) listener();
     if (message.kind === "ask") for (const [key, known] of clients) for (const [client, writer] of known) if (writer !== undefined) channel.post({ kind: "writer", key, client, writer });
@@ -153,8 +168,10 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
       if (!isBrowserFolderPathV1(path) || documentId === "") return new Response(null, { status: 400 });
       const key = browserDocumentKeyV1(path, documentId), shared = path === `${BROWSER_DATA_DIR}/os`;
       try {
+        if ((await records.head(key))?.pendingPublication !== undefined) return new Response(null, { status: 423 });
         const writer = shared || (await claim(key, client));
         const head = await records.head(key);
+        if (head?.pendingPublication !== undefined) { if (!shared) dropClaim(key, client); return new Response(null, { status: 423 }); }
         if (head && head.format > BROWSER_DOCUMENT_FORMAT) return new Response(null, { status: 409 });
         if (init?.method === "PUT") {
           if (!writer) return new Response(null, { status: 423 });
@@ -230,6 +247,115 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
             await forget?.(key).catch((error: unknown) => console.warn("[browser-folder] removed copy cleanup failed", error));
             channel.post({ kind: "changed", key });
           }
+          return removed;
+        } finally { unlock(key); }
+      } finally { removing.delete(key); }
+    },
+
+    /** 📥️ Reserves and verifies a fresh archive under its exclusive document lock. */
+    async admitFresh(path: string, documentId: string, archive: Uint8Array, signal: AbortSignal, verify: () => Promise<void>, pendingPublication?: string): Promise<BrowserSavedCopyV1 | null> {
+      signal.throwIfAborted();
+      if (!locks || !records.commitIfAbsent || !isBrowserFolderPathV1(path) || !documentId || archive.byteLength > DOCUMENT_ARCHIVE_MAXIMUM_BYTES || path === BROWSER_DATA_DIR + "/os" || pendingPublication !== undefined && (!records.advancePublication || !pendingPublication || new TextEncoder().encode(pendingPublication).length > 16384)) return null;
+      const key = browserDocumentKeyV1(path, documentId);
+      if (held.has(key) || claiming.has(key) || clients.has(key) || removing.has(key)) return null;
+      removing.add(key);
+      try {
+        if (!(await lock(key))) return null;
+        try {
+          if (clients.has(key)) return null;
+          await verify();
+          signal.throwIfAborted();
+          const bytes = archive.slice();
+          const head: BrowserDocumentHeadV1 = { key, path, documentId, format: BROWSER_DOCUMENT_FORMAT, bytes: bytes.length, savedAtMs: now(), generation: crypto.randomUUID(), ...(pendingPublication === undefined ? {} : { pendingPublication, publicationState: "prepared" as const }) };
+          let receipt: BrowserSavedCopyV1 = { head, archive: bytes };
+          if (!await records.commitIfAbsent(head, bytes)) return null;
+          try {
+            signal.throwIfAborted();
+            const storedHead = await records.head(key), storedBytes = await records.archive(key);
+            if (!sameBrowserSavedCopyV1(storedHead, storedBytes, receipt)) throw new Error("browser-folder.admission-readback-mismatch");
+            signal.throwIfAborted();
+            await verify();
+            signal.throwIfAborted();
+            if (pendingPublication !== undefined) {
+              if (!await records.advancePublication!(key, head.generation!, pendingPublication, "prepared")) throw new Error("browser-folder.publication-transition-refused");
+              receipt = { head: { ...head, publicationState: "pending" }, archive: bytes };
+            }
+          } catch (error) {
+            try {
+              if (!await records.removeIfUnchanged({ kind: "removed", key, atMs: now() }, receipt)) throw new Error("browser-folder.admission-cleanup-refused");
+              channel.post({ kind: "changed", key });
+            } catch (cleanup) { throw new AggregateError([error, cleanup], "browser-folder.admission-cleanup-failed"); }
+            throw error;
+          }
+          channel.post({ kind: "changed", key });
+          return { head: { ...receipt.head }, archive: bytes.slice() };
+        } finally { unlock(key); }
+      } finally { removing.delete(key); }
+    },
+
+    /** 🧹️ Reclaims one bounded page of abandoned prepared archives without waiting for active owners. */
+    async cleanupPrepared(pathPrefix: string, after: string | null, limit: number, signal: AbortSignal): Promise<Readonly<{ examined: number; removed: number; next: string | null }>> {
+      signal.throwIfAborted();
+      if (!locks || !records.headPage) throw new Error("browser-folder.cleanup-unavailable");
+      if (!isBrowserFolderPathV1(pathPrefix) || !Number.isInteger(limit) || limit < 1 || limit > 128) throw new Error("browser-folder.cleanup-invalid");
+      const prefix = pathPrefix.replace(/\/+$/u, ""), page = await records.headPage(after, limit);
+      let removed = 0;
+      for (const head of page) {
+        signal.throwIfAborted();
+        const { key, path, documentId, generation, pendingPublication, publicationState } = head;
+        if (typeof key !== "string" || typeof path !== "string" || typeof documentId !== "string" || !Number.isSafeInteger(head.bytes) || head.bytes < 0 || head.bytes > DOCUMENT_ARCHIVE_MAXIMUM_BYTES || head.format !== BROWSER_DOCUMENT_FORMAT || !(path === prefix || path.startsWith(prefix + "/")) || publicationState !== "prepared" || !generation || !pendingPublication || browserDocumentKeyV1(path, documentId) !== key || held.has(key) || claiming.has(key) || clients.has(key) || removing.has(key)) continue;
+        removing.add(key);
+        try {
+          if (!(await lock(key))) continue;
+          try {
+            signal.throwIfAborted();
+            if (clients.has(key)) continue;
+            const archive = await records.archive(key);
+            signal.throwIfAborted();
+            if (archive && await records.removeIfUnchanged({ kind: "removed", key, atMs: now() }, { head, archive })) {
+              removed++;
+              channel.post({ kind: "changed", key });
+            }
+          } finally { unlock(key); }
+        } finally { removing.delete(key); }
+      }
+      return { examined: page.length, removed, next: page.length === limit ? page[page.length - 1]!.key : null };
+    },
+
+    /** 🔎️ Lists generated archives ready for catalog recovery under a folder prefix. */
+    async pendingPublications(pathPrefix: string): Promise<readonly BrowserDocumentHeadV1[]> {
+      if (!isBrowserFolderPathV1(pathPrefix)) return [];
+      const prefix = pathPrefix.replace(/\/+$/u, "");
+      return (await records.heads()).filter(head => (head.path === prefix || head.path.startsWith(prefix + "/")) && head.publicationState === "pending" && !!head.pendingPublication && !!head.generation);
+    },
+
+    /** ✅️ Acknowledges only the exact pending generation after catalog publication. */
+    async completePublication(receipt: Pick<BrowserSavedCopyV1, "head">): Promise<boolean> {
+      const { key, path, documentId, generation, pendingPublication, publicationState } = receipt.head;
+      if (!locks || !records.advancePublication || !generation || !pendingPublication || publicationState !== "pending" || !isBrowserFolderPathV1(path) || browserDocumentKeyV1(path, documentId) !== key || held.has(key) || claiming.has(key) || clients.has(key) || removing.has(key)) return false;
+      removing.add(key);
+      try {
+        if (!(await lock(key))) return false;
+        try {
+          if (clients.has(key)) return false;
+          const completed = await records.advancePublication(key, generation, pendingPublication, "pending");
+          if (completed) channel.post({ kind: "changed", key });
+          return completed;
+        } finally { unlock(key); }
+      } finally { removing.delete(key); }
+    },
+
+    /** 🧾️ Compensates only the exact fresh archive named by its generation and bytes. */
+    async removeFresh(receipt: BrowserSavedCopyV1): Promise<boolean> {
+      const key = receipt.head.key;
+      if (!locks || !receipt.head.generation || !isBrowserFolderPathV1(receipt.head.path) || browserDocumentKeyV1(receipt.head.path, receipt.head.documentId) !== key || held.has(key) || claiming.has(key) || clients.has(key) || removing.has(key)) return false;
+      removing.add(key);
+      try {
+        if (!(await lock(key))) return false;
+        try {
+          if (clients.has(key)) return false;
+          const removed = await records.removeIfUnchanged({ kind: "removed", key, atMs: now() }, receipt);
+          if (removed) channel.post({ kind: "changed", key });
           return removed;
         } finally { unlock(key); }
       } finally { removing.delete(key); }

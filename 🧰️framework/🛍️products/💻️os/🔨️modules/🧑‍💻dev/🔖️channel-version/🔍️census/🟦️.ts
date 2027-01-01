@@ -1,7 +1,9 @@
+import { posix } from "node:path";
 import type { ChannelVersionConsumerV1 } from "../📣️contributions/🟦️.ts";
 
 /** 📌️ The pin that owns the number, relative to the repository root. */
 export const CHANNEL_VERSION_PIN_PATH = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔖️channel-version/📌️pin/🔣️.json";
+const APP_CHANNEL_VERSION_SOURCE = "🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts";
 
 /** 🔎️ Every shape a channel version literal takes in Rust, TypeScript and JSON; group 1 is the number. */
 export const CHANNEL_VERSION_LITERAL_PATTERNS: readonly RegExp[] = [
@@ -51,7 +53,18 @@ export function channelVersionCensusRoots(owners: readonly { ownerRel: string }[
 }
 
 /** 🧾️ One census finding: a file that states the version where it must not, or states it wrongly. */
-export type ChannelVersionFindingV1 = Readonly<{ path: string; problem: "unregistered" | "missing" | "occurrences" | "hostile" | "drift"; detail: string }>;
+export type ChannelVersionFindingV1 = Readonly<{ path: string; problem: "unregistered" | "missing" | "occurrences" | "hostile" | "drift" | "reference"; detail: string }>;
+
+/** 🔗️ Confirms that the registered export uses the literal-free binding to the canonical TypeScript version. */
+function admitsChannelVersionReference(path: string, name: string, text: string): boolean {
+  const expectedImport = posix.relative(posix.dirname(path), APP_CHANNEL_VERSION_SOURCE);
+  const imports = [...text.matchAll(/^import\s+\{\s*APP_CHANNEL_VERSION\s*\}\s+from\s+(["'])([^"']+)\1\s*;/gmu)];
+  const exports = [...text.matchAll(/^export const\s+([A-Z][A-Z0-9_]*)\s*=\s*([^;\n]+);/gmu)]
+    .filter(match => match[1] === name);
+  return imports.length === 1 && imports[0]?.[2] === expectedImport
+    && exports.length === 1 && exports[0]?.[2]?.trim() === "APP_CHANNEL_VERSION"
+    && channelVersionLiterals(text).length === 0;
+}
 
 /** 🔎️ The census: every candidate file is a registered consumer, holds exactly its declared literals and exactly its declared
  * hostile ones (a stale pin that equals a hostile value is otherwise invisible), and every other literal equals the pin. */
@@ -69,6 +82,12 @@ export function channelVersionCensus(source: ChannelVersionSourceViewV1): Readon
       text = source.readText(consumer.path);
     } catch {
       findings.push({ path: consumer.path, problem: "missing", detail: "a registered consumer no longer exists" });
+      continue;
+    }
+    if (consumer.importedVersion !== undefined) {
+      if (!admitsChannelVersionReference(consumer.path, consumer.importedVersion, text)) {
+        findings.push({ path: consumer.path, problem: "reference", detail: `${consumer.importedVersion} must directly reference the canonical APP_CHANNEL_VERSION import` });
+      }
       continue;
     }
     const literals = channelVersionLiterals(text);
@@ -91,6 +110,12 @@ export function writeChannelVersionConsumers(source: ChannelVersionSourceViewV1,
   for (const consumer of source.consumers) {
     if (consumer.arbitrary) continue;
     const text = source.readText(consumer.path);
+    if (consumer.importedVersion !== undefined) {
+      if (!admitsChannelVersionReference(consumer.path, consumer.importedVersion, text)) {
+        refused.push(`${consumer.path}: the owner must restore its canonical APP_CHANNEL_VERSION import`);
+      }
+      continue;
+    }
     const literals = channelVersionLiterals(text);
     if (literals.filter((literal) => (consumer.hostileValues ?? []).includes(literal.value)).length !== (consumer.hostileOccurrences ?? 0)) {
       refused.push(`${consumer.path}: holds another number of hostile literals than declared, set the stale pin literal by hand`);

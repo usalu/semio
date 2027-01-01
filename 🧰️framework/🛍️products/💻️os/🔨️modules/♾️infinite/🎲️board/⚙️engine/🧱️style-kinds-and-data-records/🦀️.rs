@@ -129,6 +129,7 @@ pub struct LinkCompatRule {
 
 #[derive(Clone, Debug)]
 pub struct EdgeData {
+    pub label: Option<String>,
     pub id: String,
     pub source: String,
     pub target: String,

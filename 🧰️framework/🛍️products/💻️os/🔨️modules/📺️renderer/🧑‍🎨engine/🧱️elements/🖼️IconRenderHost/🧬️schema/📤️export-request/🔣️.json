@@ -73,6 +73,9 @@
       "maximum": 16384
     },
     "background": { "type": "string" },
+    "shadowEnabled": { "type": "boolean" },
+    "shadowOpacity": { "type": "number", "minimum": 0, "maximum": 1 },
+    "shadowSoftness": { "type": "number", "minimum": 0, "maximum": 1 },
     "resolution": {
       "type": "number",
       "minimum": 1,

@@ -4,8 +4,8 @@
 use crate::codec::{fingerprint, Reader, Writer};
 use crate::load::{Context, Load};
 use crate::math::{Quat, IDENTITY, V3};
-use crate::model::{Model, ModelPreparation};
-use crate::problem::{SpatialObjective, SpatialProblem};
+use crate::model::{Model, RetargetModelPreparation};
+use crate::problem::{SpatialObjective, SpatialProblem, SpatialRules};
 use crate::search::{better, score, Holds, Lane, LaneRng, Score};
 use crate::squeeze::{Shift, Squeeze};
 use crate::rules::Body;
@@ -108,28 +108,30 @@ pub(crate) fn prune(judge: &mut Judge, mut bodies: Vec<Body>, holds: &Holds, vol
 /// 🧵️ Replacement geometry captured against one immutable solver model.
 pub struct SpatialModelPreparation {
     source: std::sync::Arc<Model>,
-    work: ModelPreparation<std::sync::Arc<Model>>,
+    work: RetargetModelPreparation<std::sync::Arc<Model>>,
 }
 
 /// 📦️ A completed replacement tied to the model from which it was prepared.
 pub struct SpatialPreparedModel {
     source: std::sync::Arc<Model>,
     model: Model,
+    instances: Vec<InstanceId>,
 }
 
 impl SpatialModelPreparation {
-    /// 📊️ Completed and total authored part and container kinds.
+    /// 📊️ Completed and total geometry and physical instance units.
     pub fn progress(&self) -> (usize, usize) { self.work.progress() }
 
     /// 🔺️ Completed and total triangle visits for the active mesh part, when present.
     pub fn mesh_progress(&self) -> Option<(u64, u64)> { self.work.mesh_progress() }
 
-    /// ⏭️ Prepares at most `credits` setup items or mesh triangles.
+    /// ⏭️ Prepares at most `credits` setup items, mesh triangles or instances.
     pub fn advance(&mut self, credits: usize) -> bool { self.work.advance(credits) }
 
     /// 🏁️ Produces a source-bound replacement after preparation completes.
     pub fn finish(self) -> Option<SpatialPreparedModel> {
-        Some(SpatialPreparedModel { source: self.source, model: self.work.finish()? })
+        let (model, instances) = self.work.finish()?;
+        Some(SpatialPreparedModel { source: self.source, model, instances })
     }
 }
 
@@ -311,6 +313,27 @@ impl SpatialNester {
     /// 🧵️ Lets native builds run lanes on several threads; the layouts stay the same.
     pub fn set_threads(&mut self, threads: usize) {
         self.threads = threads.max(1);
+    }
+
+    /// ⏱️ Retunes the current search without replaying lanes or geometry while its model is exclusively held.
+    pub fn retune_search_budget(&mut self, work_limit: Option<u64>, stall_rounds: u32) -> bool {
+        if !SpatialRules::supports_stall_rounds(stall_rounds) {
+            return false;
+        }
+        let rules = &self.context.model.problem.rules;
+        if rules.work_limit == work_limit && rules.stall_rounds == stall_rounds {
+            return true;
+        }
+        let Some(model) = std::sync::Arc::get_mut(&mut self.context.model) else { return false };
+        if model.problem.rules.stall_rounds != stall_rounds {
+            for lane in &mut self.lanes {
+                lane.stall = 0;
+            }
+        }
+        model.problem.rules.work_limit = work_limit;
+        model.problem.rules.stall_rounds = stall_rounds;
+        self.exhausted = false;
+        true
     }
 
     fn building(&self) -> bool {
@@ -617,12 +640,13 @@ impl SpatialNester {
     pub fn prepare_model_replacement(&self, problem: SpatialProblem) -> Result<SpatialModelPreparation, NestRefusal> {
         problem.validate()?;
         let source = self.model_source();
-        Ok(SpatialModelPreparation { work: ModelPreparation::new(problem, Some(std::sync::Arc::clone(&source))), source })
+        Ok(SpatialModelPreparation { work: RetargetModelPreparation::new(problem, Some(std::sync::Arc::clone(&source))), source })
     }
 
     /// 📥️ Installs prepared geometry against its original model, returning a stale value for explicit retirement.
     pub fn install_model_replacement(&mut self, prepared: SpatialPreparedModel, mapping: &ProblemMapping) -> Option<SpatialPreparedModel> {
         if !std::sync::Arc::ptr_eq(&prepared.source, &self.context.model) { return Some(prepared); }
+        let instances = prepared.instances;
         let context = Context::new(prepared.model);
         let model = &context.model;
         let carry = |b: &Body| {
@@ -641,17 +665,17 @@ impl SpatialNester {
         let mut judge = Judge::new(model.problem.clone());
         let kept = prune(&mut judge, kept, &self.holds, model.problem.rules.volume_limit());
         let started: BTreeSet<_> = kept.iter().map(|body| body.instance).collect();
-        let instances: Vec<InstanceId> = model.problem.instances().collect();
+        let incumbent_score = score(&context, &kept);
         self.lanes = (0..model.problem.rules.search_lanes as u8)
             .map(|i| {
-                let mut lane = Lane::new(&context, &self.holds, i, self.seed, &instances);
+                let mut lane = Lane::unloaded(&context, &self.holds, i, self.seed, &instances);
                 lane.queue.retain(|q| !started.contains(q));
                 if i == 0 {
                     crate::subset_sum::prioritize(&context, &kept, &mut lane.queue);
                 }
                 lane.load = Load::replay(&context, kept.iter().cloned(), lane.load.resolution);
                 lane.incumbent = kept.clone();
-                lane.incumbent_score = score(&context, &kept);
+                lane.incumbent_score = incumbent_score;
                 lane
             })
             .collect();

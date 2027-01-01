@@ -6,25 +6,31 @@
       "name": "pointer leaves typed text",
       "leave": "pointer",
       "typed": true,
-      "resume": false
+      "returnToDraft": "none"
     },
     {
       "name": "keyboard leaves typed text",
       "leave": "keyboard",
       "typed": true,
-      "resume": false
+      "returnToDraft": "none"
     },
     {
       "name": "pointer leaves empty buffer",
       "leave": "pointer",
       "typed": false,
-      "resume": false
+      "returnToDraft": "none"
     },
     {
-      "name": "user returns to the buffer",
+      "name": "refocus keeps custody in the draft",
       "leave": "pointer",
       "typed": true,
-      "resume": true
+      "returnToDraft": "focus"
+    },
+    {
+      "name": "explicit retry offers the draft to the editor",
+      "leave": "pointer",
+      "typed": true,
+      "returnToDraft": "retry"
     }
   ]
 }

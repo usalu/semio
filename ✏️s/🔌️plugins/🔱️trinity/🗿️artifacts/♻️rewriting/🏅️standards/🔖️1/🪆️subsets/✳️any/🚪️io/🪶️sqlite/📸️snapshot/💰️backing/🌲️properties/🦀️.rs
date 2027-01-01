@@ -28,7 +28,8 @@ impl<'a,'c,'p> Reader<'a,'c,'p>{
       "null"=>values.get_mut().push(PropertyValue::Null),
       "bool"=>{let body=self.rows.body(4,id,self.control)?;let value=body.integer(2)?;if value!=0&&value!=1{return Err(invalid("Rewriting boolean requires zero or one"))}self.scalar()?;values.get_mut().push(PropertyValue::Bool(value==1));},
       "number"=>{let body=self.rows.body(5,id,self.control)?;let value=read_binary64(body,2,&[FloatColumn::Binary64(2)])?;self.scalar()?;values.get_mut().push(PropertyValue::Number(value));},
-      "string"=>{let body=self.rows.body(6,id,self.control)?;let value=self.text(body,2)?;values.get_mut().push(PropertyValue::String(value));},
+      "string"|"integer"|"ref"=>{let body=self.rows.body(6,id,self.control)?;let value=self.text(body,2)?;if row.text(1)?=="integer"{super::integer(&value,self.control,SqliteSnapshotPhase::ReconstructSnapshot)?;}values.get_mut().push(match row.text(1)?{"integer"=>PropertyValue::Integer(value),"ref"=>PropertyValue::Ref(value),_=>PropertyValue::String(value)});},
+      "bytes"=>{let body=self.rows.body(6,id,self.control)?;let bytes=body.blob(2)?;self.reserve_value(bytes.len())?;let mut value=transfer::reserve(bytes.len(),self.control)?;for chunk in bytes.chunks(65536){value.extend_from_slice(chunk);self.control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,value.len(),bytes.len())?;}values.get_mut().push(PropertyValue::Bytes(value));},
       "array"|"object"=>{
        let object=row.text(1)?=="object";let children=self.rows.children(if object{8}else{7},id,true,self.control)?;
        if object{for pair in children.windows(2){if pair[0].text(3)?.as_bytes()>=pair[1].text(3)?.as_bytes(){return Err(invalid("Rewriting object keys require unique binary order"))}}}

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import fixture from "../🧫️fixtures/📕️pdf/🔣️.json";
-import { iconPdfPage, writeIconPdf } from "../../📤️export/📕️pdf/🟦️.ts";
+import { iconPdfPage, writeIconPdf, writeIconPdfCooperatively } from "../../📤️export/📕️pdf/🟦️.ts";
 import { writeSvg } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/📤️svg/🟦️.ts";
 
 const FILLS = new Set<number>([OPS.fill, OPS.eoFill, OPS.fillStroke, OPS.eoFillStroke]);
@@ -31,6 +31,29 @@ describe("Icon PDF export", () => {
       expect(page.view[3]).toBeCloseTo((sample.millimetres[1]! * 72) / 25.4, 3);
       expect({ filled: page.filled, stroked: page.stroked, groups: page.groups }).toEqual(sample.expected);
     }
+  });
+
+  it("preserves independent inherited fill and stroke alpha in paint order", async () => {
+    const document = await getDocument({ data: writeIconPdf([iconPdfPage(fixture.alpha.svg)]), isEvalSupported: false }).promise;
+    const page = await document.getPage(1);
+    const list = await page.getOperatorList();
+    const states = list.fnArray.flatMap((operation, index) => operation === OPS.setGState ? [Object.fromEntries(list.argsArray[index][0])] : []);
+    expect(states.map((state) => [state.ca, state.CA])).toEqual(fixture.alpha.expected);
+    await document.destroy();
+  });
+
+  it("assembles identical PDF bytes cooperatively and stops on cancellation", async () => {
+    const page = iconPdfPage(fixture.alpha.svg);
+    const pages = [{ ...page, content: "x".repeat(16383) + "😀" + "x".repeat(400000) }];
+    const controller = new AbortController();
+    let yields = 0;
+    const result = await writeIconPdfCooperatively(pages, { signal: controller.signal, yieldToHost: async () => { yields++; } });
+    expect(result).toEqual(writeIconPdf(pages));
+    expect(yields).toBeGreaterThan(2);
+    const interrupted = new AbortController();
+    let calls = 0;
+    await expect(writeIconPdfCooperatively(pages, { signal: interrupted.signal, yieldToHost: async () => { if (++calls === 3) interrupted.abort(); } })).rejects.toMatchObject({ name: "AbortError" });
+    expect(calls).toBe(3);
   });
 
   it("is deterministic", () => {

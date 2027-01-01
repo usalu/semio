@@ -81,6 +81,22 @@ fn a_new_request_supersedes_the_running_one_and_the_old_result_stays_until_then(
 }
 
 #[test]
+fn active_session_shares_the_wanted_request_and_replaces_it_on_new_input() {
+    let mut store = PreviewStore::default();
+    store.request(request(limited(growing_rule(), 20, 1000), graph(200), 1));
+    store.advance(1);
+    let first = store.wanted.as_ref().unwrap().clone();
+    assert!(Arc::ptr_eq(&first, &store.session.as_ref().unwrap().request));
+    store.request(request(limited(growing_rule(), 3, 100), graph(1), 2));
+    assert!(store.session.is_none());
+    store.advance(1);
+    let second = store.wanted.as_ref().unwrap();
+    assert!(Arc::ptr_eq(second, &store.session.as_ref().unwrap().request));
+    assert!(!Arc::ptr_eq(&first, second));
+    assert_eq!(settle(&mut store), Outcome::StepLimit);
+}
+
+#[test]
 fn unchanged_input_never_restarts() {
     let mut store = PreviewStore::default();
     let asked = request(limited(growing_rule(), 3, 100), graph(1), 7);

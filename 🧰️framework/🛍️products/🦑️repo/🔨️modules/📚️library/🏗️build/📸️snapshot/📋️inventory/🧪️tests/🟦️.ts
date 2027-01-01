@@ -1,16 +1,17 @@
 import {expect,test} from "bun:test";
-import {chmod,lstat,mkdir,mkdtemp,readFile,rm,symlink,writeFile} from "node:fs/promises";
+import {chmod,copyFile,lstat,mkdir,mkdtemp,readFile,rm,symlink,writeFile} from "node:fs/promises";
 import {rmSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
+import orderedPaths from "./ordered-paths.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 import schema from "../🔣️.json" with {type:"json"};
 import policy from "../../🔣️.json" with {type:"json"};
 import {snapshotCaptureV1,snapshotEnumerateV1,snapshotFingerprintV1} from "../../🟦️.ts";
 import {type SnapshotPolicyV1} from "../../🪨️lane-store/🟦️.ts";
 import {snapshotHoldCutV1,snapshotJudgeV1} from "../../🧊️frozen/🟦️.ts";
-import {snapshotNativeDeltaV1,snapshotNativeFingerprintsV1} from "../🟦️.ts";
+import {snapshotNativeDeltaV1,snapshotNativeFingerprintsV1,snapshotNativePathsV1} from "../🟦️.ts";
 
 const worker=process.env.SEMIO_TEST_SNAPSHOT_WORKER,artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR,python=Bun.which("python3")??Bun.which("python");
 const protocol=schema.definitions.Protocol.const;
@@ -169,4 +170,43 @@ test("native source delta emits only files that differ from a sealed cut",()=>sc
  await expect(snapshotNativeDeltaV1(request,request.cut,aborted.signal,undefined,worker)).rejects.toThrow("stop delta");
  await writeFile(request.cut,JSON.stringify({version:1,open:true,entries:{}}));
  await expect(snapshotNativeDeltaV1(request,request.cut,undefined,undefined,worker)).rejects.toThrow("invalid-source-snapshot-inventory");
+}));
+
+test("empty baseline inventory retains unique ordered paths and matches the independent closure oracle",()=>scratch(async(_parent,root)=>{
+ requirePython();
+ const request={root,roots:[...fixture.roots,fixture.roots[0]!],rustRoots:fixture.rustRoots,rootInputs:fixture.rootInputs,excludedSegments:fixture.excludedSegments,heavyMembers:fixture.heavyMembers};
+ const paths=await snapshotNativePathsV1(request,undefined,undefined,worker);
+ const oracle=Bun.spawnSync([python!,"-I",from("./🐍️.py"),root,from("./🔣️.json")]);
+ expect(oracle.exitCode,oracle.stderr.toString()).toBe(0);
+ expect([...paths!].sort()).toEqual(JSON.parse(oracle.stdout.toString()).map((row:string[])=>row[0]).sort());
+ expect(new Set(paths).size).toBe(paths!.length);
+ expect(await snapshotNativePathsV1(request,undefined,undefined,join(root,"missing-worker"))).toBeUndefined();
+ expect(await snapshotNativePathsV1(request,undefined,()=>"mismatch",worker)).toBeUndefined();
+ await expect(snapshotNativePathsV1(request,AbortSignal.abort(Error("cancel paths")),undefined,worker)).rejects.toThrow("cancel paths");
+}));
+
+test("duplicate inventory rows preserve the first map key order",()=>{
+ const fingerprints=new Map<string,string>(),paths=new Set<string>();
+ for(const [path,...identity] of orderedPaths.rows){fingerprints.set(path as string,JSON.stringify(identity));paths.add(path as string);}
+ expect([...paths]).toEqual(orderedPaths.expected);
+ expect([...paths]).toEqual([...fingerprints.keys()]);
+});
+
+test.skipIf(process.platform==="win32")("validated native stream preserves first insertion order and rejects incomplete streams",()=>scratch(async(parent,root)=>{
+ requirePython();
+ const executable=join(parent,"ordered-worker"),stream=join(root,"ordered-stream.json");
+ await copyFile(from("./ordered-worker.py"),executable);await chmod(executable,0o755);
+ const request={root,roots:fixture.roots,rustRoots:fixture.rustRoots,rootInputs:fixture.rootInputs,excludedSegments:fixture.excludedSegments,heavyMembers:fixture.heavyMembers};
+ const prefix=protocol.ready+"\n"+orderedPaths.rows.map(row=>JSON.stringify(row)).join("\n")+"\n";
+ await writeFile(stream,prefix+JSON.stringify({version:1,rows:orderedPaths.rows.length,bulkDirectories:0})+"\n");
+ expect(await snapshotNativePathsV1(request,undefined,undefined,executable)).toEqual(orderedPaths.expected);
+ const map=await snapshotNativeFingerprintsV1(request,undefined,undefined,executable);
+ expect([...map!.keys()]).toEqual(orderedPaths.expected);
+ expect(await snapshotNativePathsV1(request,undefined,()=>"mismatch",executable)).toBeUndefined();
+ const controller=new AbortController();
+ await expect(snapshotNativePathsV1(request,controller.signal,()=>{controller.abort(Error("cancel stream"));return undefined;},executable)).rejects.toThrow("cancel stream");
+ await writeFile(stream,prefix+JSON.stringify({version:1,rows:0,bulkDirectories:0})+"\n");
+ await expect(snapshotNativePathsV1(request,undefined,undefined,executable)).rejects.toThrow();
+ await writeFile(stream,prefix);
+ await expect(snapshotNativePathsV1(request,undefined,undefined,executable)).rejects.toThrow();
 }));

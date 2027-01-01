@@ -5,6 +5,7 @@ import layout from "./layout.json" with { type: "json" };
 import fixture from "../../🧪️tests/🔣️.json" with { type: "json" };
 import type { TerrainMeasurePoint } from "../../🟦️.ts";
 import { createTerrainMeasureStore } from "../../🗂️store/🟦️.ts";
+import { writeSystemClipboardText } from "../../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 
 const dom = new JSDOM("<!doctype html><body></body>");
 const names = ["window", "document", "navigator", "Node", "Element", "HTMLElement", "MutationObserver", "getComputedStyle", "KeyboardEvent", "IS_REACT_ACT_ENVIRONMENT"] as const;
@@ -140,5 +141,36 @@ test("the framed panel keeps its fields adjacent and Escape clears only the addr
     fireEvent.keyDown(row.origin ? view.container.querySelector(`#${row.origin} input`)! : window, { key: "Escape" });
     for (const [id, store] of Object.entries(stores)) expect(store.get().points.length > 0).toBe(id === row.retained);
     view.unmount();
+  }
+});
+
+test("a removed measure cannot publish a queued CSV", async () => {
+  const started = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const heldText = fixture.panel.en.done;
+  const writes: string[] = [];
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => {
+    writes.push(text);
+    if (text === heldText) { started.resolve(); await finish.promise; }
+  } } });
+  const store = createTerrainMeasureStore();
+  const view = render(<WorldTerrainMeasurePanel terrainJson={terrainJson} store={store} locale="en" />);
+  const held = writeSystemClipboardText({ dslText: heldText });
+  try {
+    await started.promise;
+    act(() => { store.pick(line.from as unknown as TerrainMeasurePoint); store.pick(line.to as unknown as TerrainMeasurePoint); });
+    fireEvent.click(within(view.container).getByRole("button", { name: fixture.panel.en.copy }));
+    view.unmount();
+    finish.resolve();
+    await held;
+    await writeSystemClipboardText({ dslText: fixture.panel.en.clear });
+    expect(writes).toEqual([heldText, fixture.panel.en.clear]);
+  } finally {
+    view.unmount();
+    finish.resolve();
+    await held;
+    if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+    else Reflect.deleteProperty(navigator, "clipboard");
   }
 });

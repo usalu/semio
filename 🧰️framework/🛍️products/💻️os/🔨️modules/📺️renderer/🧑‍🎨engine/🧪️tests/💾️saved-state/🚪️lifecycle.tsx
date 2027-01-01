@@ -20,14 +20,14 @@ function setup(persist = vi.fn((_owner: unknown, signal: AbortSignal, proof: { c
   const postMessage = vi.fn((_message: {wire: Uint8Array}) => undefined);
   const worker = Object.assign(new EventTarget(), { postMessage });
   const retire = vi.fn(async () => {});
-  const shellState = { sync: { syncBackboneUri: "actor://a", syncStatusByDocumentId: { a: { persisted: false, pendingMutations: 1 }, b: { persisted: false, pendingMutations: 1 } } } };
+  const shellState = { overlays: { dialogs: [] }, sync: { syncBackboneUri: "actor://a", syncStatusByDocumentId: { a: { persisted: false, pendingMutations: 1 }, b: { persisted: false, pendingMutations: 1 } } } };
   const options = {
     scope: { storage }, openDocumentSessionsRef: { current: documents }, shellStateRef: { current: shellState },
     resolveSyncTargetSession: () => null, loadedPlugins: [], syncBackboneUri: "actor://a",
     closeDocumentRef: { current: null }, localDocumentOwnerRegistry: { retire: vi.fn() },
     backboneWorkerRef: { current: worker }, socketActorReadyRef: { current: new Map() },
     inferencePortOpeningRef: { current: null }, inferencePortOwnerRef: { current: null },
-    liveDialogRef: { current: null }, rebootstrapDiscardedSessionsRef: { current: new Set() },
+    rebootstrapDiscardedSessionsRef: { current: new Set() },
     spaceDirectoryHistoriesRef: { current: new Map() },
     retireDocumentAttachment: retire, retireBrowserActorUi: vi.fn(), cancelSpaceArtifactCreationsForRuntime: vi.fn(),
     setInferenceHistoryByRuntimeKey: vi.fn(), setPresencePeersByRuntimeKey: vi.fn(), setBootstrapUiByDocument: vi.fn(), setExecutionTargetUiByDocument: vi.fn(),

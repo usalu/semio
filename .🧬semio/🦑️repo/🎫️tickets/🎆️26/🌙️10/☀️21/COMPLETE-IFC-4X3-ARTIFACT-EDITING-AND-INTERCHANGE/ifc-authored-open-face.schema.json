@@ -1,0 +1,109 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "face",
+    "surface",
+    "bound",
+    "loop",
+    "oriented",
+    "edges",
+    "vertices",
+    "transverse",
+    "curved",
+    "segments",
+    "vertexCount",
+    "triangleCount",
+    "status"
+  ],
+  "properties": {
+    "source": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "face": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "surface": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "bound": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "loop": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "oriented": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "edges": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "vertices": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "transverse": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "curved": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "segments": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32
+    },
+    "vertexCount": {
+      "type": "integer",
+      "minimum": 4
+    },
+    "triangleCount": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "status": {
+      "const": "diagnostic-open-face"
+    }
+  }
+}

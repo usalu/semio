@@ -2,7 +2,7 @@
 use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 use super::*;
 use semio_renderer_wgpu_host_plumbing::input_wire::{event_modifiers_to_pointer, key_action_from_dispatch, pointer_button_to_i16};
-use semio_renderer_wgpu_shell_pointer::PointerCtx;
+use semio_renderer_wgpu_shell_pointer::{host_window_blur_generation, PointerCtx};
 use semio_renderer_wgpu_shell_session::SessionCtx;
 use semio_renderer_wgpu_shell_view_chrome::ChromeViewCtx;
 use ui_render::{DispatchEvent, ImeEvent, PointerInfo, TextEditTarget};
@@ -20,6 +20,18 @@ fn paint2d_projection_current(window_utility: Option<&str>, app_tool: Option<&st
 }
 
 const TEXT_STREAM_CAPACITY: usize = 64;
+
+thread_local! {
+    static TOUCH_BLUR_GENERATION: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+fn reconcile_touch_focus() {
+    let generation = host_window_blur_generation();
+    if TOUCH_BLUR_GENERATION.with(|current| current.replace(generation)) != generation {
+        text_touch::clear_touch_holds();
+        world_touch::retain_surfaces(|_| false);
+    }
+}
 
 #[derive(Clone, Copy)]
 pub struct AppTextStream {
@@ -53,34 +65,37 @@ pub struct AppInteractionState {
 }
 
 impl AppInteractionState {
-    /// 🖐️ How the touch lane behaves for the open app: the profile its plugin asks for on the device the shell last observed, the neutral default without an app.
-    pub fn touch_profile(&self) -> semio_framework::ShellTouchProfile {
-        self.shell.docs.session.as_ref().map_or_else(Default::default, |session| self.shell.dock.shell_hooks.touch_profile(&session.plugin_id))
+    /// 🖐️ The touch profile of the app that owns the addressed window.
+    fn touch_profile(&self, window_id: &str) -> semio_framework::ShellTouchProfile {
+        self.shell.dock.input_session(&self.shell.docs, Some(window_id), &self.shell.plugins)
+            .map_or_else(Default::default, |session| self.shell.dock.shell_hooks.touch_profile(&session.plugin_id))
     }
 
     /// ⏱️ The frame's clock for the touch lane: a finger held still past the long-press deadline becomes its additive press and asks the plugin for its long press without waiting for the next contact event. The gestures are queued on the settle lane (the frame cannot await), which drains them on the same frame.
     pub fn poll_world_touch(&mut self) {
+        reconcile_touch_focus();
         self.poll_text_touch();
-        let canvas_holds = text_touch::due_canvas_holds(app_now_ms());
-        if !canvas_holds.is_empty() {
-            semio_renderer_wgpu_scene_state::request_all_canvas_pointer_gesture_cancels();
-            self.shell.settle.context_holds.extend(canvas_holds);
+        world_touch::retain_surfaces(|target| self.shell.input.scene_pointer_target_is_published(target));
+        for (target, x, y) in text_touch::due_canvas_holds(app_now_ms()) {
+            if self.shell.input.scene_pointer_target_at(x, y, &self.input, &self.theme).as_ref() != Some(&target) { continue; }
+            semio_renderer_wgpu_scene_state::request_canvas_pointer_gesture_cancel_for_component(&target);
+            self.shell.settle.context_holds.push((target, x, y));
             self.shell.settle.owe_settle();
         }
-        let mut gestures = Vec::new();
-        for (host_id, steps) in world_touch::due(app_now_ms()) {
-            let Some(state) = self.shell.surfaces.world3d_states.get_mut(&host_id) else { continue };
+        for (target, steps) in world_touch::due(app_now_ms()) {
+            let Some(state) = self.shell.surfaces.world3d_states.get_mut(&target.host_id) else { continue };
+            let mut gestures = Vec::new();
             if let Err(fault) = world_touch::apply(state, &steps, &self.modifiers, &mut gestures) {
                 self.input.record_action_fault(fault);
             }
+            if !gestures.is_empty() {
+                self.shell.settle.touch_gestures.extend(gestures.into_iter().map(|(gesture, x, y)| (target.clone(), gesture, x, y)));
+                self.shell.settle.owe_settle();
+            }
         }
-        if !gestures.is_empty() {
-            self.shell.settle.touch_gestures.extend(gestures);
-            self.shell.settle.owe_settle();
-        }
-        let holds: Vec<(f32, f32)> = world_touch::due_holds(app_now_ms()).into_iter().filter(|(host_id, _, _)| self.shell.surfaces.world3d_states.contains_key(host_id)).map(|(_, x, y)| (x, y)).collect();
-        if !holds.is_empty() {
-            self.shell.settle.suggestion_holds.extend(holds);
+        for (target, x, y) in world_touch::due_holds(app_now_ms()) {
+            if self.shell.input.scene_pointer_target_at(x, y, &self.input, &self.theme).as_ref() != Some(&target) { continue; }
+            self.shell.settle.suggestion_holds.push((target, x, y));
             self.shell.settle.owe_settle();
         }
     }
@@ -307,7 +322,7 @@ impl AppInteractionState {
         }
         if pointer.kind == ui_render::PointerKind::Touch {
             if let Some(target) = semio_renderer_wgpu_ui_engine::retained_ui_engine::captured_scene_pointer(pointer.id).filter(|target| target.kind == semio_ui_declaration::ui::SurfaceKind::World3d) {
-                let steps = world_touch::feed(&target.host_id, Default::default(), app_now_ms(), world_touch::Contact::Cancel);
+                let steps = world_touch::feed(&target, Default::default(), app_now_ms(), world_touch::Contact::Cancel);
                 if let Some(state) = self.shell.surfaces.world3d_states.get_mut(&target.host_id) {
                     if let Err(fault) = world_touch::apply(state, &steps, &self.modifiers, &mut Vec::new()) {
                         self.input.record_action_fault(fault);
@@ -319,7 +334,7 @@ impl AppInteractionState {
                     self.text_touch(&target.window_id, &target.host_id, text_touch::Touch::Cancel);
                 }
                 if target.kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d {
-                    self.canvas_touch(&target.host_id, text_touch::Touch::Cancel);
+                    self.canvas_touch(&target, text_touch::Touch::Cancel);
                 }
                 let outcome = match target.kind {
                     semio_ui_declaration::ui::SurfaceKind::TiledMap => self
@@ -415,6 +430,7 @@ impl AppInteractionState {
     }
 
     pub async fn handle_pointer_button(&mut self, pointer: ui_render::PointerInfo, x: f32, y: f32, down: bool, button: i16, modifiers: PointerModifiers) {
+        reconcile_touch_focus();
         use semio_ui_declaration::ui::SurfaceKind;
         self.last_pointer_x = x;
         self.last_pointer_y = y;
@@ -499,13 +515,13 @@ impl AppInteractionState {
             }
         }
         let host_id = &target.host_id;
-        let touch_profile = self.touch_profile();
+        let touch_profile = self.touch_profile(&target.window_id);
         let mut touch_gestures = Vec::new();
         let outcome = match target.kind {
             SurfaceKind::World3d => self.shell.surfaces.world3d_states.get_mut(host_id).map(|state| {
                 if pointer.kind == ui_render::PointerKind::Touch {
                     let contact = if down { world_touch::Contact::Down { id: pointer.id.0, x: f64::from(x), y: f64::from(y) } } else { world_touch::Contact::Up { id: pointer.id.0 } };
-                    let steps = world_touch::feed(host_id, touch_profile, app_now_ms(), contact);
+                    let steps = world_touch::feed(&target, touch_profile, app_now_ms(), contact);
                     world_touch::apply(state, &steps, &modifiers, &mut touch_gestures)
                 } else {
                     let plain = button == 0 && !(modifiers.shift || modifiers.ctrl || modifiers.alt || modifiers.meta);
@@ -578,7 +594,7 @@ impl AppInteractionState {
             }
             SurfaceKind::Canvas2d => {
                 if pointer.kind == ui_render::PointerKind::Touch {
-                    self.canvas_touch(&target.host_id, if down { text_touch::Touch::Down { x, y } } else { text_touch::Touch::Up });
+                    self.canvas_touch(&target, if down { text_touch::Touch::Down { x, y } } else { text_touch::Touch::Up });
                 }
                 None
             }
@@ -588,7 +604,7 @@ impl AppInteractionState {
             self.input.record_action_fault(fault);
         }
         for (gesture, gx, gy) in touch_gestures {
-            if let Err(err) = PointerCtx::of(&mut self.shell).handle_touch_gesture(gesture, gx, gy).await {
+            if let Err(err) = PointerCtx::of(&mut self.shell).handle_touch_gesture(&target.window_id, gesture, gx, gy).await {
                 log_debug(&format!("touch gesture failed: {err}"));
             }
         }
@@ -641,14 +657,14 @@ impl AppInteractionState {
         if target.is_none() && self.pointer_capture.holder(pointer.id) != Some(PointerHitOwner::Surface) {
             PointerCtx::of(&mut self.shell).handle_pointer_move_for(pointer.id, x, y, down, &mut self.input, &self.theme);
         }
-        let world_id = target.as_ref().filter(|target| target.kind == SurfaceKind::World3d).map(|target| target.host_id.as_str());
+        let world_target = target.as_ref().filter(|target| target.kind == SurfaceKind::World3d);
         let touch = pointer.kind == ui_render::PointerKind::Touch;
-        let touch_profile = self.touch_profile();
+        let touch_profile = world_target.map_or_else(Default::default, |target| self.touch_profile(&target.window_id));
         let mut touch_gestures = Vec::new();
         for (host_id, state) in self.shell.surfaces.world3d_states.iter_mut() {
-            let intent = if Some(host_id.as_str()) == world_id {
+            let intent = if let Some(target) = world_target.filter(|target| target.host_id == *host_id) {
                 if touch {
-                    let steps = world_touch::feed(host_id, touch_profile, app_now_ms(), world_touch::Contact::Move { id: pointer.id.0, x: f64::from(x), y: f64::from(y) });
+                    let steps = world_touch::feed(target, touch_profile, app_now_ms(), world_touch::Contact::Move { id: pointer.id.0, x: f64::from(x), y: f64::from(y) });
                     if let Err(fault) = world_touch::apply(state, &steps, &modifiers, &mut touch_gestures) {
                         self.input.record_action_fault(fault);
                         return;
@@ -671,9 +687,11 @@ impl AppInteractionState {
                 return;
             }
         }
-        for (gesture, gx, gy) in touch_gestures {
-            if let Err(err) = PointerCtx::of(&mut self.shell).handle_touch_gesture(gesture, gx, gy).await {
-                log_debug(&format!("touch gesture failed: {err}"));
+        if let Some(target) = target.as_ref() {
+            for (gesture, gx, gy) in touch_gestures {
+                if let Err(err) = PointerCtx::of(&mut self.shell).handle_touch_gesture(&target.window_id, gesture, gx, gy).await {
+                    log_debug(&format!("touch gesture failed: {err}"));
+                }
             }
         }
         for (host_id, surface) in &self.shell.surfaces.board2d_states {
@@ -738,7 +756,7 @@ impl AppInteractionState {
             }
             SurfaceKind::Canvas2d => {
                 if pointer.kind == ui_render::PointerKind::Touch {
-                    self.canvas_touch(&target.host_id, text_touch::Touch::Move { x, y });
+                    self.canvas_touch(&target, text_touch::Touch::Move { x, y });
                 }
                 None
             }

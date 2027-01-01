@@ -56,7 +56,17 @@ use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapsh
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn parse_svg_xml(text: &str) -> Result<SvgDocument, String> {
-    let doc = crate::standards::v1_1::subsets::base::io::text::snapshot::attributes::bind_svg_document(xml_document_from_text(text)?)?;
+    parse_svg_xml_with_limit(text, None)
+}
+
+/// 📏️ Parses SVG with an element-depth authority, counting the root as depth one.
+pub fn parse_svg_xml_with_max_depth(text: &str, max_depth: usize) -> Result<SvgDocument, String> {
+    parse_svg_xml_with_limit(text, Some(max_depth))
+}
+
+fn parse_svg_xml_with_limit(text: &str, max_depth: Option<usize>) -> Result<SvgDocument, String> {
+    let xml = match max_depth { Some(limit) => semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text_with_max_depth(text, limit)?, None => xml_document_from_text(text)? };
+    let doc = crate::standards::v1_1::subsets::base::io::text::snapshot::attributes::bind_svg_document(xml)?;
     if let Some(SvgNode::Element { name, .. }) = &doc.root {
         if name != "svg" && !name.ends_with(":svg") {
             return Err("root element must be svg".into());

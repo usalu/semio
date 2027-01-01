@@ -16,6 +16,10 @@ workspace = true
 name = "semio_gis_gisterrain_relocated_engine_tests"
 path = "🦀️.rs"
 
+[[test]]
+name = "schema-examples"
+path = "🪞️mirror/🧪️.rs"
+
 [dependencies]
 semio-s-artifact-gis-gisterrain-import-formats = { path = "../../../../../🚪️io/📥️import/🧩️deserializers/📦️packages/🦀️rust" }
 pack = { workspace = true }

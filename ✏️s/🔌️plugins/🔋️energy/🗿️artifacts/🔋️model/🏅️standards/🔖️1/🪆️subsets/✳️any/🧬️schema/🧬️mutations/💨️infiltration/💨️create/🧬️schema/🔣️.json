@@ -115,6 +115,7 @@
       "enum": [
         "ScheduledAch",
         "PerExteriorArea",
+        "PerExteriorWallArea",
         "EffectiveLeakageArea",
         "WindAndStack"
       ],
@@ -137,6 +138,10 @@
           "PerExteriorArea": {
             "en": "Per exterior area",
             "de": "Pro Außenfläche"
+          },
+          "PerExteriorWallArea": {
+            "en": "Per exterior wall area",
+            "de": "Pro Außenwandfläche"
           },
           "EffectiveLeakageArea": {
             "en": "Effective leakage area",

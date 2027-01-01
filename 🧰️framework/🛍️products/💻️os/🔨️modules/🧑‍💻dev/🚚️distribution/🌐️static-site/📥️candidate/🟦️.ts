@@ -6,6 +6,7 @@ import { withViteArtifactV1, viteStorageLayoutV1 } from "@semio-tech/repo-lib/de
 import {withRepositoryCacheStoreV1} from "@semio-tech/repo-lib/storage";
 import {requireNativeSiteGenerationsV1,type NativeSiteGenerationsV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🎫️generation/🟦️.ts";
 import { readNativeCallerAuthorityV1, sameCallerCheckoutV1, withArtifactDestinationTaskV1, withRepositoryArtifactGroupV1, withRepositoryArtifactGroupTaskV1, artifactsStorageSchema, type RepositoryArtifactV1, type ArtifactDestinationV1 } from "@semio-tech/repo-lib/artifacts";
+import { isNativePagesVariantV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🧭️selection/🟦️.ts";
 import type { ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type { ResourceLeaseControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { loadDevContribution, resolveDevContributionFile } from "../../../🧩️contribution/📥️loading/🟦️.ts";
@@ -13,6 +14,13 @@ import { publishSiteV1, readSitePromotionCandidateV1, SITE_MANIFEST } from "../.
 import { requirePinnedLocalSiteSelectionV1, type PinnedLocalSiteSourceV1 } from "../../../../🔌️plugin/📦️model/📸️local-site-proof/🧊️held.ts";
 import type { PlaygroundSiteV1 } from "../../../🌐️site/📄️pages/🟦️.ts";
 import { selectSiteEditorV1 } from "./🧭️editor/🟦️.ts";
+import { verifyNativeViteCoresV1, type NativeCoreObservationV1 } from "../🧬️core-binding/🟦️.ts";
+import { verifyLocalSiteStartupV1, verifyPublishedLocalSiteStartupV1, type LocalSiteStartupRowV1 } from "../../../../🔌️plugin/🌐️browser-bundle/🏗️materialization/👓️local-site/🚀️startup/🟦️.ts";
+import { prepareReleaseV1, releaseSiteV1, withReleaseHeldLicencesV1 } from "../../🏷️release/🟦️.ts";
+import { verifyDrawViteSourcesV2, verifyDrawViteStartupV2 } from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-pack/🧾️vite-source/🟦️.ts";
+
+export type NativePagesReleaseV1 = Readonly<{ cores: readonly NativeCoreObservationV1[]; startup: readonly LocalSiteStartupRowV1[] }>;
+
 
 /** 🧾️ Exact verified candidate files, including its own pinned site receipt. */
 export type LocalBundleSiteCandidateV1 = Readonly<{ path: string; receiptSha256: string; files: readonly Readonly<{ path: string; bytes: number; sha256: string }>[]; recheck(): Promise<void> }>;
@@ -26,7 +34,7 @@ export function withLocalBundleSiteCandidateV1<T>(options:CandidateOptionsV1,con
 }
 
 /** 🎫️ Consumes the exact native Vite generation while its publication proof and group remain held. */
-export function withNativeLocalSiteCandidateV1<T>(options:CandidateOptionsV1&Readonly<{expectedVitePath:string;generations:NativeSiteGenerationsV1;source:Pick<PinnedLocalSiteSourceV1,"lane">}>,consume:(candidate:LocalBundleSiteCandidateV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+export function withNativeLocalSiteCandidateV1<T>(options:CandidateOptionsV1&Readonly<{expectedVitePath:string;generations:NativeSiteGenerationsV1;source:Pick<PinnedLocalSiteSourceV1,"lane">;pages?:NativePagesReleaseV1}>,consume:(candidate:LocalBundleSiteCandidateV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
  if (!options.source) throw Error("Native site candidate requires its frozen source");
  return withLocalSiteCandidateV1(options,consume,(control,body)=>withRepositoryCacheStoreV1(options.workspace,"products",options.invocation,control,(store,phase)=>{
   const owner=`os-dev:local-site:${options.variant}:react`,path=viteStorageLayoutV1(store.root,"release",owner).output,policy=artifactsStorageSchema.definitions.Protocol.const;
@@ -40,7 +48,7 @@ export function withNativeLocalSiteCandidateV1<T>(options:CandidateOptionsV1&Rea
  }));
 }
 
-async function withLocalSiteCandidateV1<T>(options:CandidateOptionsV1&{source?:Pick<PinnedLocalSiteSourceV1,"lane">},consume:(candidate:LocalBundleSiteCandidateV1,control:ResourceLeaseControl)=>Promise<T>,withVite:ViteScopeV1):Promise<T> {
+async function withLocalSiteCandidateV1<T>(options:CandidateOptionsV1&{source?:Pick<PinnedLocalSiteSourceV1,"lane">;pages?:NativePagesReleaseV1},consume:(candidate:LocalBundleSiteCandidateV1,control:ResourceLeaseControl)=>Promise<T>,withVite:ViteScopeV1):Promise<T> {
   const { workspace, variant, contribution: declaration, invocation, scratch } = options;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(variant) || variant.length > 64 || typeof consume !== "function") throw Error("A selected local-site consumer is required");
   const authority = readNativeCallerAuthorityV1(invocation.capabilities);
@@ -71,15 +79,41 @@ async function withLocalSiteCandidateV1<T>(options:CandidateOptionsV1&{source?:P
       sink.control.signal.throwIfAborted();
       return rows;
     };
+    const pages = options.pages;
+    const pagesVariant = isNativePagesVariantV1(variant) ? variant : undefined;
+    if (pages && (!pinned || !pagesVariant)) throw Error("A witnessed native Pages release is required");
+    const releaseSite = pages && pagesVariant ? releaseSiteV1(pagesVariant) : undefined;
+    const releaseSiteFile = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🪪️site/🔣️.json";
+    const releaseCoordinates = releaseSite ? [releaseSiteFile, ...(releaseSite.social ? [releaseSite.social.source] : []), ...(releaseSite.icons ?? []).map(icon => icon.source)] : [];
+    const observeRelease = () => Promise.all(releaseCoordinates.map(coordinate =>
+      distributionFileWitness(resolveDevContributionFile(sourceRoot, coordinate), coordinate)));
+    const releaseWitness = await observeRelease();
+    if (releaseSite) {
+      const declared = JSON.parse(await readFile(resolveDevContributionFile(sourceRoot, releaseSiteFile), "utf8"));
+      if (JSON.stringify(declared[variant]) !== JSON.stringify(releaseSite)) throw Error("Release site declaration differs from held source");
+    }
     const witness = await observe(), digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
     if (witness.find(row => row.path === declaration)?.sha256 !== digest(contributionBytes) || witness.find(row => row.path === contribution.site)?.sha256 !== digest(siteBytes)) throw Error("Site source changed during admission");
-    const verifySources = async () => { if (JSON.stringify(await observe()) !== JSON.stringify(witness)) throw Error("Site source changed during candidate"); };
+    const verifySources = async () => { if (JSON.stringify(await observeRelease()) !== JSON.stringify(releaseWitness)) throw Error("Release site source changed during candidate"); if (JSON.stringify(await observe()) !== JSON.stringify(witness)) throw Error("Site source changed during candidate"); };
     const path = join(sink.directory, "candidate");
     await mkdir(path);
     try {
-      return await withVite(sink.control, async artifact => {
+      const stage = async (licences?: readonly { title: string; file: string }[]) => withVite(sink.control, async artifact => {
         const signal = AbortSignal.any([sink.control.signal, artifact.control.signal]);
-        await publishSiteV1({ buildOutput: artifact.path, sourceFiles: artifact.files, sourceArtifactOwner: artifact.owner, stagingRoot: sink.directory, siteRoot: dirname(siteFile), site, destination: path, assetRoot: sourceRoot, signal });
+        if (pages && pagesVariant && releaseSite) {
+          if (!artifact.fileBytes || !artifact.fileDigests) throw Error("Held Vite file digests required");
+          if (!licences) throw Error("Held release licences required");
+          const cores = await verifyNativeViteCoresV1({ root: artifact.path, files: artifact.files, fileBytes: artifact.fileBytes!, fileDigests: artifact.fileDigests! }, pages.cores, signal);
+          const startup = verifyLocalSiteStartupV1(pages.startup, { files: artifact.files, fileBytes: artifact.fileBytes, fileDigests: artifact.fileDigests });
+          const before = await verifyDrawViteSourcesV2(workspace, artifact.path, signal, pagesVariant);
+          const prepared = await prepareReleaseV1({ source: artifact.path, output: path, workspace: sourceRoot, site: releaseSite, kind: "release", licences, coreContent: cores, start: [...new Set([...startup, ...cores.map(row => row.path), ...before.startup.map(row => row.path)])], signal });
+          verifyPublishedLocalSiteStartupV1(pages.startup, cores, prepared.release.files);
+          verifyDrawViteStartupV2(prepared.release, before, await verifyDrawViteSourcesV2(workspace, artifact.path, signal, pagesVariant));
+          await verifyNativeViteCoresV1({ root: artifact.path, files: artifact.files, fileBytes: artifact.fileBytes!, fileDigests: artifact.fileDigests! }, pages.cores, signal);
+          await artifact.recheck();
+          await verifySources();
+          await prepared.publishReceipt(signal);
+        } else await publishSiteV1({ buildOutput: artifact.path, sourceFiles: artifact.files, sourceArtifactOwner: artifact.owner, stagingRoot: sink.directory, siteRoot: dirname(siteFile), site, destination: path, assetRoot: sourceRoot, signal });
         await artifact.recheck();
       await verifySources();
       const receipt = await readFile(join(path, SITE_MANIFEST), { signal: sink.control.signal });
@@ -97,6 +131,7 @@ async function withLocalSiteCandidateV1<T>(options:CandidateOptionsV1&{source?:P
       await artifact.recheck();
       return result;
       });
+      return options.pages ? await withReleaseHeldLicencesV1(workspace, variant, invocation, stage) : await stage();
     } finally { await rm(path, { recursive: true, force: true }); }
   });
 }

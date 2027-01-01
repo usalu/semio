@@ -13,7 +13,7 @@ import {
   type CanonicalCheckpointPairV1
 } from "@semio-tech/framework/directory/schema";
 
-import { admitCheckpointSelectionV1, CANONICAL_CHECKPOINT_PAIR_HEADER_MAX_BYTES, CANONICAL_CHECKPOINT_PAIR_MAX_PAIR_BYTES, CANONICAL_CHECKPOINT_PAIR_MAX_RECORDS, CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE_V1, CANONICAL_CHECKPOINT_PAIR_RECORD_BYTES, decodeCanonicalCheckpointPairV1 } from "../../🔨️modules/📇️directory/🚪️io/🧱️binary/🪢️checkpoint-pair/🟦️.ts";
+import { admitCheckpointSelectionV1, CANONICAL_CHECKPOINT_PAIR_HEADER_MAX_BYTES, CANONICAL_CHECKPOINT_PAIR_MAX_PAIR_BYTES, CANONICAL_CHECKPOINT_PAIR_MAX_RECORDS, CANONICAL_CHECKPOINT_PAIR_MAX_WIRE_BYTES, CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE_V1, CANONICAL_CHECKPOINT_PAIR_RECORD_BYTES, decodeCanonicalCheckpointPairV1 } from "../../🔨️modules/📇️directory/🚪️io/🧱️binary/🪢️checkpoint-pair/🟦️.ts";
 
 const here = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
 const fixture = here("../🧫️fixtures/📇️directory/🪢️canonical-checkpoint-pair-v1.json");
@@ -41,7 +41,15 @@ describe("🪢️ canonical checkpoint pair", () => {
   });
 
   it("the fixture limits are the TypeScript wire constants", () => {
-    expect([fixture.mediaType, fixture.limits.headerBytes, fixture.limits.recordBytes, fixture.limits.records, fixture.limits.pairBytes]).toEqual([CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE_V1, CANONICAL_CHECKPOINT_PAIR_HEADER_MAX_BYTES, CANONICAL_CHECKPOINT_PAIR_RECORD_BYTES, CANONICAL_CHECKPOINT_PAIR_MAX_RECORDS, CANONICAL_CHECKPOINT_PAIR_MAX_PAIR_BYTES]);
+    expect([fixture.mediaType, fixture.limits.headerBytes, fixture.limits.recordBytes, fixture.limits.records, fixture.limits.pairBytes, fixture.limits.wireBytes]).toEqual([CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE_V1, CANONICAL_CHECKPOINT_PAIR_HEADER_MAX_BYTES, CANONICAL_CHECKPOINT_PAIR_RECORD_BYTES, CANONICAL_CHECKPOINT_PAIR_MAX_RECORDS, CANONICAL_CHECKPOINT_PAIR_MAX_PAIR_BYTES, CANONICAL_CHECKPOINT_PAIR_MAX_WIRE_BYTES]);
+  });
+
+  it("cold bootstrap reads the framed body allowance before checking decoded payload lengths", () => {
+    const source = readFileSync(new URL("../../🔨️modules/🏪️store/👷️worker/🚀️artifact-bootstrap/🟦️.ts", import.meta.url), "utf8");
+    expect(source).toContain("readBoundedExecutionTargetBody(response, null, CANONICAL_CHECKPOINT_PAIR_MAX_WIRE_BYTES");
+    const framing = Buffer.alloc(22);
+    framing.writeUInt32BE(fixture.limits.recordBytes + 18);
+    expect(fixture.limits.wireBytes).toBe(fixture.limits.pairBytes + 4 + fixture.limits.headerBytes + fixture.limits.records * framing.byteLength + 6);
   });
 
   for (const pair of fixture.pairs) {

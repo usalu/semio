@@ -68,7 +68,7 @@ pub(super) fn apply_field(camera: &mut ShootingCamera, field: &str, source: &Sho
         "targetY" => camera.target[1] = source.target[1],
         "targetZ" => camera.target[2] = source.target[2],
         "upX" | "upY" | "upZ" => {
-            let defaults = [0.0, 0.0, 1.0];
+            let defaults = PatchShotCamera::implicit_up(camera);
             let axis = match field { "upX" => 0, "upY" => 1, _ => 2 };
             let mut up = camera.up.unwrap_or(defaults);
             up[axis] = source.up.unwrap_or(defaults)[axis];
@@ -85,20 +85,42 @@ fn normalized(vector: [f64; 3]) -> Option<[f64; 3]> {
     Some(vector.map(|component| component / scale))
 }
 
-impl PatchShotCamera {
-/// 📐️ Checks the complete pose for finite scalars and nondegenerate view vectors.
-pub fn valid_camera(camera: &ShootingCamera) -> bool {
-    let Some(eye) = normalized(std::array::from_fn(|i| camera.position[i] - camera.target[i])) else { return false; };
-    if !camera.zoom.is_finite() || camera.zoom <= 0.0 || !(0.0 < camera.fov && camera.fov < 180.0) {
-        return false;
-    }
-    if !matches!(camera.projection.as_deref(), None | Some("orthographic" | "perspective")) { return false; }
-    let Some(up) = camera.up else { return true; };
-    let Some(up) = normalized(up) else { return false; };
-    (0..3).any(|axis| {
+fn direction(camera: &ShootingCamera) -> Option<[f64; 3]> {
+    normalized(std::array::from_fn(|i| camera.position[i] - camera.target[i]))
+}
+
+fn near_parallel(eye: [f64; 3], up: [f64; 3]) -> bool {
+    let square = |vector: [f64; 3]| vector.into_iter().map(|value| value * value).sum::<f64>();
+    let cross = std::array::from_fn(|axis| {
         let a = (axis + 1) % 3;
         let b = (axis + 2) % 3;
-        (eye[a] * up[b] - eye[b] * up[a]).abs() > 1.0e-12
-    })
+        eye[a] * up[b] - eye[b] * up[a]
+    });
+    square(cross) <= 1.0e-8 * square(eye) * square(up)
 }
+
+impl PatchShotCamera {
+    fn implicit_up(camera: &ShootingCamera) -> [f64; 3] {
+        let vertical = [0.0, 0.0, 1.0];
+        if direction(camera).is_some_and(|eye| near_parallel(eye, vertical)) { [0.0, 1.0, 0.0] } else { vertical }
+    }
+
+    /// 🧭 Returns the authored coordinates or the automatic axis used in the preview.
+    pub fn editable_up(camera: &ShootingCamera) -> [f64; 3] {
+        camera.up.unwrap_or_else(|| Self::implicit_up(camera))
+    }
+
+    /// 📐️ Checks the complete pose for finite scalars and nondegenerate view vectors.
+    pub fn valid_camera(camera: &ShootingCamera) -> bool {
+        let Some(eye) = direction(camera) else { return false; };
+        if !camera.zoom.is_finite() || camera.zoom <= 0.0 || !(0.0 < camera.fov && camera.fov < 180.0) {
+            return false;
+        }
+        if !matches!(camera.projection.as_deref(), None | Some("orthographic" | "perspective")) { return false; }
+        camera.up.is_none_or(|up| normalized(up).is_some_and(|up| !near_parallel(eye, up)))
+    }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

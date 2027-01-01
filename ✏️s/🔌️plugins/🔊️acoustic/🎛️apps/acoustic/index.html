@@ -9,6 +9,11 @@
   </head>
   <body>
     <div id="app"></div>
+    <div hidden>
+      <input type="file" accept="application/json,.json,.acoustic" data-file="project" />
+      <input type="file" accept=".stl,.obj,model/stl,model/obj" data-file="room-geometry" />
+      <input type="file" accept="audio/*" data-file="audio" />
+    </div>
     <script type="module" src="./app.mjs"></script>
   </body>
 </html>

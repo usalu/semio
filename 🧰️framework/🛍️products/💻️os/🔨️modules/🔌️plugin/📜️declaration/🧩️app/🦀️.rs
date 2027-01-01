@@ -8,6 +8,51 @@ extern crate semio_os_kernel as store;
 pub mod original_admission;
 pub use original_admission::OriginalArtifactAppBirth;
 /// 🌱️ A genuine reference producer is optional; retained native construction uses its original source owner. A producer that cannot birth its snapshot returns the typed fault instead of panicking.
+/// 🎫️ Exact parent identity captured for an opted-in retained child publication.
+pub type ChildPublicationParentAuthority = (u32, u64, u32, [u8; 32], u64);
+#[path = "🧾️child-receipt/🦀️.rs"]
+pub mod mounted_child_receipt;
+pub use mounted_child_receipt::MountedChildPublishedReceipt;
+
+/// 🛤️ Which commands must capture a parent before retaining their work.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LiveParentRequirement {
+    None,
+    Required,
+    WhenActive(&'static str),
+}
+
+/// 🏛️ Authority fixed at command admission.
+#[derive(Clone, Copy)]
+pub enum ChildPublicationFence {
+    Live(ChildPublicationParentAuthority),
+    NoMatchingParent { tool_id: &'static str, next_run: u64 },
+}
+
+impl ChildPublicationFence {
+    /// 🎫️ Binds the active parent and gesture admission at capture.
+    pub fn live(parent: semio_framework_tool_run::ToolRunIdentity, epoch: u64) -> Self {
+        Self::Live((parent.id.app_instance_id, parent.id.run, parent.generation, parent.base_revision, epoch))
+    }
+
+    /// 🔒️ Verifies the captured route and checks gestures only for a live parent.
+    pub fn allows_artifact(
+        self,
+        active: Option<(&str, semio_framework_tool_run::ToolRunIdentity)>,
+        live_next_run: u64,
+        gesture_current: impl FnOnce(u64) -> bool,
+    ) -> bool {
+        match self {
+            Self::Live((instance, run, generation, revision, epoch)) => active.is_some_and(|(_, parent)| {
+                (parent.id.app_instance_id, parent.id.run, parent.generation, parent.base_revision)
+                    == (instance, run, generation, revision)
+            }) && gesture_current(epoch),
+            Self::NoMatchingParent { tool_id, next_run } => next_run == live_next_run
+                && active.is_none_or(|(active_tool, _)| active_tool != tool_id),
+        }
+    }
+}
+
 pub type ReferenceArtifactAppBirth<P> = fn()->Result<P,semio_framework::Fault>;
 
 /// 🛑️ Names one refused reference birth as a typed app fault carrying the failed birth step and its cause.
@@ -136,7 +181,7 @@ use semio_plugin_store_lifecycle::store_lifecycle::bounded_document_store_dispos
 use semio_plugin_store_lifecycle::store_lifecycle::bounded_document_store_initialization_job;
 use crate::tool_contract::ArtifactBoundedFirstStepProof;
 use semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwner;
-use semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle;
+pub use semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle;
 use crate::tool_contract::ArtifactOwnedToolJobRequest;
 use crate::tool_contract::ArtifactReservedToolJobRequest;
 use crate::tool_contract::ArtifactToolCompletionValue;

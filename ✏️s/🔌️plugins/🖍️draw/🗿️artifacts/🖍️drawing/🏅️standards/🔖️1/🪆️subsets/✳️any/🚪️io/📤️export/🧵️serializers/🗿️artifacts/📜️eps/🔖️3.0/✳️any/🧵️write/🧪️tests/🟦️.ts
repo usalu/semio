@@ -98,3 +98,11 @@ test("EPS inactive matte coverage agrees with SVG and raster",async()=>{
   for(let at=0;at<actual.data.length;at++){expect(actual.data[at]).toBe(expected[at]);expect(actual.data[at]).toBe(raster[at]);}
  }
 });
+
+test("EPS flattens fractional image pattern opacity",async()=>{
+ const fixture=JSON.parse(await Bun.file(new URL("../../../../../../🧪️tests/🧫️fixtures/🧱️pattern-opacity/🔣️.json",import.meta.url)).text()),row=fixture.scene;
+ row.assets[0].pixels=[255,0,0,255,0,0,255,255];row.nodes[0].opacity=1;row.nodes[0].groups=[];const {progress,bytes}=write(row);expect(progress.rasterised).toBeGreaterThan(0);
+ const png=await sharp(Buffer.from(row.assets[0].pixels),{raw:{width:2,height:1,channels:4}}).png().toBuffer(),source=fixture.source.replace(/base64,[^"]+/,"base64,"+png.toString("base64")).replace('opacity="0.8"','opacity="1"').replace('opacity="0.6"','opacity="1"');
+ const actual=await render(interpret(bytes.toString("latin1")),2),expected=await sharp(Buffer.from(source)).resize(64,64,{fit:"fill"}).flatten({background:"white"}).ensureAlpha().raw().toBuffer();let error=0;for(let i=0;i<expected.length;i++)error+=Math.abs(actual.data[i]!-expected[i]!);expect(error/expected.length).toBeLessThan(fixture.epsMeanTolerance);
+
+});

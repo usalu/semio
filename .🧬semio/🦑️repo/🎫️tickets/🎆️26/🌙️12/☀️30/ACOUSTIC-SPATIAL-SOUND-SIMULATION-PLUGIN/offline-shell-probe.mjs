@@ -181,7 +181,13 @@ async function verify(name, launcher) {
       });
       const refresh = setInterval(watch, 50);
       try {
-        const request = registration.update().then(result => { updated = result; watch(); });
+        const request = (async () => {
+          for (let attempt = 0; attempt < 3 && !worker; attempt++) {
+            updated = await registration.update();
+            watch();
+            if (!worker && attempt < 2) await new Promise(resolve => setTimeout(resolve, 150));
+          }
+        })();
         const [state] = await Promise.all([observed, request]);
         return state;
       } finally {

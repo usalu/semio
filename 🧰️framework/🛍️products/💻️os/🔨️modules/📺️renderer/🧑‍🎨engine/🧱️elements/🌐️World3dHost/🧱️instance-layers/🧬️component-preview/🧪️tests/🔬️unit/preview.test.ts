@@ -1,12 +1,14 @@
 /** 🧪️ Checks selected draw buffers against a Three.js transform of the neutral document vertices. */
 import { presentComponentSample } from "../../../../🧪️tests/🧩️component/present-component-sample.ts";
 import { expect, test } from "bun:test";
-import { BufferGeometry, Float32BufferAttribute, Group, Mesh, Quaternion, Triangle, Vector3 } from "three";
+import { BufferGeometry, Float32BufferAttribute, Group, InterleavedBuffer, InterleavedBufferAttribute, Mesh, Quaternion, Triangle, Vector3 } from "three";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { bindWorldComponentVertices, createWorldComponentPreview } from "../../🟦️.ts";
 import { geometryFromMesh } from "../../../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { applyGumballLivePreviewDeltaToPose, world3dGumballSelectionArgsV1, worldGumballStep, WORLD_GUMBALL_IDLE } from "../../../../🧮️gumball-math/🟦️.ts";
 import { mergeWorldSelectionWithLeftoverV1, worldCommandSelectionV1 } from "../../../../🔗️instance-selection/🟦️.ts";
+import rebind from "./component-rebind.json";
+import interleaved from "./interleaved-upload.json";
 import fixture from "./case.json";
 import nested from "./nested-placement.json";
 import upload from "./gpu-ranges.json";
@@ -279,4 +281,52 @@ test("uses each bound draw's placement and refuses a staged sample after its pla
   } finally { preview.dispose(); }
   expect(draw.geometry).toBe(mesh);
   expect([...mesh.getAttribute("position").array]).toEqual(nested.positions);
+});
+
+test("component preview uploads every changed position and normal in interleaved storage", () => {
+  const data = new InterleavedBuffer(new Float32Array(interleaved.values), 6);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new InterleavedBufferAttribute(data, 3, 0));
+  geometry.setAttribute("normal", new InterleavedBufferAttribute(data, 3, 3));
+  bindWorldComponentVertices(geometry, interleaved.ids);
+  const mesh = new Mesh(geometry), root = new Group().add(mesh);
+  const preview = createWorldComponentPreview([interleaved.selected]);
+  try {
+    presentComponentSample(preview, root, { kind: "translate", dx: 0, dy: 0, dz: 1 }, [0, 0, 0]);
+    const position = mesh.geometry.getAttribute("position"), normal = mesh.geometry.getAttribute("normal");
+    if (!("data" in position) || !("data" in normal)) throw Error("Expected interleaved attributes");
+    expect(position.data).toBe(normal.data);
+    const expected = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 1, 1)).getNormal(new Vector3());
+    for (let i = 0; i < 3; i++) expect(new Vector3().fromBufferAttribute(normal, i).distanceTo(expected)).toBeLessThan(1e-6);
+    for (const index of interleaved.changedOffsets) {
+      expect(position.data.updateRanges.some(range => range.count > 0 && range.start <= index && index < range.start + range.count)).toBe(true);
+    }
+  } finally { preview.dispose(); }
+});
+
+test("clearing or invalidating vertex bindings cancels a staged component preview", () => {
+  for (const replacement of [undefined, rebind.invalidIds]) {
+    const geometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(rebind.positions, 3));
+    bindWorldComponentVertices(geometry, rebind.ids);
+    const mesh = new Mesh(geometry), root = new Group().add(mesh);
+    const preview = createWorldComponentPreview([rebind.selected]);
+    try {
+      const stage = preview.stage(root, { kind: "translate", dx: 0, dy: 0, dz: 1 }, [0, 0, 0]);
+      let step = stage.next();
+      while (!step.done) step = stage.next();
+      expect(step.value).toBe(true);
+      bindWorldComponentVertices(geometry, replacement);
+      expect(preview.canPresent()).toBe(false);
+      preview.present();
+      expect(mesh.geometry).toBe(geometry);
+      const fresh = createWorldComponentPreview([rebind.selected]);
+      try {
+        const next = fresh.stage(root, { kind: "translate", dx: 0, dy: 0, dz: 1 }, [0, 0, 0]);
+        let result = next.next();
+        while (!result.done) result = next.next();
+        expect(result.value).toBe(false);
+        expect(mesh.geometry).toBe(geometry);
+      } finally { fresh.dispose(); }
+    } finally { preview.dispose(); }
+  }
 });

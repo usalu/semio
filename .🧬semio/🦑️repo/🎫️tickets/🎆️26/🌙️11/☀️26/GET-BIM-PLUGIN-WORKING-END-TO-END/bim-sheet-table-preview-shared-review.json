@@ -1,0 +1,12 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs",
+      "source": "object",
+      "before": "ed81206c52e5135189a8eb0de83053b58c253580ef27fb0e572d26fcf46af466",
+      "after": "4cf15db9448ad1a8c6aa72421f1a648e67c7c5b8a7790744ebdfbcdd6747236e"
+    }
+  ]
+}

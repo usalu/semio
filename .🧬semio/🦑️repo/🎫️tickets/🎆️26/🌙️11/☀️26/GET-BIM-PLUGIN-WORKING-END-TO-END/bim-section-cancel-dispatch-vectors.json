@@ -1,0 +1,19 @@
+{
+  "first": "view",
+  "second": "cursor",
+  "order": [
+    "cold_view",
+    "cold_cursor",
+    "cold_geometry",
+    "cold_unlined",
+    "room_id",
+    "active_shape",
+    "active_points",
+    "pending_hosts",
+    "pending_shape",
+    "shape",
+    "bounds",
+    "outline_key",
+    "outline_map"
+  ]
+}

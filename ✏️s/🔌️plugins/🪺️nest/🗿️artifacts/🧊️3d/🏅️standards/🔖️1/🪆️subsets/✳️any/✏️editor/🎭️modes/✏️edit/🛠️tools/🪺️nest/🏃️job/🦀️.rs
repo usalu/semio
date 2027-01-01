@@ -16,7 +16,7 @@ use semio_framework_tool_run::payload_stream::{ToolRunPayloadUpdate, TOOL_RUN_PA
 use semio_framework_tool_run::{ToolRunCounter, ToolRunIdentity, ToolRunProgress, ToolRunState, ToolRunStepArg, ToolRunStepKind, ToolRunStepRing, ToolRunTickWriter, TOOL_RUN_REASON_CONFLICT, TOOL_RUN_TICK_BYTES_MAX};
 use semio_plugin::{ToolRunJobPort, ToolRunRetargetableJob};
 use semio_s_artifact_nest_3d_mut_any::schema::mutations::{move_placements::MovePlacements, set_placements::SetPlacements, Nest3dMutation};
-use semio_s_artifact_nest_3d_mut_any::schema::snapshot::{ContainerShape3d, Nest3dSnapshot, Placement3d};
+use semio_s_artifact_nest_3d_mut_any::schema::snapshot::{merge_target_axes, overlay_target_axes, ContainerShape3d, Nest3dSnapshot, Placement3d};
 use semio_s_plugin_nest_spatial::NestPhase;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
@@ -71,32 +71,49 @@ pub fn warm_rows(provisional: &[Nest3dMutation]) -> Vec<Placement3d> {
     rows.into_values().collect()
 }
 
-pub(super) fn held_target_shapes(held: &[&Nest3dMutation]) -> BTreeMap<String, Nest3dMutation> {
-    held.iter().filter_map(|&mutation| {
+pub(super) fn held_target_shapes(held: &[&Nest3dMutation]) -> BTreeMap<String, Vec<Nest3dMutation>> {
+    let mut edits = BTreeMap::<String, Vec<Nest3dMutation>>::new();
+    for &mutation in held {
         let id = match mutation {
             Nest3dMutation::ResizeContainer(change) => &change.id,
             Nest3dMutation::ScaleMeshContainer(change) => &change.id,
-            _ => return None,
+            _ => continue,
         };
-        Some((id.clone(), mutation.clone()))
-    }).collect()
+        edits.entry(id.clone()).or_default().push(mutation.clone());
+    }
+    edits
 }
 
-pub(super) fn target_preview(head: &Arc<Nest3dSnapshot>, edits: &BTreeMap<String, Nest3dMutation>) -> Arc<Nest3dSnapshot> {
+/// ✊️ Combines independently held axes only when each edit still names the unchanged authored target.
+pub(super) fn target_preview(head: &Arc<Nest3dSnapshot>, edits: &BTreeMap<String, Vec<Nest3dMutation>>) -> Arc<Nest3dSnapshot> {
     if edits.is_empty() { return Arc::clone(head); }
     let mut preview = Arc::clone(head);
     for (index, container) in head.containers.iter().enumerate() {
-        match edits.get(&container.id) {
-            Some(Nest3dMutation::ResizeContainer(change)) if container.shape == change.expected && change.expected != change.shape => {
-                Arc::make_mut(&mut preview).containers[index].shape = change.shape.clone();
-            }
-            Some(Nest3dMutation::ScaleMeshContainer(change)) if change.expected_scale != change.scale => {
-                if container.accepts_mesh_scale(&change.expected_source_id, change.expected_scale, change.scale) {
-                    Arc::make_mut(&mut preview).containers[index].shape.scale_mesh(&change.expected_source_id, change.expected_scale, change.scale);
+        let Some(changes) = edits.get(&container.id) else { continue };
+        let mut replacement = None;
+        for change in changes {
+            match change {
+                Nest3dMutation::ResizeContainer(change) => {
+                    if ContainerShape3d::merge_primitive_resize(&change.expected, &change.shape, &container.shape).is_none() { continue; }
+                    let current = replacement.as_ref().unwrap_or(&container.shape);
+                    if let Some(merged) = ContainerShape3d::overlay_primitive_resize(&change.expected, &change.shape, current) {
+                        if container.validate_with_shape(&merged).is_ok() { replacement = Some(merged); }
+                    }
                 }
+                Nest3dMutation::ScaleMeshContainer(change) => {
+                    let Some((source, original)) = container.shape.mesh_scale_source() else { continue };
+                    if source != change.expected_source_id { continue; }
+                    if merge_target_axes(change.expected_scale, change.scale, original).is_none() { continue; }
+                    let Some((_, current)) = replacement.as_ref().unwrap_or(&container.shape).mesh_scale_source() else { continue };
+                    let merged = overlay_target_axes(change.expected_scale, change.scale, current);
+                    if container.accepts_mesh_scale(&source, original, merged) {
+                        replacement.get_or_insert_with(|| container.shape.clone()).scale_mesh(&source, current, merged);
+                    }
+                }
+                _ => {}
             }
-            _ => {}
         }
+        if let Some(shape) = replacement.filter(|shape| *shape != container.shape) { Arc::make_mut(&mut preview).containers[index].shape = shape; }
     }
     preview
 }
@@ -115,8 +132,9 @@ pub struct Nest3dNestRunJob {
     port: ToolRunJobPort,
     session: Nest3dNestSession,
     head: Arc<Nest3dSnapshot>,
-    held_targets: BTreeMap<String, Nest3dMutation>,
+    held_targets: BTreeMap<String, Vec<Nest3dMutation>>,
     target_rebind: bool,
+    preparing_preview_sent: bool,
     cache: Nest3dViewCache,
     outbox: Option<Box<Outbox>>,
     chunks: VecDeque<(ToolRunPayloadUpdate, Vec<u8>)>,
@@ -146,6 +164,7 @@ impl Nest3dNestRunJob {
             head: base,
             held_targets: BTreeMap::new(),
             target_rebind: false,
+            preparing_preview_sent: false,
             cache: Nest3dViewCache::default(),
             outbox: None,
             chunks: VecDeque::new(),
@@ -165,18 +184,22 @@ impl Nest3dNestRunJob {
     fn pending_source(&self) -> bool { self.target_rebind || self.session.has_pending_base() }
 
     fn view(&mut self) -> Nest3dRunView {
-        let mut view = if self.pending_source() { Nest3dRunView { phase: "preparing".into(), ..Default::default() } } else { self.cache.view(&self.session) };
+        let mut view = if self.pending_source() {
+            Nest3dRunView::preparing(&self.session, &self.head)
+        } else {
+            self.cache.view(&self.session)
+        };
         view.source_revision = Some(self.writer.identity().base_revision);
         view
     }
 
     fn progress(&self, view: &Nest3dRunView) -> ToolRunProgress {
         let identity = self.writer.identity();
-        let displayed = view.displayed_rows().len() as u64;
+        let displayed = view.live.len() as u64;
         let total = u64::from(view.placed) + u64::from(view.unplaced);
         let counters = [displayed, total.saturating_sub(displayed), (view.utilisation * 100.0).round() as u64, u64::from(view.used_containers), view.iterations];
         let progress = self.session.preparation_progress();
-        let (completed, total) = if self.pending_source() { (0, None) } else { progress.map_or(
+        let (completed, total) = if self.target_rebind || (self.session.has_pending_base() && !self.session.preparing_replacement()) { (0, None) } else { progress.map_or(
             (view.work_units, self.session.base().rules.work_limit),
             |(completed, total)| (completed, Some(total)),
         ) };
@@ -230,7 +253,12 @@ impl Nest3dNestRunJob {
     /// for one operation is retracted and reported as a fault.
     fn publish(&mut self) {
         let pending = self.pending_source();
+        if pending && self.preparing_preview_sent {
+            self.writer.progress(self.progress(&Nest3dRunView::default()));
+            return self.lend(None);
+        }
         let view = self.view();
+        self.preparing_preview_sent = pending;
         if pending {
             self.writer.retract_to(0);
             self.ops.clear();
@@ -327,7 +355,7 @@ impl Nest3dNestRunJob {
             });
             return;
         }
-        if !self.session.has_input() {
+        if self.preparing_preview_sent || !self.session.has_input() {
             if let Some(chunk) = self.chunks.pop_front() {
                 return self.lend(Some(chunk));
             }
@@ -374,6 +402,7 @@ impl<C: Send + Sync + 'static> ToolRunRetargetableJob<C, Nest3dSnapshot, Nest3dM
         self.head = base;
         self.target_rebind = true;
         self.cache.clear();
+        self.preparing_preview_sent = false;
         self.chunks.clear();
         self.ops.clear();
         if let Some(outbox) = self.outbox.as_mut().filter(|outbox| !outbox.delivered()) {
@@ -394,6 +423,7 @@ impl<C: Send + Sync + 'static> ToolRunRetargetableJob<C, Nest3dSnapshot, Nest3dM
         }
         if !self.session.hold(drag_rows(held)) && !targets_changed { return; }
         self.cache.clear();
+        self.preparing_preview_sent = false;
         self.chunks.clear();
         self.ops.clear();
         if let Some(outbox) = self.outbox.as_mut().filter(|outbox| !outbox.delivered()) {
@@ -559,7 +589,7 @@ mod publication_tests {
     use semio_framework_tool_run::ToolRunId;
 
     #[test]
-    fn pending_base_retracts_old_output_without_publishing_a_stale_view() {
+    fn pending_base_keeps_the_layout_visible_and_retracts_placement_authority() {
         use semio_s_artifact_nest_3d_mut_any::schema::snapshot::{Container3d, ContainerShape3d, Part3d, Shape3d};
         let fixture: serde_json::Value = serde_json::from_str(include_str!("pending-publication.json")).unwrap();
         let part = fixture["partId"].as_str().unwrap();
@@ -567,8 +597,9 @@ mod publication_tests {
         let previous = fixture["previousRevisionByte"].as_u64().unwrap() as u8;
         let next = fixture["nextRevisionByte"].as_u64().unwrap() as u8;
         let pinned = Placement3d { part_id: part.into(), container_id: target.into(), pinned: true, ..Default::default() };
-        let document = Nest3dSnapshot { parts: vec![Part3d { id: part.into(), quantity: 1, shape: Shape3d::Box { width: 10., depth: 10., height: 10. }, ..Default::default() }], containers: vec![Container3d { id: target.into(), quantity: 1, shape: ContainerShape3d::Box { width: 100., depth: 100., height: 100. }, ..Default::default() }], placements: vec![pinned.clone()], ..Default::default() };
-        let prior = Nest3dMutation::SetPlacements(SetPlacements { placements: vec![pinned] });
+        let grabbed = Placement3d { copy: fixture["heldCopy"].as_u64().unwrap() as u32, pinned: false, pose: semio_s_artifact_nest_3d_mut_any::schema::snapshot::Pose3d { x: fixture["heldX"].as_f64().unwrap(), ..Default::default() }, ..pinned.clone() };
+        let document = Nest3dSnapshot { parts: vec![Part3d { id: part.into(), quantity: grabbed.copy + 1, shape: Shape3d::Box { width: 10., depth: 10., height: 10. }, ..Default::default() }], containers: vec![Container3d { id: target.into(), quantity: 1, shape: ContainerShape3d::Box { width: 100., depth: 100., height: 100. }, ..Default::default() }], placements: vec![pinned.clone()], waiting_reservations: vec![grabbed.placement_key()], ..Default::default() };
+        let prior = Nest3dMutation::SetPlacements(SetPlacements { placements: vec![pinned.clone()] });
         let identity = |revision| ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, [revision; 32]);
         let mut job = Nest3dNestRunJob::new(identity(previous), Arc::new(document.clone()), ToolRunJobPort::default(), &[prior]);
         while job.session.preparation_progress().is_some() { job.session.step(&mut || true); }
@@ -580,11 +611,21 @@ mod publication_tests {
         assert_eq!(view.source_revision, Some([next; 32]));
         assert_eq!(view.phase, fixture["expectedPhase"].as_str().unwrap());
         assert!(view.live.is_empty() && view.best.is_empty());
+        assert_eq!(view.display_preview(), Some(std::slice::from_ref(&pinned)));
+        assert!(view.placement_preview().is_none());
         let progress = job.progress(&view);
         assert_eq!((progress.stage, progress.completed, progress.total), (0, 0, None));
         job.publish();
         assert_eq!(job.writer.provisional_len(), 0);
         assert!(job.ops.is_empty() && job.restate && job.restating);
+        let prepared = semio_framework_tool_run::ToolRunTick::decode(job.outbox.as_ref().unwrap().test_bytes()).unwrap();
+        let payload = std::str::from_utf8(prepared.payload.as_ref().unwrap()).unwrap();
+        let published: Nest3dRunView = semio_framework_pack_json::from_json_str(payload, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        assert_eq!(published.display_preview(), Some(std::slice::from_ref(&pinned)));
+        assert!(published.placement_preview().is_none());
+        job.publish();
+        let progress = semio_framework_tool_run::ToolRunTick::decode(job.outbox.as_ref().unwrap().test_bytes()).unwrap();
+        assert!(progress.progress.is_some() && progress.payload.is_none() && progress.payload_update.is_none());
         assert!(!job.materialize_target_rebind(&mut || true));
         assert!(job.target_rebind);
         assert!(!job.session.has_pending_base());
@@ -592,6 +633,13 @@ mod publication_tests {
         assert!(!job.target_rebind);
         assert!(job.pending_source());
         assert!(job.view().live.is_empty() && job.view().best.is_empty());
+        let hold = Nest3dMutation::MovePlacements(MovePlacements { placements: vec![grabbed.clone()] });
+        <Nest3dNestRunJob as ToolRunRetargetableJob<(), Nest3dSnapshot, Nest3dMutation>>::hold(&mut job, &[&hold]);
+        let held = job.view();
+        assert_eq!(held.display_preview(), Some([pinned.clone(), grabbed].as_slice()));
+        assert!(held.placement_preview().is_none());
+        <Nest3dNestRunJob as ToolRunRetargetableJob<(), Nest3dSnapshot, Nest3dMutation>>::hold(&mut job, &[]);
+        assert_eq!(job.view().display_preview(), Some(std::slice::from_ref(&pinned)));
     }
 
     #[test]

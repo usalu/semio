@@ -1,0 +1,7 @@
+[
+  {"first": null, "stock": null, "expected": ["pinned"], "result": "pinned"},
+  {"first": "-juggler-pipe: Could not find profile folder.", "stock": null, "expected": ["pinned", "moz-firefox"], "result": "moz-firefox"},
+  {"first": "Could not find profile folder.", "stock": null, "expected": ["pinned"], "result": "original error"},
+  {"first": "-juggler-pipe: Renderer process exited.", "stock": null, "expected": ["pinned"], "result": "original error"},
+  {"first": "-juggler-pipe: Could not find profile folder.", "stock": "Firefox is unavailable", "expected": ["pinned", "moz-firefox"], "result": "aggregate error"}
+]

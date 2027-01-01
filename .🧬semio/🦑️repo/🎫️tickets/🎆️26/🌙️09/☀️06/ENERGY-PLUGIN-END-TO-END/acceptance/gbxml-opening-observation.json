@@ -1,0 +1,41 @@
+{
+  "openingId": "op-d",
+  "doorName": "East door",
+  "doorKind": "door",
+  "meshPrefix": "energy-door-",
+  "feetToMetres": 0.3048,
+  "doorAreaM2": 1.95096384,
+  "ringM": [
+    [
+      6.096,
+      0.6096,
+      0
+    ],
+    [
+      6.096,
+      1.524,
+      0
+    ],
+    [
+      6.096,
+      1.524,
+      2.1336
+    ],
+    [
+      6.096,
+      0.6096,
+      2.1336
+    ]
+  ],
+  "noticeCode": "energy.import.openings",
+  "headings": {
+    "en": "Opened with ([1-9]\\d*) import warnings, including ([1-9]\\d*) about openings\\. Warnings about skipped openings: (0|[1-9]\\d*)\\. Glazed doors imported as windows: (0|[1-9]\\d*)\\.",
+    "de": "Geöffnet mit ([1-9]\\d*) Importwarnungen, davon ([1-9]\\d*) zu Öffnungen\\. Warnungen zu übersprungenen Öffnungen: (0|[1-9]\\d*)\\. Verglaste Türen als Fenster importiert: (0|[1-9]\\d*)\\."
+  },
+  "worldIdPattern": "^d(0|[1-9]\\d*)$",
+  "omittedOpening": {
+    "id": "op-unsupported",
+    "kind": "Hatch",
+    "name": "Roof service hatch"
+  }
+}

@@ -1,8 +1,10 @@
-use super::*;
-use crate::export::epjson::encode_model;
+use semio_s_artifact_energy_model_import::epjson::decode_model;
+use semio_s_plugin_energy_engine_air_exchange::InfiltrationMethod;
+use semio_framework_pack_json::{Object, Value};
+use semio_s_artifact_energy_model_export::epjson::encode_model;
 
 fn round_trip(case: &str) -> (String, String) {
-    let model = crate::bestest::model(case).expect("bestest case");
+    let model = semio_s_plugin_energy_engine_bestest::model(case).expect("bestest case");
     let first = semio_framework_pack_json::to_string_pretty(&encode_model(&model));
     let imported = decode_model(&semio_framework_pack_json::parse(&first, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("parse")).expect("decode");
     let second = semio_framework_pack_json::to_string_pretty(&encode_model(&imported.model));
@@ -19,7 +21,7 @@ async fn round_trip_of_every_bestest_case_is_byte_identical() {
 
 #[semio_framework_async_macros::async_test]
 async fn round_trip_preserves_the_counted_entities_of_case_600() {
-    let model = crate::bestest::model("600").expect("case 600");
+    let model = semio_s_plugin_energy_engine_bestest::model("600").expect("case 600");
     let imported = decode_model(&encode_model(&model)).expect("decode").model;
     assert_eq!(imported.zones.len(), model.zones.len(), "zones");
     assert_eq!(imported.surfaces.len(), model.surfaces.len(), "surfaces");
@@ -36,7 +38,7 @@ async fn round_trip_preserves_the_counted_entities_of_case_600() {
 
 #[semio_framework_async_macros::async_test]
 async fn round_trip_preserves_the_ashrae_140_window_and_envelope_numbers() {
-    let model = crate::bestest::model("600").expect("case 600");
+    let model = semio_s_plugin_energy_engine_bestest::model("600").expect("case 600");
     let imported = decode_model(&encode_model(&model)).expect("decode").model;
     let window = imported.fenestrations.first().expect("window");
     assert!((window.area_m2 - 6.0).abs() < 1e-9, "aperture area {}", window.area_m2);
@@ -57,7 +59,7 @@ async fn round_trip_preserves_the_ashrae_140_window_and_envelope_numbers() {
 /// design flow with temperature or wind says something the model cannot simulate, and the import says so.
 #[semio_framework_async_macros::async_test]
 async fn infiltration_coefficients_a_constant_design_flow_cannot_carry_are_reported() {
-    let model = crate::bestest::model("600").expect("case 600");
+    let model = semio_s_plugin_energy_engine_bestest::model("600").expect("case 600");
     let Value::Object(mut root) = encode_model(&model) else { panic!("object") };
     assert!(!decode_model(&Value::Object(root.clone())).expect("decode").diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.infiltration.coefficients-dropped"), "the codec's own constant design flow is carried whole");
     let Some(Value::Object(group)) = root.get_mut("ZoneInfiltration:DesignFlowRate") else { panic!("infiltration") };
@@ -71,11 +73,11 @@ async fn infiltration_coefficients_a_constant_design_flow_cannot_carry_are_repor
 
 #[semio_framework_async_macros::async_test]
 async fn an_unknown_object_type_is_reported_not_merged() {
-    let model = crate::bestest::model("600").expect("case 600");
+    let model = semio_s_plugin_energy_engine_bestest::model("600").expect("case 600");
     let Value::Object(mut root) = encode_model(&model) else { panic!("object") };
     root.insert("Boiler:HotWater", Value::Object(Object::from_iter([("Main Boiler".to_string(), Value::Object(Object::new()))])));
     let import = decode_model(&Value::Object(root)).expect("decode");
-    assert!(import.diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.object.unknown-type" && crate::export::report::object_of(diagnostic) == ("Boiler:HotWater", "Main Boiler")), "expected an unknown-type diagnostic, got {:?}", import.diagnostics);
+    assert!(import.diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.object.unknown-type" && semio_s_artifact_energy_model_export::report::object_of(diagnostic) == ("Boiler:HotWater", "Main Boiler")), "expected an unknown-type diagnostic, got {:?}", import.diagnostics);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -86,7 +88,7 @@ async fn a_document_without_a_building_is_refused() {
 #[semio_framework_async_macros::async_test]
 async fn reference_names_follow_energyplus_case_insensitive_identity() {
     let law = semio_framework_pack_json::parse(include_str!("reference-case.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let model = crate::bestest::model(law.get("case").unwrap().as_str().unwrap()).unwrap();
+    let model = semio_s_plugin_energy_engine_bestest::model(law.get("case").unwrap().as_str().unwrap()).unwrap();
     let keys = law.get("referenceKeys").unwrap().as_array().unwrap();
     let prefixes = law.get("referencePrefixes").unwrap().as_array().unwrap();
     let mut document = encode_model(&model);
@@ -129,7 +131,7 @@ async fn a_foreign_document_is_converted_and_every_loss_is_named() {
     assert_eq!(import.model.schedules.daily_value(week.daily_schedule_ids[1], 12), Some(number("workdayHour12")));
     assert_eq!(import.model.schedules.daily_value(week.daily_schedule_ids[0], 12), Some(number("weekendHour12")));
     assert_eq!(import.model.people[0].schedule_id, week.id, "references resolve by name without regard to case");
-    let about: Vec<[&str; 3]> = import.diagnostics.iter().map(|notice| [notice.code.as_str(), crate::export::report::object_of(notice).0, crate::export::report::object_of(notice).1]).collect();
+    let about: Vec<[&str; 3]> = import.diagnostics.iter().map(|notice| [notice.code.as_str(), semio_s_artifact_energy_model_export::report::object_of(notice).0, semio_s_artifact_energy_model_export::report::object_of(notice).1]).collect();
     for row in expected.get("notices").and_then(Value::as_array).unwrap() {
         let row = row.as_array().unwrap();
         let wanted = [row[0].as_str().unwrap(), row[1].as_str().unwrap(), row[2].as_str().unwrap()];
@@ -138,19 +140,9 @@ async fn a_foreign_document_is_converted_and_every_loss_is_named() {
 }
 
 #[test]
-fn aperture_area_preserves_skew_and_far_origin() {
-    let skewed = [[8.0, 2.0, 2.2], [8.0, 1.0, 0.2], [8.0, 4.0, 0.2], [8.0, 3.0, 2.2]];
-    let far = [[100_000_000.0, 0.0, 0.0], [100_000_001.0, 0.0, 0.0], [100_000_001.0, 2.0, 0.0], [100_000_000.0, 2.0, 0.0]];
-    assert!((aperture_area(&skewed) - 4.0).abs() < 1e-10);
-    assert!((aperture_area(&far) - 2.0).abs() < 1e-10);
-    assert!((aperture_area(&[far[3], far[2], far[1], far[0]]) - 2.0).abs() < 1e-10);
-    assert!((aperture_area(&far[..3]) - 1.0).abs() < 1e-10);
-}
-
-#[test]
 fn imported_skewed_window_uses_aperture_area() {
     let source = include_str!("../../../../../../../../../🧪️tests/🧫️fixtures/🏛️bestest-630/🔋️model.json");
-    let encoded = crate::export::epjson::epjson_from_model_json(source).expect("case 630 export");
+    let encoded = semio_s_artifact_energy_model_export::epjson::epjson_from_model_json(source).expect("case 630 export");
     let mut document = semio_framework_pack_json::parse(&encoded, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("epJSON");
     let name = "East Window";
     let ring = [[8.0, 2.0, 2.2], [8.0, 1.0, 0.2], [8.0, 4.0, 0.2], [8.0, 3.0, 2.2]];
@@ -166,4 +158,37 @@ fn imported_skewed_window_uses_aperture_area() {
     let imported = decode_model(&document).expect("import");
     let window = imported.model.fenestrations.iter().find(|window| window.name == name).expect("window");
     assert!((window.area_m2 - 4.0).abs() < 1e-10);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn exterior_wall_infiltration_is_not_coerced_to_all_exterior_area() {
+    let model = semio_s_plugin_energy_engine_bestest::model("600").expect("case 600");
+    let Value::Object(mut root) = encode_model(&model) else { panic!("object") };
+    let Some(Value::Object(group)) = root.get_mut("ZoneInfiltration:DesignFlowRate") else { panic!("infiltration") };
+    for (_, value) in group.iter_mut() {
+        let Value::Object(entry) = value else { panic!("object") };
+        entry.insert("design_flow_rate_calculation_method", Value::from("Flow/ExteriorWallArea"));
+        entry.insert("flow_rate_per_exterior_surface_area", Value::from(0.00018));
+    }
+    let wall = decode_model(&Value::Object(root.clone())).expect("decode");
+    assert!(wall.model.infiltrations.is_empty(), "wall-only design must not become whole-exterior design");
+    assert!(wall.diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.infiltration.method-unsupported"), "missing explicit notice: {:?}", wall.diagnostics);
+    let Some(Value::Object(group)) = root.get_mut("ZoneInfiltration:DesignFlowRate") else { panic!("infiltration") };
+    for (_, value) in group.iter_mut() {
+        let Value::Object(entry) = value else { panic!("object") };
+        entry.insert("design_flow_rate_calculation_method", Value::from("Flow/ExteriorArea"));
+    }
+    let exterior = decode_model(&Value::Object(root)).expect("decode");
+    assert_eq!(exterior.model.infiltrations.len(), 1);
+    assert_eq!(exterior.model.infiltrations[0].method, InfiltrationMethod::PerExteriorArea);
+    assert!((exterior.model.infiltrations[0].flow_per_exterior_area_m3_s_m2 - 0.00018).abs() < 1e-12);
+    assert!(!exterior.diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.infiltration.method-unsupported"));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn idf_exterior_wall_infiltration_reports_the_same_unsupported_basis() {
+    let source = b"Building, B; Zone, Z; Schedule:Constant, On, , 1; ZoneInfiltration:DesignFlowRate, I, Z, On, Flow/ExteriorWallArea, , , 0.00018;";
+    let import = semio_s_artifact_energy_model_import::idf::import_bytes(source).expect("IDF decode");
+    assert!(import.model.infiltrations.is_empty());
+    assert!(import.diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.infiltration.method-unsupported"), "missing explicit notice: {:?}", import.diagnostics);
 }

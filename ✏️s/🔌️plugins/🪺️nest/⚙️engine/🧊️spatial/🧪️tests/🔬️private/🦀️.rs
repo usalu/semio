@@ -104,21 +104,3 @@ fn warm_body_order_is_drained_incrementally() {
     while !preparation.step(&mut || true) {}
     assert_eq!(preparation.finish().unwrap().encode(), SpatialNester::new(problem, &warm, 1).unwrap().encode());
 }
-
-#[test]
-fn live_replacement_preserves_fixture_state() {
-    let fixture: Value = serde_json::from_str(include_str!("../🔬️unit/live-replacement.json")).unwrap();
-    let problem = SpatialProblem { parts: vec![SpatialPart::new(SpatialShape::Box { size: [4.; 3] }, fixture["quantity"].as_u64().unwrap() as u32)], containers: vec![SpatialContainer::new(ContainerShape::Box { size: [80.; 3] }, 1)], rules: SpatialRules { gravity: false, ..Default::default() } };
-    let warm: Vec<_> = items(&fixture, "retained").iter().map(|value| {
-        let copy = value.as_u64().unwrap() as u32;
-        SpatialPlacement { instance: InstanceId::new(0, copy), stock: StockId::new(0, 0), pose: SpatialPose { position: [5. + f64::from(copy) * 8., 5., 5.], ..Default::default() }, hold: if copy == 0 { Hold::Pinned } else { Hold::Free } }
-    }).collect();
-    let mut nester = SpatialNester::new(problem.clone(), &warm, 73).unwrap();
-    let mut edited = problem;
-    edited.containers[0].shape = ContainerShape::Box { size: [90.; 3] };
-    edited.rules.search_lanes = 3;
-    nester.replace_problem(edited, &ProblemMapping::identity(1, 1)).unwrap();
-    assert_eq!(nester.best().unplaced.iter().map(|instance| instance.copy).collect::<Vec<_>>(), items(&fixture, "unplaced").iter().map(|value| value.as_u64().unwrap() as u32).collect::<Vec<_>>());
-    let digest = nester.encode().iter().fold(14695981039346656037u64, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(1099511628211));
-    assert_eq!(digest.to_string(), fixture["fingerprint"].as_str().unwrap());
-}

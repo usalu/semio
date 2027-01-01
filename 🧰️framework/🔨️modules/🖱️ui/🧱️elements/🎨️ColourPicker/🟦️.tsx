@@ -30,6 +30,10 @@ function storedModel(): ColourModel {
 const hexOf = (rgb: Rgb): string => `#${rgb.map(channel => Math.round(channel * 255).toString(16).padStart(2, "0")).join("")}`;
 const rgbOf = (hex: string): Rgb => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255) as unknown as Rgb;
 
+const GESTURE_PREVIEW_HISTORY = 128;
+type PickerGesture = { pointer: number; base: PickerSession; id: string; source: string; firstPreview: string | null; previews: string[] };
+const ownsGesture = (gesture: PickerGesture, id: string, value: string): boolean => gesture.id === id && (gesture.source === value || gesture.firstPreview === value || gesture.previews.includes(value));
+
 export interface ColourPickerProps {
   readonly id: string;
   readonly value: string;
@@ -51,28 +55,52 @@ export function ColourPicker({ id, value, label, labelledBy, describedBy, invali
   const scroll = React.useRef<HTMLDivElement>(null);
   useScrollFocus(scroll, open);
   const [session, setSession] = React.useState<PickerSession>(() => openPicker(value, storedModel()));
-  const [draft, setDraft] = React.useState<string | null>(null);
+  const [draft, setDraft] = React.useState<{ id: string; value: string; text: string } | null>(null);
   const [unreadable, setUnreadable] = React.useState(false);
-  React.useEffect(() => setSession(current => followPicker(current, value)), [value]);
-  const gesture = React.useRef<{ pointer: number; base: PickerSession } | null>(null);
+  const activeDraft = draft?.id === id && draft.value === value ? draft.text : null;
+  const gesture = React.useRef<PickerGesture | null>(null);
+  const latestCancel = React.useRef(onCancel);
+  latestCancel.current = onCancel;
+  React.useEffect(() => {
+    if (gesture.current && !ownsGesture(gesture.current, id, value)) {
+      gesture.current = null;
+      latestCancel.current?.("captureLost");
+    }
+    if (!gesture.current) setSession(current => followPicker(current, value));
+    setDraft(null);
+    setUnreadable(false);
+  }, [id, value]);
   const cancel = (reason: "blur" | "captureLost") => {
     if (!gesture.current) return;
     setSession(gesture.current.base);
     gesture.current = null;
     onCancel?.(reason);
   };
-  const choose = (next: PickerSession, commit: boolean) => {
-    setSession(next);
+  const clearDraft = () => {
     setDraft(null);
     setUnreadable(false);
+  };
+  const choose = (next: PickerSession, commit: boolean) => {
+    setSession(next);
+    clearDraft();
     if (commit) {
       recordRecentColor(pickerHex(next));
       onPick(pickerHex(next));
-    } else onPreview?.(pickerHex(next));
+    } else {
+      const preview = pickerHex(next);
+      if (gesture.current) {
+        gesture.current.firstPreview ??= preview;
+        if (!gesture.current.previews.includes(preview)) {
+          if (gesture.current.previews.length === GESTURE_PREVIEW_HISTORY) gesture.current.previews.shift();
+          gesture.current.previews.push(preview);
+        }
+      }
+      onPreview?.(preview);
+    }
   };
   const typed = () => {
-    if (draft === null) return;
-    const next = setPickerText(session, draft);
+    if (activeDraft === null) return;
+    const next = setPickerText(session, activeDraft);
     if ("refusal" in next) setUnreadable(true);
     else choose(next, true);
   };
@@ -92,7 +120,13 @@ export function ColourPicker({ id, value, label, labelledBy, describedBy, invali
     recent: useLabel("ui.host.recentColor"),
   };
   return (
-    <Popover open={open} onOpenChange={next => { if (!next) cancel("blur"); setOpen(next); }}>
+    <Popover open={open} onOpenChange={next => {
+      if (!next) {
+        cancel("blur");
+        clearDraft();
+      }
+      setOpen(next);
+    }}>
       <PopoverTrigger asChild>
         <button type="button" id={id} disabled={disabled} title={hex} aria-label={label && !swatchOnly ? `${label} ${hex}` : label ?? hex} aria-labelledby={labelledBy} aria-describedby={describedBy} aria-invalid={invalid || undefined} data-slot="colour-picker" data-shared-border-frame={sharedBorderCell ? undefined : ""} data-shared-border-cell={sharedBorderCell ? "" : undefined} className={`flex min-w-0 items-center gap-1 overflow-clip px-1 ${TOUCH} ${EDGE} ${className ?? (swatchOnly ? "" : "w-full")}`}>
           <span aria-hidden="true" className="size-4 shrink-0 [forced-color-adjust:none]" style={{ backgroundColor: hex }} />
@@ -102,24 +136,24 @@ export function ColourPicker({ id, value, label, labelledBy, describedBy, invali
       <PopoverContent align="start" aria-label={label ?? text.area} className="flex w-64 max-w-full min-h-0 flex-col border-0 p-0" style={{ overflow: "hidden" }}>
         <div ref={scroll} data-colour-scroll="" className="min-h-0 min-w-0 max-h-[36rem] overflow-x-hidden overflow-y-auto overscroll-contain [overflow-wrap:anywhere]">
           <SharedBorderRow orientation="vertical" framed={false} className="min-w-0">
-            <Area session={session} label={text.area} valueText={`${text.saturation} ${Math.round(saturation)} %, ${text.brightness} ${Math.round(brightness)} %`} onChange={choose} gesture={gesture} cancel={cancel} />
-            <Strip session={session} label={text.hue} hue={hue} onChange={choose} gesture={gesture} cancel={cancel} />
+            <Area ownerId={id} sourceValue={value} session={session} label={text.area} valueText={`${text.saturation} ${Math.round(saturation)} %, ${text.brightness} ${Math.round(brightness)} %`} onChange={choose} gesture={gesture} cancel={cancel} />
+            <Strip ownerId={id} sourceValue={value} session={session} label={text.hue} hue={hue} onChange={choose} gesture={gesture} cancel={cancel} />
             <SharedBorderRow wrap role="group" aria-label={text.palette} data-colour-palette="">{PALETTE.map(color => <Swatch key={color} color={color} label={text.palette} disabled={disabled} onPick={picked => choose(setPickerRgb(session, rgbOf(picked)), true)} />)}</SharedBorderRow>
             <RecentSwatches label={text.recent} disabled={disabled} onPick={picked => choose(setPickerRgb(session, rgbOf(picked)), true)} />
             <label data-shared-border-cell="" className="flex min-w-0 items-center text-sm">{text.model}
-              <select className={`min-w-0 flex-1 bg-background ${TOUCH} ${EDGE}`} value={session.model} onChange={event => { const model = event.target.value as ColourModel; try { globalThis.localStorage?.setItem(MODEL_KEY, model); } catch { } setSession(setPickerModel(session, model)); setDraft(null); }}>
+              <select className={`min-w-0 flex-1 bg-background ${TOUCH} ${EDGE}`} value={session.model} onChange={event => { const model = event.target.value as ColourModel; try { globalThis.localStorage?.setItem(MODEL_KEY, model); } catch { } setSession(setPickerModel(session, model)); clearDraft(); }}>
                 {PICKER_MODELS.map(model => <option key={model} value={model}>{model.toUpperCase()}</option>)}
               </select>
             </label>
             <Fields session={session} onChange={next => choose(next, true)} />
             <label data-shared-border-cell="" className="flex min-w-0 items-center text-sm">{text.text}
-              <input className={`min-w-0 flex-1 bg-background font-mono ${TOUCH} ${EDGE}`} spellCheck={false} aria-invalid={unreadable || undefined}
-                value={draft ?? formatColour(session.model, pickerValues(session), 1)}
-                onChange={event => { setDraft(event.target.value); setUnreadable(false); }}
+              <input className={`min-w-0 flex-1 bg-background font-mono ${TOUCH} ${EDGE}`} spellCheck={false} aria-invalid={unreadable && activeDraft !== null || undefined}
+                value={activeDraft ?? formatColour(session.model, pickerValues(session), 1)}
+                onChange={event => { setDraft({ id, value, text: event.target.value }); setUnreadable(false); }}
                 onKeyDown={event => { if (event.key !== "Enter") return; event.preventDefault(); typed(); }}
                 onBlur={typed} />
             </label>
-            {unreadable ? <span role="alert" className="text-destructive text-xs">{text.unreadable}</span> : null}
+            {unreadable && activeDraft !== null ? <span role="alert" className="text-destructive text-xs">{text.unreadable}</span> : null}
             {session.alphaDropped === null ? null : <span role="status" className="text-xs">⚠ {text.alpha} (α {Math.round(session.alphaDropped * 100)} %)</span>}
             {session.inGamut ? null : <span role="status" className="text-xs">⚠ {text.gamut}</span>}
             <ScreenPick onPicked={picked => choose(setPickerRgb(session, rgbOf(picked)), true)} />
@@ -141,19 +175,21 @@ interface SliderProps {
   readonly session: PickerSession;
   readonly label: string;
   readonly onChange: (next: PickerSession, commit: boolean) => void;
-  readonly gesture: React.RefObject<{ pointer: number; base: PickerSession } | null>;
+  readonly gesture: React.RefObject<PickerGesture | null>;
+  readonly ownerId: string;
+  readonly sourceValue: string;
   readonly cancel: (reason: "blur" | "captureLost") => void;
 }
 
-function drag({ session, gesture, cancel }: SliderProps, apply: (x: number, y: number, commit: boolean) => void) {
-  const owns = (event: React.PointerEvent) => gesture.current !== null && gesture.current.pointer === event.pointerId;
+function drag({ session, gesture, cancel, ownerId, sourceValue }: SliderProps, apply: (x: number, y: number, commit: boolean) => void) {
+  const owns = (event: React.PointerEvent) => gesture.current !== null && gesture.current.pointer === event.pointerId && ownsGesture(gesture.current, ownerId, sourceValue);
   const lost = (event: React.PointerEvent) => { if (owns(event)) cancel("captureLost"); };
   return {
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
       if (gesture.current || event.button > 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       event.currentTarget.focus();
-      gesture.current = { pointer: event.pointerId, base: session };
+      gesture.current = { pointer: event.pointerId, base: session, id: ownerId, source: sourceValue, firstPreview: null, previews: [] };
       apply(...fractions(event), false);
     },
     onPointerMove: (event: React.PointerEvent<HTMLElement>) => { if (owns(event)) apply(...fractions(event), false); },

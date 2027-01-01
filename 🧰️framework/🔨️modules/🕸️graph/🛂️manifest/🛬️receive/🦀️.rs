@@ -7,13 +7,22 @@ use std::mem::size_of;
 fn refusal(text:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,text)}
 impl NativeTreeValue for PropertyValue{
  type ObjectMember=Self;
+ type TextCursor=super::ScalarWireCursor;
  fn is_object_member(_: &Self)->bool{true}
  fn into_object_member(value:Self)->Self{value}
  fn object_member_message()->&'static str{"invalid graph property member"}
  fn null()->Self{Self::Null}
  fn boolean(value:bool)->Self{Self::Bool(value)}
  fn number(value:Number)->Result<Self,ValueError>{Ok(Self::Number(value.as_f64()))}
+ fn exact_number_copy_bytes()->usize{std::mem::size_of::<Number>()}
+ fn needs_exact_integer(value:Number)->bool{match value{Number::UInt(value)=>value>9_007_199_254_740_991,Number::Int(value)=>!(-9_007_199_254_740_991..=9_007_199_254_740_991).contains(&value),Number::Float(_)=>false}}
+ fn exact_integer(value:String)->Self{Self::Integer(value)}
  fn text(value:String)->Self{Self::String(value)}
+ fn has_text_transform(source:&str)->bool{source.starts_with(super::integer_comparison::wire::PROPERTY_WIRE_PREFIX)}
+ fn begin_text(source:&str)->Result<Option<Self::TextCursor>,ValueError>{if source.starts_with(super::integer_comparison::wire::PROPERTY_WIRE_PREFIX){super::ScalarWireCursor::new(source).map(Some).map_err(|_|refusal("invalid graph property scalar wire"))}else{Ok(None)}}
+ fn advance_text(cursor:&mut Self::TextCursor,source:&str,output:&mut Vec<u8>)->Result<(usize,usize,bool),ValueError>{cursor.advance(source,output.as_mut_slice(),1).map_err(|_|refusal("invalid graph property scalar wire"))}
+ /// 🧷️ Input originated as valid UTF-8 and only its ASCII wire header was removed; bytes payloads remain bytes.
+ fn finish_text(cursor:Self::TextCursor,mut output:Vec<u8>)->Self{output.truncate(cursor.output_len());match cursor.kind(){super::ScalarKind::Bytes=>Self::Bytes(output),super::ScalarKind::Integer=>Self::Integer(unsafe{String::from_utf8_unchecked(output)}),super::ScalarKind::Ref=>Self::Ref(unsafe{String::from_utf8_unchecked(output)}),super::ScalarKind::String=>Self::String(unsafe{String::from_utf8_unchecked(output)})}}
  fn array(value:Vec<Self>)->Self{Self::Array(value)}
  fn object(value:Vec<(String,Self)>)->Self{Self::Object(PropertyBag::from_admitted(value))}
  fn sorted_unique_objects()->bool{true}
@@ -72,3 +81,7 @@ impl NativeDefault for PropertyBag{type Cursor=NativeDefaultValueCursor<Self>;fn
 #[cfg(test)]
 #[path="🎟️work/🧪️tests/🦀️.rs"]
 mod work_tests;
+
+#[cfg(test)]
+#[path="🎟️work/🧪️tests/typed-receive.rs"]
+mod typed_receive;

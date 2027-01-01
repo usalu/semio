@@ -3,6 +3,8 @@
 
 #[path = "🖨️additive-build-volume/🦀️.rs"]
 pub mod additive_build_volume;
+#[path = "🕸️linked-mesh/🦀️.rs"]
+pub mod linked_mesh;
 #[path = "🚛️loaded-container/🦀️.rs"]
 pub mod loaded_container;
 #[path = "📦️mixed-carton-pallet/🦀️.rs"]
@@ -10,7 +12,7 @@ pub mod mixed_carton_pallet;
 
 /// 📇️ Every bundled example, in the order the editor's example picker offers them.
 pub fn sources() -> Vec<semio_plugin::ExampleSource> {
-    vec![mixed_carton_pallet::source(), loaded_container::source(), additive_build_volume::source()]
+    vec![mixed_carton_pallet::source(), loaded_container::source(), additive_build_volume::source(), linked_mesh::source()]
 }
 
 /// 🗂️ The same roster as a `&'static` slice, for the subset declaration.

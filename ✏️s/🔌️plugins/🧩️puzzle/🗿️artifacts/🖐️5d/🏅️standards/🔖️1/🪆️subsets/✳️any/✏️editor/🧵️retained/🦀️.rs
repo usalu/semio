@@ -14,7 +14,7 @@ use semio_framework_pack_json::Value;
 use crate::editor::puzzle5d::dispatch::puzzle5d_handle_action;
 use crate::editor::puzzle5d::interaction::Puzzle5dEditor;
 use crate::editor::puzzle5d::{interaction, view};
-use crate::editor::puzzle5d::entities::{PUZZLE5D_INTERACTION_DOMAIN, Puzzle5dDocument, puzzle5d_document_from_snapshot, puzzle5d_editor_projection};
+use crate::editor::puzzle5d::entities::{PUZZLE5D_INTERACTION_DOMAIN, puzzle5d_document_from_snapshot, puzzle5d_editor_projection};
 use semio_framework_job::StepContext;
 use crate::editor::puzzle5d::entities::{PUZZLE5D_WORLD_WINDOW_KIND_ID};
 use crate::editor::puzzle5d::interaction::{Puzzle5dCommand, puzzle5d_notice_emit};
@@ -195,61 +195,27 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
     }
 }
 
-/// 📤 `exportSnapshot` reads the document and publishes a download; it owns no mutation, so it resolves
-/// straight from the snapshot and picks its lane by payload size: one inline effect under the guest's
-/// contiguous request ceiling, the framework's segmented-download lane above it, a localized notice
-/// above what one segmented download may carry. It is NOT a `dispatch_puzzle5d_action` arm because a
-/// segmented download is a `PuzzleCommandWorkStep`, not an `Emit` — `◻️2d`'s `Puzzle2dExportWork` is
-/// the same shape.
-#[derive(Default)]
-pub struct Puzzle5dExportWork {
-    consumed: bool,
-}
+#[path = "📤️export.rs"]
+#[path = "📤️stl-output-sink/🦀️.rs"]
+pub mod stl_output_sink;
 
-impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<EditorApp<A>> for Puzzle5dExportWork {
-    fn tool_id(&self) -> &'static str {
-        "exportSnapshot"
-    }
+#[path = "📥️stl-source.rs"]
+pub mod stl_source;
 
-    fn extent(&self, _command: &Puzzle5dCommand, _snapshot: &Puzzle5dPlaySnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<A>>>) -> Option<usize> {
-        Some(1)
-    }
+#[path = "📥️stl-metadata/🦀️.rs"]
+pub mod stl_metadata;
 
-    fn work_demands(&self, _input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, EditorApp<A>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
-        crate::retained_command::step_demands::<EditorApp<A>>(size_of::<Self>())
-    }
+#[path = "📥️stl-geometry/🦀️.rs"]
+pub mod stl_geometry;
 
-    fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, EditorApp<A>>, _cx: &mut StepContext<'_>) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
-        let original = (|| -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
+#[path = "📤️stl-command.rs"]
+mod stl_command;
 
-        let original: Result<_, Fault> = (|| {
-        let semio_plugin::retained_command::ArtifactCommandInputs { command, snapshot, config: _config, interaction: _interaction, hover: _hover, context, .. } = *input;
-        let view_state = context.and_then(|context| context.view_state.as_deref());
-        if self.consumed {
-            return Err(Fault::from("puzzle5d-export-work-repeated"));
-        }
-        self.consumed = true;
-        let document: Puzzle5dDocument = puzzle5d_document_from_snapshot(snapshot.typed()).map_err(|_| Fault::from("puzzle5d-export-document-malformed"))?;
-        let locale = view_state.map(|view| view.locale.as_str()).unwrap_or_default();
-        Ok(match export_snapshot::puzzle5d_export_publication(&document, &export_snapshot::puzzle5d_export_format(command.args()), locale)? {
-            export_snapshot::Puzzle5dExportPublication::Inline(effects) => {
-                semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit { effects, ui_scope: UiDirtyScope::None, ..Default::default() })
-            }
-            export_snapshot::Puzzle5dExportPublication::Segmented(download) => semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteDownload { download: download, ephemeral: Default::default() },
-            export_snapshot::Puzzle5dExportPublication::Refused(_) => semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(puzzle5d_notice_emit(view_state, |labels| labels.export_too_large.as_str())),
-            export_snapshot::Puzzle5dExportPublication::Failed(message) => semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit { effects: vec![semio_plugin::kernel::Effect::Notify { message }], ui_scope: UiDirtyScope::None, ..Default::default() }),
-        })
-        })();
-        original.map_err(semio_framework_job::OriginalTurnFailure::from)
-    
-        })();
-        original.map_err(semio_framework_job::OriginalTurnFailure::from)
-    }
+#[path = "📤️stl-assembly/🦀️.rs"]
+pub mod stl_assembly;
 
-    fn terminal_frame_release_bytes(&self) -> Option<usize> {
-        Some(size_of::<Self>())
-    }
-}
+mod export;
+pub use export::Puzzle5dExportWork;
 //#endregion 🧵️RetainedCommands
 //#endregion 🔖️PlayApp
 

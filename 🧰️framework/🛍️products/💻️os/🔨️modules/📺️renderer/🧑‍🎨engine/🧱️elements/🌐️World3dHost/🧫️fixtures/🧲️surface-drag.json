@@ -1,6 +1,7 @@
 {
   "meshes": [{ "id": "quad", "data": { "positions": [0, 0, 0, 2, 0, 0, 2, 2, 0, 0, 2, 0], "indices": [0, 1, 2, 0, 2, 3] } }],
   "instances": [{ "id": "part", "meshId": "quad", "position": [1, 1, 1], "rotation": [0.7071067811865476, 0, 0, 0.7071067811865476], "scale": [2, 1, 1] }],
+  "largeTranslation": { "position": [0, 0, 10000000000000000], "origin": [0.35, 0.65, 10000000000000032], "direction": [0, 0, -1], "distance": 32, "objectId": "part" },
   "markers": [
     { "fullId": "a:v1", "objectId": "a", "interactionId": "vortex:v1", "position": [0, 0, 0], "direction": [0, 0, 1], "radius": 0.5 },
     { "fullId": "b:v1", "objectId": "b", "interactionId": "vortex:v1", "position": [8, 0, 0], "direction": [0, 0, 1], "radius": 0.5 },

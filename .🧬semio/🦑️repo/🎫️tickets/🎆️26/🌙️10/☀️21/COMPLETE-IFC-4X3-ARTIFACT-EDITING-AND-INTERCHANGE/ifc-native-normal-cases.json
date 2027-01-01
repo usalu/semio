@@ -1,0 +1,21 @@
+{
+  "limit": 3072,
+  "cases": [
+    {
+      "name": "aligned",
+      "expected": true
+    },
+    {
+      "name": "opposite",
+      "expected": false
+    },
+    {
+      "name": "orthogonal",
+      "expected": false
+    },
+    {
+      "name": "degenerate",
+      "expected": false
+    }
+  ]
+}

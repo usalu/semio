@@ -80,10 +80,31 @@ pub const BLOCK5D_INTERACTION_GRIP: &str = "grip";
 pub const BLOCK5D_GRANULARITY_GRIP: &str = "grip";
 pub const BLOCK5D_GRANULARITY_GRIP_KIND: &str = "gripKind";
 pub const BLOCK5D_GRANULARITY_REPRESENTATION: &str = "representation";
-/// 🗂️ The `s/plugin/puzzle` 5d catalog artifact kind block5d's `"catalog:out"` port produces — see
-/// `block5d_io` and `Block5dPlayApp::export_media`.
-use semio_s_plugin_block_catalog::ARTIFACT_ID;
+const BLOCK5D_CATALOG_KIND: &str = "kit.catalog.5d";
+const BLOCK5D_CATALOG_BUNDLE_KIND: &str = "kit.catalog.5d.bundle";
+const BLOCK5D_CATALOG_BUNDLE_OUTPUT: &str = "catalog-bundle:out";
 const BLOCK5D_GEOMETRY_OUTPUT: &str = "geometry:out";
+
+/// 🗂️ Declares the dimensional catalog media emitted by Block 5D.
+fn block5d_catalog_artifact_kind() -> semio_framework::ArtifactKindSpec {
+    let mut spec = semio_s_plugin_block_catalog::artifact_kind();
+    spec.id = BLOCK5D_CATALOG_KIND.into();
+    spec.label = LocalizedLabel::native("5D Kit Catalog", "5D-Kit-Katalog");
+    spec.source_format = BLOCK5D_CATALOG_KIND.into();
+    spec.schema = semio_s_artifact_block_5d_io_write::puzzle_catalog::PUZZLE5D_GEOMETRY_SCHEMA.into();
+    spec.dimension = "5d".into();
+    spec
+}
+
+/// 🎒️ Declares the separately negotiated intrinsic 5D catalog archive.
+fn block5d_catalog_bundle_artifact_kind() -> semio_framework::ArtifactKindSpec {
+    let mut spec = block5d_catalog_artifact_kind();
+    spec.id = BLOCK5D_CATALOG_BUNDLE_KIND.into();
+    spec.label = LocalizedLabel::native("5D Kit Catalog Bundle", "5D-Kit-Katalogpaket");
+    spec.source_format = BLOCK5D_CATALOG_BUNDLE_KIND.into();
+    spec.schema = semio_s_artifact_block_5d_io_write::puzzle_catalog::PUZZLE5D_BUNDLE_SCHEMA.into();
+    spec
+}
 
 /// 🎯️ One action binding addressed at this app — the single factory every taxonomy node's chrome
 /// (`📌️panels/*`, `🎮️commands/*`)? builds its `on_change`/item actions with.
@@ -312,7 +333,7 @@ pub fn block5d_io() -> semio_plugin::AppIo {
         label: LocalizedLabel::native("Kit Catalog", "Kit-Katalog"),
         direction: semio_plugin::MediaPortDirection::Out,
         media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type },
-        kind_id: Some("kit.catalog".into()),
+        kind_id: Some(BLOCK5D_CATALOG_KIND.into()),
         required: false,
         multiplicity: semio_plugin::PortMultiplicity::Many,
     }, semio_plugin::MediaPortSpec {
@@ -320,7 +341,15 @@ pub fn block5d_io() -> semio_plugin::AppIo {
         label: LocalizedLabel::native("Puzzle Geometry Catalog", "Puzzle-Geometriekatalog"),
         direction: semio_plugin::MediaPortDirection::Out,
         media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type },
-        kind_id: Some("kit.catalog".into()),
+        kind_id: Some(BLOCK5D_CATALOG_KIND.into()),
+        required: false,
+        multiplicity: semio_plugin::PortMultiplicity::Many,
+    }, semio_plugin::MediaPortSpec {
+        id: BLOCK5D_CATALOG_BUNDLE_OUTPUT.into(),
+        label: LocalizedLabel::native("Puzzle Catalog Bundle", "Puzzle-Katalogpaket"),
+        direction: semio_plugin::MediaPortDirection::Out,
+        media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type },
+        kind_id: Some(BLOCK5D_CATALOG_BUNDLE_KIND.into()),
         required: false,
         multiplicity: semio_plugin::PortMultiplicity::Many,
     }]))
@@ -516,29 +545,23 @@ impl ArtifactCommandWork<EditorApp<Block5dPlayApp>> for Block5dFileWork {
                 return Err(Fault::from("block5d-file-work-repeated"));
             }
             self.consumed = true;
-            if let Block5dCommand::ExportPuzzleCatalog(payload) = input.command {
-                match payload.retained_zip_transport.as_deref() {
-                    Some("retained-zip-v1") => {
-                        if let Some(effect) = export_puzzle_catalog::retained_effect(input.snapshot, input.operation.canonical_base_revision)? {
-                            return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(effect)));
-                        }
-                    }
-                    Some(_) => return Err(Fault::from("invalid-catalog-transport")),
-                    None => {}
-                }
-            }
-            if let Block5dCommand::ExportSnapshot(payload) = input.command {
-                if semio_s_plugin_block_exchange::requested_format(&payload.format) == "puzzle-catalog" {
-                    match payload.retained_zip_transport.as_deref() {
-                        Some("retained-zip-v1") => {
-                            if let Some(effect) = export_puzzle_catalog::retained_effect(input.snapshot, input.operation.canonical_base_revision)? {
-                                return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(effect)));
-                            }
-                        }
-                        Some(_) => return Err(Fault::from("invalid-catalog-transport")),
-                        None => {}
+            let catalog_transport = match input.command {
+                Block5dCommand::ExportPuzzleCatalog(payload) => payload.retained_zip_transport.as_deref(),
+                Block5dCommand::ExportSnapshot(payload) if payload.format.eq_ignore_ascii_case("puzzle-catalog") => payload.retained_zip_transport.as_deref(),
+                _ => None,
+            };
+            match catalog_transport {
+                Some("retained-zip-v1") => {
+                    if let Some(publication) = export_puzzle_catalog::retained_publication(input.snapshot, input.operation.canonical_base_revision)? {
+                        return Ok(match publication {
+                            Publication::Inline(effects) => ArtifactCommandWorkStep::Complete(Emit { effects, ..Default::default() }),
+                            Publication::Segmented(download) => ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() },
+                            Publication::Refused(message) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_framework::kernel::Effect::Notify { message })),
+                        });
                     }
                 }
+                Some(_) => return Err(Fault::from("invalid-catalog-transport")),
+                None => {}
             }
             let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("", |view| view.locale.as_str());
             let format = match input.command {
@@ -1303,39 +1326,27 @@ impl ArtifactEditor for Block5dPlayApp {
         rendered.map(Some).map_err(Into::into)
     }
 
-    /// 🌉️ `puzzle5d_catalog_fragment`'s first real caller — wraps the block-5d document's
-    /// puzzle5d-shaped catalog fragment (`parts`/`grips`/`fasteners`/`ropes`/`kindCompatibility`) as
-    /// a `kit.catalog`-schema `Media` value for the `"catalog:out"` port declared in `block5d_io`.
-    /// Falls through to the default whole-document pack export for every other port
-    /// (`"artifact:out"`).
+    /// 🌉️ Exports the bounded exact 5D catalog or the whole Block document.
     fn export_media(port: &str, doc: &ArtifactView<'_, Block5dSnapshot>) -> Result<Media, MediaError> {
-        if port == BLOCK5D_GEOMETRY_OUTPUT {
-            use semio_s_artifact_block_5d_io_write::puzzle_catalog::{PUZZLE5D_BUNDLE_SCHEMA, PUZZLE5D_GEOMETRY_SCHEMA, puzzle5d_geometry_bundle, puzzle5d_geometry_json};
+        if port == BLOCK5D_GEOMETRY_OUTPUT || port == "catalog:out" {
+            use semio_s_artifact_block_5d_io_write::puzzle_catalog::{PUZZLE5D_GEOMETRY_SCHEMA, puzzle5d_geometry_json};
             let invalid = |error: &'static str| MediaError::Payload(port.into(), error.into());
-            let payload = match puzzle5d_geometry_json(doc.snapshot) {
-                Ok(json) => MediaPayload::Intrinsic {
-                    schema: PUZZLE5D_GEOMETRY_SCHEMA.into(),
-                    value: semio_framework_value::DslValue::String(json),
-                },
-                Err("encoded-budget-exceeded") => MediaPayload::Intrinsic {
-                    schema: PUZZLE5D_BUNDLE_SCHEMA.into(),
-                    value: semio_framework_value::DslValue::Bytes(puzzle5d_geometry_bundle(doc.snapshot).map_err(invalid)?),
-                },
-                Err(error) => return Err(invalid(error)),
+            let json = puzzle5d_geometry_json(doc.snapshot).map_err(invalid)?;
+            let payload = MediaPayload::Intrinsic {
+                schema: PUZZLE5D_GEOMETRY_SCHEMA.into(),
+                value: semio_framework_value::DslValue::String(json),
             };
             return Ok(Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload });
         }
-        if port != "catalog:out" {
-            if port != "artifact:out" {
-                return Err(MediaError::NotImplemented);
-            }
-            let media_type = Self::io().map_or(MediaType { class: MediaClass::Kit, form: MediaForm::Type }, |io| io.artifact_media_type);
-            let bytes = pack::snapshot::ArtifactPack::encode_pack(doc.snapshot);
-            return Ok(Media { media_type, payload: MediaPayload::Structured { schema: Self::DOCUMENT_SCHEMA.to_string(), json: store::pack_rt::pack_value_to_base64(&bytes) } });
+        if port == BLOCK5D_CATALOG_BUNDLE_OUTPUT {
+            use semio_s_artifact_block_5d_io_write::puzzle_catalog::{PUZZLE5D_BUNDLE_SCHEMA, puzzle5d_geometry_bundle};
+            let bytes = puzzle5d_geometry_bundle(doc.snapshot).map_err(|error| MediaError::Payload(port.into(), error.into()))?;
+            return Ok(Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: MediaPayload::Intrinsic { schema: PUZZLE5D_BUNDLE_SCHEMA.into(), value: semio_framework_value::DslValue::Bytes(bytes) } });
         }
-        let json = semio_s_artifact_block_5d_io_write::puzzle_catalog::puzzle5d_catalog_summary_json(doc.snapshot)
-            .map_err(|error| MediaError::Payload(port.into(), error.into()))?;
-        Ok(Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: MediaPayload::Structured { schema: ARTIFACT_ID.into(), json } })
+        if port != "artifact:out" { return Err(MediaError::NotImplemented); }
+        let media_type = Self::io().map_or(MediaType { class: MediaClass::Kit, form: MediaForm::Type }, |io| io.artifact_media_type);
+        let bytes = pack::snapshot::ArtifactPack::encode_pack(doc.snapshot);
+        Ok(Media { media_type, payload: MediaPayload::Structured { schema: Self::DOCUMENT_SCHEMA.to_string(), json: store::pack_rt::pack_value_to_base64(&bytes) } })
     }
 }
 //#endregion 🔖️Block5dPlayApp
@@ -1355,7 +1366,8 @@ pub fn create_block5d_app() -> semio_plugin::AppDefinition {
     let mut definition = Editor::builder(semio_s_artifact_block_5d_model::BLOCK5D_DIALECT)
             .document(["semio", "block", "5d"])
             .artifact_kind(artifact_kind())
-            .artifact_kind(semio_s_plugin_block_catalog::artifact_kind())
+            .artifact_kind(block5d_catalog_artifact_kind())
+            .artifact_kind(block5d_catalog_bundle_artifact_kind())
             .icon_id("layers")
             .mode_def(edit_mode::definition())
             .default_mode_id(edit_mode::BLOCK5D_PLAY_MODE_EDIT)

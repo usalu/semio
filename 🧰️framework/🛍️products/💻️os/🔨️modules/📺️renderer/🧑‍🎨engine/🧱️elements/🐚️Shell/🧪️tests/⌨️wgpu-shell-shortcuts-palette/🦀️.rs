@@ -40,7 +40,7 @@ fn held_clipboard_writes_preserve_order_and_wait_for_original_deferred_source() 
         Effect::ClipboardWrite { fragment }
     }).collect();
     let original = effects.as_ptr();
-    shell.settle.held_host_effects.push_back(semio_renderer_wgpu_shell_surfaces::DeferredHostEffects { operation: None, command_receipt: None, backbone_binding: None, backbone_retry: None, session, action_owner: None, controller_id: "puzzle.2d".into(), effects: effects.into_iter(), cause: None });
+    shell.settle.held_host_effects.push_back(semio_renderer_wgpu_shell_surfaces::DeferredHostEffects { operation: None, command_receipt: None, backbone_binding: None, backbone_retry: None, session, action_owner: None, dialog_origin: None, controller_id: "puzzle.2d".into(), effects: effects.into_iter(), cause: None });
     assert!(!WindowActionsCtx::of(&mut shell).poll_deferred_document_effects());
     assert!(shell.docs.workspace_clipboard.is_none());
     let mut caller = semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
@@ -83,7 +83,8 @@ fn held_clipboard_write_from_a_replaced_session_is_discarded() {
         command_receipt: None,
         backbone_binding: None,
         backbone_retry: None,
-        operation: None, session, action_owner: None, controller_id: "puzzle.2d".into(), effects: vec![Effect::ClipboardWrite { fragment: workspace_clipboard_fragment("stale") }].into_iter(), cause: None,
+        operation: None, session, action_owner: None, dialog_origin: None,
+        controller_id: "puzzle.2d".into(), effects: vec![Effect::ClipboardWrite { fragment: workspace_clipboard_fragment("stale") }].into_iter(), cause: None,
     });
     shell.docs.session.as_mut().unwrap().instance_id += 1;
     assert!(WindowActionsCtx::of(&mut shell).poll_deferred_document_effects());
@@ -428,6 +429,7 @@ fn commands_and_actions_share_the_live_window_owner() {
     let address = CommandOwnerAddress::Plugin { plugin_id: primary.plugin_id.clone() };
     let mut guest = primary.clone();
     guest.instance_id += 1;
+    guest.app.id = "guest-app".into();
     guest.view_state.window_id = Some("guest::pane".into());
     guest.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "guest::pane".into(), window_kind_id: "main".into() }];
     let guest_id = guest.instance_id;
@@ -439,6 +441,12 @@ fn commands_and_actions_share_the_live_window_owner() {
         assert_eq!(command, expected, "{window} command");
         assert_eq!(action, expected, "{window} action");
     }
+    assert_eq!(shell.dock.focused_command_session(&shell.docs, &shell.plugins, &address, None).map(|session| session.instance_id), Some(1));
+    assert_eq!(shell.dock.focused_command_session(&shell.docs, &shell.plugins, &address, Some("guest::pane")).map(|session| session.instance_id), Some(guest_id));
+    assert!(shell.dock.focused_command_session(&shell.docs, &shell.plugins, &address, Some("closed")).is_none());
+    let guest_address = CommandOwnerAddress::App { plugin_id: "pane".into(), app_id: "guest-app".into() };
+    assert_eq!(shell.dock.focused_command_session(&shell.docs, &shell.plugins, &guest_address, Some("pane-top")).map(|session| session.instance_id), Some(guest_id));
+    assert!(shell.dock.focused_command_session(&shell.docs, &shell.plugins, &guest_address, Some("closed")).is_none());
     shell.docs.spawned_session.as_mut().unwrap().view_state.window_instances[0].id = "pane-top".into();
     assert!(shell.dock.command_window_session(&shell.docs, &shell.plugins, &address, "pane-top").is_none());
     assert!(shell.dock.mounted_window_action_owner(&shell.docs, &shell.plugins, "pane-top", &controller).is_none());
@@ -939,7 +947,11 @@ fn find_publishes_filters_and_activates_with_a_physical_row_click() {
     assert!(semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_accessibility_event(&target, &ui_render::AccessibilityEvent::Value("Media".into()), &mut input)).expect("Find accessibility value"));
     publish_palette_chrome_in(&mut turns, &mut shell, &mut input);
     let row = input.hits().iter().find(|hit| hit.control_id.as_deref() == Some("ui.find.item.0")).expect("filtered Find row publishes a physical hit").rect;
-    assert_eq!(PanelsViewCtx::of(&mut shell).chrome_accessibility_nodes(input.hits()).into_iter().find(|node| node.key == "media.node").and_then(|node| node.label), Some("Media Node".into()));
+    let find_row = shell.commands.filtered_find_items().first().expect("the Find result remains live").clone();
+    let row_key = find_row.id.clone();
+    assert!(find_row.owner.is_some());
+    assert!(semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_graph_find_is_live(&find_row.window_id, find_row.window_generation, &find_row.host_id, &find_row.surface_id, &find_row.node_id));
+    assert_eq!(PanelsViewCtx::of(&mut shell).chrome_accessibility_nodes(input.hits()).into_iter().find(|node| node.key == row_key).and_then(|node| node.label), Some("Media Node".into()));
     let x = row.x + row.w * 0.5;
     let y = row.y + row.h * 0.5;
     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(x, y, true, 0, &mut input, &Theme::light())).expect("Find physical row press");
@@ -949,6 +961,7 @@ fn find_publishes_filters_and_activates_with_a_physical_row_click() {
     assert_eq!(input.focused_id, None);
     semio_renderer_wgpu_fixtures::shell::retire_shell_documents(&mut shell);
     turns.finish();
+    assert!(!semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_graph_find_is_live(&find_row.window_id, find_row.window_generation, &find_row.host_id, &find_row.surface_id, &find_row.node_id));
 }
 
 fn fixture_staged_palette_id() -> String {

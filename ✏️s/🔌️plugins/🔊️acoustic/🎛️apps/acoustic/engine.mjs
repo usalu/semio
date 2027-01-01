@@ -5,6 +5,7 @@ const BOUNDARIES = ["left", "right", "front", "back", "floor", "ceiling"];
 const AXES = ["x", "y", "z"];
 const REFERENCE_SPEED = 343;
 export const MAX_POINTS = 8;
+export const ROOM_DIMENSIONS = Object.freeze({ min: 0.5, max: 100 });
 export const REFERENCE_RADIUS = 0.1;
 export const propagationSpeed = (temperature) => REFERENCE_SPEED * Math.sqrt((temperature + 273.15) / 293.15);
 
@@ -33,7 +34,7 @@ export function validateScene(scene) {
   if (!object(scene, ["room", "sources", "receivers"], "scene")) return errors;
   const room = scene.room;
   if (object(room, ["width", "depth", "height", "temperature", "relativeHumidity", "airAbsorption", "boundaries"], "room")) {
-    for (const key of ["width", "depth", "height"]) number(room[key], "room." + key, 0.5, true, 100);
+    for (const key of ["width", "depth", "height"]) number(room[key], "room." + key, ROOM_DIMENSIONS.min, true, ROOM_DIMENSIONS.max);
     number(room.temperature, "room.temperature", -20, true, 50);
     number(room.relativeHumidity, "room.relativeHumidity", 10, true, 100);
     if (typeof room.airAbsorption !== "boolean") errors.push("room.airAbsorption must be a boolean");

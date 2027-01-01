@@ -225,7 +225,8 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
     if (browser?.epoch !== undefined) {
       const current = () => openDocumentSessionsRef.current.get(runtimeKey) === entry &&
         entry.persistenceBindings.includes(browser) && !core.documents.browserWriteGoneV1(browser);
-      void retireSavedByteFilesV1(entry, () => core.documents.savedBrowserBlobHashesV1(browser.key ?? entry.documentId), current)
+      void retireSavedByteFilesV1(entry, () => core.documents.savedBrowserBlobHashesV1(browser.key ?? entry.documentId), current,
+        (hashes, release) => core.documents.withSavedBrowserBlobCustodyV1(browser.key ?? entry.documentId, hashes, current, release))
         .catch(error => console.warn("[os-shell] a saved byte file could not be retired", error));
     }
     void inspectGuestRecoveryArchiveV1(entry, replayKey, event.archive, false, () => openDocumentSessionsRef.current.get(runtimeKey) === entry, trackProof);

@@ -1,0 +1,3 @@
+# Fleet native eligibility refresh
+
+Current `repo fleet why-not-ready` reports g1-m22 native degraded with the same frozen Cargo preflight unresolved `peaks` fault, now explicitly withholding `cargo`. This is a material change from the earlier empty withheld list. The same report lists m02, m03, m07, m10, m11, m14, m16, m17 and m21 withholding cargo; m08 is launcher-refused and m12 readiness is unverified. m06, m15 and m20 have no capability named in the withheld field but remain native-degraded; that is not proof of a current compatible repo-native compiler or of the exact held Raster optimizer action and its artifact custody. No genuinely eligible remote execution of the current held release was established. No build or retry was launched.

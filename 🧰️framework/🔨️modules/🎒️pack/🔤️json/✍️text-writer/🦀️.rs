@@ -152,7 +152,8 @@ impl fmt::Display for Value {
     }
 }
 
-fn write_value(value: &Value, out: &mut impl fmt::Write) -> fmt::Result {
+/// ✍️ Writes compact JSON through the caller’s formatter and stops when the formatter refuses.
+pub fn write_value(value: &Value, out: &mut impl fmt::Write) -> fmt::Result {
     match value {
         Value::Null => out.write_str("null"),
         Value::Bool(true) => out.write_str("true"),

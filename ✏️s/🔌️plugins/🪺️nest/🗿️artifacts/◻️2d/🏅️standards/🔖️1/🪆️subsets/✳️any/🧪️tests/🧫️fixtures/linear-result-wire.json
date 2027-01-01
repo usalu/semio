@@ -12,6 +12,7 @@
       "startCorner": "BottomLeft",
       "seed": 1,
       "linear": {
+        "priority": "Input",
         "curve": [
           [
             0,
@@ -67,7 +68,7 @@
     "waitingReservations": []
   },
   "stored": {
-    "source": "linear-v1:203afe1cb02d75b260bcafa8e27707283e70094c5840f11c98594fe9e5029a5c",
+    "source": "linear-v2:b21c8b80efc874fe064f844bc217e2f0cced727bf23dac6360e633f56c7bd617",
     "result": {
       "placements": [
         {
@@ -106,7 +107,7 @@
   },
   "stage": {
     "runId": "fixture-run",
-    "source": "linear-v1:203afe1cb02d75b260bcafa8e27707283e70094c5840f11c98594fe9e5029a5c",
+    "source": "linear-v2:b21c8b80efc874fe064f844bc217e2f0cced727bf23dac6360e633f56c7bd617",
     "placementTotal": 2,
     "unplacedTotal": 1,
     "result": {

@@ -48,7 +48,7 @@ async fn inverse_law() {
 async fn absorb_law() {
     let base = base_snapshot();
 
-    let d1 = ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 2, vertex: ObjVertex { x: 8.0, y: 8.0, z: 8.0, w: None } }).diff(&base);
+    let d1 = ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 2, vertex: ObjVertex { x: 8.0, y: 8.0, z: 8.0, w: None , color: None } }).diff(&base);
     let mid = protocol::apply_diff_cold(d1.diff(), &base).expect("valid first diff");
     let d2 = ObjMutation::RemoveVertex(remove_vertex::RemoveVertex { index: 0 }).diff(&mid);
     let after = protocol::apply_diff_cold(d2.diff(), &mid).expect("valid second diff");
@@ -56,25 +56,25 @@ async fn absorb_law() {
     composed.absorb(d2.diff().clone());
     assert_eq!(protocol::apply_diff_cold(&composed, &base).expect("valid absorbed diff"), after, "Insert+Remove-before absorb mismatch");
 
-    let d1 = ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 2, vertex: ObjVertex { x: 1.0, y: 0.0, z: 0.0, w: None } }).diff(&base);
+    let d1 = ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 2, vertex: ObjVertex { x: 1.0, y: 0.0, z: 0.0, w: None , color: None } }).diff(&base);
     let mid = protocol::apply_diff_cold(d1.diff(), &base).expect("valid first diff");
-    let d2 = ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 2, vertex: ObjVertex { x: 2.0, y: 0.0, z: 0.0, w: None } }).diff(&mid);
+    let d2 = ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 2, vertex: ObjVertex { x: 2.0, y: 0.0, z: 0.0, w: None , color: None } }).diff(&mid);
     let after = protocol::apply_diff_cold(d2.diff(), &mid).expect("valid second diff");
     let mut composed = d1.diff().clone();
     composed.absorb(d2.diff().clone());
     assert_eq!(protocol::apply_diff_cold(&composed, &base).expect("valid absorbed diff"), after, "Insert+Insert-same-index absorb mismatch");
     assert_eq!(after.vertices.len(), base.vertices.len() + 2, "both inserts must survive");
 
-    let d1 = ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 1, vertex: ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: None } }).diff(&base);
+    let d1 = ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 1, vertex: ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: None , color: None } }).diff(&base);
     let mid = protocol::apply_diff_cold(d1.diff(), &base).expect("valid first diff");
-    let d2 = ObjMutation::SetVertex(set_vertex::SetVertex { index: 1, vertex: ObjVertex { x: 42.0, y: 0.0, z: 0.0, w: Some(1.0) } }).diff(&mid);
+    let d2 = ObjMutation::SetVertex(set_vertex::SetVertex { index: 1, vertex: ObjVertex { x: 42.0, y: 0.0, z: 0.0, w: Some(1.0) , color: None } }).diff(&mid);
     let after = protocol::apply_diff_cold(d2.diff(), &mid).expect("valid second diff");
     let mut composed = d1.diff().clone();
     composed.absorb(d2.diff().clone());
     assert_eq!(protocol::apply_diff_cold(&composed, &base).expect("valid absorbed diff"), after, "Add+SetField absorb mismatch");
     assert_eq!(after.vertices[1].x, 42.0);
 
-    let d1 = ObjMutation::SetVertex(set_vertex::SetVertex { index: 1, vertex: ObjVertex { x: 7.0, y: 0.0, z: 0.0, w: None } }).diff(&base);
+    let d1 = ObjMutation::SetVertex(set_vertex::SetVertex { index: 1, vertex: ObjVertex { x: 7.0, y: 0.0, z: 0.0, w: None , color: None } }).diff(&base);
     let mid = protocol::apply_diff_cold(d1.diff(), &base).expect("valid first diff");
     let d2 = ObjMutation::RemoveVertex(remove_vertex::RemoveVertex { index: 1 }).diff(&mid);
     let after = protocol::apply_diff_cold(d2.diff(), &mid).expect("valid second diff");
@@ -92,9 +92,9 @@ async fn absorb_law() {
     assert_eq!(after.groups, base.groups, "add-then-remove of the same name must be a full no-op");
 
     let base = base_snapshot();
-    let d1 = ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 0, vertex: ObjVertex { x: 1.0, y: 0.0, z: 0.0, w: None } }).diff(&base);
+    let d1 = ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 0, vertex: ObjVertex { x: 1.0, y: 0.0, z: 0.0, w: None , color: None } }).diff(&base);
     let s1 = protocol::apply_diff_cold(d1.diff(), &base).expect("valid first diff");
-    let d2 = ObjMutation::SetVertex(set_vertex::SetVertex { index: 0, vertex: ObjVertex { x: 2.0, y: 0.0, z: 0.0, w: Some(1.0) } }).diff(&s1);
+    let d2 = ObjMutation::SetVertex(set_vertex::SetVertex { index: 0, vertex: ObjVertex { x: 2.0, y: 0.0, z: 0.0, w: Some(1.0) , color: None } }).diff(&s1);
     let s2 = protocol::apply_diff_cold(d2.diff(), &s1).expect("valid second diff");
     let d3 = ObjMutation::RemoveVertex(remove_vertex::RemoveVertex { index: 2 }).diff(&s2);
     let s3 = protocol::apply_diff_cold(d3.diff(), &s2).expect("valid third diff");
@@ -184,7 +184,7 @@ fn banded_snapshot() -> ObjSnapshot {
     let face = |a: u32, b: u32, c: u32| ObjFace { vertices: vec![corner(a), corner(b), corner(c)] };
     ObjSnapshot {
         schema: "stdio.obj".into(),
-        vertices: vec![ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: None }, ObjVertex { x: 1.0, y: 0.0, z: 0.0, w: None }, ObjVertex { x: 0.0, y: 1.0, z: 0.0, w: None }],
+        vertices: vec![ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: None , color: None }, ObjVertex { x: 1.0, y: 0.0, z: 0.0, w: None , color: None }, ObjVertex { x: 0.0, y: 1.0, z: 0.0, w: None , color: None }],
         texcoords: vec![],
         normals: vec![],
         faces: vec![face(0, 1, 2), face(1, 2, 0), face(2, 0, 1)],
@@ -264,7 +264,7 @@ async fn obj_mutation_inverse_sum_law_holds_for_every_leaf() {
     base.groups.push(ObjGroup { name: "top".into(), faces: vec![0] });
     base.objects.push(ObjObject { name: "lid".into(), faces: vec![2] });
     base.mtllib = Some("scene.mtl".into());
-    let vertex = ObjVertex { x: 9.0, y: 9.0, z: 9.0, w: None };
+    let vertex = ObjVertex { x: 9.0, y: 9.0, z: 9.0, w: None , color: None };
     for mutation in [
         ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 1, vertex: vertex.clone() }),
         ObjMutation::RemoveVertex(remove_vertex::RemoveVertex { index: 1 }),

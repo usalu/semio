@@ -11,6 +11,7 @@
     "startCorner": "BottomLeft",
     "seed": 1,
     "linear": {
+      "priority": "ShortestFirst",
       "curve": [
         [
           0,

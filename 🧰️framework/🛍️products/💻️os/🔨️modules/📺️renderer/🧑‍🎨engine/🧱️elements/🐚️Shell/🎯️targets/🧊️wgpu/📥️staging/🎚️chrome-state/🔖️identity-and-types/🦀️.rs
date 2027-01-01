@@ -33,6 +33,7 @@ pub struct ShellChromeBuildState {
     pub driver: semio_ui_wgpu_layout::chrome::UiDriverChrome,
     pub tooltip_hover: Option<ChromeTooltipHover>,
     pub dialog_stack: Vec<ChromeDialogRequest>,
+    pub dialog_generation: u64,
     pub tour_state: Option<ChromeTourState>,
     pub introduction_host_suppressed: bool,
     pub previous_pointer_down: bool,

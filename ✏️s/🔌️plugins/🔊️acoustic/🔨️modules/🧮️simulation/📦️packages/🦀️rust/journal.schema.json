@@ -1,5 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://acoustic.semio-tech.com/journal.schema.json",
   "title": "Acoustic journal command and event",
   "oneOf": [
     {
@@ -104,7 +105,7 @@
                 "directivity"
               ],
               "properties": {
-                "id": { "$ref": "scene.schema.json#/definitions/pointId" },
+                "id": { "$ref": "https://acoustic.semio-tech.com/scene.schema.json#/definitions/pointId" },
                 "position": {
                   "type": "object",
                   "additionalProperties": false,
@@ -151,7 +152,7 @@
             "type": {
               "const": "moveSource"
             },
-            "id": { "$ref": "scene.schema.json#/definitions/pointId" },
+            "id": { "$ref": "https://acoustic.semio-tech.com/scene.schema.json#/definitions/pointId" },
             "position": {
               "type": "object",
               "additionalProperties": false,
@@ -189,7 +190,7 @@
             "type": {
               "const": "setSourcePower"
             },
-            "id": { "$ref": "scene.schema.json#/definitions/pointId" },
+            "id": { "$ref": "https://acoustic.semio-tech.com/scene.schema.json#/definitions/pointId" },
             "power": {
               "type": "number",
               "minimum": 0.01,
@@ -203,7 +204,7 @@
           "required": ["type", "id", "heading", "directivity"],
           "properties": {
             "type": { "const": "setSourceDirectivity" },
-            "id": { "$ref": "scene.schema.json#/definitions/pointId" },
+            "id": { "$ref": "https://acoustic.semio-tech.com/scene.schema.json#/definitions/pointId" },
             "heading": { "type": "number", "minimum": -180, "maximum": 180 },
             "directivity": { "enum": ["omni", "cardioid"] }
           }
@@ -219,7 +220,7 @@
             "type": {
               "const": "removeSource"
             },
-            "id": { "$ref": "scene.schema.json#/definitions/pointId" }
+            "id": { "$ref": "https://acoustic.semio-tech.com/scene.schema.json#/definitions/pointId" }
           }
         },
         {
@@ -242,9 +243,9 @@
                 "heading"
               ],
               "properties": {
-                "id": { "$ref": "scene.schema.json#/definitions/pointId" },
+                "id": { "$ref": "https://acoustic.semio-tech.com/scene.schema.json#/definitions/pointId" },
                 "heading": {
-                  "$ref": "scene.schema.json#/properties/receivers/items/properties/heading"
+                  "$ref": "https://acoustic.semio-tech.com/scene.schema.json#/properties/receivers/items/properties/heading"
                 },
                 "position": {
                   "type": "object",
@@ -285,7 +286,7 @@
             "type": {
               "const": "moveReceiver"
             },
-            "id": { "$ref": "scene.schema.json#/definitions/pointId" },
+            "id": { "$ref": "https://acoustic.semio-tech.com/scene.schema.json#/definitions/pointId" },
             "position": {
               "type": "object",
               "additionalProperties": false,
@@ -317,8 +318,8 @@
           "required": ["type", "id", "heading"],
           "properties": {
             "type": { "const": "setReceiverHeading" },
-            "id": { "$ref": "scene.schema.json#/definitions/pointId" },
-            "heading": { "$ref": "scene.schema.json#/properties/receivers/items/properties/heading" }
+            "id": { "$ref": "https://acoustic.semio-tech.com/scene.schema.json#/definitions/pointId" },
+            "heading": { "$ref": "https://acoustic.semio-tech.com/scene.schema.json#/properties/receivers/items/properties/heading" }
           }
         },
         {
@@ -332,7 +333,7 @@
             "type": {
               "const": "removeReceiver"
             },
-            "id": { "$ref": "scene.schema.json#/definitions/pointId" }
+            "id": { "$ref": "https://acoustic.semio-tech.com/scene.schema.json#/definitions/pointId" }
           }
         },
         {
@@ -375,7 +376,7 @@
               "const": "replaceScene"
             },
             "scene": {
-              "$ref": "scene.schema.json"
+              "$ref": "https://acoustic.semio-tech.com/scene.schema.json"
             }
           }
         }
@@ -431,7 +432,7 @@
           "maximum": 9007199254740991
         },
         "scene": {
-          "$ref": "scene.schema.json"
+          "$ref": "https://acoustic.semio-tech.com/scene.schema.json"
         }
       }
     },

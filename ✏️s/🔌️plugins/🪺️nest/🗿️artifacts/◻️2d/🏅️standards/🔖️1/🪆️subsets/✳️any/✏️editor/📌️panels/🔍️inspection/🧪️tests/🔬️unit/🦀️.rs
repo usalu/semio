@@ -52,6 +52,37 @@ fn solver_modes_and_process_flags_have_localized_choices() {
 }
 
 #[test]
+fn curve_priority_is_only_visible_in_curve_mode() {
+    use crate::schema::snapshot::{Nest2dLinearPriority, Nest2dLinearSnapshot};
+
+    let _ui_arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/curve-priority.json")).unwrap();
+    let key = format!("nest-nest2d-inspector.{}.control", fixture["field"].as_str().unwrap());
+    let mut document = crate::examples::cabinet_panels::document();
+    let sheet_rows = rows(&document, &[], Locale::En).unwrap();
+    assert!(!sheet_rows.iter().flat_map(|row| row.children.iter()).any(|node| node.key.as_str() == key));
+    document.rules.linear = Some(Nest2dLinearSnapshot {
+        priority: Nest2dLinearPriority::ShortestFirst,
+        curve: vec![[0.0, 0.0], [20.0, 0.0]],
+        ..Default::default()
+    });
+    for (locale, lang, label_column) in [(Locale::En, "en", 1), (Locale::De, "de", 2)] {
+        let rows = rows(&document, &[], locale).unwrap();
+        let control = rows.iter().flat_map(|row| row.children.iter()).find(|node| node.key.as_str() == key).unwrap();
+        let ui::Component::Select(select) = &control.component else { panic!("Curve processing order") };
+        assert_eq!(select.value.as_str(), "ShortestFirst");
+        assert_eq!(control.accessibility.label.as_ref(), Some(&label(fixture[lang].as_str().unwrap()).unwrap()));
+        let choices = fixture["choices"].as_array().unwrap();
+        assert_eq!(select.items.len(), choices.len());
+        for (choice, item) in choices.iter().zip(select.items.iter()) {
+            assert_eq!(item.value.as_str(), choice[0].as_str().unwrap());
+            assert_eq!(item.label, label(choice[label_column].as_str().unwrap()).unwrap());
+        }
+        assert!(control.bindings.iter().any(|binding| binding.trigger == ui::Trigger::Change));
+    }
+}
+
+#[test]
 fn solver_scope_explains_sheet_settings_in_curve_mode() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/solver-scope.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap() {
@@ -111,7 +142,7 @@ fn stock_geometry_commits_numeric_drafts() {
             let control = rows.iter().flat_map(|row| row.children.iter()).find(|node| node.key.as_str() == key).unwrap();
             let ui::Component::Input(input) = &control.component else { panic!("geometry input") };
             let commit = case["trigger"] == "commit";
-            assert_eq!(input.commit.as_ref().map(|value| value.as_str()), if commit { Some("blur") } else { None });
+            assert_eq!(input.commit.as_ref().map(|value| value.as_str()), if commit { case["commitMode"].as_str() } else { None });
             assert_eq!(control.bindings.iter().next().unwrap().trigger, if commit { ui::Trigger::Commit } else { ui::Trigger::Change });
         }
     }
@@ -126,6 +157,7 @@ fn inventory_quantities_commit_numeric_drafts() {
     document.parts[0].quantity = quantity;
     document.stock[0].quantity = quantity;
     document.rules.linear = Some(crate::schema::snapshot::Nest2dLinearSnapshot {
+        priority: Default::default(),
         curve: vec![[0.0, 0.0], [20.0, 0.0]],
         elements: (0..quantity).map(|copy| crate::schema::snapshot::Nest2dLinearElement {
             part_id: "curve-segment".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None,
@@ -147,6 +179,16 @@ fn inventory_quantities_commit_numeric_drafts() {
             assert_eq!(input.commit.as_ref().map(|text| text.as_str()), fixture["commit"].as_str());
             let bindings: Vec<_> = control.bindings.iter().map(|binding| binding.trigger).collect();
             assert_eq!(bindings, [ui::Trigger::Commit]);
+            let remove = &fixture["removeCurveGroup"];
+            let remove_key = format!("nest-nest2d-inspector.{}", remove["id"].as_str().unwrap());
+            let removal = rows.iter().find(|row| row.key.as_str() == remove_key);
+            if id == "linear-group-Quantity" {
+                let expected = action_row(remove["id"].as_str().unwrap(), remove[if locale == Locale::En { "en" } else { "de" }].as_str().unwrap(),
+                    "change-rules", &[("field", "linearGroupQuantity:curve-segment"), ("value", remove["value"].as_str().unwrap())]).unwrap();
+                assert_eq!(removal.unwrap().component, expected.component);
+            } else {
+                assert!(removal.is_none());
+            }
         }
     }
 }

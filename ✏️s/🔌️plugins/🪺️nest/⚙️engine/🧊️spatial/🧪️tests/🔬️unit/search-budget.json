@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "workLimit": 1,
+      "stallRounds": 8000,
+      "leasedModel": false,
+      "applied": true
+    },
+    {
+      "workLimit": null,
+      "stallRounds": 10000,
+      "leasedModel": false,
+      "applied": true
+    },
+    {
+      "workLimit": 800,
+      "stallRounds": 500,
+      "leasedModel": true,
+      "applied": false
+    },
+    {
+      "workLimit": 800,
+      "stallRounds": 0,
+      "leasedModel": false,
+      "applied": false
+    },
+    {
+      "workLimit": 800,
+      "stallRounds": 10001,
+      "leasedModel": false,
+      "applied": false
+    }
+  ]
+}

@@ -100,18 +100,16 @@ export async function notifyProgramToolChange<T extends { readonly requestedEffe
 }
 
 /** 💬️ Opens an owned dialog when the effect's session is still the shown one. */
-export function applyOpenDialogEffect({ shellStateRef, spawnedAppsRef, makeOwnedDialog, liveDialogRef, dispatch, effect, baseSession, effectOrigin }: Pick<ShellCoreAfterSpawnedSession, "shellStateRef" | "spawnedAppsRef" | "makeOwnedDialog" | "liveDialogRef" | "dispatch"> & {
+export function applyOpenDialogEffect({ shellStateRef, spawnedAppsRef, makeOwnedDialog, dispatch, effect, baseSession, effectOwner }: Pick<ShellCoreAfterSpawnedSession, "shellStateRef" | "spawnedAppsRef" | "makeOwnedDialog" | "dispatch"> & {
   readonly effect: Extract<Effect, Readonly<Record<"openDialog", unknown>>>;
   readonly baseSession: ActiveSession;
-  readonly effectOrigin: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>["presentation"];
+  readonly effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>;
 }) {
   const { dialogId, args } = effect.openDialog;
   const primary = shellDialogSessionIsCurrentV1(baseSession, shellStateRef.current.pluginRuntime.session);
-  const spawned = primary || (spawnedAppsRef.current ?? []).some((entry) => entry.pluginId === baseSession.pluginId && entry.appId === baseSession.app.id && entry.instanceId === baseSession.instanceId);
-  if (!spawned) return;
-  const value = makeOwnedDialog(dialogId, effectOrigin, args as Record<string, unknown> | undefined, primary ? undefined : baseSession.app);
-  if (value !== null) {
-    liveDialogRef.current = value;
-    dispatch({ type: "SET_DIALOG", value });
-  }
+  const spawned = primary ? undefined : spawnedAppsRef.current.find((entry) => entry.pluginId === baseSession.pluginId && entry.appId === baseSession.app.id && entry.instanceId === baseSession.instanceId);
+  if (!primary && (spawned === undefined || effectOwner.source === null)) return;
+  const target = spawned === undefined || effectOwner.source === null ? undefined : { origin: effectOwner.source, spawnedId: spawned.id };
+  const value = makeOwnedDialog(dialogId, effectOwner.presentation, args as Record<string, unknown> | undefined, target, effectOwner.dialogWindow);
+  if (value !== null) dispatch({ type: "OPEN_DIALOG", value });
 }

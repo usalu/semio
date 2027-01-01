@@ -415,7 +415,7 @@ fn measure_tree_windows(tree: &UiTree, id: NodeId, owner: &UiTreeNode, metrics: 
             let (frame, rect) = table_content_band(tree, id, owner, metrics, reversed).unwrap_or((frame, rect));
             let fixed = table_fixed_rows(section, table);
             let rows: Vec<NodeId> = section.items.iter().skip(fixed).filter_map(|item| tree.explicit_child(id, &item.id)).collect();
-            let fixed_height = fixed as f32 * tree_window_row_extent_px(window.row_extent);
+            let fixed_height = tree.pinned_table_row_count(id) as f32 * tree_window_row_extent_px(window.row_extent);
             push_window_measure(tree, &section.id, window, section.items.len() - fixed, rect, header.header_height + fixed_height, &rows, frame, reversed, out);
         }
         return;

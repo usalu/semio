@@ -1,0 +1,89 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+      "before": "54f59286dccf7d82db2d30b18ca23cd0d9550bec742cfb68b49a94729145c5d4",
+      "after": "4ebe1ef289ef4515b721c7b3300ce7ca7a8a4eea4f20b2cb9c48fb9df82c295d",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/🪟️windows/🦀️.rs",
+      "before": "84e012dfcb7ffd7325478ec4cf2cf6037fb013258298051333807e7190d64209",
+      "after": "cc7e08c8ad59fd4f4f852bd8ef9182e8ecd052d96a4c57bd1117f7bbfcf0d85a",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+      "before": "f3ede5afd02ad9721dee189f03cc9b601cd5af4290219f25a84600b9d910e174",
+      "after": "0b49ec4b253846fe4988f1bc212d6dfc5d40b97a3882dfb6d5ef0332a752e685",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs",
+      "before": "b4602a1dd75db754ddd1e700806ecfcf74a4faca25e2fa89491fbba6e3190f6b",
+      "after": "6ee007a1e57c6f4874cf1006fa60a4af60144a648b6e89020d574f60dd51b29f",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs",
+      "before": "fcedb7ff337a57b63aafd4e986be87475ac42f3b1dde84b93ffd47f6a537d6f4",
+      "after": "fdaca4df621efcb59c7fb5644a4f8602ed47e3a57442356988118d4babfcc7bc",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "8e62b2165645347a687cd54d52c961ba32dfeec5b4ec12d3b93a4a9780a33b51",
+      "after": "a3d699c6361f51622a46184c1098fba78d181a48d00bb7b3bc2fdb1b858242ea",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🗂️fixtures/🔣️.json",
+      "before": "3443c755de95fb4b1dd9b5aa5bda6db709baac644ea75ce89afe2ef467548596",
+      "after": "63ee21c443144a05588e5b0f38f785a7ac359b1a3e4a2d628deff89d560cdbe1",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🧳️instance/🦀️.rs",
+      "before": "01d41f49ca9e1bd508edd9868ee665bd9663abbdb832d1ae72a8ec530e9e7b14",
+      "after": "0354e7292b0cbd39fa081c08df76deb9b84144eeb567ce53c65db4c5234a83fc",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌳️prepare-outline/🦀️.rs",
+      "before": null,
+      "after": "43d063e3a1a1a3b6e6181f99acafe8bab4614b9368fa8ae735e1404692b120cc",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌳️prepare-outline/🧬️schema/🔣️.json",
+      "before": null,
+      "after": "c5a7c1db8a1fc509efb0db75e80d95db7b5109c68151cd2727a400e17e521208",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌳️prepare-outline/🧪️tests/🔣️.json",
+      "before": null,
+      "after": "6cec917b8ffb64f809fca0336f8ae97790dd385e8b749f0e5bb23aea26573dfe",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs",
+      "before": "23d714724724288ac1e9fdd4881650aba958194f4ea02ab664549e510120c51d",
+      "after": "8f81d0c98ad7cdfe0ac3f87ebb59650315b1c9c54dafe5f92552046e67c0f888",
+      "source": "object"
+    }
+  ]
+}

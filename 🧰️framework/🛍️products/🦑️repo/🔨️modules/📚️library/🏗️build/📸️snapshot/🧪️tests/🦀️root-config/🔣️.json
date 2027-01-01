@@ -15,5 +15,11 @@
   ],
   "excluded": [
     ".cargo/credentials.toml"
-  ]
+  ],
+  "inventoryRequests": {
+    "current": 3,
+    "prior": 2,
+    "staging": "crates/a/.🟦️.tsx.set-1798657703509-000000-g1-m21",
+    "authored": "crates/a/.authored.set-1798657703509-000000-G1"
+  }
 }

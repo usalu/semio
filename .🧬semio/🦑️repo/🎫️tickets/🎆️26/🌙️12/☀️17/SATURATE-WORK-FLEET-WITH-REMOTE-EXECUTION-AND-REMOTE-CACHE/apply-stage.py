@@ -1,12 +1,9 @@
 """🚀️ Puts a stage live directly: every base must equal live, no file outside the stage may import a file it deletes or a name it takes away (dropped-names.py), every relative import of the stage must lead to a file, files in the tree without a base count as new, all old versions are saved first, new files go first and must all stand in the hub's journal before a changed file is written (so no machine ever gets an importer without its file), changed files are written by rename, deletes come last. Usage: apply-stage.py <stage> [--write] [--test-texts-read: imports that lead nowhere inside test files were read and are only text] [--uses-checked: the search for users of deleted files ran just before] [--receivers-read=<reason>: land although a receiving machine lacks what a changed file newly asks for, or its state is not known (receivers-have.py)]"""
 import sys as _s,glob as _g,os as _o,json as _j
 _n=_s.argv[1] if len(_s.argv)>1 else ''
-_h=[l.strip() for l in open('/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FAST-LANDINGS-AND-TESTS/held-stages.txt',encoding='utf8') if l.strip() and l[0]!='#']
-_hf=[x[5:].strip().replace('\ufe0f','') for x in _h if x.startswith('file:')];_hs=[x for x in _h if not x.startswith('file:')]
-_hm=_j.load(open(_o.path.expanduser('~/.local/share/semio/')+_n+'/stage.json',encoding='utf8')) if _n else {};_hp=[p for p in [*_hm.get('bases',{}),*(_hm.get('deletes') or []),*[_o.path.relpath(_o.path.join(r,f),_o.path.expanduser('~/.local/share/semio/')+_n+'/tree') for r,_,g in _o.walk(_o.path.expanduser('~/.local/share/semio/')+_n+'/tree') for f in g]] if any(p.replace('\ufe0f','').endswith(x) for x in _hf)]
-if _hp:print('STOP: held file, see held-stages.txt in FAST-LANDINGS-AND-TESTS; only the coordinating session lifts it:',sorted(set(_hp))[:3]);_s.exit(1)
-if any(_n.startswith(x) for x in _hs):print('STOP: held while the DANGER line stands, see held-stages.txt in FAST-LANDINGS-AND-TESTS; only the coordinating session lifts it');_s.exit(1)
-if _n.startswith('next-binary'):print('STOP: the text of the new sync program is never landed before every machine runs it by hand: running programs take a sealed binary of exactly this text by themselves (one-machine-only.md)');_s.exit(1)
+import subprocess as _p
+if _n and _p.run([_s.executable,'-I','/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FAST-LANDINGS-AND-TESTS/held.py',_n]).returncode:print('STOP: held, see held-stages.txt in FAST-LANDINGS-AND-TESTS; only the coordinating session lifts it');_s.exit(1)
+if _n.startswith(('next-binary','second-build')):print('STOP: the text of the new sync program is never landed before every machine runs it by hand: running programs take a sealed binary of exactly this text by themselves (one-machine-only.md)');_s.exit(1)
 _c=set(open('/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS/contract-files.txt').read().split('\n'))
 _t=_o.path.expanduser('~/.local/share/semio/')+_n+'/tree/'
 _k=sorted({x for x in list(_j.load(open(_t[:-5]+'stage.json'))['bases'])+[_o.path.relpath(_o.path.join(r,f),_t) for r,_,g in _o.walk(_t) for f in g] if x in _c}) if _n else []
@@ -89,8 +86,8 @@ if any(p.startswith('🧰️framework/') and p.endswith(('.rs','.json','Cargo.to
     sp=subprocess.run([sys.executable,'-I','/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOGICAL-CHANGE-SETS-THAT-LEAVE-WHOLE-AND-COMPILE/sealed-programs.py'],capture_output=True,text=True)
     if sp.returncode:print('STOP: the store holds a sealed sync program that is not known, or could not be read; only the coordinating session decides:',(sp.stdout+sp.stderr)[-600:]);sys.exit(1)
 ow=subprocess.run([sys.executable,'-I','/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FAST-LANDINGS-AND-TESTS/own-texts.py',n],capture_output=True,text=True);print(ow.stdout.strip())
-if ow.returncode==3:print('STOP: a machine holds a text of its own that was never sent; secured and read, then ownTextsReason in the stage.json');sys.exit(1)
-if ow.returncode not in(0,4):print('STOP: the own texts could not be asked for',ow.stderr[-300:]);sys.exit(1)
+if ow.returncode==3:print('STOP: own texts, see WHY IT STOPS above');sys.exit(1)
+if ow.returncode!=0:print('STOP: the own texts could not be asked for',ow.stderr[-300:]);sys.exit(1)
 if '--write' not in sys.argv:print('dry run, nothing written');sys.exit(0)
 K=H+n+'-rollback-'+time.strftime('%Y-%m-%d')+'/'
 for p in list(F)+D:

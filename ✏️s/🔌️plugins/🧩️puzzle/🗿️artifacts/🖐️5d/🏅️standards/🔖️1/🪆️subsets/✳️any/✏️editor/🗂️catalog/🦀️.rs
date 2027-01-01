@@ -7,7 +7,7 @@ use semio_framework_pack_json::Value;
 use std::collections::HashMap;
 use crate::editor::puzzle5d::entities::{PUZZLE5D_DEFAULT_PART_RADIUS, PUZZLE5D_GRANULARITY_FASTENER, PUZZLE5D_GRANULARITY_GRIP, PUZZLE5D_GRANULARITY_PART, Puzzle5dDocument, Puzzle5dPart, puzzle5d_grip_full_id};
 use crate::editor::puzzle5d::view::{engine_grip_kind, Puzzle5dScene};
-use crate::editor::puzzle5d::entities::{grips_from_templates, resolve_part_kind_mesh_url, Puzzle5dFreshIds, Puzzle5dPart2d, Puzzle5dPart3d, PUZZLE5D_FLAT_TO_WORLD};
+use crate::editor::puzzle5d::entities::{grips_from_templates, Puzzle5dFreshIds, Puzzle5dPart2d, Puzzle5dPart3d, PUZZLE5D_FLAT_TO_WORLD};
 use semio_s_artifact_puzzle_5d_tests::editor::puzzle5d::config::Puzzle5dKindWeights;
 
 //#region 🏷️Labels
@@ -309,7 +309,6 @@ pub fn add_palette_part(envelope: &mut Puzzle5dScene, part_kind: &str, x: f64, y
         .first()
         .map_or([x * flat_to_world, -y * flat_to_world, 0.0], |peer| [peer.part_3d.origin[0] + (x - peer.part_2d.x) * flat_to_world, peer.part_3d.origin[1] - (y - peer.part_2d.y) * flat_to_world, peer.part_3d.origin[2]]);
     let id = Puzzle5dFreshIds::from_document(&envelope.document).next_part();
-    let mesh_url = resolve_part_kind_mesh_url(part_kind, envelope.document.kind_catalogs.as_ref());
     let grips = grips_from_templates(&envelope.document, part_kind);
     let label = puzzle5d_next_part_label(&envelope.document.parts, &envelope.document, part_kind);
     envelope.document.parts.push(Puzzle5dPart {
@@ -317,7 +316,7 @@ pub fn add_palette_part(envelope: &mut Puzzle5dScene, part_kind: &str, x: f64, y
         anchor: Default::default(),
         part_kind: Some(part_kind.into()),
         part_2d: Puzzle5dPart2d { x, y, shape: Some("circle".into()), radius: Some(PUZZLE5D_DEFAULT_PART_RADIUS), width: None, height: None, text: Some(part_kind.into()), icon_kind: None, hidden: None, locked: None },
-        part_3d: Puzzle5dPart3d { origin, mesh_url, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, label: Some(label) },
+        part_3d: Puzzle5dPart3d { origin, mesh_url: None, representation_id: None, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, label: Some(label) },
         grips,
     });
     let _ = id;

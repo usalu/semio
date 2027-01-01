@@ -1,0 +1,81 @@
+{
+  "cases": [
+    {
+      "name": "records Binaryen version, executable digest and exact flags",
+      "tools": {
+        "wasm-opt": "version",
+        "binary": "23732d00643137c9b14b11bdb90f47a8e97b4da42cdfc0887912f4ff732c689c",
+        "args": "-Oz"
+      },
+      "valid": true
+    },
+    {
+      "name": "requires a Binaryen version",
+      "tools": {
+        "binary": "23732d00643137c9b14b11bdb90f47a8e97b4da42cdfc0887912f4ff732c689c",
+        "args": "-Oz"
+      },
+      "valid": false
+    },
+    {
+      "name": "requires an executable digest",
+      "tools": {
+        "wasm-opt": "version",
+        "args": "-Oz"
+      },
+      "valid": false
+    },
+    {
+      "name": "requires optimizer flags",
+      "tools": {
+        "wasm-opt": "version",
+        "binary": "23732d00643137c9b14b11bdb90f47a8e97b4da42cdfc0887912f4ff732c689c"
+      },
+      "valid": false
+    },
+    {
+      "name": "rejects empty Binaryen version",
+      "tools": {
+        "wasm-opt": "",
+        "binary": "23732d00643137c9b14b11bdb90f47a8e97b4da42cdfc0887912f4ff732c689c",
+        "args": "-Oz"
+      },
+      "valid": false,
+      "canonicalKey": false
+    },
+    {
+      "name": "rejects malformed executable digest",
+      "tools": {
+        "wasm-opt": "version",
+        "binary": "not-an-executable-digest",
+        "args": "-Oz"
+      },
+      "valid": false
+    },
+    {
+      "name": "rejects empty optimizer flags",
+      "tools": {
+        "wasm-opt": "version",
+        "binary": "23732d00643137c9b14b11bdb90f47a8e97b4da42cdfc0887912f4ff732c689c",
+        "args": ""
+      },
+      "valid": false,
+      "canonicalKey": false
+    },
+    {
+      "name": "refuses unrecognized tool facts",
+      "tools": {
+        "wasm-opt": "version",
+        "binary": "23732d00643137c9b14b11bdb90f47a8e97b4da42cdfc0887912f4ff732c689c",
+        "args": "-Oz",
+        "other": "1.0"
+      },
+      "valid": false
+    },
+    {
+      "name": "cannot omit all tool identities",
+      "tools": {},
+      "valid": false
+    }
+  ]
+}

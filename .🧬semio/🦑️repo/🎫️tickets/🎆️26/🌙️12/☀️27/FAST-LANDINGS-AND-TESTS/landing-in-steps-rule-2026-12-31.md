@@ -19,3 +19,11 @@
 - "It has something newer than step 1" does not prove that it has step 1. Only the files themselves do.
 - "Step 2, then step 1 once more" (proposal of change-sets) protects only if both fall into the same plan. A plan that begins between the two reads them apart. Open question to change-sets whether the code prevents that; until then not used.
 - Point 2 of the rule above ("publish once more, unchanged") does not work: the hub refuses a text that is already the newest. It takes a real new version (`newest-again.py`).
+
+## Added 1 January, 00:47: "arrived" is not "in use"
+
+- After a landing that changes how Cargo builds, send a TINY CARRIED BUILD to the Mac (5 to 30 s) and read the name of the cache program in its log (`rustc-wrapper-<sum>`). The name proves that the change is in use (remote-exec, play, lean-builds; g1-m10 and g1-m07 at 00:23).
+- `promoted.json` does not prove it: its time is that of one program only (`🏃️task`). After the macro stage it said nothing on Macs that used the new program already.
+- A Mac whose sync joined our lines into its author's text shows a name of its own (g1-m22: 452f0bc5…). That is neither the old nor the new one and needs a trial of its own.
+- "Step 1 once more, last" (points 3 and 4 of the evening) is NOT a protection and is struck: on g1-m21 step 2 stood 20 minutes before the new text of step 1 (change-sets, trial of 20:08).
+- g1-m11 and any other Mac with `stage: "sync-paused"` in `activity.json`: before its sync is switched on again, look which steps it lacks. Newest first, it would take the last step before the ones it needs.

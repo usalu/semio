@@ -26,8 +26,11 @@ pub enum Entity {
 }
 
 
+static NEXT_REGISTRY_ID: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+
 /// 🧠 Live topology and entity handles of one B-Rep session.
 pub struct BrepRegistry {
+    pub(super) identity: usize,
     pub body: Body,
     pub live: semio_framework_mesh_engine::HistoryFoldIndex<String, Entity>,
     pub pending_mutations: PendingMutations,
@@ -36,7 +39,7 @@ pub struct BrepRegistry {
     pub shape_mutation_revision:u64,
 }
 
-semio_framework_value::artifact_retire_struct!(BrepRegistry {body,live,pending_mutations,unpublished_topology,live_revision,shape_mutation_revision});
+semio_framework_value::artifact_retire_struct!(BrepRegistry {identity,body,live,pending_mutations,unpublished_topology,live_revision,shape_mutation_revision});
 
 impl Default for BrepRegistry {
     fn default() -> Self {
@@ -102,7 +105,7 @@ impl BrepRegistry {
 
     /// 🏗️ Empty native kernel session.
     pub fn new() -> Self {
-        Self { body: Body::new(), live: semio_framework_mesh_engine::HistoryFoldIndex::new(), pending_mutations: PendingMutations::default(),unpublished_topology:0,live_revision:0,shape_mutation_revision:0 }
+        Self { identity: NEXT_REGISTRY_ID.fetch_update(std::sync::atomic::Ordering::Relaxed, std::sync::atomic::Ordering::Relaxed, |id| id.checked_add(1)).expect("registry identity exhausted"), body: Body::new(), live: semio_framework_mesh_engine::HistoryFoldIndex::new(), pending_mutations: PendingMutations::default(),unpublished_topology:0,live_revision:0,shape_mutation_revision:0 }
     }
 }
 // #endregion 🔖️Types

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { createDirectTileFetch, directRouteTile, directRouteUrl, installPublishedPageFetch, publishedPageUrl } from "../🟦️.ts";
+import { createDirectTileFetch, directRouteTile, directRouteUrl, installPublishedPageFetch, publishedModuleUrl, publishedPageUrl } from "../🟦️.ts";
 import { isDirectTileTemplateV1, TILE_PROXY_TRANSPORT_LIMITS_V1 } from "../../🗺️tile-proxy/🟦️.ts";
 import schema from "../../🗺️tile-proxy/🧬️schema/🔣️.json" with { type: "json" };
 import corpus from "./🧫️fixtures/🔣️.json" with { type: "json" };
@@ -137,5 +137,30 @@ it("relocates only declared release assets and keeps mutating requests at their 
     scope.location = before.location;
     scope.document = before.document;
     scope[key] = before.installed;
+  }
+});
+
+it("shares the scoped base for native module specifiers and directly generated asset URLs", () => {
+  const scope = globalThis as unknown as { document?: unknown; location?: unknown };
+  const before = { document: scope.document, location: scope.location };
+  const { base, origin, routes, paths } = corpus.immutableRelease;
+  try {
+    scope.location = { origin };
+    scope.document = {
+      baseURI: new URL("/map/", origin).href,
+      querySelector: (selector: string) => {
+        if (selector === 'meta[name="semio-runtime-base"]') return { getAttribute: () => base };
+        if (selector === 'meta[name="semio-runtime-assets"]') return { getAttribute: () => JSON.stringify(routes) };
+        return null;
+      },
+    };
+    for (const { name, kind, input, expected } of paths) {
+      const actual = kind === "module" ? publishedModuleUrl(input) : publishedPageUrl(input);
+      expect(new URL(actual, origin).href, name).toBe(new URL(expected, origin).href);
+      if (new URL(input, origin).origin !== origin) expect(actual, name).toBe(input);
+    }
+  } finally {
+    scope.document = before.document;
+    scope.location = before.location;
   }
 });

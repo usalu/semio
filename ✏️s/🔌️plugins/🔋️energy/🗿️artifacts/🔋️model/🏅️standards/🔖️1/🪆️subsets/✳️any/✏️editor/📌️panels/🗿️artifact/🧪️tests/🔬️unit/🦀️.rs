@@ -412,3 +412,15 @@ async fn a_marked_row_exposes_selection_as_state_and_hover_in_the_label() {
     assert!(!selected.to_string().contains('●'), "no glyph stands in for the state: {selected}");
 }
 //#endregion 📍️SiteRowAndMarkers
+
+
+#[semio_framework_async_macros::async_test]
+async fn typed_door_appears_beneath_host_even_when_window_shares_id() {
+    let mut model = crate::examples::demo::model();
+    let host = model.fenestrations[0].surface_id;
+    model.doors.push(crate::model::Door { id: crate::model::EntityId(50), name: "Entry door".into(), surface_id: host, construction_id: crate::model::EntityId(30), area_m2: 2.0, height_m: 2.0, sill_height_m: 0.0, vertices_m: Vec::new() });
+    let snapshot = snapshot_of(&model);
+    let view = hosted(vec![opened(&surface_path("1", &host.0.to_string()))]);
+    let json = panel(&snapshot, &nothing(), Locale::En, &view);
+    assert!(json.contains("Entry door") && json.contains("d50"), "{json}");
+}

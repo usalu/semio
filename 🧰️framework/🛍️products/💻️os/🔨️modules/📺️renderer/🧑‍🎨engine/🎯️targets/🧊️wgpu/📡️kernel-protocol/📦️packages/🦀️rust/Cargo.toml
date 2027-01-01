@@ -22,7 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-testkit = ["semio-renderer-wgpu-contracts/testkit"]
+testkit = ["semio-renderer-wgpu-contracts/testkit", "semio-plugin-host/native-range-testkit"]
 
 [dependencies]
 semio-ui-contract-validation = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/🛡️limits/📦️packages/🦀️rust" }
@@ -35,6 +35,7 @@ semio-renderer-wgpu-host-base = { path = "../../../🏛️host-base/📦️packa
 semio-renderer-wgpu-host-plumbing = { path = "../../../🔧️host-plumbing/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../../../../📦️packages/🦀️rust" }
 semio-framework-actor = { workspace = true }
+semio-framework-replication-mutation = { path = "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust" }
 semio-framework-async = { workspace = true, features = ["entrypoint"] }
 semio-framework-async-slots = { workspace = true }
 semio-framework-job = { workspace = true }

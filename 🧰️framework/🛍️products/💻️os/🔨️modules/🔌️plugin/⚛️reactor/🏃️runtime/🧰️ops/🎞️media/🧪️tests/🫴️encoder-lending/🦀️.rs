@@ -1,6 +1,6 @@
 //! 🫴️ The media encoder law: a command's identity control lends none of the ports a native encoder requires.
 use super::with_media_encoder;
-use semio_framework::{MediaClass,MediaForm,MediaType};
+use semio_framework::{MediaClass,MediaForm,MediaType,MediaWireFormat};
 use semio_framework_value::{RetainedCloneGrant,ValueRefusalKind,native_encoding::NativeEncodeProgress};
 use semio_os_kernel::io::control::NativeSnapshotEncodeOwner;
 use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority,Observer};
@@ -23,7 +23,7 @@ fn a_port_export_encodes_under_an_identity_control_that_lends_no_ports(){
     assert_eq!(bare.kind,ValueRefusalKind::UnsupportedOwner);
     assert_eq!(&*bare.message,text("bareRefusal"));
     let parts=identity.encode(|native|with_media_encoder(native,cx,|encoder,_|copy_media_text_parts(&port,&schema,&payload,encoder).map_err(MediaArtifactOperationFailure::from))).expect("the lent ports encode the media parts");
-    assert_eq!(parts,(port,schema,payload));
+    assert_eq!(parts,(port.clone(),schema.clone(),payload));
     let number=|key:&str|law["turnGrant"][key].as_u64().unwrap() as usize;
     let turn=RetainedCloneGrant{maximum_items:number("items"),maximum_copy_bytes:number("copyBytes"),maximum_capacity_bytes:number("capacityBytes"),maximum_release_bytes:number("releaseBytes"),maximum_depth:number("depth")};
     let drawing="d".repeat(turn.maximum_copy_bytes+1);
@@ -35,7 +35,12 @@ fn a_port_export_encodes_under_an_identity_control_that_lends_no_ports(){
         artifact=Some(identity.encode(|native|with_media_encoder(native,cx,|encoder,_|structured_media_artifact(&port,MediaType{class:MediaClass::TwoD,form:MediaForm::Vector},&schema,&mut json,encoder).map_err(MediaArtifactOperationFailure::from))).expect("a drawing larger than the turn's grant is exported whole"));
         Ok(())
     }).expect("the narrowed turn settles");
-    assert_eq!(artifact.expect("exported").data,drawing.as_bytes());
+    let artifact=artifact.expect("exported");
+    assert_eq!(law["structuredWire"],"document");
+    assert_eq!(law["refusedWire"],"binary");
+    assert!(matches!(&artifact.descriptor.wire,MediaWireFormat::Document{schema:actual} if actual==&schema));
+    assert!(!matches!(&artifact.descriptor.wire,MediaWireFormat::Binary{..}));
+    assert_eq!(artifact.data,drawing.as_bytes());
     let fuel=cx.fuel_remaining();
     drop(context);
     caller.retire(fuel).expect("original fixture paid terminal retirement");

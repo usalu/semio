@@ -199,6 +199,75 @@ mod tests {
         assert_eq!([restored_scene.room.width, restored_scene.room.depth, restored_scene.room.height], [original_scene.room.width, original_scene.room.depth, original_scene.room.height]);
     }
 
+    #[semio_framework_async_macros::async_test]
+    async fn assembled_plugin_routes_room_through_semio_mesh_and_back() {
+        use semio_framework::io_schema::{IoFidelity, IoPayload};
+        use semio_framework_artifact_reference::{ArtifactDialect, Dialect, StandardId, SubsetId};
+        use semio_framework_pack::snapshot::ArtifactPack;
+        use semio_os_kernel::io::io_mechanism::{IoEntry, io_register, io_route};
+        use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMeshSnapshot, SemioTopology};
+        use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::stl::v_ascii::any::SemioMeshToStl;
+        use semio_s_artifact_stdio_semio_mesh_import::deserializers::artifacts::stl::v_ascii::any::SemioMeshFromStl;
+
+        static STL_MESH_EXCHANGE: [IoEntry; 2] = [
+            semio_plugin::deserializer_io_entry_of::<SemioMeshFromStl>(),
+            semio_plugin::serializer_io_entry_of::<SemioMeshToStl>(),
+        ];
+
+        let runtime = semio_plugin::plugin_runtime::PluginRuntime::new(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT).unwrap();
+        semio_plugin::plugin_runtime::install_plugin_bundle(&runtime, plugin().expect("Acoustic plugin assembly"));
+        io_register(&STL_MESH_EXCHANGE).unwrap();
+        let dialect = |artifact_kind, standard, subset| -> ArtifactDialect {
+            Dialect { artifact_kind, standard: StandardId(standard), subset: SubsetId(subset) }.into()
+        };
+        let room = dialect("s.acoustic.room", "1", "*");
+        let mesh = dialect("s.stdio.semio", "v1", "mesh");
+        let stl = dialect("s.stdio.stl", "ascii", "*");
+        let forward = io_route(&room, &mesh, 2).await.expect("room to mesh route").value;
+        let reverse = io_route(&mesh, &room, 2).await.expect("mesh to room route").value;
+        for route in [&forward, &reverse] {
+            assert_eq!(route.hops.len(), 2);
+            assert_eq!(route.hops[0].into, stl);
+            assert_eq!(route.fidelity, IoFidelity::Lossy);
+        }
+        let source = room_codec::AcousticSnapshot::default();
+        let scene = wire::decode_scene(&source.scene).unwrap();
+        let dimensions = [scene.room.width, scene.room.depth, scene.room.height];
+        let pack = source.encode_pack_with(&Default::default()).unwrap();
+        let mut progress = |_| true;
+        let exported = original_owners::io_run(&forward, IoPayload::Binary(pack), Default::default(), &mut progress).await.expect("registered room to mesh conversion");
+        assert_eq!(exported.diagnostics.iter().map(|d| d.code.as_str()).collect::<Vec<_>>(), ["acoustic.stl.room-settings-dropped"]);
+        let IoPayload::Binary(mesh_pack) = &exported.value else { panic!("expected packed mesh") };
+        let mut converted = SemioMeshSnapshot::decode_pack(mesh_pack).unwrap();
+        assert_eq!(converted.meshes.len(), 1);
+        assert_eq!(converted.meshes[0].primitives.len(), 1);
+        let primitive = &converted.meshes[0].primitives[0];
+        assert_eq!(primitive.topology, SemioTopology::Triangles);
+        assert_eq!(primitive.positions.len(), 36);
+        assert_eq!(primitive.normals.len(), 36);
+        assert!(primitive.indices.is_empty());
+        for axis in 0..3 {
+            let coordinates = primitive.positions.iter().map(|p| [p.x, p.y, p.z][axis]);
+            assert_eq!(coordinates.clone().fold(f64::INFINITY, f64::min), 0.0);
+            assert_eq!(coordinates.fold(f64::NEG_INFINITY, f64::max), dimensions[axis]);
+        }
+        let imported = original_owners::io_run(&reverse, exported.value, Default::default(), &mut progress).await.expect("registered mesh to room conversion");
+        let notices: Vec<_> = imported.diagnostics.iter().map(|d| d.code.as_str()).collect();
+        assert!(notices.contains(&"semio.mesh-stl.normals"));
+        assert!(notices.contains(&"acoustic.stl.geometry-only"));
+        let IoPayload::Binary(room_pack) = imported.value else { panic!("expected packed room") };
+        let restored = room_codec::AcousticSnapshot::decode_pack(&room_pack).unwrap();
+        let scene = wire::decode_scene(&restored.scene).unwrap();
+        assert_eq!(restored.revision, 0);
+        assert_eq!([scene.room.width, scene.room.depth, scene.room.height], dimensions);
+
+        let open_envelope = &mut converted.meshes[0].primitives[0];
+        open_envelope.positions.truncate(33);
+        open_envelope.normals.truncate(33);
+        let pack = converted.encode_pack_with(&Default::default()).unwrap();
+        assert!(original_owners::io_run(&reverse, IoPayload::Binary(pack), Default::default(), &mut progress).await.is_err());
+    }
+
     #[test]
     fn native_editor_downloads_bind_the_retained_exchange_formats() {
         let plugin = plugin().expect("Acoustic plugin manifest");

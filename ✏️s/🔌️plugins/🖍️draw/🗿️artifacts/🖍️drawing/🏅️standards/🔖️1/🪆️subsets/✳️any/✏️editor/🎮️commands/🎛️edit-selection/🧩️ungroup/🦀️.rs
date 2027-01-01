@@ -11,7 +11,8 @@ pub fn plan(document:&DrawingSnapshot,ids:&[String])->Result<(Vec<DrawingMutatio
     for layer in &selected {
         let DrawingLayerNode::Group(group)=layer else {return Err(Fault::from("drawing.group.ungroup"));};
         if drawing_layer_is_locked(document,&group.base.id) {return Err(Fault::from("drawing.group.unlock"));}
-        if group.isolation || group.base.opacity!=1.0 || group.base.blend_mode!="normal" {return Err(Fault::from("drawing.group.compositing"));}
+        let compositing=group.base.attributes.compositing.as_ref();
+        if group.isolation || group.base.opacity!=1.0 || group.base.blend_mode!="normal" || compositing.is_some_and(|value|value.mask.is_some() || value.blur.is_some_and(|blur|blur!=0.0) || value.shadow.is_some()) {return Err(Fault::from("drawing.group.compositing"));}
     }
     let wanted=selected.iter().map(|layer|&layer_base(layer).id).collect::<std::collections::BTreeSet<_>>();
     fn select(layer:&DrawingLayerNode,wanted:&std::collections::BTreeSet<&semio_framework_value::paged::PagedUtf8<{usize::MAX}>>,seen:&mut std::collections::BTreeSet<semio_framework_value::paged::PagedUtf8<{usize::MAX}>>,selection:&mut Vec<String>) {

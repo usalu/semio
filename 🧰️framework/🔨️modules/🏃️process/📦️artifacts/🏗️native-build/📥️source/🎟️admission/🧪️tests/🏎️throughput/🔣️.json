@@ -26,6 +26,16 @@
       4
     ]
   },
+  "memo": {
+    "maximumCharacters": 6,
+    "admissions": [
+      { "digest": "a", "source": "aaaa", "expected": ["a"] },
+      { "digest": "b", "source": "oversized", "expected": ["a"] },
+      { "digest": "a", "source": "aa", "expected": ["a"] },
+      { "digest": "c", "source": "cccc", "expected": ["a", "c"] },
+      { "digest": "d", "source": "d", "expected": ["d"] }
+    ]
+  },
   "analysis": {
     "source": "#[cfg(flag)]\nmod inner;\npub const VALUE:u8=1;\n",
     "inner": "pub const INNER:u8=2;\n",

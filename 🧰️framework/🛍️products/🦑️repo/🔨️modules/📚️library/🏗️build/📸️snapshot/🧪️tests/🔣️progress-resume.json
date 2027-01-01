@@ -1,0 +1,28 @@
+{
+  "paths": [
+    "package.json",
+    "✏️s/Cargo.toml",
+    "🧰️framework/a/x.ts",
+    "🧰️framework/a/y.ts"
+  ],
+  "cases": [
+    {
+      "name": "before the first record",
+      "interruptAt": 1,
+      "recorded": 0,
+      "expectedCopies": 4
+    },
+    {
+      "name": "after two durable records",
+      "interruptAt": 3,
+      "recorded": 2,
+      "expectedCopies": 3
+    },
+    {
+      "name": "during the last source copy",
+      "interruptAt": 4,
+      "recorded": 3,
+      "expectedCopies": 2
+    }
+  ]
+}

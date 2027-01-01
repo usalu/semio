@@ -169,7 +169,7 @@ fn child_lane(receipt: &artifact_app_laws::TypedOperationFixtureReceipt) -> bool
 async fn command_text_and_binary_round_trip() {
     let ids = vec!["a".to_owned()];
     let commands = vec![
-        TrinityRewritingCommand::ApplyBoardEvents { surface_id: TRINITY_REWRITING_PLAY_SURFACE_LHS.into(), events_json: "[]".into() },
+        TrinityRewritingCommand::ApplyBoardEvents { surface_id: TRINITY_REWRITING_PLAY_SURFACE_LHS.into(), events_json: "[]".into(), window_id: Some("rule-window-1".into()) },
         TrinityRewritingCommand::SetRole { role: "delete".into(), ids: ids.clone() },
         TrinityRewritingCommand::DeleteElements { side: "right".into(), ids: ids.clone() },
         TrinityRewritingCommand::SetParameter { name: "label".into(), value: "hi".into(), commit: false },
@@ -260,7 +260,11 @@ async fn every_body_renders_in_both_languages() {
 #[semio_framework_async_macros::async_test]
 async fn the_rule_menu_says_what_deleting_does_on_each_side() {
     let mut app = new_app().await;
-    for (surface, words) in [(TRINITY_REWRITING_PLAY_SURFACE_LHS, "Remove from the rule"), (TRINITY_REWRITING_PLAY_SURFACE_RHS, "Delete: keep on the left, remove when applied")] {
+    let fixture = semio_framework_pack_json::parse(include_str!("board-delete-menu.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let intent = fixture.get("intent").unwrap().as_str();
+    for row in fixture.get("rule").unwrap().as_array().unwrap() {
+        let surface = row.get("surface").unwrap().as_str().unwrap();
+        let words = row.get("label").unwrap().as_str().unwrap();
         let request = ContextMenuRequest {
             menu: semio_plugin::UiMenuRef { id: "board2d".into(), args: None },
             surface: Some(semio_plugin::ContextMenuSurfaceTarget { surface_id: surface.into(), kind: "board2d".into(), hits: Vec::new(), selection: vec![semio_plugin::ContextMenuSelectionGroup { domain: "node".into(), ids: vec!["a".into()] }], text: None }),
@@ -268,11 +272,56 @@ async fn the_rule_menu_says_what_deleting_does_on_each_side() {
             point: None,
         };
         let menu = app.0.context_menu(&request, &ViewModel::new(Locale::En, Terminology::Native)).await;
-        assert!(menu.iter().any(|item| item.label.as_deref() == Some(words)), "{menu:?}");
+        let encoded = semio_framework_pack_json::to_json_string(&menu);
+        let wire = semio_framework_pack_json::parse(&encoded, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let shortcuts: Vec<_> = wire.as_array().unwrap().iter().filter(|item| item.get("intent").and_then(semio_framework_pack_json::Value::as_str) == intent).collect();
+        let [delete] = shortcuts.as_slice() else { panic!("exactly one selection Delete intent: {menu:?}") };
+        assert_eq!(delete.get("label").unwrap().as_str(), Some(words));
+        assert_eq!(delete.get("action").unwrap().as_str(), Some("deleteRuleElements"));
+        let args = delete.get("args").unwrap();
+        assert_eq!(args.get("side"), row.get("side"));
+        assert_eq!(args.get("ids").unwrap().as_array().unwrap()[0].as_str(), Some("a"));
         for action in ["addRuleNode", "addConnectedNode", "connectSelected", "deleteRuleElements"] {
             assert!(menu.iter().any(|item| item.action.as_deref() == Some(action) && item.args.is_some()), "{action}: {menu:?}");
         }
     }
+    for row in fixture.get("untargetable").unwrap().as_array().unwrap() {
+        let field = |key| row.get(key).unwrap().as_str().unwrap().to_owned();
+        let request = ContextMenuRequest {
+            menu: semio_plugin::UiMenuRef { id: "board2d".into(), args: None },
+            surface: Some(semio_plugin::ContextMenuSurfaceTarget { surface_id: field("surface"), kind: "board2d".into(), hits: Vec::new(), selection: vec![semio_plugin::ContextMenuSelectionGroup { domain: field("domain"), ids: vec![field("id")] }], text: None }),
+            window_instance_id: None,
+            point: None,
+        };
+        let menu = app.0.context_menu(&request, &ViewModel::new(Locale::En, Terminology::Native)).await;
+        assert!(menu.iter().all(|item| item.intent.is_none()), "{menu:?}");
+    }
+}
+
+#[test]
+fn rule_delete_checks_the_requested_side_against_the_current_rule() {
+    use crate::standards::v1::subsets::any::schema::rule::RuleRole;
+    let mut state = fixture_rule_state();
+    let mut hidden = state.rule.nodes[0].clone();
+    hidden.var = "only-left-now".into();
+    hidden.role = RuleRole::Delete;
+    let ids = vec![hidden.var.clone()];
+    state.rule.nodes.push(hidden);
+    let command = |side: &str| TrinityRewritingCommand::DeleteElements { side: side.into(), ids: ids.clone() };
+    let edit = |side| crate::editor::rewriting::commands::rule_edits::rule_edit(&state, &command(side), &[]).unwrap();
+    assert!(edit("right").is_empty());
+    assert_eq!(edit("left").len(), 1);
+}
+
+#[test]
+fn delete_menu_command_accepts_exact_opaque_selection_ids() {
+    let fixture = semio_framework_pack_json::parse(include_str!("board-delete-menu.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let targets: Vec<_> = fixture.get("scope").unwrap().get("targets").unwrap().as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect();
+    let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "side": "right", "ids": &targets }));
+    let command = crate::editor::rewriting::args_bridge::command_from_action("deleteRuleElements", Some(&args)).unwrap();
+    let TrinityRewritingCommand::DeleteElements { side, ids } = command else { panic!("expected the declared Delete command") };
+    assert_eq!(side, "right");
+    assert_eq!(ids, targets);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -376,8 +425,35 @@ async fn patching_a_node_edits_the_child_and_undoes() {
 async fn a_graph_edit_on_the_before_canvas_edits_the_child_and_undoes() {
     let mut app = new_app().await;
     let id = working_node_ids(&app).await[0].clone();
-    let rows = semio_framework_pack_json::json!([{ "name": "nodeDelete", "payload": { "id": id } }]);
-    assert_child_edit(&mut app, TrinityRewritingCommand::ApplyBoardEvents { surface_id: TRINITY_REWRITING_PLAY_SURFACE_BEFORE.into(), events_json: rows.to_string() }).await;
+    let fixture = semio_framework_pack_json::parse(include_str!("board-delete-menu.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let row = fixture.get("before").unwrap();
+    let surface = row.get("surface").unwrap().as_str().unwrap();
+    let request = ContextMenuRequest {
+        menu: semio_plugin::UiMenuRef { id: "board2d".into(), args: None },
+        surface: Some(semio_plugin::ContextMenuSurfaceTarget { surface_id: surface.into(), kind: "board2d".into(), hits: Vec::new(), selection: vec![semio_plugin::ContextMenuSelectionGroup { domain: "node".into(), ids: vec![id.clone()] }], text: None }),
+        window_instance_id: None,
+        point: None,
+    };
+    let menu = app.0.context_menu(&request, &ViewModel::new(Locale::En, Terminology::Native)).await;
+    let shortcuts: Vec<_> = menu.iter().filter(|item| item.intent.is_some()).collect();
+    let [delete] = shortcuts.as_slice() else { panic!("one Before delete intent: {menu:?}") };
+    let action = delete.action.as_deref().unwrap();
+    assert_eq!(Some(action), row.get("action").unwrap().as_str());
+    let args = delete.args.as_ref().unwrap();
+    let command = crate::editor::rewriting::args_bridge::command_from_action(action, Some(args)).unwrap();
+    let TrinityRewritingCommand::DeleteWorkingSelection { revision, nodes, edges } = &command else { panic!("one revision-bound Before deletion") };
+    assert_eq!(base64_codec::base64_url_decode(revision).unwrap().len(), row.get("revisionBytes").unwrap().as_u64().unwrap() as usize);
+    assert_eq!(nodes.as_slice(), &[row.get("firstNode").unwrap().as_str().unwrap()]);
+    assert!(edges.is_empty());
+    assert_child_edit(&mut app, command.clone()).await;
+    artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &TrinityRewritingCommand::AddWorkingNode { kind: Some("Piece".into()), name: Some("later".into()), x: 0.0, y: 0.0 }, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
+    settle(&mut app).await;
+    let changed = live_working(&app).await;
+    let before = edit_rows(&mut app).await;
+    let admission = artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    assert!(admission.is_err() || artifact_app_laws::settle_registered_typed_operation(&mut app.0, REWRITING_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.is_err());
+    assert_eq!(live_working(&app).await, changed, "a stale revision must never delete later graph content");
+    assert_eq!(edit_rows(&mut app).await, before);
 }
 
 

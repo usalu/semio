@@ -70,7 +70,7 @@ pub mod member_open {
     pub use semio_os_store_member_open_store::InitialMemberStoreOpen;
     pub use semio_os_store_engine_owners::lifted_operation::MemberSnapshotOpenOperation;
     pub use semio_os_store_engine_owners::lifted_operation::MemberSnapshotOpenStep;
-    pub use semio_os_store_member_open_store::{OriginalRecordMemberSnapshotOpen};
+    pub use semio_os_store_member_open_store::{OriginalRecordMemberSnapshotOpen,MemberSnapshotVerifier,NoMemberSnapshotVerifier};
     pub use semio_os_store_space_member::lifted_operation::UnsupportedMemberFactoryOpen;
     pub use semio_os_store_space_member::lifted_operation::UnsupportedMemberSnapshotOpen;
 
@@ -97,7 +97,7 @@ pub mod member_open {
     ) -> Result<LocalMemberGenesisLaunch, semio_framework_job::OriginalTurnFailure>;
 }
 pub use semio_os_store_member_open::genesis::{DocumentGenesisSprEncoder, DocumentGenesisSprSource, MemberGenesisEnvelopeEncoder, MemberGenesisEnvelopeProgress, MemberGenesisEnvelopeSource};
-pub use semio_os_store_member_open_store::{InitialMemberStoreOpen, admit_member_input_buffer, OriginalRecordMemberSnapshotOpen};
+pub use semio_os_store_member_open_store::{InitialMemberStoreOpen, admit_member_input_buffer, OriginalRecordMemberSnapshotOpen,MemberSnapshotVerifier,NoMemberSnapshotVerifier};
 #[path = "🧩️composition/🚪️open/🏭️operation/🫴️ordinal/🦀️.rs"]
 mod original_owned_record;
 pub use original_owned_record::{LocalMemberSnapshot, OriginalOwnedRecordMemberSnapshotOpen};

@@ -1,0 +1,54 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs",
+      "before": "7b7113045e2a1b8d84079dba02eb28e2a588e71637843a8912e2f75e1a40a088",
+      "after": "6127be713838b653f3f3a2db13121be67954b333e7da399ff0477be5b57a4edd",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "6dd5ac0e884e1c2c3c2338d80773fe8e4ca247ee35d546200ef36fadaaffba8f",
+      "after": "0b76df0780bc8ccc92429a1cacca4361c2ed4ef7c8b21eed4673d665e0202968",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs",
+      "before": "07a5f701fb984750e86edcab87cadc8dbf2de6b48a372908a72b9ac03bd1d1c4",
+      "after": "828e15ba2bce66f20b99aa369c1ba53721daf54f78b25a6f053626a25f0ce33b",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "64745c08b6fbeeb62cdb4b58e907c5face089998ee43419a465ced017233996e",
+      "after": "3d3470c4645c15ef6749028ebd33bad478c7a6f818746fb1d77d2c26ad9b952d",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🧫️outline.json",
+      "before": null,
+      "after": "7e2526ee0d40e4392ffcbd1d0f4d3f2877752c8ec37fc1556837b58d4eb8bc16",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🧫️retention.json",
+      "before": null,
+      "after": "b1d1408dcbe9cb5c24f0096eb79908e48103564b1dae7397688f1a1330c28d7f",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🧫️visibility.json",
+      "before": null,
+      "after": "f887ea7fcaef0e914d65f15857c42c7d38a5a1aadfdc11acbe7815fc768d3923",
+      "source": "object"
+    }
+  ]
+}

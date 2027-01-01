@@ -32,9 +32,9 @@ test("component target receives the original invocation through its focused owne
   expect(source.text).not.toContain("dependencyGateV1");
 });
 
-test("component describe forwards its scoped support publisher",()=>{
+test("component describe forwards separate support and module publishers",()=>{
  const law=JSON.parse(readFileSync(resolve(import.meta.dir,"🧫️components-entry.json"),"utf8")),path=resolve(import.meta.dir,"../🟦️.ts"),source=ts.createSourceFile(path,readFileSync(path,"utf8"),ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);let found=false;
- const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&ts.isIdentifier(node.expression)&&node.expression.text==="describeComponentsV1"){found=node.arguments.length===6&&node.arguments[5]?.getText(source)===law.supportCallback}ts.forEachChild(node,visit)};visit(source);expect(found).toBe(true);
+ const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&ts.isIdentifier(node.expression)&&node.expression.text==="describeComponentsV1"){found=node.arguments.length===7&&node.arguments[5]?.getText(source)===law.supportCallback&&node.arguments[6]?.getText(source)==="onModulePublished"}ts.forEachChild(node,visit)};visit(source);expect(found).toBe(true);
 });
 
 test("component entry captures its driver without the unrelated cut entry", async () => {

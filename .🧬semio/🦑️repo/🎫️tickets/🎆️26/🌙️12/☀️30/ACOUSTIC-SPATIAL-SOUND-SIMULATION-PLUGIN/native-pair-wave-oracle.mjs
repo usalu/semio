@@ -3,6 +3,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const engine = resolve("✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/lib.rs");
+const room = "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🚪️room/🎧️room-playback-media.rs";
+const native = await Bun.file(room).text();
+const layout = native.match(/pub struct WavCursor \{[^}]+\}\s+pub struct ImpulseState\(ImpulseCursor\);/)?.[0];
+if (!layout) throw new Error("Cannot locate the retained WAV cursor declarations");
 const ticket = dirname(fileURLToPath(import.meta.url));
 const generated = join(ticket, "🗑️generated");
 await mkdir(generated, { recursive: true });
@@ -13,7 +17,13 @@ try {
   const outputs = ["left.wav", "right.wav"].map(name => join(folder, name));
   await writeFile(source, `#[path=${JSON.stringify(engine)}] mod acoustic;
 pub use acoustic::*;
+use impulse::ImpulseCursor;
+${layout}
 fn main() {
+    let inline = std::mem::size_of::<WavCursor>();
+    let backing = std::mem::size_of::<ImpulseState>();
+    assert!(2 * inline + 512 <= 4096 && (4097..=65536).contains(&backing));
+    println!("WAV cursor layout: {inline} inline bytes, {backing} retained bytes");
     let mut scene = default_scene();
     scene.sources[0].position.x = 2.0;
     scene.receivers[0].position.x = 4.0;
@@ -21,9 +31,14 @@ fn main() {
     second.id = "source-2".into();
     second.position.x = 6.0;
     scene.sources.push(second);
-    for (id, output) in ["source-1", "source-2"].into_iter().zip(std::env::args_os().skip(1)) {
+    for (source, output) in std::env::args_os().skip(1).enumerate() {
         let options = impulse::ImpulseOptions { duration_seconds: 2.0, include_late: true };
-        let mut cursor = impulse::ImpulseCursor::new(&scene,id,"receiver-1",&options).unwrap();
+        let mut retained = WavCursor { source, listener: 0, impulse: Vec::new() };
+        retained.impulse.try_reserve_exact(1).unwrap();
+        let data = retained.impulse.as_ptr();
+        retained.impulse.push(ImpulseState(ImpulseCursor::new(&scene, &scene.sources[retained.source].id, &scene.receivers[retained.listener].id, &options).unwrap()));
+        assert_eq!(data, retained.impulse.as_ptr());
+        let ImpulseState(cursor) = &mut retained.impulse[0];
         let mut wav = vec![0;cursor.total_bytes()];
         let mut written = 0;
         loop {

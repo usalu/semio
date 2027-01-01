@@ -1,7 +1,8 @@
 /** 📏️ The DOM panel of the measure utility: points, lengths, heights, area and volumes in words, the elevation profile with its table and the copy as CSV. Mount it outside the 3D canvas, beside the layer's host. */
+import { writeSystemClipboardText } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { editorWindowOwnsEvent } from "../../../⌨️editor-input/🟦️.ts";
 import { SharedBorderRow } from "@semio-tech/ui-react";
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { parseTerrainDegrees, parseTerrainMeasureGrid, terrainElevationAt, type TerrainMeasureGrid } from "../🟦️.ts";
 import { terrainMeasureCsv } from "../📋️csv/🟦️.ts";
 import type { TerrainMeasureStore } from "../🗂️store/🟦️.ts";
@@ -13,8 +14,6 @@ const BUTTON = "w-full shrink-0 px-single text-left hover:bg-muted focus-visible
 const INPUT = "w-full min-w-0 bg-background focus-visible:outline focus-visible:outline-2 pointer-coarse:min-h-11";
 const SUMMARY = "cursor-pointer px-single py-1 pointer-coarse:py-3";
 const CONTROLS = "button, input, select, textarea, summary, a, [contenteditable]";
-
-const writeClipboard = (text: string): Promise<void> => navigator.clipboard.writeText(text);
 
 function Coordinates({ store, words }: { readonly store: TerrainMeasureStore; readonly words: TerrainMeasureWords }) {
   const [values, setValues] = useState<readonly string[]>(["", ""]);
@@ -85,20 +84,28 @@ function Legs({ path, words }: { readonly path: TerrainPath; readonly words: Ter
   );
 }
 
-function CopyValues({ grid, store, path, words, copy }: { readonly grid: TerrainMeasureGrid; readonly store: TerrainMeasureStore; readonly path: TerrainPath; readonly words: TerrainMeasureWords; readonly copy: (text: string) => Promise<void> }) {
+function CopyValues({ grid, store, path, words, copy }: { readonly grid: TerrainMeasureGrid; readonly store: TerrainMeasureStore; readonly path: TerrainPath; readonly words: TerrainMeasureWords; readonly copy?: (text: string) => Promise<void> }) {
+  const revision = useRef(0);
   const [outcome, setOutcome] = useState<"copied" | "copyFailed" | null>(null);
-  useEffect(() => setOutcome(null), [path]);
+  useLayoutEffect(() => {
+    setOutcome(null);
+    return () => { revision.current++; };
+  }, [grid, path, store]);
   return (
     <div data-shared-border-cell="" className="shrink-0">
       <button type="button" className={BUTTON} onClick={() => {
-        void Promise.resolve().then(() => copy(terrainMeasureCsv(grid, store.get().points, path, words.csv))).then(() => setOutcome("copied"), () => setOutcome("copyFailed"));
+        const selected = ++revision.current;
+        const current = () => revision.current === selected;
+        const text = terrainMeasureCsv(grid, store.get().points, path, words.csv);
+        const write = copy === undefined ? writeSystemClipboardText({ dslText: text }, undefined, current) : Promise.resolve().then(() => copy(text)).then(() => true, () => false);
+        void write.then(written => { if (current()) setOutcome(written ? "copied" : "copyFailed"); });
       }}>{words.text("copy")}</button>
       <p role="status" className="m-0 px-single">{outcome ? words.text(outcome) : ""}</p>
     </div>
   );
 }
 
-export function WorldTerrainMeasurePanel({ terrainJson, store, locale, copy = writeClipboard }: { readonly terrainJson: string | undefined; readonly store: TerrainMeasureStore; readonly locale: string; readonly copy?: (text: string) => Promise<void> }) {
+export function WorldTerrainMeasurePanel({ terrainJson, store, locale, copy }: { readonly terrainJson: string | undefined; readonly store: TerrainMeasureStore; readonly locale: string; readonly copy?: (text: string) => Promise<void> }) {
   const panel = useRef<HTMLElement>(null);
   const { points, pointer, closed, finished, reference, full } = useSyncExternalStore(store.subscribe, store.get, store.get);
   const grid = useMemo(() => parseTerrainMeasureGrid(terrainJson), [terrainJson]);

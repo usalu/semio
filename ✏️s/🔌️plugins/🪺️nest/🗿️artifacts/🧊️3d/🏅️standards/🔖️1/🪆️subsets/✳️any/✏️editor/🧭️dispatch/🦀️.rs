@@ -1,6 +1,7 @@
 //! 🧭️ The pure command reducer: one command over the document, the pane settings, the held copies and the selection.
 
 use super::*;
+use super::operations::target_dimension;
 use crate::schema::mutations::{change_rules::ChangeRules, set_container_quantity::SetContainerQuantity, set_part_quantity::SetPartQuantity};
 use crate::schema::snapshot::Placement3d;
 
@@ -184,6 +185,17 @@ fn optional_text(value: &str) -> Option<String> {
     Some(value.to_string()).filter(|value| !value.is_empty())
 }
 
+fn quantity_stale(locale: Option<Locale>) -> Fault {
+    let (en, de) = ("The quantity changed while you were editing.", "Die Anzahl wurde während der Bearbeitung geändert.");
+    let message = locale.map_or_else(|| format!("{en} / {de}"), |locale| semio_plugin::surface_name(locale, en, de).to_string());
+    refusal("nest3d.quantity.stale", message)
+}
+
+fn quantity_pinned(locale: Option<Locale>, en: &str, de: &str) -> Fault {
+    let message = locale.map_or_else(|| format!("{en} / {de}"), |locale| semio_plugin::surface_name(locale, en, de).to_string());
+    refusal("nest3d.quantity.pinned", message)
+}
+
 fn count(value: u64) -> u32 {
     u32::try_from(value).unwrap_or(u32::MAX)
 }
@@ -330,6 +342,12 @@ fn change_primitive_target_kind(container: &Container3d, value: &str) -> Result<
     Ok(Some(ChangeContainer { id: container.id.clone(), expected: container.shape.clone(), shape }))
 }
 
+fn target_dimension_stale(locale: Option<Locale>) -> Fault {
+    let (en, de) = ("The target dimension changed while you were editing.", "Das Behältermaß wurde während der Bearbeitung geändert.");
+    let message = locale.map_or_else(|| format!("{en} / {de}"), |locale| semio_plugin::surface_name(locale, en, de).to_string());
+    refusal("nest3d.dimension.stale", message)
+}
+
 fn resize_primitive_target(container: &Container3d, field: &str, value: &str) -> Result<Option<Nest3dMutation>, Fault> {
     use crate::schema::mutations::resize_container::ResizeContainer;
     let size = finite(value)?;
@@ -405,6 +423,24 @@ fn subset_objective_supplies_or_preserves_target() {
         assert!(edit.inverse().apply(&mut applied));
         assert_eq!(applied, document.rules);
     }
+}
+
+fn guard_search_budget(rules: &Rules3d, field: &str, expected: Option<&str>, locale: Option<Locale>) -> Result<(), Fault> {
+    let Some(expected) = expected else { return Ok(()) };
+    let unchanged = match field {
+        "workLimit" => rules.work_limit == optional(expected, number)?,
+        "stallRounds" => rules.stall_rounds.map(u64::from) == optional(expected, number)?,
+        "searchLanes" => rules.search_lanes.map(u64::from) == optional(expected, number)?,
+        "seed" => Some(rules.seed) == optional(expected, number)?,
+        "targetVolume" => rules.target_volume == optional(expected, number)?,
+        _ => return Err(invalid("an expected value is only valid for a retained search setting")),
+    };
+    if !unchanged {
+        let (en, de) = ("The search setting changed while you were editing.", "Die Sucheinstellung wurde während der Bearbeitung geändert.");
+        let message = locale.map_or_else(|| format!("{en} / {de}"), |locale| semio_plugin::surface_name(locale, en, de).to_string());
+        return Err(refusal("nest3d.rule.stale", message));
+    }
+    Ok(())
 }
 
 fn changed_rules(document: &Nest3dSnapshot, mut rules: Rules3d, field: &str, value: &str) -> Result<Rules3d, Fault> {
@@ -518,32 +554,8 @@ pub fn armed(config: &Nest3dConfig, tool: Option<&str>) -> Nest3dConfig {
 pub(crate) fn preview_for_document(document: &Nest3dSnapshot, run: Option<semio_plugin::OriginalToolRunView<'_>>, revision: Option<[u8; 32]>) -> Option<tools::nest::Nest3dRunView> {
     let mut preview = tools::nest::run_view(run, revision)?;
     if revision.is_none() { preview.held_reservations_in_targets.clear(); }
-    retain_current_stock(document, &mut preview);
+    preview.retain_current_stock(document);
     Some(preview)
-}
-
-fn retain_current_stock(document: &Nest3dSnapshot, preview: &mut tools::nest::Nest3dRunView) {
-    use std::collections::BTreeMap;
-    let parts: BTreeMap<_, _> = document.parts.iter().map(|part| (part.id.as_str(), part.quantity)).collect();
-    let targets: BTreeMap<_, _> = document.containers.iter().map(|target| (target.id.as_str(), target.quantity)).collect();
-    let admitted = |row: &Placement3d| {
-        parts.get(row.part_id.as_str()).is_some_and(|count| row.copy < *count)
-            && targets.get(row.container_id.as_str()).is_some_and(|count| row.container_copy < *count)
-    };
-    let before = preview.live.len();
-    let reserved = |row: &Placement3d| {
-        document.waiting_reservations.binary_search_by(|key|
-            (key.part_id.as_str(), key.copy).cmp(&(row.part_id.as_str(), row.copy))
-        ).is_ok()
-    };
-    let held = &preview.held_reservations_in_targets;
-    preview.live.retain(|row| admitted(row) && (!reserved(row) || held.binary_search(&row.placement_key()).is_ok()));
-    if before != preview.live.len() && !preview.held_box_volumes.is_empty() {
-        let projected: std::collections::BTreeSet<_> = preview.live.iter().map(|row| (row.part_id.as_str(), row.copy)).collect();
-        preview.held_box_volumes.retain(|volume| projected.contains(&(volume.instance.part_id.as_str(), volume.instance.copy)));
-    }
-    preview.best.retain(|row| admitted(row) && !reserved(row));
-    preview.waiting_drag.retain(|drag| parts.get(drag.key.part_id.as_str()).is_some_and(|count| drag.key.copy < *count));
 }
 
 pub(crate) fn adopts_solver_pin(command: &Nest3dEditorCommand) -> bool {
@@ -583,7 +595,10 @@ pub fn dispatch(command: &Nest3dEditorCommand, session: &Session<'_>) -> Result<
     let selection = session.selection;
     let config = session.config;
     let transient = session.transient;
-    let rows = session.preview_rows.unwrap_or(&document.placements);
+    let view_rows = if matches!(command, C::MeasureSelection | C::Orbit { .. } | C::SetWaitingPage { .. }) {
+        session.preview_run.and_then(tools::nest::Nest3dRunView::display_preview)
+    } else { None };
+    let rows = view_rows.or(session.preview_rows).unwrap_or(&document.placements);
     let projected_selection = match command {
         C::TranslateSelection { ids, .. } | C::RotateSelection { ids, .. } => Some(named(ids, selection)),
         C::RotatePlacements { keys, .. } | C::Duplicate { keys } => Some(named(keys, selection)),
@@ -636,12 +651,19 @@ pub fn dispatch(command: &Nest3dEditorCommand, session: &Session<'_>) -> Result<
             let deletion = DeletePart::from_snapshot(document, &id).ok_or_else(|| refusal("nest3d.part.unknown", "no such part"))?;
             Outcome::document(vec![Nest3dMutation::DeletePart(deletion)])
         }
-        C::ChangePart { id, field, value } => {
+        C::ChangePart { id, field, value, expected_value } => {
+            if expected_value.is_some() && id.is_empty() { return Err(invalid("a witnessed edit requires its exact part")); }
+            if field != "quantity" && expected_value.is_some() { return Err(invalid("an expected value is only valid for a quantity edit")); }
             let id = part_id(document, id, selection)?;
             let Some(before) = document.part(&id) else { return Ok(Outcome::default()) };
             if field == "quantity" {
                 let quantity = number(value)?;
-                return Ok(Outcome::document((quantity != before.quantity).then(|| Nest3dMutation::SetPartQuantity(part_quantity_edit(document, id, before.quantity, quantity))).into_iter().collect()));
+                let expected = expected_value.as_deref().map(number::<u32>).transpose()?.unwrap_or(before.quantity);
+                if expected != before.quantity { return Err(quantity_stale(session.locale)); }
+                if quantity < expected && (document.placements.iter().any(|row| row.part_id == id && row.copy >= quantity && row.pinned) || document.waiting_reservations.iter().any(|key| key.part_id == id && key.copy >= quantity)) {
+                    return Err(quantity_pinned(session.locale, "Unpin the affected copies before reducing the stock quantity.", "Lösen Sie die Fixierung der betroffenen Exemplare, bevor Sie die Anzahl verringern."));
+                }
+                return Ok(Outcome::document((quantity != expected).then(|| Nest3dMutation::SetPartQuantity(part_quantity_edit(document, id, expected, quantity))).into_iter().collect()));
             }
             if !matches!(field.as_str(), "width" | "depth" | "height") {
                 let expected = before.metadata();
@@ -662,12 +684,24 @@ pub fn dispatch(command: &Nest3dEditorCommand, session: &Session<'_>) -> Result<
             let deletion = DeleteContainer::from_snapshot(document, &id).ok_or_else(|| refusal("nest3d.container.unknown", "no such container"))?;
             Outcome::document(vec![Nest3dMutation::DeleteContainer(deletion)])
         }
-        C::ChangeContainer { id, field, value } => {
+        C::ChangeContainer { id, field, value, expected_value, expected_shape } => {
+            if (expected_value.is_some() || expected_shape.is_some()) && id.is_empty() { return Err(invalid("a witnessed edit requires its exact container")); }
+            let dimension = matches!(field.as_str(), "width" | "depth" | "height" | "radius" | "scaleX" | "scaleY" | "scaleZ");
+            if !dimension && expected_shape.is_some() || !dimension && field != "quantity" && expected_value.is_some() { return Err(invalid("an expected value is only valid for the edited quantity or dimension")); }
+            if dimension && expected_value.is_some() != expected_shape.is_some() { return Err(invalid("a dimension witness needs its value and shape")); }
             let id = container_id(document, id, selection)?;
             let Some(before) = document.container(&id) else { return Ok(Outcome::default()) };
+            if let (Some(expected), Some(shape)) = (expected_value.as_deref().filter(|_| dimension), expected_shape.as_deref()) {
+                if shape != before.shape.dimension_source_witness() || target_dimension(&before.shape, field) != Some(finite(expected)?) { return Err(target_dimension_stale(session.locale)); }
+            }
             if field == "quantity" {
                 let quantity = number(value)?;
-                return Ok(Outcome::document((quantity != before.quantity).then(|| Nest3dMutation::SetContainerQuantity(container_quantity_edit(document, id, before.quantity, quantity))).into_iter().collect()));
+                let expected = expected_value.as_deref().map(number::<u32>).transpose()?.unwrap_or(before.quantity);
+                if expected != before.quantity { return Err(quantity_stale(session.locale)); }
+                if quantity < expected && document.placements.iter().any(|row| row.container_id == id && row.container_copy >= quantity && row.pinned) {
+                    return Err(quantity_pinned(session.locale, "Unpin placements on removed targets before reducing the target quantity.", "Lösen Sie die Fixierung der Platzierungen auf entfernten Zielen, bevor Sie die Zielanzahl verringern."));
+                }
+                return Ok(Outcome::document((quantity != expected).then(|| Nest3dMutation::SetContainerQuantity(container_quantity_edit(document, id, expected, quantity))).into_iter().collect()));
             }
             if matches!(field.as_str(), "width" | "depth" | "height" | "radius") {
                 return Ok(Outcome::document(resize_primitive_target(before, field, value)?.into_iter().collect()));
@@ -691,7 +725,8 @@ pub fn dispatch(command: &Nest3dEditorCommand, session: &Session<'_>) -> Result<
             let id = obstacle_container_id(document, id, selection)?;
             Outcome::document(obstacle_edit(document, &id, obstacle, field, value, "change")?.into_iter().collect())
         }
-        C::ChangeRules { field, value } => {
+        C::ChangeRules { field, value, expected_value } => {
+            guard_search_budget(&document.rules, field, expected_value.as_deref(), session.locale)?;
             let rules = changed_rules(document, document.rules.clone(), field, value)?;
             let edit = crate::diff::Rules3dEdit::for_field(&document.rules, &rules, field);
             Outcome::document(edit.map(|edit| Nest3dMutation::ChangeRules(ChangeRules { edit })).into_iter().collect())
@@ -862,7 +897,13 @@ pub fn dispatch(command: &Nest3dEditorCommand, session: &Session<'_>) -> Result<
             Outcome::effect(semio_plugin::Effect::DownloadMediaExport { filename, mime_type: mime.into(), data, encoding })
         }
         C::SetActiveExample { example_id } => {
-            use crate::examples::{additive_build_volume, loaded_container, mixed_carton_pallet};
+            use crate::examples::{additive_build_volume, linked_mesh, loaded_container, mixed_carton_pallet};
+            if example_id == linked_mesh::ID {
+                use pack::snapshot::ArtifactPack;
+                let pack = linked_mesh::linked_mesh_example().encode_pack();
+                let spr = semio_framework_async::poll::resolve_ready(store::os_store::text_format::empty_document_spr("nest3d", crate::NEST3D_DOCUMENT_SCHEMA));
+                return Ok(Outcome::effect(semio_plugin::Effect::LoadDocument { pack, spr }));
+            }
             let next = match example_id.as_str() {
                 mixed_carton_pallet::ID => mixed_carton_pallet::snapshot(),
                 loaded_container::ID => loaded_container::snapshot(),
@@ -910,6 +951,45 @@ mod stock_preview_tests {
     use semio_os_kernel::ColdMutation;
 
     #[test]
+    fn quantity_drafts_compare_the_authored_source_without_stopping_the_run() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/quantity-draft-witness.json")).unwrap();
+        let config = Nest3dConfig::default();
+        let transient = Nest3dTransient::default();
+        for case in fixture["cases"].as_array().unwrap() {
+            let current = case["current"].as_u64().unwrap() as u32;
+            let expected = case["expected"].as_u64().unwrap().to_string();
+            let desired = case["desired"].as_u64().unwrap().to_string();
+            let document = Nest3dSnapshot { parts: vec![Part3d { id: "part".into(), quantity: current, ..Default::default() }], containers: vec![Container3d { id: "target".into(), quantity: current, ..Default::default() }], ..Default::default() };
+            let session = Session { document: &document, children: None, config: &config, transient: &transient, selection: &[], window_id: None, locale: None, preview_placed: None, preview_rows: None, preview_run: None, nest_run: Some(tools::nest::RunKind::Nest) };
+            for command in [Nest3dEditorCommand::ChangePart { id: "part".into(), field: "quantity".into(), value: desired.clone(), expected_value: Some(expected.clone()) }, Nest3dEditorCommand::ChangeContainer { id: "target".into(), field: "quantity".into(), value: desired.clone(), expected_value: Some(expected.clone()), expected_shape: None }] {
+                let result = dispatch(&command, &session);
+                assert_eq!(result.is_ok(), case["accepted"].as_bool().unwrap(), "{}", case["name"]);
+                if let Ok(outcome) = result { assert!(outcome.emit.effects.is_empty()); }
+            }
+            let unrelated = Nest3dEditorCommand::ChangePart { id: "part".into(), field: "mass".into(), value: "1".into(), expected_value: Some(expected) };
+            assert!(dispatch(&unrelated, &session).is_err());
+        }
+    }
+
+    #[test]
+    fn quantity_witness_survives_the_gap_between_dispatch_and_store_admission() {
+        let document = Nest3dSnapshot { parts: vec![Part3d { id: "part".into(), quantity: 5, ..Default::default() }], containers: vec![Container3d { id: "target".into(), quantity: 5, ..Default::default() }], ..Default::default() };
+        let config = Nest3dConfig::default();
+        let transient = Nest3dTransient::default();
+        let session = Session { document: &document, children: None, config: &config, transient: &transient, selection: &[], window_id: None, locale: None, preview_placed: None, preview_rows: None, preview_run: None, nest_run: Some(tools::nest::RunKind::Nest) };
+        for part in [true, false] {
+            let command = if part { Nest3dEditorCommand::ChangePart { id: "part".into(), field: "quantity".into(), value: "4".into(), expected_value: Some("5".into()) } } else { Nest3dEditorCommand::ChangeContainer { id: "target".into(), field: "quantity".into(), value: "4".into(), expected_value: Some("5".into()), expected_shape: None } };
+            let op = dispatch(&command, &session).unwrap().emit.artifact_mutations.pop().unwrap();
+            let mut unrelated = document.clone();
+            if part { unrelated.parts[0].label = Some("peer".into()); } else { unrelated.containers[0].label = Some("peer".into()); }
+            assert!(matches!(op.diff(&unrelated).admit(), protocol::MutationAdmission::Admitted(_)));
+            let mut changed = unrelated;
+            if part { changed.parts[0].quantity = 8; } else { changed.containers[0].quantity = 8; }
+            assert!(!matches!(op.diff(&changed).admit(), protocol::MutationAdmission::Admitted(_)));
+        }
+    }
+
+    #[test]
     fn quantity_inspector_rejects_new_placements_and_reservations() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/quantity-conflicts.json")).unwrap();
         let document = Nest3dSnapshot {
@@ -921,7 +1001,7 @@ mod stock_preview_tests {
         let session = Session { document: &document, children: None, config: &config, transient: &transient, selection: &[], window_id: None, locale: None, preview_placed: None, preview_rows: None, preview_run: None, nest_run: None };
         for case in fixture.as_array().unwrap() {
             let part = case["kind"] == "part";
-            let command = if part { Nest3dEditorCommand::ChangePart { id: "part".into(), field: "quantity".into(), value: "1".into() } } else { Nest3dEditorCommand::ChangeContainer { id: "target".into(), field: "quantity".into(), value: "1".into() } };
+            let command = if part { Nest3dEditorCommand::ChangePart { id: "part".into(), field: "quantity".into(), value: "1".into(), expected_value: None } } else { Nest3dEditorCommand::ChangeContainer { id: "target".into(), field: "quantity".into(), value: "1".into(), expected_value: None, expected_shape: None } };
             let op = dispatch(&command, &session).unwrap().emit.artifact_mutations.pop().unwrap();
             assert!(matches!(op.diff(&document).admit(), protocol::MutationAdmission::Admitted(_)));
             let mut peer = document.clone();
@@ -947,8 +1027,8 @@ mod stock_preview_tests {
         let mut stale = tools::nest::Nest3dRunView { live: vec![row.clone()], best: vec![row.clone()], ..Default::default() };
         let mut held = stale.clone();
         held.held_reservations_in_targets.push(key);
-        retain_current_stock(&document, &mut stale);
-        retain_current_stock(&document, &mut held);
+        stale.retain_current_stock(&document);
+        held.retain_current_stock(&document);
         assert!(stale.live.is_empty() && stale.best.is_empty());
         assert_eq!(held.live, vec![row]);
         assert!(held.best.is_empty());
@@ -1007,7 +1087,7 @@ mod stock_preview_tests {
             total: 1.0,
         }).collect();
         let mut preview = tools::nest::Nest3dRunView { live: rows.clone(), best: rows, held_box_volumes: measurements, ..Default::default() };
-        retain_current_stock(&document, &mut preview);
+        preview.retain_current_stock(&document);
         assert_eq!(preview.best, preview.live);
         assert_eq!(preview.held_box_volumes.iter().map(|volume| crate::scene::key_id(&volume.instance)).collect::<Vec<_>>(), visible);
         assert_eq!(preview.live.iter().map(|row| crate::scene::key_id(&row.placement_key())).collect::<Vec<_>>(), visible);
@@ -1018,6 +1098,127 @@ mod stock_preview_tests {
 mod primitive_dimension_tests {
     use super::*;
     use semio_os_kernel::ColdMutation;
+
+    #[test]
+    fn visible_delete_target_does_not_follow_a_later_selection() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/kind-delete-identity.json")).unwrap();
+        let document = Nest3dSnapshot { parts: vec![Part3d { id: "a".into(), ..Default::default() }, Part3d { id: "a#ü".into(), ..Default::default() }, Part3d { id: "b".into(), ..Default::default() }], containers: vec![Container3d { id: "a".into(), ..Default::default() }, Container3d { id: "b".into(), ..Default::default() }], ..Default::default() };
+        let config = Nest3dConfig::default(); let transient = Nest3dTransient::default();
+        for case in fixture["cases"].as_array().unwrap() {
+            let kind = case["kind"].as_str().unwrap();
+            let visible = case["visible"].as_str().unwrap();
+            let selection = [format!("{kind}:{}", case["selected"].as_str().unwrap())];
+            let session = Session { document: &document, children: None, config: &config, transient: &transient, selection: &selection, window_id: Some("window"), locale: None, preview_placed: None, preview_rows: None, preview_run: None, nest_run: Some(tools::nest::RunKind::Nest) };
+            let command = if kind == "part" { Nest3dEditorCommand::DeletePart { id: visible.into() } } else { Nest3dEditorCommand::DeleteContainer { id: visible.into() } };
+            let mut outcome = dispatch(&command, &session).unwrap();
+            assert!(outcome.emit.effects.is_empty());
+            match outcome.emit.artifact_mutations.pop().unwrap() {
+                Nest3dMutation::DeletePart(edit) => assert_eq!(edit.id, visible),
+                Nest3dMutation::DeleteContainer(edit) => assert_eq!(edit.id, visible),
+                _ => panic!("expected kind deletion"),
+            }
+            let mut missing = document.clone();
+            if kind == "part" { missing.parts.retain(|row| row.id != visible); } else { missing.containers.retain(|row| row.id != visible); }
+            assert!(dispatch(&command, &Session { document: &missing, ..session }).is_err());
+        }
+    }
+
+    #[test]
+    fn retained_search_budget_uses_its_edit_start_value() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/search-budget-witness.json")).unwrap();
+        let config = Nest3dConfig::default(); let transient = Nest3dTransient::default();
+        for case in fixture["cases"].as_array().unwrap() {
+            let mut document = Nest3dSnapshot::default();
+            document.rules.seed = 123;
+            let current = case["current"].as_u64();
+            match case["field"].as_str().unwrap() {
+                "workLimit" => document.rules.work_limit = current,
+                "stallRounds" => document.rules.stall_rounds = current.map(|n| n as u32),
+                "searchLanes" => document.rules.search_lanes = current.map(|n| n as u32),
+                _ => panic!("unknown budget field"),
+            }
+            let session = Session { document: &document, children: None, config: &config, transient: &transient, selection: &[], window_id: Some("window"), locale: Some(Locale::En), preview_placed: None, preview_rows: None, preview_run: None, nest_run: Some(tools::nest::RunKind::Nest) };
+            let command = Nest3dEditorCommand::ChangeRules { field: case["field"].as_str().unwrap().into(), value: case["value"].as_str().unwrap().into(), expected_value: Some(case["expected"].as_str().unwrap().into()) };
+            let result = dispatch(&command, &session);
+            assert_eq!(result.is_ok(), case["accepted"].as_bool().unwrap(), "{case}");
+            if let Ok(mut outcome) = result {
+                assert!(outcome.emit.effects.is_empty());
+                let mutation = outcome.emit.artifact_mutations.pop().unwrap();
+                let mut peer = document.clone();
+                peer.rules.seed = 456;
+                let protocol::MutationAdmission::Admitted(change) = mutation.diff(&peer).admit() else { panic!("budget edit must apply") };
+                let updated = semio_os_kernel::apply_diff_cold(change.diff(), &peer).unwrap();
+                let changed = match case["field"].as_str().unwrap() {
+                    "workLimit" => updated.rules.work_limit,
+                    "stallRounds" => updated.rules.stall_rounds.map(u64::from),
+                    "searchLanes" => updated.rules.search_lanes.map(u64::from),
+                    _ => unreachable!(),
+                };
+                assert_eq!(changed, (!case["value"].as_str().unwrap().is_empty()).then(|| case["value"].as_str().unwrap().parse::<u64>().unwrap()));
+                assert_eq!(updated.rules.seed, 456);
+            }
+        }
+        let document = Nest3dSnapshot::default();
+        let session = Session { document: &document, children: None, config: &config, transient: &transient, selection: &[], window_id: Some("window"), locale: None, preview_placed: None, preview_rows: None, preview_run: None, nest_run: Some(tools::nest::RunKind::Nest) };
+        let unexpected = Nest3dEditorCommand::ChangeRules { field: "gravity".into(), value: "false".into(), expected_value: Some("true".into()) };
+        assert!(dispatch(&unexpected, &session).is_err());
+    }
+
+    #[test]
+    fn target_dimension_witness_keeps_the_target_and_other_axes() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/target-dimension-witness.json")).unwrap();
+        let config = Nest3dConfig::default();
+        let transient = Nest3dTransient::default();
+        let selection = ["container:other".to_string()];
+        for case in fixture["cases"].as_array().unwrap() {
+            let shape = if case["kind"] == "box" {
+                ContainerShape3d::Box { width: case["width"].as_f64().unwrap(), depth: case["depth"].as_f64().unwrap(), height: case["height"].as_f64().unwrap() }
+            } else {
+                ContainerShape3d::Cylinder { radius: case["radius"].as_f64().unwrap(), height: case["height"].as_f64().unwrap() }
+            };
+            let document = Nest3dSnapshot { containers: vec![Container3d { id: "target".into(), shape: shape.clone(), ..Default::default() }, Container3d { id: "other".into(), shape: shape.clone(), ..Default::default() }], ..Default::default() };
+            let session = Session { document: &document, children: None, config: &config, transient: &transient, selection: &selection, window_id: None, locale: None, preview_placed: None, preview_rows: None, preview_run: None, nest_run: Some(tools::nest::RunKind::Nest) };
+            let command = Nest3dEditorCommand::ChangeContainer { id: "target".into(), field: case["field"].as_str().unwrap().into(), value: case["desired"].to_string(), expected_value: Some(case["expected"].to_string()), expected_shape: Some(case["shape"].as_str().unwrap().into()) };
+            let result = dispatch(&command, &session);
+            assert_eq!(result.is_ok(), case["accepted"].as_bool().unwrap(), "{}", case["name"]);
+            if let Ok(mut outcome) = result {
+                assert!(outcome.emit.effects.is_empty());
+                let op = outcome.emit.artifact_mutations.pop().unwrap();
+                let protocol::MutationAdmission::Admitted(change) = op.diff(&document).admit() else { panic!("guarded dimension must apply") };
+                let updated = semio_os_kernel::apply_diff_cold(change.diff(), &document).unwrap();
+                assert_eq!(updated.containers[1].shape, shape);
+                assert_eq!(target_dimension(&updated.containers[0].shape, case["field"].as_str().unwrap()), case["desired"].as_f64());
+                if case["kind"] == "box" { assert_eq!(target_dimension(&updated.containers[0].shape, "depth"), case["depth"].as_f64()); }
+                else { assert_eq!(target_dimension(&updated.containers[0].shape, "radius"), case["radius"].as_f64()); }
+            }
+            let missing_id = Nest3dEditorCommand::ChangeContainer { id: String::new(), field: case["field"].as_str().unwrap().into(), value: case["desired"].to_string(), expected_value: Some(case["expected"].to_string()), expected_shape: Some(case["shape"].as_str().unwrap().into()) };
+            assert!(dispatch(&missing_id, &session).is_err());
+        }
+        let shape = ContainerShape3d::Mesh { positions: vec![], indices: vec![], source_id: "new".into(), scale: [1.0; 3] };
+        let document = Nest3dSnapshot { containers: vec![Container3d { id: "target".into(), shape, ..Default::default() }], ..Default::default() };
+        let session = Session { document: &document, children: None, config: &config, transient: &transient, selection: &[], window_id: None, locale: None, preview_placed: None, preview_rows: None, preview_run: None, nest_run: None };
+        let old_source = Nest3dEditorCommand::ChangeContainer { id: "target".into(), field: "scaleX".into(), value: "2".into(), expected_value: Some("1".into()), expected_shape: Some("mesh:old".into()) };
+        assert!(dispatch(&old_source, &session).is_err());
+    }
+
+    #[test]
+    fn a_late_other_axis_change_is_preserved_through_edit_and_undo() {
+        let shape = ContainerShape3d::Box { width: 5.0, depth: 6.0, height: 7.0 };
+        let document = Nest3dSnapshot { containers: vec![Container3d { id: "target".into(), shape, ..Default::default() }], ..Default::default() };
+        let config = Nest3dConfig::default(); let transient = Nest3dTransient::default();
+        let session = Session { document: &document, children: None, config: &config, transient: &transient, selection: &[], window_id: None, locale: None, preview_placed: None, preview_rows: None, preview_run: None, nest_run: None };
+        let command = Nest3dEditorCommand::ChangeContainer { id: "target".into(), field: "width".into(), value: "4".into(), expected_value: Some("5".into()), expected_shape: Some("box".into()) };
+        let op = dispatch(&command, &session).unwrap().emit.artifact_mutations.pop().unwrap();
+        let mut peer = document.clone();
+        peer.containers[0].shape = ContainerShape3d::Box { width: 5.0, depth: 9.0, height: 7.0 };
+        let protocol::MutationAdmission::Admitted(change) = op.diff(&peer).admit() else { panic!("different axis must merge") };
+        let updated = semio_os_kernel::apply_diff_cold(change.diff(), &peer).unwrap();
+        assert_eq!(target_dimension(&updated.containers[0].shape, "width"), Some(4.0));
+        assert_eq!(target_dimension(&updated.containers[0].shape, "depth"), Some(9.0));
+        let inverse = crate::schema::mutations::inverse_nest3d_mutation(&peer, &op).unwrap();
+        let restored = inverse.iter().rev().fold(updated, |state, mutation| semio_os_kernel::apply_diff_cold(mutation.diff(&state).diff(), &state).unwrap());
+        assert_eq!(restored, peer);
+    }
 
     #[test]
     fn target_kind_changes_validate_the_replacement_and_keep_other_fields() {
@@ -1062,7 +1263,7 @@ mod primitive_dimension_tests {
             assert_eq!(actual, serde_json::from_value::<Vec<f64>>(case["expected"].clone()).unwrap());
             let config = Nest3dConfig::default(); let transient = Nest3dTransient::default();
             let session = Session { document: &base, children: None, config: &config, transient: &transient, selection: &[], window_id: None, locale: None, preview_placed: None, preview_rows: None, preview_run: None, nest_run: None };
-            let command = Nest3dEditorCommand::ChangeContainer { id: "target".into(), field: case["field"].as_str().unwrap().into(), value: case["value"].to_string() };
+            let command = Nest3dEditorCommand::ChangeContainer { id: "target".into(), field: case["field"].as_str().unwrap().into(), value: case["value"].to_string(), expected_value: None, expected_shape: None };
             assert_eq!(dispatch(&command, &session).unwrap().emit.artifact_mutations, vec![op.clone()]);
             let mut peer = base.clone(); peer.containers[0].label = Some("peer".into()); peer.containers[0].cost = 7.0;
             let protocol::MutationAdmission::Admitted(outcome) = op.diff(&peer).admit() else { panic!("metadata edit must coexist") };

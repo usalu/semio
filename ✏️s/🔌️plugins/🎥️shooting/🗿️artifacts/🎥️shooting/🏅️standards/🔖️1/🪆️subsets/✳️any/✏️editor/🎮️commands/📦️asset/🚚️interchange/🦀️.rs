@@ -104,7 +104,7 @@ pub fn import_model(name: &str, payload: &str, maximum_bytes: usize) -> Result<I
     let glb = match format {
         ModelFormat::Glb => {
             let (document, binary) = read_glb(&bytes)?;
-            check_document(&document, binary.len())?;
+            check_document(&document, &binary)?;
             return Ok(ImportedModel { url: payload.to_string(), format: named.or(Some(format)) });
         }
         ModelFormat::Gltf => pack_gltf(&bytes)?,
@@ -210,8 +210,30 @@ fn data_uri(uri: &str) -> Result<(&str, Vec<u8>), ModelFault> {
     Ok((media, decode_base64(text).map_err(|_| DAMAGED)?))
 }
 
+/// 📦️ Recognizes the bounded envelope of a native BRep source carrier.
+fn is_brep_source_carrier(bytes: &[u8]) -> bool {
+    if bytes.len() < 13 || !bytes.starts_with(b"SBRP\x01") || !matches!(bytes[5], 1 | 2) || !matches!(bytes[6], 1 | 2) { return false; }
+    let id_len = u16::from_le_bytes([bytes[7], bytes[8]]) as usize;
+    let pack_len = u32::from_le_bytes([bytes[9], bytes[10], bytes[11], bytes[12]]) as usize;
+    let Some(end) = 13usize.checked_add(id_len) else { return false };
+    if !(1..=1024).contains(&id_len) || !(1..=4 * 1024 * 1024).contains(&pack_len) || end.checked_add(pack_len) != Some(bytes.len()) { return false; }
+    let Some(id) = bytes.get(13..end).and_then(|id| std::str::from_utf8(id).ok()) else { return false };
+    !id.trim().is_empty() && id.chars().count() <= 256
+}
+
+/// 📎️ Checks that a large source view is plain and contains a bounded carrier.
+fn is_large_brep_view(view: &Value, document: &Value, binary: &[u8]) -> bool {
+    if view.as_object().is_none() || view.get("byteStride").is_some() || view.get("buffer").is_none() || number(view, "buffer") != Ok(0) { return false; }
+    if let Some(extensions) = view.get("extensions") {
+        if extensions.as_object().is_none() || extensions.get("EXT_meshopt_compression").is_some() { return false; }
+    }
+    if list(document, "buffers").first().is_none_or(|buffer| buffer.get("uri").is_some()) { return false; }
+    let (Ok(start), Ok(length)) = (number(view, "byteOffset"), number(view, "byteLength")) else { return false };
+    start.checked_add(length).and_then(|end| binary.get(start..end)).is_some_and(is_brep_source_carrier)
+}
+
 /// 🔎️ Every reference of a glTF document stays inside it and there is something to draw.
-fn check_document(document: &Value, binary: usize) -> Result<(), ModelFault> {
+fn check_document(document: &Value, binary: &[u8]) -> Result<(), ModelFault> {
     if !document.get("asset").and_then(|asset| asset.get("version")).and_then(Value::as_str).is_some_and(|version| version.starts_with("2.")) {
         return Err(DAMAGED);
     }
@@ -223,7 +245,7 @@ fn check_document(document: &Value, binary: usize) -> Result<(), ModelFault> {
     let mut buffers = Vec::new();
     for (index, buffer) in list(document, "buffers").iter().enumerate() {
         let length = number(buffer, "byteLength")?;
-        if buffer.get("uri").is_none() && (index != 0 || length > binary) {
+        if buffer.get("uri").is_none() && (index != 0 || length > binary.len()) {
             return Err(DAMAGED);
         }
         buffers.push(length);
@@ -237,10 +259,16 @@ fn check_document(document: &Value, binary: usize) -> Result<(), ModelFault> {
         }
         views.push((length, number(view, "byteStride")?));
     }
-    if let Some(extension) = document.get("extensions").and_then(|extensions| extensions.get("SEMIO_brep")) {
-        let index = extension.get("bufferView").and_then(Value::as_u64).and_then(|index| usize::try_from(index).ok()).ok_or(DAMAGED)?;
-        let &(length, stride) = views.get(index).ok_or(DAMAGED)?;
-        if length == 0 || length > 262_144 || stride != 0 { return Err(DAMAGED); }
+    for name in ["SEMIO_brep", "SEMIO_brep_topology"] {
+        if let Some(extension) = document.get("extensions").and_then(|extensions| extensions.get(name)) {
+            let index = extension.get("bufferView").and_then(Value::as_u64).and_then(|index| usize::try_from(index).ok()).ok_or(DAMAGED)?;
+            let &(length, stride) = views.get(index).ok_or(DAMAGED)?;
+            if length == 0 || stride != 0 { return Err(DAMAGED); }
+            if length > 262_144 {
+                let view = list(document, "bufferViews").get(index).ok_or(DAMAGED)?;
+                if name != "SEMIO_brep" || !is_large_brep_view(view, document, binary) { return Err(DAMAGED); }
+            }
+        }
     }
     let accessors = list(document, "accessors");
     for accessor in accessors {
@@ -336,7 +364,7 @@ fn pack_gltf(bytes: &[u8]) -> Result<Vec<u8>, ModelFault> {
         root.insert("buffers", Value::Array(vec![json!({ "byteLength": (binary.len() as u64) })]));
         root.insert("bufferViews", Value::Array(views));
     }
-    check_document(&document, binary.len())?;
+    check_document(&document, &binary)?;
     Ok(write_glb(&document, &binary))
 }
 //#endregion 🔖️Gltf

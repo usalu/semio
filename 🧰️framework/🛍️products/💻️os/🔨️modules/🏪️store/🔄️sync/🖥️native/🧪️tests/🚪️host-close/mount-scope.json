@@ -1,0 +1,8 @@
+{
+  "document": "shared-document",
+  "space": "space-a",
+  "otherSpace": "space-b",
+  "mountBeforeClose": true,
+  "mountAfterClose": false,
+  "otherSpaceMount": false
+}

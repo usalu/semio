@@ -1,6 +1,7 @@
 //! 🎯️ Drawing tool context: the lasso polygon, the grab and tool context records, the interaction effects and the gesture preview layers.
 
 use super::*;
+pub use semio_s_artifact_draw_drawing_geometry::handles::gradient::DrawingPaintSlot;
 
 //#region 🔖️ToolContext
 pub const DRAWING_GESTURE_PREVIEW_POINT_CAPACITY: usize = 256;
@@ -47,7 +48,7 @@ pub(super) fn append_lasso_point(context: &mut DrawingToolContext, point: [f64;2
 pub enum DrawingGrab {
     Layers { targets: PagedList<PagedUtf8<{usize::MAX}>,{usize::MAX}>, handle: Option<(usize, [f64; 4])> },
     Points { targets: Vec<DrawingPathPointTarget> },
-    Gradient { layer_id: String, source: FillStyle, matrix: [f64; 6], part: GradientPart, tolerance: f64 },
+    Gradient { layer_id: String, slot: DrawingPaintSlot, path: Vec<usize>, source: FillStyle, matrix: [f64; 6], part: GradientPart, tolerance: f64 },
     TextPath { layer_id: String, baseline: semio_s_artifact_draw_drawing_geometry::handles::text_path::TextPathBaseline },
 }
 
@@ -318,7 +319,38 @@ pub fn drawing_grab_leaf(grab: &DrawingGrab, start: [f64; 2], cursor: [f64; 2], 
             (delta.iter().all(|value| value.is_finite()) && delta != [0.0, 0.0]).then(|| drag_path_points(targets.clone().into(), delta[0], delta[1]))
         }
         DrawingGrab::TextPath { layer_id, baseline } => baseline.drag(start, cursor).map(|path| semio_s_artifact_draw_drawing_style::replace_text_path::mutation::replace_text_path(layer_id.clone().into(), Some(path))),
-        DrawingGrab::Gradient { layer_id, source, matrix, part, tolerance } => gradient_drag(source, *part, *matrix, start, cursor, *tolerance).map(|fill| replace_layer_fill(layer_id.clone().into(), Some(fill))),
+        DrawingGrab::Gradient { .. } => None,
+    }
+}
+/// 🔐️ The exact editable layer and captured paint, only while its bounded ancestry still matches.
+fn gradient_target<'a>(grab:&DrawingGrab,document:&'a DrawingSnapshot)->Option<&'a DrawingLayerNode>{
+    let DrawingGrab::Gradient{layer_id,slot,path,source,matrix,..}=grab else{return None};
+    if path.is_empty()||path.len()>32{return None;}
+    let mut layers=&document.layers;let mut world=[1.0,0.0,0.0,1.0,0.0,0.0];
+    for (depth,index) in path.iter().enumerate(){
+        let layer=layers.get(*index)?;let base=layer_base(layer);
+        if base.locked||!base.visible{return None;}
+        world=multiply(world,semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix(&base.transform));
+        if depth+1==path.len(){
+            if !base.id.eq_str(layer_id)||world!=*matrix{return None;}
+            let paint=slot.paint(&base.attributes);
+            return (paint==Some(source)).then_some(layer);
+        }
+        let DrawingLayerNode::Group(group)=layer else{return None};layers=&group.children;
+    }
+    None
+}
+
+/// 🔐️ Whether the original gradient target is still safe to edit.
+pub fn gradient_grab_matches(grab:&DrawingGrab,document:&DrawingSnapshot)->bool{gradient_target(grab,document).is_some()}
+
+/// 🌈️ Builds a final gradient mutation against the live stroke, preserving unrelated concurrent stroke edits.
+pub fn drawing_gradient_leaf(grab:&DrawingGrab,document:&DrawingSnapshot,start:[f64;2],cursor:[f64;2])->Option<DrawingMutation>{
+    let DrawingGrab::Gradient{layer_id,slot,source,matrix,part,tolerance,..}=grab else{return None};
+    let layer=gradient_target(grab,document)?;let paint=gradient_drag(source,*part,*matrix,start,cursor,*tolerance)?;
+    match slot{
+        DrawingPaintSlot::Fill=>Some(replace_layer_fill(layer_id.clone().into(),Some(paint))),
+        DrawingPaintSlot::Stroke=>{let mut stroke=layer_base(layer).attributes.stroke.as_ref()?.clone();stroke.paint=Some(paint);Some(semio_s_artifact_draw_drawing_style::replace_layer_stroke::mutation::replace_layer_stroke(layer_id.clone().into(),Some(stroke)))}
     }
 }
 //#endregion 🔖️DocumentHelpers

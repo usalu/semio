@@ -67,8 +67,14 @@ def split(text):
 def references(text):
     code, literals = split(text)
     found = [m.group(1) for m in re.finditer(r'\binclude(?:_str|_bytes)?!\(\s*"(\d+)"', code)]
-    if not re.search(r"\bmod\s+\w+\s*\{", code):
-        found += [m.group(1) for m in re.finditer(r'#\[path\s*=\s*"(\d+)"\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*;', code)]
+    stack, inside = [], []
+    for at, c in enumerate(code):
+        inside.append(any(stack))
+        if c == "{":
+            stack.append(re.search(r"\bmod\s+\w+\s*$", code[:at][-200:]) is not None)
+        elif c == "}" and stack:
+            stack.pop()
+    found += [m.group(1) for m in re.finditer(r'#\[path\s*=\s*"(\d+)"\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*;', code) if not inside[m.start()]]
     return sorted(literals[int(index)] for index in found)
 
 

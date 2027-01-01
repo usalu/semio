@@ -1,0 +1,327 @@
+{
+  "positionOffset": 20,
+  "positionStride": 16,
+  "indexOffset": 84,
+  "pageWidths": [
+    1,
+    2,
+    7,
+    32
+  ],
+  "positions": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      1,
+      0
+    ]
+  ],
+  "cases": [
+    {
+      "name": "indexed triangles with a reflected piece and translated node",
+      "mode": 4,
+      "indices": [
+        2,
+        0,
+        1
+      ],
+      "node": {
+        "translation": [
+          0,
+          0,
+          2
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "piece": {
+        "translation": [
+          10,
+          20,
+          30
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          -2,
+          3,
+          4
+        ]
+      },
+      "faces": [
+        [
+          [
+            10,
+            14,
+            34
+          ],
+          [
+            8,
+            14,
+            30
+          ],
+          [
+            10,
+            14,
+            30
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "implicit triangle strip",
+      "mode": 5,
+      "indices": null,
+      "node": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "piece": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "faces": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "indexed triangle fan",
+      "mode": 6,
+      "indices": [
+        0,
+        2,
+        3,
+        1
+      ],
+      "node": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "piece": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "faces": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "indexed triangles with nonuniform scale and normalized world rotation",
+      "mode": 4,
+      "indices": [
+        0,
+        1,
+        2
+      ],
+      "node": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "piece": {
+        "translation": [
+          2,
+          3,
+          4
+        ],
+        "rotation": [
+          0,
+          0,
+          2,
+          2
+        ],
+        "scale": [
+          2,
+          3,
+          4
+        ]
+      },
+      "faces": [
+        [
+          [
+            2,
+            3,
+            4
+          ],
+          [
+            2,
+            5,
+            4
+          ],
+          [
+            2,
+            3,
+            8
+          ]
+        ]
+      ]
+    }
+  ],
+  "rejections": [
+    {
+      "mode": 4,
+      "indices": [
+        1,
+        2,
+        0,
+        3
+      ],
+      "error": "invalid-triangle-count"
+    },
+    {
+      "mode": 5,
+      "indices": [
+        2,
+        1
+      ],
+      "error": "invalid-triangle-count"
+    },
+    {
+      "mode": 6,
+      "indices": [
+        0,
+        9,
+        2
+      ],
+      "error": "triangle-index-out-of-range"
+    }
+  ]
+}

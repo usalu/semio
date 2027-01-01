@@ -1,0 +1,1 @@
+{"cases":[{"slot":1,"generation":4,"otherSlot":1,"otherGeneration":4,"equal":true},{"slot":1,"generation":4,"otherSlot":1,"otherGeneration":5,"equal":false},{"slot":1,"generation":4,"otherSlot":2,"otherGeneration":4,"equal":false}]}

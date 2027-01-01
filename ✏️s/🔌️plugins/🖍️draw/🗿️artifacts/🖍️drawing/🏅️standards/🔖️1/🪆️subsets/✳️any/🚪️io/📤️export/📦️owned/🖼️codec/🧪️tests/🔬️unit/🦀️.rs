@@ -131,3 +131,27 @@ fn a_stopped_encoder_releases_at_most_one_mebibyte_per_step() {
         }
     }
 }
+
+#[test]
+fn webp_refuses_an_oversized_stream_before_it_is_finalized() {
+    let corpus = corpus();
+    let row = &corpus["webpEarly"];
+    let number = |key: &str| row[key].as_u64().unwrap() as u32;
+    let (width, height, maximum) = (number("width"), number("height"), number("maximum") as usize);
+    let pixels = noise(width, height, number("seed"));
+    let mut job = RasterCodec::new("webp", width, height, 95, false).unwrap();
+    let mut output = Vec::new();
+    loop {
+        match job.advance(&pixels, 0, &mut output, maximum) {
+            Ok(false) => {},
+            Err(RasterCodecRefusal::Output) => break,
+            result => panic!("unexpected WebP result: {result:?}"),
+        }
+    }
+    let Job::Webp(encoder) = &job.job else { panic!("expected WebP job") };
+    assert!(encoder.buffered_length() > maximum);
+    assert_eq!(encoder.output_length(), 0);
+    assert!(output.is_empty());
+    let accepted = finish(RasterCodec::new("webp", width, height, 95, false).unwrap(), &pixels, number("acceptedMaximum") as usize).unwrap();
+    assert!(accepted.starts_with(b"RIFF"));
+}

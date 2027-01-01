@@ -1,6 +1,7 @@
 //! 🔧️ Play app, retained commands and tool proofs: the puzzle5d play app with its render body, the retained command job factory and the bounded first-step tool proofs. See [`super`].
 
 use super::*;
+use crate::editor::puzzle5d::interaction::{PUZZLE5D_EXPORT_TOOL_ID, PUZZLE5D_STANDARD_RETAINED_TOOL_IDS};
 
 //#region 🔖️PlayApp
 // 🧩️ B1: Puzzle-5d play app. Stateless: the persisted document (bare `Puzzle5dDocument` json) lives in
@@ -45,7 +46,7 @@ pub struct Puzzle5dRetainedCommandJobFactory {
 impl Puzzle5dRetainedCommandJobFactory {
     pub fn new(controller_id: &str) -> Self {
         Self {
-            keys: PUZZLE5D_RETAINED_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect(),
+            keys: PUZZLE5D_STANDARD_RETAINED_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect(),
             contract: ToolExecutionContract::resumable(PUZZLE5D_RETAINED_RAW_BYTES, PUZZLE5D_RETAINED_DECODED_ITEMS, PUZZLE5D_RETAINED_STEP_WORK, crate::retained_command::PUZZLE_COMMAND_OUTPUT_BYTES, crate::retained_command::PUZZLE_COMMAND_STEP_MICROS, 1, 1),
         }
     }
@@ -78,7 +79,7 @@ impl ToolJobFactory for Puzzle5dRetainedCommandJobFactory {
 
 impl ArtifactOwnedToolJobFactory for Puzzle5dRetainedCommandJobFactory {
     type Owner = EditorApp<Puzzle5dPlayApp>;
-    const TOOL_IDS: &'static [&'static str] = PUZZLE5D_RETAINED_TOOL_IDS;
+    const TOOL_IDS: &'static [&'static str] = PUZZLE5D_STANDARD_RETAINED_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = PUZZLE5D_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
         ArtifactToolPublicationContract { tool_id: "canvasPointerDown", lanes: &[ArtifactToolPublicationLane::HostOnly] },
@@ -92,7 +93,6 @@ impl ArtifactOwnedToolJobFactory for Puzzle5dRetainedCommandJobFactory {
         ArtifactToolPublicationContract { tool_id: "engagementInput", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "engagementRepeatLast", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "engagementSubmit", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient, ArtifactToolPublicationLane::Interaction] },
-        ArtifactToolPublicationContract { tool_id: "exportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "importSnapshot", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "openAddPartDialog", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "openImportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
@@ -161,6 +161,55 @@ impl ArtifactOwnedToolJobFactory for Puzzle5dRetainedCommandJobFactory {
         ArtifactToolPublicationContract { tool_id: "setVoxelDims", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ];
 }
+/// 📤️ Only snapshot export can reserve a full segmented download.
+pub const PUZZLE5D_STREAMING_EXPORT_BYTES: usize = semio_plugin::app::ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES;
+const PUZZLE5D_STREAMING_EXPORT_STEP_WORK: u64 = semio_plugin::app::ArtifactOutputChunks::CHUNK_BYTES as u64;
+
+pub struct Puzzle5dExportCommandJobFactory {
+    keys: [ToolFactoryKey; 1],
+}
+
+impl Puzzle5dExportCommandJobFactory {
+    pub fn new(controller_id: &str) -> Self {
+        Self { keys: [ToolFactoryKey::new(controller_id, PUZZLE5D_EXPORT_TOOL_ID)] }
+    }
+}
+
+impl ToolJobFactory for Puzzle5dExportCommandJobFactory {
+    type Payload = semio_plugin::retained_command::ArtifactRetainedCommandPayload<EditorApp<Puzzle5dPlayApp>>;
+    type Job = semio_plugin::retained_command::ArtifactRetainedCommandJob<EditorApp<Puzzle5dPlayApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] {
+        &self.keys
+    }
+
+    fn payload_schema_id(&self) -> &str {
+        PUZZLE5D_RETAINED_PAYLOAD_SCHEMA
+    }
+
+    fn classification(&self) -> InteractiveJobClassification {
+        InteractiveJobClassification::Migrated
+    }
+
+    fn execution_contract(&self) -> ToolExecutionContract {
+        ToolExecutionContract::resumable(PUZZLE5D_RETAINED_RAW_BYTES, PUZZLE5D_RETAINED_DECODED_ITEMS, PUZZLE5D_STREAMING_EXPORT_STEP_WORK, PUZZLE5D_STREAMING_EXPORT_BYTES, crate::retained_command::PUZZLE_COMMAND_STEP_MICROS, 1, 1)
+    }
+
+    semio_plugin_retained_command::retained_command_factory_admission!(maximum_raw_bytes: |payload| payload.maximum_raw_bytes, checkpoint_resume: true);
+
+    
+}
+
+impl ArtifactOwnedToolJobFactory for Puzzle5dExportCommandJobFactory {
+    type Owner = EditorApp<Puzzle5dPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = &[PUZZLE5D_EXPORT_TOOL_ID];
+    const DOCUMENT_SCHEMA: &'static str = PUZZLE5D_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
+        ArtifactToolPublicationContract { tool_id: PUZZLE5D_EXPORT_TOOL_ID, lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ];
+    const DOCUMENT_ORIGINAL_READ_TOOLS: &'static [&'static str] = Self::TOOL_IDS;
+}
+
 //#endregion 🧵️RetainedCommands
 
 //#region 📬️StorePreparation
@@ -189,7 +238,9 @@ pub struct Puzzle5dRetainedCommandProofs;
 
 impl Puzzle5dRetainedCommandProofs {
     pub fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
-        Self::bounded_first_step_tool_proofs()
+        let mut proofs = Self::bounded_first_step_tool_proofs();
+        proofs.extend(Puzzle5dExportCommandProofs::bounded_first_step_tool_proofs());
+        proofs
     }
 
     semio_plugin::bounded_first_step_tool_proofs! {
@@ -212,7 +263,6 @@ impl Puzzle5dRetainedCommandProofs {
             "engagementInput",
             "engagementRepeatLast",
             "engagementSubmit",
-            "exportSnapshot",
             "importSnapshot",
             "openAddPartDialog",
             "openImportSnapshot",
@@ -280,6 +330,21 @@ impl Puzzle5dRetainedCommandProofs {
             "setTargetVolumeLocked",
             "setVoxelDims"
         ]
+    }
+}
+
+struct Puzzle5dExportCommandProofs;
+
+impl Puzzle5dExportCommandProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<Puzzle5dPlayApp>,
+        owner_file: "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.puzzle.puzzle5d@1/*#editor",
+        artifact_schema: "puzzle.5d",
+        factory: "Puzzle5dExportCommandJobFactory",
+        factory_type: Puzzle5dExportCommandJobFactory,
+        contract: ToolExecutionContract::resumable(PUZZLE5D_RETAINED_RAW_BYTES, PUZZLE5D_RETAINED_DECODED_ITEMS, PUZZLE5D_STREAMING_EXPORT_STEP_WORK, PUZZLE5D_STREAMING_EXPORT_BYTES, 7_500, 1, 1),
+        tools: ["exportSnapshot"]
     }
 }
 

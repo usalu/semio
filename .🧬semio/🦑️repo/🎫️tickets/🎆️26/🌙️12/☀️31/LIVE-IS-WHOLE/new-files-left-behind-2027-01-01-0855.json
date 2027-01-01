@@ -1,0 +1,1681 @@
+{
+"m01": [
+[
+"28 Dec 05:13",
+679236,
+"✏️s/.5e3041b"
+],
+[
+"13 Dec 03:50",
+678217,
+"✏️s/.61258d7"
+],
+[
+"10 Nov 00:56",
+676778,
+"✏️s/.c39bf2a"
+],
+[
+"01 Jan 05:50",
+724,
+"✏️s/🔌️plugins/🪺️nest/⚙️engine/📏️linear/🧪️tests/🧫️fixtures/priority.json"
+],
+[
+"01 Jan 08:32",
+3451,
+"✏️s/🔌️plugins/🪺️nest/⚙️engine/🧊️spatial/🧪️tests/🔬️unit/live-rules.rs"
+],
+[
+"01 Jan 08:24",
+589,
+"✏️s/🔌️plugins/🪺️nest/⚙️engine/🧊️spatial/🧪️tests/🔬️unit/search-budget.json"
+],
+[
+"01 Jan 06:22",
+352,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/curve-priority.json"
+],
+[
+"01 Jan 06:46",
+3992,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/hover-geometry.json"
+],
+[
+"01 Jan 07:00",
+583,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/linear-sparse-quantity.json"
+],
+[
+"01 Jan 05:52",
+724,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📏️linear/🧪️tests/🧫️fixtures/priority.json"
+],
+[
+"01 Jan 06:17",
+4832,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔗️linked-member.rs"
+],
+[
+"10 Nov 00:56",
+686672,
+"🌎️hub/.5f5566a"
+],
+[
+"19 Dec 17:51",
+688188,
+"🌎️hub/.69c354d"
+],
+[
+"20 Dec 04:30",
+688133,
+"🌎️hub/.b554763"
+],
+[
+"21 Dec 09:41",
+688133,
+"🌎️hub/.f18ebbb"
+],
+[
+"01 Jan 07:10",
+2122,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/stationary-hover-renderer.test.tsx"
+],
+[
+"01 Jan 07:07",
+308,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/stationary-hover.json"
+],
+[
+"01 Jan 07:22",
+2023,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/stationary-hover.test.ts"
+],
+[
+"01 Jan 08:03",
+690,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/📎️natural-action/custody-cases.json"
+],
+[
+"01 Jan 08:00",
+1018,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/📎️natural-action/joined-ranges.json"
+],
+[
+"01 Jan 06:44",
+112,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖱️gesture-sample-lane/hover-geometry.json"
+],
+[
+"01 Jan 06:36",
+200,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/hover-moving.json"
+]
+],
+"m07": [
+[
+"01 Jan 06:42",
+245,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/edge-retention.json"
+],
+[
+"01 Jan 08:30",
+6151,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/exact-property-values.json"
+],
+[
+"01 Jan 08:30",
+3955,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/exact-property-values.schema.json"
+],
+[
+"01 Jan 06:42",
+183,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/port-replacement.json"
+],
+[
+"01 Jan 08:14",
+111,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️exact-values.json"
+],
+[
+"01 Jan 08:15",
+749,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🔤️expression-language/🧫️vectors/integer.json"
+],
+[
+"01 Jan 08:12",
+2805,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🕸️port-graph-rewriting/🧪️tests/🔬️unit/value-fidelity.json"
+],
+[
+"01 Jan 08:12",
+2276,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🕸️port-graph-rewriting/🧪️tests/🔬️unit/value-fidelity.schema.json"
+],
+[
+"01 Jan 06:46",
+1609,
+"✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🧪️tests/🌐️release/cycle-rewrite.graphml"
+],
+[
+"01 Jan 08:20",
+867,
+"✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🧪️tests/🌐️release/exact-property.graphml"
+],
+[
+"22 Nov 04:32",
+687578,
+"🌎️hub/.fb27c23"
+],
+[
+"01 Jan 08:00",
+1912,
+"🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🗃️stage-cache/🧪️reclaim-fixture.json"
+],
+[
+"01 Jan 08:26",
+671,
+"🧰️framework/🔨️modules/🕸️graph/🗣️dsl/🧪️tests/🔬️wire-unit/typed-values-oracle.mjs"
+],
+[
+"01 Jan 08:26",
+308,
+"🧰️framework/🔨️modules/🕸️graph/🗣️dsl/🧪️tests/🔬️wire-unit/typed-values.json"
+],
+[
+"01 Jan 08:28",
+1643,
+"🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🌲️canonical/typed.rs"
+],
+[
+"01 Jan 08:42",
+6310,
+"🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/📜️wire.rs"
+],
+[
+"01 Jan 08:42",
+4094,
+"🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/🛫️wire.rs"
+],
+[
+"01 Jan 08:34",
+2521,
+"🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/🦀️.rs"
+],
+[
+"01 Jan 08:25",
+2365,
+"🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/🧪️tests/cursor.json"
+],
+[
+"01 Jan 08:25",
+1078,
+"🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/🧪️tests/cursor.schema.json"
+],
+[
+"01 Jan 08:17",
+965,
+"🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/🧪️tests/wire.json"
+],
+[
+"01 Jan 08:17",
+1145,
+"🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/🧪️tests/wire.schema.json"
+],
+[
+"01 Jan 08:19",
+1366,
+"🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/🧪️tests/🦀️.rs"
+]
+],
+"m10": [
+[
+"15 Dec 21:35",
+678217,
+"✏️s/.d650283"
+],
+[
+"01 Jan 06:42",
+2465,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️edit-stroke-paint/🦀️.rs"
+],
+[
+"01 Jan 06:41",
+1252,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️edit-stroke-paint/🧪️tests/🔬️unit/🟦️.ts"
+],
+[
+"01 Jan 06:42",
+3189,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️edit-stroke-paint/🧪️tests/🔬️unit/🦀️.rs"
+],
+[
+"01 Jan 06:42",
+2784,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️edit-stroke-paint/🧪️tests/🧫️fixtures/🔣️.json"
+],
+[
+"01 Jan 06:37",
+364,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️edit-stroke-paint/🧬️schema/🔣️.json"
+],
+[
+"01 Jan 06:25",
+199,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🧪️tests/🔣️retained-preview.json"
+],
+[
+"01 Jan 06:57",
+8601,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️canvas-tool/🧪️common.rs"
+],
+[
+"01 Jan 08:10",
+4448,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🧪️asset-hash.json"
+],
+[
+"01 Jan 08:30",
+8097,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️canvas-output/🖼️candidate-raster/🦀️.rs"
+],
+[
+"22 Dec 17:50",
+4189,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️canvas-output/🧲️candidates/🦀️.rs"
+],
+[
+"01 Jan 06:33",
+976,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🧪️vector.test.ts"
+],
+[
+"01 Jan 07:47",
+298,
+"✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧱️pattern-preview.json"
+],
+[
+"01 Jan 06:25",
+2046,
+"✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧱️pattern-preview.mjs"
+],
+[
+"01 Jan 06:24",
+1852,
+"✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧱️pattern-preview.test.mjs"
+],
+[
+"01 Jan 06:26",
+684,
+"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🎬️scene-assembly/🧪️tests/🔬️unit/external-ktx2.json"
+],
+[
+"28 Dec 15:15",
+689196,
+"🌎️hub/.0ea6f45"
+],
+[
+"20 Dec 04:31",
+688133,
+"🌎️hub/.ad6ef4b"
+],
+[
+"01 Jan 08:32",
+2378,
+"🧰️framework/🔨️modules/♾️infinite/🌍️world/🎨️r3f/🎬️canvas/🛑️events/🟦️.ts"
+],
+[
+"01 Jan 08:33",
+3183,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🌲️surface-raycast/👷️preparation/📦️worker.ts"
+],
+[
+"01 Jan 07:55",
+412,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🌲️surface-raycast/👷️preparation/🔣️wire.ts"
+],
+[
+"01 Jan 08:02",
+9018,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🌲️surface-raycast/👷️preparation/🟦️.ts"
+],
+[
+"01 Jan 08:33",
+1643,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🌲️surface-raycast/👷️preparation/🧵️surface-pick-worker.ts"
+],
+[
+"01 Jan 08:34",
+10065,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🛑️pick-gate/🟦️.ts"
+],
+[
+"01 Jan 07:55",
+494,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🛑️pick-gate/🟦️.tsx"
+],
+[
+"01 Jan 07:09",
+159,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/deformed-sides.json"
+],
+[
+"01 Jan 08:20",
+1036,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/static-binding.json"
+],
+[
+"01 Jan 08:40",
+12331,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/static-binding.test.ts"
+],
+[
+"01 Jan 07:46",
+403,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🍰️sliced-index/affine-rays.json"
+],
+[
+"01 Jan 06:31",
+316,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧱️surface-pick/shared-positions.json"
+],
+[
+"01 Jan 06:31",
+1841,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧱️surface-pick/shared-positions.test.ts"
+],
+[
+"01 Jan 08:20",
+6207,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧊️instance-node/👷️surface-pick-binding.ts"
+],
+[
+"01 Jan 07:42",
+270,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🧱️pattern-paint/🧪️tests/opacity.json"
+],
+[
+"01 Jan 07:23",
+551,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/fit-shortcuts.json"
+],
+[
+"01 Jan 07:41",
+794,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧊️frozen/🟦️.tsx"
+],
+[
+"01 Jan 05:51",
+189,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/👯️twin-documents/normal-open-cancel.json"
+],
+[
+"01 Jan 07:37",
+203,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/clipboard-owner.json"
+],
+[
+"01 Jan 07:33",
+343,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/clipboard-publication.json"
+],
+[
+"01 Jan 08:27",
+114,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/image-paged.json"
+]
+],
+"m14": [],
+"m15": [
+[
+"31 Dec 17:35",
+710,
+"✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/opening-order.json"
+],
+[
+"31 Dec 17:26",
+1276,
+"✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/outline-pointer.json"
+],
+[
+"31 Dec 19:41",
+3398,
+"✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🧪️tests/🔬️unit/curved-crop.json"
+],
+[
+"31 Dec 20:58",
+1302,
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌡️temperature-state/📦️packages/🦀️rust/Cargo.toml"
+],
+[
+"31 Dec 20:36",
+64,
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌡️temperature-state/🧪️tests/🔣️.json"
+],
+[
+"31 Dec 17:11",
+501,
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🧪️tests/🧫️fixtures/concave-scene.json"
+],
+[
+"31 Dec 17:11",
+1052,
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🧪️tests/🧫️fixtures/concave-scene.schema.json"
+],
+[
+"31 Dec 19:07",
+984,
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🧪️tests/🧫️fixtures/door-preview.json"
+],
+[
+"31 Dec 19:09",
+4398,
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/📐️geometry/🚪️opening-partition/🦀️.rs"
+],
+[
+"31 Dec 19:54",
+175,
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🧫️fixtures/mixed-opening-bays.json"
+],
+[
+"31 Dec 18:59",
+814,
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🧫️fixtures/opaque-chain.json"
+],
+[
+"31 Dec 19:00",
+1647,
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🧫️fixtures/opaque-chain.schema.json"
+],
+[
+"31 Dec 20:27",
+176,
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🧫️fixtures/opaque-state-order.json"
+],
+[
+"31 Dec 18:11",
+5201,
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/📐️surface-ring/🦀️.rs"
+],
+[
+"01 Jan 07:20",
+2771,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/💱️cost-basis/🦀️.rs"
+],
+[
+"01 Jan 07:09",
+872,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/💱️cost-basis/🧪️tests/cases.json"
+],
+[
+"01 Jan 07:09",
+1262,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/💱️cost-basis/🧪️tests/🦀️.rs"
+],
+[
+"01 Jan 07:09",
+1567,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/💱️cost-basis/🧬️schema/🟨️.json"
+],
+[
+"01 Jan 07:13",
+803,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/door-selection.json"
+],
+[
+"01 Jan 08:30",
+278,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/energyplus-notices.json"
+],
+[
+"31 Dec 18:33",
+18173,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️dispatch-scrub-and-run-laws/support.rs"
+],
+[
+"31 Dec 19:14",
+1157,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/native-envelope.json"
+],
+[
+"01 Jan 08:35",
+2406,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/native-json-refusal.json"
+],
+[
+"31 Dec 21:31",
+1176,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/opening-receipt.json"
+],
+[
+"31 Dec 19:38",
+2055,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/opening-receipt.schema.json"
+],
+[
+"31 Dec 19:32",
+422,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🚪️openings/paired-lookup.json"
+],
+[
+"31 Dec 21:57",
+8730,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🚪️openings/zone-geometry.json"
+],
+[
+"31 Dec 18:04",
+440,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🧫️fixtures/concave-opening.json"
+],
+[
+"31 Dec 18:04",
+747,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🧫️fixtures/concave-opening.schema.json"
+],
+[
+"31 Dec 22:01",
+3056,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧪️tests/🔀️format-carriers/🦀️.rs"
+],
+[
+"31 Dec 18:50",
+271,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️round-trip/🚪️doors.json"
+],
+[
+"31 Dec 20:10",
+7971,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-area.json"
+],
+[
+"31 Dec 20:08",
+7982,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-construction.json"
+],
+[
+"31 Dec 20:10",
+8564,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-identity.json"
+],
+[
+"31 Dec 20:10",
+9149,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-interzone.json"
+],
+[
+"31 Dec 20:08",
+7971,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-name.json"
+],
+[
+"31 Dec 20:10",
+8804,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-overlap.json"
+],
+[
+"31 Dec 20:10",
+7971,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🗝️delete/🧪️native/🧫️fixtures/invalid-polygon.json"
+],
+[
+"31 Dec 20:04",
+11766,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/✂️deletion/🛂️guard/🚪️bay/🦀️.rs"
+],
+[
+"31 Dec 20:09",
+5986,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/✂️deletion/🛂️guard/🚪️construction/🦀️.rs"
+],
+[
+"31 Dec 20:30",
+3720,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/✂️deletion/🛂️guard/🪟️host/🦀️.rs"
+],
+[
+"31 Dec 20:39",
+2070,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪟️fenestration/♻️restore/📐️pair/🦀️.rs"
+],
+[
+"31 Dec 20:38",
+3034,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪟️fenestration/♻️restore/🦀️.rs"
+],
+[
+"31 Dec 20:36",
+10360,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪟️fenestration/♻️restore/🧬️schema/🔣️.json"
+],
+[
+"01 Jan 08:04",
+2130,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🧵️run-job/🎟️variant/🦀️.rs"
+],
+[
+"25 Dec 21:37",
+688831,
+"🌎️hub/.8743c92"
+],
+[
+"31 Dec 20:49",
+486,
+"🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧪️tests/🧫️fixtures/candidate-schema.json"
+],
+[
+"31 Dec 20:49",
+168,
+"🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧪️tests/🧫️fixtures/candidate.json"
+],
+[
+"31 Dec 20:38",
+1538,
+"🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧪️tests/🧫️fixtures/cases.json"
+],
+[
+"31 Dec 20:27",
+832,
+"🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧪️tests/🧫️fixtures/errors-schema.json"
+],
+[
+"31 Dec 20:27",
+407,
+"🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧪️tests/🧫️fixtures/errors.json"
+],
+[
+"31 Dec 19:57",
+633,
+"🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧪️tests/🧫️fixtures/number-cases.json"
+],
+[
+"31 Dec 19:57",
+1096,
+"🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧪️tests/🧫️fixtures/number-schema.json"
+],
+[
+"31 Dec 19:21",
+920,
+"🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧪️tests/🧫️fixtures/schema.json"
+],
+[
+"31 Dec 17:45",
+745,
+"🧰️framework/🔨️modules/📐️geometry/🗂️spatial-grid/🧪️tests/🔬️unit/turns.json"
+],
+[
+"31 Dec 21:26",
+486,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/📬️archive-receipt/retry-schema.json"
+],
+[
+"31 Dec 21:26",
+81,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/📬️archive-receipt/retry.json"
+],
+[
+"31 Dec 21:57",
+833,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/packet-retry-schema.json"
+],
+[
+"31 Dec 21:57",
+291,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/packet-retry.json"
+],
+[
+"31 Dec 21:33",
+739,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/release-retry-schema.json"
+],
+[
+"31 Dec 21:33",
+222,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/release-retry.json"
+],
+[
+"31 Dec 21:18",
+604,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🧫️fixtures/recovery-notice-schema.json"
+],
+[
+"31 Dec 21:17",
+113,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🧫️fixtures/recovery-notice.json"
+],
+[
+"31 Dec 21:21",
+976,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🧫️fixtures/release-preflight-schema.json"
+],
+[
+"31 Dec 21:21",
+281,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🧫️fixtures/release-preflight.json"
+],
+[
+"31 Dec 21:49",
+1037,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🧪️tests/committed-retry-schema.json"
+],
+[
+"31 Dec 21:49",
+278,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🧪️tests/committed-retry.json"
+],
+[
+"31 Dec 21:49",
+3492,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🧪️tests/committed-retry.test.ts"
+],
+[
+"31 Dec 21:42",
+1173,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🧪️tests/release-retry-schema.json"
+],
+[
+"31 Dec 21:42",
+608,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🧪️tests/release-retry.json"
+],
+[
+"31 Dec 21:42",
+3153,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🧪️tests/release-retry.test.ts"
+],
+[
+"31 Dec 19:23",
+1502,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🌳️outline/typeahead.json"
+],
+[
+"01 Jan 08:22",
+767,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/📈️chart-readout/input-follow.json"
+],
+[
+"01 Jan 08:27",
+5266,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/📈️chart-readout/metadata-admission.json"
+],
+[
+"31 Dec 17:30",
+295,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/canvas-outline.json"
+]
+],
+"m16": [],
+"m18": [
+[
+"28 Dec 14:39",
+678871,
+"✏️s/.25a6e4c"
+],
+[
+"25 Dec 21:15",
+678871,
+"✏️s/.8895023"
+],
+[
+"25 Dec 21:36",
+688831,
+"🌎️hub/.257f155"
+],
+[
+"28 Dec 14:39",
+688831,
+"🌎️hub/.6c36d19"
+],
+[
+"28 Dec 15:08",
+689196,
+"🌎️hub/.bac719c"
+]
+],
+"m21": [
+[
+"31 Dec 20:43",
+150,
+"✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️history-row.json"
+],
+[
+"31 Dec 20:18",
+339,
+"✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📷️shot/🧪️tests/🧫️fixtures/camera-coordinate-edits.json"
+],
+[
+"31 Dec 20:58",
+731,
+"✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📍️set-asset-transform-axis/↩️inverse/🦀️.rs"
+],
+[
+"31 Dec 20:58",
+738,
+"✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📍️set-asset-transform-axis/🔣️.json"
+],
+[
+"31 Dec 21:01",
+1843,
+"✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📍️set-asset-transform-axis/🔺️diff/🦀️.rs"
+],
+[
+"31 Dec 20:58",
+1893,
+"✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📍️set-asset-transform-axis/🦀️.rs"
+],
+[
+"31 Dec 20:58",
+753,
+"✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📍️set-asset-transform-axis/🧬️schema/🔣️.json"
+],
+[
+"31 Dec 21:24",
+4189,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-export.mjs"
+],
+[
+"31 Dec 21:23",
+4010,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-export.test.mjs"
+],
+[
+"31 Dec 18:59",
+454,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-export.worker.js"
+],
+[
+"31 Dec 17:52",
+6654,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-report.fixture.csv"
+],
+[
+"31 Dec 18:41",
+3108,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-report.test.mjs"
+],
+[
+"01 Jan 07:19",
+435,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/artifact-schema-exports.fixture.json"
+],
+[
+"01 Jan 07:24",
+2781,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/artifact-schema-exports.test.mjs"
+],
+[
+"01 Jan 06:31",
+1662,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/binaural-correlation-export.fixture.json"
+],
+[
+"01 Jan 07:24",
+3295,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/coverage.schema.json"
+],
+[
+"31 Dec 21:05",
+423,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/frequency-response-export.fixture.json"
+],
+[
+"31 Dec 18:28",
+392,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/native-modes-preferences.fixture.json"
+],
+[
+"31 Dec 18:29",
+996,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/native-modes-preferences.test.mjs"
+],
+[
+"31 Dec 18:29",
+595,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/native-modes-window.schema.json"
+],
+[
+"31 Dec 17:44",
+3440,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/native-pair-metrics.fixture.json"
+],
+[
+"31 Dec 17:44",
+1214,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/native-pair-metrics.schema.json"
+],
+[
+"31 Dec 17:45",
+1525,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/native-pair-metrics.test.mjs"
+],
+[
+"31 Dec 21:18",
+559,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/point-id.fixture.json"
+],
+[
+"01 Jan 06:08",
+112,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/portable-carrier-control.fixture.json"
+],
+[
+"01 Jan 05:57",
+177,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/portable-file-policy.json"
+],
+[
+"01 Jan 05:56",
+279,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/portable-file-size.fixture.json"
+],
+[
+"31 Dec 21:44",
+685,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/portable-json-input.fixture.json"
+],
+[
+"31 Dec 18:23",
+1368,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-example-classroom.json"
+],
+[
+"31 Dec 18:23",
+1373,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-example-hall.json"
+],
+[
+"31 Dec 18:23",
+1350,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-example-studio.json"
+],
+[
+"31 Dec 18:26",
+1590,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-examples.test.mjs"
+],
+[
+"01 Jan 07:31",
+90,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-recovery.fixture.json"
+],
+[
+"31 Dec 19:36",
+5283,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-stl.mjs"
+],
+[
+"31 Dec 19:39",
+4918,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-stl.test.mjs"
+],
+[
+"01 Jan 08:29",
+171,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/coverage-row.fixture"
+],
+[
+"31 Dec 17:18",
+1996,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/room-shell.fixture.json"
+],
+[
+"31 Dec 17:19",
+1257,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/room-shell.test.mjs"
+],
+[
+"01 Jan 06:22",
+4601,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/analysis_buffer.rs"
+],
+[
+"01 Jan 06:25",
+11519,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/correlation_cursor.rs"
+],
+[
+"01 Jan 08:35",
+8757,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/coverage.rs"
+],
+[
+"01 Jan 08:29",
+7742,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/coverage_record.rs"
+],
+[
+"01 Jan 06:25",
+14720,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/room_frequency.rs"
+],
+[
+"31 Dec 20:38",
+3066,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/tests/frequency_response.rs"
+],
+[
+"31 Dec 17:20",
+1557,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/tests/room_shell.rs"
+],
+[
+"01 Jan 06:32",
+4852,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/correlation_result.rs"
+],
+[
+"01 Jan 08:42",
+14425,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/coverage_job.rs"
+],
+[
+"01 Jan 08:38",
+3875,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/coverage_job_tests.rs"
+],
+[
+"01 Jan 06:32",
+410,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/csv_number.rs"
+],
+[
+"31 Dec 18:42",
+9913,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/custody.rs"
+],
+[
+"01 Jan 06:27",
+9167,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/frequency_custody.rs"
+],
+[
+"01 Jan 06:27",
+16131,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/frequency_job.rs"
+],
+[
+"01 Jan 06:27",
+5441,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/frequency_job_tests.rs"
+],
+[
+"01 Jan 06:32",
+9065,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/frequency_result.rs"
+],
+[
+"31 Dec 18:42",
+14753,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/job.rs"
+],
+[
+"31 Dec 18:41",
+5295,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/job_tests.rs"
+],
+[
+"31 Dec 18:41",
+6365,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/result.rs"
+],
+[
+"01 Jan 08:42",
+6795,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/source.rs"
+],
+[
+"31 Dec 21:29",
+203,
+"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🎨️formatting-layout.json"
+],
+[
+"31 Dec 20:38",
+175,
+"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔊️wav/🏅️standards/🔖️riff-pcm/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🎛️toolbar.json"
+],
+[
+"31 Dec 19:59",
+38,
+"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📌️panels/🧪️tests/🧫️sheet-strip.json"
+],
+[
+"31 Dec 20:12",
+498,
+"✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧫️engagement.json"
+],
+[
+"31 Dec 19:55",
+46,
+"✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🏊️pool/🧪️tests/🔬️unit/🧫️filter-layout.json"
+],
+[
+"31 Dec 21:30",
+689,
+"🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/ordered-sources.json"
+],
+[
+"01 Jan 07:50",
+451,
+"🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/paired-source-cases.json"
+],
+[
+"31 Dec 21:31",
+353,
+"🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/preview-identity.json"
+],
+[
+"01 Jan 06:01",
+440,
+"🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/sphere-preview.json"
+],
+[
+"31 Dec 21:14",
+217,
+"🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/worker-liveness.json"
+],
+[
+"01 Jan 07:13",
+962,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/assembly-corroboration/cases.json"
+],
+[
+"01 Jan 07:51",
+5962,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/assembly-corroboration/🟦️.test.ts"
+],
+[
+"01 Jan 08:31",
+228,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/✂️section-cut/🧪️tests/normal-scale.json"
+],
+[
+"01 Jan 08:31",
+1362,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/✂️section-cut/🧪️tests/normal-scale.test.ts"
+],
+[
+"01 Jan 05:49",
+1624,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/✂️section-cut/🧪️tests/precision.cases.json"
+],
+[
+"01 Jan 06:29",
+557,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🌐️sphere-loader/assembly.cases.json"
+],
+[
+"01 Jan 07:40",
+15498,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🌐️sphere-loader/entry.ts"
+],
+[
+"01 Jan 07:40",
+6209,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🌐️sphere-loader/loader.test.ts"
+],
+[
+"01 Jan 06:25",
+155,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/assembly-scale.json"
+],
+[
+"01 Jan 06:43",
+705,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/compound-cutter.json"
+],
+[
+"31 Dec 21:51",
+157,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/native-box-noop.json"
+],
+[
+"01 Jan 08:31",
+340,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/ordered-assembly-cutter.json"
+],
+[
+"31 Dec 21:52",
+1286,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/ordered-progress.json"
+],
+[
+"01 Jan 07:23",
+86,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/selective-assembly.json"
+],
+[
+"01 Jan 07:29",
+9970,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/selective-assembly.test.ts"
+],
+[
+"01 Jan 07:55",
+10992,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/separation-inventory.test.ts"
+],
+[
+"01 Jan 07:04",
+111,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/separation.json"
+],
+[
+"01 Jan 06:14",
+9141,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/sphere-law.test.ts"
+],
+[
+"31 Dec 20:51",
+613,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧪️tests/bore-fallback.json"
+],
+[
+"31 Dec 17:28",
+327,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/📐️analytic/ownership.json"
+],
+[
+"31 Dec 17:28",
+2978,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/📐️analytic/ownership.test.ts"
+],
+[
+"01 Jan 08:41",
+180,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🎨️paint/alpha-mask.json"
+],
+[
+"01 Jan 05:26",
+294,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🎨️paint/opacity.json"
+],
+[
+"01 Jan 05:27",
+1643,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🎨️paint/opacity.test.ts"
+],
+[
+"01 Jan 06:23",
+126,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🗂️layers/🧪️tests/assembly.json"
+],
+[
+"01 Jan 08:43",
+196,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🧊️model/texture-basis.json"
+],
+[
+"01 Jan 08:43",
+2460,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🧊️model/texture-basis.test.ts"
+],
+[
+"01 Jan 08:38",
+77,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🧵️textures/alpha.json"
+],
+[
+"01 Jan 08:34",
+5042,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🛡️source-custody/browser.test.ts"
+],
+[
+"01 Jan 08:34",
+11085,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🛡️source-custody/browser.ts"
+],
+[
+"01 Jan 07:37",
+193,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🛡️source-custody/cases.json"
+],
+[
+"01 Jan 07:40",
+1306,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🛡️source-custody/🟦️.test.ts"
+],
+[
+"01 Jan 07:37",
+350,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🛡️source-custody/🟦️.ts"
+],
+[
+"01 Jan 06:40",
+216,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🧪️tests/🔭️view/small-face.json"
+],
+[
+"31 Dec 21:06",
+165,
+"🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/✍️text-field-editing-vector-laws/wheel-chain.tsv"
+],
+[
+"31 Dec 20:44",
+50,
+"🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/🪟️overlay-drag-drop-and-scroll-laws/scroll-axes.tsv"
+],
+[
+"31 Dec 21:45",
+164,
+"🧰️framework/🔨️modules/🖱️ui/🧬️schema/📐️chrome-parity-constants/🧫️toast-widths.json"
+],
+[
+"31 Dec 21:46",
+144,
+"🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🗜️row-fit/description.json"
+],
+[
+"01 Jan 06:46",
+627,
+"🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🔳️analytic-bounds/disjoint-bounds.csv"
+],
+[
+"01 Jan 06:46",
+1160,
+"🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🔳️analytic-bounds/disjoint-bounds.test.ts"
+],
+[
+"01 Jan 06:15",
+401,
+"🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachment-cases.json"
+],
+[
+"31 Dec 20:06",
+807,
+"🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🔣️nudge-selection.json"
+],
+[
+"31 Dec 20:23",
+3970,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/⚙️driver.ts"
+],
+[
+"31 Dec 20:19",
+1760,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/📜️capability.ts"
+],
+[
+"31 Dec 20:10",
+2381,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/📡️ingress.ts"
+],
+[
+"31 Dec 20:17",
+2897,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/📤️sender.ts"
+],
+[
+"31 Dec 20:25",
+1111,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/🔣️.json"
+],
+[
+"31 Dec 20:27",
+4046,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/🟦️.ts"
+],
+[
+"31 Dec 20:23",
+3287,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/🧪️tests/⚙️driver.ts"
+],
+[
+"31 Dec 20:33",
+1679,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/🧪️tests/📜️capability.test.ts"
+],
+[
+"31 Dec 20:20",
+1300,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/🧪️tests/📜️capability.ts"
+],
+[
+"31 Dec 20:17",
+5595,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/🧪️tests/📤️sender.ts"
+],
+[
+"31 Dec 20:27",
+8408,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/🧪️tests/🟦️.ts"
+],
+[
+"31 Dec 20:00",
+2464,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-range/🟦️.ts"
+],
+[
+"31 Dec 20:01",
+808,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-range/🧪️tests/🔣️.json"
+],
+[
+"31 Dec 20:01",
+3151,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-range/🧪️tests/🟦️.test.ts"
+],
+[
+"31 Dec 17:49",
+350,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🛰️background-settle/window-program-cases.json"
+],
+[
+"31 Dec 17:45",
+843,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️focus-row-control/scope.json"
+],
+[
+"31 Dec 18:13",
+92,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️focus-window-of-kind/scope.json"
+],
+[
+"31 Dec 19:32",
+324,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️spawned-program-session/mode-pane-lifetime.json"
+],
+[
+"31 Dec 17:11",
+291,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️spawned-program-session/mode-tool-transitions.json"
+],
+[
+"31 Dec 20:03",
+498,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪪️window-action-panel/🔣️.json"
+],
+[
+"31 Dec 20:07",
+4619,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🌐️natural-action.rs"
+],
+[
+"01 Jan 08:42",
+274,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🛑️pick-gate/🟦️.tsx"
+],
+[
+"31 Dec 09:50",
+2974,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/nudge-ownership.json"
+],
+[
+"31 Dec 09:50",
+1066,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/nudge-ownership.schema.json"
+],
+[
+"31 Dec 18:23",
+1751,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🧪️tests/window-retirement-mounted.test.ts"
+],
+[
+"31 Dec 18:21",
+329,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🧪️tests/window-retirement.json"
+],
+[
+"31 Dec 18:21",
+2340,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🧪️tests/window-retirement.test.ts"
+],
+[
+"31 Dec 18:57",
+545,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🧪️tests/👀️form-reveal/🔣️.json"
+],
+[
+"01 Jan 05:39",
+1616,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🔄️recovery-navigation-sync-and-panel-actions/🧪️tests/panel-tab.test.ts"
+],
+[
+"31 Dec 21:14",
+246,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🧪️tests/🧭️canvas-navigation/🔣️.json"
+],
+[
+"31 Dec 21:14",
+1049,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🧪️tests/🧭️canvas-navigation/🟦️.tsx"
+],
+[
+"01 Jan 07:20",
+4263,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🌐️browser/dialog-opening-owners.test.tsx"
+],
+[
+"01 Jan 07:08",
+2678,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️spawned-program/interaction-selection-owners.test.tsx"
+],
+[
+"31 Dec 20:05",
+4187,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🔣️world-key-gate.json"
+],
+[
+"31 Dec 20:11",
+371,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🔣️nudge-delivery.json"
+],
+[
+"31 Dec 20:09",
+3085,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/📎️natural-picker.rs"
+],
+[
+"01 Jan 07:01",
+634,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-chrome-overlays-tour/dialog-origin.json"
+],
+[
+"01 Jan 06:49",
+2100,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-tutorial/interaction-selection-owners.json"
+],
+[
+"31 Dec 20:16",
+184,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/💾️kept-view/🪟️window-configs/🧪️tests/cancel-restore.json"
+],
+[
+"01 Jan 06:09",
+368,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📂️editor-files/🧪️tests/🔬️unit/🔣️.json"
+],
+[
+"01 Jan 06:09",
+1658,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📂️editor-files/🧪️tests/🔬️unit/🟦️.tsx"
+],
+[
+"01 Jan 07:53",
+1216,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/fit-shortcuts.json"
+],
+[
+"01 Jan 07:53",
+395,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/hover-moving.json"
+],
+[
+"31 Dec 20:56",
+683,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🧪️tests/cancellation.json"
+],
+[
+"01 Jan 07:31",
+811,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧊️frozen/🟦️.tsx"
+],
+[
+"31 Dec 20:22",
+189,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/👯️twin-documents/normal-open-cancel.json"
+],
+[
+"31 Dec 20:54",
+300,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/🚀️browser-startup/startup-cancel.json"
+],
+[
+"31 Dec 20:54",
+6805,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/🚀️browser-startup/🟦️.tsx"
+],
+[
+"31 Dec 18:07",
+113,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪤️stuck-program/🧪️tests/🧩️component/🔣️.json"
+],
+[
+"31 Dec 18:09",
+3815,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪤️stuck-program/🧪️tests/🧩️component/🟦️.tsx"
+],
+[
+"01 Jan 07:44",
+1513,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧹️flow-tidy/🟦️.ts"
+],
+[
+"31 Dec 21:20",
+328,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪢️wire-drop/🧬️contract/🟦️.ts"
+],
+[
+"01 Jan 07:59",
+131,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📬️delivery/🔣️clipboard-owner.json"
+],
+[
+"01 Jan 05:29",
+448,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📬️delivery/🔣️portable-names.json"
+],
+[
+"31 Dec 21:19",
+723,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/frame-request.ts"
+],
+[
+"01 Jan 07:57",
+268,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/clipboard-owner.json"
+],
+[
+"01 Jan 07:57",
+473,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/clipboard-publication.json"
+],
+[
+"31 Dec 19:56",
+315,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🔊️acoustic.json"
+],
+[
+"31 Dec 19:56",
+342,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🚪️room.json"
+]
+]
+}

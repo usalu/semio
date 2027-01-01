@@ -1,0 +1,47 @@
+{
+  "view": "v-section-a",
+  "budgets": [
+    1,
+    3,
+    13
+  ],
+  "maxTurns": 100000,
+  "geometry": {
+    "length": 10,
+    "depth": 3,
+    "opening": {
+      "u0": 3,
+      "u1": 5,
+      "near": -0.5,
+      "far": 0.5,
+      "z0": 0,
+      "z1": 2
+    },
+    "room": {
+      "crossings": [
+        2,
+        8
+      ],
+      "floor": 0,
+      "height": 3
+    },
+    "crop": [
+      0,
+      0,
+      10,
+      3
+    ],
+    "expectedOpening": [
+      3,
+      0,
+      5,
+      2
+    ],
+    "expectedRoom": [
+      2,
+      0,
+      8,
+      3
+    ]
+  }
+}

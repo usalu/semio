@@ -16,7 +16,7 @@ def item(name):
     return job[offset:job.index("\n}", offset) + 2]
 
 functions = "\n".join(item(name) for name in (
-    "bounded_linear_chunk", "sheet_fill_operations", "sheet_fill_conflicts", "chunk_run_payload"
+    "bounded_operation_chunk", "sheet_fill_operations", "sheet_fill_conflicts", "chunk_run_payload"
 ))
 rust = '''
 use std::collections::VecDeque;

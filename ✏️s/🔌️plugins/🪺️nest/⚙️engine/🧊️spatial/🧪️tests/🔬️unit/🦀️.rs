@@ -6,6 +6,9 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
+#[path = "live-rules.rs"]
+mod live_rules;
+
 const MIXED: [&str; 6] = ["📦️boxes", "🔠️ells", "🔻️tetrahedra", "🛢️cylinder", "🕸️mesh-container", "🚧️obstacle"];
 
 /// 🗂️ Folder of the fixtures.

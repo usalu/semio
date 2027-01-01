@@ -204,6 +204,22 @@ pub enum ShellIoCompletion {
     #[cfg(target_arch = "wasm32")]
     PickSelection(HeldPickSelection),
     MediaFrames { owner: (String, u32), controller_id: String, frames: Vec<ActionDescriptor> },
+    #[cfg(not(target_arch = "wasm32"))]
+    LinkedArtifactRead {
+        requester: semio_renderer_wgpu_program_bridge::ProgramBridgeEntry,
+        owner: (String, u32),
+        capture: Option<(String, u32)>,
+        controller_id: String,
+        request: u64,
+        answer: Result<Vec<u8>, &'static str>,
+    },
+    #[cfg(not(target_arch = "wasm32"))]
+    LinkedArtifact {
+        owner: (String, u32),
+        capture: Option<(String, u32)>,
+        controller_id: String,
+        answer: Result<semio_framework::kernel::InvocationResult, semio_renderer_wgpu_program_bridge::ProgramFault>,
+    },
     Program(Result<(), semio_renderer_wgpu_program_bridge::ProgramFault>),
     Finished,
 }

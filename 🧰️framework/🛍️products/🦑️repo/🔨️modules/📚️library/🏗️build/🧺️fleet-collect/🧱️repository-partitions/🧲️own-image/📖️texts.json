@@ -1,0 +1,4 @@
+{
+ "detached": {"en": "<partition>: its own idle disk image was detached (<image>).", "de": "<partition>: das eigene, unbenutzte Abbild wurde ausgehängt (<image>)."},
+ "kept": {"en": "<partition>: its own disk image stays attached. <reason>", "de": "<partition>: das eigene Abbild bleibt eingehängt. <reason>"}
+}

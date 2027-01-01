@@ -313,7 +313,7 @@ impl<'ctx> PointerCtx<'ctx> {
         if !self.chrome.presented_chrome_accessibility.iter().any(|node| node.node_id == target.node_id && node.key == target.node_key) {
             return Ok(false);
         }
-        if self.input.handle_chrome_dialog_accessibility_event(&target.node_key, event, &mut self.chrome, &mut self.settle) {
+        if self.input.handle_chrome_dialog_accessibility_event(&target.node_key, event, self.docs.dialog_interaction_selection(self.chrome.chrome_build.dialog_stack.last()), &mut self.chrome, &mut self.settle) {
             return Ok(true);
         }
         if target.node_key == CONTROL_ID {

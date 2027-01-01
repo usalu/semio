@@ -8,6 +8,11 @@
     "accepted": false
   },
   {
+    "snapshot": "trapped",
+    "accepted": false,
+    "engineThrows": true
+  },
+  {
     "snapshot": "corrected",
     "accepted": true
   }

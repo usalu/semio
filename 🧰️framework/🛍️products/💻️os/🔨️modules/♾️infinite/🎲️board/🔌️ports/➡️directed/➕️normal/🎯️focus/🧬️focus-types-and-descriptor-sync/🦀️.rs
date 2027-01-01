@@ -176,6 +176,7 @@ pub fn sync_descriptor_with(scene: &mut BoardSceneState, focus: &mut BoardFocusS
         scene.handles.insert(
             h.id.clone(),
             HandleData {
+                label: h.label.clone(),
                 id: h.id.clone(),
                 node_id: h.node_id.clone(),
                 angle: h.angle,
@@ -201,6 +202,7 @@ pub fn sync_descriptor_with(scene: &mut BoardSceneState, focus: &mut BoardFocusS
         scene.edges.insert(
             e.id.clone(),
             EdgeData {
+                label: e.label.clone(),
                 id: e.id.clone(),
                 source: e.source.clone(),
                 target: e.target.clone(),
@@ -343,6 +345,7 @@ pub fn load_board_snapshot(scene: &mut BoardSceneState, focus: &mut BoardFocusSt
         _ => return false,
     };
     let has_ports = port_mode.has_ports();
+    let allow_multigraph_links = has_ports && f.link_policy == semio_os_infinite_board_schema::BoardLinkPolicy::Multigraph;
     let camera = f.camera.as_ref().map(|camera| (camera.x, camera.y, camera.zoom));
     let Some(desc) = board_snapshot_scene_descriptor(f, has_ports) else {
         return false;
@@ -351,6 +354,7 @@ pub fn load_board_snapshot(scene: &mut BoardSceneState, focus: &mut BoardFocusSt
         return false;
     }
     style.port_mode = port_mode;
+    scene.allow_multigraph_links = allow_multigraph_links;
     if !has_ports {
         focus.selection_options.select_handles = false;
     }

@@ -3,6 +3,8 @@ import hashlib
 import io
 from contextlib import redirect_stdout
 import json
+import os
+import re
 import runpy
 import subprocess
 import sys
@@ -24,8 +26,18 @@ assert steps == [
     'step preflight repo tools exec --light bun -- "$T/verify-store-replay-closure.ts"',
     'SEMIO_RELEASE_KIND=release step pack repo ./📜️script.ts dev browser-pack stdio-gltf "$V" "$C"',
     'native_cores native-cores --candidate "$C"',
-    'step smoke repo tools exec --light bun -- "$T/pages-smoke.ts" "$C"',
+    'step smoke repo capacity run --operation=test-file -- repo tools exec --light bun -- "$T/pages-smoke.ts" "$C"',
 ]
+
+browser = (TICKET / "pages-smoke.ts").read_text(encoding="utf-8")
+full_start = browser.index("async function smoke(")
+full_end = browser.index('} else if (process.argv[2] === "--check-viewport-picking")', full_start)
+full_smoke = browser[full_start:full_end]
+assert full_smoke.count("launchSmokeBrowser()") == 1
+assert "if (shellOnly) return await finish(" in full_smoke
+assert "shellOnly ? undefined : await verifyViewportPicking(browser, restored.origin)" in full_smoke
+assert browser.rindex("await smoke(folder, shellOnly, filesByPath)") < browser.rindex("await writeFile(verified,")
+
 
 
 def compressed(raw):
@@ -36,8 +48,56 @@ def compressed(raw):
     ).stdout.splitlines()
 
 
+def verify_hub_member_preflight(root):
+    """🧩 Compare the early release gate with Cargo for missing and arrived manifests."""
+    hub = root / "🌎️hub"
+    hub.mkdir()
+    manifest = hub / "Cargo.toml"
+    manifest.write_text('[workspace]\nresolver = "3"\nmembers = ["mount"]\n', encoding="utf-8")
+    machine = root / ".cache" / "f" / "machine.json"
+    machine.parent.mkdir(parents=True)
+    machine.write_text(json.dumps({
+        "version": 1, "originId": "g1-m21", "groupId": "g1",
+        "storeRoot": str(root / "unreachable-fleet-store"),
+    }), encoding="utf-8")
+    helper = (TICKET / "verify-store-replay-closure.ts").resolve()
+    entry = (
+        "import { pathToFileURL } from 'node:url';"
+        f"process.chdir({json.dumps(str(root))});"
+        "process.argv.push('--descriptors-only');"
+        f"await import(pathToFileURL({json.dumps(str(helper))}).href);"
+    )
+    env = {**os.environ, "SEMIO_LANGUAGE": "en"}
+    for present in (False, True):
+        if present:
+            member = hub / "mount"
+            (member / "src").mkdir(parents=True)
+            (member / "Cargo.toml").write_text(
+                '[package]\nname = "mount-fixture"\nversion = "0.1.0"\nedition = "2024"\n',
+                encoding="utf-8",
+            )
+            (member / "src" / "lib.rs").write_text("", encoding="utf-8")
+        preflight = subprocess.run(
+            ["repo", "tools", "exec", "--light", "bun", "--", "-e", entry],
+            env=env, capture_output=True, encoding="utf-8", timeout=35,
+        )
+        start = re.search(r"^\[\s*\{", preflight.stdout, re.MULTILINE)
+        assert start is not None, preflight.stderr
+        rows, _ = json.JSONDecoder().raw_decode(preflight.stdout[start.start():])
+        gate = next(row for row in rows if row["target"] == "cargo-workspace-members")
+        cargo = subprocess.run(
+            ["repo", "tools", "exec", "--light", "cargo", "--", "metadata", "--offline",
+             "--no-deps", "--format-version", "1", "--manifest-path", str(manifest)],
+            env=env, capture_output=True, encoding="utf-8", timeout=35,
+        )
+        assert gate["ready"] is present and (cargo.returncode == 0) is present, gate
+
+
 with TemporaryDirectory(dir=GENERATED) as directory:
     root = Path(directory).resolve()
+    fixture_workspace = root / "w"
+    fixture_workspace.mkdir()
+    verify_hub_member_preflight(fixture_workspace)
     cut = root / "source with spaces"
     cut.mkdir()
     digest = hashlib.sha256(b"example source").hexdigest()
@@ -74,6 +134,18 @@ with TemporaryDirectory(dir=GENERATED) as directory:
             raise AssertionError("A stale working source was accepted")
         materialized.write_bytes(b"example source")
 
+    materialized.write_bytes(b"changed required source")
+    (workspace / "optional.rs").write_bytes(b"new optional source")
+    try:
+        VERIFIER["verify_source_rows"](workspace, rows, "stdio working source")
+    except SystemExit as error:
+        assert "differs: model.rs" in str(error)
+        assert "optional.rs" in str(error), "Report every source difference available for reconciliation"
+    else:
+        raise AssertionError("A source inventory with multiple differences was accepted")
+    materialized.write_bytes(b"example source")
+    (workspace / "optional.rs").unlink()
+
     snapshot.write_text(json.dumps({"version": 1, "digest": "0" * 64}), encoding="utf-8")
     try:
         VERIFIER["resolve_descriptor_cut"](log)
@@ -89,6 +161,40 @@ with TemporaryDirectory(dir=GENERATED) as directory:
     assert not WATCHER["completed"](retry_log)
     retry_log.write_text(report + loading + report + complete, encoding="utf-8")
     assert WATCHER["completed"](retry_log)
+
+    native_log = root / "native.log"
+    native_digest = hashlib.sha256(b"native receipt").hexdigest()
+    candidate = root / "published" / native_digest / "candidate"
+    candidate.mkdir(parents=True)
+    native_cores = [{
+        "pluginId": plugin, "directory": core["module"], "file": core["file"],
+        "bytes": len(bytes.fromhex(core["decodedHex"])), "sha256": hashlib.sha256(bytes.fromhex(core["decodedHex"])).hexdigest(),
+    } for plugin, core in zip(("stdio", "stdio-mesh"), LAW["cores"], strict=True)]
+    native = {"version": 1, "variant": "stdio-gltf", "owner": "os-dev:local-site-candidate:stdio-gltf:react",
+              "path": str(candidate), "receiptSha256": native_digest, "nativeCores": native_cores}
+    site = f"Local site stdio-gltf: {candidate}\n"
+    native_log.write_text(json.dumps(native) + "\n" + site + complete, encoding="utf-8")
+    actual_candidate, actual_digest, actual_cores = WATCHER["native_candidate"](native_log)
+    with native_log.open("a", encoding="utf-8") as output:
+        output.write("Run managed-instance ended with exit code 0: output and log in managed storage\n")
+    assert WATCHER["native_candidate"](native_log) == (actual_candidate, actual_digest, actual_cores)
+    assert (actual_candidate, actual_digest) == (candidate, native_digest)
+    assert actual_cores == {f"🔌️plugin-modules/{core['directory']}/{core['file']}": {"bytes": core["bytes"], "sha256": core["sha256"]}
+                            for core in native_cores}
+    for evidence, terminal in [
+        (native, ""), ({**native, "receiptSha256": "0" * 64}, complete),
+        (native, complete + "Run managed-instance ended with exit code 1: output and log in managed storage\n"),
+        ({**native, "nativeCores": native_cores[:1]}, complete),
+        ({**native, "nativeCores": native_cores + native_cores[:1]}, complete),
+        ({**native, "nativeCores": [{**native_cores[0], "directory": "../foreign"}, native_cores[1]]}, complete),
+    ]:
+        native_log.write_text(json.dumps(evidence) + "\n" + site + terminal, encoding="utf-8")
+        try:
+            WATCHER["native_candidate"](native_log)
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("Invalid native release evidence was accepted")
 
     workspace = root / "stage"
     mock_ticket = workspace / ".🧬semio" / "ticket"
@@ -130,7 +236,19 @@ with TemporaryDirectory(dir=GENERATED) as directory:
         assert stages == (["preflight", "describe", "build"] if producer_status == 0 else ["preflight", "describe"])
 
     args = [str(mock_ticket / "watch-release-descriptors.py"), str(retry_log), "--checkout", str(checkout)]
-    for stale, smoke_status in ((True, 0), (False, 0), (False, 7)):
+    receipt = checkout / ".semio-site.json"
+    cases = (
+        (True, 0, None, False),
+        (False, 0, None, False),
+        (False, 7, b"old receipt", False),
+        (False, 0, b"old receipt", True),
+        (False, 0, None, True),
+    )
+    for stale, smoke_status, baseline, destination_changed in cases:
+        receipt.unlink(missing_ok=True)
+        if baseline is not None:
+            receipt.write_bytes(baseline)
+        expected_key = hashlib.sha256(baseline).hexdigest() if baseline is not None else "absent"
         seen = []
 
         def run(command, **_):
@@ -138,8 +256,15 @@ with TemporaryDirectory(dir=GENERATED) as directory:
                 seen.append("verify-current-source")
                 if stale:
                     raise subprocess.CalledProcessError(1, command)
+                if destination_changed:
+                    receipt.write_bytes(b"concurrent publication")
             elif "promote" in command:
-                seen.append("dry-run" if "--dry-run" in command else "promote")
+                assert command[command.index("--expected-destination-receipt") + 1] == expected_key
+                dry = "--dry-run" in command
+                seen.append("dry-run" if dry else "promote")
+                if not dry and destination_changed:
+                    assert receipt.read_bytes() == b"concurrent publication"
+                    raise subprocess.CalledProcessError(1, command)
             else:
                 raise AssertionError(command)
 
@@ -147,23 +272,28 @@ with TemporaryDirectory(dir=GENERATED) as directory:
             if command[0] == "zsh":
                 seen.append("build")
                 return 0
+            assert command == ["repo", "capacity", "run", "--operation=test-file", "--",
+                               "repo", "tools", "exec", "--light", "bun", "--",
+                               mock_ticket / "pages-smoke.ts", checkout]
             seen.append("checkout-smoke")
             return smoke_status
 
         with patch.object(sys, "argv", args), patch.dict(main.__globals__, {"__file__": args[0]}), \
                 patch.object(subprocess, "run", run), patch.object(subprocess, "call", call), redirect_stdout(io.StringIO()):
-            if stale:
+            if stale or destination_changed:
                 try:
                     main()
                 except subprocess.CalledProcessError:
                     pass
                 else:
-                    raise AssertionError("A stale candidate passed the promotion guard")
+                    raise AssertionError("A stale candidate or changed destination passed the promotion guard")
             else:
                 assert main() == smoke_status
         expected = ["build", "dry-run", "verify-current-source"]
         if not stale:
-            expected.extend(["promote", "checkout-smoke"])
+            expected.append("promote")
+            if not destination_changed:
+                expected.append("checkout-smoke")
         assert seen == expected
 
     for case in LAW["cases"]:

@@ -169,6 +169,17 @@
           ]
         },
         {
+          "mutationId": "select-part3d-representation",
+          "sourceMutationDirectoryName": "🎯select-part3d-representation",
+          "mutationDirectoryName": "🎯select-part3d-representation",
+          "scenarios": [
+            {
+              "id": "selects-alternate",
+              "directoryName": "🎯️selects-alternate"
+            }
+          ]
+        },
+        {
           "mutationId": "change-target-volume-hidden",
           "sourceMutationDirectoryName": "🙈change-target-volume-hidden",
           "mutationDirectoryName": "🙈change-target-volume-hidden",
@@ -681,7 +692,8 @@
         "rotate-selection3d",
         "scale-selection3d",
         "splice-scene-rows",
-        "splice-scene-row-batch"
+        "splice-scene-row-batch",
+        "select-part3d-representation"
       ]
     }
   ],
@@ -894,6 +906,27 @@
             "operation": "change-part3d-mesh",
             "bridgeVersion": 1,
             "variant": "ChangePart3dMesh"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "puzzle-5d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "select-part3d-representation",
+          "capability": "puzzle-5d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "select-part3d-representation",
+            "bridgeVersion": 1,
+            "variant": "SelectPart3dRepresentation"
           },
           "oracleRequirements": [
             {

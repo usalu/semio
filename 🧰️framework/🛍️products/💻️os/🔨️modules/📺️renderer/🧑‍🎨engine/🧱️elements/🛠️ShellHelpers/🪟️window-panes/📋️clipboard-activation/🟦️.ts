@@ -2,6 +2,7 @@
 import { keyboardEventMatchesChord, type KeyboardEventLike } from "../⌨️keyboard-chords/🟦️.ts";
 import { fragmentPngBytesV1, pastedFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_PASTE_CHOICE_ARG, writeClipboardImageV1, type CapturedPasteV1, type MediaClipboardNoticeV1 } from "../../🖼️media-clipboard/🟦️.ts";
 import { htmlClipboardItemTextV1, htmlClipboardTableTextV1 } from "./📊️table-paste/🟦️.ts";
+import { localizedLabelTextV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 //#region ShellHelpers
 //#region 🧰️WindowActionPane
 /** 📋 Fragment carried by a guest `clipboardWrite` host effect, or undefined when the effect is not that variant. */
@@ -138,10 +139,12 @@ export async function readOwnedSystemClipboardText(current: () => boolean): Prom
   return current() ? { kind: "current", text } : { kind: "stale" };
 }
 
-async function publishSystemClipboard(lane: string | undefined, png: Uint8Array<ArrayBuffer> | undefined, refused: ((notice: MediaClipboardNoticeV1) => void) | undefined): Promise<boolean> {
+async function publishSystemClipboard(lane: string | undefined, png: Uint8Array<ArrayBuffer> | undefined, refused: ((notice: MediaClipboardNoticeV1) => void) | undefined, current: () => boolean): Promise<boolean> {
+  if (!current()) return false;
   if (png !== undefined) {
     const written = await writeClipboardImageV1(png, lane);
     if (written === "written") return true;
+    if (!current()) return false;
     refused?.(written);
   }
   if (lane === undefined || lane === "") return false;
@@ -157,18 +160,33 @@ async function publishSystemClipboard(lane: string | undefined, png: Uint8Array<
 /** 📤️ Publishes a copied fragment to the system clipboard, best effort (a refused write keeps the retained copy working): a
  * raster fragment as PNG beside its text lane, every other as its text lane. `refused` hears why an image stayed behind. A
  * paste reads the clipboard only after this settled, so it never sees the previous copy. */
-export function writeSystemClipboardText(fragment: unknown, refused?: (notice: MediaClipboardNoticeV1) => void): Promise<boolean> {
+export function writeSystemClipboardText(fragment: unknown, refused?: (notice: MediaClipboardNoticeV1) => void, current: () => boolean = () => true): Promise<boolean> {
+  if (!current()) return Promise.resolve(false);
   const lane = fragmentTextLane(fragment);
   const png = fragmentPngBytesV1(fragment);
   if (png === undefined && (lane === undefined || lane === "")) return Promise.resolve(false);
   const generation = ++systemWriteGeneration;
-  const write = pendingSystemWrites.then(() => publishSystemClipboard(lane, png, refused));
+  const write = pendingSystemWrites.then(() => publishSystemClipboard(lane, png, refused, current));
   pendingSystemWrites = write.then(succeeded => {
     latestSystemWriteSucceeded = succeeded;
     settledSystemWriteGeneration = generation;
     return succeeded;
   });
   return pendingSystemWrites;
+}
+
+/** 📣️ Reports only a settled system publication while its owner remains current. */
+export async function publishClipboardOutcomeV1(fragment: unknown, locale: string, current: () => boolean, notify: (message: string, success: boolean) => void): Promise<void> {
+  let imageRefused = false;
+  const written = await writeSystemClipboardText(fragment, () => { imageRefused = true; }, current);
+  if (!current()) return;
+  const success = written && !imageRefused;
+  const value = fragment !== null && typeof fragment === "object" ? (fragment as { label?: unknown }).label : undefined;
+  const label = typeof value === "string" ? value.trim() : "";
+  const message = label
+    ? success ? { en: `Copied as ${label}.`, de: `Als ${label} kopiert.` } : { en: `Could not copy as ${label} to the system clipboard.`, de: `${label} konnte nicht in die Systemzwischenablage kopiert werden.` }
+    : success ? { en: "Copied to the system clipboard.", de: "In die Systemzwischenablage kopiert." } : { en: "Could not copy to the system clipboard.", de: "Konnte nicht in die Systemzwischenablage kopiert werden." };
+  notify(localizedLabelTextV1(message, locale), success);
 }
 
 /** ⏳️ Waits for every pending publication; false when the latest one never reached the system clipboard. */

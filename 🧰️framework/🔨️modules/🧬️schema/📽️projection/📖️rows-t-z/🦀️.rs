@@ -719,7 +719,7 @@ waiting?: boolean,
 /**
  * ⛔️ When true, the entry is inert.
  */
-disabled?: boolean, onChange: ActionDescriptor, } | { "kind": "toggle", id: string, iconId: IconName, label?: string, pressed: boolean, text?: string, onChange: ActionDescriptor, } | { "kind": "group", id: string, label: string, defaultOpen?: boolean,
+disabled?: boolean, onChange: ActionDescriptor, } | { "kind": "action", id: string, iconId: IconName, label: string, onActivate: ActionDescriptor, } | { "kind": "toggle", id: string, iconId: IconName, label?: string, pressed: boolean, text?: string, onChange: ActionDescriptor, } | { "kind": "group", id: string, label: string, defaultOpen?: boolean,
 /**
  * 🪛️ When `Some(utility_id)`, this group is *utility-scoped chrome*: the shell surfaces it only while
  * `ViewModel.active_utility_id == utility_id`, and renders it in the dedicated "Utility Options" rail

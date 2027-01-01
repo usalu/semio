@@ -1,4 +1,4 @@
-import {spawnSync} from "node:child_process";
+import {runToolSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import {createRequire} from "node:module";
 import {Database} from "bun:sqlite";
 import entries from "./entrypoints.json" with {type:"json"};
@@ -66,6 +66,23 @@ test("renderer selection controls distinguish the current level, backbone worker
  expect(new Set([basic,worker,bridge,key({SEMIO_TEST_LEVEL:"quick"})]).size).toBe(4);
  expect(key({SEMIO_INCLUDE_AGENT_BRIDGE:""})).not.toBe(basic);
  expect(key({UNRELATED:"1"})).toBe(basic);
+}));
+
+test("a captured selection owner delegates omitted Vitest patterns to its tool child",()=>scratch(async(base,put)=>{
+ const parent=await Bun.file(new URL("../../🟦️.ts",import.meta.url)).text();
+ const generated=new Bun.Transpiler({loader:"ts"}).scanImports(parent);
+ expect(generated.filter(entry=>/^(?:vite|vitest)(?:\/|$)/u.test(entry.path))).toEqual([]);
+ const {loadTestFileVitestSelectionV1}=await import("../../🟦️.ts");
+ const {configDefaults}=await import("vitest/config");
+ put("defaults.ts","export default {};");
+ put("empty.ts","export default {test:{include:[],exclude:[],includeSource:[]}};");
+ const defaulted=await loadTestFileVitestSelectionV1(process.cwd(),".",join(base,"defaults.ts"));
+ const empty=await loadTestFileVitestSelectionV1(process.cwd(),".",join(base,"empty.ts"));
+ expect(defaulted.include).toEqual(configDefaults.include);
+ expect(defaulted.exclude).toEqual(configDefaults.exclude);
+ expect(empty.include).toEqual([]);
+ expect(empty.exclude).toEqual([]);
+ expect(empty.includeSource).toEqual([]);
 }));
 
 test("a fresh Vite selection evaluates an imported config helper against the current environment",()=>scratch(async(base,put)=>{
@@ -159,7 +176,7 @@ test("the installed Vitest file list independently reproduces the discovery case
  const list=(group:string,options:unknown)=>{
   const config="config/vitest.config.mjs",directory=join(base,group);
   put(group+"/"+config,"export default "+JSON.stringify(options));
-  const result=spawnSync(process.execPath,[entry,"list","--filesOnly","--json","--config",config],{cwd:directory,encoding:"utf8",timeout:20000});
+  const result=runToolSyncV1("node",[entry,"list","--filesOnly","--json","--config",config],{root:process.cwd(),cwd:directory,encoding:"utf8",timeout:20000});
   expect(result.status,result.stderr||String(result.error??"")).toBe(0);
   return (JSON.parse(result.stdout) as {file:string}[]).map(row=>relative(directory,row.file).split(sep).join("/")).sort();
  };

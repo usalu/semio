@@ -1,7 +1,7 @@
 //! 🧭️ Ordered physical layer records for resumable Photoshop export.
 use super::{group_export_layer, pixel_layer_projection, raster_psd_composite_preflight, PsdBlend, PsdCompression, PsdLayer, PsdVersion, RasterLayerNode, RasterPsdExportError, RasterSnapshot, SemioColorspace};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetainedWorkOutcome, ValueError, ValueRefusalKind};
-use semio_s_artifact_stdio_psd::{psd_raw_layer_channel_extent, psd_raw_layer_record_into, PsdRawLayerChannelExtent, PsdRawLayerSection, PsdRawRgbFrames};
+use semio_s_artifact_stdio_psd::{psd_raw_layer_channel_extent, psd_raw_layer_record_into_named, PsdRawLayerChannelExtent, PsdRawLayerSection, PsdRawRgbFrames};
 
 const MAXIMUM_NODES: usize = 128;
 const MAXIMUM_PIXELS: usize = 16 * 1024 * 1024;
@@ -148,7 +148,7 @@ impl RasterPsdRawRecordCursor {
         if counts_node && self.nodes == MAXIMUM_NODES { return Err(RasterPsdExportError::Invalid("layer count")); }
         let (layer, section, samples, masked) = match kind {
             PhysicalKind::Pixel => {
-                let source = pixel_layer_projection(snapshot, node)?;
+                let source = pixel_layer_projection(snapshot, node, false)?;
                 if source.image.colorspace != SemioColorspace::Rgba
                     || source.image_key.len() > 256 || source.mask_source.is_some_and(|(image, key, _)| image.colorspace != SemioColorspace::Rgba || key.len() > 256) {
                     return Err(RasterPsdExportError::Unsupported("pixel or mask source"));
@@ -156,10 +156,10 @@ impl RasterPsdRawRecordCursor {
                 (source.layer, None, source.pixels, source.mask_source.is_some())
             }
             PhysicalKind::Divider => {
-                group_export_layer(node, level)?;
-                (PsdLayer { name: "</Layer group>".into(), ..Default::default() }, Some(PsdRawLayerSection::Divider), 0, false)
+                group_export_layer(node, level, false)?;
+                (PsdLayer::default(), Some(PsdRawLayerSection::Divider), 0, false)
             }
-            PhysicalKind::Folder => (group_export_layer(node, level)?, Some(PsdRawLayerSection::Folder { open: true, blend: PsdBlend::Normal }), 0, false),
+            PhysicalKind::Folder => (group_export_layer(node, level, false)?, Some(PsdRawLayerSection::Folder { open: true, blend: PsdBlend::Normal }), 0, false),
         };
         let pixels = samples.checked_mul(if masked { 2 } else { 1 }).and_then(|n| self.pixels.checked_add(n))
             .filter(|&n| n <= MAXIMUM_PIXELS).ok_or(RasterPsdExportError::Invalid("pixel budget"))?;
@@ -172,7 +172,12 @@ impl RasterPsdRawRecordCursor {
             *channel = psd_raw_layer_channel_extent(&layer, *id, samples, 8, PsdVersion::Psd)
                 .map_err(|_| RasterPsdExportError::Invalid("layer channel extent"))?;
         }
-        let bytes = psd_raw_layer_record_into(&layer, PsdVersion::Psd, 8, section, &channels[..channel_count], output, maximum_record_bytes)
+        let name = match (kind, node) {
+            (PhysicalKind::Divider, _) => "</Layer group>",
+            (_, RasterLayerNode::Pixel { name, .. } | RasterLayerNode::Group { name, .. }) => name.as_str(),
+            _ => return Err(RasterPsdExportError::Unsupported("adjustment layer")),
+        };
+        let bytes = psd_raw_layer_record_into_named(&layer, name, PsdVersion::Psd, 8, section, &channels[..channel_count], output, maximum_record_bytes)
             .map_err(|_| RasterPsdExportError::Invalid("layer record extent"))?;
         let record = RasterPsdRawRecord { ordinal: self.count + 1, snapshot: self.snapshot, path: self.path, path_len: level + 1, kind, channels, channel_count };
         self.nodes += usize::from(counts_node);

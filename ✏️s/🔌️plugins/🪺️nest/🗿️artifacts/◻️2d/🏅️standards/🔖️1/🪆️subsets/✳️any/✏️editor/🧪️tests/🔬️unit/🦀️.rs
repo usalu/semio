@@ -150,7 +150,7 @@ fn live_copy_can_be_hovered_selected_and_pinned() {
 #[test]
 fn fields_are_validated_before_a_mutation_is_written() {
     let document = document();
-    let change = |field: &str, value: &str| run(&Nest2dEditorCommand::ChangePart { id: "a".into(), field: field.into(), value: value.into() }, &document, &Nest2dTransient::default(), &[]);
+    let change = |field: &str, value: &str| run(&Nest2dEditorCommand::ChangePart { id: "a".into(), field: field.into(), value: value.into(), expected_value: None }, &document, &Nest2dTransient::default(), &[]);
     let edited = change("priority", "5").unwrap();
     assert!(matches!(edited.emit.artifact_mutations.as_slice(), [Nest2dMutation::ChangePart(ChangePart { edit: crate::schema::mutations::change_part::PartFieldEdit::Priority { replacement: 5, .. }, .. })]));
     assert_eq!(change("quantity", "5").unwrap().emit.artifact_mutations.len(), 1);

@@ -1,0 +1,5 @@
+# Live CAD B-rep solid-exchange changes
+
+The live source preflight resolves all 15 production Rust files, including all six solid-exchange modules (`20270101T125612990Z-61105-7tze4v`). Compared with `cd9e33d84e54`, the shared GLB extractor can now locate dedicated `SEMIO_brep_topology` and checks that a companion SBRP carrier is structurally valid and disjoint. The public Spatial and CAD exact-import methods call the stricter unaccompanied helper, and the CAD producer still writes the prior single attachment. The lower-level dual-carrier path currently reaches a private sphere planner exercised by tests. Sphere recognition accepts the native default topology tolerance and rejects a radius whose analytic area or volume overflows.
+
+The focused GLB carrier fixture passed seven assertions (`20270101T125612990Z-61107-ilnpqe`). The independent six-solid topology fixture also passed (`20270101T125612979Z-61106-h6dewk`). I found no concrete CAD integration blocker in this delta. Native compilation remains unverified.

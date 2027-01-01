@@ -66,7 +66,7 @@ import {
   uiTextInputKeyOf,
   uiTextWithinMaxLength
 } from "@semio-tech/ui-contract/component";
-import { UI_DECIMAL_QUAD_COMMIT, UI_NUMBER_TEXT_COMMIT, UI_RETAINED_TEXT_BODY_COMMIT, UI_RETAINED_TEXT_COMMIT, retainedUiTextInput, uiDecimalQuad, uiInputCommitsOnBlur, uiNumberInputTransport } from "@semio-tech/ui-contract/component";
+import { UI_DECIMAL_QUAD_COMMIT, UI_EXPECTED_VALUE_COMMIT, UI_NUMBER_TEXT_COMMIT, UI_RETAINED_TEXT_BODY_COMMIT, UI_RETAINED_TEXT_COMMIT, retainedUiTextInput, uiDecimalQuad, uiInputCommitsOnBlur, uiNumberInputTransport } from "@semio-tech/ui-contract/component";
 import { interpLabel } from "../🧷️interpreter-context/🟦️.ts";
 import { resolveControlIconNode, toUiValue, useContinuousTriggerLane } from "../⚡️action-dispatch/🟦️.tsx";
 import { controlDomId } from "../🪪️stable-dom-ids/🟦️.ts";
@@ -79,8 +79,8 @@ import { FileAnswerField } from "../📎️file-answer/🟦️.tsx";
 //#region 🔖️UiInterpreter
 //#region ComponentRenderers
 type DraftPending = { value: string; raw: string; baseRevision: string | null; cancelled: boolean; settled: boolean; outcome: InputOutcomeV1 | undefined };
-type DraftSender = (value: string, active: () => boolean, subscribeActive: (listener: () => void) => () => void) => UiControlCompletion;
-type DraftState = { scope: string; lifetime: object; listeners: Set<() => void>; guard: string; revision: string | null; published: string; draft: string; committed: string; queue: { value: string; publication: string }[]; awaiting: DraftPending | null; busy: boolean; conflicted: boolean; instances: number; renders: Set<() => void>; sender: DraftSender };
+type DraftSender = (value: string, active: () => boolean, subscribeActive: (listener: () => void) => () => void, expected: string | null) => UiControlCompletion;
+type DraftState = { scope: string; lifetime: object; listeners: Set<() => void>; guard: string; revision: string | null; published: string; draft: string; committed: string; queue: { value: string; publication: string; expected: string | null }[]; witness: string | null; awaiting: DraftPending | null; busy: boolean; conflicted: boolean; instances: number; renders: Set<() => void>; sender: DraftSender };
 const DRAFT_NO_LIFETIME: object = {};
 /** ⌛️ How long an applied commit may wait to be shown; one an undo or a later edit has overtaken is never shown and must not hold the field. */
 const DRAFT_OVERTAKEN_AFTER_MS = 2500;
@@ -138,13 +138,13 @@ function releaseDraftState(state: DraftState): void {
 
 /** 🖊️ Queues commits for one authored target and preserves newer drafts across acknowledgements and node replacement.
  * External changes retain a conflicting draft until discarded; a target change starts a fresh draft. */
-function useCommitDraft(published: string, scope: string, guard: string, revision: string | null, send: DraftSender, publication: (value: string) => string, lifetime?: object | null): [string, (next: string) => void, (value: string) => void, () => void, boolean] {
+function useCommitDraft(published: string, scope: string, guard: string, revision: string | null, send: DraftSender, publication: (value: string) => string, lifetime?: object | null, witness?: string, nextWitness?: (value: string) => string): [string, (next: string) => void, (value: string) => void, () => void, boolean] {
   const [, render] = useState(0);
   const rerender = useRef(() => {});
   rerender.current = () => render((value) => value + 1);
   const owner = lifetime ?? DRAFT_NO_LIFETIME;
   const held = useRef<DraftState | null>(null);
-  const state = held.current !== null && held.current.scope === scope && draftContinues(held.current.lifetime, owner) ? moveDraftState(held.current, owner) : draftStateOf(owner, scope, () => ({ scope, lifetime: owner, listeners: new Set<() => void>(), guard, revision, published, draft: published, committed: published, queue: [], awaiting: null, busy: false, conflicted: false, instances: 0, renders: new Set<() => void>(), sender: send }));
+  const state = held.current !== null && held.current.scope === scope && draftContinues(held.current.lifetime, owner) ? moveDraftState(held.current, owner) : draftStateOf(owner, scope, () => ({ scope, lifetime: owner, listeners: new Set<() => void>(), guard, revision, published, draft: published, committed: published, queue: [], witness: null, awaiting: null, busy: false, conflicted: false, instances: 0, renders: new Set<() => void>(), sender: send }));
   held.current = state;
   state.sender = send;
   useEffect(() => {
@@ -167,12 +167,14 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
       state.awaiting = null;
       state.committed = state.published;
       if (state.draft === pending.raw) state.draft = state.published;
+      if (state.draft === state.published && state.queue.length === 0) state.witness = null;
       return true;
     }
     if (pending.outcome?.kind === "applied" && !pending.outcome.commit && state.revision === pending.baseRevision) {
       state.awaiting = null;
       state.committed = state.published;
       if (state.draft === pending.raw) state.draft = state.published;
+      if (state.draft === state.published && state.queue.length === 0) state.witness = null;
       return true;
     }
     if (pending.baseRevision !== null && (!pending.outcome || pending.outcome.kind !== "applied" || !pending.outcome.commit || state.revision !== pending.baseRevision)) state.conflicted = true;
@@ -186,6 +188,7 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
     const accepted = acknowledge();
     if (state.draft === previous && state.queue.length === 0) { state.draft = published; state.committed = published; }
     else if (!accepted && !state.awaiting) state.conflicted = state.draft !== published;
+    if (state.draft === state.published && !state.awaiting && state.queue.length === 0) state.witness = null;
   }
   const update = () => { for (const show of [...state.renders]) show(); };
   const overtake = (pending: DraftPending) => {
@@ -203,7 +206,7 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
         const next = state.queue.shift()!;
         const pending: DraftPending = { value: next.publication, raw: next.value, baseRevision: state.revision, cancelled: false, settled: false, outcome: undefined };
         state.awaiting = pending;
-        const outcome = await state.sender(next.value, () => !pending.cancelled, (listener) => { state.listeners.add(listener); return () => { state.listeners.delete(listener); }; });
+        const outcome = await state.sender(next.value, () => !pending.cancelled, (listener) => { state.listeners.add(listener); return () => { state.listeners.delete(listener); }; }, next.expected);
         if (pending.cancelled) { state.awaiting = null; continue; }
         if (outcome?.kind === "refused" && outcome.draftDisposition === "discard") {
           state.awaiting = null;
@@ -225,13 +228,14 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
     } finally { state.busy = false; update(); releaseDraftState(state); }
   };
   useEffect(() => { void drain(); });
-  return [state.draft, (next) => { state.draft = next; update(); }, (value) => {
+  return [state.draft, (next) => { if (witness !== undefined && state.witness === null && next !== state.published) state.witness = witness; state.draft = next; update(); }, (value) => {
     if (state.conflicted || value === state.committed) return;
     if (state.queue.length + Number(state.awaiting !== null) >= INPUT_COMMIT_CAPACITY_V1) { state.queue = []; state.committed = state.published; state.conflicted = true; update(); return; }
     state.committed = value;
-    state.queue.push({ value, publication: publication(value) });
+    state.queue.push({ value, publication: publication(value), expected: state.witness });
+    state.witness = nextWitness?.(value) ?? null;
     void drain();
-  }, () => { state.queue = []; if (state.awaiting?.settled && state.conflicted) state.awaiting = null; else if (state.awaiting) state.awaiting.cancelled = true; state.draft = state.published; state.committed = state.published; state.conflicted = false; for (const listener of state.listeners) listener(); update(); }, state.conflicted];
+  }, () => { state.queue = []; if (state.awaiting?.settled && state.conflicted) state.awaiting = null; else if (state.awaiting) state.awaiting.cancelled = true; state.draft = state.published; state.committed = state.published; state.witness = null; state.conflicted = false; for (const listener of state.listeners) listener(); update(); }, state.conflicted];
 }
 
 /** 📢️ Announces, in the user's language, a refused edit of a control that keeps no draft to show it. */
@@ -306,7 +310,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     const number = component.kind === "number" ? typedNumber(raw) : null;
     return typeof number === "number" ? localized(factor == null ? String(uiNumberInputTransport(uiNumberStoredText(raw), number, component.commit)) : shownText(number)) : raw;
   };
-  const [draft, setDraft, commitDraft, discardDraft, draftConflict] = useCommitDraft(published, draftScope, JSON.stringify(record.bindings), component.publicationRevision ?? null, (raw, active, subscribeActive) => {
+  const [draft, setDraft, commitDraft, discardDraft, draftConflict] = useCommitDraft(published, draftScope, JSON.stringify(record.bindings), component.publicationRevision ?? null, (raw, active, subscribeActive, expected) => {
     const read = () => {
       const current = resolve();
       if (!current || context.controls.disabled(current) || current.component.type !== "input" || inputDraftScope(current) !== draftScope) return null;
@@ -320,12 +324,16 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       if (!active() || !read() || !current) throw new Error("Input command target changed");
       const number = component.kind === "number" ? typedNumber(raw) : null;
       const input = typeof number === "number" ? toUiValue(uiNumberInputTransport(uiNumberStoredText(raw), number, component.commit)) : (component.commit === UI_RETAINED_TEXT_COMMIT || component.commit === UI_RETAINED_TEXT_BODY_COMMIT) ? retainedUiTextInput(raw) as UiValue : toUiValue(raw);
+      if (component.commit === UI_EXPECTED_VALUE_COMMIT) {
+        if (expected === null) throw new Error("Input edit has no original value");
+        return dispatchTrigger(context, current, "commit", { value: input, expectedValue: expected });
+      }
       return dispatchTrigger(context, current, "commit", input);
     };
     return context.localDocumentOwner && component.publicationRevision != null
       ? inputCommitLaneV1(context.localDocumentOwner).submit({ read, send, active, expected: draftPublication(raw), subscribe: (listener) => { const publication = context.controls.subscribe(listener); const lifecycle = subscribeActive(listener); return () => { publication(); lifecycle(); }; } })
       : send();
-  }, draftPublication, context.localDocumentOwner ?? context.controls.identity);
+  }, draftPublication, context.localDocumentOwner ?? context.controls.identity, component.commit === UI_EXPECTED_VALUE_COMMIT ? value : undefined, component.commit === UI_EXPECTED_VALUE_COMMIT ? raw => { if (component.kind !== "number") return raw; const number = typedNumber(raw); return typeof number === "number" ? String(number) : raw; } : undefined);
   const [preview, setPreview] = useState<{ owner: object; target: string; revision: string; draft: string; value: string } | null>(null);
   const previewQuery = useRef((text: string, signal: AbortSignal): Promise<string | undefined> => Promise.resolve(undefined));
   previewQuery.current = (text, signal) => {

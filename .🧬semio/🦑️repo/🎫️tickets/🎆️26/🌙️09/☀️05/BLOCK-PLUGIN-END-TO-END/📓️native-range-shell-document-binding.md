@@ -1,0 +1,11 @@
+# Native range Shell document binding
+
+The native Shell now stamps the mounted command's window witness with the active document binding before dispatch. The binding is captured only when plugin, app and instance match. It records the binding generation, actor URI and document key together. A cloned witness shares the captured document, follows the existing window revocation, and cannot be rebound through the document-stamping method.
+
+The operation-scoped actor query requires a witness that still matches the document binding before reserving a request. The Shell publication pump uses the current document binding when routing the correlated reply after commit. If the operation is still live but the binding changed, the exact reply resolves as a refusal and releases its pending request. This prevents a document swap from transferring a reply between documents that happen to use the same mounted application. Actor generation and incarnation in the serialized receipt remain distinct from the Shell binding generation.
+
+The window and operation custody code, Bridge and Shell passed Rust syntax parsing along with the native pool changes in run 20270101T081059396Z-80032-qqd749. A six-case Lodash equality oracle verified the neutral window fixture in run 20270101T081135668Z-90065-rmgdl8. That run's follow-on isolated Rust compile remained in managed capacity admission and was withdrawn. The authored Rust tests and full application crates remain uncompiled in this turn.
+
+The native pool now has a settlement path that publishes a foreign mounted actor's turn to its own owner and queues its continuations. The byte tree can also preflight the smaller physical working set for a bounded range. See [foreign turn and Source custody](📓️native-range-resident-turn.md) and [physical byte-range geometry](📓️native-range-io-geometry.md).
+
+The host still refuses native CurrentByteRange. The shard's original fixed output must carry an authentic effect and loan through the pool, Shell must wait until the exact older checkout is released, and the same scope then needs the paid byte reader, fresh actor membership and final completion. The full release was still live and waiting on hard disk and memory admission at the last poll.

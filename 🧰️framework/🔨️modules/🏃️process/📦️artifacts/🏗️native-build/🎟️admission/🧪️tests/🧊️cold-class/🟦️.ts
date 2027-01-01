@@ -127,6 +127,14 @@ test("a queued unit that stalls on the driver's memory with nothing running is r
  }finally{first.socket.destroy();second.socket.destroy();await broker.close();}
 });
 
+test("smaller overhead waits only when host room improves",async()=>{
+ let time=100_000,availableMegabytes=2200;const asks:number[]=[],growth:GrantGrowthPortV1={local:()=>({origin:"h",totalMegabytes:32768,floorMegabytes:1024,interactiveReserveMegabytes:1024,budgetBasisPoints:10000,availableMegabytes}),fleet:()=>[],acquire:async ask=>{asks.push(ask.extraMegabytes);return {granted:false,reason:"timeout"};}};
+ const request:AdmitRequestV1={...base,crate:"cooldown_unit",package:"cooldown-unit",crateTypes:["lib"],target:"host",externs:[],pid:1,pass:pass.id,primary:false},key=unitKeyV1(request,pass.profile),history=new Map([[key,[{v:1 as const,key,peakRssBytes:220*MiB,peakChargedBytes:220*MiB,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]]]);
+ const broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,history,parentMemoryAllowanceBytes:768*MiB,growth,now:()=>time,available:()=>undefined,warden:()=>"calm",cancels:()=>[]});broker.registerPass(pass);
+ const run=async()=>{const client=connect(broker.endpoint,request);try{let reply=await client.next();while(reply.op==="verdict"&&reply.admitted===false)reply=await client.next();expect(reply).toMatchObject({op:"verdict",admitted:true});}finally{client.socket.destroy();}for(let i=0;i<100&&broker.stats().running;i++)await new Promise(resolve=>setTimeout(resolve,1));expect(broker.stats().running).toBe(0);};
+ try{broker.observe({nonRustcBytes:2200*MiB,swapOutBytesPerSecond:null});await run();expect(asks).toHaveLength(1);time+=ADMISSION_POLICY_V1.nonRustcWindowMs+1;broker.observe({nonRustcBytes:1300*MiB,swapOutBytesPerSecond:null});await run();expect(asks).toHaveLength(1);availableMegabytes=10000;await run();expect(asks).toHaveLength(2);}finally{await broker.close();}
+});
+
 test("a cold final link of a unit with a recorded peak class is forecast at that peak, never at the generic final-link budget, so the grant sized for its crate graph admits it",async()=>{
  const directory=mkdtempSync(join(hermeticScratchRootV1("cold-class"),"cold-recorded-"));
  try{

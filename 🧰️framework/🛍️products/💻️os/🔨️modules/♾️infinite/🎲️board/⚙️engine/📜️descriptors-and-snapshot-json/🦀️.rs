@@ -31,6 +31,9 @@ pub struct EdgeDescriptor {
     pub id: String,
     pub source: String,
     pub target: String,
+    #[serde(default)]
+    #[value(default)]
+    pub label: Option<String>,
     /// 🧩️ Semantic edge-kind id for compatibility at `edge` specificity.
     #[serde(default)]
     #[value(default)]
@@ -162,6 +165,7 @@ pub struct NodeKindHandleTemplate {
 
 #[derive(Clone, Debug)]
 pub struct HandleData {
+    pub label: Option<String>,
     pub id: String,
     pub node_id: String,
     pub angle: f64,
@@ -185,6 +189,9 @@ pub struct HandleData {
 #[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase")]
 pub struct HandleDescriptor {
+    #[serde(default)]
+    #[value(default)]
+    pub label: Option<String>,
     pub id: String,
     pub node_id: String,
     pub angle: f64,

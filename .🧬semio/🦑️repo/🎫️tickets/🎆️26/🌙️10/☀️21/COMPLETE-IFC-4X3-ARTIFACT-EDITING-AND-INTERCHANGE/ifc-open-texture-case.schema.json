@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "points",
+    "faces",
+    "uv",
+    "uvIndices",
+    "outward",
+    "boundaryEdges"
+  ],
+  "properties": {
+    "points": {
+      "$ref": "#/definitions/rows3"
+    },
+    "outward": {
+      "$ref": "#/definitions/rows3"
+    },
+    "faces": {
+      "$ref": "#/definitions/indices"
+    },
+    "uvIndices": {
+      "$ref": "#/definitions/indices"
+    },
+    "uv": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "boundaryEdges": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "definitions": {
+    "rows3": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "indices": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

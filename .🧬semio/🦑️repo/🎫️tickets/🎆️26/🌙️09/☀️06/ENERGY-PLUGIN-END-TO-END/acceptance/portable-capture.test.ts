@@ -1,8 +1,9 @@
+import {Database} from "bun:sqlite";
 import {expect, test} from "bun:test";
 import {blake3} from "@noble/hashes/blake3.js";
 import {JSDOM} from "jsdom";
 import fixture from "./portable-meters.json";
-import {capturedWeatherMatches, clearedWeatherMatches, meterValue} from "./scenarios/05c-portable-weather.ts";
+import {capturedWeatherMatches, clearedWeatherMatches, meterValue, monthlyClimateMatches, annualWeatherMeanCelsius} from "./scenarios/05c-portable-weather.ts";
 
 test("the release scenario requires every byte and an identical selected snapshot pin", () => {
   const source = "LOCATION,Zürich Preview,ZH,CHE,TMY,12345,47.38,8.54,1,408\r\n";
@@ -33,4 +34,23 @@ test("completed run meters are finite exact thousandths", () => {
   expect(reference).toEqual(fixture.meters);
   expect(texts.map(meterValue)).toEqual(reference);
   for (const text of fixture.invalid) expect(meterValue(text)).toBeNull();
+});
+
+test("portable weather preview requires each independently expected month", () => {
+  for (const row of fixture.climate.cases) {
+    expect(monthlyClimateMatches(row.text, fixture.climate.expectedCelsius), row.name).toBe(row.matches);
+  }
+});
+
+test("annual weather evidence normalizes displayed temperature units", () => {
+  const oracle = new Database(":memory:");
+  try {
+    const convert = oracle.prepare("SELECT CASE WHEN ?2 = 'F' THEN (?1 - 32) / 1.8 ELSE ?1 END AS celsius");
+    for (const {text, visible, unit} of fixture.annualTemperature) {
+      const expected = convert.get(visible, unit) as {celsius: number | null};
+      const actual = annualWeatherMeanCelsius(text);
+      if (expected.celsius === null) expect(actual).toBeNull();
+      else expect(actual).toBeCloseTo(expected.celsius, 10);
+    }
+  } finally { oracle.close(); }
 });

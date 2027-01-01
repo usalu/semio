@@ -86,3 +86,21 @@ async fn sqlite_snapshot_draw_every_scalar_word_typed_file_and_erased_native_io(
   }
  }
 }
+
+#[test]
+fn sqlite_pattern_fill_and_stroke_opacity_are_independent() {
+ let fixture=fixture();let limits=SqliteDatabaseLimits::default();
+ for case in fixture["patternOpacityCases"].as_array().unwrap(){
+  let mut value=fixture["snapshot"].clone();
+  let mut fill=serde_json::json!({"kind":"pattern","asset":"","width":2.0,"height":3.0,"transform":[1.0,0.0,0.0,1.0,0.0,0.0]});
+  let mut stroke=fill.clone();
+  if !case["fill"].is_null(){fill["opacity"]=case["fill"].clone();}
+  if !case["stroke"].is_null(){stroke["opacity"]=case["stroke"].clone();}
+  value["layers"][0]["attributes"]["fill"]=fill;
+  value["layers"][0]["attributes"]["stroke"]["paint"]=stroke;
+  let snapshot:DrawingSnapshot=serde_json::from_value(value).unwrap();
+  let database=original_owners::with_sqlite_recipient(limits,&mut |_|true,|control|snapshot.to_sqlite_database(control)).unwrap();
+  let restored=original_owners::with_sqlite_recipient(limits,&mut |_|true,|control|DrawingSnapshot::from_sqlite_database(&database,control)).unwrap();
+  assert_eq!(snapshot,restored,"{case}");
+ }
+}

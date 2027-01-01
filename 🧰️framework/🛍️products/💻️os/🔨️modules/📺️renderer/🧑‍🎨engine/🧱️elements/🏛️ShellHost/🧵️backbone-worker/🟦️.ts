@@ -62,6 +62,7 @@ import {
 import type { ShellCoreAfterIdentityAndDocumentPorts } from "../🔒️identity-document-ports/🟦️.ts";
 import { handleBrowserActorUiMountedMessage, handleBrowserActorUiPatchMessage } from "./🪟️browser-actor-messages/🟦️.ts";
 import { routeWitnessOfferV1 } from "./🪟️browser-actor-messages/🧾️witness/🟦️.ts";
+import { settleBrowserActorDocumentQueryV1 } from "./🪟️browser-actor-messages/🔍️document-query.ts";
 import { handleSocketActorFailedMessage, handleSocketActorMessage } from "./🔌️socket-actor-messages/🟦️.ts";
 import { handleInferenceHistoryStatusMessage } from "./🧠️inference-history-messages/🟦️.ts";
 import { handleDocumentCheckInStatusMessage, handleSpaceArtifactCreationCatalogRefreshRequiredMessage, handleSpaceArtifactCreationStatusMessage } from "./🌱️artifact-creation-messages/🟦️.ts";
@@ -148,11 +149,12 @@ export function useBackboneWorker(core: ShellCoreAfterIdentityAndDocumentPorts) 
         return;
       }
       if (message.kind === "browser-actor-document-query-result") {
-      const runtimeKey = documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", spaceId: message.owner.spaceId, documentId: message.owner.documentId });
-      const retained = browserActorUiByRuntimeKeyRef.current.get(runtimeKey);
-      if (retained?.clientInstanceId === message.owner.clientInstanceId) retained.queries.settle(message);
-      return;
-    }
+        const runtimeKey = documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", spaceId: message.owner.spaceId, documentId: message.owner.documentId });
+        const entry = openDocumentSessionsRef.current.get(runtimeKey);
+        const current = entry !== undefined && !retiredSessionDocumentOwnersRef.current.has(entry) ? entry : undefined;
+        settleBrowserActorDocumentQueryV1(message, backboneWorkerRef.current === worker, current, browserActorUiByRuntimeKeyRef.current.get(runtimeKey));
+        return;
+      }
     if (message.kind === "browser-actor-action-result" || message.kind === "browser-actor-claimed-download-offer" || message.kind === "browser-actor-operation-completion") {
         if (backboneWorkerRef.current !== worker) return;
         const runtimeKey = documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", ...message.scope });

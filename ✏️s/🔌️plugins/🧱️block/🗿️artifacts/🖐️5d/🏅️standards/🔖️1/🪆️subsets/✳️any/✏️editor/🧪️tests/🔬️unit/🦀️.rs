@@ -272,7 +272,7 @@ async fn block5d_io_declares_the_catalog_out_port() {
     assert_eq!(io.artifact_schema, BLOCK_5D_SCHEMA);
     let ports = io.all_ports().await;
     let catalog = ports.iter().find(|port| port.id == "catalog:out").expect("catalog:out port declared");
-    assert_eq!(catalog.kind_id.as_deref(), Some("kit.catalog"));
+    assert_eq!(catalog.kind_id.as_deref(), Some("kit.catalog.5d"));
     assert_eq!(catalog.direction, semio_plugin::MediaPortDirection::Out);
 }
 
@@ -345,21 +345,41 @@ async fn undo_redo_round_trips_through_the_wrapper() {
     assert_eq!(app.snapshot().expect("snapshot").grip_kinds.len(), kinds + 1);
 }
 
-/// 🌉️ `puzzle5d_catalog_fragment`'s new caller round-trips through the `"catalog:out"` media port.
+/// 🌉️ Both 5D catalog ports publish the exact geometry profile.
 #[semio_framework_async_macros::async_test]
-async fn export_media_catalog_out_wraps_the_puzzle5d_fragment() {
+async fn export_media_catalog_out_uses_exact_geometry() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("catalog-media.json")).unwrap();
+    let io = block5d_io();
+    let ports = io.all_ports().await;
+    for id in law["ports"].as_array().unwrap() {
+        let port = ports.iter().find(|port| port.id == id.as_str().unwrap()).unwrap();
+        assert_eq!(port.kind_id.as_deref(), law["kind"].as_str());
+    }
+    let kind = block5d_catalog_artifact_kind();
+    assert_eq!(kind.id, law["kind"].as_str().unwrap());
+    assert_eq!(kind.schema, law["schema"].as_str().unwrap());
+    assert_eq!(kind.dimension, "5d");
+    let bundle = &law["bundle"];
+    let port = ports.iter().find(|port| port.id == bundle["port"].as_str().unwrap()).unwrap();
+    assert_eq!(port.kind_id.as_deref(), bundle["kind"].as_str());
+    let kind = block5d_catalog_bundle_artifact_kind();
+    assert_eq!(kind.id, bundle["kind"].as_str().unwrap());
+    assert_eq!(kind.schema, bundle["schema"].as_str().unwrap());
+    assert_eq!(kind.dimension, "5d");
     let mut app = new_app().await;
     crate::unit_tests::context::load_example(&mut app, set_active_example::BLOCK5D_EXAMPLE_FOREST_LEFT).await;
-    let media = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::export_fixture_media(&mut app.0, "catalog:out", app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("export catalog");
-    assert_eq!(media.media_type, MediaType { class: MediaClass::Kit, form: MediaForm::Type });
-    match media.payload {
-        MediaPayload::Structured { schema, json } => {
-            assert_eq!(schema, "kit.catalog");
-            let value: serde_json::Value = serde_json::from_str(&json).expect("valid json");
-            assert_eq!(value["parts"][0]["id"], "Hexagonal Cut Concrete Forest Left");
-        }
-        other => panic!("expected Structured payload, got {other:?}"),
+    let mut values = Vec::new();
+    for port in law["ports"].as_array().unwrap() {
+        let port = port.as_str().unwrap();
+        let media = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::export_fixture_media(&mut app.0, port, app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("export catalog");
+        assert_eq!(media.media_type, MediaType { class: MediaClass::Kit, form: MediaForm::Type });
+        let MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::String(json) } = media.payload else { panic!("expected exact geometry JSON") };
+        assert_eq!(schema, law["schema"].as_str().unwrap());
+        let value: serde_json::Value = serde_json::from_str(&json).expect("valid json");
+        assert_eq!(value["partKind"]["id"], "Hexagonal Cut Concrete Forest Left");
+        values.push(value);
     }
+    assert_eq!(values[0], values[1]);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -470,7 +490,7 @@ fn surface_import_command_creates_a_representation() {
 mod catalog_bundle_fixture;
 
 #[test]
-fn exact_geometry_media_uses_intrinsic_zip_when_mesh_exceeds_json_budget() {
+fn exact_geometry_media_refuses_overflow_and_bundle_port_keeps_original_zip() {
     use semio_s_artifact_block_5d_io_write::puzzle_catalog::{PUZZLE5D_BUNDLE_SCHEMA, PUZZLE5D_GEOMETRY_SCHEMA};
     let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../../🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let mut snapshot: Block5dSnapshot = semio_framework_pack_json::from_json_str(&fixture["source"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
@@ -479,7 +499,10 @@ fn exact_geometry_media_uses_intrinsic_zip_when_mesh_exceeds_json_budget() {
     assert!(matches!(small.payload, MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::String(_) } if schema == PUZZLE5D_GEOMETRY_SCHEMA));
     let mesh = catalog_bundle_fixture::fixture_mesh();
     snapshot.representations[1].mesh_url = Some(format!("{}{}", catalog_bundle_fixture::GLB_DATA_PREFIX, semio_framework_io_base64::base64_standard_encode(&mesh)));
-    let large = Block5dPlayApp::export_media(BLOCK5D_GEOMETRY_OUTPUT, &ArtifactView::new(&snapshot, &history)).unwrap();
+    for port in ["catalog:out", BLOCK5D_GEOMETRY_OUTPUT] {
+        assert!(matches!(Block5dPlayApp::export_media(port, &ArtifactView::new(&snapshot, &history)), Err(MediaError::Payload(_, reason)) if reason == "encoded-budget-exceeded"));
+    }
+    let large = Block5dPlayApp::export_media(BLOCK5D_CATALOG_BUNDLE_OUTPUT, &ArtifactView::new(&snapshot, &history)).unwrap();
     assert_eq!(large.media_type, MediaType { class: MediaClass::Kit, form: MediaForm::Type });
     let MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::Bytes(bytes) } = large.payload else {
         panic!("geometry must supply an owned archive");

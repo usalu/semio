@@ -5,7 +5,7 @@ use semio_os_kernel::Viewport2d;
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::RetireOwned)]
 pub enum TrinityRewritingCommand {
     #[dsl(key = "apply-board-events")]
-    ApplyBoardEvents { surface_id: String, events_json: String },
+    ApplyBoardEvents { surface_id: String, events_json: String, window_id: Option<String> },
     #[dsl(key = "set-camera")]
     SetViewport {
         surface_id: Option<String>,
@@ -92,6 +92,8 @@ pub enum TrinityRewritingCommand {
     ImportGraphRequest,
     #[dsl(key = "import-graph")]
     ImportGraph { name: String, payload: String },
+    #[dsl(key = "delete-working-selection")]
+    DeleteWorkingSelection { revision: String, nodes: Vec<String>, edges: Vec<String> },
 }
 
 impl TrinityRewritingCommand {
@@ -99,6 +101,7 @@ impl TrinityRewritingCommand {
     pub const fn action_id(&self) -> &'static str {
         match self {
             Self::ApplyBoardEvents { .. } => "applyBoardEvents",
+            Self::DeleteWorkingSelection { .. } => "deleteWorkingSelection",
             Self::SetViewport { .. } => "setCamera",
             Self::SetLodMode { .. } => "setLodMode",
             Self::ResetRule => "resetRule",
@@ -167,7 +170,7 @@ impl protocol::OpText for TrinityRewritingCommand {
 
 /// 🎯️ Handcrafted OpBinary (P6).
 impl protocol::OpBinary for TrinityRewritingCommand {
-    const TOOL_JOB_IDS: &'static [&'static str] = &["applyBoardEvents", "setCamera", "setLodMode", "resetRule", "setActiveExample", "reorganize", "patchNodes", "addNode", "addWorkingNode", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setPort", "setAssignment", "removeAssignment", "setCondition", "editExpression", "textEdit", "textSelect", "submit", "revertExpression", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "exportGraph", "importGraphRequest", "importGraph"];
+    const TOOL_JOB_IDS: &'static [&'static str] = &["applyBoardEvents", "setCamera", "setLodMode", "resetRule", "setActiveExample", "reorganize", "patchNodes", "addNode", "addWorkingNode", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setPort", "setAssignment", "removeAssignment", "setCondition", "editExpression", "textEdit", "textSelect", "submit", "revertExpression", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "exportGraph", "importGraphRequest", "importGraph", "deleteWorkingSelection"];
 
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
         const OP_BINARY_FORMAT: u8 = 1;

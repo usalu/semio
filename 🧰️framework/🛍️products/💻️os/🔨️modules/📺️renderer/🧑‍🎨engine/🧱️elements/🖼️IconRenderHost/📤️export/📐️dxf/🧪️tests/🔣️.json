@@ -3,5 +3,33 @@
   "tableNames": [
     "LTYPE",
     "LAYER"
+  ],
+  "quadratic": {
+    "sheetHeight": 10,
+    "points": [
+      [
+        1,
+        8
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        9,
+        8
+      ]
+    ],
+    "sampleCount": 17
+  },
+  "straightPoints": [
+    [
+      0,
+      100
+    ],
+    [
+      10,
+      90
+    ]
   ]
 }

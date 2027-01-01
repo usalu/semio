@@ -3,6 +3,7 @@ import { blake3 } from "@noble/hashes/blake3.js";
 import { BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { OperationCompletionRegistry } from "../operation-completions.ts";
 import { ReservationCurrentByteRanges } from "../current-byte-ranges.ts";
+import lifetime from "./current-byte-range-lifetime.json";
 
 const bytes = Uint8Array.of(12, 14, 17, 19, 21);
 const reference = `${Buffer.from(blake3(bytes)).toString("hex")}:${bytes.length}b`;
@@ -13,7 +14,7 @@ const owner = {
 } as const;
 const request = { req: 9n, operation: 17n, generation: 6n, revision: "a1".repeat(32), url: `semio-blob:${reference}`, from: 1, to: 4 };
 
-function mountedHost(changeOnQuery = 0, start = true, readBytes: (signal: AbortSignal) => Promise<Uint8Array> = async () => bytes) {
+function mountedHost(changeOnQuery = 0, start = true, readBytes: (signal: AbortSignal) => Promise<Uint8Array> = async () => bytes, beforePublish?: (req: bigint) => Promise<void>) {
   const operationCompletions = new OperationCompletionRegistry(), child = {};
   if (start) operationCompletions.started(child, owner, { operationId: "17", generation: "6" });
   const session = {
@@ -62,6 +63,7 @@ function mountedHost(changeOnQuery = 0, start = true, readBytes: (signal: AbortS
         expect(inTurn).toBe(true);
         expect(_child).toBe(child);
         const { req, outcome: { tag, val } } = events[0].val;
+        await beforePublish?.(req);
         response(req).resolve({ tag, val: val.slice() });
         return {};
       },
@@ -133,4 +135,43 @@ test("range saturation refuses only the excess request and retains existing read
   } finally { finish.resolve(bytes); }
   const done = await Promise.all(reqs.slice(0, 4).map(req => state.response(req).promise));
   expect(done.map(response => response.tag)).toEqual(["ok", "ok", "ok", "ok"]);
+});
+
+
+test("range admission holds the page budget through queued receipt publication", async () => {
+  const full = Promise.withResolvers<void>();
+  const finishReads = Promise.withResolvers<Uint8Array>();
+  const firstPublication = Promise.withResolvers<void>();
+  const resumePublication = Promise.withResolvers<void>();
+  let startedReads = 0;
+  const accepted = lifetime.accepted.map(BigInt);
+  const extra = BigInt(lifetime.excess);
+  const replacement = BigInt(lifetime.afterPublication);
+  const state = mountedHost(0, true, async () => {
+    if (++startedReads === accepted.length) full.resolve();
+    return finishReads.promise;
+  }, async (req) => {
+    if (!accepted.includes(req)) return;
+    firstPublication.resolve();
+    await resumePublication.promise;
+  });
+
+  try {
+    for (const req of accepted) state.host.schedule(state.child as never, { ...request, req });
+    await full.promise;
+    finishReads.resolve(bytes);
+    await firstPublication.promise;
+    state.host.schedule(state.child as never, { ...request, req: extra });
+  } finally {
+    finishReads.resolve(bytes);
+    resumePublication.resolve();
+  }
+
+  expect((await state.response(extra).promise).tag).toBe("fault");
+  const done = await Promise.all(accepted.map(req => state.response(req).promise));
+  expect(done.map(response => response.tag)).toEqual(accepted.map(() => "ok"));
+  expect(startedReads).toBe(accepted.length);
+  state.host.schedule(state.child as never, { ...request, req: replacement });
+  expect((await state.response(replacement).promise).tag).toBe("ok");
+  expect(startedReads).toBe(accepted.length + 1);
 });

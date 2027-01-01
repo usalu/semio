@@ -83,8 +83,9 @@ describe("node graph gestures", () => {
       const armBody = arm.slice(0, arm.indexOf("}"));
       for (const field of fields) expect(armBody, `${operation}.${field}`).toMatch(new RegExp(`sink\\.(text|texts|number|integer)\\("${field}"`, "u"));
     }
-    expect(canvas).toContain("flow::dag::write_dag_graph_edit_rows(edits, &mut BoundedGraphEditRows(builder))?");
-    expect(canvas).not.toContain('builder.string(Some("operation")');
+    const boundedRows = readFileSync(resolve(dirname(canvasSource), "🕸️node-graph/🔗️screen-pointer-and-commit/🦀️.rs"), "utf8");
+    expect(boundedRows).toContain("flow::dag::write_dag_graph_edit_rows(edits, &mut BoundedGraphEditRows(builder))?");
+    expect(boundedRows).not.toContain('builder.string(Some("operation")');
   });
 
   it("expects every declared edit to carry exactly its operation's own fields", () => {
@@ -150,12 +151,16 @@ describe("node graph gestures", () => {
   });
 
   it("lets the HOST journal every content change a released gesture made, so no renderer publishes the fixture", () => {
-    const flowHost = ["✏️host-authoring", "🌳️host-evaluation-history"].map((node) => readModuleTreeSource(resolve(repoRoot, `🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/${node}/🦀️.rs`))).join("\n");
-    const answer = flowHost.slice(flowHost.indexOf("pub fn take_graph_edits_json"));
+    const hostRoot = resolve(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host");
+    const authoring = readFileSync(resolve(hostRoot, "✏️host-authoring/🖱️reorganize-and-screen-pointer/🦀️.rs"), "utf8");
+    const history = readFileSync(resolve(hostRoot, "🌳️host-evaluation-history/⏪️undo-redo-history/🦀️.rs"), "utf8");
+    const journal = "fn take_graph_edits_json(&mut self) -> String {";
+    expect(authoring).toContain(journal);
+    const answer = authoring.slice(authoring.indexOf(journal));
     const answerBody = answer.slice(0, answer.indexOf("\n    }\n"));
     expect(answerBody).toContain("self.dag.graph.take_graph_edits()");
     expect(answerBody).toContain("dag::dag_graph_edit_rows_json(&edits, refusal)");
-    const commit = flowHost.slice(flowHost.indexOf("fn commit_gesture_history"));
+    const commit = history.slice(history.indexOf("fn commit_gesture_history"));
     const commitBody = commit.slice(0, commit.indexOf("\n    }\n"));
     expect(commitBody).toContain("let journalled = self.gesture_journal_leaves(&baseline);");
     expect(commitBody).toContain("self.note_leaves(journalled);");
@@ -163,7 +168,7 @@ describe("node graph gestures", () => {
     expect(commitBody).toContain("self.record_history_edit(baseline);");
     expect(commitBody).toContain("if let Err(refusal) = self.journal_gesture_moves(&baseline)");
     expect(commitBody).toContain("self.dag.graph.carry_journal_refusal(refusal);");
-    expect(flowHost).toContain("self.dag.graph.journal_port_insert(widget_id, side, index);");
+    expect(authoring).toContain("self.dag.graph.journal_port_insert(widget_id, side, index);");
     const reactGraph = readModuleTreeSource(resolve(engineRoot, "🧱️elements/🕸️NodeGraph/🟦️.tsx"));
     expect(reactGraph).not.toContain("commitFixture");
     expect(reactGraph).not.toContain("hostSnapshotChanged");

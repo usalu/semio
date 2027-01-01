@@ -8,7 +8,7 @@ import { prepareFrozenWorkspaceLockV1 } from "./bim-frozen-lock.ts";
 import { stageLockBatchV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🔒️lock/🟦️.ts";
 import { withStageOverlayV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts";
 import { readCheckoutSnapshotTableV1,withCheckoutSnapshotV1,withVerifiedCheckoutSnapshotV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
-import { bimCandidateLedgerV1,publishBimCandidateReceiptV1,restoreCandidateDependencyLinksV1 } from "./bim-candidate-ledger.ts";
+import { bimCandidateLedgerV1,publishBimCandidateReceiptV1,withCandidateDependencyLinksV1 } from "./bim-candidate-ledger.ts";
 import { landLiveBytesV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📖️live-read/🟦️.ts";
 import { compileJsonSchemaSubset } from "../../../../../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import reviewSchema from "./bim-source-layer-review.schema.json";
@@ -152,9 +152,8 @@ async function captureAt<T>(root:string,options:Layer,closed:Closed,ports:Ports,
   const source=[...options.stages,...lock.directories],table=await readCheckoutSnapshotTableV1(root);
   return withStageOverlayV1({...stageRequest(root,options),directory:options.stages[0]!},{journal:null,...ports},async (overlay,changeset)=>{
     const expected=await bimCandidateLedgerV1(table,changeset,options.signal);
-    await restoreCandidateDependencyLinksV1(overlay,table,options.signal);
-    return withCheckoutSnapshotV1({workspace:overlay,environment:options.environment,entries:expected.entries,
-      signal:options.signal,expectedDigest:expected.digest,omitGeneratedOutputs:true,settle:false,readOnly:true},body);
+    return withCandidateDependencyLinksV1(overlay,table,options.signal,()=>withCheckoutSnapshotV1({workspace:overlay,environment:options.environment,entries:expected.entries,
+      signal:options.signal,expectedDigest:expected.digest,omitGeneratedOutputs:true,settle:false,readOnly:true},body));
   },{directories:source});
 }
 

@@ -461,6 +461,7 @@ async fn arrow_app(layers: &[(&str, bool)]) -> (DrawingAppFixture, semio_plugin:
 fn arrow(verb: &str, hold: &str, times: Option<u32>) -> DrawingCommand {
     let hold = Some(hold.to_string());
     match verb {
+        "nudgeSelectionLeft" => DrawingCommand::NudgeSelectionLeft(nudge_selection_left::NudgeSelectionLeft { hold, times }),
         "nudgeSelectionRight" => DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight { hold, times }),
         "nudgeSelectionRightFast" => DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast { hold, times }),
         "nudgeSelectionDown" => DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown { hold, times }),
@@ -784,4 +785,21 @@ fn no_two_controls_of_the_editor_and_the_shell_share_a_chord() {
         conflicts.retain(|conflict| !OPEN.iter().any(|(first, second, _)| conflict.first == *first && conflict.second == *second));
         assert_eq!(conflicts, [], "apple: {apple}");
     }
+}
+
+/// 🖌️ Stroke paint is one undoable edit and the mounted owner closes after redo.
+#[semio_framework_async_macros::async_test]
+async fn edit_stroke_paint_undo_redo_and_close() {
+    let source:serde_json::Value=serde_json::from_str(include_str!("../../../🎮️commands/🖌️edit-stroke-paint/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let original:serde_json::Value=serde_json::from_str(include_str!("../../../../🧬️schema/✅️validation/🧪️.json")).unwrap();
+    let document:DrawingSnapshot=serde_json::from_value(original["base"].clone()).unwrap();
+    let case=&source["cases"][0];let id=case["layerId"].as_str().unwrap().to_string();
+    let before=semio_s_artifact_draw_drawing_model::find_drawing_layer(&document,&id).unwrap().clone();
+    let mut after=before.clone();
+    semio_s_artifact_draw_drawing_model::layer_base_mut(&mut after).attributes.stroke.as_mut().unwrap().paint=Some(serde_json::from_value(case["paint"].clone()).unwrap());
+    let edit=serde_json::from_value(case["edit"].clone()).unwrap();
+    let mut app=drawing_app().await;load_drawing_fixture(&mut app,&document).await;
+    artifact_laws::assert_undo_redo_round_trip(&mut app.0,DrawingCommand::EditStrokePaint(semio_s_artifact_draw_drawing_editor_commands::edit_stroke_paint::EditStrokePaint{layer_id:id.clone(),edit:Box::new(edit)}),|app|semio_s_artifact_draw_drawing_model::find_drawing_layer(&app.snapshot().unwrap(),&id).unwrap().clone(),before,after,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx()).await;
+    artifact_laws::close_registered_fixture_app(&mut app.0,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,app.1.cx()).expect("stroke paint owner closes");
+    assert!(app.close_terminal_is_empty());
 }

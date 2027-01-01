@@ -19,6 +19,44 @@ fn fixture() -> serde_json::Value {
     serde_json::from_str(FIXTURE).expect("fixture parses")
 }
 
+#[test]
+fn curve_seed_paid_projection_checks_exact_frame_members() {
+    use semio_framework_value::DslValue;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/curve-seed-admission.json")).unwrap();
+    for case in fixture["members"].as_array().unwrap() {
+        let source = DslValue::Array(vec![DslValue::uint(case["sourceByte"].as_u64().unwrap_or(1)); case["sourceLength"].as_u64().unwrap_or(32) as usize]);
+        let provisional = if case.get("provisional").is_none() { Some(DslValue::Bool(false)) } else { None };
+        let phase = DslValue::String(case["phase"].as_str().unwrap_or("done").into());
+        let result = match case.get("result") {
+            None => Some(DslValue::Object(Vec::new())),
+            Some(result) if result.is_array() => Some(DslValue::Array(Vec::new())),
+            _ => None,
+        };
+        let actual = super::curve_frame_members_allowed([1; 32], Some(&source), provisional.as_ref(), Some(&phase), result.as_ref());
+        assert_eq!(actual, case["allow"].as_bool().unwrap(), "{}", case["name"]);
+    }
+}
+
+#[test]
+fn curve_seed_requires_the_exact_ready_source() {
+    use semio_framework_tool_run::{ToolRunId, ToolRunIdentity, ToolRunState};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/curve-seed-admission.json")).unwrap();
+    let id = ToolRunId { app_instance_id: 1, run: 7 };
+    let mut identity = ToolRunIdentity::new(id, [1; 32]);
+    identity.generation = 1;
+    for case in fixture["cases"].as_array().unwrap() {
+        let byte = |name: &str| case[name].as_u64().unwrap_or(1) as u8;
+        let mut payload = identity;
+        payload.id.run = case["payloadRun"].as_u64().unwrap_or(7);
+        payload.generation = case["payloadGeneration"].as_u64().unwrap_or(1) as u32;
+        payload.base_revision = [byte("payloadRevision"); 32];
+        let view = super::Nest2dRunView { source_revision: Some([byte("frameRevision"); 32]), linear_provisional: case["provisional"].as_bool().unwrap_or(false), phase: case["phase"].as_str().unwrap().into(), linear: case["linear"].as_bool().unwrap_or(true).then(Default::default), ..Default::default() };
+        let state = ToolRunState::parse(&case["state"].as_str().unwrap().to_ascii_lowercase()).unwrap();
+        let result = super::curve_seed_allowed(case["tool"].as_str().unwrap_or("nest"), state, identity, Some((payload, case["complete"].as_bool().unwrap_or(true))), [byte("expectedRevision"); 32], &view);
+        assert_eq!(result, case["allow"].as_bool().unwrap(), "{}", case["name"]);
+    }
+}
+
 fn decode<T: semio_framework_value::FromValue>(value: &serde_json::Value) -> T {
     from_json_str(&value.to_string(), JsonMemberPolicy::Reject).expect("fixture decodes")
 }
@@ -127,6 +165,49 @@ fn labels_preserve_retained_setup_and_running_solver() {
     session.step(&mut || true);
     assert!(Arc::ptr_eq(session.base(), &head));
     assert!(session.metrics().work_units >= before);
+}
+
+#[test]
+fn live_search_limit_keeps_planar_preparation_and_search_progress() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/live-search-work-limit.json")).unwrap();
+    let mut document = base();
+    document.rules.work_limit = cases[0]["limit"].as_u64();
+    let mut session = Nest2dNestSession::new_retained(Arc::new(document.clone()), &[]);
+    session.step(&mut || true);
+    let initial_preparation = session.preparation_progress().unwrap();
+    document.rules.work_limit = cases[1]["limit"].as_u64();
+    session.rebind(Arc::new(document.clone()));
+    session.step(&mut || true);
+    assert!(!session.has_pending_base());
+    assert!(session.preparation_progress().is_none_or(|units| units >= initial_preparation));
+
+    document.rules.work_limit = cases[0]["limit"].as_u64();
+    session.rebind(Arc::new(document.clone()));
+    work(&mut session, 10_000);
+    assert!(session.is_exhausted());
+    let consumed = session.metrics().work_units;
+    let iterations = session.metrics().iterations;
+    assert!(consumed >= document.rules.work_limit.unwrap());
+    for case in cases.as_array().unwrap().iter().skip(1) {
+        let before = session.metrics().work_units;
+        let before_iterations = session.metrics().iterations;
+        let layout = session.best_rows();
+        document.rules.work_limit = case["limit"].as_u64();
+        let head = Arc::new(document.clone());
+        session.rebind(Arc::clone(&head));
+        session.step(&mut || true);
+        assert!(Arc::ptr_eq(session.base(), &head));
+        assert!(session.preparation_progress().is_none());
+        assert_eq!(!session.is_exhausted(), case["continueSearch"].as_bool().unwrap());
+        assert!(session.metrics().work_units >= before);
+        if session.is_exhausted() {
+            assert_eq!(session.metrics().work_units, before);
+            assert_eq!(session.best_rows(), layout);
+        } else {
+            assert!(session.metrics().iterations > before_iterations);
+        }
+    }
+    assert!(session.metrics().iterations > iterations);
 }
 
 #[test]

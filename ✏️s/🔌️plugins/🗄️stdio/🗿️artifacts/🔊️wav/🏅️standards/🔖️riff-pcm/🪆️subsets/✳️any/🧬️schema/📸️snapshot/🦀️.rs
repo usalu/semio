@@ -144,6 +144,22 @@ fn wav_data_spec_controlled<C:semio_framework_dsl_record::NativeSchemaControl>(c
 fn wav_data_spec_producer()->semio_framework_dsl_record::RecordSpecProducer{semio_framework_dsl_record::RecordSpecProducer{ordinary:wav_data_spec,decoding:|control|wav_data_spec_controlled(control),encoding:|control|wav_data_spec_controlled(control)}}
 
 impl semio_framework_dsl_record::DslField for WavData {
+    fn projection_work_bound(_path: &[usize]) -> Result<u64, semio_framework_value::ValueError> { Ok(0) }
+    fn projection_view(&self, path: &[usize]) -> Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>, semio_framework_value::ValueError> {
+        use semio_framework_dsl_record::{DslField, native_encoding::{FieldProjectionView as V, projection_path_error}};
+        let Some((&slot, rest)) = path.split_first() else { return Ok(V::Record(&[1, 2, 3, 4, 5])) };
+        let kind = match self { Self::Pcm16(_) => 0, Self::Pcm8(_) => 1, Self::Float32(_) => 2, Self::Raw(_) => 3 };
+        if slot == 0 { return if rest.is_empty() { Ok(V::Enum(kind)) } else { Err(projection_path_error()) }; }
+        match (slot, self) {
+            (1, Self::Pcm16(values)) => DslField::projection_view(values, rest),
+            (2, Self::Pcm8(values)) => DslField::projection_view(values, rest),
+            (3, Self::Float32(values)) => DslField::projection_view(values, rest),
+            (4, Self::Raw(values)) => DslField::projection_view(values, rest),
+            (1..=4, _) if rest.is_empty() => Ok(V::Absent),
+            _ => Err(projection_path_error()),
+        }
+    }
+
     fn to_value_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::FieldValue,semio_framework_value::ValueError>{self.to_record_controlled(control).map(semio_framework_dsl_record::FieldValue::Record)}
     fn to_record_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::RecordValue,semio_framework_value::ValueError>{
         control.scoped_depth(64,|control|control.scoped_stage(|control|{
@@ -284,6 +300,17 @@ fn wav_chunk_ref_spec_controlled<C:semio_framework_dsl_record::NativeSchemaContr
 fn wav_chunk_ref_spec_producer()->semio_framework_dsl_record::RecordSpecProducer{semio_framework_dsl_record::RecordSpecProducer{ordinary:wav_chunk_ref_spec,decoding:|control|wav_chunk_ref_spec_controlled(control),encoding:|control|wav_chunk_ref_spec_controlled(control)}}
 
 impl semio_framework_dsl_record::DslField for WavChunkRef {
+    fn projection_work_bound(_path: &[usize]) -> Result<u64, semio_framework_value::ValueError> { Ok(0) }
+    fn projection_view(&self, path: &[usize]) -> Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>, semio_framework_value::ValueError> {
+        use semio_framework_dsl_record::native_encoding::{FieldProjectionView as V, projection_path_error};
+        match path {
+            [] => Ok(V::Record(&[1, 2])),
+            [0] => Ok(V::Enum(match self { Self::Format => 0, Self::Samples => 1, Self::Other(_) => 2 })),
+            [1] => Ok(match self { Self::Other(index) => V::UInt(*index), _ => V::Absent }),
+            _ => Err(projection_path_error()),
+        }
+    }
+
     fn to_value_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::FieldValue,semio_framework_value::ValueError>{self.to_record_controlled(control).map(semio_framework_dsl_record::FieldValue::Record)}
     fn to_record_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::RecordValue,semio_framework_value::ValueError>{
         control.scoped_depth(64,|control|control.scoped_stage(|control|{

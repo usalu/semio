@@ -94,6 +94,58 @@ fn positional_document_preparation_preserves_neutral_output_and_retires_interrup
  }
 }
 #[test]
+fn a_prepared_scene_cannot_reuse_pixels_for_changed_original_bytes() {
+    let rows: Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();
+    let row = rows.as_array().unwrap().iter().find(|row| row["name"] == "shared asset geometry").unwrap();
+    let originals: Value = serde_json::from_str(include_str!("../../../../✅️validation/🧪️asset-hash.json")).unwrap();
+    let mut input = row["document"].clone();
+    let asset = &originals["cases"][0];
+    input["assets"]["shared"] = json!({"width":1,"height":1,"mediaType":"image/png","source":{"kind":"inline","hash":asset["hash"],"data":asset["data"]}});
+    let good: DrawingSnapshot = serde_json::from_value(input.clone()).unwrap();
+    let mut wallet = scene_test_work();
+    let mut warm = DocumentSceneJob::new(&good, limits(&row["limits"])).unwrap();
+    let plan = finish(&mut warm, 128, &mut wallet);
+    assert_eq!(plan.assets[0].image.samples.len(), 1);
+    let (mut close, extra) = warm.into_retirement();
+    assert!(extra.is_none());
+    semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close, wallet, 128);
+
+    input["assets"]["shared"]["source"]["data"] = originals["cases"][1]["data"].clone();
+    let changed: DrawingSnapshot = serde_json::from_value(input.clone()).unwrap();
+    let mut scene = DocumentSceneJob::new(&changed, limits(&row["limits"])).unwrap();
+    let fault = scene_failure!(scene, 1, wallet);
+    assert!(fault.to_string().contains("Drawing image content hash does not match"));
+    let (mut close, output) = scene.into_retirement();
+    assert!(output.is_none());
+    semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close, wallet, 128);
+    let replacement = originals["cases"].as_array().unwrap().iter().find(|row| row["name"] == "different valid original").unwrap();
+    input["assets"]["shared"]["source"]["data"] = replacement["data"].clone();
+    input["assets"]["shared"]["source"]["hash"] = replacement["hash"].clone();
+    let changed: DrawingSnapshot = serde_json::from_value(input).unwrap();
+    use semio_s_artifact_draw_drawing_scene::picture::PicturePixels;
+    let mut raster_limits = limits(&row["limits"]);
+    raster_limits.pictures = PicturePixels::Screen;
+    let mut refinement = DocumentSceneCursor::new_rasters(&changed, raster_limits, false, PicturePixels::Screen).unwrap();
+    let budget = RasterRefinementBudget { baseline: &plan.assets, additional_bytes: 4096, selection: None };
+    let mut rejected = false;
+    for _ in 0..1024 {
+        match wallet.turn_effect(1, |ledger, effect| refinement.advance_refining(&changed, 1, ledger, effect, Some(budget))) {
+            Ok(progress) => assert!(!progress.done),
+            Err(fault) => {
+                assert!(fault.to_string().contains("Raster baseline asset changed"));
+                rejected = true;
+                break;
+            }
+        }
+    }
+    assert!(rejected);
+    let (mut close, output) = refinement.into_retirement();
+    assert!(output.is_none());
+    semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close, wallet, 128);
+    wallet.close_owned(plan);
+}
+
+#[test]
 fn painted_scenes_document_preparation_refuses_invalid_shared_cases(){
  let cases:Value=serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/⚠️invalid/🔣️.json")).unwrap();
  for row in cases.as_array().unwrap(){let doc=match serde_json::from_value::<DrawingSnapshot>(row["document"].clone()){Ok(doc)=>doc,Err(_)=>{assert!(semio_framework_pack_json::from_json_str::<DrawingSnapshot>(&row["document"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).is_err(),"{}",row["name"]);continue;}};if let Ok(mut job)=DocumentSceneJob::new(&doc,limits(&row["limits"])){let mut wallet=scene_test_work();let mut failed=false;for _ in 0..100000{match wallet.turn_effect(1,|ledger,effect|job.advance(1,ledger,effect)){Err(_)=>{failed=true;break},Ok(p)=>if p.done{break}}}assert!(failed,"{}",row["name"]);assert!(job.result().is_err());assert!(wallet.turn_effect(1,|ledger,effect|job.advance(1,ledger,effect)).is_err());let(mut close,plan)=job.into_retirement();assert!(plan.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,1);}}

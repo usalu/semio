@@ -4,12 +4,22 @@ import { createReadStream } from "node:fs";
 import { readFile, realpath, stat } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 
-const [, , directory, expectedHost] = process.argv;
-if (!directory) throw new Error("Usage: verify-site.ts <directory> [custom-host]");
+const [, , directory, ...options] = process.argv;
+const expectedHost = options.find((option) => !option.startsWith("--"));
+const receiptOption = options.find((option) => option.startsWith("--receipt="));
+const expectedReceipt = receiptOption?.slice("--receipt=".length);
+const requirePuzzleBoard = options.includes("--require-puzzle-board");
+if (!directory || options.length !== Number(expectedHost !== undefined) + Number(receiptOption !== undefined) + Number(requirePuzzleBoard)
+    || (expectedReceipt !== undefined && !/^[a-f0-9]{64}$/.test(expectedReceipt))) {
+  throw new Error("Usage: verify-site.ts <directory> [custom-host] [--receipt=<sha256>] [--require-puzzle-board]");
+}
 const root = await realpath(directory);
 const receiptBytes = await readFile(resolve(root, ".semio-site.json"));
 const receipt = JSON.parse(receiptBytes.toString("utf8"));
 const receiptSha256 = createHash("sha256").update(receiptBytes).digest("hex");
+if (expectedReceipt !== undefined && receiptSha256 !== expectedReceipt) {
+  throw new Error(`Candidate receipt differs: expected ${expectedReceipt}, received ${receiptSha256}`);
+}
 if (receipt.version !== 1 || !Array.isArray(receipt.files)) throw new Error("Invalid site receipt");
 const seen = new Set<string>();
 let bytes = 0;
@@ -36,4 +46,18 @@ for (const required of ["index.html", "404.html", ".nojekyll"]) {
   if (!seen.has(required)) throw new Error(`Missing managed Pages file: ${required}`);
 }
 if (expectedHost && (await readFile(resolve(root, "CNAME"), "utf8")).trim() !== expectedHost) throw new Error(`CNAME does not match ${expectedHost}`);
-console.log(JSON.stringify({ managedFiles: seen.size, bytes, receiptSha256, host: expectedHost ?? null }));
+let puzzleBoardAsset: string | undefined;
+if (requirePuzzleBoard) {
+  for (const path of seen) {
+    if (!path.endsWith(".wasm")) continue;
+    const asset = await readFile(resolve(root, path));
+    if (asset.subarray(0, 8).toString("hex") !== "0061736d01000000") continue;
+    const exports = new Set(WebAssembly.Module.exports(new WebAssembly.Module(asset)).map(({ name }) => name));
+    if (exports.has("boardsession_loadBoardSnapshotJson") && exports.has("boardsession_annotationPaintStateJson")) {
+      puzzleBoardAsset = path;
+      break;
+    }
+  }
+  if (!puzzleBoardAsset) throw new Error("No managed WebAssembly asset contains the shared Puzzle Board session");
+}
+console.log(JSON.stringify({ managedFiles: seen.size, bytes, receiptSha256, host: expectedHost ?? null, puzzleBoardAsset }));

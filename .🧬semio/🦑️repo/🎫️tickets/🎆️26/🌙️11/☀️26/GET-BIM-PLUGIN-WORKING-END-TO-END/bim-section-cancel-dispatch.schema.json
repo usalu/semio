@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "first",
+    "second",
+    "order"
+  ],
+  "properties": {
+    "first": {
+      "type": "string",
+      "minLength": 1
+    },
+    "second": {
+      "type": "string",
+      "minLength": 1
+    },
+    "order": {
+      "type": "array",
+      "minItems": 13,
+      "maxItems": 13,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

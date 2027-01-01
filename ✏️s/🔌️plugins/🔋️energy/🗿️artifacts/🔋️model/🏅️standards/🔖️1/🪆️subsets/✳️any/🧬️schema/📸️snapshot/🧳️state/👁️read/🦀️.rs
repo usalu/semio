@@ -11,6 +11,7 @@ pub struct EnergyModelView<'a>{
  pub spaces:&'a PersistentList<StateSpace>,
  pub surfaces:&'a PersistentList<StateSurface>,
  pub fenestrations:&'a PersistentList<StateFenestration>,
+ pub doors:&'a PersistentList<StateDoor>,
  pub shading_surfaces:&'a PersistentList<StateShadingSurface>,
  pub space_lists:&'a PersistentList<StateSpaceList>,
  pub thermal_enclosures:&'a PersistentList<StateThermalEnclosure>,
@@ -60,6 +61,7 @@ impl EnergyModelState{
  spaces:&state.geometry.spaces,
  surfaces:&state.geometry.surfaces,
  fenestrations:&state.geometry.fenestrations,
+ doors:&state.geometry.doors,
  shading_surfaces:&state.geometry.shading_surfaces,
  space_lists:&state.geometry.space_lists,
  thermal_enclosures:&state.geometry.thermal_enclosures,
@@ -103,7 +105,8 @@ impl EnergyModelState{
 impl semio_s_plugin_energy_engine_scene::EnergySceneModel for EnergyModelView<'_>{
  fn name(&self)->&str{self.name}
  fn surfaces(&self)->impl Iterator<Item=semio_s_plugin_energy_engine_scene::EnergySceneSurface<'_>>{self.surfaces.iter().map(|row|semio_s_plugin_energy_engine_scene::EnergySceneSurface{id:row.id,zone_id:row.zone_id,name:&row.name,class:*row.class.get(),vertices_m:&row.vertices_m})}
- fn fenestrations(&self)->impl Iterator<Item=semio_s_plugin_energy_engine_scene::EnergySceneWindow<'_>>{self.fenestrations.iter().map(|row|semio_s_plugin_energy_engine_scene::EnergySceneWindow{id:row.id,surface_id:row.surface_id,name:&row.name,area_m2:row.area_m2,height_m:row.height_m,sill_height_m:row.sill_height_m,vertices_m:&row.vertices_m})}
+ fn fenestrations(&self)->impl Iterator<Item=semio_s_plugin_energy_engine_scene::EnergySceneWindow<'_>>{self.fenestrations.iter().map(|row|semio_s_plugin_energy_engine_scene::EnergySceneWindow{id:row.id,surface_id:row.surface_id,name:&row.name,area_m2:row.area_m2,height_m:row.height_m,sill_height_m:row.sill_height_m,overhang_depth_m:row.overhang_depth_m,overhang_offset_m:row.overhang_offset_m,fin_depth_m:row.fin_depth_m,fin_offset_m:row.fin_offset_m,vertices_m:&row.vertices_m})}
+ fn doors(&self)->impl Iterator<Item=semio_s_plugin_energy_engine_scene::EnergySceneDoor<'_>>{self.doors.iter().map(|row|semio_s_plugin_energy_engine_scene::EnergySceneDoor{id:row.id,surface_id:row.surface_id,name:&row.name,area_m2:row.area_m2,height_m:row.height_m,sill_height_m:row.sill_height_m,vertices_m:&row.vertices_m})}
  fn shading_surfaces(&self)->impl Iterator<Item=semio_s_plugin_energy_engine_scene::EnergySceneShading<'_>>{self.shading_surfaces.iter().map(|row|semio_s_plugin_energy_engine_scene::EnergySceneShading{id:row.id,name:&row.name,vertices_m:&row.vertices_m})}
  fn zones(&self)->impl Iterator<Item=semio_s_plugin_energy_engine_scene::EnergySceneZone<'_>>{self.zones.iter().map(|row|semio_s_plugin_energy_engine_scene::EnergySceneZone{id:row.id,name:&row.name})}
 }
@@ -150,6 +153,7 @@ pub struct EnergyRowsView<'a>{
  pub spaces:Rows<'a,StateSpace,Space>,
  pub surfaces:Rows<'a,StateSurface,Surface>,
  pub fenestrations:Rows<'a,StateFenestration,Fenestration>,
+ pub doors:Rows<'a,StateDoor,Door>,
  pub shading_surfaces:Rows<'a,StateShadingSurface,ShadingSurface>,
  pub materials:Rows<'a,StateMaterial,Material>,
  pub glazing_materials:Rows<'a,StateGlazingMaterial,GlazingMaterial>,
@@ -175,6 +179,7 @@ impl EnergyModelView<'_>{
   spaces:Rows::over(self.spaces,fault),
   surfaces:Rows::over(self.surfaces,fault),
   fenestrations:Rows::over(self.fenestrations,fault),
+  doors:Rows::over(self.doors,fault),
   shading_surfaces:Rows::over(self.shading_surfaces,fault),
   materials:Rows::over(self.materials,fault),
   glazing_materials:Rows::over(self.glazing_materials,fault),

@@ -252,13 +252,19 @@ impl DrawingFillDigestAuthority {
                     }
                 }
             }
-            FillStyle::Pattern { asset, width, height, transform } => {
+            FillStyle::Pattern { asset, width, height, transform, opacity } => {
                 if self.phase <= 9 {
                     let fields = [*width, *height, transform[0], transform[1], transform[2], transform[3], transform[4], transform[5]];
                     credit.scalar_f64(digest, 230 + u16::from(self.phase - 2), fields[(self.phase - 2) as usize], cx)?;
                     self.phase += 1;
+                } else if self.phase == 10 {
+                    if credit.observe_owned_string(digest, 238, asset, true, cx)? {
+                        self.terminal = opacity.is_none();
+                        self.phase = 11;
+                    }
                 } else {
-                    self.terminal = credit.observe_owned_string(digest, 238, asset, true, cx)?;
+                    credit.scalar_f64(digest, 239, opacity.ok_or("drawing-store.digest-pattern-opacity-missing")?, cx)?;
+                    self.terminal = true;
                 }
             }
             FillStyle::RadialGradient { cx: center_x, cy: center_y, r, stops } | FillStyle::ConicGradient { cx: center_x, cy: center_y, angle: r, stops } => {

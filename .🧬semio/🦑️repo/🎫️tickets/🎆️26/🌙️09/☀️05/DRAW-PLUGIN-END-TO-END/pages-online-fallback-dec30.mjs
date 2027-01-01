@@ -1,5 +1,6 @@
 /** 🌐️ Exercises the pinned first-start Open online control while the startup core is stalled. */
 import assert from "node:assert/strict";
+import { drawCacheKeysV1 } from "./pages-cache-recovery-dec30.mjs";
 import { createRequire } from "node:module";
 import { mkdir,writeFile } from "node:fs/promises";
 import { dirname,isAbsolute,join,relative,resolve,sep } from "node:path";
@@ -34,8 +35,11 @@ try {
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller===null),true,"A fresh context must start uncontrolled");
  const online=page.getByRole("button",{name:locale==="de"?"Online öffnen":"Open online",exact:true});await online.waitFor({state:"visible",timeout:60000});
  await deadline(gate.entered,60000);note("stalled");
- const key=new URL("__semio/"+selected.file.sha256,target).href;
- const cached=()=>page.evaluate(async key=>!!await (await caches.open("semio-content-v2")).match(key),key);
+ const keys=drawCacheKeysV1(selected.file,target);
+ const cached=()=>page.evaluate(async keys=>{
+  const cache=await caches.open("semio-content-v2");
+  return (await Promise.all(keys.map(key=>cache.match(key)))).some(Boolean);
+ },keys);
  assert.equal(await cached(),false,"Partial startup core must not be cached");await save();
  note("open-online");clicked=true;const [core]=await Promise.all([page.waitForResponse(response=>sameCore(response.url())&&response.ok(),{timeout:180000}),(async()=>{await online.click();gate.release();})()]);
  report.onlineCoreUrl=core.url();assert(gate.count()>=2,"The direct online load must request the core again");

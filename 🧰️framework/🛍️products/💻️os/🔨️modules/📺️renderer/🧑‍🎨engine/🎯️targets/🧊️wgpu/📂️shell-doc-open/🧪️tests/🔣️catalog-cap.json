@@ -1,0 +1,7 @@
+{
+  "schema": "manifest",
+  "meshBytes": 4194304,
+  "bufferedBytes": 3145728,
+  "streamedBytes": 68157440,
+  "declaredBytes": 262144
+}

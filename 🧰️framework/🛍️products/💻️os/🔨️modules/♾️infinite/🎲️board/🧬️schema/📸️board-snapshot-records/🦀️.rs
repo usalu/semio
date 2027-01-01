@@ -165,11 +165,22 @@ pub enum BoardSnapshotSchema {
 
 impl BoardSnapshotSchema{pub fn as_str(self)->&'static str{match self{Self::DirectedPorts=>"board.ports.directed.v1",Self::NormalUndirected=>"board.normal.undirected.v1",Self::TrinityGraph=>"trinity.graph",Self::WiresIdentity=>"reasoning.wires.identity.snapshot"}}}
 
+/// 🔐️ Link admission used by the ported board.
+#[derive(Clone,Copy,Debug,Default,PartialEq,Eq,ToValue,FromValue)]
+#[value(rename_all="camelCase")]
+pub enum BoardLinkPolicy {
+ #[default]
+ Exclusive,
+ Multigraph,
+}
+
 /// 📸️ Admitted board snapshot with typed nested entities.
 #[derive(Clone,Debug,ToValue,FromValue)]
 #[value(rename_all="camelCase",deny_unknown_fields)]
 pub struct BoardSnapshot {
  pub schema:BoardSnapshotSchema,
+ #[value(default)]
+ pub link_policy:BoardLinkPolicy,
  #[value(default,skip_serializing_if="Option::is_none")]
  pub camera:Option<CameraDescriptor>,
  pub nodes:Vec<BoardNodeSnapshot>,

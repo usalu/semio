@@ -1,6 +1,7 @@
 /** 🧪️ Stored pictures decode to the pixels `sharp` reads from the same files, and the refusals name their reason. */
 import {describe,expect,test} from "bun:test";
 import {createHash} from "node:crypto";
+import {inflateSync} from "node:zlib";
 import sharp from "sharp";
 import fixture from "../🧫️fixtures/🔣️.json";
 import {ADMISSION_STEP_BYTES,AdmissionJob,EncodeJob,ENCODE_STEP_BYTES,encodePicture,AssetPixelsJob,admitPicture,assetName,PICTURE_FAULTS,PICTURE_FILE_LIMIT,cachedPicture,pictureContentHash,pictureDataUri,pictureKey,pictureOriginal,probePicture} from "../🟦️.ts";
@@ -38,15 +39,17 @@ describe("stored picture pixels",()=>{
   const image=run(new AssetPixelsJob(picture));
   expect([image.width,image.height]).toEqual([row.upright.width,row.upright.height]);
   near(image.pixels,oracle.data,row.tolerance);
+  if (row.normalized !== undefined) expect(Array.from(image.pixels)).toEqual(row.normalized.pixels);
   expect(cachedPicture(pictureKey(picture))).toBe(image);
   const reduced=run(new AssetPixelsJob(picture,row.averaged.longestSide));
   expect([reduced.width,reduced.height]).toEqual([row.averaged.width,row.averaged.height]);
   near(reduced.pixels,row.averaged.pixels,row.tolerance);
+  if (row.normalizedAveraged !== undefined) expect(Array.from(reduced.pixels)).toEqual(row.normalizedAveraged.pixels);
   expect(cachedPicture(pictureKey(picture),row.averaged.longestSide)).toBe(reduced);
   expect(cachedPicture(pictureKey(picture))).toBe(image);
   expect(pictureContentHash(bytes)).toBe(picture.source.hash);
   expect(Buffer.from(pictureKey(picture)).toString("hex")).toBe(picture.source.hash);
-  expect(pictureOriginal(picture)).toBe(pictureOriginal(structuredClone(picture)));
+  expect(pictureOriginal(picture)).toEqual(pictureOriginal(structuredClone(picture)));
   expect(Buffer.from(pictureOriginal(picture)).equals(bytes)).toBe(true);
   expect(pictureDataUri(picture)).toBe(`data:${row.mediaType};base64,${row.data}`);
  });
@@ -108,9 +111,9 @@ const admit=(source:Uint8Array)=>{
  throw new Error("the admission did not finish");
 };
 const camera=(width=48,height=32)=>sharp(Buffer.alloc(width*height*3,0).map((_,at)=>(at*31+(at>>>7))%251),{raw:{width,height,channels:3}})
- .withExif({IFD0:{Make:"TRACE-MAKE",Model:"TRACE-MODEL",Artist:"TRACE-OWNER"},IFD2:{BodySerialNumber:"TRACE-SERIAL"},IFD3:{GPSLatitudeRef:"N",GPSLatitude:"47/1 22/1 3612/100"}})
- .withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="TRACE-XMP"/></rdf:RDF></x:xmpmeta>');
-const traces=(bytes:Buffer)=>["TRACE-MAKE","TRACE-MODEL","TRACE-OWNER","TRACE-SERIAL","TRACE-XMP"].filter(trace=>bytes.includes(trace));
+ .withExif({IFD0:{Make:"PRIVATE-CAMERA-MAKE",Model:"PRIVATE-CAMERA-MODEL",Artist:"PRIVATE-CAMERA-OWNER"},IFD2:{BodySerialNumber:"PRIVATE-CAMERA-SERIAL"},IFD3:{GPSLatitudeRef:"N",GPSLatitude:"47/1 22/1 3612/100"}})
+ .withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="PRIVATE-CAMERA-XMP"/></rdf:RDF></x:xmpmeta>');
+const traces=(bytes:Buffer)=>["PRIVATE-CAMERA-MAKE","PRIVATE-CAMERA-MODEL","PRIVATE-CAMERA-OWNER","PRIVATE-CAMERA-SERIAL","PRIVATE-CAMERA-XMP"].filter(trace=>bytes.includes(trace));
 /** 🛰️ Whether IFD0 of an EXIF block points at position data (tag 0x8825). */
 const positioned=(exif:Buffer|undefined)=>{
  if(!exif)return false;
@@ -176,4 +179,19 @@ describe("converted pictures are written the same way everywhere",()=>{
   while(!job.advance()){expect(job.progress().completed-completed).toBe(ENCODE_STEP_BYTES);completed=job.progress().completed;turns++;}
   expect(turns+1).toBe(Math.ceil((2400*3+1)*1800/ENCODE_STEP_BYTES));
  });
+});
+
+test("16-bit PNG normalized fixture follows independent inflated sample words",()=>{
+ const row=fixture.pictures.find(row=>row.name==="png-16-bit")!;
+ if(row.normalized===undefined)throw Error("normalized fixture required");
+ const png=Buffer.from(row.data,"base64"),chunks:Buffer[]=[];
+ for(let at=8;at<png.length;){const length=png.readUInt32BE(at),kind=png.toString("ascii",at+4,at+8);if(kind==="IDAT")chunks.push(png.subarray(at+8,at+8+length));at+=length+12;}
+ const bytes=inflateSync(Buffer.concat(chunks)),pixels:number[]=[];
+ expect(bytes.length).toBe(75);
+ for(let y=0;y<3;y++){expect(bytes[y*25]).toBe(0);for(let x=0;x<4;x++){for(let c=0;c<3;c++){const sample=bytes.readUInt16BE(y*25+1+(x*3+c)*2);pixels.push(Math.floor((sample+128)/257));}pixels.push(255);}}
+ expect(pixels).toEqual(row.normalized.pixels);
+ if(row.normalizedAveraged===undefined)throw Error("normalized reduction required");
+ const reduced:number[]=[];
+ for(let col=0;col<2;col++){for(let c=0;c<3;c++){let sum=0;for(let y=0;y<3;y++)for(let x=col*2;x<col*2+2;x++)sum+=pixels[(y*4+x)*4+c]!;reduced.push(Math.floor((sum+3)/6));}reduced.push(255);}
+ expect(reduced).toEqual(row.normalizedAveraged.pixels);
 });

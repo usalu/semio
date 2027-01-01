@@ -27,7 +27,7 @@
   },
   "linearStage": {
     "runId": "run",
-    "source": "linear-v1:f32f8bcb00476cac1e77c759df95e1704edd292605e291723022266debd69a33",
+    "source": "linear-v2:2ad7601048aa46e360a5d44402a80325ed7ef38ab82af766e37e5702c3df188c",
     "placementTotal": 1,
     "unplacedTotal": 2,
     "result": {
@@ -41,6 +41,7 @@
     }
   },
   "plan": {
+    "priority": "ShortestFirst",
     "curve": [
       [
         0,

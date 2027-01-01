@@ -1,0 +1,11 @@
+{
+  "binding": {"generation": 4, "actor": "local:panel", "document": "panel-document"},
+  "cases": [
+    {"name": "same live document", "accepted": true},
+    {"name": "different binding generation", "generation": 5, "accepted": false},
+    {"name": "different actor", "actor": "local:other", "accepted": false},
+    {"name": "different document", "document": "other-document", "accepted": false},
+    {"name": "revoked window", "revoked": true, "accepted": false},
+    {"name": "no binding at command start", "unbound": true, "accepted": false}
+  ]
+}

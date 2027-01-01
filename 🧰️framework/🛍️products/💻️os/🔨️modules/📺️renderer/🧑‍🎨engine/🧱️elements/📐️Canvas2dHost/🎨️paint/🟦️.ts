@@ -39,6 +39,7 @@ export type CanvasSceneNode = {
     readonly stops?: readonly CanvasGradientStop[];
     /** 🧱️ Raster source key, tile size and tile-to-layer transform of a `pattern` fill. */
     readonly asset?: string;
+    readonly opacity?: number;
     readonly width?: number;
     readonly height?: number;
     readonly transform?: readonly number[];
@@ -243,7 +244,7 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
   const painted = (paint: CanvasSceneNode["fill"], draw: () => void): void => {
     if (paint?.kind !== "pattern" || paint.asset === undefined || !tile(paint.asset)) return draw();
     const alpha = ctx.globalAlpha, smoothing = ctx.imageSmoothingEnabled;
-    ctx.globalAlpha = alpha * opacity;
+    ctx.globalAlpha = alpha * opacity * (paint.opacity ?? 1);
     ctx.imageSmoothingEnabled = false;
     draw();
     ctx.globalAlpha = alpha;
@@ -254,7 +255,7 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
   const hasStroke = Boolean(layer.stroke && Number.isFinite(strokeWidth) && strokeWidth > 0);
   if (fillPaint) ctx.fillStyle = fillPaint;
   if (hasStroke) {
-    ctx.strokeStyle = layer.stroke!.ink ? inkToCss(inks, layer.stroke!.ink, opacity) : fillStyleToPaint(ctx, layer.stroke!.paint, opacity, inks, tile) ?? rgbaToCss(layer.stroke!.color, opacity);
+    ctx.strokeStyle = layer.stroke!.ink ? inkToCss(inks, layer.stroke!.ink, opacity) : fillStyleToPaint(ctx, layer.stroke!.paint, opacity, inks, tile) ?? rgbaToCss(layer.stroke!.color, opacity * (layer.stroke!.paint?.kind === "pattern" ? layer.stroke!.paint.opacity ?? 1 : 1));
     const unit = layer.stroke!.screenSpace === true ? 1 / screenSpaceStrokeScale(ctx, pixelRatio) : 1;
     ctx.lineWidth = strokeWidth * unit;
     ctx.lineCap = (layer.stroke!.cap as CanvasLineCap) ?? "butt";

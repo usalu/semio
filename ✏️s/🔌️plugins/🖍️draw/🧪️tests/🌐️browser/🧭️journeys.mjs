@@ -4,12 +4,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { parseReleaseManifestV1, validateReleasePinV1, verifyDrawReleaseEntryV1 } from "./🔒️release-pin.mjs";
+import { parseReleaseManifestV1, pinnedNavigationV1, validateReleasePinV1 } from "./🔒️release-pin.mjs";
 import { canvasPixelsV1 } from "./📷️canvas-picture.mjs";
 import { cropJourneyV1 } from "./✂️crop-journey.mjs";
-import { pinnedNavigationV1, settleDrawSaveV1, tabHandoverJourneyV1 } from "./🤝️tab-handover.mjs";
+import { canvasRetirementJourneyV1 } from "./🪟️canvas-retirement.mjs";
+import { settleDrawSaveV1, tabHandoverJourneyV1 } from "./🤝️tab-handover.mjs";
 import { coalescedPenJourneyV1 } from "./🖊️coalesced-pen.mjs";
 import { pressureJourneyV1 } from "./🖌️pressure-journey.mjs";
 import { touchPinchJourneyV1 } from "./🫳️touch-journey.mjs";
@@ -18,7 +19,13 @@ import { openCommandForm, openCommandRow } from "./🎛️commands.mjs";
 import { renderedColourBoundsV1, renderedColourTargetV1, worldPointFromColourBoundsV1 } from "./🎯️pixel-target.mjs";
 import { assertKeyboardShapeBoundsV1, assertKeyboardShapePixelsV1, keyboardShapeBoundsV1, keyboardShapeFixtureV1 } from "./🎹️shape-modifiers.mjs";
 import { clipboardSourceJourneyV1, denyClipboardAccessProbeV1 } from "./📋️clipboard-source.mjs";
-import { gradientInteriorV1, gradientPreviewChangedV1, gradientPreviewMatchesV1 } from "./🌈️gradient-preview.mjs";
+import { gradientInteriorV1, gradientStrokeBandV1, gradientPreviewChangedV1, gradientPreviewMatchesV1 } from "./🌈️gradient-preview.mjs";
+import { assertPatternPreviewV1, patternInteriorV1 } from "./🧱️pattern-preview.mjs";
+import { assertDrawRasterOrientationV1 } from "./📥️raster-orientation.mjs";
+import { assertDrawSvgImportRasterV1 } from "./📥️svg-roundtrip.mjs";
+import patternFixture from "./🧱️pattern-preview.json" with { type: "json" };
+import gradientFixture from "./🌈️gradient-preview.json" with { type: "json" };
+import stopNames from "../../🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🧫️fixtures/🎛️selection/stop-accessible-names.json" with { type: "json" };
 
 const root = dirname(fileURLToPath(import.meta.url));
 const read = name => JSON.parse(readFileSync(join(root, name), "utf8"));
@@ -27,6 +34,8 @@ const args = process.argv.slice(2);
 const flag = name => { const index = args.indexOf(name); assert(index >= 0 && args[index + 1] && !args[index + 1].startsWith("--"), `${name} required`); return args[index + 1]; };
 const url = new URL(flag("--serve")), locale = flag("--locale"), output = resolve(flag("--output"));
 const only = args.includes("--journey") ? flag("--journey") : undefined;
+const browserEngine = args.includes("--browser") ? flag("--browser") : "chromium";
+assert(browserEngine === "chromium" || browserEngine === "webkit" && only === "rasterOrientation", "WebKit is supported for rasterOrientation");
 const releaseVersion = args.includes("--release-version") ? flag("--release-version") : undefined;
 const manifestSha256 = args.includes("--manifest-sha256") ? flag("--manifest-sha256") : undefined;
 assert(manifestSha256 === undefined || releaseVersion && /^[a-f0-9]{64}$/u.test(manifestSha256), "--manifest-sha256 needs a lowercase SHA-256 and --release-version");
@@ -36,14 +45,14 @@ const gpuBackend = process.env.SEMIO_PAGES_GPU ?? "software";
 assert(fixture.locales.includes(locale), "Explicit supported locale required");
 assert(["native", "software"].includes(gpuBackend), "Supported GPU backend required");
 url.searchParams.set("plugin", "draw");
-if (["keyboardShapeModifiers", "clipboardSource", "gradientHandles"].includes(only)) url.searchParams.set("lang", locale);
+if (["keyboardShapeModifiers", "clipboardSource", "gradientHandles", "patternPreview", "brushPressure", "canvasRetirement", "importAndExport", "rasterOrientation"].includes(only)) url.searchParams.set("lang", locale);
 mkdirSync(output, { recursive: true });
 const labels = fixture.labels[locale];
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const report = { url: url.href, locale, blankStart, gpuBackend, journeys: [] };
 const save = () => writeFileSync(join(output, "journeys-report.json"), JSON.stringify(report, null, 2));
 const manifestUrl = new URL("semio-release.json", url).href;
-let releasePin, releaseInventory;
+let releasePin;
 
 
 const waitForDrawReady = async page => {
@@ -51,17 +60,9 @@ const waitForDrawReady = async page => {
   assert.equal(await page.evaluate(() => document.documentElement.dataset.semioOsReady), shared.ready);
 };
 
-const navigateDrawRelease = async (page, navigation, verifyEntry) => {
-  if (!releasePin) return navigation();
-  const pinned = () => pinnedNavigationV1(page, manifestUrl, releasePin, validateReleasePinV1, navigation);
-  if (!verifyEntry) return pinned();
-  const entryUrl = new URL(releasePin.entry, url).href;
-  const [entry] = await Promise.all([
-    page.waitForResponse(response => response.url() === entryUrl, { timeout: 90000 }),
-    pinned(),
-  ]);
-  await verifyDrawReleaseEntryV1(entry, url, releaseInventory);
-};
+const navigateDrawRelease = (page, navigation) => releasePin
+  ? pinnedNavigationV1(page, manifestUrl, releasePin, validateReleasePinV1, navigation)
+  : navigation();
 
 const open = async (page, errors, journey) => {
   const keyboardInputOnly = journey === "keyboardShapeModifiers";
@@ -77,7 +78,7 @@ const open = async (page, errors, journey) => {
   page.on("pageerror", error => errors.push(String(error)));
   page.on("console", message => { if (message.type() === "error" || message.type() === "warning" && message.text().includes("refused: dispatch-failed")) errors.push(message.text()); });
   const navigation = () => page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await navigateDrawRelease(page, navigation, keyboardInputOnly || clipboardSource || journey === "mobileTouch" || journey === "gradientHandles");
+  await navigateDrawRelease(page, navigation);
   await waitForDrawReady(page);
   const surface = page.locator('[data-surface-role="editor"] [data-ui-node-key="drawing.play.composite"]').first();
   const canvas = surface.locator("canvas").first();
@@ -370,6 +371,189 @@ const journeys = {
     await draw.drag(centre, to, [fixture.snap.nearPixels, 0]);
     assert((await draw.picture()).equals(exact), "A move released near an alignment must land on it");
   },
+  async patternPreview(draw) {
+    const { width, height, drop, shape, left, right } = patternFixture;
+    const panel = await draw.inspector();
+    await panel.waitFor({ state: "visible", timeout: 30000 });
+    await draw.key(`${mod}+0`);
+    const source = createCanvas(width, height), paint = source.getContext("2d");
+    [left, right].forEach((colour, part) => {
+      paint.fillStyle = `rgb(${colour.slice(0, 3).join(",")})`;
+      paint.fillRect(part * width / 2, 0, width / 2, height);
+    });
+    await draw.canvas.evaluate((canvas, { encoded, drop }) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([Uint8Array.from(atob(encoded), char => char.charCodeAt(0))], "pattern-preview.png", { type: "image/png" }));
+      const bounds = canvas.getBoundingClientRect();
+      const clientX = bounds.left + drop[0] * bounds.width, clientY = bounds.top + drop[1] * bounds.height;
+      for (const type of ["dragover", "drop"]) canvas.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer, clientX, clientY }));
+    }, { encoded: source.toBuffer("image/png").toString("base64"), drop });
+    await draw.counts(1);
+    await draw.rectangle(shape, 2);
+    const section = panel.locator('[id$="drawing-inspector.fill.pattern"][data-tree-row-kind="section"]').first();
+    await section.waitFor({ state: "visible", timeout: 30000 });
+    if (await section.getAttribute("data-state") === "closed") await section.click({ timeout: 15000 });
+    const readPatternPreview = async slot => {
+      const previewKey = `drawing-inspector.${slot}.pattern.0.preview`;
+      const preview = panel.locator(`img[data-ui-node-key="${previewKey}"][src]:not([src=""])`).first();
+      await preview.waitFor({ state: "visible", timeout: 30000 });
+      const bytes = await preview.evaluate(async image => {
+        await image.decode();
+        return Array.from(new Uint8Array(await (await fetch(image.currentSrc)).arrayBuffer()));
+      });
+      return Uint8Array.from(bytes);
+    };
+    const originalPreview = await readPatternPreview("fill");
+    const dimensions = await assertPatternPreviewV1(originalPreview);
+    const colour = "#" + left.slice(0, 3).map(channel => channel.toString(16).padStart(2, "0")).join("");
+    for (let attempt = 0; ; attempt++) {
+      try { await renderedColourBoundsV1(await canvasPixelsV1(draw.canvas), colour); break; }
+      catch (error) { if (attempt === 39) throw error; await delay(150); }
+    }
+    const colours = async () => patternInteriorV1(await canvasPixelsV1(draw.canvas));
+    const expectInterior = async expected => {
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const rendered = await colours();
+        if (rendered.every(found => found === expected)) return;
+        await delay(150);
+      }
+      assert.deepEqual(await colours(), [expected, expected], "The selected rectangle must show both pattern colours only while the fill is applied");
+    };
+    await expectInterior(false);
+    const apply = panel.getByRole("treeitem", { name: labels.applyPattern, exact: true }).first();
+    await apply.press("Enter", { timeout: 15000 });
+    const attributes = async () => {
+      const document = JSON.parse(await draw.saved());
+      const rectangle = document.layers.find(layer => layer.kind === "shape");
+      assert(rectangle, "The fixture rectangle must be present in the exported drawing");
+      return rectangle.attributes;
+    };
+    const fill = async () => (await attributes()).fill;
+    const applied = await fill();
+    assert.equal(applied.kind, "pattern");
+    assert.equal(typeof applied.asset, "string");
+    assert.deepEqual([applied.width, applied.height], [width, height]);
+    await expectInterior(true);
+    await draw.key(`${mod}+z`);
+    assert.notEqual((await fill())?.kind, "pattern");
+    await expectInterior(false);
+    await draw.key(`${mod}+Shift+z`);
+    assert.deepEqual(await fill(), applied);
+    await expectInterior(true);
+    const expectSvgTile = async () => {
+      const tile = await draw.page.evaluate(svg => {
+        const document = new DOMParser().parseFromString(svg, "image/svg+xml");
+        const pattern = document.querySelector("pattern");
+        if (!pattern) return null;
+        const image = pattern.querySelector("image");
+        return {
+          units: pattern.getAttribute("patternUnits"),
+          extent: ["width", "height"].map(axis => Number(pattern.getAttribute(axis))),
+          href: image?.getAttribute("href") ?? image?.getAttributeNS("http://www.w3.org/1999/xlink", "href"),
+          used: [...document.querySelectorAll("[fill], [stroke]")].some(element => ["fill", "stroke"].some(attribute => element.getAttribute(attribute) === `url(#${pattern.id})`)),
+        };
+      }, await draw.exportSvg());
+      assert(tile, "The SVG must declare the shape's image pattern");
+      assert.equal(tile.units, "userSpaceOnUse");
+      assert.deepEqual(tile.extent, [width, height]);
+      assert(tile.used, "The exported shape must reference the image pattern");
+      assert.match(tile.href ?? "", /^data:image\/png;base64,/u);
+      await assertPatternPreviewV1(Buffer.from(tile.href.split(",")[1], "base64"), width);
+    };
+    await expectSvgTile();
+    const strokeType = panel.locator('[data-ui-node-key="drawing-inspector.stroke.paint.type"][role="combobox"]').first();
+    if (!(await attributes()).stroke) {
+      await panel.locator('[id$="drawing-inspector.strokeEnabled.input"]').first().click({ timeout: 15000 });
+    }
+    await draw.field("strokeWidth.input", String(gradientFixture.strokeBand.strokeWidth));
+    await strokeType.click({ timeout: 30000 });
+    await draw.page.getByRole("option", { name: labels.linearGradient, exact: true }).click({ timeout: 15000 });
+    const stopPosition = stopNames.cases.find(row => row.locale === locale && row.slot === "stroke")?.names[0][2];
+    assert(stopPosition, "The fixture must name the first stroke gradient stop position");
+    await panel.getByRole("spinbutton", { name: stopPosition, exact: true }).waitFor({ state: "visible", timeout: 30000 });
+    const initialGradient = (await attributes()).stroke;
+    assert.equal(initialGradient.width, gradientFixture.strokeBand.strokeWidth);
+    assert.equal(initialGradient.paint.kind, "linearGradient");
+    assert.equal(initialGradient.paint.stops.length, 2);
+    const gradientTarget = panel.locator('[data-ui-node-key="drawing-inspector.gradient-target.input"][role="combobox"]').first();
+    await gradientTarget.click({ timeout: 30000 });
+    await draw.page.getByRole("option", { name: labels.stroke, exact: true }).click({ timeout: 15000 });
+    await draw.key("v");
+    await draw.keyboardReady("selectDirect");
+    const [[x0, y0], [x1, y1]] = shape;
+    const cssHeight = await draw.canvas.evaluate(canvas => canvas.getBoundingClientRect().height);
+    const strokeBand = () => canvasPixelsV1(draw.canvas).then(png => gradientStrokeBandV1(png, shape, cssHeight));
+    const stableBand = async (condition, message) => {
+      let previous;
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const sample = await strokeBand();
+        if (previous && gradientPreviewMatchesV1(previous, sample) && condition(sample)) return sample;
+        previous = sample;
+        await delay(150);
+      }
+      throw Error(message);
+    };
+    const initialPixels = await stableBand(() => true, "The original stroke did not settle");
+    const heldPixels = await draw.drag([x0, (y0 + y1) / 2], [x0 + (x1 - x0) * gradientFixture.strokeBand.dragAcross, y0], [0, 0],
+      () => stableBand(pixels => gradientPreviewChangedV1(initialPixels, pixels), "The canvas stroke did not repaint while dragging"));
+    const movedGradient = await attributes();
+    assert.deepEqual(movedGradient.fill, applied, "Dragging a stroke gradient must leave the fill intact");
+    assert.equal(movedGradient.stroke.paint.kind, "linearGradient");
+    assert.notEqual(movedGradient.stroke.paint.y1, initialGradient.paint.y1, "The canvas stroke handle must move the start of the gradient");
+    await stableBand(pixels => gradientPreviewMatchesV1(heldPixels, pixels), "The committed stroke does not match the held preview");
+    await draw.key(`${mod}+z`);
+    assert.deepEqual((await attributes()).stroke, initialGradient);
+    await stableBand(pixels => gradientPreviewMatchesV1(initialPixels, pixels), "Undo did not restore the original stroke on the canvas");
+    await draw.key(`${mod}+Shift+z`);
+    const gradient = (await attributes()).stroke;
+    assert.deepEqual(gradient, movedGradient.stroke);
+    await stableBand(pixels => gradientPreviewMatchesV1(heldPixels, pixels), "Redo did not reproduce the held stroke preview on the canvas");
+    const strokeSection = panel.locator('[id$="drawing-inspector.stroke.pattern"][data-tree-row-kind="section"]').first();
+    await strokeSection.waitFor({ state: "visible", timeout: 30000 });
+    if (await strokeSection.getAttribute("data-state") === "closed") await strokeSection.click({ timeout: 15000 });
+    const strokeApply = panel.getByRole("treeitem", { name: labels.applyStrokePattern, exact: true }).first();
+    await strokeApply.press("Enter", { timeout: 15000 });
+    const patterned = await attributes();
+    const { paint: strokePaint, ...strokeGeometry } = patterned.stroke;
+    const { paint: gradientPaint, ...gradientGeometry } = gradient;
+    assert.deepEqual(strokeGeometry, gradientGeometry, "Editing the stroke paint must preserve the stroke geometry");
+    assert.deepEqual(patterned.fill, applied, "Editing the stroke paint must preserve the fill");
+    assert.equal(strokePaint.kind, "pattern");
+    assert.equal(strokePaint.asset, applied.asset);
+    await draw.key(`${mod}+z`);
+    assert.deepEqual((await attributes()).stroke.paint, gradientPaint);
+    await draw.key(`${mod}+Shift+z`);
+    assert.deepEqual((await attributes()).stroke, patterned.stroke);
+    const { fill: fillOpacity, stroke: strokeOpacity } = patternFixture.paintOpacity;
+    await draw.field("fill.alpha", String(fillOpacity));
+    await draw.field("stroke.paint.alpha", String(strokeOpacity));
+    const faded = await attributes();
+    assert.deepEqual(faded.fill, { ...patterned.fill, opacity: fillOpacity });
+    assert.deepEqual(faded.stroke, { ...patterned.stroke, paint: { ...strokePaint, opacity: strokeOpacity } });
+    assert.deepEqual(await readPatternPreview("fill"), originalPreview, "Paint opacity must leave the source thumbnail intact");
+    assert.deepEqual(await readPatternPreview("stroke"), originalPreview, "Both pattern pickers must show the same verified original");
+    await draw.key(`${mod}+z`);
+    const undoneOpacity = await attributes();
+    assert.deepEqual(undoneOpacity.fill, faded.fill);
+    assert.deepEqual(undoneOpacity.stroke, patterned.stroke);
+    await draw.key(`${mod}+Shift+z`);
+    assert.deepEqual((await attributes()).stroke, faded.stroke);
+    const svgOpacity = await draw.page.evaluate(svg => {
+      const document = new DOMParser().parseFromString(svg, "image/svg+xml");
+      const patterns = new Set([...document.querySelectorAll("pattern")].map(tile => `url(#${tile.id})`));
+      const values = [...document.querySelectorAll("[fill], [stroke]")].flatMap(element => ["fill", "stroke"]
+        .filter(paint => patterns.has(element.getAttribute(paint)))
+        .map(paint => Number(element.getAttribute(`${paint}-opacity`) ?? 1)));
+      return [...new Set(values)].sort((first, second) => first - second);
+    }, await draw.exportSvg());
+    assert.deepEqual(svgOpacity, [fillOpacity, strokeOpacity]);
+    await panel.locator('[id$="drawing-inspector.fillEnabled.input"]').first().click({ timeout: 15000 });
+    const isolated = await attributes();
+    assert.equal(isolated.fill ?? null, null);
+    assert.deepEqual(isolated.stroke, faded.stroke);
+    await expectSvgTile();
+    return { dimensions, fill: applied.kind, paintedAndReplayed: true, svgPattern: true, strokeHandleReplayed: true, strokePaintReplayed: true, svgStrokePattern: true, svgOpacity };
+  },
   async gradientHandles(draw) {
     await draw.rectangle(fixture.shapes.first, 1);
     const panel = await draw.inspector();
@@ -473,16 +657,14 @@ const journeys = {
     await draw.page.keyboard.press("Shift+1");
     await draw.counts(2);
   },
-  async importAndExport(draw) {
-    const row = await openCommandRow(draw.page, { ...shared.exportCommand, command: "importDocument" });
-    const [chooser] = await Promise.all([draw.page.waitForEvent("filechooser", { timeout: 30000 }), row.click()]);
-    await chooser.setFiles({ name: "journey.svg", mimeType: "image/svg+xml", buffer: Buffer.from(fixture.svg) });
-    await (await draw.layersPanel()).first().waitFor({ timeout: 60000 });
-    const pixels = await draw.exportPng("journey.png");
-    let painted = 0;
-    for (let index = 0; index < pixels.length; index += 4) if (fixture.colourRgb.every((value, channel) => Math.abs(pixels[index + channel] - value) <= 8)) painted++;
-    assert(painted > 100, `The exported PNG must paint the imported colour, counted ${painted}`);
-  },
+  rasterOrientation: draw => assertDrawRasterOrientationV1(draw.page, {
+    exportCommand: shared.exportCommand, locale, waitForImport: () => draw.counts(1), waitForRestore: () => draw.counts(0),
+    output: join(output, "orientation.png"),
+  }),
+  importAndExport: draw => assertDrawSvgImportRasterV1(draw.page, {
+    exportCommand: shared.exportCommand, svg: fixture.svg, colourRgb: fixture.colourRgb,
+    waitForImport: () => draw.counts(1), output: join(output, "journey.png"),
+  }),
 };
 
 Object.assign(journeys, {
@@ -656,7 +838,7 @@ Object.assign(journeys, {
     await crosshair.waitFor({ state: "detached", timeout: 15000 });
     await draw.counts(2);
   },
-  clipboardSource: draw => clipboardSourceJourneyV1(draw, { locale, mod, anchor: fixture.shapes.first }),
+  clipboardSource: draw => clipboardSourceJourneyV1(draw, { locale, mod, exportCommand: shared.exportCommand, anchor: fixture.shapes.first }),
   async keyboardShapeModifiers(first) {
     const { moves, modes } = keyboardShapeFixtureV1;
     const checks = {};
@@ -692,7 +874,19 @@ Object.assign(journeys, {
 
       const save = async () => JSON.parse(await draw.saved());
       const saved = await save(), bounds = keyboardShapeBoundsV1(saved);
-      await draw.key(`${mod}+z`);
+      if (mode.name === "free") {
+        const list = draw.page.locator('[data-surface-role="editor"] [data-canvas-outline] [role="listbox"]').first();
+        await list.focus();
+        assert(await list.evaluate(element => element.ownerDocument.activeElement === element), "The canvas outline must own keyboard focus before undo");
+        await draw.page.keyboard.press(`${mod}+z`);
+        await list.waitFor({ state: "detached" });
+        await draw.page.waitForFunction(() => {
+          const surface = document.querySelector('[data-surface-role="editor"] [data-drawing-surface]');
+          return surface !== null && document.activeElement === surface;
+        }, undefined, { timeout: 15000 });
+      } else {
+        await draw.key(`${mod}+z`);
+      }
       await draw.counts(0);
       assert.equal((await save()).layers.length, 0, "One undo removes the keyboard rectangle");
       await draw.key(`${mod}+Shift+z`);
@@ -895,14 +1089,23 @@ Object.assign(journeys, {
   },
 });
 
-Object.assign(journeys, { tabHandover: draw => tabHandoverJourneyV1(draw, { url, manifestUrl, pin: releasePin, validate: validateReleasePinV1, ready: shared.ready, shapes: fixture.shapes }), cropRaster: draw => cropJourneyV1(draw, { locale, exportCommand: shared.exportCommand }), coalescedPen: draw => coalescedPenJourneyV1(draw, fixture.colour), brushPressure: draw => pressureJourneyV1(draw, fixture.colour, { manifestUrl, pin: releasePin, validate: validateReleasePinV1, ready: shared.ready }), mobileTouch: draw => touchPinchJourneyV1(draw, fixture.colour, {
-  settle: () => settleDrawSaveV1(draw.page),
-  reload: async () => {
-    await navigateDrawRelease(draw.page, () => draw.page.reload({ waitUntil: "domcontentloaded", timeout: 60000 }), true);
-    await waitForDrawReady(draw.page);
-    await draw.canvas.waitFor({ state: "visible", timeout: 30000 });
-  },
-}) });
+const reloadPinnedDraw = async draw => {
+  await navigateDrawRelease(draw.page, () => draw.page.reload({ waitUntil: "domcontentloaded", timeout: 60000 }));
+  await waitForDrawReady(draw.page);
+  await draw.canvas.waitFor({ state: "visible", timeout: 30000 });
+};
+
+Object.assign(journeys, {
+  canvasRetirement: draw => canvasRetirementJourneyV1(draw),
+  tabHandover: draw => tabHandoverJourneyV1(draw, { url, manifestUrl, pin: releasePin, validate: validateReleasePinV1, ready: shared.ready, shapes: fixture.shapes }),
+  cropRaster: draw => cropJourneyV1(draw, { locale, exportCommand: shared.exportCommand }),
+  coalescedPen: draw => coalescedPenJourneyV1(draw, fixture.colour),
+  brushPressure: draw => pressureJourneyV1(draw, fixture.colour, () => reloadPinnedDraw(draw)),
+  mobileTouch: draw => touchPinchJourneyV1(draw, fixture.colour, {
+    settle: () => settleDrawSaveV1(draw.page),
+    reload: () => reloadPinnedDraw(draw),
+  }),
+});
 
 const gpuArgs = gpuBackend === "software" ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [];
 let browser;
@@ -916,25 +1119,28 @@ process.once("SIGINT", cancel);
 process.once("SIGTERM", cancel);
 try {
   assert(!only || Object.hasOwn(journeys, only), `Unknown journey ${only}`);
-  if (only === "tabHandover") assert(releaseVersion && blankStart, "Two-tab handover requires --release-version and --blank-start");
+  if (only === "tabHandover") assert(releaseVersion && manifestSha256 && blankStart, "Two-tab handover requires --release-version, --manifest-sha256 and --blank-start");
   if (only === "brushPressure") assert(releaseVersion && manifestSha256 && blankStart, "Brush pressure requires --release-version, --manifest-sha256 and --blank-start");
   if (only === "mobileTouch") assert(releaseVersion && manifestSha256 && blankStart, "Mobile touch requires --release-version, --manifest-sha256 and --blank-start");
   if (only === "keyboardShapeModifiers") assert(releaseVersion && manifestSha256 && blankStart, "Keyboard shape modifiers require --release-version, --manifest-sha256 and --blank-start");
   if (only === "clipboardSource") assert(releaseVersion && manifestSha256 && blankStart, "Clipboard source requires --release-version, --manifest-sha256 and --blank-start");
   if (only === "gradientHandles") assert(releaseVersion && manifestSha256 && blankStart, "Gradient handles require --release-version, --manifest-sha256 and --blank-start");
+  if (only === "patternPreview") assert(releaseVersion && manifestSha256 && blankStart, "Pattern previews require --release-version, --manifest-sha256 and --blank-start");
+  if (only === "canvasRetirement") assert(releaseVersion && manifestSha256 && blankStart, "Canvas retirement requires --release-version, --manifest-sha256 and --blank-start");
   if (releaseVersion !== undefined) {
     const response = await fetch(manifestUrl, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(15000) });
     assert(response.ok, `Draw release preflight returned HTTP ${response.status}`);
-    releaseInventory = parseReleaseManifestV1(await response.arrayBuffer(), manifestSha256);
+    const releaseInventory = parseReleaseManifestV1(await response.arrayBuffer(), manifestSha256);
     releasePin = { ...validateReleasePinV1(releaseInventory, { version: releaseVersion }), manifestSha256 };
     report.release = releasePin;
   }
   if (cancelled) throw Error("Draw browser acceptance cancelled before launch");
-  browser = await chromium.launch({ headless: true, args: [...gpuArgs, "--enable-unsafe-webgpu"] });
+  browser = browserEngine === "webkit" ? await webkit.launch()
+    : await chromium.launch({ headless: true, args: [...gpuArgs, "--enable-unsafe-webgpu"] });
   report.browserVersion = browser.version();
   for (const [name, journey] of Object.entries(journeys)) {
     if (cancelled) break;
-    if (["tabHandover", "brushPressure", "mobileTouch", "keyboardShapeModifiers", "clipboardSource"].includes(name) && only !== name) continue;
+    if (["tabHandover", "brushPressure", "mobileTouch", "keyboardShapeModifiers", "clipboardSource", "patternPreview", "canvasRetirement"].includes(name) && only !== name) continue;
     if (only && name !== only) continue;
     const errors = [], row = { name, passed: false };
     report.journeys.push(row);
@@ -942,6 +1148,7 @@ try {
     try {
       context = await browser.newContext({ locale, viewport: name === "mobileTouch" ? touchFixture.viewport : { width: 1600, height: 1000 }, ...(name === "mobileTouch" ? { isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : {}), acceptDownloads: true });
       page = await context.newPage();
+      if (name === "brushPressure") await page.clock.install();
       row.measurements = await journey(await open(page, errors, name));
       assert.equal(errors.length, 0, errors.join("\n"));
       row.passed = true;

@@ -49,30 +49,37 @@ type ByteFileStore = Pick<BrowserBlobStore, "pin" | "acknowledge">;
 export type ByteFileContentClaimV1 = Readonly<{ byteSize: number; contentBlake3: string }>;
 export type SubmittedByteFileV1 = Readonly<{ url: string; hashes: ReadonlySet<string>; release(): Promise<void> }>;
 
-const submittedByDocument = new WeakMap<object, Set<SubmittedByteFileV1>>();
+const submittedByDocument = new WeakMap<object, Map<SubmittedByteFileV1, () => boolean>>();
 const retiring = new WeakSet<SubmittedByteFileV1>();
 
 /** 🧷️ Associates a submitted pick with the exact attached document lifetime. */
-export function trackSubmittedByteFileV1(owner: object, file: SubmittedByteFileV1): () => void {
+export function trackSubmittedByteFileV1(owner: object, file: SubmittedByteFileV1, ready: () => boolean = () => true): () => void {
   let files = submittedByDocument.get(owner);
-  if (files === undefined) submittedByDocument.set(owner, files = new Set());
+  if (files === undefined) submittedByDocument.set(owner, files = new Map());
   const pending = files;
-  pending.add(file);
+  pending.set(file, ready);
   return () => { pending.delete(file); };
 }
 
 /** 💾️ Releases a temporary holder only after the same document’s durable reference index covers its whole tree. */
-export async function retireSavedByteFilesV1(owner: object, read: () => Promise<readonly string[]>, current: () => boolean): Promise<void> {
+export async function retireSavedByteFilesV1(owner: object, read: () => Promise<readonly string[]>, current: () => boolean,
+  prove?: (hashes: readonly string[], release: () => Promise<boolean>) => Promise<boolean>): Promise<void> {
   const pending = submittedByDocument.get(owner);
-  if (pending === undefined || pending.size === 0 || !current()) return;
+  if (pending === undefined || pending.size === 0 || !current() || prove === undefined) return;
+  const eligible = [...pending].filter(([, ready]) => ready());
+  if (eligible.length === 0) return;
   const durable = new Set(await read());
-  for (const file of pending) {
+  for (const [file, ready] of eligible) {
     if (!current()) return;
-    if (retiring.has(file) || ![...file.hashes].every(hash => durable.has(hash))) continue;
+    if (pending.get(file) !== ready || !ready() || retiring.has(file) || ![...file.hashes].every(hash => durable.has(hash))) continue;
     retiring.add(file);
     try {
-      await file.release();
-      pending.delete(file);
+      const released = await prove([...file.hashes], async () => {
+        if (!current() || pending.get(file) !== ready || !ready()) return false;
+        await file.release();
+        return true;
+      });
+      if (released) pending.delete(file);
     } finally {
       retiring.delete(file);
     }

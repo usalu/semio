@@ -1,0 +1,95 @@
+{
+  "certificate": {
+    "family": "multi-bore",
+    "solidLabel": "200",
+    "cutterCount": 2
+  },
+  "faceIds": [
+    6,
+    7,
+    8
+  ],
+  "triangleSources": [
+    0,
+    1,
+    2
+  ],
+  "edgeIds": [
+    0,
+    12,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "edgeSources": [
+    0,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2
+  ],
+  "edgeFeatures": [
+    1,
+    1,
+    1,
+    1,
+    0,
+    1,
+    1
+  ],
+  "edgeSeams": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0
+  ],
+  "labels": {
+    "faces": [
+      {
+        "id": 6,
+        "label": "26"
+      },
+      {
+        "id": 7,
+        "label": "27"
+      },
+      {
+        "id": 8,
+        "label": "28"
+      }
+    ],
+    "edges": [
+      {
+        "id": 0,
+        "label": "20"
+      },
+      {
+        "id": 12,
+        "label": "32"
+      },
+      {
+        "id": 13,
+        "label": "33"
+      },
+      {
+        "id": 14,
+        "label": "34"
+      },
+      {
+        "id": 15,
+        "label": "35"
+      },
+      {
+        "id": 16,
+        "label": "36"
+      }
+    ]
+  }
+}

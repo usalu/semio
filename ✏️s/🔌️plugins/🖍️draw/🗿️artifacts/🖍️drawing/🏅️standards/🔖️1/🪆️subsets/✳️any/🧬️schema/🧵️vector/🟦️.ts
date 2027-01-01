@@ -6,14 +6,20 @@ import {pictureOriginal} from "../🖼️picture-pixels/🟦️.ts";
 import type {VectorSegment} from '../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔌️ports/🧵️lower/🟦️.ts';
 const color=(v:DrawingColor):readonly number[]=>[n(v[0]),n(v[1]),n(v[2]),n(v[3])];
 const point=(v:DrawingPoint)=>({x:n(v[0]),y:n(v[1])});
+type DrawingFill=NonNullable<DrawingAttributes['fill']>;
+const paintHead=(v:DrawingFill|null|undefined):VectorFillHead|undefined=>{if(!v)return;switch(v.kind){case'solid':return{kind:'solid',color:color(v.color)};case'linearGradient':return{kind:'linear',x1:n(v.x1),y1:n(v.y1),x2:n(v.x2),y2:n(v.y2)};case'radialGradient':return{kind:'radial',cx:n(v.cx),cy:n(v.cy),r:n(v.r)};case'conicGradient':return{kind:'conic',cx:n(v.cx),cy:n(v.cy),angle:n(v.angle)};case'pattern':return{kind:'pattern',asset:v.asset,width:n(v.width),height:n(v.height),transform:v.transform.map(n),...(v.opacity==null?{}:{opacity:n(v.opacity)})}}};
+const paintStops=(v:DrawingFill|null|undefined)=>v&&(v.kind==='linearGradient'||v.kind==='radialGradient'||v.kind==='conicGradient')?v.stops:undefined;
+const paintStop=(v:DrawingFill|null|undefined,index:number):VectorGradientStop|undefined=>{const s=paintStops(v)?.[index];return s?{offset:n(s.offset),color:color(s.color)}:undefined};
 class Paint implements VectorPaintSourceV1{
  private readonly value:DrawingAttributes;
  constructor(value:DrawingAttributes){this.value=value;}
  fillRule(){return this.value.fillRule}
- fill():VectorFillHead|undefined{const v=this.value.fill;if(!v)return;switch(v.kind){case'solid':return{kind:'solid',color:color(v.color)};case'linearGradient':return{kind:'linear',x1:n(v.x1),y1:n(v.y1),x2:n(v.x2),y2:n(v.y2)};case'radialGradient':return{kind:'radial',cx:n(v.cx),cy:n(v.cy),r:n(v.r)}}}
- stopCount(){const v=this.value.fill;return v&&(v.kind==='linearGradient'||v.kind==='radialGradient'||v.kind==='conicGradient')?v.stops.length:0}
- stop(index:number):VectorGradientStop|undefined{const v=this.value.fill;if(!v||(v.kind!=='linearGradient'&&v.kind!=='radialGradient'&&v.kind!=='conicGradient'))return;const s=v.stops[index];return s?{offset:n(s.offset),color:color(s.color)}:undefined}
- stroke():VectorStrokeHead|undefined{const v=this.value.stroke;return v?{color:color(v.color),width:n(v.width),cap:v.cap,join:v.join}:undefined}
+ fill():VectorFillHead|undefined{return paintHead(this.value.fill)}
+ stopCount(){return paintStops(this.value.fill)?.length??0}
+ stop(index:number):VectorGradientStop|undefined{return paintStop(this.value.fill,index)}
+ stroke():VectorStrokeHead|undefined{const v=this.value.stroke;return v?{color:color(v.color),width:n(v.width),cap:v.cap,join:v.join,...(v.paint?{paint:paintHead(v.paint)}:{})}:undefined}
+ strokeStopCount(){return paintStops(this.value.stroke?.paint)?.length??0}
+ strokeStop(index:number):VectorGradientStop|undefined{return paintStop(this.value.stroke?.paint,index)}
  dashCount(){return this.value.stroke?.dash?.length??0}
  dash(index:number){const v=this.value.stroke?.dash?.[index];return v===undefined?undefined:n(v)}
 }

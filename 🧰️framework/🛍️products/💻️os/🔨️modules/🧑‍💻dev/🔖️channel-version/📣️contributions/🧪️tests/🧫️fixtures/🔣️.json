@@ -399,6 +399,13 @@
       "paths": []
     }
   ],
+  "references": [
+    { "id": "pinned import", "import": "../../../🧾️app-channel/🔢️request-sequence/🟦️.ts", "value": "APP_CHANNEL_VERSION", "accepted": true },
+    { "id": "same number as a literal", "import": null, "value": "29", "accepted": false },
+    { "id": "drifted literal", "import": null, "value": "30", "accepted": false },
+    { "id": "unowned import", "import": "./unowned.ts", "value": "APP_CHANNEL_VERSION", "accepted": false },
+    { "id": "unused canonical import", "import": "../../../🧾️app-channel/🔢️request-sequence/🟦️.ts", "value": "29", "accepted": false }
+  ],
   "census": [
     {
       "id": "removed-owner-no-longer-registers",

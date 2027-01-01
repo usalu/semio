@@ -1,0 +1,386 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "one-unit turns eventually transfer all four cells",
+      "identity": {
+        "generation": 4,
+        "revision": "abc",
+        "incarnation": 7,
+        "key": "asset",
+        "image": "image"
+      },
+      "events": [
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        },
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        },
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        },
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        }
+      ],
+      "expected": {
+        "state": "complete",
+        "copied": 4
+      }
+    },
+    {
+      "name": "short grants preserve the cursor",
+      "identity": {
+        "generation": 4,
+        "revision": "abc",
+        "incarnation": 7,
+        "key": "asset",
+        "image": "image"
+      },
+      "events": [
+        {
+          "kind": "step",
+          "budget": 0,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        },
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        },
+        {
+          "kind": "step",
+          "budget": 0,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        }
+      ],
+      "expected": {
+        "state": "active",
+        "copied": 1
+      }
+    },
+    {
+      "name": "cancel retires partial transfer",
+      "identity": {
+        "generation": 4,
+        "revision": "abc",
+        "incarnation": 7,
+        "key": "asset",
+        "image": "image"
+      },
+      "events": [
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        },
+        {
+          "kind": "cancel"
+        },
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        }
+      ],
+      "expected": {
+        "state": "retired",
+        "copied": 1
+      }
+    },
+    {
+      "name": "close retires partial transfer",
+      "identity": {
+        "generation": 4,
+        "revision": "abc",
+        "incarnation": 7,
+        "key": "asset",
+        "image": "image"
+      },
+      "events": [
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        },
+        {
+          "kind": "close"
+        },
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        }
+      ],
+      "expected": {
+        "state": "retired",
+        "copied": 1
+      }
+    },
+    {
+      "name": "changed generation refuses further cells",
+      "identity": {
+        "generation": 4,
+        "revision": "abc",
+        "incarnation": 7,
+        "key": "asset",
+        "image": "image"
+      },
+      "events": [
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        },
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 5,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        }
+      ],
+      "expected": {
+        "state": "retired",
+        "copied": 1
+      }
+    },
+    {
+      "name": "changed revision refuses further cells",
+      "identity": {
+        "generation": 4,
+        "revision": "abc",
+        "incarnation": 7,
+        "key": "asset",
+        "image": "image"
+      },
+      "events": [
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        },
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abd",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        }
+      ],
+      "expected": {
+        "state": "retired",
+        "copied": 1
+      }
+    },
+    {
+      "name": "changed incarnation refuses further cells",
+      "identity": {
+        "generation": 4,
+        "revision": "abc",
+        "incarnation": 7,
+        "key": "asset",
+        "image": "image"
+      },
+      "events": [
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        },
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 8,
+            "key": "asset",
+            "image": "image"
+          }
+        }
+      ],
+      "expected": {
+        "state": "retired",
+        "copied": 1
+      }
+    },
+    {
+      "name": "changed key refuses further cells",
+      "identity": {
+        "generation": 4,
+        "revision": "abc",
+        "incarnation": 7,
+        "key": "asset",
+        "image": "image"
+      },
+      "events": [
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        },
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset2",
+            "image": "image"
+          }
+        }
+      ],
+      "expected": {
+        "state": "retired",
+        "copied": 1
+      }
+    },
+    {
+      "name": "changed image refuses further cells",
+      "identity": {
+        "generation": 4,
+        "revision": "abc",
+        "incarnation": 7,
+        "key": "asset",
+        "image": "image"
+      },
+      "events": [
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "image"
+          }
+        },
+        {
+          "kind": "step",
+          "budget": 1,
+          "current": {
+            "generation": 4,
+            "revision": "abc",
+            "incarnation": 7,
+            "key": "asset",
+            "image": "other"
+          }
+        }
+      ],
+      "expected": {
+        "state": "retired",
+        "copied": 1
+      }
+    }
+  ]
+}

@@ -8,7 +8,7 @@ extern crate semio_os_kernel as store;
 
 pub use semio_s_artifact_nest_3d_mut_any::{diff, schema, Nest3dMutation, Nest3dSnapshot};
 
-pub use semio_s_artifact_nest_3d_core::{io, problem};
+pub use semio_s_artifact_nest_3d_core::{document_store, io, problem};
 
 #[path = "../../🎯️fill/🦀️.rs"]
 pub mod fill;

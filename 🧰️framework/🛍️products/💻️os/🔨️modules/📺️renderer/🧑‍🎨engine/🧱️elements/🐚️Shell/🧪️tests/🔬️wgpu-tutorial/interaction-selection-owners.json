@@ -1,0 +1,124 @@
+{
+  "steps": [
+    {
+      "owner": "primary",
+      "output": {
+        "interactionView": {
+          "selection": {
+            "world": {
+              "granularity": "object",
+              "ids": [
+                "part-a"
+              ]
+            }
+          }
+        }
+      },
+      "primary": [
+        "part-a"
+      ],
+      "hosted": []
+    },
+    {
+      "owner": "hosted",
+      "output": {
+        "interactionView": {
+          "selection": {
+            "world": {
+              "granularity": "object",
+              "ids": [
+                "part-b"
+              ]
+            }
+          }
+        }
+      },
+      "primary": [
+        "part-a"
+      ],
+      "hosted": [
+        "part-b"
+      ]
+    },
+    {
+      "owner": "hosted",
+      "output": {},
+      "primary": [
+        "part-a"
+      ],
+      "hosted": [
+        "part-b"
+      ]
+    },
+    {
+      "owner": "hosted",
+      "output": {
+        "interactionView": {
+          "selectionCleared": true
+        }
+      },
+      "primary": [
+        "part-a"
+      ],
+      "hosted": []
+    },
+    {
+      "owner": "hosted",
+      "output": {
+        "interactionView": {
+          "selection": {
+            "world": {
+              "granularity": "object",
+              "ids": [
+                "part-c"
+              ]
+            }
+          }
+        }
+      },
+      "primary": [
+        "part-a"
+      ],
+      "hosted": [
+        "part-c"
+      ]
+    },
+    {
+      "owner": "hosted",
+      "retire": true,
+      "primary": [
+        "part-a"
+      ],
+      "hosted": []
+    },
+    {
+      "owner": "hosted",
+      "output": {
+        "interactionView": {
+          "selection": {
+            "world": {
+              "granularity": "object",
+              "ids": [
+                "late"
+              ]
+            }
+          }
+        }
+      },
+      "primary": [
+        "part-a"
+      ],
+      "hosted": []
+    },
+    {
+      "owner": "primary",
+      "output": {
+        "interactionView": {
+          "selectionCleared": true
+        }
+      },
+      "primary": [],
+      "hosted": []
+    }
+  ]
+}

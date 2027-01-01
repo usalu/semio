@@ -1,3 +1,9 @@
+import Ajv from "ajv";
+import retry from "./retry.json" with { type: "json" };
+import retrySchema from "./retry-schema.json" with { type: "json" };
+import { IndexedDbDouble } from "../../🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
+import { durableOutbox, OUTBOX_DATABASE_NAME, OUTBOX_STORE } from "../../📮️hub-outbox/🗄️durable/🟦️.ts";
+import { bindDurableOutbox } from "../../📮️hub-outbox/🟦️.ts";
 import {expect,test} from "bun:test";
 import {newArtifactState} from "../../♻️artifact-lifecycle/🟦️.ts";
 import {artifacts,setWorkerPostTestSink} from "../../🧾️document-state/🟦️.ts";
@@ -54,4 +60,33 @@ test("direct browser writer does not capture follower edits",()=>{
 
 test("proof demand accompanies only a tracked follower snapshot with edits",()=>{
  for(const row of [{follower:true,pending:true,expected:true},{follower:true,pending:false,expected:undefined},{follower:false,pending:true,expected:undefined}]){const t=setup(row.follower);try{if(!row.pending)t.state.pendingMutations=[];t.publish();expect(t.events.findLast(value=>value.event?.kind==="documentArchiveReplaced").archiveNeedsEditProof).toBe(row.expected)}finally{t.close()}}
+});
+
+
+test("failed follower receipt keeps the same edit and can be retried", async () => {
+ expect(new Ajv().validate(retrySchema,retry)).toBe(true);
+ const t=setup(),local=new IndexedDbDouble(),writer=durableOutbox({factory:local.factory}).writer({user:"receipt",document:"coverage-document"});
+ try {
+  const envelope=t.state.pendingMutations[0]!;
+  t.state.pendingMutations=[envelope];
+  const retained={envelope:{mutation_id:retry.exactId},bytes:retry.bytes,messages:retry.messages} as never;
+  bindDurableOutbox(t.state,writer);
+  writer.append([{id:retry.exactId,dependencies:[],payload:{}}]);await writer.settled();
+  t.state.exactLocalEnvelopes.set(envelope,retained);
+  t.state.pendingDocumentBackboneBytes=0;t.state.pendingDocumentBackboneMessages=retry.messages;
+  const id=t.publish(),receipt={clientInstanceId:client,receiptId:id,status:"applied" as const,coveredLocalEditIds:[retry.exactId]};
+  expect(()=>receiveArchiveApplicationV1(t.state,receipt)).toThrow();
+  await writer.settled();
+  expect(t.state.pendingMutations).toEqual([envelope]);
+  expect(t.state.exactLocalEnvelopes.get(envelope)).toBe(retained);
+  expect(local.rows(OUTBOX_DATABASE_NAME,OUTBOX_STORE).map(row=>row.id)).toEqual([retry.exactId]);
+  expect(t.events.filter(value=>value.event?.kind==="documentEditsStored")).toEqual([]);
+  t.state.pendingDocumentBackboneBytes=retry.bytes;
+  expect(receiveArchiveApplicationV1(t.state,receipt)).toBe(true);
+  await writer.settled();
+  expect(t.state.pendingMutations).toEqual([]);
+  expect(local.rows(OUTBOX_DATABASE_NAME,OUTBOX_STORE)).toEqual([]);
+  expect(t.events.filter(value=>value.event?.kind==="documentEditsStored").flatMap(value=>value.event.ids)).toContain(retry.exactId);
+  expect(receiveArchiveApplicationV1(t.state,receipt)).toBe(false);
+ } finally {await writer.close();t.close()}
 });

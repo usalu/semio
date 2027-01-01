@@ -8,6 +8,7 @@
     "editedName": "Renovated Wall",
     "record": "#16=IFCWALL(",
     "entityId": 16,
+    "selectedNameField": "/ifc-16/name",
     "shapeId": 15
   },
   "otherEditions": [

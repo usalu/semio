@@ -19,7 +19,8 @@
           "properties": {
             "hostileValues": true,
             "hostileOccurrences": true
-          }
+          },
+          "propertyNames": { "enum": ["path", "occurrences", "hostileValues", "hostileOccurrences", "arbitrary", "guest", "derived"] }
         },
         {
           "propertyNames": {
@@ -31,6 +32,12 @@
               "derived"
             ]
           }
+        },
+        {
+          "type": "object",
+          "required": ["importedVersion"],
+          "propertyNames": { "enum": ["path", "occurrences", "importedVersion"] },
+          "properties": { "occurrences": { "const": 1 }, "importedVersion": true }
         }
       ],
       "properties": {
@@ -68,6 +75,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 1024
+        },
+        "importedVersion": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{0,255}$(?![\\s\\S])"
         }
       }
     },

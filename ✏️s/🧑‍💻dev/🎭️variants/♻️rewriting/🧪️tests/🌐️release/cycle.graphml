@@ -4,12 +4,13 @@
   <key id="y" for="node" attr.name="y" attr.type="double" />
   <key id="node-kind" for="node" attr.name="kind" attr.type="string" />
   <key id="edge-kind" for="edge" attr.name="kind" attr.type="string" />
+  <key id="edge-label" for="edge" attr.name="label" attr.type="string" />
   <key id="direction" for="port" attr.name="direction" attr.type="string" />
   <graph edgedefault="directed">
     <node id="a"><data key="node-kind">Piece</data><data key="x">-100</data><data key="y">0</data><port name="in"><data key="direction">in</data></port><port name="out"><data key="direction">out</data></port></node>
     <node id="b"><data key="node-kind">Piece</data><data key="x">0</data><data key="y">80</data><port name="in"><data key="direction">in</data></port><port name="out"><data key="direction">out</data></port></node>
     <node id="c"><data key="node-kind">Piece</data><data key="x">100</data><data key="y">0</data><port name="in"><data key="direction">in</data></port><port name="out"><data key="direction">out</data></port></node>
-    <edge id="ab" source="a" target="b" sourceport="out" targetport="in"><data key="edge-kind">Connection</data></edge>
+    <edge id="ab" source="a" target="b" sourceport="out" targetport="in"><data key="edge-kind">Connection</data><data key="edge-label">Feed line</data></edge>
     <edge id="bc" source="b" target="c" sourceport="out" targetport="in"><data key="edge-kind">Connection</data></edge>
   </graph>
 </graphml>

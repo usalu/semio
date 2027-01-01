@@ -3,12 +3,13 @@ import * as THREE from "three";
 import type { IconRenderLights, IconRenderRequest } from "@semio-tech/ui-styling";
 import { ICON_RENDER_DEFAULT_LIGHTS } from "@semio-tech/ui-styling";
 import { FacetPainter, sunPositionFromAzimuthElevation, type Paint } from "./🎨️paint/🟦️.ts";
-import { LayerTable } from "./🗂️layers/🟦️.ts";
+import { anchorLayer, LayerTable } from "./🗂️layers/🟦️.ts";
 import { bakeModel, collectPrimitives, type DrawingModel } from "./🧊️model/🟦️.ts";
 import { Slices } from "./⏱️slices/🟦️.ts";
 import { analyticSectionBodies } from "./✂️section/📐️analytic/🟦️.ts";
 import { HATCH_SPACING_MILLIMETRES, HATCH_WIDTH, cutFaces, sectionModel } from "./✂️section/🟦️.ts";
 import { ICON_DRAWING_SECTIONS, writeSvg, type IconDrawingSection, type Picture } from "./📤️svg/🟦️.ts";
+import { surfaceCoverage } from "./🧵️textures/surface-coverage.ts";
 import { textureMeans } from "./🧵️textures/🟦️.ts";
 import { viewCaps, viewFaces, viewFills, viewLines, type IconBrepLinework, type View } from "./🔭️view/🟦️.ts";
 
@@ -27,6 +28,7 @@ export interface IconDrawingOptions {
   /** 🗃️ The sections to draw, all by default. */
   readonly sections?: readonly IconDrawingSection[];
   readonly progress?: (stage: "model" | "lines") => void;
+  readonly onTextureMaskApproximation?: () => void;
 }
 
 const MODELS = new WeakMap<object, { readonly pose: string; readonly model: DrawingModel }>();
@@ -45,7 +47,7 @@ function sunDirection({ sunAzimuth, sunElevation }: IconRenderLights): [number, 
 /** 🖼️ The SVG markup of one request for a prepared scene and camera. */
 export async function drawIconSvg(scene: THREE.Scene, camera: THREE.Camera, request: IconRenderRequest, options: IconDrawingOptions): Promise<string> {
   const { signal, cache, progress } = options;
-  const breps = options.breps?.filter(({ source }) => {
+  const visibleBreps = options.breps?.filter(({ source }) => {
     for (let ancestor: THREE.Object3D | null = source; ancestor?.visible; ancestor = ancestor.parent) {
       if (ancestor === scene) return true;
     }
@@ -77,6 +79,13 @@ export async function drawIconSvg(scene: THREE.Scene, camera: THREE.Camera, requ
   if (filled || section || shown.hidden || shown.visible || shown.outline) {
     const sources = collectPrimitives(scene, camera);
     const layers = new LayerTable(sources.map((primitive) => primitive.layer), drawing.layerMappings, lineScale);
+    const breps: IconBrepLinework[] = [];
+    for (const brep of visibleBreps ?? []) {
+      const layer = await anchorLayer(brep.source, slices, camera);
+      if (layer === null || (layer !== undefined && !layers.place(layer))) continue;
+      if (layer === undefined || !brep.assemblyPart) breps.push(brep);
+      else breps.push({ ...brep, payload: { ...brep.payload, edges: brep.payload.edges.map((edge) => ({ ...edge, layer })) } });
+    }
     const excluded = new Set<string>();
     const primitives = sources.filter(({ layer }) => {
       if (layers.place(layer)) return true;
@@ -87,7 +96,9 @@ export async function drawIconSvg(scene: THREE.Scene, camera: THREE.Camera, requ
     const cached = cache && MODELS.get(cache.model);
     const whole = cached && cached.pose === pose ? cached.model : await bakeModel(primitives, slices);
     if (cache && pose !== undefined) MODELS.set(cache.model, { pose, model: whole });
-    const model = section ? await sectionModel(whole, section, slices) : whole;
+    const sliced = section ? await sectionModel(whole, section, slices) : whole;
+    const model = await surfaceCoverage(sliced, primitives, slices);
+    if (model.textureMaskApproximation) options.onTextureMaskApproximation?.();
     progress?.("model");
     signal?.throwIfAborted();
     for (const { payload } of breps ?? []) for (const edge of payload.edges) layers.place(edge.layer ?? "");
@@ -98,7 +109,7 @@ export async function drawIconSvg(scene: THREE.Scene, camera: THREE.Camera, requ
     const faces = await viewFaces(view);
     const outlined = drawing.outlineLines === true;
     const blank = drawing.background !== false ? (background(request.background)?.color ?? "#ffffff") : "#ffffff";
-    const cuts = section ? await cutFaces(model, primitives, layers, textures, section, drawing.fillColor, slices, await analyticSectionBodies(view, whole)) : [];
+    const cuts = section ? await cutFaces(sliced, primitives, layers, textures, section, drawing.fillColor, slices, await analyticSectionBodies({ ...view, model: sliced }, whole)) : [];
     const spacing = (HATCH_SPACING_MILLIMETRES / 25.4) * dpi;
     const cut = await viewCaps(view, cuts, spacing, spacing + scaled(drawing.sectionWidth ?? 2 * (drawing.outlineWidth ?? 2)), blank);
     if (sections.has("section-fills")) picture.caps = cut.paths;

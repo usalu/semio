@@ -1,5 +1,8 @@
+import { publishedModuleUrl } from "@semio-tech/assets/published-page";
+import { PLUGIN_LOAD_CEILING_MS } from "../🔌️PluginRuntime/🫀️load-progress/🟦️.ts";
+import { announceBootProgressModulesV1 } from "../../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import type { PluginCatalogRowsV1 } from "@semio-tech/framework/plugin-catalog";
-import { resolveFrameworkOsCatalogConfigurationV1 } from "./🧩️catalog/🟦️.ts";
+import { prepareDescriptorCatalogV1, resolveFrameworkOsCatalogConfigurationV1 } from "./🧩️catalog/🟦️.ts";
 
 // #region 🧲️Header
 // 🎨️ framework/products/os/modules/renderer/engine/elements/🐚️Shell/component.tsx
@@ -52,9 +55,10 @@ export type FrameworkOsBootOptions = {
 //#endregion 🔖️types
 //#region Boot
 export async function bootFrameworkOs(options: FrameworkOsBootOptions, execution: FrameworkOsBootExecution = {}): Promise<{ dispose(): void }> {
-  const composition = resolveFrameworkOsCatalogConfigurationV1(execution.hostPorts?.catalogAdmission, options.catalog, options.plugin || undefined, { maxBytes: 2097152, maxRows: 512, maxEdges: 4096, maxWork: 65536, deadlineMs: performance.now() + 30000, now: () => performance.now(), cancelled: () => false, progress: () => {} });
+  const composition = resolveFrameworkOsCatalogConfigurationV1(execution.hostPorts?.catalogAdmission, options.catalog, options.plugin || undefined, { maxBytes: 2097152, maxRows: 512, maxEdges: 4096, maxWork: 65536, deadlineMs: performance.now() + 30000, now: () => performance.now(), cancelled: () => false, progress: () => {} }, options.plugins === undefined);
   const root = document.getElementById(options.rootId ?? "root");
   if (!root) throw new Error("missing #root");
+  const preparation = options.plugins !== undefined ? Promise.resolve({ catalog: composition.catalog, boot: composition.boot }) : prepareDescriptorCatalogV1(composition.catalog, options.plugin ?? "", undefined, AbortSignal.timeout(PLUGIN_LOAD_CEILING_MS));
   installStorageFallbackV1();
   const locks = resolveShellLocks(mergeShellLockSources(options.brand?.locks, options.locks));
   const defaults = resolveShellDefaults(options.brand, options.defaults);
@@ -64,12 +68,15 @@ export async function bootFrameworkOs(options: FrameworkOsBootOptions, execution
   const storage = ephemeral ? createMemoryStoragePort() : createBrowserStoragePort();
   bootstrapElementsSurfaceChromeDocument(locks.appearance ?? readUiPreferences(storage).appearance ?? "system");
   const appRole = resolveBootAppRole(options.appRole);
+  const prepared = await preparation;
+  const plugins = options.plugins?.map(({ pluginId, moduleUrl }) => ({ pluginId, moduleUrl: publishedModuleUrl(moduleUrl) })) ?? prepared.boot.plugins;
+  announceBootProgressModulesV1(plugins.map(entry => entry.moduleUrl));
   const mounted = createRoot(root);
   const product = execution.hostPorts?.product ?? WHOLE_SHELL_PRODUCT_V1;
   mounted.render(
     <ShellProductContext.Provider value={product}>
       <WorldProjectionOfferContext.Provider value={product.projections}>
-        <ShellSiteContext.Provider value={options.siteNavigation}><FrameworkOsShell navbarTrailingItems={options.siteNavigation && [shellSiteNavigationItem(options.siteNavigation)]} catalog={composition.catalog} backboneWorkerFactory={execution.backboneWorkerFactory} documentServices={execution.documentServices} hostPorts={execution.hostPorts} pluginFilter={options.plugin} plugins={options.plugins ?? composition.boot.plugins} surfaceSessionFactories={options.surfaceSessionFactories} appId={options.appId} appRole={appRole} locks={locks} defaults={defaults} brand={options.brand} ownsPage /></ShellSiteContext.Provider>
+        <ShellSiteContext.Provider value={options.siteNavigation}><FrameworkOsShell navbarTrailingItems={options.siteNavigation && [shellSiteNavigationItem(options.siteNavigation)]} catalog={prepared.catalog} backboneWorkerFactory={execution.backboneWorkerFactory} documentServices={execution.documentServices} hostPorts={execution.hostPorts} pluginFilter={options.plugin} plugins={plugins} surfaceSessionFactories={options.surfaceSessionFactories} appId={options.appId} appRole={appRole} locks={locks} defaults={defaults} brand={options.brand} ownsPage /></ShellSiteContext.Provider>
       </WorldProjectionOfferContext.Provider>
     </ShellProductContext.Provider>,
   );

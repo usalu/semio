@@ -1,0 +1,1 @@
+{"cases":[{"accepted":false,"badReturn":false,"effectRetained":true,"ownerRetired":true},{"accepted":true,"badReturn":false,"effectRetained":false,"ownerRetired":true},{"accepted":true,"badReturn":true,"effectRetained":true,"ownerRetired":false}],"refusals":["missing-clock","foreign-actor","insufficient-source","duplicate"]}

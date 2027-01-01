@@ -14,6 +14,8 @@
    "takingOver": { "en": "Requesting edit access…", "de": "Bearbeitungszugriff wird angefragt …" },
    "openCopy": { "en": "Open as a copy", "de": "Als Kopie öffnen" },
    "failedOpenCopy": { "en": "The copy could not be opened. Your unsaved drawing remains here.", "de": "Die Kopie konnte nicht geöffnet werden. Deine ungespeicherte Zeichnung bleibt hier." },
+   "savingRecoveryFile": { "en": "Saving drawing as a file…", "de": "Zeichnung wird als Datei gespeichert …" },
+   "openingCopy": { "en": "Opening drawing as a copy…", "de": "Zeichnung wird als Kopie geöffnet …" },
    "handingOver": { "en": "Handing this document to the other tab…", "de": "Dieses Dokument wird an den anderen Tab übergeben …" },
    "lost": { "en": "Another tab took this document over. Your last change is not stored.", "de": "Ein anderer Tab hat dieses Dokument übernommen. Deine letzte Änderung ist nicht gespeichert." },
    "busy": { "en": "This document cannot be taken over yet. Try again.", "de": "Dieses Dokument kann noch nicht übernommen werden. Versuche es erneut." },

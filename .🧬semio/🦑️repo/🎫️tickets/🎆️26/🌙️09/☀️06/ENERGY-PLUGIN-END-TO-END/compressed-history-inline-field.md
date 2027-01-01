@@ -1,0 +1,9 @@
+# Compressed History inline field prerequisite
+
+The authenticated two-source identity cursor now retains its completed typed plan and can transfer an inline plan exactly once into the existing `RetainedWireFieldDecode` UTF-8 owner under a bounded grant, returning its metadata receipt. A denied grant leaves the plan intact. Dictionary, dictionary-plus-UUID and prior plans are explicitly refused by this narrow transfer. The payload identity and original archive provenance are rechecked before transfer; the resulting field binds the actual inflated source identity, without substituting the archive identity.
+
+The native Deflate law now exercises the real field against the inflated inline fixture, checks transfer denial and single consumption, validates the completed text, observes its allocation receipt, and cancels a second allocated field through paid close. It also checks refusal of the other plan kinds. The native law has not been compiled or run: the host reported -833 MB headroom with 13 waiters, and the root Cargo.lock is still claimed by `stdio-runtime-root-lock` without the new package entry. Existing companion file and frame tests remain mounted; Deflate tests are uniquely mounted in the new owner package.
+
+Independent Python zlib plus UTF-8 fixture verification passed in run 20261231T203506974Z-89886-p2vdf9, Rust grammar in 20261231T203506976Z-89885-3m55qp, and test-inclusive source admission in 20261231T203506976Z-89887-4epgx8. These checks do not prove native compilation or reader integration.
+
+This is not mounted into the retained semantic edit driver, and it does not yet support dictionary, UUID, prior edit identity, edit payloads, authenticated payload lifetime in the reader, or fault settlement on all cursor paths. The original compressed semantic frame refusal remains in place. The independent package split and exact pending lock edges are recorded in compressed-history-package-split.md.

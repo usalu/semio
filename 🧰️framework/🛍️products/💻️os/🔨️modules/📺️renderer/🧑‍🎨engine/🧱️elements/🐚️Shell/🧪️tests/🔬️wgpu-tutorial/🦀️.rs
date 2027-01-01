@@ -1,4 +1,5 @@
 use super::*;
+use semio_renderer_wgpu_fixtures::shell::host_test_shell;
 
 fn shell() -> ShellState {
     ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
@@ -92,15 +93,17 @@ fn camera_pose_close_only_compares_matching_kinds() {
 //#region UiSnapshotTests
 #[test]
 fn ui_snapshot_round_trips_panel_tabs_and_focus() {
-    let mut state = shell();
+    let mut state = host_test_shell();
     state.windows.active_window_id = Some("window-a".into());
     for anchor in PanelAnchor::ALL {
         let tab = format!("panel.{}", anchor.as_str());
         *state.dock.dock_tabs.tabs_mut(anchor) = vec![DockTabNode::leaf(&tab, &tab, "circle-dot", 0)];
         state.dock.toggle_anchor_tab(anchor, &tab);
     }
-    state.input.interaction_selection.insert("world".into(), semio_framework::DomainSelection { granularity: "object".into(), ids: vec!["solid-a".into(), "solid-b".into()], anchor_id: Some("solid-a".into()) });
-    state.input.interaction_selection.insert("graph".into(), semio_framework::DomainSelection { granularity: "node".into(), ids: vec!["node-a".into()], anchor_id: None });
+    state.docs.restore_primary_interaction_selection(std::collections::HashMap::from([
+        ("world".into(), semio_framework::DomainSelection { granularity: "object".into(), ids: vec!["solid-a".into(), "solid-b".into()], anchor_id: Some("solid-a".into()) }),
+        ("graph".into(), semio_framework::DomainSelection { granularity: "node".into(), ids: vec!["node-a".into()], anchor_id: None }),
+    ]));
     state.input.set_canonical_tree_open("catalogue.solids", true);
     state.input.set_canonical_tree_open("settings.appearance", true);
     state.commands.set_search_open(false, &mut state.input);
@@ -112,7 +115,7 @@ fn ui_snapshot_round_trips_panel_tabs_and_focus() {
     assert_eq!(snapshot.expanded_tree_ids, vec!["catalogue.solids".to_string(), "settings.appearance".to_string()]);
     assert!(!snapshot.command_panel_open);
 
-    let mut fresh = shell();
+    let mut fresh = host_test_shell();
     for anchor in PanelAnchor::ALL {
         let tab = format!("panel.{}", anchor.as_str());
         *fresh.dock.dock_tabs.tabs_mut(anchor) = vec![DockTabNode::leaf(&tab, &tab, "circle-dot", 0)];
@@ -124,7 +127,7 @@ fn ui_snapshot_round_trips_panel_tabs_and_focus() {
         assert!(fresh.dock.anchor_open(anchor), "{} is restored", anchor.as_str());
         assert_eq!(fresh.dock.anchor_state(anchor).active_tab(), Some(tab.as_str()));
     }
-    assert_eq!(fresh.input.interaction_selection, snapshot.interaction_selection);
+    assert_eq!(fresh.docs.interaction_selection_for(fresh.docs.session.as_ref()), &snapshot.interaction_selection);
     assert!(fresh.input.canonical_tree_open("catalogue.solids", false));
     assert!(fresh.input.canonical_tree_open("settings.appearance", false));
 }
@@ -152,10 +155,10 @@ fn ui_change_applies_live_against_shell_state() {
 
 #[test]
 fn ui_deltas_close_selection_tree_panel_and_command_state() {
-    let mut state = shell();
+    let mut state = host_test_shell();
     *state.dock.dock_tabs.tabs_mut(PanelAnchor::BottomMiddle) = vec![DockTabNode::leaf("panel.bottom-middle", "Command", "circle-dot", 0)];
     state.dock.toggle_anchor_tab(PanelAnchor::BottomMiddle, "panel.bottom-middle");
-    state.input.interaction_selection.insert("world".into(), semio_framework::DomainSelection { granularity: "object".into(), ids: vec!["solid-a".into()], anchor_id: None });
+    state.docs.restore_primary_interaction_selection(std::collections::HashMap::from([("world".into(), semio_framework::DomainSelection { granularity: "object".into(), ids: vec!["solid-a".into()], anchor_id: None })]));
     state.input.set_canonical_tree_open("catalogue.solids", true);
     state.commands.set_search_open(true, &mut state.input);
     for change in [
@@ -166,7 +169,7 @@ fn ui_deltas_close_selection_tree_panel_and_command_state() {
     ] {
         tutorial_apply_ui_change_to_shell(&mut WindowActionsCtx::of(&mut state), &change);
     }
-    assert!(!state.input.interaction_selection.contains_key("world"));
+    assert!(!state.docs.interaction_selection_for(state.docs.session.as_ref()).contains_key("world"));
     assert!(!state.input.canonical_tree_open("catalogue.solids", true));
     assert!(!state.dock.anchor_open(PanelAnchor::BottomMiddle));
     assert!(!state.commands.search_open);
@@ -175,8 +178,9 @@ fn ui_deltas_close_selection_tree_panel_and_command_state() {
 
 #[test]
 fn normal_interaction_completion_updates_typed_selection_projection() {
-    let mut state = shell();
-    state.input.observe_interaction_output(&DslValue::Object(vec![(
+    let mut state = host_test_shell();
+    let owner = state.docs.session.clone().unwrap();
+    state.docs.observe_interaction_output(&owner, &DslValue::Object(vec![(
         "interactionView".into(),
         DslValue::Object(vec![(
             "selection".into(),
@@ -193,10 +197,32 @@ fn normal_interaction_completion_updates_typed_selection_projection() {
             ]),
         )]),
     )]));
-    assert_eq!(state.input.interaction_selection.len(), 2);
-    assert_eq!(state.input.interaction_selection["world"].ids, vec!["solid-a".to_string(), "solid-b".to_string()]);
-    assert_eq!(state.input.interaction_selection["graph"].granularity, "node");
+    assert_eq!(state.docs.interaction_selection_for(state.docs.session.as_ref()).len(), 2);
+    assert_eq!(state.docs.interaction_selection_for(state.docs.session.as_ref())["world"].ids, vec!["solid-a".to_string(), "solid-b".to_string()]);
+    assert_eq!(state.docs.interaction_selection_for(state.docs.session.as_ref())["graph"].granularity, "node");
 }
+#[test]
+fn selection_projection_keeps_each_live_app_instance_separate() {
+    let law: Value = serde_json::from_str(include_str!("interaction-selection-owners.json")).unwrap();
+    let mut state = host_test_shell();
+    let primary = state.docs.session.clone().unwrap();
+    let mut hosted = primary.clone();
+    hosted.instance_id += 1;
+    state.docs.replace_spawned_session(Some(hosted.clone()));
+    for step in law["steps"].as_array().unwrap() {
+        let owner = if step["owner"] == "primary" { &primary } else { &hosted };
+        if step["retire"] == true { state.docs.replace_spawned_session(None); }
+        if let Some(output) = step.get("output") {
+            state.docs.observe_interaction_output(owner, &DslValue::from(output.clone()));
+        }
+        let ids = |owner: &'_ ActiveSession| state.docs.interaction_selection_for(Some(owner))
+            .get("world").map(|selection| selection.ids.as_slice()).unwrap_or_default();
+        let wanted = |key: &str| step[key].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect::<Vec<_>>();
+        assert_eq!(ids(&primary), wanted("primary"), "{step}");
+        assert_eq!(ids(&hosted), wanted("hosted"), "{step}");
+    }
+}
+
 //#endregion UiSnapshotTests
 
 //#region GesturePointTests

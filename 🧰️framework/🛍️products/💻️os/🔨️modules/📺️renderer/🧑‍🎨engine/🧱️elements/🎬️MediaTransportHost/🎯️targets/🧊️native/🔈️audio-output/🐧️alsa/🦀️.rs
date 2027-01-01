@@ -17,7 +17,6 @@ const PLAYBACK: c_int = 0;
 const NONBLOCK: c_int = 1;
 const FORMAT_S16_LE: c_int = 2;
 const ACCESS_RW_INTERLEAVED: c_int = 3;
-const EPIPE: c_long = -32;
 const LATENCY_MICROSECONDS: c_uint = 100_000;
 
 struct Api {
@@ -119,15 +118,22 @@ impl AlsaOutput {
         if frames == 0 {
             return Ok(());
         }
-        let block: Vec<i16> = self.pending.drain(..frames * channels).collect();
+        let block = self.pending.make_contiguous();
         let written = unsafe { (self.api.writei)(self.pcm, block.as_ptr() as *const c_void, frames as c_ulong) };
-        if written == EPIPE || written < 0 {
+        if written < 0 {
+            if std::io::Error::from_raw_os_error((-written) as c_int).kind() == std::io::ErrorKind::WouldBlock {
+                return Ok(());
+            }
             if unsafe { (self.api.recover)(self.pcm, written as c_int, 1) } < 0 {
                 return Err(AudioOutputError::DeviceLost(format!("snd_pcm_writei answered {written}")));
             }
             self.stats.underruns += 1;
             return Ok(());
         }
+        if written as usize > frames {
+            return Err(AudioOutputError::DeviceLost("snd_pcm_writei accepted more frames than supplied".into()));
+        }
+        self.pending.drain(..written as usize * channels);
         self.stats.played_frames += written as u64;
         Ok(())
     }
@@ -201,5 +207,59 @@ impl AudioOutputPort for AlsaOutput {
 impl Drop for AlsaOutput {
     fn drop(&mut self) {
         self.close();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Device {
+        accepted: Vec<i16>,
+        next_write: VecDeque<c_long>,
+    }
+
+    unsafe extern "C" fn open_stub(_: *mut *mut c_void, _: *const c_char, _: c_int, _: c_int) -> c_int { 0 }
+    unsafe extern "C" fn configure_stub(_: *mut c_void, _: c_int, _: c_int, _: c_uint, _: c_uint, _: c_int, _: c_uint) -> c_int { 0 }
+    unsafe extern "C" fn write_stub(device: *mut c_void, data: *const c_void, frames: c_ulong) -> c_long {
+        let device = unsafe { &mut *device.cast::<Device>() };
+        let written = device.next_write.pop_front().unwrap_or(frames as c_long);
+        if written > 0 {
+            let samples = unsafe { std::slice::from_raw_parts(data.cast::<i16>(), written as usize * 2) };
+            device.accepted.extend_from_slice(samples);
+        }
+        written
+    }
+    unsafe extern "C" fn available_stub(_: *mut c_void) -> c_long { 64 }
+    unsafe extern "C" fn delay_stub(_: *mut c_void, _: *mut c_long) -> c_int { 0 }
+    unsafe extern "C" fn recover_stub(_: *mut c_void, _: c_int, _: c_int) -> c_int { 0 }
+    unsafe extern "C" fn pause_stub(_: *mut c_void, _: c_int) -> c_int { 0 }
+    unsafe extern "C" fn noop(_: *mut c_void) -> c_int { 0 }
+
+    #[test]
+    fn short_device_writes_keep_unaccepted_interleaved_frames_for_retry() {
+        let samples = [1, -2, 3, -4, 5, -6, 7, -8];
+        let mut device = Device { accepted: Vec::new(), next_write: VecDeque::from([1, -32, 1]) };
+        let mut output = std::mem::ManuallyDrop::new(AlsaOutput {
+            format: AudioFormat { sample_rate: 24_000, channels: 2 },
+            api: Api {
+                library: std::ptr::null_mut(),
+                open: open_stub, set_params: configure_stub, writei: write_stub,
+                avail_update: available_stub, delay: delay_stub, recover: recover_stub,
+                pause: pause_stub, drop_frames: noop, prepare: noop, close: noop,
+            },
+            pcm: (&mut device as *mut Device).cast(),
+            pending: VecDeque::from(samples),
+            started: true,
+            stats: AudioOutputStats::default(),
+        });
+        for frames_left in [3, 3, 2, 0] {
+            output.pump().unwrap();
+            assert_eq!(output.pending.len(), frames_left * 2);
+        }
+        assert_eq!(device.accepted, samples);
+        assert_eq!((output.stats.played_frames, output.stats.underruns), (4, 1));
+        output.pcm = std::ptr::null_mut();
+        drop(std::mem::ManuallyDrop::into_inner(output));
     }
 }

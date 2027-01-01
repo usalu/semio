@@ -2,13 +2,21 @@
 //! Guest activation ownership is shared with the headless host through plugin-host activation.
 
 use semio_framework::kernel::{BrokerCapabilityGrant, Budget as TurnBudget, TurnResult as KernelTurnResult};
-use semio_framework_actor::{ActivationEvent, ActorId, ActorKind, Backpressure, Decision, Envelope, FailureEscalation, Kernel, KernelError, Lane, PackageId, ShardKind, WindowId};
+use semio_framework_actor::{ActivationEvent, ActorId, ActorKind, Backpressure, Decision, Envelope, FailureEscalation, Kernel, KernelError, Lane, PackageId, RetainedTurnInput, ShardKind, WindowId};
 use semio_framework_async::WorkerPool;
-use semio_plugin_host::shard::executor::{OutcomeSink, ShardExecutor};
+use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress};
+use semio_plugin_host::shard::executor::{FrameIngress, OutcomeSink, ShardExecutor};
+pub use semio_plugin_host::shard::executor::{NativeRangeInspection, OutcomeWake};
 use semio_plugin_host::shard::{to_actor_turn_result, ShardFrame, ShardOutcome};
 use semio_plugin_host::{CompiledHandle, GuestRuntime, GuestRuntimes};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+#[path = "original-range-receipt.rs"]
+mod original_range_receipt;
+pub use original_range_receipt::OriginalRangeOffer;
+#[cfg(not(target_arch = "wasm32"))]
+pub use original_range_receipt::{NativeRangeAcknowledgement, PendingNativeRangeReceive, RetainedNativeRangeReceive, SettledNativeRangeAcknowledgement};
 
 /// 🎠️ Owns one [`Kernel`] and K [`ShardExecutor`]s, all scheduled onto ONE shared, caller-injected
 /// [`WorkerPool`] — see the module doc for the full mechanism and why this type does not build its
@@ -116,11 +124,18 @@ impl ParallelRuntime {
             };
             let lane = grant.envelopes.first().map_or(Lane::Maintenance, |envelope| envelope.lane);
             let budget = budget_for(grant.actor, semio_plugin_host::shard::grant::ShardResourceBudget::from_original(&grant.budget));
-            if let Err(error) = ShardFrame::pack_encode_grant(grant, budget, &mut self.dispatch_bytes).await {
-                return Err(self.dispatch.refuse(error));
+            if self.dispatch_bytes.is_empty() {
+                if let Err(error) = ShardFrame::pack_encode_grant(grant, budget, &mut self.dispatch_bytes).await {
+                    return Err(self.dispatch.refuse(error));
+                }
             }
-            shard.send_frame(std::mem::take(&mut self.dispatch_bytes), lane).await;
-            self.dispatch.published();
+            match shard.send_frame(std::mem::take(&mut self.dispatch_bytes), lane).await {
+                FrameIngress::Admitted => self.dispatch.published(),
+                FrameIngress::Rejected(owner) => {
+                    self.dispatch_bytes = owner.into_frame();
+                    return Err(semio_framework_actor::pack::PackError::InvalidLifecycle("original grant transport refused its exact frame"));
+                }
+            }
         }
         self.dispatch.finish().ok_or(semio_framework_actor::pack::PackError::InvalidLifecycle("original dispatch decision is absent"))
     }
@@ -169,6 +184,11 @@ impl ParallelRuntime {
     /// seed that failed between turns, a malformed frame), so a host fault names its real cause.
     pub fn take_shard_failure(&self) -> Option<semio_plugin_guest_contract::PluginHostError> {
         self.shards.iter().find_map(|shard| shard.take_failure())
+    }
+
+    /// 🚦 Wakes on parked native work without claiming its frame or completing its actor turn.
+    pub fn wait_for_turn_or_range(&self, timeout: Duration) -> OutcomeWake {
+        self.outcomes.wait_for_turn_or_range(timeout)
     }
 
     /// ⏳️ Blocks the calling thread until EITHER `expected` outcomes have been collected OR

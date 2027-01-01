@@ -59,7 +59,7 @@ pub use board2d_scene::{
     board2d_default_grid_factor, board2d_default_highlighted_ids_json, board2d_default_lod_mode,
     board2d_default_placement_compatibility_json, board2d_default_selection_json,
     board2d_default_selection_method, board2d_default_true, board2d_highlights_nothing,
-    Board2dScene, Board2dSceneLane, BOARD2D_SCENE_LANE_BODY_KEYS, BOARD2D_SCENE_LANE_FIELDS,
+    Board2dScene, BoardPageResolution, Board2dSceneLane, BOARD2D_SCENE_LANE_BODY_KEYS, BOARD2D_SCENE_LANE_FIELDS,
     BOARD2D_SCENE_LANE_KEY_PREFIX, BOARD2D_SCENE_LANE_NAMES, BOARD2D_SCENE_LANE_OPTIONAL,
 };
 

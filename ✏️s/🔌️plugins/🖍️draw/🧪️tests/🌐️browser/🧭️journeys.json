@@ -22,7 +22,10 @@
       "ellipse": "Ellipse",
       "nothingSelected": "Nothing selected",
       "undo": "Undo",
-      "linearGradient": "Linear Gradient"
+      "linearGradient": "Linear Gradient",
+      "applyPattern": "Use as fill",
+      "applyStrokePattern": "Use as stroke",
+      "stroke": "Stroke"
     },
     "de": {
       "pasteInPlace": "An Originalposition einfügen",
@@ -36,7 +39,10 @@
       "ellipse": "Ellipse",
       "nothingSelected": "Nichts ausgewählt",
       "undo": "Rückgängig",
-      "linearGradient": "Linearer Verlauf"
+      "linearGradient": "Linearer Verlauf",
+      "applyPattern": "Als Füllung verwenden",
+      "applyStrokePattern": "Als Kontur verwenden",
+      "stroke": "Kontur"
     }
   },
   "shapes": {

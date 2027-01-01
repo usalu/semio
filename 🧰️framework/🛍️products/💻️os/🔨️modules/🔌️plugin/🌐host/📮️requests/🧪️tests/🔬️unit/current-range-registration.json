@@ -10,5 +10,75 @@
     2,
     3
   ],
-  "unknownRequest": 999
+  "unknownRequest": 999,
+  "phases": [
+    {
+      "name": "queued",
+      "action": "issue",
+      "published": false,
+      "pending": false,
+      "visibleEffects": 0
+    },
+    {
+      "name": "published",
+      "action": "publish",
+      "published": true,
+      "pending": true,
+      "visibleEffects": 1
+    },
+    {
+      "name": "drain never republishes",
+      "action": "publish",
+      "published": true,
+      "pending": true,
+      "visibleEffects": 0
+    },
+    {
+      "name": "settled request cannot replay",
+      "action": "complete",
+      "published": true,
+      "pending": false,
+      "visibleEffects": 0
+    },
+    {
+      "name": "cancellation before publication",
+      "action": "cancel-queued",
+      "published": false,
+      "pending": false,
+      "visibleEffects": 0
+    },
+    {
+      "name": "closing actor before publication",
+      "action": "close-queued",
+      "published": false,
+      "pending": false,
+      "visibleEffects": 0
+    }
+  ],
+  "replyShapes": [
+    {
+      "bytes": [
+        1,
+        2
+      ],
+      "fault": "plugin.current-byte-range.receipt-extent"
+    },
+    {
+      "bytes": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "fault": "plugin.current-byte-range.receipt-extent"
+    },
+    {
+      "bytes": [
+        1,
+        2,
+        3
+      ],
+      "fault": null
+    }
+  ]
 }

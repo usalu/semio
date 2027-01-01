@@ -275,44 +275,53 @@ impl UiTree {
         Some((if horizontal { width } else { viewport.0 }, if vertical { height } else { viewport.1 }))
     }
 
+    /// 📏️ Number of authored table rows with room to stay pinned in the accepted viewport.
+    pub fn pinned_table_row_count(&self, parent: NodeId) -> usize {
+        let pinned = || {
+            let document = self.document()?;
+            let record = document.record(self.document_id(parent)?)?;
+            let ui_contract::Component::Table(table) = &record.component else { return None };
+            let fixed = table.frozen_rows.unwrap_or(0);
+            if fixed == 0 { return None; }
+            let total = record.children.len() as u32;
+            let (offset, total) = table.window.as_ref().map_or((fixed, total), |window| (window.offset, window.total));
+            ui_contract::TableBandAxis::new(fixed, offset, record.children.len(), total)?;
+            let frame = self.accepted_layout(parent)?;
+            let first = self.accepted_layout(self.document_node(*record.children.iter().next()?)?)?;
+            Some(ui_contract::table_pinned_rows(frame.height, first.height, fixed) as usize)
+        };
+        pinned().unwrap_or(0)
+    }
+
     /// 🧊️ Whether a direct document child belongs to a table's fixed row band.
     pub fn is_fixed_table_child(&self, parent: NodeId, child: NodeId) -> bool {
+        let fixed = self.pinned_table_row_count(parent);
         let Some(document) = self.document() else { return false };
         let Some(record) = self.document_id(parent).and_then(|id| document.record(id)) else { return false };
-        let ui_contract::Component::Table(table) = &record.component else { return false };
-        let Some(window) = table.window.as_ref() else { return false };
-        let fixed = table.frozen_rows.unwrap_or(0);
-        if fixed == 0 || ui_contract::TableBandAxis::new(fixed, window.offset, record.children.len(), window.total).is_none() { return false; }
         let Some(child_id) = self.document_id(child) else { return false };
-        record.children.iter().take(fixed as usize).any(|id| *id == child_id)
+        record.children.iter().take(fixed).any(|id| *id == child_id)
     }
 
     /// 📊️ Whether a direct document child belongs to a table's scrolling row band.
     pub fn is_scrolling_table_child(&self, parent: NodeId, child: NodeId) -> bool {
+        let fixed = self.pinned_table_row_count(parent);
+        if fixed == 0 || self.node(child).and_then(|node| node.parent) != Some(parent) { return false; }
         let Some(document) = self.document() else { return false };
         let Some(record) = self.document_id(parent).and_then(|id| document.record(id)) else { return false };
-        let ui_contract::Component::Table(table) = &record.component else { return false };
-        let Some(window) = table.window.as_ref() else { return false };
-        let fixed = table.frozen_rows.unwrap_or(0);
-        if fixed == 0 || ui_contract::TableBandAxis::new(fixed, window.offset, record.children.len(), window.total).is_none() { return false; }
         let Some(child_id) = self.document_id(child) else { return false };
-        if self.node(child).and_then(|node| node.parent) != Some(parent) { return false; }
         if !matches!(document.record(child_id).map(|child| &child.component), Some(ui_contract::Component::TableRow(_))) { return false; }
-        !record.children.iter().take(fixed as usize).any(|id| *id == child_id)
+        !record.children.iter().take(fixed).any(|id| *id == child_id)
     }
 
     /// 📐️ Returns the fixed row band in the same coordinate system as the parent walk origin.
     pub fn fixed_table_band(&self, parent: NodeId, origin: (f32, f32)) -> Option<semio_ui_theme::geometry::Rect> {
+        let fixed = self.pinned_table_row_count(parent);
+        if fixed == 0 { return None; }
         let document = self.document()?;
         let record = document.record(self.document_id(parent)?)?;
-        let ui_contract::Component::Table(table) = &record.component else { return None };
-        let window = table.window.as_ref()?;
-        let fixed = table.frozen_rows.unwrap_or(0);
-        if fixed == 0 { return None; }
-        ui_contract::TableBandAxis::new(fixed, window.offset, record.children.len(), window.total)?;
         let parent_layout = self.accepted_layout(parent)?;
         let (mut top, mut bottom) = (f32::INFINITY, f32::NEG_INFINITY);
-        for id in record.children.iter().take(fixed as usize) {
+        for id in record.children.iter().take(fixed) {
             let layout = self.accepted_layout(self.document_node(*id)?)?;
             top = top.min(layout.y);
             bottom = bottom.max(layout.y + layout.height);
@@ -328,8 +337,7 @@ impl UiTree {
         let frame = semio_ui_theme::geometry::Rect::new(origin.0 + layout.x, origin.1 + layout.y, layout.width, layout.height);
         let document = self.document()?;
         let record = document.record(self.document_id(parent)?)?;
-        let ui_contract::Component::Table(table) = &record.component else { return None };
-        let first = *record.children.iter().nth(table.frozen_rows.unwrap_or(0) as usize)?;
+        let first = *record.children.iter().nth(self.pinned_table_row_count(parent))?;
         let scrolling_layout = self.accepted_layout(self.document_node(first)?)?;
         let reversed = origin.1 + layout.y + scrolling_layout.y < band.y;
         let (top, bottom) = frozen_row_clip::scrolling_span(frame.y, frame.y + frame.h, band.y, band.y + band.h, reversed);
@@ -343,18 +351,19 @@ impl UiTree {
         let document = self.document()?;
         let table_record = document.record(self.document_id(table_id)?)?;
         let ui_contract::Component::Table(table) = &table_record.component else { return None };
-        let fixed = table.frozen_columns.unwrap_or(0) as usize;
-        if fixed == 0 && !table.row_headers.unwrap_or(false) { return None; }
-        if fixed > 0 {
-            let window = table.column_window.as_ref()?;
-            ui_contract::TableBandAxis::new(fixed as u32, window.offset, table.columns.len(), window.total)?;
+        let requested = table.frozen_columns.unwrap_or(0);
+        let gutter = if table.row_headers.unwrap_or(false) { ui_contract::TABLE_ROW_HEADER_WIDTH_PX } else { 0.0 };
+        if let Some(window) = table.column_window.as_ref() {
+            ui_contract::TableBandAxis::new(requested, window.offset, table.columns.len(), window.total)?;
         }
+        let table_layout = self.accepted_layout(table_id)?;
+        let fixed = ui_contract::table_pinned_columns(table_layout.width, gutter, requested.min(table.columns.len() as u32)) as usize;
+        if fixed == 0 && gutter == 0.0 { return None; }
         let row_record = document.record(self.document_id(row)?)?;
         if !matches!(&row_record.component, ui_contract::Component::TableRow(_)) { return None; }
         let child_id = self.document_id(child)?;
         let position = row_record.children.iter().position(|id| *id == child_id)?;
         let row_layout = self.accepted_layout(row)?;
-        let table_layout = self.accepted_layout(table_id)?;
         let first = *row_record.children.iter().next()?;
         let first_layout = self.accepted_layout(self.document_node(first)?)?;
         let rtl = match row_record.children.iter().nth(1).and_then(|id| self.document_node(*id)).and_then(|id| self.accepted_layout(id)) {

@@ -215,6 +215,7 @@ pub fn puzzle5d_board_scene(envelope: &Puzzle5dScene) -> Board2dScene {
         selection_json: envelope.interaction.selection_json(),
         highlighted_ids_json: envelope.interaction.referenced_json(),
         interactive: true,
+        browse: false, page_resolution: None,
         hovered_id: envelope.interaction.hovered_id().map(str::to_string),
         active_utility: Some(puzzle5d_scene_mode(&envelope.active_utility).to_string()),
         selection_method: "rectangle".into(),

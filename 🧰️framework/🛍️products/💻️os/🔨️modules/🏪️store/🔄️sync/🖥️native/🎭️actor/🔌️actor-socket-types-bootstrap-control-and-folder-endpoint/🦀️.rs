@@ -126,6 +126,7 @@ pub struct ArtifactActor {
     pub(super) blobs: Option<semio_framework_blob_folder::BlobFolder>,
     pub(super) blob_staging: Option<semio_framework_blob_folder::BlobFolder>,
     pub(super) catalog_sources: Option<semio_os_store_sync_folder::CatalogSourceCustody>,
+    pub(super) private_custody: Arc<std::sync::atomic::AtomicBool>,
     /// 🫧️ The blob transfers of the hub socket, the edits that wait for them and the image roots the hub holds.
     pub(super) upload: BlobUpload,
     pub(super) upload_paused: bool,

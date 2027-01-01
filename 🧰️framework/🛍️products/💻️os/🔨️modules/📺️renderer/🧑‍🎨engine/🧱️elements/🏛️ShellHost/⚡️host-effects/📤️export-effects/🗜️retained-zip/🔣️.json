@@ -1,4 +1,9 @@
 {
+  "cancelPending": [
+    { "stage": "identity", "opened": 0, "aborted": 0 },
+    { "stage": "blob", "opened": 1, "aborted": 1 },
+    { "stage": "before-close", "opened": 1, "aborted": 1 }
+  ],
   "valid": {
     "version": 1,
     "entries": [
@@ -67,5 +72,14 @@
       "\\ud800",
       "\\udfff"
     ]
+  },
+  "segmentedPlan": {
+    "operation": "29",
+    "inlineGlbBytes": 288000,
+    "rangeBytes": 65536,
+    "pageBytes": 4096,
+    "inlinePlanBytes": 261120,
+    "maximumPlanBytes": 5242880,
+    "maximumInlineBase64": 1000000
   }
 }

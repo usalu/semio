@@ -3,6 +3,7 @@
 //! host effects. A variant's run is dismissed once read, so the last normal results show again everywhere.
 
 use super::journal;
+pub use super::journal::JournalFull;
 use crate::report::Comparable;
 use crate::session::run_queue::{QueueEvent, QueueRefusal, RunQueue, Sighting};
 use semio_framework_tool_run::ToolRunState;
@@ -23,9 +24,17 @@ pub struct Turn {
     pub again: bool,
 }
 
-/// 🚫️ The entry is settled or unknown.
+/// 🚫️ A requested change could not be applied to the queue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Settled;
+pub enum DriverRefusal {
+    Settled,
+    Queue(QueueRefusal),
+    Journal(JournalFull),
+}
+
+impl From<JournalFull> for DriverRefusal {
+    fn from(error: JournalFull) -> Self { Self::Journal(error) }
+}
 
 /// 🚂️ The queue with the journal it was folded from; every event goes to both.
 pub struct Driver {
@@ -34,8 +43,8 @@ pub struct Driver {
 }
 
 impl Driver {
-    pub fn new(journal: &str) -> Self {
-        Self { journal: journal.to_string(), queue: journal::read(journal) }
+    pub fn new(journal: &str) -> Result<Self, JournalFull> {
+        Ok(Self { queue: journal::read(journal)?, journal: journal.to_owned() })
     }
 
     pub fn queue(&self) -> &RunQueue<Comparable> {
@@ -46,18 +55,28 @@ impl Driver {
         &self.journal
     }
 
-    pub fn take(&mut self, events: Vec<QueueEvent<Comparable>>) {
+    pub fn take(&mut self, events: Vec<QueueEvent<Comparable>>) -> Result<(), JournalFull> {
         if events.is_empty() {
-            return;
+            return Ok(());
         }
-        self.journal = journal::append(&self.journal, &events);
-        events.into_iter().for_each(|event| self.queue.apply(event));
+        let next = journal::append(&self.journal, &events)?;
+        self.queue = journal::read(&next)?;
+        self.journal = next;
+        Ok(())
     }
 
-    fn observe(&mut self, seen: Option<&Sighting<Comparable>>) {
+    fn observe(&mut self, seen: Option<&Sighting<Comparable>>) -> Result<(), JournalFull> {
         if let Some(seen) = seen {
-            self.take(self.queue.observe(seen));
+            self.take(self.queue.observe(seen))?;
         }
+        Ok(())
+    }
+
+    fn staged<T, E>(&mut self, run: impl FnOnce(&mut Self) -> Result<T, E>) -> Result<T, E> {
+        let mut next = Self { journal: self.journal.clone(), queue: self.queue.clone() };
+        let answer = run(&mut next)?;
+        *self = next;
+        Ok(answer)
     }
 
     fn own(&self, seen: &Sighting<Comparable>) -> bool {
@@ -76,56 +95,59 @@ impl Driver {
 
     /// 💓️ One beat. `held` is whether this window still holds the normal run back; losing the hold cancels the queue.
     /// A start is wanted only while no run of this queue, or none that has not recorded its tag yet, is still alive.
-    pub fn advance(&mut self, seen: Option<&Sighting<Comparable>>, revision: [u8; 32], held: bool, resume: bool) -> Turn {
-        self.observe(seen);
-        if !held {
-            self.take(self.queue.cancel());
-        }
-        if resume {
-            let tag = self.queue.ticket().map(|(tag, _)| tag);
-            self.take(self.queue.resume(seen.filter(|seen| seen.tag == tag).map(|seen| seen.run)));
-        }
-        self.take(self.queue.supersede(revision));
-        let mut turn = Turn::default();
-        if !seen.is_some_and(|seen| !seen.state.is_terminal() && (seen.tag.is_none() || self.own(seen))) {
-            self.take(self.queue.beat(BEAT_LIMIT));
-            turn.start = self.queue.requested().is_some() && self.queue.attempts() % DISPATCH_EVERY == 1;
-        }
-        self.sweep(seen, &mut turn);
-        turn.again = self.queue.active() || seen.is_some_and(|seen| self.own(seen));
-        turn
+    pub fn advance(&mut self, seen: Option<&Sighting<Comparable>>, revision: [u8; 32], held: bool, resume: bool) -> Result<Turn, JournalFull> {
+        self.staged(|next| {
+            next.observe(seen)?;
+            if !held {
+                next.take(next.queue.cancel())?;
+            }
+            if resume {
+                let tag = next.queue.ticket().map(|(tag, _)| tag);
+                next.take(next.queue.resume(seen.filter(|seen| seen.tag == tag).map(|seen| seen.run)))?;
+            }
+            next.take(next.queue.supersede(revision))?;
+            let mut turn = Turn::default();
+            if !seen.is_some_and(|seen| !seen.state.is_terminal() && (seen.tag.is_none() || next.own(seen))) {
+                next.take(next.queue.beat(BEAT_LIMIT))?;
+                turn.start = next.queue.requested().is_some() && next.queue.attempts() % DISPATCH_EVERY == 1;
+            }
+            next.sweep(seen, &mut turn);
+            turn.again = next.queue.active() || seen.is_some_and(|seen| next.own(seen));
+            Ok(turn)
+        })
     }
 
     /// ✂️ Cancels one entry or all of them.
-    pub fn cancel(&mut self, entry: Option<usize>, seen: Option<&Sighting<Comparable>>) -> Result<Turn, Settled> {
-        self.observe(seen);
-        match entry {
-            None => self.take(self.queue.cancel()),
-            Some(index) => {
-                let events = self.queue.skip(index);
-                if events.is_empty() {
-                    return Err(Settled);
+    pub fn cancel(&mut self, entry: Option<usize>, seen: Option<&Sighting<Comparable>>) -> Result<Turn, DriverRefusal> {
+        self.staged(|next| {
+            next.observe(seen)?;
+            let events = match entry {
+                None => next.queue.cancel(),
+                Some(index) => {
+                    let events = next.queue.skip(index);
+                    if events.is_empty() {
+                        return Err(DriverRefusal::Settled);
+                    }
+                    events
                 }
-                self.take(events);
-            }
-        }
-        let mut turn = Turn::default();
-        self.sweep(seen, &mut turn);
-        Ok(turn)
+            };
+            next.take(events)?;
+            let mut turn = Turn::default();
+            next.sweep(seen, &mut turn);
+            Ok(turn)
+        })
     }
 
     /// ⏭️ Goes on with the changed model.
-    pub fn continue_with(&mut self, revision: [u8; 32]) -> Result<(), QueueRefusal> {
-        let events = self.queue.continue_with(revision)?;
-        self.take(events);
-        Ok(())
+    pub fn continue_with(&mut self, revision: [u8; 32]) -> Result<(), DriverRefusal> {
+        let events = self.queue.continue_with(revision).map_err(DriverRefusal::Queue)?;
+        Ok(self.take(events)?)
     }
 
     /// 🗑️ Forgets an ended queue.
-    pub fn discard(&mut self) -> Result<(), QueueRefusal> {
-        let events = self.queue.discard()?;
-        self.take(events);
-        Ok(())
+    pub fn discard(&mut self) -> Result<(), DriverRefusal> {
+        let events = self.queue.discard().map_err(DriverRefusal::Queue)?;
+        Ok(self.take(events)?)
     }
 }
 

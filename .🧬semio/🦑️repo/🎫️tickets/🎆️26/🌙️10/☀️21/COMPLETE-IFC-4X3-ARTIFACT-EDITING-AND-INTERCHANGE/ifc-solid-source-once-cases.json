@@ -1,0 +1,14 @@
+{
+  "schema": "semio.test.ifc-solid-source-once/v1",
+  "items": [
+    2000,
+    2600,
+    8600
+  ],
+  "triangles": [
+    12,
+    6,
+    6
+  ],
+  "sourcePasses": 2
+}

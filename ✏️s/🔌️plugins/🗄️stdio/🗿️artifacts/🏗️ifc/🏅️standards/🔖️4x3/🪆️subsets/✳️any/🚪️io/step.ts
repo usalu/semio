@@ -13,9 +13,9 @@ export {writeIfc4x3Step,writeIfc4x3StepChunks} from "./step-writer.ts";
 
 /** 📥️ Decode one private graph and admit references before returning it to the caller. */
 export async function parseIfc4x3Step(text:string,control:IfcIoControl={}):Promise<IfcSnapshot>{return (await parseIfcCoordinatesInternal(text,control,false)).snapshot;}
-async function parseIfcCoordinatesInternal(text:string,control:IfcIoControl={},capture=false):Promise<{snapshot:IfcSnapshot;coordinates:Map<bigint,string[][]>}>{
+async function parseIfcCoordinatesInternal(text:string,control:IfcIoControl={},capture:false|"point-list"|"solid"=false):Promise<{snapshot:IfcSnapshot;coordinates:Map<bigint,string[][]>}>{
  const scope=captureIfcIoControlScope(control);control=scope.control;return scope.run(async()=>{
- await ifcCheckpoint(control,"parse",0,text.length);const reader=new IfcStepReader(await prepareIfcStepSource(text,control),control);if(capture)reader.enableOwnedCoordinateCapture();const batch=reader.batch,maximum=ifcIoLimit(control.maxEntities,1_000_000,"maxEntities");
+ await ifcCheckpoint(control,"parse",0,text.length);const reader=new IfcStepReader(await prepareIfcStepSource(text,control),control);if(capture)reader.enableOwnedCoordinateCapture(capture);const batch=reader.batch,maximum=ifcIoLimit(control.maxEntities,1_000_000,"maxEntities");
  await reader.take("ISO-10303-21");await reader.take(";");await reader.take("HEADER");await reader.take(";");
  const records=[];for(const expected of ["FILE_DESCRIPTION","FILE_NAME","FILE_SCHEMA"]){const name=await reader.word();if(name!==expected)reader.fail("step.header","Expected exactly one "+expected+" in mandatory order");records.push(await reader.args());await reader.take(";");}
  if(!await reader.is("ENDSEC"))reader.fail("step.header","Unsupported additional header record");await reader.take("ENDSEC");await reader.take(";");
@@ -27,9 +27,14 @@ async function parseIfcCoordinatesInternal(text:string,control:IfcIoControl={},c
  });
 }
 
+/** 📍 Captures authored numeric tokens while admitting one exact solid source graph. */
+export function parseIfcSolidCoordinates(source:string,control:IfcIoControl){
+ return parseIfcCoordinatesInternal(source,control,"solid");
+}
+
 /** 📐 Evaluates a bounded Boolean on one privately parsed source; this witness is not transferable authority. */
 export async function parseOwnedGeometrySource(source:string,control:IfcIoControl={}){
- const {snapshot,coordinates}=await parseIfcCoordinatesInternal(source,control,true);
+ const {snapshot,coordinates}=await parseIfcCoordinatesInternal(source,control,"point-list");
  const safeLists=new Map<bigint,boolean>();
  const consistent=function*(id:bigint,rows:string[][]):Generator<void,boolean,void>{const cached=safeLists.get(id);if(cached!==undefined)return cached;const seen=new Map<string,string>();let safe=true;for(const row of rows){yield;const decimals:string[]=[];for(const raw of row){yield;const m=/^([+-]?)([0-9]+)\.([0-9]*)(?:[Ee]([+-]?[0-9]+))?$/.exec(raw);if(!m){safe=false;break;}let n=(m[1]==="-"?-1n:1n)*BigInt(m[2]!+m[3]!),e=Number(m[4]??0)-m[3]!.length;if(!Number.isSafeInteger(e)||Math.abs(e)>64){safe=false;break;}if(n===0n)e=0;else while(n%10n===0n){n/=10n;e++;}decimals.push(n.toString()+"e"+e);}if(!safe)break;const rounded=row.map(Number).join(','),exact=decimals.join(',');const previous=seen.get(rounded);if(previous!==undefined&&previous!==exact){safe=false;break;}seen.set(rounded,exact);}safeLists.set(id,safe);return safe;};
  const collinear=function*(id:bigint,ordinals:readonly number[]):Generator<void,boolean|undefined,void>{

@@ -14,10 +14,10 @@ export type BrowserSaveStatePropsV1 = Readonly<{
   viewer?: boolean;
   handover?: "giving" | "lost" | "busy";
   cut?: boolean;
-  onOpenCopy?(): void;
+  onOpenCopy?(): void | Promise<void>;
   onTakeOver(): void | Promise<void>;
   onRetry?(): void;
-  onSaveFile(): void;
+  onSaveFile(): void | Promise<void>;
 }>;
 
 /** 🏷️ The one name of what the header says about the document on screen; the header and the leave guard both read it here. */
@@ -38,26 +38,31 @@ export function browserSaveTruthV1(input: Readonly<{ entry: boolean; store: "sav
 
 /** 💾️ The save state of the open document, one cell of the top bar: saved, saving, or why not, with a file as the way out. */
 export function BrowserSaveStateV1({ locale, missing, unsaved, failure, viewer, cut, handover, onTakeOver, onSaveFile, onOpenCopy, onRetry }: BrowserSaveStatePropsV1): React.ReactElement {
-  const [takingOver,setTakingOver]=React.useState(false), flight=React.useRef(false), mounted=React.useRef(true);
-  React.useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
-  const takeOver=()=>{
-    if(flight.current)return;
-    flight.current=true;setTakingOver(true);
-    let action:void | Promise<void>;
-    try{action=onTakeOver();}catch(error){action=Promise.reject(error);}
-    void Promise.resolve(action).catch(error=>console.error("[os-shell] takeover failed",error)).finally(()=>{flight.current=false;if(mounted.current)setTakingOver(false);});
+  const [activity, setActivity] = React.useState<"takingOver" | "savingRecoveryFile" | "openingCopy">();
+  const flight = React.useRef(false), mounted = React.useRef(true);
+  React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const start = (kind: NonNullable<typeof activity>, action: () => void | Promise<void>) => {
+    if (flight.current) return;
+    flight.current = true;
+    setActivity(kind);
+    let result: void | Promise<void>;
+    try { result = action(); } catch (error) { result = Promise.reject(error); }
+    void Promise.resolve(result).catch(error => console.error("[os-shell] document action failed", error)).finally(() => {
+      flight.current = false;
+      if (mounted.current) setActivity(undefined);
+    });
   };
   const stored = (key: Parameters<typeof browserStoreTextV1>[1]) => localizedLabelTextV1({ en: browserStoreTextV1("en", key), de: browserStoreTextV1("de", key) }, locale);
-  const text = takingOver ? documentLibraryTextV1(locale, "takingOver") : handover ? documentLibraryTextV1(locale, handover === "giving" ? "handingOver" : handover) : cut ? documentLibraryTextV1(locale, "cut") : viewer ? stored("follower") : failure ? saveFailureTextV1(failure, locale) : missing ? documentLibraryTextV1(locale, "notYet") : stored(unsaved ? "saving" : "saved");
-  const routine = !handover && !cut && !viewer && !failure;
-  return <SharedBorderRow scrollable={{ frameClassName: "h-full shrink" }} role="status" aria-live="polite" aria-busy={takingOver} data-semio-save-state={saveStateNameV1({ handover, viewer, cut, failure, missing, unsaved })} className="h-full whitespace-nowrap text-xs text-muted-foreground [scrollbar-width:none]">
+  const text = activity ? documentLibraryTextV1(locale, activity) : handover ? documentLibraryTextV1(locale, handover === "giving" ? "handingOver" : handover) : cut ? documentLibraryTextV1(locale, "cut") : viewer ? stored("follower") : failure ? saveFailureTextV1(failure, locale) : missing ? documentLibraryTextV1(locale, "notYet") : stored(unsaved ? "saving" : "saved");
+  const routine = !activity && !handover && !cut && !viewer && !failure;
+  return <SharedBorderRow scrollable={{ frameClassName: "h-full shrink" }} role="status" aria-live="polite" aria-busy={activity !== undefined} data-semio-save-state={saveStateNameV1({ handover, viewer, cut, failure, missing, unsaved })} className="h-full whitespace-nowrap text-xs text-muted-foreground [scrollbar-width:none]">
     <span data-shared-border-cell="" className="flex items-center px-single">
       <span className={routine ? "max-w-[32ch] truncate max-sm:sr-only" : "max-w-[32ch] truncate"} title={text}>{text}</span>
       {routine ? <Icon icon={missing || unsaved ? "refresh" : "check"} size="small" className="shrink-0 sm:hidden" aria-hidden /> : null}
     </span>
-    {viewer || failure?.code === "browser-follower" ? <button data-shared-border-cell="" type="button" className="px-single underline" disabled={takingOver} onClick={takeOver}>{documentLibraryTextV1(locale, "takeOver")}</button> : null}
-    {failure && onRetry ? <button data-shared-border-cell="" type="button" className="px-single underline" onClick={onRetry}>{documentLibraryTextV1(locale, "tryAgain")}</button> : null}
-    {failure || handover === "lost" ? <button data-shared-border-cell="" type="button" className="px-single underline" onClick={onSaveFile}>{documentLibraryTextV1(locale, "save")}</button> : null}
-    {handover === "lost" && onOpenCopy ? <button data-shared-border-cell="" type="button" className="px-single underline" onClick={onOpenCopy}>{documentLibraryTextV1(locale, "openCopy")}</button> : null}
+    {viewer || failure?.code === "browser-follower" ? <button data-shared-border-cell="" type="button" className="px-single underline" disabled={activity !== undefined} onClick={() => start("takingOver", onTakeOver)}>{documentLibraryTextV1(locale, "takeOver")}</button> : null}
+    {failure && onRetry ? <button data-shared-border-cell="" type="button" className="px-single underline" disabled={activity !== undefined} onClick={onRetry}>{documentLibraryTextV1(locale, "tryAgain")}</button> : null}
+    {failure || handover === "lost" ? <button data-shared-border-cell="" type="button" className="px-single underline" disabled={activity !== undefined && activity !== "savingRecoveryFile"} aria-disabled={activity === "savingRecoveryFile" || undefined} onClick={() => start("savingRecoveryFile", onSaveFile)}>{documentLibraryTextV1(locale, "save")}</button> : null}
+    {handover === "lost" && onOpenCopy ? <button data-shared-border-cell="" type="button" className="px-single underline" disabled={activity !== undefined && activity !== "openingCopy"} aria-disabled={activity === "openingCopy" || undefined} onClick={() => start("openingCopy", onOpenCopy)}>{documentLibraryTextV1(locale, "openCopy")}</button> : null}
   </SharedBorderRow>;
 }

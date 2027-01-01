@@ -1,0 +1,5 @@
+# Mock guest original clock
+
+In test/testkit builds `MockInstanceState` now retains the exact `(binding, clock function)` supplied through `GuestInstance::bind_original_clock` after the existing borrowed-Source context validation, or through `bind_original_clock_from_source` after the actual live loan exposes its clock authority. Observation and release require that same binding. Production Owned and Wasmtime branches are unchanged, and the separate existing mock actor-context bootstrap still uses its prior test clock; this change does not claim that path was replaced.
+
+`mock-clock-tests.rs` authors a real `OriginalJobFixtureCaller` StepContext and actual Source-loan law covering nonzero clock observation, mismatched binding, exact release and refusal after loan closure. The independent neutral fixture passed lodash/Ajv run 20270101T111829552Z-63313-vqty34. The Rust test was not compiled or run: a fresh managed capacity sample showed -1301 MB headroom and eight active grants. No duplicate compiler was started.

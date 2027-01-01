@@ -229,6 +229,20 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(apply).toHaveBeenCalledWith("cut-frames", { revision: trim.revision, value: `${start}-${end}` });
     });
 
+    it("offers catalog keep only when the owner supports it and dispatches the selected resource", async () => {
+      vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+      vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:media-keep");
+      const apply = vi.fn(), value = { ...props(), keepArtifact: "Keep output" };
+      const owner = { instanceId: fixture.identity.instanceId, controllerId: fixture.identity.controllerId, windowId: fixture.identity.windowId, port: makePort(), apply, canKeepArtifact: true };
+      const view = render(createElement(MediaTransportOwnerScope, { owner }, createElement(MediaTransportHost, { value, nodeId: 7, nodeKey: "media.transport" })));
+      await waitFor(() => expect(view.container.querySelector('[data-media-state="ready"]')).not.toBeNull());
+      fireEvent.click(view.getByRole("button", { name: "Keep output" }));
+      expect(apply).toHaveBeenCalledWith("keepPlaybackArtifact", { windowId: fixture.identity.windowId, parentDocumentId: fixture.identity.parentDocumentId, revision: fixture.identity.revision, generation: fixture.identity.generation, variant: fixture.identity.variant });
+      view.rerender(createElement(MediaTransportOwnerScope, { owner: { ...owner, canKeepArtifact: false } }, createElement(MediaTransportHost, { value, nodeId: 7, nodeKey: "media.transport" })));
+      expect(view.queryByRole("button", { name: "Keep output" })).toBeNull();
+    });
+
     it("offers no cut without a declared trim or without an owner action path", async () => {
       vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
       vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});

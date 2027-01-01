@@ -89,9 +89,13 @@ fn every_history_reprojection_is_announced_outside_the_history_panel() {
 fn a_host_window_blur_blurs_the_active_pane_for_its_program_once() {
     let mut shell = session_shell();
     assert!(!WindowActionsCtx::of(&mut shell).arm_host_window_blur(), "no blur, nothing armed");
+    let previous = semio_renderer_wgpu_shell_window_actions::host_window_blur_generation();
     note_host_window_blur();
+    let generation = semio_renderer_wgpu_shell_window_actions::host_window_blur_generation();
+    assert_eq!(generation, previous.wrapping_add(1));
     assert!(PointerCtx::of(&mut shell).settle_pump_pending(), "a pending blur is work the settle pump owes");
     assert!(WindowActionsCtx::of(&mut shell).arm_host_window_blur(), "the drain takes the blur");
+    assert_eq!(semio_renderer_wgpu_shell_window_actions::host_window_blur_generation(), generation);
     let controller_id = shell.docs.shell_command_controller_id(&shell.plugins).expect("the session's controller");
     let armed: Vec<(String, String, Value)> = shell.settle.deferred_actions.iter().filter(|action| action.action == semio_framework::HOST_EVENT_ACTION_ID).map(|action| (action.controller_id.clone(), action.action.clone(), args_of(action))).collect();
     assert_eq!(armed, [(controller_id, semio_framework::HOST_EVENT_ACTION_ID.to_string(), serde_json::json!({ "windowId": "main", "kind": semio_framework::HOST_EVENT_KIND_BLUR }))], "one blur for the active pane");
@@ -110,7 +114,7 @@ fn importing_shell() -> (ShellState, u64) {
     let opened = vec![OpenedFile { name: "a.obj".into(), contents: "a".repeat(400_000) }, OpenedFile { name: "b.obj".into(), contents: "b".into() }];
     let session = shell.docs.session.as_ref().expect("session");
     let owner = (session.plugin_id.clone(), session.instance_id);
-    assert!(shell.opening.begin_import_transfer(PickedImport { owner, controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened, multiple: true, refusal: None, #[cfg(not(target_arch = "wasm32"))] native_catalog: None }, &mut shell.chrome, Locale::En));
+    assert!(shell.opening.begin_import_transfer(PickedImport { owner, controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened, multiple: true, refusal: None, #[cfg(not(target_arch = "wasm32"))] native_catalog: None }, None, &mut shell.chrome, Locale::En));
     let id = shell.opening.import_transfers.front().expect("the import").id;
     (shell, id)
 }
@@ -172,7 +176,7 @@ fn a_picked_file_retains_the_instance_present_when_the_picker_opened() {
         multiple: false,
         refusal: None,
     };
-    assert!(shell.opening.begin_import_transfer(picked, &mut shell.chrome, Locale::En));
+    assert!(shell.opening.begin_import_transfer(picked, None, &mut shell.chrome, Locale::En));
     let transfer = shell.opening.import_transfers.front().expect("queued import");
     assert_eq!(transfer.owner, owner);
     assert!(shell.docs.action_session_for_owner(transfer.chunks.front().expect("chunk"), &shell.plugins, Some((&owner.0, owner.1))).is_none());
@@ -186,7 +190,7 @@ fn a_refused_pick_is_told_to_the_person_in_both_languages() {
         let session = shell.docs.session.as_ref().expect("session");
         let owner = (session.plugin_id.clone(), session.instance_id);
         let picked = PickedImport { owner, controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened: Vec::new(), multiple: false, refusal: Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into(), maximum_bytes: Some(8_388_608) }), #[cfg(not(target_arch = "wasm32"))] native_catalog: None };
-        assert!(shell.opening.begin_import_transfer(picked, &mut shell.chrome, locale));
+        assert!(shell.opening.begin_import_transfer(picked, None, &mut shell.chrome, locale));
         assert!(shell.opening.import_transfers.is_empty(), "a refusal imports nothing");
         let notice = shell.chrome.transient_notice().expect("told");
         assert_eq!((notice.message.as_str(), notice.code.as_deref(), notice.severity), (expected, Some("shell.documentTransfer.import-size-limit"), semio_framework::Severity::Error));
@@ -272,6 +276,29 @@ fn a_failed_later_file_reservation_frees_a_started_document_import() {
     semio_framework_async::block_on(PointerCtx::of(&mut shell).step_import_transfers());
     assert!(shell.opening.import_transfers.is_empty());
     assert_eq!(shell.settle.deferred_actions.iter().filter(|action| action.action == IMPORT_ABORT_ACTION_ID).count(), 1);
+}
+
+#[test]
+fn catalog_handoff_keeps_the_same_task_cancel_target() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("catalog-task-handoff.json")).unwrap();
+    let mut shell = session_shell();
+    let session = shell.docs.session.as_ref().expect("session");
+    let owner = (session.plugin_id.clone(), session.instance_id);
+    let controller_id = session.app.controller_id.clone();
+    let prior = law["readTask"].as_u64().unwrap();
+    shell.opening.import_transfer_next = law["nextTask"].as_u64().unwrap();
+    let picked = || PickedImport {
+        owner: owner.clone(), controller_id: controller_id.clone(), import_action: "importFile".into(), args: None,
+        opened: vec![OpenedFile { name: "catalog.puzzle-catalog.zip".into(), contents: "{}".into() }], multiple: false, refusal: None,
+        #[cfg(not(target_arch = "wasm32"))]
+        native_catalog: None,
+    };
+    assert!(shell.opening.begin_import_transfer(picked(), Some(prior), &mut shell.chrome, Locale::En));
+    assert_eq!(shell.opening.import_transfers.front().unwrap().id, prior);
+    assert!(!shell.opening.begin_import_transfer(picked(), Some(prior), &mut shell.chrome, Locale::En));
+    assert!(shell.opening.begin_import_transfer(picked(), None, &mut shell.chrome, Locale::En));
+    assert!(SessionCtx::of(&mut shell).cancel_import_transfer(prior).is_some());
+    assert_eq!(shell.opening.import_transfers.front().unwrap().id, law["nextTask"].as_u64().unwrap());
 }
 
 #[test]

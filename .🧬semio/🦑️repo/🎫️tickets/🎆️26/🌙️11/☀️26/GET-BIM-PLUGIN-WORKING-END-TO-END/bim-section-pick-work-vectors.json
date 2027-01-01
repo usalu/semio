@@ -1,0 +1,23 @@
+{
+  "shape": "box",
+  "bounds": [
+    0,
+    0,
+    2,
+    2
+  ],
+  "budgets": [
+    0,
+    1,
+    2
+  ],
+  "expectedVisits": 8,
+  "expectedIds": [
+    "box"
+  ],
+  "hit": [
+    1,
+    1
+  ],
+  "reach": 0.01
+}

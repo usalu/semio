@@ -22,6 +22,11 @@
   {
     "name": "out of order pages cannot create a preview",
     "mode": "out-of-order",
+    "previewOffers": [
+      true,
+      false
+    ],
+    "previewPages": 1,
     "events": [
       "commit",
       "finish"
@@ -78,6 +83,82 @@
         }
       ]
     },
+    "events": [
+      "commit",
+      "finish"
+    ]
+  },
+  {
+    "name": "retirement during GLB validation suppresses the preview",
+    "mode": "retire-during-validation",
+    "events": [
+      "commit",
+      "finish"
+    ]
+  },
+  {
+    "name": "preview receiver failure does not interrupt the import",
+    "mode": "receiver-failed",
+    "previewOffers": [
+      true,
+      false
+    ],
+    "previewPages": 1,
+    "events": [
+      "preview-failed",
+      "commit",
+      "finish"
+    ]
+  },
+  {
+    "name": "renderer rejection declines provisional preview while original import lands",
+    "mode": "show-failed",
+    "previewOffers": [
+      true,
+      true,
+      false
+    ],
+    "previewPages": 2,
+    "events": [
+      "preview-failed",
+      "commit",
+      "finish"
+    ]
+  },
+  {
+    "name": "cancellation retires a stalled preview receiver and sends the exact actor cancel",
+    "mode": "receiver-stalled",
+    "previewOffers": [
+      true
+    ],
+    "previewPages": 1,
+    "events": [
+      "preview-wait",
+      "cancel",
+      "finish"
+    ]
+  },
+  {
+    "name": "an import without a preview task crosses only the original transfer",
+    "mode": "missing-preview-owner",
+    "previewOffers": [
+      false
+    ],
+    "previewPages": 0,
+    "events": [
+      "commit",
+      "finish"
+    ]
+  },
+  {
+    "name": "a closed preview window declines the optional geometry and the import lands",
+    "mode": "closed-preview-window",
+    "previewOffers": [
+      true,
+      true,
+      false
+    ],
+    "previewPages": 2,
     "events": [
       "commit",
       "finish"

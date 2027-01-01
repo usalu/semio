@@ -1,3 +1,4 @@
+import {publishClosedSnapshotManifestV1} from "./📜️manifest/💾️closed-publication/🟦️.ts";
 import {snapshotContinuationPinV1} from "./🪪️continuation/🟦️.ts";
 import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../📥️caller/🚪️command/🟦️.ts";
 import {snapshotReceiptFileOfLaneV1,snapshotViewEnvironmentV1} from "./🧷️origin/🟨️.mjs";
@@ -9,6 +10,7 @@ import {appendFileSync,chmodSync,constants,copyFileSync,closeSync,existsSync,fst
 import {rm as removeSnapshotDirectory} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,normalize,relative,resolve,sep} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
+import inventory from "./📋️inventory/🔣️.json" with {type:"json"};
 import {snapshotLaneNameV1,snapshotBaseV1,snapshotMachineStateUnindexedV1,snapshotTakeLaneV1,snapshotPruneIdleV1,snapshotOverlayRootV1,snapshotPruneOrphansV1,type SnapshotPolicyV1} from "./🪨️lane-store/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -21,7 +23,7 @@ import {snapshotCloneHeartbeatV1} from "./⏱️heartbeat/🟦️.ts";
 import {snapshotPreparationChildEnvironmentV1,snapshotPreparationGrantOfV1} from "./🪶️preparation/🟦️.ts";
 import {snapshotRefresherSetV1} from "./📌️read/🟦️.ts";
 import {snapshotRequireRemoteStoreV1} from "./🌐️remote-only/🟦️.ts";
-import {graphRowsOfEntriesV1,snapshotGraphDigestV1,snapshotGraphQuietV1} from "./🕸️graph-identity/🟦️.ts";
+import {graphRowsOfPackedV1,snapshotGraphDigestV1,snapshotGraphQuietV1} from "./🕸️graph-identity/🟦️.ts";
 import {preparePersistentPhysicalLockV1} from "../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {snapshotLeaseGuardV1,snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,snapshotRequireLeaseV1,withSnapshotLeaseMutationV1} from "./🔒️lease/🟦️.ts";
 import {neverInputDirectoryV1,NEVER_INPUT_V1} from "../🕸️graph/🧭️roster/🟨️.mjs";
@@ -30,9 +32,11 @@ import {snapshotDigestRowsV1,snapshotDigestValueV1,snapshotSealedDigestV1} from 
 import {snapshotFingerprintExecutableV1} from "./📋️inventory/🪪️fingerprint/🟦️.ts";
 import {snapshotVerifyTreeV1} from "./🩺️verification/🟦️.ts";
 import {discardSnapshotChildV1,discardSnapshotProvisionalV1,publishSnapshotTerminalV1,snapshotTerminalRequestOfV1} from "./🧾️terminal/🟦️.ts";
-import {snapshotAdjustmentLimitV1,snapshotUnmaterializedEntriesV1,snapshotNativeDeltaV1,snapshotNativeFingerprintsV1,type SnapshotAdjustmentsV1} from "./📋️inventory/🟦️.ts";
+import {snapshotAdjustmentLimitV1,snapshotUnmaterializedEntriesV1,snapshotNativeDeltaV1,snapshotNativeFingerprintsV1,snapshotNativePathsV1,type SnapshotAdjustmentsV1} from "./📋️inventory/🟦️.ts";
 import {snapshotExecutableV1,snapshotIdentityV1} from "./📋️inventory/🪪️fingerprint/🟦️.ts";
 import {profileMarkV1,profilePhaseV1} from "../⏱️profile/🟨️.mjs";
+import {snapshotReplayProgressV1} from "./📈️progress/📒️journal.ts";
+import {snapshotRecordCaptureEntriesV1,withSnapshotScratchEntriesV1,type SnapshotCaptureEntriesV1} from "./🗃️entries/🔌️capture.ts";
 import {createSnapshotProgressV1,snapshotProgressProtocolV1,type SnapshotProgressV1} from "./📈️progress/🟦️.ts";
 import {packedDocumentV1,type PackedTableV1} from "./🗜️packed-table/🟦️.ts";
 import {snapshotConvergeV1,type SnapshotObservationV1,type SnapshotWaitV1} from "./🎚️convergence/🟦️.ts";
@@ -68,21 +72,6 @@ export function snapshotRemoveFileV1(directory:string,path:string):void{
   try{rmdirSync(parent);}catch{break;}
  }
 }
-/** 📒️ The entries a killed capture of a whole snapshot had recorded, one line per file as it was taken, the last line of a path counting; `undefined` when there is no record. */
-function progressReadV1(path:string):Readonly<{entries:ManifestV1["entries"];written:ReadonlyMap<string,string>}>|undefined{
- let text:string;
- try{text=readFileSync(path,"utf8");}catch{return undefined;}
- const entries:ManifestV1["entries"]=Object.create(null),written=new Map<string,string>();
- for(const line of text.split("\n")){
-  if(!line)continue;
-  try{
-   const [file,print,hash,left]=JSON.parse(line) as [string,string,string|null,string];
-   if(typeof file==="string"&&typeof print==="string"&&!file.split("/").some(part=>part===""||part==="."||part=="..")){entries[file]=[print,hash];written.set(file,left);}
-  }catch{}
- }
- return {entries,written};
-}
-
 /** 📌️ The tool code a snapshot run is pinned to: the entry the child runs (checkout-relative, `/`), the SHA-256 of its bytes in the snapshot and the runtime that runs it. */
 export type SnapshotToolV1=Readonly<{entry:string;sha256:string;runtime:string}>;
 /** 🧭️ Evidence requiring a full source snapshot clone. */
@@ -144,7 +133,8 @@ export const snapshotStatV1=(path:string):StatV1|undefined=>{
 
 /** 🚷️ Whether a directory or file name never belongs to the closure: the declared excluded segments and the roster of names that are never build inputs (the one list of the build graph: ignored output a peer, a test or a tool fills while a command reads).
  * @see ../🕸️graph/🧭️roster/🧬️schema/🔣️.json */
-export const snapshotExcludedV1=(name:string,directory:boolean,limits:SnapshotPolicyV1=rules):boolean=>limits.excludedSegments.includes(name)||(directory?neverInputDirectoryV1(name):NEVER_INPUT_V1.fileInfixes.some(infix=>name.includes(infix)));
+const replicaStagingNameV1=new RegExp(inventory.definitions.ReplicaStagingName.pattern,"u");
+export const snapshotExcludedV1=(name:string,directory:boolean,limits:SnapshotPolicyV1=rules):boolean=>limits.excludedSegments.includes(name)||(directory?neverInputDirectoryV1(name):NEVER_INPUT_V1.fileInfixes.some(infix=>name.includes(infix))||replicaStagingNameV1.exec(name)?.[0]===name);
 
 /** 🫚️ The top-level folders the Cargo workspaces of a checkout reach: the root manifest and every manifest at the first level are read, and from there every workspace member (a trailing `/*` lists its folder) and every path dependency, transitively through the manifests of those folders; a folder that holds a package is a source root whatever the policy lists, so no workspace can name a package the snapshot never copied.
  * @see https://doc.rust-lang.org/cargo/reference/workspaces.html */
@@ -233,18 +223,22 @@ export function snapshotLeasedDeltaV1(root:string,heavy:readonly string[],limits
  return snapshotNativeDeltaV1(request,cut,signal,compare);
 }
 
-async function snapshotChangesV1(root:string,heavy:readonly string[],limits:SnapshotPolicyV1,signal:AbortSignal|undefined,entriesOf:()=>ManifestV1["entries"],cut?:string,adjustments?:SnapshotAdjustmentsV1,progress?:SnapshotProgressV1):Promise<{todo:string[];gone:string[]}>{
+async function snapshotChangesV1(root:string,heavy:readonly string[],limits:SnapshotPolicyV1,signal:AbortSignal|undefined,entriesOf:()=>SnapshotCaptureEntriesV1,cut?:string,adjustments?:SnapshotAdjustmentsV1,progress?:SnapshotProgressV1,empty=false):Promise<{todo:string[];gone:string[]}>{
  const {request,compare,effective}=inventoryRequestV1(root,heavy,limits);
  if(cut){
   const delta=await snapshotNativeDeltaV1(request,cut,signal,compare,undefined,adjustments,progress);
   if(delta)return delta;
  }
- const live=await snapshotNativeFingerprintsV1(request,signal,compare,undefined,progress)??await snapshotEnumerateYieldingV1(root,heavy,effective,signal,progress);
+ if(empty){
+  const paths=await snapshotNativePathsV1(request,signal,compare,undefined,progress);
+  if(paths)return {todo:paths,gone:[]};
+ }
+ const live=(empty?undefined:await snapshotNativeFingerprintsV1(request,signal,compare,undefined,progress))??await snapshotEnumerateYieldingV1(root,heavy,effective,signal,progress);
  signal?.throwIfAborted();
  return profilePhaseV1("snapshot.closure.delta",()=>{
   const entries=entriesOf(),todo:string[]=[],gone:string[]=[];
-  for(const [path,stat] of live)if(entries[path]?.[0]!==(typeof stat==="string"?stat:snapshotFingerprintV1(stat)))todo.push(path);
-  for(const path of Object.keys(entries))if(!live.has(path))gone.push(path);
+  for(const [path,stat] of live)if(entries.get(path)?.[0]!==(typeof stat==="string"?stat:snapshotFingerprintV1(stat)))todo.push(path);
+  for(const path of entries.paths())if(!live.has(path))gone.push(path);
   return {todo,gone};
  });
 }
@@ -454,7 +448,7 @@ export async function snapshotCaptureV1(request:Readonly<{root:string;lane:strin
  const base=ports.base??await snapshotBaseV1(resolve(request.root));
  return snapshotLeaseGuardV1(base,request.lane,limits.storage.lockSuffix,async()=>{
   const comparison=join(base,request.lane+limits.storage.lockSuffix,"comparison");
-  try{return await captureLaneV1(request,{...ports,base},limits,comparison);}
+  try{return await withSnapshotScratchEntriesV1(dirname(comparison),fresh=>captureLaneV1(request,{...ports,base},limits,comparison,fresh));}
   finally{rmSync(comparison,{force:true});}
  });
 }
@@ -466,23 +460,23 @@ function materializeEntriesV1(packed:PackedTableV1|undefined):ManifestV1["entrie
 }
 
 /** 🔁️ The paths of the previous round that still differ from what the snapshot holds: a later round of the bounded convergence looks only at the files it copied, never at the whole tree again, so its cost follows the churn and not the size of the checkout. */
-function snapshotRecheckV1(root:string,paths:readonly string[],entries:ManifestV1["entries"]):{todo:string[];gone:string[]}{
+function snapshotRecheckV1(root:string,paths:readonly string[],entries:SnapshotCaptureEntriesV1):{todo:string[];gone:string[]}{
  const todo:string[]=[],gone:string[]=[];
  for(const path of paths){
-  const live=snapshotStatV1(join(root,path)),held=entries[path];
+  const live=snapshotStatV1(join(root,path)),held=entries.get(path);
   if(live===undefined){if(held!==undefined)gone.push(path);}
   else if(held?.[0]!==snapshotFingerprintV1(live))todo.push(path);
  }
  return {todo,gone};
 }
 
-async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:SnapshotModeV1}>,ports:SnapshotPortsV1,limits:SnapshotPolicyV1,comparison:string):Promise<SnapshotReceiptV1>{
+async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:SnapshotModeV1}>,ports:SnapshotPortsV1,limits:SnapshotPolicyV1,comparison:string,fresh:()=>Promise<SnapshotCaptureEntriesV1>):Promise<SnapshotReceiptV1>{
  const now=ports.now??Date.now,sleep=ports.sleep??(milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds))),began=now(),root=resolve(request.root),base=ports.base??await snapshotBaseV1(root);
  const directory=resolve(base,request.lane),manifestPath=join(base,request.lane+"."+limits.storage.manifestFile);
  const heavy=ports.heavyMembers??await heavyMembersV1();
  const packed=profilePhaseV1("snapshot.manifest.read",()=>{try{return snapshotRequirePackedManifestV1(manifestPath).entries;}catch{return undefined;}});
- let live:ManifestV1["entries"]|undefined;
- const entriesOf=():ManifestV1["entries"]=>live??=materializeEntriesV1(packed);
+ let live:SnapshotCaptureEntriesV1|undefined;
+ const entriesOf=():SnapshotCaptureEntriesV1=>live??=snapshotRecordCaptureEntriesV1(materializeEntriesV1(packed));
  const established=existsSync(directory)&&packed!==undefined&&packed.size!==0;
  let open=false;
  const beginMutation=()=>{if(!open){writeAtomic(manifestPath,JSON.stringify({version:1,open:true,entries:{}}));open=true;}};
@@ -490,31 +484,38 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
  let resumed=false;
  if(!established){
   ports.signal?.throwIfAborted();beginMutation();
-  const taken=existsSync(directory)?progressReadV1(progressPath):undefined;
-  if(taken!==undefined){await snapshotVerifyTreeV1(directory,taken.entries,snapshotRemoveFileV1,ports.signal,taken.written);live=taken.entries;resumed=true;}
+  live=await fresh();
+  const scratch=live;
+  resumed=existsSync(directory)&&await snapshotReplayProgressV1(progressPath,([path,fingerprint,digest,mtime])=>{
+   scratch.set(path,[fingerprint,digest],mtime);
+  },ports.signal);
+  if(resumed)await snapshotVerifyTreeV1(directory,scratch,snapshotRemoveFileV1,ports.signal);
   else{
-   live=Object.create(null);
+   if(scratch.size)live=await fresh();
    rmSync(progressPath,{force:true});
    rmSync(directory,{recursive:true,force:true});
-   try{live=(await snapshotSeedV1(base,request.lane,directory,ports,limits))?.entries??live;}catch{
+   try{
+    const seeded=await snapshotSeedV1(base,request.lane,directory,ports,limits);
+    if(seeded)live=snapshotRecordCaptureEntriesV1(seeded.entries);
+   }catch{
     await removeSnapshotDirectory(directory,{recursive:true,force:true});
     ports.signal?.throwIfAborted();
    }
   }
  }else rmSync(progressPath,{force:true});
- const whole=!established&&(resumed||Object.keys(live!).length===0);
+ const whole=!established&&(resumed||live!.size===0);
  let toldAt=-Infinity;
  let adjustments:Map<string,string|null>|undefined;
- mkdirSync(directory,{recursive:true});snapshotThawLinksV1(directory,heavy,limits,path=>live===undefined?packed!.find(path)>=0:Object.hasOwn(live,path));
- let copied=0,removed=0,rounds=0,consistent=false,moved:string[]=[],lastMoved:readonly string[]=[],recheck:readonly string[]|undefined;
+ mkdirSync(directory,{recursive:true});snapshotThawLinksV1(directory,heavy,limits,path=>live===undefined?packed!.find(path)>=0:live.has(path));
+ let copied=0,removed=0,rounds=0,consistent=false,moved:string[]=[],lastGraphQuiet=true,recheck:readonly string[]|undefined;
  const unsettled=new Set<string>();
  for(let round=1;round<=limits.capture.maximumRounds;round++){
   if(ports.signal?.aborted)throw Error("snapshot-cancelled");
   ports.beforeRound?.(round);rounds=round;
   const cut=adjustments?comparison:established&&!open?manifestPath:undefined;
-  const {todo,gone}=recheck===undefined?await snapshotChangesV1(root,heavy,limits,ports.signal,entriesOf,cut,adjustments,ports.progress):snapshotRecheckV1(root,recheck,entriesOf());
+  const {todo,gone}=recheck===undefined?await snapshotChangesV1(root,heavy,limits,ports.signal,entriesOf,cut,adjustments,ports.progress,round===1&&!established&&live!.size===0):snapshotRecheckV1(root,recheck,entriesOf());
   if(round===1){
-   const incomplete=await snapshotUnmaterializedEntriesV1(directory,live??packed!.rows(),ports.signal,ports.progress);
+   const incomplete=await snapshotUnmaterializedEntriesV1(directory,live?.rows()??packed!.rows(),ports.signal,ports.progress);
    if(incomplete.length){
     const planned=new Set([...todo,...gone]);
     for(const path of incomplete)if(!planned.has(path))todo.push(path);
@@ -530,13 +531,13 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
   let mutations=0;
   for(const path of gone){
    ports.signal?.throwIfAborted();
-   snapshotRemoveFileV1(directory,path);delete entries[path];removed++;
+   snapshotRemoveFileV1(directory,path);entries.forget(path);removed++;
    if(++mutations%128===0){await new Promise<void>(resolve=>setImmediate(resolve));ports.signal?.throwIfAborted();ports.progress?.(128);}
   }
   ports.progress?.(mutations%128);
   if(todo.length)await profilePhaseV1("snapshot.capture.copy",async()=>{
    let native=todo.length>=64&&!ports.afterCopy,hashed=0,done=0;
-   const kept=whole&&round===1?Object.keys(entries).length-todo.filter(path=>Object.hasOwn(entries,path)).length:0;
+   const kept=whole&&round===1?entries.size-todo.filter(path=>entries.has(path)).length:0;
    const tell=()=>{if(whole&&round===1&&(done===todo.length||now()-toldAt>=limits.capture.waitReportSeconds*1000)){toldAt=now();ports.wait?.({reason:"rebuild",seconds:Math.round((toldAt-began)/1000),count:kept+done,total:kept+todo.length});}};
    tell();
    for(let start=0;start<todo.length;start+=snapshotCopyMaximumV1){
@@ -550,12 +551,13 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
      if(converged?.churned||value===undefined&&converged===undefined)unsettled.add(path);
      const result=value===undefined?converged===null||converged===undefined?converged:converged.print
       :value===false?snapshotCopyUnhandledV1(root,directory,path,limits.capture.fileRetries,churned=>unsettled.add(churned)):value;
-     if(result===null||result===undefined)delete entries[path];
+     if(result===null||result===undefined)entries.forget(path);
      else{
-      entries[path]=typeof result==="string"?[result,null]:result;
+      const entry=typeof result==="string"?[result,null] as const:result;
+       entries.set(path,entry);
       if(typeof result!=="string")hashed++;
       copied++;
-      if(whole)appendFileSync(progressPath,JSON.stringify([path,...entries[path]!,String(lstatSync(join(directory,path),{bigint:true}).mtimeNs)])+"\n");
+      if(whole)appendFileSync(progressPath,JSON.stringify([path,...entry,String(lstatSync(join(directory,path),{bigint:true}).mtimeNs)])+"\n");
      }
      if(++mutations%128===0)await new Promise<void>(resolve=>setImmediate(resolve));
     }
@@ -568,27 +570,32 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
   if(adjustments){
    for(const paths of [gone,todo]){
     for(const path of paths){
-     adjustments.set(path,entries[path]?.[0]??null);
+     adjustments.set(path,entries.get(path)?.[0]??null);
      if(adjustments.size>snapshotAdjustmentLimitV1){adjustments=undefined;break;}
     }
     if(!adjustments)break;
    }
   }
-  moved=todo;lastMoved=[...todo,...gone];recheck=todo;ports.changed?.(todo,gone);
+  if(round===limits.capture.maximumRounds)lastGraphQuiet=snapshotGraphQuietV1(todo)&&snapshotGraphQuietV1(gone);
+  moved=todo;recheck=todo;ports.changed?.(todo,gone);
   if(round<limits.capture.maximumRounds){
    ports.wait?.({reason:"file-churn",seconds:Math.round((now()-began)/1000),count:todo.length,first:todo[0]});
    await profilePhaseV1("snapshot.capture.backoff",()=>sleep(limits.capture.backoffMilliseconds));
   }
  }
- const pendingHashes:string[]=[];
- if(live!==undefined||packed!.hasNull(1)){const entries=entriesOf();for(const path in entries)if(entries[path]![1]===null)pendingHashes.push(path);}
- if(pendingHashes.length){beginMutation();await profilePhaseV1("snapshot.capture.hash-fill",()=>snapshotFillHashesV1(directory,root,entriesOf(),pendingHashes,ports.signal,ports.progress,ports.environment));}
+ if(live!==undefined||packed!.hasNull(1)){
+  const entries=entriesOf(),paths=entries.unknownHashPaths();
+  if(!paths[Symbol.iterator]().next().done){
+   beginMutation();
+   await profilePhaseV1("snapshot.capture.hash-fill",()=>snapshotFillHashesV1(directory,root,entries,entries.unknownHashPaths(),ports.signal,ports.progress,ports.environment));
+  }
+ }
  await profilePhaseV1("snapshot.links",()=> (ports.link??defaultLinkV1)(root,directory));
  ports.signal?.throwIfAborted();
- if(open)profilePhaseV1("snapshot.manifest.publish",()=>writeAtomic(manifestPath,JSON.stringify({version:1,open:false,entries:entriesOf()})));
+ if(open)await profilePhaseV1("snapshot.manifest.publish",()=>publishClosedSnapshotManifestV1(manifestPath,entriesOf().publicationRows(),ports.signal));
  rmSync(progressPath,{force:true});
- const {digest,files}=await profilePhaseV1("snapshot.manifest.digest",()=>snapshotSealedDigestV1(manifestPath,entriesOf,ports.signal));
- const graphDigest=snapshotGraphDigestV1(graphRowsOfEntriesV1(entriesOf())),receipt:SnapshotReceiptV1={version:1,digest,files,copied,removed,rounds,consistent,graphDigest,graphConsistent:consistent||snapshotGraphQuietV1(lastMoved),...consistent?{}:{moved:moved.slice(0,limits.capture.movedExamples)},seconds:Math.round((now()-began)/10)/100,liveRoot:root,snapshotRoot:directory,mode:request.mode??"root"};
+ const {digest,files}=await profilePhaseV1("snapshot.manifest.digest",()=>snapshotSealedDigestV1(manifestPath,()=>entriesOf().digestRows(),ports.signal));
+ const graphDigest=snapshotGraphDigestV1(graphRowsOfPackedV1(live??packed!)),receipt:SnapshotReceiptV1={version:1,digest,files,copied,removed,rounds,consistent,graphDigest,graphConsistent:consistent||lastGraphQuiet,...consistent?{}:{moved:moved.slice(0,limits.capture.movedExamples)},seconds:Math.round((now()-began)/10)/100,liveRoot:root,snapshotRoot:directory,mode:request.mode??"root"};
  return Object.freeze(receipt);
 }
 

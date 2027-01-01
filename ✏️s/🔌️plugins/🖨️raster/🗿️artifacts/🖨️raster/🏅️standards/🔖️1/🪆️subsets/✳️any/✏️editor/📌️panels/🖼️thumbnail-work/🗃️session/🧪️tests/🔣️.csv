@@ -1,0 +1,7 @@
+key,generation,revision,incarnation,same_image,visible
+asset,4,5,7,true,true
+wrong,4,5,7,true,false
+asset,5,5,7,true,false
+asset,4,6,7,true,false
+asset,4,5,8,true,false
+asset,4,5,7,false,false

@@ -571,18 +571,39 @@ fn unsupported_filled_background_geometry_refuses_and_remains_closeable(){
  for case in fixture["refusals"].as_array().unwrap(){
   let mut scene=step_background_scene(&fixture);
   let mut segments=vec![VectorSegment::MoveTo{to:VectorPoint2{x:10.0,y:0.0}}];
-  if case["kind"]=="compound"{
-   segments.push(VectorSegment::LineTo{to:VectorPoint2{x:10.0,y:10.0}});
-   segments.push(VectorSegment::MoveTo{to:VectorPoint2{x:20.0,y:20.0}});
-  }else{
-   let count=case["count"].as_u64().unwrap();
-   for index in 1..=count{
-    let angle=std::f64::consts::TAU*index as f64/count as f64;
-    segments.push(VectorSegment::LineTo{to:VectorPoint2{x:angle.cos()*10.0,y:angle.sin()*10.0}});
+  match case["kind"].as_str().unwrap() {
+   "compound"=>{
+    segments.push(VectorSegment::LineTo{to:VectorPoint2{x:10.0,y:10.0}});
+    segments.push(VectorSegment::MoveTo{to:VectorPoint2{x:20.0,y:20.0}});
    }
+   "points"=>{
+    let count=case["count"].as_u64().unwrap();
+    for index in 1..=count{
+     let angle=std::f64::consts::TAU*index as f64/count as f64;
+     segments.push(VectorSegment::LineTo{to:VectorPoint2{x:angle.cos()*10.0,y:angle.sin()*10.0}});
+    }
+   }
+   "paint"=>{
+    segments.push(VectorSegment::LineTo{to:VectorPoint2{x:10.0,y:10.0}});
+    segments.push(VectorSegment::LineTo{to:VectorPoint2{x:0.0,y:10.0}});
+    segments.push(VectorSegment::Close);
+   }
+   kind=>panic!("Unknown refusal fixture {kind}"),
   }
   scene.layers[0].root=VectorNode::Path{segments,style:Some("accent".into())};
-  let drawing=lift_vector_scene(scene,"refused-background".into(),&mut |_|true).unwrap();
+  let mut drawing=lift_vector_scene(scene,"refused-background".into(),&mut |_|true).unwrap();
+  if let Some(value)=case.get("fill") {
+   use semio_s_artifact_draw_drawing_model::FillStyle;
+   let fill:FillStyle=serde_json::from_value(value.clone()).unwrap();
+   if let Some(asset)=value.get("asset").and_then(serde_json::Value::as_str) {
+    let rgba:[u8;4]=serde_json::from_value(case["rgba"].clone()).unwrap();
+    let picture=semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1,1,vec![rgba]).unwrap();
+    drawing.assets.insert(asset,picture);
+   }
+   let Some(DrawingLayerNode::Group(layer))=drawing.layers.get_mut(0) else { panic!("lifted painted layer"); };
+   let Some(DrawingLayerNode::Path(path))=layer.children.get_mut(0) else { panic!("lifted painted path"); };
+   path.base.attributes.fill=Some(fill);
+  }
   let mut doc=document("Refused background");
   doc.pages.push(page("page-1".into(),200.0,300.0));
   finish_document(&mut doc);
@@ -599,6 +620,9 @@ fn unsupported_filled_background_geometry_refuses_and_remains_closeable(){
    }
   };
   assert_eq!(error,case["error"].as_str().unwrap());
+  if case["kind"]=="paint" {
+   assert_eq!(step_background_advance(&mut session,&doc,&drawing).err().as_deref(),Some(error.as_str()));
+  }
   close_step_fixture(&mut session);
  }
 }

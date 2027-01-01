@@ -1,0 +1,61 @@
+{
+  "queuedBeforeWait": {
+    "actions": [
+      "outcome",
+      "range",
+      "range",
+      "next",
+      "next",
+      "next"
+    ],
+    "observed": [
+      "range",
+      "outcome",
+      "timeout"
+    ]
+  },
+  "legacyPreservesRange": {
+    "actions": [
+      "range",
+      "outcome",
+      "legacy",
+      "next",
+      "next"
+    ],
+    "observed": [
+      "outcome",
+      "range",
+      "timeout"
+    ]
+  },
+  "lateRange": {
+    "actions": [
+      "wait",
+      "range",
+      "next"
+    ],
+    "observed": [
+      "range",
+      "timeout"
+    ]
+  },
+  "lateTurn": {
+    "actions": [
+      "wait",
+      "outcome",
+      "next"
+    ],
+    "observed": [
+      "outcome",
+      "timeout"
+    ]
+  },
+  "timeout": {
+    "actions": [
+      "wait"
+    ],
+    "observed": [
+      "timeout"
+    ]
+  }
+}

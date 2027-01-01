@@ -280,3 +280,39 @@ fn retained_drawing_reorder_fault_after_source_handoff_restores_exact_nested_fif
         drain_snapshot(source);
     }
 }
+
+#[test]
+fn retained_image_import_checks_original_bytes_before_mutating() {
+ let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🧪️asset-hash.json")).unwrap();
+ for row in fixture["cases"].as_array().unwrap(){
+  let asset:DrawingImageAsset=serde_json::from_value(serde_json::json!({"width":1,"height":1,"mediaType":"image/png","source":{"kind":"inline","hash":row["hash"],"data":row["data"]}})).unwrap();
+  let original=semio_s_artifact_draw_drawing_model::default_drawing_document("asset-integrity",None);
+  let mutation=semio_s_artifact_draw_drawing_structure::import_image_asset::mutation::import_image_asset("picture".into(),asset);
+  let result=apply(original.clone(),&mutation);
+  if row["valid"]==true {let updated=result.unwrap();assert!(updated.assets.get("picture").is_some(),"{}",row["name"]);drain_snapshot(updated);}
+  else {let(rejected,error)=result.unwrap_err();assert_eq!(error,"drawing-store.asset-content-hash");assert_eq!(rejected,original);drain_snapshot(rejected);}
+  drain_snapshot(original);drain_mutation(mutation);
+ }
+}
+
+#[test]
+fn retained_image_import_binds_its_original_mutation_owner() {
+ initialize_drawing_mutation_arena_pool_for_test();
+ let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🧪️asset-hash.json")).unwrap();
+ let row=&fixture["cases"][0];
+ let asset:DrawingImageAsset=serde_json::from_value(serde_json::json!({"width":1,"height":1,"mediaType":"image/png","source":{"kind":"inline","hash":row["hash"],"data":row["data"]}})).unwrap();
+ let mut source=semio_s_artifact_draw_drawing_model::default_drawing_document("asset-owner",None);let original=source.clone();
+ let mutation=semio_s_artifact_draw_drawing_structure::import_image_asset::mutation::import_image_asset("picture".into(),asset);
+ let first=HeldMutation::new(&mutation,&source);let second=HeldMutation::new(&mutation,&source);
+ let mut authority=borrowed_candidate(None).unwrap();let cancel=semio_framework_job::root_cancel_token();let mut sequence=0;
+ let mut receipt=semio_framework_job::RetainedCloneProgress::default();
+ let mut denied=semio_framework_job::StepContext::new(semio_framework_job::OperationId(8101),semio_framework_job::Generation(81),semio_framework_job::StepBudget::new(0,u64::MAX,UNBOUNDED_STEP_GRANT),cancel.clone(),semio_framework_job::default_now_us,&mut sequence,&mut receipt);
+ assert_eq!(first.step(&mut authority,&mut source,&mut denied),Ok(false));drop(denied);
+ let mut receipt=semio_framework_job::RetainedCloneProgress::default();
+ let mut granted=semio_framework_job::StepContext::new(semio_framework_job::OperationId(8101),semio_framework_job::Generation(81),semio_framework_job::StepBudget::new(MUTATION_STEP_FUEL,u64::MAX,UNBOUNDED_STEP_GRANT),cancel.clone(),semio_framework_job::default_now_us,&mut sequence,&mut receipt);
+ assert_eq!(second.step(&mut authority,&mut source,&mut granted),Ok(false));drop(granted);
+ let mut receipt=semio_framework_job::RetainedCloneProgress::default();
+ let mut swapped=semio_framework_job::StepContext::new(semio_framework_job::OperationId(8101),semio_framework_job::Generation(81),semio_framework_job::StepBudget::new(MUTATION_STEP_FUEL,u64::MAX,UNBOUNDED_STEP_GRANT),cancel,semio_framework_job::default_now_us,&mut sequence,&mut receipt);
+ assert_eq!(first.step(&mut authority,&mut source,&mut swapped),Err("drawing-store.asset-source-changed"));drop(swapped);
+ close_candidate(&mut authority,Some(&mut source));drop(authority);assert_eq!(source,original);drain_snapshot(source);drain_snapshot(original);drain_mutation(mutation);
+}

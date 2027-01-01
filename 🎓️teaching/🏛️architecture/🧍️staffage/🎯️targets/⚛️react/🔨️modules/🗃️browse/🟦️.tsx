@@ -7,6 +7,7 @@ import { length, mass as measureMass } from "../📏️measure/🟦️.ts";
  * @see ../🔎️search/🟦️.ts — the pure search, filter and sort
  * @see ../🥞️levels/🟦️.tsx — the nested grid of a category
  */
+import { OverviewCardAction } from "@semio-tech/ui-react/chrome";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { authoredScales, CATEGORIES, COMPLETION, STYLE_IDS } from "@teaching/staffage";
 import type { CategoryId, Completion } from "@teaching/staffage";
@@ -29,6 +30,7 @@ import { AssetStill } from "../🖼️previews/🏞️stills/🟦️.tsx";
 import { freshId, placeAllEvents } from "../⭐️collections/🧮️actions/🟦️.ts";
 
 const NO_PARAMS = new URLSearchParams();
+const CATEGORY_ROW_MIN_PX = 190;
 
 /** 🔗️ The route and address query of the asset page of a row. */
 export const assetRoute = (row: Row): Route => ({ page: "asset", category: row.entry.category, asset: row.entry.id });
@@ -86,7 +88,7 @@ function RowStill({ row, tracked }: { readonly row: Row; readonly tracked?: bool
 }
 
 /** 📋️ The same archive actions are available from a secondary click, keyboard or touch. */
-function AssetContext({ row, open, children, listItem = false }: { readonly row: Row; readonly open: () => void; readonly children: ReactNode; readonly listItem?: boolean }): ReactElement {
+function AssetContext({ row, open, children, listItem = false }: { readonly row: Row; readonly open: () => void; readonly children: (menuTrigger: ReactElement) => ReactNode; readonly listItem?: boolean }): ReactElement {
   const { language, store, catalog, t } = useArchive();
   const { favorites } = useLocal();
   const [shown, setShown] = useState(false);
@@ -142,15 +144,28 @@ function AssetContext({ row, open, children, listItem = false }: { readonly row:
     }
   };
   const cancel = (): void => { request.current?.abort(); request.current = null; setLoading(false); setMessage(language === "de" ? "Hinzufügen abgebrochen." : "Adding cancelled."); restore(); };
+  const triggerProps = {
+    ref: trigger,
+    "aria-label": language === "de" ? `Aktionen für ${title}` : `Actions for ${title}`,
+    "aria-haspopup": "menu" as const,
+    "aria-expanded": shown,
+    onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+      origin.current = event.currentTarget;
+      setAnchor(targetAnchor(event.currentTarget));
+      setShown(value => !value);
+    },
+  };
+  const menuTrigger = listItem
+    ? <Button {...triggerProps} grouped className="min-w-11 shrink-0" icon="ellipsis" />
+    : <OverviewCardAction {...triggerProps}><Icon icon="ellipsis" size="small" /></OverviewCardAction>;
   const content = <>
-    {children}
-    <button ref={trigger} type="button" aria-label={language === "de" ? `Aktionen für ${title}` : `Actions for ${title}`} aria-haspopup="menu" aria-expanded={shown} className="absolute right-1 top-1 z-10 min-h-11 min-w-11 border border-current bg-background text-foreground hover:bg-hover-panel focus-visible:outline-2" onClick={(event) => { origin.current = event.currentTarget; setAnchor(targetAnchor(event.currentTarget)); setShown((value) => !value); }}>⋯</button>
+    {children(menuTrigger)}
     {shown ? <ContextActions anchor={anchor} label={language === "de" ? `Aktionen für ${title}` : `Actions for ${title}`} actions={[{ label: language === "de" ? "Öffnen" : "Open", run: open }, { label: t("detail.place"), ...(loading ? { unavailable: language === "de" ? "Wird geladen" : "Loading" } : {}), run: () => { restore(); void place(); } }, { label: t(favorite ? "favorite.remove" : "favorite.add", { title }), run: () => store.dispatch(favorite ? { type: "favorite-removed", asset: row.entry.id } : { type: "favorite-added", asset: row.entry.id }) }]} close={(restore) => { if (restore) origin.current?.focus(); setShown(false); }} /> : null}
     {loading ? <div className="flex items-center gap-2 p-2"><progress aria-label={language === "de" ? `${title} wird für den Spielplatz geladen` : `Loading ${title} for playground`} max={1} value={fraction} /><Button type="button" onClick={cancel}>{t("action.cancel")}</Button></div> : null}
     <span role="status" aria-live="polite" className="sr-only">{message}</span>
   </>;
   const handlers = { onContextMenu: (event: React.MouseEvent) => { event.preventDefault(); origin.current = event.target instanceof Element ? event.target.closest<HTMLElement>("a, button, [tabindex]") ?? trigger.current : trigger.current; setAnchor(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : targetAnchor(event.currentTarget)); setShown(true); }, onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) { event.preventDefault(); origin.current = event.target instanceof Element ? event.target.closest<HTMLElement>("a, button, [tabindex]") ?? trigger.current : trigger.current; setAnchor(targetAnchor(event.target as Element)); setShown(true); } } };
-  return listItem ? <li className="relative list-none [&_.staffage-asset-list-row]:pr-12" {...handlers}>{content}</li> : <div className="relative h-full" {...handlers}>{content}</div>;
+  return listItem ? <li className="relative list-none" {...handlers}>{content}</li> : <div className="relative h-full" {...handlers}>{content}</div>;
 }
 
 /** 🃏️ The card of one asset: live preview, title, facts and the favorite toggle; it opens the asset page. */
@@ -165,7 +180,7 @@ export function AssetCard(props: { readonly row: Row; readonly card?: { readonly
   const [conditions] = useConditions();
   const seasonal = conditions !== null && row.entry.category === "vegetation";
   return (
-    <AssetContext row={row} open={open}><ArchiveCard
+    <AssetContext row={row} open={open}>{menuTrigger => <ArchiveCard
       id={id}
       card={`asset:${row.entry.id}`}
       href={`#/${row.entry.category}/${row.entry.id}`}
@@ -178,6 +193,7 @@ export function AssetCard(props: { readonly row: Row; readonly card?: { readonly
       footerRight={
         <>
           <FavoriteButton asset={row.entry.id} title={title} />
+          {menuTrigger}
           {footer}
         </>
       }
@@ -186,7 +202,7 @@ export function AssetCard(props: { readonly row: Row; readonly card?: { readonly
       <div className={cn("min-h-0 flex-1", previewClassName)}>
         {presentation.card === null ? <RowPreview row={row} viewpoint={preferred} solid compact /> : seasonal ? <AssetLoadingPreview row={row}><RowPreview row={row} viewpoint={presentation.card} solid compact /></AssetLoadingPreview> : <RowStill row={row} tracked />}
       </div>
-    </ArchiveCard></AssetContext>
+    </ArchiveCard>}</AssetContext>
   );
 }
 
@@ -340,7 +356,7 @@ export function BrowsePage(props: { readonly view: PaneView }): ReactElement {
     return () => observer.disconnect();
   }, [view.opened, grid, shown]);
   return (
-    <PageFrame page="all" wide title={t("all.title")} resultsLabel={t("all.title")} tools={view.opened ? <FilterToolbar filters={filters} onChange={set} shown={shown.length} total={rows.length} /> : null}>
+    <PageFrame page="all" title={t("all.title")} resultsLabel={t("all.title")} tools={view.opened ? <FilterToolbar filters={filters} onChange={set} shown={shown.length} total={rows.length} /> : null}>
       {view.opened ? <SeasonPanel wide /> : null}
       <LoadingNotice loading={loading} />
       <DrawingNotice />
@@ -372,7 +388,7 @@ function PhoneAssetList({ rows }: { readonly rows: readonly Row[] }): ReactEleme
   return (
     <Column as="ul" data-staffage-asset-list="" className="m-0 list-none p-0">
       {rows.map((row) => (
-        <AssetContext key={row.entry.id} row={row} open={() => navigate(assetRoute(row))} listItem><SharedBorderRow className="staffage-asset-list-row">
+        <AssetContext key={row.entry.id} row={row} open={() => navigate(assetRoute(row))} listItem>{menuTrigger => <SharedBorderRow className="staffage-asset-list-row">
           {presentationOf(row.entry.category).card === null ? null : <span data-shared-border-cell="" className="block h-20 w-24 shrink-0"><RowStill row={row} /></span>}
           <a href={formatAddress(assetRoute(row))} aria-labelledby={`${listId}-${row.entry.id}-title`} aria-describedby={`${listId}-${row.entry.id}-facts`} data-staffage-preload={`asset:${row.entry.id}`} data-shared-border-cell="" className="staffage-asset-list-link flex min-w-0 flex-1 items-center justify-between gap-double px-double py-single text-sm text-foreground no-underline hover:bg-hover-panel">
             <span className="min-w-0 break-words">
@@ -382,7 +398,8 @@ function PhoneAssetList({ rows }: { readonly rows: readonly Row[] }): ReactEleme
             <Icon icon="chevron-right" size="small" className="shrink-0" />
           </a>
           <FavoriteButton grouped asset={row.entry.id} title={row.entry.title[language]} />
-        </SharedBorderRow></AssetContext>
+          {menuTrigger}
+        </SharedBorderRow>}</AssetContext>
       ))}
     </Column>
   );
@@ -425,8 +442,6 @@ export function PhoneAssetPage({ category, id }: { readonly category: CategoryId
   );
   return <AssetPage row={row} view={{ opened: true, revealed: false }} />;
 }
-
-const CATEGORY_ROW_MIN_PX = 190;
 
 /** 🗂️ The page of one category: its filters and a nested grid of asset cards; an asset opens its page while the grid stays behind it. The grid loads its category while it is the page the reader is on; an opened asset page loads its one asset itself, so the grid behind it asks for nothing. */
 export function CategoryPage(props: { readonly category: CategoryId; readonly view: PaneView }): ReactElement {

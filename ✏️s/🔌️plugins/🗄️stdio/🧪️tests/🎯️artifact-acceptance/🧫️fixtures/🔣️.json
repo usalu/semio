@@ -991,6 +991,7 @@
       "directory": "🏗️ifc",
       "kind": "s.stdio.ifc",
       "plugin": "stdio-bim",
+      "meshWindow": "framework.window.mesh",
       "extension": ".ifc",
       "oracle": "ifc",
       "surface": "shipped",
@@ -999,11 +1000,16 @@
         "path": "details",
         "verb": "setSnapshotValue",
         "field": "/header/fileName/0/value",
+        "window": "s.stdio.window.snapshot-details",
         "valueKind": "text",
         "value": "Matrix.ifc"
       },
       "export": {
-        "format": "ifc"
+        "format": "ifc",
+        "textChange": {
+          "before": "'/dev/null'",
+          "after": "'Matrix.ifc'"
+        }
       },
       "invalid": {
         "bytes": "deadbeef",
@@ -1018,6 +1024,86 @@
       },
       "sample": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📛️set-file-name-applied/⬅️before.ifc",
       "ownerApp": "s.stdio.ifc@4/*#editor"
+    },
+    {
+      "batch": "F",
+      "artifact": "ifc2x3",
+      "directory": "🏗️ifc",
+      "kind": "s.stdio.ifc",
+      "plugin": "stdio-bim",
+      "meshWindow": "framework.window.mesh",
+      "extension": ".ifc",
+      "oracle": "ifc",
+      "surface": "shipped",
+      "edit": {
+        "mode": "rendered",
+        "path": "details",
+        "verb": "setSnapshotValue",
+        "field": "/document/header/fileName/0/value",
+        "valueKind": "text",
+        "value": "renamed-demo.ifc",
+        "window": "s.stdio.window.snapshot-details"
+      },
+      "export": {
+        "format": "ifc",
+        "textChange": {
+          "before": "'geometry.ifc'",
+          "after": "'renamed-demo.ifc'"
+        }
+      },
+      "invalid": {
+        "bytes": "deadbeef",
+        "expect": "refusal-notice",
+        "kind": "malformed"
+      },
+      "persistence": {
+        "comparison": "bytes",
+        "requireEditedExport": true,
+        "requireUndoRedoExport": true,
+        "requirePersistedUuid": true
+      },
+      "sample": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/placed-extrusion.ifc",
+      "ownerApp": "s.stdio.ifc@2x3/*#editor"
+    },
+    {
+      "batch": "F",
+      "artifact": "ifc4x3",
+      "directory": "🏗️ifc",
+      "kind": "s.stdio.ifc",
+      "plugin": "stdio-bim",
+      "meshWindow": "framework.window.mesh",
+      "extension": ".ifc",
+      "oracle": "ifc",
+      "surface": "shipped",
+      "edit": {
+        "mode": "rendered",
+        "path": "details",
+        "verb": "setSnapshotValue",
+        "field": "/entities/15/args/2/value",
+        "valueKind": "text",
+        "value": "Renovated Wall",
+        "window": "s.stdio.window.snapshot-details"
+      },
+      "export": {
+        "format": "ifc",
+        "textChange": {
+          "before": "'Demo Wall'",
+          "after": "'Renovated Wall'"
+        }
+      },
+      "invalid": {
+        "bytes": "deadbeef",
+        "expect": "refusal-notice",
+        "kind": "malformed"
+      },
+      "persistence": {
+        "comparison": "bytes",
+        "requireEditedExport": true,
+        "requireUndoRedoExport": true,
+        "requirePersistedUuid": true
+      },
+      "sample": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/📚️examples/🎬️demo/🏗️.ifc",
+      "ownerApp": "s.stdio.ifc@4x3/*#editor"
     },
     {
       "batch": "G",

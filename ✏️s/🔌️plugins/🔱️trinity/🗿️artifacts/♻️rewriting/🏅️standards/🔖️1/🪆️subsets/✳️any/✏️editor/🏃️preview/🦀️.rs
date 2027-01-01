@@ -120,7 +120,7 @@ enum Phase {
 
 /// ⏯️ One request being answered in budgeted turns.
 pub struct PreviewSession {
-    request: PreviewRequest,
+    request: Arc<PreviewRequest>,
     rule: Option<engine::Rule>,
     bindings: Properties,
     phase: Phase,
@@ -132,6 +132,10 @@ const SLICE: u32 = 64;
 impl PreviewSession {
     /// 🆕️ Compiles the request; a rule that cannot run settles at once with its diagnostics.
     pub fn new(request: PreviewRequest) -> Self {
+        Self::from_shared(Arc::new(request))
+    }
+
+    fn from_shared(request: Arc<PreviewRequest>) -> Self {
         let bindings = effective_bindings(&request.rule, &request.bindings);
         let mut result = PreviewResult { digest: request.digest, selected: request.selected.clone(), ..PreviewResult::default() };
         let rule = match compile_placed_rule(&request.rule, &request.layout) {
@@ -248,7 +252,7 @@ impl PreviewSession {
 /// 🗂️ The preview state one editor instance keeps.
 #[derive(Default)]
 pub struct PreviewStore {
-    wanted: Option<PreviewRequest>,
+    wanted: Option<Arc<PreviewRequest>>,
     session: Option<PreviewSession>,
     shown: Option<PreviewResult>,
     pub selected: Option<usize>,
@@ -374,7 +378,7 @@ impl PreviewStore {
         self.scrub_announcement = None;
         self.cancel_requested = false;
         self.requested_epoch = self.epoch;
-        self.wanted = Some(request);
+        self.wanted = Some(Arc::new(request));
         true
     }
 
@@ -396,7 +400,7 @@ impl PreviewStore {
             return 0;
         }
         let wanted = self.wanted.as_ref().expect("owed work has a request");
-        let session = self.session.get_or_insert_with(|| PreviewSession::new(wanted.clone()));
+        let session = self.session.get_or_insert_with(|| PreviewSession::from_shared(Arc::clone(wanted)));
         let spent = if std::mem::take(&mut self.cancel_requested) {
             session.cancel();
             1

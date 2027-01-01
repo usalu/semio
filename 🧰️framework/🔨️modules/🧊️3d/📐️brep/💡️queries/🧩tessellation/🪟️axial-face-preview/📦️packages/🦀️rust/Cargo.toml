@@ -22,3 +22,11 @@ semio-framework-3d-brep-surface.workspace = true
 semio-framework-3d-brep-vector.workspace = true
 semio-framework-mesh-engine.workspace = true
 semio-framework-value.workspace = true
+
+[[test]]
+name = "composite-face-walk"
+path = "../../🧪️tests/🔬️composite-face-walk/🦀️.rs"
+
+[dev-dependencies]
+semio-framework-3d-brep-construction.workspace = true
+serde_json.workspace = true

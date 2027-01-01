@@ -593,8 +593,11 @@ impl Puzzle5dImportJob {
             self.stage = Puzzle5dImportStage::RewritePlan;
             return None;
         }
-        if port != "kit:in" {
-            return Some(puzzle5d_job_fault("puzzle5d import requires kit:in or rewrite:in"));
+        if port != "kit:in" && port != geometry::media::GEOMETRY_5D_PORT && port != geometry::media::GEOMETRY_BUNDLE_PORT {
+            return Some(puzzle5d_job_fault("puzzle5d import requires a catalog or rewrite input"));
+        }
+        if port == geometry::media::GEOMETRY_BUNDLE_PORT && !matches!(&media.payload, semio_plugin::MediaPayload::Intrinsic { schema, .. } if schema == geometry::media::GEOMETRY_BUNDLE_SCHEMA) {
+            return Some(puzzle5d_job_fault("puzzle5d bundle input requires an intrinsic geometry bundle"));
         }
         if matches!(&media.payload,
             semio_plugin::MediaPayload::Structured { schema, .. } | semio_plugin::MediaPayload::Intrinsic { schema, .. }
@@ -618,6 +621,9 @@ impl Puzzle5dImportJob {
             self.stage = Puzzle5dImportStage::ReserveMutations;
             self.nested_cursor = 0;
             return None;
+        }
+        if port == geometry::media::GEOMETRY_5D_PORT {
+            return Some(puzzle5d_job_fault("puzzle5d 5D catalog requires the geometry schema"));
         }
         if self.media_json.is_none(){if let semio_plugin::MediaPayload::Intrinsic{value,..}=&media.payload{self.media_json=Some(semio_framework_pack_json::to_json_string(value));}}
         let media_json=match &media.payload{

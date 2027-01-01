@@ -25,7 +25,7 @@ function independent(hex: string): Database {
       case "null": break;
       case "bool": db.query("INSERT INTO rewriting_boolean VALUES(?,?,?)").run(++booleans, id, v.value === true ? 1 : 0); break;
       case "number": db.query("INSERT INTO rewriting_number VALUES(?,?,?,?,?)").run(++numbers, id, value, bits, kind); break;
-      case "string": db.query("INSERT INTO rewriting_string VALUES(?,?,?)").run(++strings, id, v.value as string); break;
+      case "string": db.query("INSERT INTO rewriting_scalar VALUES(?,?,?)").run(++strings, id, v.value as string); break;
       case "array": for (const [ordinal, child] of (v.elements ?? []).entries()) db.query("INSERT INTO rewriting_array_element VALUES(?,?,?,?)").run(++elements, id, ordinal, insert(child)); break;
       case "object": for (const [ordinal, member] of (v.members ?? []).entries()) db.query("INSERT INTO rewriting_object_member VALUES(?,?,?,?,?)").run(++members, id, ordinal, member.key, insert(member.value)); break;
       default: throw new Error("Neutral Rewriting variant");

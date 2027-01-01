@@ -195,6 +195,7 @@ fn append_nodes_and_handles(scene_state: &BoardSceneState, focus: &BoardFocusSta
 
 pub fn append_edges_wires_and_link(scene_state: &BoardSceneState, focus: &BoardFocusState, style: &BoardStyleState, scene: &mut Scene, tile_filter: Option<&WorldBox>, lod: BoardDrawLod, world_space: bool, only_ids: Option<&BTreeSet<String>>, overlay_ids: Option<&BTreeSet<String>>) {
     let edge_sw = if world_space { scene_state.edge_world_stroke_width(lod) } else { scene_state.edge_screen_stroke_width_px(lod) };
+    let routes = BoardEdgeRoutes::new(scene_state);
     for e in scene_state.edges.values() {
         if !edge_effectively_visible(scene_state, style, e) {
             continue;
@@ -204,13 +205,10 @@ pub fn append_edges_wires_and_link(scene_state: &BoardSceneState, focus: &BoardF
                 continue;
             }
         }
-        if let Some(tb) = tile_filter {
-            let Some(eb) = edge_world_bounds_for_cull(scene_state, style, e) else { continue };
-            if !world_boxes_overlap(*tb, eb) {
+        if let Some(c) = routes.curve(scene_state, style, e) {
+            if tile_filter.is_some_and(|tile| !world_boxes_overlap(*tile, edge_curve_world_bounds(scene_state, c))) {
                 continue;
             }
-        }
-        if let Some(c) = board_edge_curve(scene_state, style, e) {
             let p0 = scene_state.draw_space_point(c.p0(), world_space);
             let p1 = scene_state.draw_space_point(c.p1(), world_space);
             let p2 = scene_state.draw_space_point(c.p2(), world_space);
@@ -331,39 +329,11 @@ pub fn commit_wheel(scene: &mut BoardSceneState, outbox: &mut BoardOutboxState, 
 }
 
 pub fn try_commit_link_edge(scene: &mut BoardSceneState, style_state: &mut BoardStyleState, outbox: &mut BoardOutboxState, source_handle_id: &str, target_handle_id: &str, also_emit: Option<BoardEventKind>) -> bool {
-    if source_handle_id == target_handle_id {
+    let Some(id) = semio_os_infinite_board_normal_scene::planned_link_edge_id(scene, style_state, source_handle_id, target_handle_id) else {
         return false;
-    }
-    if !scene.handle_selectable(source_handle_id) || !scene.handle_selectable(target_handle_id) {
-        return false;
-    }
+    };
     let Some(source_row) = scene.handles.get(source_handle_id) else {
         return false;
-    };
-    let Some(target_row) = scene.handles.get(target_handle_id) else {
-        return false;
-    };
-    if source_row.node_id == target_row.node_id {
-        return false;
-    }
-    if !handles_link_compatible_for_drag(scene, style_state, source_row, target_row) {
-        return false;
-    }
-    if scene.handle_has_incident_edge(source_handle_id) || scene.handle_has_incident_edge(target_handle_id) {
-        return false;
-    }
-    for e in scene.edges.values() {
-        if e.source == source_handle_id && e.target == target_handle_id {
-            return false;
-        }
-    }
-    let mut n = scene.edges.len().saturating_add(1);
-    let id = loop {
-        let candidate = format!("edge-link-{n}");
-        if !scene.edges.contains_key(&candidate) {
-            break candidate;
-        }
-        n = n.saturating_add(1);
     };
     let edge_kind = style_state.resolve_default_edge_kind_for_wire_kind(&style_state.resolve_default_wire_kind_for_handle_scoped(scene.nodes.get(&source_row.node_id).map_or("", |n| n.node_kind.as_str()), source_row));
     let Some(reservation) = outbox.reserve_owned_batch(BoardOwnedEvent::edge(BoardEventKind::EdgeCreate, &id, source_handle_id, target_handle_id), also_emit.map(|kind| BoardOwnedEvent::edge(kind, &id, source_handle_id, target_handle_id)))
@@ -372,7 +342,7 @@ pub fn try_commit_link_edge(scene: &mut BoardSceneState, style_state: &mut Board
     };
     scene.edges.insert(
         id.clone(),
-        EdgeData {
+        EdgeData { label: None,
             id,
             source: source_handle_id.to_string(),
             target: target_handle_id.to_string(),

@@ -74,5 +74,5 @@ mod event_queue_and_world_cache;
 #[cfg(any(test, feature = "testkit"))]
 pub use event_queue_and_world_cache::board_property_retirement_credits;
 pub use event_queue_and_world_cache::{
-    board_snapshot_scene_descriptor, descriptor_admission, BoardEventQueue, BoardPointerSpan, NodeIconSpan, WorldContentCache, BOARD_DESCRIPTOR_BYTE_CAPACITY, BOARD_DESCRIPTOR_ITEM_CAPACITY, BOARD_POINTER_BYTE_CAPACITY, BOARD_POINTER_ITEM_CAPACITY,
+    board_snapshot_scene_descriptor, descriptor_admission, BoardSnapshotProjection, BoardSnapshotProjectionProgress, BoardEventQueue, BoardPointerSpan, NodeIconSpan, WorldContentCache, BOARD_DESCRIPTOR_BYTE_CAPACITY, BOARD_DESCRIPTOR_ITEM_CAPACITY, BOARD_POINTER_BYTE_CAPACITY, BOARD_POINTER_ITEM_CAPACITY,
 };

@@ -138,18 +138,30 @@ export async function beginReservedImportPickV1(pick: ReturnType<typeof reserveI
 }
 
 /** 🏁️ Requires the exact operation terminal before admitting the next pick step. */
-export function awaitImportPickTerminalV1(watch: ((receive: (completion: { readonly fault?: unknown }) => void) => () => void) | undefined, current: () => boolean, requestCancel?: () => void, signal?: AbortSignal, onUnconfirmed?: () => void): Promise<void> {
+export function awaitImportPickTerminalV1(watch: ((receive: (completion: { readonly fault?: unknown }) => void) => () => void) | undefined, current: () => boolean, requestCancel?: () => void | Promise<unknown>, signal?: AbortSignal, onUnconfirmed?: () => void): Promise<void> {
+  const retired = "import-pick.owner-retired";
+  const unconfirmed = "import-pick.completion-unconfirmed";
+  if (!current()) return Promise.reject(new Error(retired));
+  if (watch === undefined) {
+    onUnconfirmed?.();
+    return Promise.reject(new Error(unconfirmed));
+  }
   return new Promise((resolve, reject) => {
-    const unconfirmed = "import-pick.completion-unconfirmed";
-    if (watch === undefined) {
-      onUnconfirmed?.();
-      reject(new Error(unconfirmed));
-      return;
-    }
     let done = false;
     let requested = false;
+    let warned = false;
     let unwatch = () => {};
-    const cancel = () => { if (!requested) { requested = true; requestCancel?.(); } };
+    const warn = () => {
+      if (warned || !current()) return;
+      warned = true;
+      onUnconfirmed?.();
+    };
+    const cancel = () => {
+      if (requested || !current()) return;
+      requested = true;
+      try { void Promise.resolve(requestCancel?.()).catch(() => { if (!done) warn(); }); }
+      catch { warn(); }
+    };
     const finish = (error?: string) => {
       if (done) return;
       done = true;
@@ -159,17 +171,24 @@ export function awaitImportPickTerminalV1(watch: ((receive: (completion: { reado
       unwatch();
       if (error === undefined) resolve(); else reject(new Error(error));
     };
-    const deadline = setTimeout(() => onUnconfirmed?.(), 30000);
-    const ownerCheck = setInterval(() => { if (!current()) finish("import-pick.owner-retired"); }, 250);
-    signal?.addEventListener("abort", cancel, { once: true });
-    if (signal?.aborted) cancel();
-    try { unwatch = watch((completion) => finish(completion.fault === undefined ? undefined : "import-pick.control-refused")); } catch {
+    const deadline = setTimeout(warn, 30000);
+    const ownerCheck = setInterval(() => { if (!current()) finish(retired); }, 250);
+    try {
+      unwatch = watch((completion) => {
+        if (!current()) finish(retired);
+        else finish(completion.fault === undefined ? undefined : "import-pick.control-refused");
+      });
+    } catch {
       if (done) return;
       finish(unconfirmed);
       cancel();
-      onUnconfirmed?.();
+      warn();
+      return;
     }
     if (done) unwatch();
+    else if (!current()) finish(retired);
+    else if (signal?.aborted) cancel();
+    else signal?.addEventListener("abort", cancel, { once: true });
   });
 }
 
@@ -557,7 +576,8 @@ const OPEN_SECRET_MAGIC_V1 = new Uint8Array([...new TextEncoder().encode("%SEMIO
 export function isOpenSecretRefusalV1(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   const fault: unknown = (error as Error & { readonly fault?: unknown }).fault;
-  return error.message.includes(OPEN_SECRET_REFUSED_MARKER_V1) || (fault instanceof Uint8Array && new TextDecoder().decode(fault).includes(OPEN_SECRET_REFUSED_MARKER_V1));
+  return error.message.includes(OPEN_SECRET_REFUSED_MARKER_V1) ||
+    (ArrayBuffer.isView(fault) && Object.prototype.toString.call(fault) === "[object Uint8Array]" && new TextDecoder().decode(fault).includes(OPEN_SECRET_REFUSED_MARKER_V1));
 }
 
 /** 🔑️ The retry envelope: magic, secret byte length as u16 big-endian, secret UTF-8 bytes, then the unchanged file bytes. */

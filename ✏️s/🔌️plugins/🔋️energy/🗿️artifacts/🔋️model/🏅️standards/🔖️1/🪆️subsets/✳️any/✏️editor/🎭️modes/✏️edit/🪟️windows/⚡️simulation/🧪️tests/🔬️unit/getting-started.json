@@ -1,0 +1,29 @@
+{
+  "id": "energy-getting-started",
+  "title": {
+    "en": "Getting started",
+    "de": "Erste Schritte"
+  },
+  "steps": [
+    {
+      "id": "energy-guide-model",
+      "en": "In Model, draw a zone, load an example or import a model.",
+      "de": "Im Modell eine Zone zeichnen, ein Beispiel laden oder ein Modell importieren."
+    },
+    {
+      "id": "energy-guide-weather",
+      "en": "Choose a weather source below; an EPW file must cover the run period.",
+      "de": "Unten eine Wetterquelle wählen; eine EPW-Datei muss den Simulationszeitraum abdecken."
+    },
+    {
+      "id": "energy-guide-run",
+      "en": "Use the simulation controls to start or cancel the run.",
+      "de": "Mit der Simulationssteuerung den Lauf starten oder abbrechen."
+    },
+    {
+      "id": "energy-guide-results",
+      "en": "Open Results; run again if the model or settings changed.",
+      "de": "Ergebnisse öffnen; nach Änderungen am Modell oder an den Einstellungen erneut simulieren."
+    }
+  ]
+}

@@ -15,6 +15,18 @@ use std::collections::{BTreeMap, BTreeSet};
 pub const NUDGE_MM: [f64; 2] = [1.0, 10.0];
 const FILL_QUANTA: usize = 256;
 
+/// 📐️ Reads an editable dimension from its matching target shape.
+pub fn target_dimension(shape: &ContainerShape3d, field: &str) -> Option<f64> {
+    match (shape, field) {
+        (ContainerShape3d::Box { width, .. }, "width") => Some(*width),
+        (ContainerShape3d::Box { depth, .. }, "depth") => Some(*depth),
+        (ContainerShape3d::Box { height, .. } | ContainerShape3d::Cylinder { height, .. }, "height") => Some(*height),
+        (ContainerShape3d::Cylinder { radius, .. }, "radius") => Some(*radius),
+        (ContainerShape3d::Mesh { scale, .. } | ContainerShape3d::MeshChild { scale, .. }, axis) => ["scaleX", "scaleY", "scaleZ"].iter().position(|name| *name == axis).map(|index| scale[index]),
+        _ => None,
+    }
+}
+
 /// 🎯️ The placements named by ids, in document order; ids that name no placed copy are ignored.
 pub fn targets(document: &Nest3dSnapshot, ids: &[String]) -> Vec<Placement3d> {
     let keys: BTreeSet<PlacementKey> = ids.iter().filter_map(|id| parse_key(id)).collect();

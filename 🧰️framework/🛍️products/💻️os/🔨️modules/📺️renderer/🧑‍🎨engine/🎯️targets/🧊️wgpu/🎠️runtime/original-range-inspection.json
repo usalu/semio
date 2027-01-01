@@ -1,0 +1,34 @@
+{
+  "current": {
+    "phase": "awaiting",
+    "held": false,
+    "inspect": "current",
+    "debit": true
+  },
+  "busy": {
+    "phase": "awaiting",
+    "held": true,
+    "inspect": "busy",
+    "debit": false
+  },
+  "accepted": {
+    "phase": "acknowledged",
+    "held": false,
+    "inspect": "stale",
+    "debit": false
+  },
+  "foreign": {
+    "phase": "awaiting",
+    "held": false,
+    "eligible": false,
+    "inspect": "stale",
+    "debit": false
+  },
+  "owned": {
+    "phase": "awaiting",
+    "held": true,
+    "eligible": true,
+    "inspect": "busy",
+    "debit": false
+  }
+}

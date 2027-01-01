@@ -174,17 +174,18 @@ export function rejectDocumentBackboneBootstrapAdmission(state: ArtifactState, b
 }
 
 export function releaseDocumentBackboneOwnership(state: ArtifactState, envelopes: readonly MutationEnvelope[]): void {
-  durableWriters.get(state)?.remove(envelopes.map((envelope) => operationId(state, envelope)).filter((id) => !state.localOnly.has(id)));
+  const unique = new Set(envelopes);
   let releasedBytes = 0;
   let releasedMessages = 0;
-  for (const envelope of envelopes) {
+  for (const envelope of unique) {
     const retained = state.exactLocalEnvelopes.get(envelope);
     if (retained === undefined) continue;
     releasedBytes += retained.bytes;
     releasedMessages += retained.messages;
-    state.exactLocalEnvelopes.delete(envelope);
   }
   if (releasedBytes > state.pendingDocumentBackboneBytes || releasedMessages > state.pendingDocumentBackboneMessages) throw new Error("document backbone: retained byte ledger underflow");
+  durableWriters.get(state)?.remove(envelopes.map((envelope) => operationId(state, envelope)).filter((id) => !state.localOnly.has(id)));
+  for (const envelope of unique) state.exactLocalEnvelopes.delete(envelope);
   state.pendingDocumentBackboneBytes -= releasedBytes;
   state.pendingDocumentBackboneMessages -= releasedMessages;
 }

@@ -1,4 +1,6 @@
 //! 🗜️ Original compressed bytes produce paid pages while codec and output custody close independently.
+#[path="⏱️timestamp/🦀️.rs"]
+mod compressed_timestamp;
 #[path="✏️edit-prefix/🦀️.rs"]
 mod compressed_edit_prefix;
 #[path="🪪️identity/🦀️.rs"]

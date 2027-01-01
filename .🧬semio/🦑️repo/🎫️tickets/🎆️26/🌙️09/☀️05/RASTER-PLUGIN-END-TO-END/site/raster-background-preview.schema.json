@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "identity",
+    "cases"
+  ],
+  "properties": {
+    "identity": {
+      "$ref": "#/$defs/frontier"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "steps"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "event",
+                "expect"
+              ],
+              "properties": {
+                "event": {
+                  "type": "object",
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "attach",
+                        "admit",
+                        "finish",
+                        "cancel",
+                        "retire",
+                        "refresh",
+                        "close"
+                      ]
+                    },
+                    "grant": {
+                      "type": "boolean"
+                    },
+                    "current": {
+                      "$ref": "#/$defs/frontier"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "expect": {
+                  "$ref": "#/$defs/state"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "frontier": {
+      "type": "object",
+      "required": [
+        "instance",
+        "generation",
+        "revision",
+        "incarnation",
+        "image"
+      ],
+      "properties": {
+        "instance": {
+          "type": "integer"
+        },
+        "generation": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "incarnation": {
+          "type": "integer"
+        },
+        "image": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "state": {
+      "type": "object",
+      "required": [
+        "phase",
+        "lease",
+        "refresh",
+        "visible",
+        "closing"
+      ],
+      "properties": {
+        "phase": {
+          "enum": [
+            "idle",
+            "working",
+            "ready",
+            "closing",
+            "closed"
+          ]
+        },
+        "lease": {
+          "type": "boolean"
+        },
+        "refresh": {
+          "type": "boolean"
+        },
+        "visible": {
+          "enum": [
+            "icon",
+            "preview"
+          ]
+        },
+        "closing": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

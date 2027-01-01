@@ -16,5 +16,11 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+serde = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
 geometry = { workspace = true }
 semio-s-plugin-energy-engine-units = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

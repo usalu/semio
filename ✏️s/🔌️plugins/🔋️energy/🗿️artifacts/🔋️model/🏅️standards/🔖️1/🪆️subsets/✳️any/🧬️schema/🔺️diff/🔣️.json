@@ -45,6 +45,7 @@
             "spaces",
             "surfaces",
             "fenestrations",
+            "doors",
             "shading_surfaces",
             "space_lists",
             "thermal_enclosures",
@@ -63,6 +64,7 @@
             "fenestrations": {
               "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/model.json#/properties/fenestrations"
             },
+            "doors": {"$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/model.json#/properties/doors"},
             "shading_surfaces": {
               "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/model.json#/properties/shading_surfaces"
             },

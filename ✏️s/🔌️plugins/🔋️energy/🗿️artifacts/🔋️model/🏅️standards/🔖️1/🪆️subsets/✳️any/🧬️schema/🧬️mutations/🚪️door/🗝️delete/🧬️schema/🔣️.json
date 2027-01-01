@@ -40,7 +40,9 @@
     "collection": "doors",
     "key": "id",
     "inverse": "CreateDoor",
-    "restriction": "none",
+    "restriction": {
+      "kind": "door-bay"
+    },
     "labels": {
       "en": "Delete door",
       "de": "Tür löschen"
@@ -70,7 +72,7 @@
       "referenced": {
         "level": "error",
         "code": "mutation.target-referenced",
-        "message": "The addressed door is still referenced."
+        "message": "Removing the door would invalidate another opening's bay."
       }
     }
   }

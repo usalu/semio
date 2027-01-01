@@ -1,0 +1,7 @@
+# Portable visual evidence
+
+The previous visual inventory embedded absolute screenshot paths. A complete synthetic proof verified at its original path and failed after a byte-identical directory copy, as reproduced in run 20261231T194138020Z-21388-t0tn13.
+
+The browser proof now records canonical scenario-relative screenshot paths in the hashed inventory and reviewer verdict. The verifier checks the path against the exact report reference, resolves it inside the current physical evidence root, rejects symlinks and traversal, rechecks bytes and PNG structure, and retains the original coverage and digest checks. The checklist presents screenshotPath as a resolved physical location for inspection. An approval must contain the relative screenshot field alongside group, check, sha256 and result; screenshotPath is display information and is not included in the approval.
+
+Run 20261231T194541791Z-79833-hfuo9x passed 17 visual, authoring, review and coverage tests. They cover byte-identical relocation, relocated checklist path/readback, re-pinned traversal and absolute path variants, symlinked evidence root, scenario and screenshot, altered images, stale suite and completeness. The isolated synthetic promotion/install rehearsal passed run 20261231T194552093Z-82071-ro0s4t. The 89-file browser suite digest after the harness change is 5ca05d7d584af655434c2d31d73fd0ade43af43283086f4483fe88f3126a84f5. No real Pages checkout or release selection was changed; no actual browser evidence was generated.

@@ -652,6 +652,7 @@ pub mod limits;
 
 #[path="✅️validation/🦀️.rs"]
 pub mod validation;
+pub use semio_s_artifact_draw_drawing_thumbnail as thumbnail;
 #[path="🖼️picture-pixels/🦀️.rs"]
 pub mod picture_pixels;
 

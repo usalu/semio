@@ -1,0 +1,21 @@
+{
+  "actorCapability": "current-byte-reference-v1",
+  "identityRequest": "identity",
+  "identityReceipt": {
+    "version": 1,
+    "generation": "18446744073709551615",
+    "incarnation": "17",
+    "revision": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+    "references": []
+  },
+  "rootRequest": "semio-blob:0202020202020202020202020202020202020202020202020202020202020202:65537b",
+  "rootReceipt": {
+    "version": 1,
+    "generation": "18446744073709551615",
+    "incarnation": "17",
+    "revision": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+    "references": [
+      "0202020202020202020202020202020202020202020202020202020202020202:65537b"
+    ]
+  }
+}

@@ -168,3 +168,37 @@ fn retained_projection_measure_and_step_follow_original_payload_across_borrowed_
  let value=loop{turns+=1;assert!(turns<10000);if let Some(value)=cursor.step(&views[turns%2],1,&mut control).unwrap(){break value}};assert_eq!(value,FieldValue::Value(semio_framework_value::DslValue::String(original.clone())));
  let mut value_close=retirement_controls::retain(value);while !value_close.terminal_is_empty(){retirement_controls::advance(&mut value_close,3).unwrap();}let mut close=retirement_controls::retain(cursor);while !close.terminal_is_empty(){retirement_controls::advance(&mut close,3).unwrap();}
 }
+
+struct IndexedProjection { text: String, bytes: Vec<u8>, mode: u8 }
+impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for IndexedProjection {
+ fn projection_identity(&self)->usize { self as *const _ as usize }
+ fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,ValueError> {
+  use semio_framework_dsl_record::native_encoding::{FieldProjectionView as V,IndexedText,TextReadView};
+  if !path.is_empty(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"invalid path"))}
+  let value=match self.mode {
+   0=>IndexedText::prefixed("ref:",&self.text,1024)?,
+   1=>IndexedText::decimal("int:",&self.text,1024)?,
+   2=>IndexedText::base64("bytes:",&self.bytes,1024)?,
+   _=>return Ok(V::IntrinsicTextSource(TextReadView::from_str(&self.text))),
+  };
+  Ok(V::IntrinsicTextSource(TextReadView::from_indexed(value)))
+ }
+}
+#[test]
+fn retained_indexed_projection_yields_refuses_and_retires() {
+ use semio_framework_dsl_record::native_encoding::RetainedFieldProjection;
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🛫️encode/🪪️identity/📤️indexed.json")).unwrap();
+ for case in fixture["cases"].as_array().unwrap(){
+  let source=IndexedProjection{text:case["text"].as_str().unwrap().into(),bytes:case["bytes"].as_array().unwrap().iter().map(|b|b.as_u64().unwrap() as u8).collect(),mode:case["mode"].as_u64().unwrap() as u8};
+  let mut cursor=RetainedFieldProjection::new(&source);let mut accept=|_|true;let mut control=NativeEncodeControl::new(100000,&mut accept);let mut turns=0;
+  let actual=loop{turns+=1;assert!(turns<1000);if let Some(value)=cursor.step(&source,1,&mut control).unwrap(){break value}};
+  assert!(turns>=case["expected"].as_str().unwrap().len());assert_eq!(actual,FieldValue::Value(semio_framework_value::DslValue::String(case["expected"].as_str().unwrap().into())));
+  let mut close=retirement_controls::retain((cursor,actual));while !close.terminal_is_empty(){retirement_controls::advance(&mut close,3).unwrap();}
+ }
+ for (text,mode,kind) in [("12x",1,ValueRefusalKind::InvalidValue),("plain",3,ValueRefusalKind::UnsupportedOwner)] {
+  let source=IndexedProjection{text:text.into(),bytes:Vec::new(),mode};let mut cursor=RetainedFieldProjection::new(&source);let mut accept=|_|true;let mut control=NativeEncodeControl::new(100000,&mut accept);
+  loop{match cursor.step(&source,1,&mut control){Err(e)=>{assert_eq!(e.kind,kind);break},Ok(None)=>{},Ok(Some(_))=>panic!("invalid source accepted")}}
+  let mut close=retirement_controls::retain(cursor);while !close.terminal_is_empty(){retirement_controls::advance(&mut close,3).unwrap();}
+ }
+ let source=IndexedProjection{text:"雪".into(),bytes:Vec::new(),mode:0};let mut cursor=RetainedFieldProjection::new(&source);let live=std::cell::Cell::new(true);let mut accept=|_|live.get();let mut control=NativeEncodeControl::new(100000,&mut accept);for _ in 0..5{assert!(cursor.step(&source,1,&mut control).unwrap().is_none())}live.set(false);assert_eq!(cursor.step(&source,1,&mut control).unwrap_err().kind,ValueRefusalKind::Canceled);let mut close=retirement_controls::retain(cursor);retirement_controls::assert_unfunded(&mut close);while !close.terminal_is_empty(){retirement_controls::advance(&mut close,3).unwrap();}
+}

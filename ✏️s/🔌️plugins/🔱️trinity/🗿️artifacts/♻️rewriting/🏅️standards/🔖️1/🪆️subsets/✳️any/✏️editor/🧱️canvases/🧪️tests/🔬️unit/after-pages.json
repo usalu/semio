@@ -1,0 +1,21 @@
+{
+  "edgeCount": 8200,
+  "nodes": [
+    {
+      "id": "a",
+      "x": 321,
+      "y": -234
+    },
+    {
+      "id": "b",
+      "x": 654,
+      "y": 987
+    }
+  ],
+  "windows": [
+    "trinity-rewriting-after",
+    "trinity-rewriting-after-2"
+  ],
+  "body": "trinity.rewriting.play.after",
+  "loop": "loop"
+}

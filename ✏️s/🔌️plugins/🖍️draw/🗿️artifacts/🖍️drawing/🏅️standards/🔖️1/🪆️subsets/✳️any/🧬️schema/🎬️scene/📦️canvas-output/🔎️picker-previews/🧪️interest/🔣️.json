@@ -1,0 +1,8 @@
+[
+  {"visible":[2,3,3,130],"next":2,"retry":true},
+  {"visible":[130,131],"next":130,"retry":true},
+  {"settle":130,"visible":[130,131],"next":131,"retry":false},
+  {"visible":[131],"next":131,"retry":false},
+  {"visible":[],"next":null,"retry":false},
+  {"visible":[1023,1024],"next":1023,"retry":true}
+]

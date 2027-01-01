@@ -663,3 +663,40 @@ fn reserved_wire_exact_max_and_plus_one_preflight_return_the_original_owner() {
     assert!(fault.message.contains("exceeds its exact route cap"));
 }
 //#endregion 🛡️ReservedWirePreflight
+
+#[test]
+fn binary_export_selects_lane_by_encoded_payload_size() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/binary-export-boundary.json")).unwrap();
+    assert_eq!(fixture["inlineBytes"].as_u64().unwrap() as usize, export_snapshot::puzzle5d_export_inline_budget_bytes());
+    for case in fixture["cases"].as_array().unwrap() {
+        let count = case["bytes"].as_u64().unwrap() as usize;
+        let bytes = vec![fixture["byte"].as_u64().unwrap() as u8; count];
+        let encoded = semio_framework_io_base64::base64_standard_encode(&bytes);
+        assert_eq!(encoded.len(), case["base64Bytes"].as_u64().unwrap() as usize);
+        let expected = fixture["unit"].as_str().unwrap().repeat(count / 3) + fixture["tails"][count % 3].as_str().unwrap();
+        assert_eq!(encoded, expected);
+        let publication = export_snapshot::puzzle5d_export_binary_publication("mesh.glb".into(), "model/gltf-binary", &bytes, None).unwrap();
+        match (case["lane"].as_str().unwrap(), publication) {
+            ("inline", export_snapshot::Puzzle5dExportPublication::Inline(effects)) => {
+                match &effects[0] {
+                    semio_plugin::kernel::Effect::DownloadMediaExport { data, encoding, .. } => { assert_eq!(data, &encoded); assert_eq!(encoding.as_deref(), Some("base64")); }
+                    _ => panic!("expected inline download"),
+                }
+            }
+            ("segmented", export_snapshot::Puzzle5dExportPublication::Segmented(_)) => {},
+            _ => panic!("incorrect binary download lane for {count}"),
+        }
+    }
+    assert!(!export_snapshot::puzzle5d_binary_inline_fits(usize::MAX));
+}
+
+#[test]
+fn typed_source_publication_uses_assembly_formats_and_snapshot_label() {
+    for format in ["glb", "gltf", "obj", "stl", "ply"] { assert!(export_snapshot::puzzle5d_export_is_assembly(format)); }
+    for format in ["json", "png", "unknown"] { assert!(!export_snapshot::puzzle5d_export_is_assembly(format)); }
+    let snapshot = crate::Puzzle5dSnapshot { label: Some("Hello World".into()), ..Default::default() };
+    match export_snapshot::puzzle5d_export_paged_source_publication(&snapshot, "glb", "en", |_| None).unwrap() {
+        export_snapshot::Puzzle5dExportPublication::Failed(message) => assert!(message.starts_with("hello-world.glb:")),
+        _ => panic!("empty assembly must fail"),
+    }
+}

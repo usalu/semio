@@ -84,7 +84,40 @@ fn find_drawing_layer_in_node<'a>(node: &'a DrawingLayerNode, target_id: &(impl 
 }
 
 pub fn selected_drawing_layers<'a>(document: &'a DrawingSnapshot, ids: &[String]) -> Vec<&'a DrawingLayerNode> {
-    flatten_drawing_layers(&document.layers).into_iter().filter(|layer| ids.iter().any(|id| id == &layer_base(layer).id)).collect()
+    let mut selected = Vec::new();
+    visit_selected_drawing_layers(document, ids, |layer, _| selected.push(layer));
+    selected
+}
+
+/// 🔍️ Visits selected nodes in drawing order with the lock inherited from their group ancestors.
+pub fn visit_selected_drawing_layers<'a>(document: &'a DrawingSnapshot, ids: &[String], mut visit: impl FnMut(&'a DrawingLayerNode, bool)) {
+    fn walk<'a>(
+        nodes: &'a semio_framework_value_persistent::list::PagedList<DrawingLayerNode, {usize::MAX}>,
+        ids: &[&str],
+        inherited: bool,
+        visit: &mut impl FnMut(&'a DrawingLayerNode, bool),
+    ) {
+        for node in nodes {
+            let base = layer_base(node);
+            let locked = inherited || base.locked;
+            if ids.binary_search_by(|selected| selected.bytes().cmp(base.id.chunks().flat_map(str::bytes))).is_ok() {
+                visit(node, locked);
+            }
+            if let DrawingLayerNode::Group(group) = node {
+                walk(&group.children, ids, locked, visit);
+            }
+        }
+    }
+
+    match ids {
+        [] => {}
+        [id] => walk(&document.layers, &[id.as_str()], false, &mut visit),
+        _ => {
+            let mut sorted = ids.iter().map(String::as_str).collect::<Vec<_>>();
+            sorted.sort_unstable();
+            walk(&document.layers, &sorted, false, &mut visit);
+        }
+    }
 }
 
 /// 🔒️ A lock on any ancestor protects its complete subtree from interactive edits.

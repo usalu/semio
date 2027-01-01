@@ -248,6 +248,39 @@ function sha256Compress(state: Uint32Array, block: Uint8Array, offset: number, w
   for (let index = 0; index < 8; index += 1) state[index] = (state[index]! + next[index]!) >>> 0;
 }
 
+/** 🔐️ Incremental SHA-256 for bounded callers using the same FIPS 180-4 compressor. */
+export class Sha256Stream {
+  private readonly state = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+  private readonly words = new Uint32Array(64);
+  private readonly block = new Uint8Array(64);
+  private used = 0;
+  private length = 0;
+  private done = false;
+  update(bytes: Uint8Array): void {
+    if (this.done || !Number.isSafeInteger(this.length + bytes.length)) throw Error("Invalid SHA-256 stream");
+    this.length += bytes.length;
+    let at = 0;
+    while (at < bytes.length) {
+      const take = Math.min(64 - this.used, bytes.length - at);
+      this.block.set(bytes.subarray(at, at + take), this.used);
+      this.used += take; at += take;
+      if (this.used === 64) { sha256Compress(this.state, this.block, 0, this.words); this.used = 0; }
+    }
+  }
+  digest(): Uint8Array {
+    if (this.done) throw Error("SHA-256 stream already finished");
+    this.done = true;
+    const tail = new Uint8Array(this.used < 56 ? 64 : 128);
+    tail.set(this.block.subarray(0, this.used)); tail[this.used] = 0x80;
+    const bits = BigInt(this.length) * 8n;
+    for (let index = 0; index < 8; index++) tail[tail.length - 1 - index] = Number((bits >> BigInt(index * 8)) & 255n);
+    for (let at = 0; at < tail.length; at += 64) sha256Compress(this.state, tail, at, this.words);
+    const digest = new Uint8Array(32);
+    for (let index = 0; index < 8; index++) { const word = this.state[index]!; digest[index*4] = word >>> 24; digest[index*4+1] = word >>> 16; digest[index*4+2] = word >>> 8; digest[index*4+3] = word; }
+    return digest;
+  }
+}
+
 /** 🔐️ First-party synchronous SHA-256 (FIPS 180-4) — the TypeScript twin of this module's `🦀️.rs` `Sha256::digest`, for
  * callers that cannot await Web Crypto (content ids minted inside a synchronous mutation twin). */
 export function sha256(bytes: Uint8Array): Uint8Array {

@@ -3,6 +3,35 @@ use super::*;
 use semio_renderer_wgpu_shell_doc_open::NativeOpenedFile;
 
 impl<'ctx> ActionsCtx<'ctx> {
+    pub(super) fn start_native_playback_artifact(
+        &mut self, action: &ActionDescriptor, source_app: &str, instance: u32,
+        source: semio_renderer_wgpu_program_bridge::ProgramBridgeEntry,
+    ) -> Result<(), String> {
+        use semio_renderer_wgpu_program_bridge::NativeMediaDeclaration;
+        use semio_renderer_wgpu_shell_doc_open::{NativeMediaArtifactTarget, native_local_documents};
+        if !source.owns_native_app_instance(instance) {
+            return Err("media-artifact.source-owner-unavailable".into());
+        }
+        let declaration = source.declared_native_media_save(source_app, &action.action)
+            .ok_or("media-artifact.source-declaration-unavailable")?;
+        let selection = action.args.as_ref().and_then(|args| declaration.playback_selection(instance, args))
+            .ok_or("media-artifact.selection-mismatch")?;
+        let (kind, mime) = (declaration.format_kind(), declaration.mime());
+        let mut candidates = self.plugins.plugins.iter().filter(|program| !self.plugins.suppressed_native_plugins.contains(&program.plugin_id))
+            .flat_map(|program| program.manifest.apps.iter().filter(|app| app.role == semio_framework::manifest::AppRole::Editor)
+                .filter_map(move |app| NativeMediaDeclaration::for_generated_import(app, kind, mime)
+                    .map(|target| (&program.plugin_id, &app.id, target))));
+        let (plugin, app, import) = candidates.next().ok_or("media-artifact.editor-unavailable")?;
+        if candidates.next().is_some() { return Err("media-artifact.editor-ambiguous".into()); }
+        let target = NativeMediaArtifactTarget { program: self.plugins.native_program_for_new_actor(plugin)?, app: app.clone(), declaration: import };
+        let folder = native_local_documents().ok_or("open-file.no-local-data-directory")?;
+        if !self.opening.start_native_media_artifact(source, declaration, selection, target, folder) {
+            return Err("media-export.transfer-busy".into());
+        }
+        Ok(())
+    }
+
+
     pub fn start_native_open(&mut self, action: &ActionDescriptor, owner: Option<(&str, u32)>, source: Option<std::path::PathBuf>) -> Result<(), String> {
         let choosing_archive = action.action == semio_framework::manifest::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID;
         let current = self.docs.action_session_for_owner(action, &self.plugins, owner).ok_or("open-file.no-owning-application")?;

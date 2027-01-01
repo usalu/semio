@@ -1,4 +1,5 @@
 /** 🧾️ SDK entry `@semio-tech/framework/app-channel`: explicit public surface of the framework module that plugins build on. */
+export { parseMediaExportPort, qualifyMediaExportPort } from "../../../🔨️modules/🧾️app-channel/🎞️media-port-scope/🟦️.ts";
 export { AppChannelClient } from "../../../🔨️modules/🧾️app-channel/🟦️.ts";
 export { decodeAppCommand, encodeAppCommand } from "../../../🔨️modules/🧾️app-channel/🎛️command-codec/🟦️.ts";
 export { decodeAppFrame, encodeAppFrame } from "../../../🔨️modules/🧾️app-channel/🎞️frame-codec/🟦️.ts";

@@ -39,12 +39,20 @@ pub const RULE_DOMAIN: &str = "rule";
 pub const GRAPH_DOMAIN: &str = "graph";
 /// 🧺️ The document ids behind picked targets, each once and in pick order.
 pub fn elements_of_targets(targets: &[String]) -> Vec<String> {
-    let mut elements: Vec<String> = Vec::with_capacity(targets.len());
-    for element in targets {
-        if !elements.iter().any(|known| known == element) {
-            elements.push(element.to_owned());
-        }
-    }
-    elements
+    let mut seen = std::collections::HashSet::with_capacity(targets.len());
+    targets.iter().filter(|id| seen.insert(id.as_str())).cloned().collect()
 }
 //#endregion 🔖️Constants
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retained_selection_deduplicates_without_reordering_targets() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("selection-order.json")).unwrap();
+        let inputs: Vec<String> = serde_json::from_value(fixture["targets"].clone()).unwrap();
+        let expected: Vec<String> = serde_json::from_value(fixture["expected"].clone()).unwrap();
+        assert_eq!(elements_of_targets(&inputs), expected);
+    }
+}

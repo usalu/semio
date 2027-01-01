@@ -164,6 +164,12 @@ fn cutter_contributors_remain_pickable_and_use_the_world_highlight_style() {
         }).collect();
         snapshot.shots.iter_mut().find(|shot| shot.id == shot_id).unwrap().sources = Some(sources);
         let instances: serde_json::Value = serde_json::from_str(&super::world_instances_json(&snapshot, &selected)).unwrap();
+        let shot = snapshot.shots.iter().find(|shot| shot.id == shot_id).unwrap();
+        let contributors = crate::standards::v1::subsets::any::io::text::snapshot::shooting_shot_assets(&snapshot, shot).unwrap();
+        for (instance, contributor) in instances.as_array().unwrap().iter().zip(contributors.iter()) {
+            assert_eq!(instance["id"], contributor.asset.id.as_str());
+            if let Some(opacity) = contributor.opacity { assert_eq!(instance["opacity"], opacity); }
+        }
         let highlighted = instances.as_array().unwrap().iter().filter(|instance| instance["highlighted"] == true).map(|instance| instance["id"].as_str().unwrap()).collect::<Vec<_>>();
         let expected = case["highlighted"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<Vec<_>>();
         assert_eq!(highlighted, expected);
@@ -193,4 +199,37 @@ fn changing_contributors_refits_the_scene_but_opacity_keeps_the_view() {
     assert_eq!(explicit, framing_revision(&snapshot, &cfg));
     snapshot.shots.iter_mut().find(|shot| shot.id == shot_id).unwrap().sources = Some(vec![]);
     assert_ne!(explicit, framing_revision(&snapshot, &cfg));
+}
+
+#[test]
+fn explicit_sources_control_scene_instances_and_meshes() {
+    let cases: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🎭️modes/✏️edit/🪟️windows/🎥️scene/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    snapshot.assets = cases["assets"].as_array().unwrap().iter().map(|entry| ShootingAsset {
+        id: entry["id"].as_str().unwrap().into(), name: String::new(), url: entry["url"].as_str().unwrap().into(), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None,
+    }).collect();
+    snapshot.active_asset_id = "a".into();
+    let shot_id = snapshot.active_shot_id.clone();
+    for case in cases["sourceVisibility"].as_array().unwrap() {
+        let selected = case["selected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        snapshot.shots.iter_mut().find(|shot| shot.id == shot_id).unwrap().sources = Some(case["sources"].as_array().unwrap().iter().map(|id| crate::ShootingShotSource { asset_id: id.as_str().unwrap().into(), role: None, opacity: None }).collect());
+        let instances: serde_json::Value = serde_json::from_str(&world_instances_json(&snapshot, &selected)).unwrap();
+        let ids = instances.as_array().unwrap().iter().map(|instance| instance["id"].as_str().unwrap()).collect::<Vec<_>>();
+        let expected_ids = case["ids"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<Vec<_>>();
+        assert_eq!(ids, expected_ids);
+        let shot = snapshot.shots.iter().find(|shot| shot.id == shot_id).unwrap();
+        let drawing_ids = crate::standards::v1::subsets::any::io::text::snapshot::shooting_shot_assets(&snapshot, shot).unwrap().iter().map(|model| model.asset.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids, drawing_ids);
+        let meshes: serde_json::Value = serde_json::from_str(&world_meshes_json(&snapshot, &selected, &ShootingTransient::default())).unwrap();
+        let urls = meshes.as_array().unwrap().iter().filter_map(|mesh| mesh["url"].as_str()).collect::<Vec<_>>();
+        let expected_urls = case["urls"].as_array().unwrap().iter().map(|url| url.as_str().unwrap()).collect::<Vec<_>>();
+        assert_eq!(urls, expected_urls);
+        if case["sources"].as_array().unwrap().is_empty() {
+            let labels = &ShootingLabels::NATIVE_EN;
+            assert_eq!(window_measures(&snapshot, true, labels).len(), 9);
+            assert!(engagement(&snapshot, labels).session_active.unwrap());
+            let selection: serde_json::Value = serde_json::from_str(&world_selection_json(&snapshot, "move", &selected, &[])).unwrap();
+            assert_eq!(selection["ids"], json!(selected));
+        }
+    }
 }

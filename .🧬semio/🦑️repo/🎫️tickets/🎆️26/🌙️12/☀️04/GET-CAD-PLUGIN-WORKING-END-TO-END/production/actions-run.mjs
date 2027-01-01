@@ -6,6 +6,8 @@
 import { expectedOf } from "./expected-effects.mjs";
 import { check, close, session, shape, sleep, text } from "./checks-lib.mjs";
 import requiredActions from "./cad-action-inventory.instances.json" with { type: "json" };
+import keyboardContract from "./cad-action-keyboard.instances.json" with { type: "json" };
+import { witnessActionKeyboard } from "./cad-action-keyboard.mjs";
 
 const url = process.argv[2];
 const A = [95, 320], B = [215, 385];
@@ -92,6 +94,10 @@ if (process.env.PANEL && process.env.LIST) {
   if (missing.length || distinct.size !== catalog.length || unexplained.length) {
     await close();
     throw Error("Incomplete CAD Actions inventory: " + JSON.stringify({ missing, duplicateIds: catalog.length - distinct.size, unexplained }));
+  }
+  if (process.env.CAD_ACTION_INTERACTION_WITNESS === "1") {
+    try { await witnessActionKeyboard(lister, keyboardContract); }
+    catch (error) { await lister.close(); await close(); throw error; }
   }
 }
 await lister.close();

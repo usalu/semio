@@ -24,9 +24,11 @@
       "required": [
         "curve",
         "elements",
-        "gap"
+        "gap",
+        "priority"
       ],
       "properties": {
+        "priority": { "enum": ["Input", "LongestFirst", "ShortestFirst"] },
         "curve": {
           "type": "array",
           "minItems": 2,

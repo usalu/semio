@@ -1,0 +1,26 @@
+# Committed GLB draw edge
+
+`GlbInstanceMesh` now installs an observation on the renderable mesh, line and point children of its cloned Three scene. Existing object callbacks execute first with their original receiver and arguments; teardown is idempotent and restores only the hook it owns. A captured callback after teardown cannot report. The committed instance passes the callback through the existing visual-current, nonempty-geometry and scene-revision draw diagnostic. A WeakMap reader exposes the last matching canvas/surface revision, instance, mesh and exact source in memory; no source URL is placed in DOM diagnostics. The receipt is batched and represents the last submitted instance, not a complete list mapping sources to instances.
+
+The neutral `🧪️tests/🧾️glb-draw/cases.json` and real Three objects check supported primitive kinds, preserved callbacks, exact cleanup and stale callback; the diagnostic test checks source/instance association and stale surface/revision. Managed Bun run `20270101T142602513Z-38817-7901r3`: 9 passed, zero failed across this and the World opening suite. The final explicit TypeScript `this` annotation is type-only. No full TypeScript check or mounted browser run was performed.
+
+This reports renderer invocation on a matching clone, not successful GPU presentation, visible pixels, an authenticated actor-to-mesh association, or a full multi-surface transaction. No provisional preview retirement is changed.
+
+## Per-instance lookup
+
+`readWorldDrawSourceV1(canvas, surface, revision, instance, mesh)` now requires all exact identity fields. The per-canvas/current-surface/current-revision map retains distinct drawn instances despite other draw order; an inline or new-mesh draw for the same instance invalidates the old source. The retention budget is 1,024 sources and 1 MiB counted UTF-16 key/source bytes; oldest entries are discarded and oversized entries are refused. This is a conservative miss, never proof that no draw occurred. Existing callbacks report an instance at most once per canvas/revision, so an evicted source is not guaranteed to reappear; a future operation-specific reservation is needed before relying on lookup as a lossless handoff. The prior diagnostic ID set is separate existing state.
+
+Neutral fixture and actual Three GLB-child callbacks cover two independently drawn instances plus a raw inline draw, source replacement, revision and surface mismatch, count eviction, and oversized replacement. Managed Bun `20270101T142950581Z-54818-k49hyp`: 11 pass, 0 fail across GLB draw and World opening. Full TypeScript and mounted renderer checks were not run.
+
+
+## Drawable content and current surface
+
+The previous child observer counted every Three object callback. The installed Three WebGLRenderer runs the callback after returning from its render-buffer path, including when that path cannot submit useful primitives. The observer now requires a full primitive in the intersection of the geometry draw range, active group and vertex or index extent. Invisible and color-write-disabled materials and zero-instance draws cannot establish a committed visual draw receipt. Existing object callbacks still run with their original receiver and arguments. These are conservative renderer submission conditions. They do not prove GPU completion, occlusion, or visible pixels.
+
+The draw receipt store now checks the canvas’s exact nearest World surface before recording, publishing the batched result, or returning a lookup. It discards the old batch and DOM diagnostics if the canvas moves or its revision changes before publication. Source entries are keyed directly by the instance and carry the exact mesh for lookup. This removes a secondary index and ensures an oversized replacement removes its previous source receipt even when the new value cannot be retained.
+
+The drawable fixtures failed eight cases before the filter in 20270101T144200263Z-6160-ld58c6 and passed after the change in 20270101T144227003Z-8089-35gpgi. Actual jsdom canvas reparenting and oversized replacement both reproduced the stale receipt in 20270101T144321042Z-11754-12c4ts. The prior-batch reattachment case was independently red in 20270101T144444425Z-17744-9bjaev. The final focused run passed 17 Three, DOM ownership and revision wiring cases in 20270101T144505101Z-19214-uh3nrt. There is still no fresh mounted browser or visual handoff proof.
+
+The BRep actor now captures the bounded representation ID from its actual single typed mutation under the exact picker Source and mounted operation. Independent tests validated the binding schema and a Rust grammar parser accepted the implementation after accounting for the parser’s existing associated-type-default limitation on two declarations. The runtime has not been compiled. The committed snapshot URL lease and full artifact revision in the scene projection are still open. See the BRep replacement binding map and World committed revision projection notes.
+
+The broader browser media and draw suite passed all 144 tests in 20270101T144532087Z-20954-lmtarp, with the signed protocol verified before and after the run. The Pages watcher still reported -2,084 MiB against its 1,792 MiB start threshold. The existing runnable artifact's receipt was rechecked without writing the Pages folder.

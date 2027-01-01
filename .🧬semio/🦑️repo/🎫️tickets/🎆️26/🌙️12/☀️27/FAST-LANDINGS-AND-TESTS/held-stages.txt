@@ -5,7 +5,8 @@ replica-command-rows
 # A line `file: <end of a path>` holds every stage that changes, adds or deletes such a file, whatever its name.
 file: 🔌️mcp/🖼️assets/🏗️build-surface.json
 a-stored-walk-is-not-walked-again
-a-stored-walk-is-not-walked-again-stage # loses 6 files and 32 resources on the real tree (STOP by lean-builds, 31 December, 17:3x; coordinating session)
+# loses 6 files and 32 resources on the real tree (STOP by lean-builds, 31 December, 17:3x; coordinating session)
+a-stored-walk-is-not-walked-again-stage
 # The coming sync program: on live beside a sealed copy every Mac would take it at once (change-sets, 31 December, 17:52).
 next-binary-counter
 next-binary-final
@@ -59,3 +60,538 @@ strict-lock-sample-CHECK-ONLY
 strict-lock-sample-with-own-store-CHECK-ONLY
 # Tomorrow after the readiness stages, papers missing (22:23).
 runtime-entries-name-their-store
+m17-action-handoff-both-CHECK-ONLY
+# Macro stage, 23:58: in two steps, each by my GO.
+macro-freshness-on-live-CHECK-ONLY
+macro-and-own-store-CHECK-ONLY
+# Lanes: carried jobs clear up behind them, 00:50; three landings, each by my GO.
+a-carried-job-takes-its-lane-with-it-4-landing-1
+a-carried-job-takes-its-lane-with-it-4-landing-2
+a-carried-job-takes-all-its-lanes-4
+lanes-4-CHECK-ONLY
+# The gate's command does not load when promoted; the fix, 00:50.
+# The next line is version 1 only, it is void; version 2 may land (coordinating session, 1 January, 01:57).
+change-command-loads-when-promoted-stage
+lanes-and-gate-fix-in-one
+# Lanes and the gate's fix, two landings, 00:52 (replaces the three of the lanes).
+lanes-and-gate-fix
+lanes-and-gate-fix-landing-1
+lanes-and-gate-fix-landing-2
+# Version 2 of the gate's fix, 00:56; the ones without -2 are void.
+lanes-and-gate-fix-2
+lanes-and-gate-fix-2-landing-1
+lanes-and-gate-fix-2-landing-2
+# With step 5 and the refusing switch, 01:01; replaces lanes-and-gate-fix-2.
+gate-rest
+lanes-and-gate-rest
+lanes-and-gate-rest-landing-1
+lanes-and-gate-rest-landing-2
+land-command-test-keeps-to-itself
+a-switch-without-its-journal-refuses
+# Kept as the first harmless set for the gate's trial with the switch on (change-sets, 01:01).
+missing-half-oracle-of-m02
+# Void since 01:12: version 5 of the second lane stage is coming; the gate's fix goes with step 5 in the morning.
+a-carried-job-takes-all-its-lanes-5
+lanes-5-CHECK-ONLY
+lanes-5
+lanes-5-landing-1
+lanes-5-landing-2
+a-carried-job-takes-all-its-lanes-6
+lanes-6-CHECK-ONLY
+lanes-6
+lanes-6-landing-1
+lanes-6-landing-2
+gate-rest-landing-1
+gate-rest-landing-2
+# 73ab54a3, BEFORE STEP 1: write to worker-readiness and wait for its 'stopped' (its watcher clear-between-pieces.py on m07, m10, m22)
+a-clearing-detaches-its-own-image
+# Until 1 January, 02:00 these were held only because the landing tool compared the start of a name; now each by its own line.
+a-stored-walk-is-not-walked-again-red-CHECK-ONLY
+cargo-membership-knows-what-the-fleet-removed-landing-1
+cargo-membership-knows-what-the-fleet-removed-landing-2
+cargo-membership-knows-what-the-fleet-removed-landing-3
+gate-rest-void-new-first-1
+gate-rest-void-new-first-2
+land-command-test-keeps-to-itself-2
+land-command-test-keeps-to-itself-joint-CHECK-ONLY
+next-binary-old-deletions
+# XLSX: NOT READY (coordinating session, 1 January, 02:50): a further gap behind the two files, whose files exist only on g1-m11; decision at midday. XLSX on live, coordinating session, 1 January, 02:16. Order: semio-plugin first, then this, each with its own watch. Needs: XLSX crates green over live; one of play's ten components green with the two files; change-sets' 'unchanged' in the minute of the GO (tell it the minute before).
+xlsx-retained-source-of-m08
+# backbone-of-m03: lifted for the GO, 1 January, 02:46.
+# lean-builds, 1 January, 03:25: stops the hub from starting a whole graph read by itself; should be live before about 06:15. Lands only by a GO.
+# the-owner-pool-asks-the-refresh-switch: cleared 01 Jan, 03:47:15 by clear-for-landing.sh.
+# Cure of repo run (change-sets, 1 January, 03:50): lands only by clear-for-landing.sh.
+gate-reads-without-the-test-runner
+# Cut by new-files-first.py, 01 Jan 03:48: lands only by a GO.
+# gate-reads-without-the-test-runner-landing-1: cleared 01 Jan, 04:08:38 by clear-for-landing.sh.
+# Cut by new-files-first.py, 01 Jan 03:48: lands only by a GO.
+# gate-reads-without-the-test-runner-landing-2: cleared 01 Jan, 04:50:35 by clear-for-landing.sh.
+# lean-builds, 1 January, 04:19: eight Macs with unsent work take no graph work; needs the coordinating session's yes; together with step 2 of the repo run cure or after it.
+# a-mac-with-unsent-work-pulls-no-graph: cleared 01 Jan, 05:46:04 by clear-for-landing.sh.
+# Joined by chain-as-one.py, 01 Jan 04:51: lands only by a GO.
+gate-rest-2
+# The gate's rest without the repair of 01:58, 1 January, 04:52; lands only by clear-for-landing.sh.
+gate-rest-2-landing-1
+# The gate's rest without the repair of 01:58, 1 January, 04:52; lands only by clear-for-landing.sh.
+gate-rest-2-landing-2
+# gate-rest, gate-rest-landing-1 and -2 are void since 04:52: they still held the repair that is live.
+# coordinating session, 1 January, 05:02: urgent until 05:45; lands only by clear-for-landing.sh.
+# rust-partition-birth: cleared 01 Jan, 05:08:00 by clear-for-landing.sh.
+# hub-red-mends-2: WITHDRAWN by live-is-whole, 1 January, 05:04: a new dependency without its 19 locks; hub-red-mends-3 follows.
+hub-red-mends-2
+# 1 January, 05:06: way back for step 2 of the repo run cure; only by the coordinating session's word.
+repo-run-brake-back
+# live-is-whole, 1 January, 05:10; lands only by clear-for-landing.sh.
+hub-red-mends-3
+# Nobody lands there until the user has copied g1-m03's twelve plant files (coordinating session by change-sets, 1 January, 05:16); four more files there are exposed.
+folder: 🎓️teaching/🏛️architecture/🧍️staffage
+# live-is-whole, 1 January, 05:17; Rust only, needs its compile; lands only by clear-for-landing.sh.
+# folder-sync-without-a-lock: cleared 01 Jan, 05:47:14 by clear-for-landing.sh.
+# live-is-whole, 1 January, 05:17; Rust only, needs its compile; lands only by clear-for-landing.sh.
+hub-red-mends-4-without-locks
+# way back for repo run, step 1 of 2; by the coordinating session's word.
+# repo-run-brake-back-landing-1: cleared 01 Jan, 05:24:06 by clear-for-landing.sh.
+# way back for repo run, step 2 of 2; by the coordinating session's word.
+# repo-run-brake-back-landing-2: cleared 01 Jan, 05:52:51 by clear-for-landing.sh.
+# THE COMMAND OF rust-partition-birth (live since 1 January, 05:08, six files nobody loads) IS NOT TO BE CALLED ANYWHERE: after it `repo cargo` no longer builds (lean-builds, private trial 05:09 to 05:16). To be deleted in the one round of the day.
+# lean-builds, 1 January, 05:31: a plain Rust store is never moved; two steps (texts first); lands only by clear-for-landing.sh.
+a-plain-compiler-store-is-never-moved
+# Cut by new-files-first.py, 01 Jan 05:34: lands only by a GO.
+a-plain-compiler-store-is-never-moved-landing-1
+# Cut by new-files-first.py, 01 Jan 05:34: lands only by a GO.
+a-plain-compiler-store-is-never-moved-landing-2
+# Cut by new-files-first.py, 01 Jan 06:08: lands only by a GO.
+# a-clearing-detaches-its-own-image-landing-1: cleared 01 Jan, 06:35:39 by clear-for-landing.sh.
+# Cut by new-files-first.py, 01 Jan 06:08: lands only by a GO.
+a-clearing-detaches-its-own-image-landing-2
+# remote-exec, 1 January, 06:13: a carried build returns its programs, needed for the second build of the sync; lands only by clear-for-landing.sh.
+a-carried-build-returns-its-programs-2
+# lanes-6 and both its landings are void since 06:13: remote-exec lays them anew over a-carried-build-returns-its-programs-2 (same worker file).
+# part of the round of 1 January; lands only by clear-for-landing.sh.
+gate-reads-without-the-test-runner-landing-2
+# part of the round of 1 January; lands only by clear-for-landing.sh.
+a-carried-job-takes-its-lane-with-it-5
+# part of the round of 1 January; lands only by clear-for-landing.sh.
+a-carried-job-takes-all-its-lanes-7
+# Joined by chain-as-one.py, 01 Jan 06:10: lands only by a GO.
+round-1-CHECK-ONLY
+# live-is-whole, 1 January, 06:20: the author on g1-m17 mends these files; not to land, probably withdrawn.
+m17-action-handoff-joined-1
+# live-is-whole, 1 January, 06:20: the author on g1-m17 mends these files; not to land, probably withdrawn.
+m17-action-handoff-joined-2
+# live-is-whole, 1 January, 06:20: the author on g1-m17 mends these files; not to land, probably withdrawn.
+m17-action-handoff-smallest-1
+# live-is-whole, 1 January, 06:20: the author on g1-m17 mends these files; not to land, probably withdrawn.
+m17-action-handoff-smallest-2
+# Joined by chain-as-one.py, 01 Jan 06:29: lands only by a GO.
+round-2-CHECK-ONLY
+# THE OPENING OF repo run (gate-reads-without-the-test-runner-landing-2) IS OUT OF THE ROUND, 1 January, 06:28: on a Mac without a Rust store it bears a disk image and `repo cargo` then fails there (lean-builds, private trial). It opens only together with lean-builds' next cure. round-1 is void, round-2 counts.
+# CORRECTED 06:28: the birth of a FOLDER partition is not dangerous (the failure of 05:17 came from the trial itself). rust-partition-birth stays live, not deleted; still nobody calls it without lean-builds.
+# live-is-whole, 1 January, 06:38: opens the hub, one line; waits for the coordinating session's word on g1-m17's own lock.
+hub-lock-knows-nests-pack
+# remote-exec, 1 January, 06:42: after the lanes, in another round.
+a-finished-tool-comes-from-the-store
+# remote-exec, 1 January, 06:42: only on an evening when nobody works, before the whole graph read, compile green first; overlaps with live-is-whole's locks.
+root-and-hub-share-their-serde
+# NEW CONDITIONS for root-and-hub-share-their-serde (remote-exec, 1 January, 06:41), the old ones are void: laid anew after the nest line and palette are live; compile over it green; an evening without anybody at work. (The graph's cost is struck, 06:49: of 106 published graph results drawn at random none names a Cargo.lock, nor do the 49 shared lists; so a stage of locks alone needs no place before or after the whole read. A sample, not tried.)
+# finished-tool-over-today-3-CHECK-ONLY (remote-exec) lies in the light line behind the round; the two earlier folders are unused; a-finished-tool-comes-from-the-store is f01e1d3f327e0312 now. Never land the check-only folder.
+# change-sets, 1 January, 06:46: NOT to be landed, the user decides; only its tests run.
+healer-never-resets
+# lean-builds, 1 January, 06:47: papers urgent by the coordinating session; lands when worker-readiness says no live worker can be called dead.
+# the-worker-status-asks-the-kernel-once: cleared 01 Jan, 07:10:57 by clear-for-landing.sh.
+# lean-builds, 1 January, 06:47: papers urgent; lands WITH THE ROUND, so that the pools restart once; first lean-builds' answer whether the pools still work somewhere.
+a-crowded-machine-drops-its-pool-children
+# the-worker-status-asks-the-kernel-once: NOT YET (worker-readiness, 1 January, 06:47): one timeout of `ps` would be remembered as ended for good; lean-builds mends it, new sum, new papers. And open: how the running status service takes it over.
+# my cut of a-carried-build-returns-its-programs-2, 1 January, 06:50; step 1 of 2
+# a-carried-build-returns-its-programs-2-landing-1: cleared 01 Jan, 07:06:39 by clear-for-landing.sh.
+# my cut of a-carried-build-returns-its-programs-2, 1 January, 06:50; step 2 of 2
+# a-carried-build-returns-its-programs-2-landing-2: cleared 01 Jan, 07:37:07 by clear-for-landing.sh.
+# the-worker-status-asks-the-kernel-once: mended, 2fba85c9cdeee185; worker-readiness says yes to exactly this sum (1 January, 06:51); ONE landing; takes effect only when the service restarts.
+# a-crowded-machine-drops-its-pool-children: answered (lean-builds, 06:50): a child finishes its project, none is killed (after 10 minutes the one project is given back); busy Macs take none, by intent. Lands with the round.
+# hub-lock-knows-nests-pack: STOP (change-sets, 1 January, 06:54). g1-m17 is a Mac that only RECEIVES (its ground is unsealed since 25 December): there an own text that differs is set back to the arriving one, whole, without any copy. Not before the author knows, or the coordinating session says yes to exactly that.
+# lean-builds, 1 January, 06:58: with the round, in the same step as a-crowded-machine-drops-its-pool-children, before the whole graph read (shared closure).
+the-pool-forgets-children-that-are-gone
+# 1 January, 06:58, by the mended exposed-before-a-landing.py: g1-m03, m06, m17, m20 (and m02, m11, m12, m22) only receive; an own text there is REPLACED whole. Until their sync is off, or the author or the coordinating session says yes to the replacement:
+#   hub-red-mends-4-without-locks: g1-m03 31ee4f3f93d3, 48756ada25fe; g1-m17 46dd1d846ee7
+#   gate-rest-2 (and the round): g1-m06 435077d56ef4, the land command's native test
+#   the lanes (and the round): g1-m12 05215eebcf69, its sync is off
+#   clean: clearing step 2, programs-2 (only g1-m08, sync off), the three load stages.
+# hub-lock-knows-nests-pack 830cea875a911ffc is VOID since 06:57:52: nest 2d got a dependency as well (semio-framework-hash); live-is-whole lays a new stage with both lines.
+# the-pool-forgets-children-that-are-gone: 8fe1154286c1a7b6 counts (lean-builds, 1 January, 07:01), f0cc017a is void; goes into the round's next joint state.
+# repo run OPENS ONLY AFTER TWO THINGS (lean-builds, 07:01): the-compiler-partition-is-born-as-a-folder (helps only Macs without or with an empty store: m14, m20) AND taking over a plain store in place (12 of 15 Macs have one with content; being built). Not before both.
+# hub-lock-knows-nests-pack: VOID, struck (live-is-whole, 1 January, 07:02): g1-m01's author sent the lock with both lines at 06:57:55; the hub is open.
+# live-is-whole, 1 January, 07:05: takes the place of hub-red-mends-4 (void); waits for the compile and the coordinating session's named yes for g1-m03's two texts.
+three-mends-below-the-hub
+# Joined by chain-as-one.py, 01 Jan 07:09: lands only by a GO.
+round-3-CHECK-ONLY
+# round-2 is void, ROUND-3 counts (6bd81df430992aaa, 35 files): clearing step 2, Rust store repair, gate-rest-2, programs-2 step 2, both lanes, both pool stages (1 January, 07:09).
+# coordinating session, 1 January, 07:12: next of all, urgent; held until change-sets and worker-readiness say whether the sync restarts by it.
+# disk-sweep-sends-nothing: cleared 01 Jan, 07:22:20 by clear-for-landing.sh.
+# worker-readiness, 1 January, 07:16: one test only, green awaited; goes with the round.
+the-lifecycle-test-holds-below-a-long-path
+# KNOWN RED IN MY COPY ONLY, not a fault of live (worker-readiness, 07:16): worker-status lifecycle.test.ts, case 'a link to the native dispatcher that refuses…': the copy's path is longer than the 160 characters the message is cut to. Until that stage is live, every stage of the folder shows it.
+# change-sets, 1 January, 07:18: MUST NOT LAND: it mends the self-check of the sync's new code, and then every running sync restarts at once; each start can end in 'receives only'. Only with the second build of the sync.
+self-check-last-schema
+# change-sets, 1 January, 07:18: MUST NOT LAND: it mends the self-check of the sync's new code, and then every running sync restarts at once; each start can end in 'receives only'. Only with the second build of the sync.
+self-check-catalogues
+# change-sets, 1 January, 07:15: b23adfc475d080f7; after disk-sweep-sends-nothing, in calm, on the coordinating session's word; then worker-readiness ends the hub's healer once.
+healer-asks-for-no-repeats
+# healer-never-resets: stale soon, change-sets lays it anew; its tests need not run.
+# Joined by chain-as-one.py, 01 Jan 07:15: lands only by a GO.
+round-4-CHECK-ONLY
+# Joined by chain-as-one.py, 01 Jan 07:15: lands only by a GO.
+round-5-CHECK-ONLY
+# Joined by chain-as-one.py, 01 Jan 07:19: lands only by a GO.
+round-6-CHECK-ONLY
+# live-is-whole, 1 January, 07:20: 157 locks; order and time by the coordinating session (groups of ten from 12:15 below load 30, else 23:30, or one landing).
+# waiting-locks: cleared 01 Jan, 09:40:43 by clear-for-landing.sh.
+# NEVER WITHOUT THE COORDINATING SESSION (change-sets, 1 January, 07:23): putting a finished native program into the store (v1/bootstrap/code, v1/native), a release build, 'sealed' or 'promoted' of the sync program: that alone starts the nine sending syncs anew, one after the other. The reason of 07:18 (a self-check that fails) was wrong: without such a program it is not even reached.
+# coordinating session, 1 January, 07:27: HELD FOR THE USER'S YES: files of healer-that-never-harms-stage must not land alone (apply-stage.py, line 44 to 48: running Macs could switch to a sealed program by themselves). Papers may be finished.
+disk-sweep-sends-nothing
+# my cut of round-6 (c6d9c0a14984c0a1), 1 January, 07:32; papers: tests 35 of 35 green on this text (34 at 07:28:49, one timing test again at 07:30:50), types and would-promote running.
+# round-6-landing-1: cleared 01 Jan, 07:47:03 by clear-for-landing.sh.
+# my cut of round-6 (c6d9c0a14984c0a1), 1 January, 07:32; papers: tests 35 of 35 green on this text (34 at 07:28:49, one timing test again at 07:30:50), types and would-promote running.
+# round-6-landing-2: cleared 01 Jan, 08:47:26 by clear-for-landing.sh.
+# lean-builds, 1 January, 07:47: the cure for repo run; lands AFTER a-plain-compiler-store-is-never-moved; needs a whole repo run tried in a private repository before repo run opens.
+repo-run-and-repo-cargo-share-one-store
+# lean-builds, 1 January, 07:47: dropped, replaced by repo-run-and-repo-cargo-share-one-store.
+the-compiler-partition-is-born-as-a-folder
+# live-is-whole, 1 January, 08:03: opens the hub; both in ONE landing (hub-loads-again); waits for the coordinating session's named yes and until 08:20 for g1-m10's author.
+draw-pdf-writer-has-its-manifest
+# live-is-whole, 1 January, 08:03: opens the hub; both in ONE landing (hub-loads-again); waits for the coordinating session's named yes and until 08:20 for g1-m10's author.
+hub-list-and-lock-whole
+# Joined by chain-as-one.py, 01 Jan 08:03: lands only by a GO.
+hub-loads-again
+# live-is-whole, 1 January, 08:08: in one landing with draw-pdf-writer-has-its-manifest (hub-loads-again-2), at its word at 08:20.
+# hub-good-list-again: cleared 01 Jan, 08:52:50 by clear-for-landing.sh.
+# Joined by chain-as-one.py, 01 Jan 08:07: lands only by a GO.
+# hub-loads-again-2: cleared 01 Jan, 08:24:36 by clear-for-landing.sh.
+# DELETIONS (coordinating session, 1 January, 08:08): the hub holds back every deletion since 31 December, 06:36:58; a landing with deletes is not done on the Macs.
+# mine, 1 January, 08:27: no machine can promote its tools since 08:00.
+# the-stage-cache-hands-on-its-new-name: cleared 01 Jan, 08:32:09 by clear-for-landing.sh.
+# Joined by chain-as-one.py, 01 Jan 08:25: lands only by a GO.
+round-6-step-2-with-the-name-CHECK-ONLY
+# live-is-whole, 1 January, 08:26: the last two of the five files; named yes of the coordinating session.
+# draw-session-tests-have-their-crate: cleared 01 Jan, 08:28:19 by clear-for-landing.sh.
+# three of its five files live since 08:25:45 (hub-loads-again-2); the other two as draw-session-tests-have-their-crate.
+hub-and-drawing-load-again
+# live-is-whole and the coordinating session, 1 January, 08:47: yes WITHDRAWN, it would go over a text g1-m18 sent at 08:41:50; until both authors have answered.
+drawing-thumbnail-has-its-files
+# mine, 1 January, 08:55: NOT to be landed the usual way; it goes through repo land change as the first set of the trial.
+set-0-of-the-switch
+# live-is-whole, 1 January, 08:52: named yes, no compile asked for
+# energy-geometry-has-its-files: cleared 01 Jan, 08:55:43 by clear-for-landing.sh.
+# live-is-whole, 1 January, 08:52: named yes, no compile asked for
+# acoustic-has-its-buffer: cleared 01 Jan, 08:56:19 by clear-for-landing.sh.
+# live-is-whole, 1 January, 09:02: opens the hub; no yes yet, the author on g1-m16 is asked; only on the coordinating session's named yes and live-is-whole's word.
+puzzle-5d-names-gltf-model
+# coordinating session, 1 January, 09:10: the standing yes ENDS; g1-m01's author sent list and lock at 09:00:05 from their own work.
+hub-good-list-again
+# live-is-whole, 1 January, 09:10: with puzzle-5d-names-gltf-model in one landing (hub-loads-again-3); g1-m10 has another unsent text at the path; no yes yet.
+hub-inference-has-its-manifest
+# Joined by chain-as-one.py, 01 Jan 09:10: lands only by a GO.
+hub-loads-again-3
+# live-is-whole, 1 January, 09:19: new files the sync left behind, standing and named yes; look within 15 minutes of 09:17.
+# left-behind-first: cleared 01 Jan, 09:22:06 by clear-for-landing.sh.
+# live-is-whole, 1 January, 09:19: new files the sync left behind, standing and named yes; look within 15 minutes of 09:17.
+# left-behind-specular: cleared 01 Jan, 09:26:23 by clear-for-landing.sh.
+# RULE (1 January, 09:35): stages in the tools' code are gathered into ONE joint landing (after the read, else in the evening); each such landing starts every agent anew, three minutes a Mac. Waiting for it: cargo-membership-step-1 and -2, shard worker (if it is tool code), a-plain-compiler-store-is-never-moved, repo-run-and-repo-cargo-share-one-store, a-finished-tool-comes-from-the-store, a-restart-is-supervised-through-the-door-role.
+# change-sets, 1 January, 09:44: for my tests first; tools' code, gathered landing after the read.
+gate-names-what-is-missing
+# change-sets, 1 January, 09:44: for my tests first; tools' code, gathered landing after the read.
+gate-asks-live-plus-the-set
+# Joined by chain-as-one.py, 01 Jan 09:54: lands only by a GO.
+gate-both-CHECK-ONLY
+# live-is-whole, 1 January, 09:44: opens the hub, standing yes for left-behind new files.
+# hub-trinity-rewriting-has-its-files: cleared 01 Jan, 09:57:46 by clear-for-landing.sh.
+# live-is-whole, 1 January, 09:52: new files left behind; standing yes and two named ones (coordinating session, 10:00)
+# left-behind-second: cleared 01 Jan, 10:16:18 by clear-new-files.py.
+# live-is-whole, 1 January, 09:52: new files left behind; standing yes and two named ones (coordinating session, 10:00)
+# left-behind-06-m10-alone: cleared 01 Jan, 10:02:08 by clear-new-files.py.
+# live-is-whole, 1 January, 09:52: new files left behind; standing yes and two named ones (coordinating session, 10:00)
+# left-behind-12-m07-alone: cleared 01 Jan, 10:02:08 by clear-new-files.py.
+# mine, 1 January, 10:06: no machine can promote its tools; standing yes for left-behind new files of g1-m07
+# snapshot-has-its-two-files: cleared 01 Jan, 10:10:21 by clear-new-files.py.
+# lean-builds, 1 January, 09:47: in a shared closure; before the next whole read, in the gathered landing; order: this, then a-waiting-command-waits-outside.
+a-restart-is-supervised-through-the-door-role
+# lean-builds, 1 January, 09:47: after the door role; about 3 GB a Mac; two of its files held unsent by another Mac (list of 31 December, oldest copy g1-m05): look before landing.
+a-waiting-command-waits-outside
+# left-behind-second (58ded920) without room-stl.mjs, which g1-m21's author has written on since; standing yes
+# left-behind-second-17: never laid
+# live-is-whole, 1 January, 10:10: waits for a named yes.
+drawing-thumbnail-whole
+# Joined by chain-as-one.py, 01 Jan 10:19: lands only by a GO.
+gathered-tools-CHECK-ONLY
+# live-is-whole, 1 January, 10:17: 38 new files, standing yes
+left-behind-third
+# left-behind-third without what its authors have changed since; standing yes
+# left-behind-third-still: cleared 01 Jan, 10:23:08 by clear-new-files.py.
+# g1-m21's author changed five trinity files after the clearing of 10:23; replaced by left-behind-third-rest
+left-behind-third-still
+# being looked at
+# left-behind-third-rest: cleared 01 Jan, 10:29:44 by clear-new-files.py.
+# two files of it changed on g1-m21 after 10:29; laid anew as small stages left-behind-t3-NN
+left-behind-third-rest
+# only the source of left-behind-t3-NN, never to be landed itself
+left-behind-third-quiet
+# being looked at
+# left-behind-t3-01: cleared 01 Jan, 10:33:00 by clear-new-files.py.
+# being looked at
+# left-behind-t3-02: cleared 01 Jan, 10:33:00 by clear-new-files.py.
+# being looked at
+# left-behind-t3-03: cleared 01 Jan, 10:33:00 by clear-new-files.py.
+# being looked at
+# left-behind-t3-04: cleared 01 Jan, 10:33:00 by clear-new-files.py.
+# being looked at
+# left-behind-t3-05: cleared 01 Jan, 10:33:00 by clear-new-files.py.
+# being looked at
+# left-behind-t3-06: cleared 01 Jan, 10:33:00 by clear-new-files.py.
+# being looked at
+# left-behind-t3-07: cleared 01 Jan, 10:33:00 by clear-new-files.py.
+# being looked at
+# left-behind-t3-08: cleared 01 Jan, 10:33:00 by clear-new-files.py.
+# being looked at
+# left-behind-t3-09: cleared 01 Jan, 10:33:00 by clear-new-files.py.
+# never landed in this form: 937c3b76 holds f5b3360d of the waiting stage, which refuses commands
+gathered-tools
+# Joined by chain-as-one.py, 01 Jan 10:36: lands only by a GO.
+gathered-tools-2-CHECK-ONLY
+# the way back; only when the landing goes wrong, by the coordinating session's word
+gathered-tools-2-way-back-1
+# the way back; only when the landing goes wrong, by the coordinating session's word
+gathered-tools-2-way-back-2
+# the way back; only when the landing goes wrong, by the coordinating session's word
+waiting-small-way-back-1
+# the way back; only when the landing goes wrong, by the coordinating session's word
+waiting-small-way-back-2
+# two files of it changed on g1-m21; the rest is left-behind-t3-07b
+left-behind-t3-07
+# being looked at
+# left-behind-t3-07b: cleared 01 Jan, 10:40:55 by clear-new-files.py.
+# waits for the coordinating session's word on the lock
+# left-behind-drawing-thumbnail-with-its-lock: cleared 01 Jan, 11:30:51 by clear-for-landing.sh.
+# a comparison, never landed
+gathered-tools-2-live-side-CHECK-ONLY
+# c7b842e3: one type error in the waiting stage; three test files not judged
+gathered-tools-2
+# being looked at; the coordinating session's word on the root's lock is missing
+left-behind-drawing-thumbnail-with-two-locks
+# being looked at: framework shut on live since 11:05:24
+left-behind-planar-preview
+# being looked at
+# left-behind-planar-preview-opens: cleared 01 Jan, 11:15:42 by clear-new-files.py.
+# its one file is live since 11:16:54 by left-behind-planar-preview-opens
+framework-planar-preview-has-its-manifest
+# Joined by chain-as-one.py, 01 Jan 11:20: lands only by a GO.
+gathered-tools-3-CHECK-ONLY
+# the way back; only by the coordinating session's word
+gathered-tools-3-way-back-1
+# the way back; only by the coordinating session's word
+gathered-tools-3-way-back-2
+# laid by workspace-bell.py, to be looked at
+# left-behind-opens-01-112734: a trial of workspace-bell.py, taken away again
+# only the source of the small ones
+left-behind-fourth
+# only the source of left-behind-t4-NN
+left-behind-fourth-still
+# being looked at
+# left-behind-t4-01: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-02: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-03: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-04: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-05: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-06: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-07: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-08: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-09: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-10: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-11: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-12: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-13: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-14: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-15: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-16: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-17: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-18: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-19: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-20: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-21: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-22: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-23: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+# left-behind-t4-24: cleared 01 Jan, 11:31:00 by clear-new-files.py.
+# being looked at
+left-behind-mask-fade
+# laid by workspace-bell.py, to be looked at
+# left-behind-opens-01-113316: acted case of workspace-bell.py
+# live-is-whole, 11:34: g1-m16 wrote its own at 11:26:26; waits for a new list, 30 minutes after its last writing at the earliest
+double-source-custody-original
+# for 12:00, coordinating session's yes; last look by fast-landings shortly before
+# double-flow-tidy-joined: cleared 01 Jan, 12:00:40 by clear-for-landing.sh.
+# g1-m21 has its own text of touch-menu.mjs (7bc776ec358a), for the list of doubles
+left-behind-t4-18
+# waits for the official tests and the coordinating session's named word
+tools-gathered-step-1
+# waits for the official tests and the coordinating session's named word
+tools-gathered-step-2
+# Joined by chain-as-one.py, 01 Jan 11:53: lands only by a GO.
+door-and-outside-CHECK-ONLY
+# the way back; only by the coordinating session's word
+door-and-outside-way-back-1
+# the way back; only by the coordinating session's word
+door-and-outside-way-back-2
+# waits for tests, types, would-promote and the coordinating session's named word
+# door-and-outside-step-1: cleared 01 Jan, 14:48:03 by clear-for-landing.sh.
+# waits for tests, types, would-promote and the coordinating session's named word
+# door-and-outside-step-2: cleared 01 Jan, 15:03:41 by clear-for-landing.sh.
+# the way back of the lease; only when a real call is red
+door-and-outside-way-back-lease
+# laid by land-in-steps.py; waits for the papers and the named word
+# trial-of-the-steps-step-1
+# laid by land-in-steps.py; waits for the papers and the named word
+# trial-of-the-steps-step-2
+# laid by land-in-steps.py; waits for the papers and the named word
+# trial-of-the-steps-step-3
+# laid by land-in-steps.py; waits for the papers and the named word
+# trial-of-the-steps-way-back-1
+# laid by land-in-steps.py; waits for the papers and the named word
+# trial-of-the-steps-way-back-2
+# laid by land-in-steps.py; waits for the papers and the named word
+# trial-of-the-steps-way-back-3
+# pause of small landings, coordinating session, 12:08, until the queues of m07, m10, m15 are below 100
+left-behind-t4-24
+# pause of small landings since 12:08; asked the coordinating session at 12:13, since g1-m01 does not become empty by it
+m01-product
+# pause of small landings since 12:08; asked the coordinating session at 12:13, since g1-m01 does not become empty by it
+m01-notes
+# laid by workspace-bell.py, to be looked at
+left-behind-opens-01-121817
+# laid by workspace-bell.py, to be looked at
+left-behind-opens-01-121850
+# laid by workspace-bell.py, to be looked at
+# left-behind-opens-01-122044: cleared 01 Jan, 12:21:02 by clear-new-files.py.
+# Joined by chain-as-one.py, 01 Jan 12:23: lands only by a GO.
+door-outside-lease-CHECK-ONLY
+# laid by land-in-steps.py; waits for the papers and the named word
+# trial-of-the-steps-step-1
+# laid by land-in-steps.py; waits for the papers and the named word
+# trial-of-the-steps-step-2
+# laid by land-in-steps.py; waits for the papers and the named word
+# trial-of-the-steps-step-3
+# laid by land-in-steps.py; waits for the papers and the named word
+# trial-of-the-steps-way-back-1
+# laid by land-in-steps.py; waits for the papers and the named word
+# trial-of-the-steps-way-back-2
+# laid by land-in-steps.py; waits for the papers and the named word
+# trial-of-the-steps-way-back-3
+# 80f87f6c is overtaken; the pair with the empty list comes about 12:55
+door-outside-lease
+# being looked at; the coordinating session's yes holds by content (12:2x)
+# flow-tidy-with-m01: cleared 01 Jan, 12:47:35 by clear-for-landing.sh.
+# Joined by chain-as-one.py, 01 Jan 12:43: lands only by a GO.
+door-off-CHECK-ONLY
+# asks at once for the new 📇️kept/ at every start of a repo command; live-is-whole turns it round
+journal-reading
+# being looked at; yes of the coordinating session 12:02 and 12:4x
+# a-clearing-holds-the-stores-lease: cleared 01 Jan, 14:43:25 by clear-for-landing.sh.
+# last of the door's landings; only when every running Mac has the rest
+waiting-outside-is-switched-on
+# 8110dc56 is overtaken: an old trampoline with the full list loses its place; new sums about 13:20
+door-off
+# being looked at
+# journal-reading-1-kept: cleared 01 Jan, 13:02:04 by clear-new-files.py.
+# only when both files of step 1 lie on every running Mac, g1-m01 too
+journal-reading-2-question
+# being looked at; younger than ten minutes, needs the coordinating session's word
+left-behind-tools-need-capture
+# after step 1 on all eight running Macs, one test run, and the coordinating session's yes for 8f851bd2
+journal-reading-2-and-list-1
+# Joined by chain-as-one.py, 01 Jan 13:13: lands only by a GO.
+door-off-2-CHECK-ONLY
+# laid by land-in-steps.py; waits for the papers and the named word
+door-and-outside-step-3
+# only for checking, never landed
+half-new-kernel-CHECK-ONLY
+# laid by land-in-steps.py; waits for the papers and the named word
+door-and-outside-way-back-3
+# the way back; lifted only when a real call is red after the landing
+door-and-outside-way-back-0
+# laid by tools-left-behind.py, to be looked at
+left-behind-tools-01-133255
+# 📸️snapshot is being rebuilt by g1-m07 and g1-m16
+left-behind-40-m21
+# needs the coordinating session's named yes: a closed place
+snapshot-back-to-its-authors
+# laid by join-stale.py, to be looked at
+# joined-again-01-135322: cleared 01 Jan, 14:47:25 by clear-for-landing.sh.
+# laid by join-stale.py, to be looked at
+# joined-again-01-135323: cleared 01 Jan, 14:29:46 by clear-for-landing.sh.
+# laid by join-stale.py, to be looked at
+joined-again-01-135325
+# waits for the coordinating session's named yes about g1-m16's text
+orientation-of-m10
+# needs the named yes: three people are at it
+joined-again-01-app-trait
+# needs the named yes: three people are at it
+joined-again-01-editor-trait
+# goes with or after step 3 of the door
+the-test-of-waiting-outside-keeps-its-own-time
+# laid by join-stale.py, to be looked at
+joined-again-01-144838
+# waits for the coordinating session's named yes
+# laid by land-in-steps.py; waits for the papers and the named word
+door-last-step-1
+# laid by land-in-steps.py; waits for the papers and the named word
+door-last-way-back-1
+# waits for the coordinating session's named yes
+# waits for the coordinating session's named yes
+# my look first
+# left-behind-trinity-of-m07: cleared 01 Jan, 15:27:53 by clear-new-files.py.
+# my look first
+left-behind-nest-of-m01
+# my look first
+# left-behind-energy-of-m15: cleared 01 Jan, 15:18:49 by clear-new-files.py.
+# laid by live-is-whole, waits for its GO and the last look of fast-landings
+left-behind-shooting-of-m21
+# laid by live-is-whole, waits for its GO and the last look of fast-landings
+# left-behind-semio-brep-of-m21: cleared 01 Jan, 15:27:53 by clear-new-files.py.
+# laid by live-is-whole, waits for its GO and the last look of fast-landings
+# left-behind-puzzle-2d-of-m07: cleared 01 Jan, 15:27:53 by clear-new-files.py.
+# laid by live-is-whole, waits for its GO and the last look of fast-landings
+left-behind-tessellation-of-m21
+# laid by workspace-bell.py, to be looked at
+# left-behind-opens-01-152707: cleared 01 Jan, 15:28:09 by clear-new-files.py.
+# laid by live-is-whole, waits for its GO and the last look of fast-landings
+left-behind-draw-of-m10
+# laid by live-is-whole, waits for its GO and the last look of fast-landings
+left-behind-stdio-brep-of-m21
+# two locks completed by Cargo, wait for the coordinating session's yes by sum and for the crate itself
+left-behind-locks-for-stdio-brep
+# hub lock by Cargo, waits for the coordinating session's yes by sum and for the crate itself
+left-behind-locks-hub-for-brep
+# g1-m01 has an own block lock, waits
+left-behind-locks-block-for-brep
+# laid by workspace-bell.py, to be looked at
+left-behind-opens-01-154652

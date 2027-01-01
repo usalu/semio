@@ -1,48 +1,81 @@
-const view = async (file: Blob, start: number, length: number) => new DataView(await file.slice(start, start + length).arrayBuffer());
+import { readPictureExifOrientationV1 } from "../🧭️exif-orientation/🟦️.ts";
 
-/** 🧭️ Reads the first TIFF directory without loading image data or unrelated metadata. */
-async function exifOrientation(file: Blob, start: number, end: number): Promise<number> {
-  if (end - start < 8) return 1;
-  let header = await view(file, start, 8);
-  if (header.getUint32(0) === 0x45786966 && header.getUint16(4) === 0) {
-    start += 6;
-    if (end - start < 8) return 1;
-    header = await view(file, start, 8);
-  }
-  const little = header.getUint16(0) === 0x4949;
-  if ((!little && header.getUint16(0) !== 0x4d4d) || header.getUint16(2, little) !== 42) return 1;
-  const offset = header.getUint32(4, little);
-  const directory = start + offset;
-  if (offset < 8 || directory + 2 > end) return 1;
-  const count = (await view(file, directory, 2)).getUint16(0, little);
-  if (directory + 2 + count * 12 > end) return 1;
-  for (let first = 0; first < count; first += 256) {
-    const entries = await view(file, directory + 2 + first * 12, Math.min(256, count - first) * 12);
-    for (let i = 0; i < entries.byteLength; i += 12) {
-      if (entries.getUint16(i, little) !== 0x0112) continue;
-      if (entries.getUint16(i + 2, little) !== 3 || entries.getUint32(i + 4, little) !== 1) return 1;
-      const orientation = entries.getUint16(i + 8, little);
-      return orientation >= 1 && orientation <= 8 ? orientation : 1;
-    }
-  }
-  return 1;
+const WEBP_METADATA_PAGE_BYTES = 4096;
+
+type WebpScan = Readonly<{ current: () => boolean; prefix: Uint8Array; maximumReads: number }>;
+
+type WebpOrientation = Readonly<{ orientation: number; exif?: number; featureFlags?: number }>;
+
+const uprightWebp = { orientation: 1 };
+
+/** 🔎️ Reads EXIF orientation without decoding the image. */
+export async function readWebpOrientationV1(file: Blob): Promise<number> {
+  return (await scanWebpOrientation(file))?.orientation ?? 1;
 }
 
-/** 🖼️ Walks padded RIFF chunks inside the declared WebP extent. */
-export async function readWebpOrientationV1(file: Blob): Promise<number> {
-  if (file.size < 12) return 1;
-  const header = await view(file, 0, 12);
-  if (header.getUint32(0) !== 0x52494646 || header.getUint32(8) !== 0x57454250) return 1;
-  const end = Math.min(file.size, 8 + header.getUint32(4, true));
+/** 🪞️ Gives the browser an orientation-neutral WebP and the transform to apply after decoding. */
+export function prepareWebpDecodeV1(file: Blob): Promise<Readonly<{ source: Blob; orientation: number }>>;
+export function prepareWebpDecodeV1(file: Blob, options: WebpScan): Promise<Readonly<{ source: Blob; orientation: number }> | undefined>;
+export async function prepareWebpDecodeV1(file: Blob, options?: WebpScan) {
+  const metadata = await scanWebpOrientation(file, options);
+  if (!metadata || (options && !options.current())) return undefined;
+  const { orientation, exif, featureFlags } = metadata;
+  if (orientation === 1 || exif === undefined) {
+    return { source: file.type === "image/webp" ? file : new Blob([file], { type: "image/webp" }), orientation };
+  }
+  const header = featureFlags === undefined ? [file.slice(0, exif)]
+    : [file.slice(0, 20), Uint8Array.of(featureFlags & ~8), file.slice(21, exif)];
+  const source = new Blob([...header, Uint8Array.of(74, 85, 78, 75), file.slice(exif + 4)], { type: "image/webp" });
+  return { source, orientation };
+}
+
+/** 🖼️ Walks padded RIFF chunks in bounded reads, using any bytes already held by the caller. */
+async function scanWebpOrientation(file: Blob, options?: WebpScan): Promise<WebpOrientation | undefined> {
+  const current = options?.current ?? (() => true);
+  let page = options?.prefix ?? new Uint8Array();
+  let first = 0, end = file.size, reads = 0;
+  const cached = (at: number, length: number) => at >= first && at + length <= first + page.byteLength
+    ? new DataView(page.buffer, page.byteOffset + at - first, length) : undefined;
+  const read = async (at: number, length: number) => {
+    if (!current()) return undefined;
+    const hit = cached(at, length);
+    if (hit) return hit;
+    if (at + length > end || reads >= (options?.maximumReads ?? Infinity)) return undefined;
+    reads++;
+    const bytes = await file.slice(at, Math.min(end, at + Math.max(length, WEBP_METADATA_PAGE_BYTES))).arrayBuffer();
+    if (!current()) return undefined;
+    first = at;
+    page = new Uint8Array(bytes);
+    return cached(at, length);
+  };
+  if (!current()) return undefined;
+  if (file.size < 12) return uprightWebp;
+  const header = await read(0, 12);
+  if (!header || !current()) return undefined;
+  if (header.getUint32(0) !== 0x52494646 || header.getUint32(8) !== 0x57454250) return uprightWebp;
+  end = Math.min(file.size, 8 + header.getUint32(4, true));
+  let featureFlags: number | undefined;
   for (let at = 12; at + 8 <= end;) {
-    const chunk = await view(file, at, 8);
+    if (!current()) return undefined;
+    const chunk = cached(at, 8) ?? await read(at, 8);
+    if (!chunk || !current()) return undefined;
     const length = chunk.getUint32(4, true);
-    at += 8;
-    if (at + length > end) return 1;
-    if (chunk.getUint32(0) === 0x45584946) return exifOrientation(file, at, at + length);
+    const type = chunk.getUint32(0);
+    const payload = at + 8;
+    if (payload + length > end) return uprightWebp;
+    if (at === 12 && type === 0x56503858 && length >= 1) {
+      const flags = cached(payload, 1) ?? await read(payload, 1);
+      if (!flags) return undefined;
+      featureFlags = flags.getUint8(0);
+    }
+    if (type === 0x45584946) {
+      const orientation = await readPictureExifOrientationV1(read, payload, payload + length);
+      return orientation === undefined ? undefined : { orientation, exif: at, featureFlags };
+    }
+    at = payload;
     at += length + (length & 1);
   }
-  return 1;
+  return uprightWebp;
 }
 
 /** 🔄️ Maps the source axes to the upright preview, including reflected orientations. */

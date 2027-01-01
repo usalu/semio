@@ -356,6 +356,10 @@ CREATE INDEX IF NOT EXISTS idx_artifact_cas_reference_object_lookup ON hub_artif
 
 CREATE INDEX IF NOT EXISTS idx_membership_user ON hub_space_membership (user_id);
 CREATE INDEX IF NOT EXISTS idx_directory_event_space ON hub_directory_event (space_id, recorded_at);
+CREATE INDEX IF NOT EXISTS idx_directory_member_event ON hub_directory_event (space_id, user_id, kind, seq)
+    WHERE kind IN ('member.upserted', 'member.removed', 'invite.redeemed');
+CREATE INDEX IF NOT EXISTS idx_directory_space_authority_event ON hub_directory_event (space_id, kind, seq)
+    WHERE kind IN ('space.archived', 'space.deleted');
 CREATE INDEX IF NOT EXISTS idx_sync_session_document ON hub_sync_session (document_id, disconnected_at);
 CREATE INDEX IF NOT EXISTS idx_sync_session_space ON hub_sync_session (space_id, disconnected_at);
 CREATE INDEX IF NOT EXISTS idx_space_invite_space ON hub_space_invite (space_id);

@@ -1,0 +1,26 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/📐️geometry/🗂️spatial-grid/🦀️.rs",
+      "before": "4693bb463086ae4a856bf3c0aabb4b668c465d67cc4012bb227542f1dbd97f75",
+      "after": "d171424b34e5dc9c18c96ad573dd6bc8fd039edd86942f7b2a9fce5833de1b74",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/📐️geometry/🗂️spatial-grid/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "6298ee84e28b8fcd70df8f0fd1ce39f457493ba1f848457b9d50e98d0e341ff9",
+      "after": "24d71105a115be0b9d07e04ed5e279b9957f07530a6997aa3432735a7cda5b42",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/📐️geometry/🗂️spatial-grid/🧪️tests/🔬️unit/turns.json",
+      "before": null,
+      "after": "bd1270557d135c699d9b6eabbe5887758c517d8e9d8e62b80c3ca1df310430c2",
+      "source": "object"
+    }
+  ]
+}

@@ -8,9 +8,7 @@ for case in data["cases"]:
     except ValueError:
         found = None
     mode, machines = (found.get("mode"), found.get("machines")) if isinstance(found, dict) else (None, None)
-    if mode == "hold" and isinstance(machines, list):
-        verdict = "hold" if {"*", case["machine"]} & set(machines) else "observe"
-    else:
-        verdict = "observe" if mode == "observe" else "off"
+    listed = isinstance(machines, list) and {"*", case["machine"]} & set(machines)
+    verdict = mode if listed and mode in ("observe", "asked", "hold") else "off"
     assert verdict == case["mode"], case["name"]
 print("guard switch vectors hold")

@@ -22,7 +22,8 @@
 //! forwarder thread necessary in the first place (`💻️os/🖥️host/🎠️activation/🦀️.rs`'s deleted
 //! `semio-os-host-kernel-shard-forward-*` threads) no longer exists.
 
-use semio_plugin_host_shard::{AdmissionLimit, SharedThreadTransport, DeferredAuthority, FixedOwnerRing, SHARD_DEFERRED_BYTES, SHARD_DEFERRED_ITEMS, SHARD_FRAME_MAX_BYTES, ShardDrive, ShardLoop, ShardOutcome, ShardTransports};
+pub use semio_plugin_host_shard::RetainedTurnInput;
+use semio_plugin_host_shard::{AdmissionLimit, FixedNativeRangeCloseStep, SharedThreadTransport, DeferredAuthority, FixedOwnerRing, SHARD_DEFERRED_BYTES, SHARD_DEFERRED_ITEMS, SHARD_FRAME_MAX_BYTES, ShardDrive, ShardLoop, ShardOutcome, ShardTransports};
 use semio_plugin_host_guest_runtime::{GuestInstance, GuestRuntime, GuestRuntimes};
 use semio_framework_actor::{ActorId, Lane as ActorLane, ShardTransport, ThreadTransport};
 use semio_framework_async::{Job as PoolJob, Lane as PoolLane, WorkerPool, WorkerSubmitErrorKind};
@@ -70,27 +71,58 @@ fn pool_lane_for_rank(rank: u8) -> PoolLane {
 /// from whichever `WorkerPool` worker thread happened to execute that shard's turn: "completion
 /// notification through the pool," no separate thread ever reads a channel to relay it.
 pub struct OutcomeSink {
-    queue: Mutex<VecDeque<ShardOutcome>>,
+    state: Mutex<OutcomeSinkState>,
     ready: Condvar,
+}
+
+#[derive(Default)]
+struct OutcomeSinkState {
+    queue: VecDeque<ShardOutcome>,
+    range_ready: bool,
+}
+
+/// 🚦 Independent notifications for an actor outcome and parked native range checkouts.
+pub enum OutcomeWake {
+    RangeReady,
+    Outcome(ShardOutcome),
+    TimedOut,
 }
 
 impl OutcomeSink {
     pub fn new() -> Arc<OutcomeSink> {
-        Arc::new(OutcomeSink { queue: Mutex::new(VecDeque::new()), ready: Condvar::new() })
+        Arc::new(OutcomeSink { state: Mutex::new(OutcomeSinkState::default()), ready: Condvar::new() })
     }
 
     pub fn push(&self, outcome: ShardOutcome) {
-        let mut queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
-        queue.push_back(outcome);
-        drop(queue);
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        state.queue.push_back(outcome);
+        drop(state);
         self.ready.notify_all();
+    }
+
+    fn wake_native_range(&self) {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).range_ready = true;
+        self.ready.notify_all();
+    }
+
+    /// 🔔 Waits for either one ordinary outcome or a coalesced hint to scan the exact range slots.
+    pub fn wait_for_turn_or_range(&self, timeout: Duration) -> OutcomeWake {
+        let start = Instant::now();
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            if std::mem::take(&mut state.range_ready) { return OutcomeWake::RangeReady; }
+            if let Some(outcome) = state.queue.pop_front() { return OutcomeWake::Outcome(outcome); }
+            let remaining = timeout.saturating_sub(start.elapsed());
+            if remaining.is_zero() { return OutcomeWake::TimedOut; }
+            (state, _) = self.ready.wait_timeout(state, remaining).unwrap_or_else(PoisonError::into_inner);
+        }
     }
 
     /// 🌀️ Drains every outcome currently buffered across every shard sharing this sink — never
     /// blocks. Same contract as `NativeKernelRuntime::try_recv_outcomes`'s old channel-drain loop.
     pub fn try_recv_all(&self) -> Vec<ShardOutcome> {
-        let mut queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
-        queue.drain(..).collect()
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        state.queue.drain(..).collect()
     }
 
     /// ⏳️ Blocks the CALLING thread until either `expected` outcomes have been collected or
@@ -101,22 +133,281 @@ impl OutcomeSink {
     /// single-worker pool — nothing in this crate does that).
     pub fn wait_for(&self, expected: usize, timeout: Duration) -> Vec<ShardOutcome> {
         let deadline = Instant::now() + timeout;
-        let mut queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
-        while queue.len() < expected {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        while state.queue.len() < expected {
             let now = Instant::now();
             if now >= deadline {
                 break;
             }
-            let (guard, timeout_result) = self.ready.wait_timeout(queue, deadline - now).unwrap_or_else(PoisonError::into_inner);
-            queue = guard;
-            if timeout_result.timed_out() && queue.len() < expected {
+            let (guard, timeout_result) = self.ready.wait_timeout(state, deadline - now).unwrap_or_else(PoisonError::into_inner);
+            state = guard;
+            if timeout_result.timed_out() && state.queue.len() < expected {
                 break;
             }
         }
-        queue.drain(..).collect()
+        state.queue.drain(..).collect()
     }
 }
 //#endregion 📬️OutcomeSink
+
+struct NativeRangeFrame { bytes: Vec<u8>, actor: u64, sequence: u64, input: Option<RetainedTurnInput>, #[cfg(any(test, feature = "testkit"))] acknowledged: Option<bool> }
+
+#[derive(Default)]
+struct NativeRangeFrameSlot {
+    frame: Option<NativeRangeFrame>,
+    claimed: bool,
+    #[cfg(any(test, feature = "testkit"))]
+    fixed_receipt: Option<Result<bool, ()>>,
+}
+
+impl NativeRangeFrameSlot {
+    fn offer(&mut self, bytes: Vec<u8>, actor: u64, sequence: u64, input: Option<RetainedTurnInput>) -> Result<(), Vec<u8>> {
+        if self.frame.is_some() { return Err(bytes); }
+        self.frame = Some(NativeRangeFrame { bytes, actor, sequence, input, #[cfg(any(test, feature = "testkit"))] acknowledged: None });
+        Ok(())
+    }
+    fn release(&mut self) { self.claimed = false; }
+    #[cfg(any(test, feature = "testkit"))]
+    fn take(&mut self) -> Option<NativeRangeFrame> {
+        if self.claimed { return None; }
+        self.frame.take()
+    }
+}
+
+/// 📏 An exclusive view of a parked native range frame. Returning or dropping the view keeps the frame parked.
+pub struct NativeRangeFrameLease { executor: Arc<ShardExecutor>, residence: NativeRangeResidence, claim_live: bool }
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NativeRangeResidence { Executor, Shard }
+
+/// 🔎 Borrowed range frame metadata and fixed source bytes, valid only during inspection.
+pub struct NativeRangeFrameView<'a> { actor: u64, sequence: u64, input: Option<RetainedTurnInput>, wire: &'a [u8], source: &'a [u8] }
+
+impl NativeRangeFrame {
+    fn view(&self) -> Option<NativeRangeFrameView<'_>> {
+        let start = self.bytes.len().checked_sub(semio_plugin_host_shard::ORIGINAL_RANGE_SOURCE_BYTES)?;
+        Some(NativeRangeFrameView {
+            actor: self.actor, sequence: self.sequence, input: self.input,
+            wire: &self.bytes, source: &self.bytes[start..],
+        })
+    }
+}
+
+impl<'a> NativeRangeFrameView<'a> {
+    pub fn actor(&self) -> u64 { self.actor }
+    pub fn sequence(&self) -> u64 { self.sequence }
+    pub fn issued_input(&self) -> Option<RetainedTurnInput> { self.input }
+    pub fn wire(&self) -> &'a [u8] { self.wire }
+    pub fn source(&self) -> &'a [u8] { self.source }
+}
+
+/// 🔏 Distinguishes a temporarily busy shard from an ended actor checkout.
+#[derive(Debug, PartialEq, Eq)]
+pub enum NativeRangeInspection<T> {
+    Busy,
+    Stale,
+    Current(T),
+}
+
+fn inspect_native_range<R>(
+    slot: &NativeRangeFrameSlot, shard: &ShardLoop, residence: NativeRangeResidence,
+    inspect: impl FnOnce(NativeRangeFrameView<'_>) -> R,
+) -> Option<R> {
+    match residence {
+        NativeRangeResidence::Executor => {
+            let view = slot.frame.as_ref()?.view()?;
+            if !shard.original_range_checkout_matches(view.actor(), view.issued_input()?, view.sequence(), view.source()) {
+                return None;
+            }
+            Some(inspect(view))
+        }
+        NativeRangeResidence::Shard => shard.inspect_fixed_native_range(|actor, input, sequence, wire| {
+            let start = wire.len().checked_sub(semio_plugin_host_shard::ORIGINAL_RANGE_SOURCE_BYTES)?;
+            Some(inspect(NativeRangeFrameView {
+                actor, input: Some(input), sequence, wire, source: &wire[start..],
+            }))
+        }).flatten(),
+    }
+}
+
+impl NativeRangeFrameLease {
+    /// 🎟️ Returns the issued input decoded from the retained frame.
+    pub fn issued_input(&self) -> Option<RetainedTurnInput> {
+        self.inspect(|frame| frame.issued_input()).flatten()
+    }
+    /// 🔍️ Checks the current pending actor and stamped Effect.
+    pub fn checkout_is_current(&self) -> bool {
+        matches!(self.inspect_current(|_| ()), NativeRangeInspection::Current(()))
+    }
+
+    /// 🧷 Inspects the exact paid frame while its actor checkout and stamped Effect are locked.
+    pub fn inspect_current<R>(&self, inspect: impl FnOnce(NativeRangeFrameView<'_>) -> R) -> NativeRangeInspection<R> {
+        if self.executor.closed.load(Ordering::Acquire) || !self.claim_live {
+            return NativeRangeInspection::Stale;
+        }
+        let slot = self.executor.range_frame.lock().unwrap_or_else(PoisonError::into_inner);
+        if !slot.claimed {
+            return NativeRangeInspection::Stale;
+        }
+        let state = match self.executor.state.try_lock() {
+            Ok(state) => state,
+            Err(std::sync::TryLockError::WouldBlock) => return NativeRangeInspection::Busy,
+            Err(std::sync::TryLockError::Poisoned(_)) => return NativeRangeInspection::Stale,
+        };
+        if state.polling || state.drive.is_some() {
+            return NativeRangeInspection::Busy;
+        }
+        let Some(shard) = state.shard.as_ref() else { return NativeRangeInspection::Stale; };
+        if self.executor.closed.load(Ordering::Acquire) {
+            return NativeRangeInspection::Stale;
+        }
+        inspect_native_range(&slot, shard, self.residence, inspect)
+            .map_or(NativeRangeInspection::Stale, NativeRangeInspection::Current)
+    }
+
+    /// 🧪 Reports whether the test receipt was applied, including its accepted/refused disposition.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn test_acknowledgement_status(&self) -> Option<bool> {
+        let slot = self.executor.range_frame.lock().unwrap_or_else(PoisonError::into_inner);
+        match self.residence {
+            NativeRangeResidence::Executor => slot.frame.as_ref().and_then(|frame| frame.acknowledged),
+            NativeRangeResidence::Shard => slot.fixed_receipt.and_then(Result::ok),
+        }
+    }
+
+    /// 🧪 Reports whether the fixed test receipt reached its Source and left a failed debit.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn test_fixed_receipt_failed(&self) -> bool {
+        self.residence == NativeRangeResidence::Shard
+            && self.executor.range_frame.lock().unwrap_or_else(PoisonError::into_inner).fixed_receipt == Some(Err(()))
+    }
+
+    /// 🧪 Identifies fixed-wire custody without exposing its resident bytes.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn test_is_fixed(&self) -> bool { self.residence == NativeRangeResidence::Shard }
+
+    /// 🧪 Applies one canonical test receipt while retaining the original frame in its slot.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn apply_test_acknowledgement(&self, wire: &[u8; 148]) -> bool {
+        if wire[0] != 5 || wire[137] != 0 || wire[138] != 0 || self.executor.closed.load(Ordering::Acquire) { return false; }
+        let mut cursor = 0;
+        let decoded = {
+            let mut context = Context::from_waker(Waker::noop());
+            let mut decode = pin!(semio_plugin_host_shard::ShardFrame::pack_decode(wire, &mut cursor));
+            match decode.as_mut().poll(&mut context) { Poll::Ready(Ok(frame)) => frame, _ => return false }
+        };
+        if cursor != wire.len() { return false; }
+        let semio_plugin_host_shard::ShardFrame::RangeReceived { actor, input, receiving_sequence, spent, work_units_spent, accepted } = decoded else { return false };
+        let mut slot = self.executor.range_frame.lock().unwrap_or_else(PoisonError::into_inner);
+        if !self.claim_live || !slot.claimed { return false; }
+        let Ok(mut state) = self.executor.state.try_lock() else { return false; };
+        if state.polling || state.drive.is_some() || self.executor.closed.load(Ordering::Acquire) { return false; }
+        let Some(shard) = state.shard.as_mut() else { return false; };
+        match self.residence {
+            NativeRangeResidence::Executor => {
+                let Some(frame) = slot.frame.as_mut() else { return false; };
+                if frame.acknowledged.is_some() || frame.actor != actor.0 || frame.input != Some(input) || frame.sequence != receiving_sequence {
+                    return false;
+                }
+                let Some(view) = frame.view() else { return false; };
+                if !shard.original_range_checkout_matches(actor.0, input, receiving_sequence, view.source()) {
+                    return false;
+                }
+                if !shard.apply_test_original_range_receipt(actor, input, receiving_sequence, spent, work_units_spent, accepted) {
+                    return false;
+                }
+                frame.acknowledged = Some(accepted);
+                true
+            }
+            NativeRangeResidence::Shard => {
+                if slot.fixed_receipt.is_some() || !shard.inspect_fixed_native_range(|owner, issued, sequence, _| {
+                    owner == actor.0 && issued == input && sequence == receiving_sequence
+                }).unwrap_or(false) {
+                    return false;
+                }
+                let applied = shard.apply_test_fixed_native_range_receipt(actor, input, receiving_sequence, spent, work_units_spent, accepted);
+                slot.fixed_receipt = Some(applied.then_some(accepted).ok_or(()));
+                applied
+            }
+        }
+    }
+    /// 🧪 Transfers only the positively acknowledged claimed frame and resumes its source.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn take_test_acknowledged(self) -> Result<Vec<u8>, Self> {
+        self.take_test_settled(true)
+    }
+
+    /// ↩️ Transfers only the negatively acknowledged claimed frame and resumes its source.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn take_test_refused(self) -> Result<Vec<u8>, Self> {
+        self.take_test_settled(false)
+    }
+
+    #[cfg(any(test, feature = "testkit"))]
+    fn take_test_settled(mut self, accepted: bool) -> Result<Vec<u8>, Self> {
+        if self.residence != NativeRangeResidence::Executor { return Err(self); }
+        let mut slot = self.executor.range_frame.lock().unwrap_or_else(PoisonError::into_inner);
+        if !self.claim_live || !slot.claimed || !slot.frame.as_ref().is_some_and(|frame| frame.acknowledged == Some(accepted)) {
+            drop(slot);
+            return Err(self);
+        }
+        let frame = slot.frame.take().expect("settled frame remains in its claimed slot");
+        slot.claimed = false;
+        self.claim_live = false;
+        drop(slot);
+        self.executor.range_frame_wake.store(true, Ordering::Release);
+        self.executor.schedule();
+        Ok(frame.bytes)
+    }
+    /// 🔒 Returns the fixed test lease and permits its originating actor to retire the inline owner.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn release_test_fixed_for_retirement(mut self) -> Result<(), Self> {
+        if !self.post_test_fixed_retirement() { return Err(self); }
+        self.executor.schedule();
+        Ok(())
+    }
+
+    #[cfg(any(test, feature = "testkit"))]
+    fn post_test_fixed_retirement(&mut self) -> bool {
+        if self.residence != NativeRangeResidence::Shard || !self.claim_live { return false; }
+        let mut slot = self.executor.range_frame.lock().unwrap_or_else(PoisonError::into_inner);
+        let Ok(mut state) = self.executor.state.try_lock() else { return false; };
+        if !slot.claimed || !matches!(slot.fixed_receipt, Some(Ok(_))) ||
+            !state.shard.as_ref().is_some_and(|shard| shard.fixed_native_range_occupied()) {
+            return false;
+        }
+        state.fixed_range_retirement_requested = true;
+        slot.fixed_receipt = None;
+        slot.release();
+        self.claim_live = false;
+        true
+    }
+
+    /// 🔎 Inspects the retained allocation without copying it. The callback must not reenter this executor.
+    pub fn inspect<R>(&self, inspect: impl FnOnce(NativeRangeFrameView<'_>) -> R) -> Option<R> {
+        if self.residence == NativeRangeResidence::Shard {
+            return match self.inspect_current(inspect) {
+                NativeRangeInspection::Current(value) => Some(value),
+                NativeRangeInspection::Busy | NativeRangeInspection::Stale => None,
+            };
+        }
+        let slot = self.executor.range_frame.lock().unwrap_or_else(PoisonError::into_inner);
+        slot.frame.as_ref()?.view().map(inspect)
+    }
+    /// ↩️ Returns the view; the executor retains the original frame.
+    pub fn return_to_executor(self) { drop(self); }
+}
+
+impl Drop for NativeRangeFrameLease {
+    fn drop(&mut self) {
+        if self.claim_live {
+            self.executor.range_frame.lock().unwrap_or_else(PoisonError::into_inner).release();
+            if !self.executor.closed.load(Ordering::Acquire) {
+                self.executor.outcomes.wake_native_range();
+            }
+        }
+    }
+}
 
 /// 🏃️ Owns one [`ShardLoop`], its actor-affinity `state` mutex, and BOTH ends of one
 /// [`ThreadTransport::new_pair`] duplex link internally — `shard_side` is handed to the `ShardLoop`
@@ -126,6 +417,11 @@ impl OutcomeSink {
 pub struct ShardExecutor {
     state: Mutex<ShardExecutorState>,
     kernel_side: ThreadTransport,
+    range_frame: Mutex<NativeRangeFrameSlot>,
+    #[cfg(any(test, feature = "testkit"))]
+    capture_range_frame: AtomicBool,
+    #[cfg(any(test, feature = "testkit"))]
+    range_frame_wake: AtomicBool,
     ingress: Mutex<FixedOwnerRing<PendingIngressFrame, SHARD_DEFERRED_ITEMS>>,
     outcomes: Arc<OutcomeSink>,
     pool: Arc<WorkerPool>,
@@ -172,6 +468,7 @@ struct ShardExecutorState {
     shard: Option<ShardLoop>,
     drive: Option<ShardDriveFuture>,
     polling: bool,
+    fixed_range_retirement_requested: bool,
     registrations: FixedOwnerRing<(ActorId, GuestInstance, Option<tokio::sync::oneshot::Sender<RegistrationAdmission>>), SHARD_DEFERRED_ITEMS>,
 }
 
@@ -286,8 +583,13 @@ impl ShardExecutor {
             }
         }
         Arc::new(ShardExecutor {
-            state: Mutex::new(ShardExecutorState { shard: Some(shard), drive: None, polling: false, registrations: FixedOwnerRing::new(SHARD_DEFERRED_BYTES) }),
+            state: Mutex::new(ShardExecutorState { shard: Some(shard), drive: None, polling: false, fixed_range_retirement_requested: false, registrations: FixedOwnerRing::new(SHARD_DEFERRED_BYTES) }),
             kernel_side,
+            range_frame: Mutex::new(NativeRangeFrameSlot::default()),
+            #[cfg(any(test, feature = "testkit"))]
+            capture_range_frame: AtomicBool::new(false),
+            #[cfg(any(test, feature = "testkit"))]
+            range_frame_wake: AtomicBool::new(false),
             ingress: Mutex::new(FixedOwnerRing::new(SHARD_DEFERRED_BYTES)),
             outcomes,
             pool,
@@ -310,6 +612,65 @@ impl ShardExecutor {
             failure: Mutex::new(FixedOwnerRing::new(SHARD_DEFERRED_BYTES)),
             terminal_failure: Mutex::new(None),
         })
+    }
+
+    /// 🧪 Enables the original range sender and bounded executor capture only in an explicit testkit build.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn enable_test_original_range_capture(&self) -> bool {
+        let Ok(mut state) = self.state.try_lock() else { return false };
+        if state.polling { return false; }
+        let Some(shard) = state.shard.as_mut() else { return false };
+        shard.enable_test_original_range();
+        self.capture_range_frame.store(true, Ordering::Release);
+        true
+    }
+
+    /// 🧪 Selects the direct fixed resident producer for an isolated test executor.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn enable_test_original_fixed_range_capture(&self) -> bool {
+        let Ok(mut state) = self.state.try_lock() else { return false; };
+        if state.polling || state.drive.is_some() || self.capture_range_frame.load(Ordering::Acquire) {
+            return false;
+        }
+        let Some(shard) = state.shard.as_mut() else { return false; };
+        shard.enable_test_original_fixed_range();
+        true
+    }
+
+    /// 📥 Claims the exact current frame while the caller's eligibility check can still see its checkout.
+    pub fn claim_native_range_frame(
+        self: &Arc<Self>, eligible: impl FnOnce(NativeRangeFrameView<'_>) -> bool,
+    ) -> NativeRangeInspection<NativeRangeFrameLease> {
+        if self.closed.load(Ordering::Acquire) { return NativeRangeInspection::Stale; }
+        let mut slot = match self.range_frame.try_lock() {
+            Ok(slot) => slot,
+            Err(std::sync::TryLockError::WouldBlock) => return NativeRangeInspection::Busy,
+            Err(std::sync::TryLockError::Poisoned(_)) => return NativeRangeInspection::Stale,
+        };
+        if slot.claimed { return NativeRangeInspection::Busy; }
+        let state = match self.state.try_lock() {
+            Ok(state) => state,
+            Err(std::sync::TryLockError::WouldBlock) => return NativeRangeInspection::Busy,
+            Err(std::sync::TryLockError::Poisoned(_)) => return NativeRangeInspection::Stale,
+        };
+        if state.polling || state.drive.is_some() { return NativeRangeInspection::Busy; }
+        let Some(shard) = state.shard.as_ref() else { return NativeRangeInspection::Stale; };
+        let residence = if slot.frame.is_some() { NativeRangeResidence::Executor } else { NativeRangeResidence::Shard };
+        if self.closed.load(Ordering::Acquire) || inspect_native_range(&slot, shard, residence, eligible) != Some(true) {
+            return NativeRangeInspection::Stale;
+        }
+        slot.claimed = true;
+        NativeRangeInspection::Current(NativeRangeFrameLease { executor: Arc::clone(self), residence, claim_live: true })
+    }
+
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn take_test_range_frame(self: &Arc<Self>) -> Option<Vec<u8>> {
+        let frame = self.range_frame.lock().unwrap_or_else(PoisonError::into_inner).take();
+        if frame.is_some() {
+            self.range_frame_wake.store(true, Ordering::Release);
+            self.schedule();
+        }
+        frame.map(|frame| frame.bytes)
     }
 
     /// 🆕️ Acknowledges physical admission; a running drive retains the incoming owner in its fixed ring.
@@ -616,11 +977,34 @@ impl ShardExecutor {
             self.schedule();
             return;
         }
+        #[cfg(any(test, feature = "testkit"))]
+        {
+            let slot = self.range_frame.lock().unwrap_or_else(PoisonError::into_inner);
+            if self.capture_range_frame.load(Ordering::Acquire) && slot.frame.is_some() {
+                self.scheduled.store(false, Ordering::Release);
+                return;
+            }
+        }
         self.drive_waiting.store(false, Ordering::Release);
         self.drive_wake_queued.store(false, Ordering::Release);
         let mut drive = {
             let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
             assert!(!state.polling, "ShardExecutor: a drive already owns this poll opportunity");
+            let may_retire_fixed = state.fixed_range_retirement_requested;
+            if let Some(shard) = state.shard.as_mut().filter(|shard| !shard.fixed_native_range_resumable()) {
+                let step = if may_retire_fixed { shard.drive_fixed_native_range_close() } else { Ok(FixedNativeRangeCloseStep::Pending) };
+                if matches!(&step, Ok(FixedNativeRangeCloseStep::Retired { .. } | FixedNativeRangeCloseStep::Empty)) {
+                    state.fixed_range_retirement_requested = false;
+                }
+                self.scheduled.store(false, Ordering::Release);
+                drop(state);
+                match step {
+                    Ok(FixedNativeRangeCloseStep::Advanced | FixedNativeRangeCloseStep::Retired { .. }) => self.schedule(),
+                    Ok(FixedNativeRangeCloseStep::Pending | FixedNativeRangeCloseStep::Empty) => {}
+                    Err(error) => self.retain_failure(error),
+                }
+                return;
+            }
             if state.drive.is_none() {
                 let mut shard = state.shard.take().expect("ShardExecutor: retained drive lost shard ownership");
                 let registration = state.registrations.pop_front().map(|(_, owner)| owner);
@@ -654,7 +1038,7 @@ impl ShardExecutor {
         };
         let generation = self.drive_generation.load(Ordering::Acquire);
         let result = poll_retained_drive_once(&mut drive, &self, generation);
-        let (polled, registrations_remain) = {
+        let (polled, registrations_remain, fixed_range_parked) = {
             let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
             state.polling = false;
             let polled = match result {
@@ -673,7 +1057,8 @@ impl ShardExecutor {
                     None
                 }
             };
-            (polled, !state.registrations.is_empty())
+            let fixed_range_parked = state.shard.as_ref().is_some_and(|shard| shard.fixed_native_range_occupied());
+            (polled, !state.registrations.is_empty(), fixed_range_parked)
         };
         let Some(drive) = polled else {
             self.scheduled.store(false, Ordering::Release);
@@ -696,7 +1081,17 @@ impl ShardExecutor {
         if let Some(bytes) = self.kernel_side.try_recv_now() {
             let mut pos = 0usize;
             match poll_drive_once(ShardOutcome::pack_decode(&bytes, &mut pos)) {
-                Some(Ok(outcome)) => self.outcomes.push(outcome),
+                Some(Ok(outcome)) => {
+                    #[cfg(any(test, feature = "testkit"))]
+                    if self.capture_range_frame.load(Ordering::Acquire) && pos == bytes.len() && matches!(outcome, ShardOutcome::OriginalRange { .. }) {
+                        let ShardOutcome::OriginalRange { actor, input, receiving_sequence, .. } = outcome else { unreachable!() };
+                        let result = self.range_frame.lock().unwrap_or_else(PoisonError::into_inner).offer(bytes, actor, receiving_sequence, Some(input));
+                        assert!(result.is_ok(), "single-flight range frame slot");
+                        self.outcomes.wake_native_range();
+                    } else { self.outcomes.push(outcome); }
+                    #[cfg(not(any(test, feature = "testkit")))]
+                    self.outcomes.push(outcome);
+                },
                 Some(Err(error)) => self.retain_failure(semio_plugin_guest_contract::PluginHostError::Plugin(format!("ShardExecutor: malformed outcome: {error:?}"))),
                 None => self.retain_failure(semio_plugin_guest_contract::PluginHostError::Plugin("ShardExecutor: outcome decoder suspended without a retained cursor".to_string())),
             }
@@ -704,13 +1099,26 @@ impl ShardExecutor {
         if let ShardDrive::Fault { error, .. } = drive {
             self.retain_failure(error);
         }
+        if fixed_range_parked {
+            self.scheduled.store(false, Ordering::Release);
+            self.outcomes.wake_native_range();
+            return;
+        }
         let work_remains = !terminal_overflow && (registrations_remain || shard_more || self.consumed_epoch.load(Ordering::Acquire) < self.epoch.load(Ordering::Acquire));
         self.scheduled.store(false, Ordering::Release);
-        if !terminal_overflow && (work_remains || self.consumed_epoch.load(Ordering::Acquire) < self.epoch.load(Ordering::Acquire)) {
+        #[cfg(any(test, feature = "testkit"))]
+        let range_wake = self.range_frame_wake.swap(false, Ordering::AcqRel);
+        #[cfg(not(any(test, feature = "testkit")))]
+        let range_wake = false;
+        if !terminal_overflow && (range_wake || work_remains || self.consumed_epoch.load(Ordering::Acquire) < self.epoch.load(Ordering::Acquire)) {
             self.schedule();
         }
     }
 }
+
+#[cfg(any(test, feature = "testkit"))]
+#[path = "testkit.rs"]
+pub mod testkit;
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]

@@ -11,6 +11,10 @@ use semio_framework_value::{RetainedCloneGrant as Grant, RetainedCloneProgress a
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
 use std::{f64::consts::TAU, mem::{size_of, take}};
 
+#[path = "🧭️composite-face-walk/🦀️.rs"]
+mod composite_face_walk;
+pub use composite_face_walk::{CompositeFaceEvent, CompositeFaceKind, CompositeFaceWalk};
+
 type Uv = [f64; 2];
 const DOMAINS: [&str; 3] = ["face", "edge", "vertex"];
 const MAXIMUM_TRIANGLES: usize = 24_000;
@@ -88,8 +92,38 @@ fn grid_triangle_rows(rows: usize, [lower, upper]: [bool; 2]) -> Option<usize> {
     rows.checked_mul(2)?.checked_sub(usize::from(lower) + usize::from(upper))
 }
 
+/// ⭕️ A bounded shared subdivision for a circular cap rim and its axial wall.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CircularRimPlan { segments: usize }
+
+impl CircularRimPlan {
+    /// 📐️ Uses the axial surface curvature bound; `radial_bound` includes the frame scale.
+    pub fn new(radial_bound: f64, sweep: f64, deflection: f64, maximum: usize) -> Result<Self, ValueError> {
+        if !radial_bound.is_finite() || radial_bound <= 0.0 || !sweep.is_finite() || sweep <= 0.0
+            || !deflection.is_finite() || deflection <= 0.0 { return Err(invalid()); }
+        let count = (2.0 * radial_bound * sweep * sweep / deflection).sqrt().ceil()
+            .max((sweep / (TAU / 4.0)).ceil()).max(3.0);
+        if !count.is_finite() || count > maximum as f64 { return Err(limit()); }
+        Ok(Self { segments: count as usize })
+    }
+
+    /// 🔢️ Returns the common number of ordered rim segments.
+    pub fn segments(self) -> usize { self.segments }
+
+    /// 🧭️ Returns the parameter of one ordered rim sample, including both ends.
+    pub fn parameter(self, first: f64, end: f64, index: usize) -> Option<f64> {
+        circular_rim_parameter(first, end, index, self.segments)
+    }
+}
+
+/// 🧭️ Evaluates the same ordinal on a shared cap and wall parameter interval.
+pub fn circular_rim_parameter(a: f64, b: f64, i: usize, n: usize) -> Option<f64> {
+    if n == 0 || i > n || !a.is_finite() || !b.is_finite() { return None; }
+    Some(if i == n { b } else { a + (b - a) * (i as f64 / n as f64) })
+}
+
 fn lerp(a: f64, b: f64, i: usize, n: usize) -> f64 {
-    if i == n { b } else { a + (b - a) * (i as f64 / n as f64) }
+    circular_rim_parameter(a, b, i, n).expect("validated preview subdivision")
 }
 
 fn sample(surface: &Surface, u: f64, v: f64) -> Result<(Pnt3, Option<semio_framework_3d_brep_vector::Vec3>), ValueError> {
@@ -440,7 +474,11 @@ impl AxialFacePreview {
         let bound = [radial * sweep * sweep + cross, vertical * height * height + cross];
         if !bound.into_iter().all(f64::is_finite) { return Err(invalid()); }
         let mut divisions = bound.map(|value| (factor * value / self.deflection).sqrt().ceil().max(1.) as usize);
-        divisions[0] = divisions[0].max((sweep / (TAU / 4.)).ceil() as usize);
+        if matches!(self.surface(body)?, Surface::Cylinder { .. }) {
+            divisions[0] = CircularRimPlan::new(radial, sweep, self.deflection, MAXIMUM_TRIANGLES / 2)?.segments();
+        } else {
+            divisions[0] = divisions[0].max((sweep / (TAU / 4.)).ceil() as usize);
+        }
         if poles[0] && poles[1] { divisions[1] = divisions[1].max(2); }
         if grid_triangle_rows(divisions[1], poles).and_then(|n| n.checked_mul(divisions[0]))
             .is_none_or(|n| n > MAXIMUM_TRIANGLES) { return Err(limit()); }

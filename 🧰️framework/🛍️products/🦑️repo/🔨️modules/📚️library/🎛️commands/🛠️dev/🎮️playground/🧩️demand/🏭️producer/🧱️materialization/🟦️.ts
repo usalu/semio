@@ -4,7 +4,7 @@ import {withRepositoryCompilerStoreV1,withCompilerWorkspaceSharedWriteV1,withCom
 import {readNativeStorageReservationPolicyV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {nativeBuildGenerationV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts";
-import {stageCacheV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
+import {stageCacheV1,stageEntryCustodyV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
 import {requireRetainedBrowserSourceV1,type RetainedBrowserSourceV1} from "../../../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts";
 import {requireRetainedBrowserModelV1,type RetainedBrowserModelV1} from "../../../../../../../../../💻️os/🔨️modules/🔌️plugin/📦️model/👓️reading/🟦️.ts";
 import {requireRetainedBrowserAdmissionV1} from "../💽️admission/🟦️.ts";
@@ -28,7 +28,7 @@ export async function materializeRetainedBrowserDemandV1(id:string,invocation:Sc
    const generation=nativeBuildGenerationV1("warm",join(store.root,"components"),{target:targetDirectory,build:store.buildDirectory});
    try{
     const directory=join(generation.root,"w",target.packageName);requireNativeStoragePathV1(store.storage.backing.root,directory);mkdirSync(directory,{recursive:true});
-    const work:ComponentModuleWorkV1={invocation,repoRoot:cut.workspace,target,retainedBrowserSource:source,retainedBrowserModel:model,deliverable:{profile:"prototype",directory:dirname(held.model.component),wasm:held.model.component,receipt:held.model.receiptPath},cache:stageCacheV1(generation.stages),work:directory,environment:store.environment,control:writer,memory};
+    const work:ComponentModuleWorkV1={invocation,repoRoot:cut.workspace,target,retainedBrowserSource:source,retainedBrowserModel:model,deliverable:{profile:"prototype",directory:dirname(held.model.component),wasm:held.model.component,receipt:held.model.receiptPath},cache:stageCacheV1(generation.stages,stageEntryCustodyV1(leaseDirectory,writer)),work:directory,environment:store.environment,control:writer,memory};
     const transpiled=await transpileComponentModulesV1(work),optimized=await optimizeComponentCoresV1(work,transpiled,1);
     await publishComponentBrowserV1(work,transpiled,optimized,held.model.receipt,held.sources,(phase,body)=>withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,phase,stage=>{requireNativeStoragePathV1(store.storage.backing.root,work.work);requireNativeStoragePathV1(store.storage.backing.root,transpiled.directory);if(optimized)requireNativeStoragePathV1(store.storage.backing.root,optimized.directory);return body(stage);}));
     await withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,writer,stage=>publishRetainedBrowserCompletionV1({...work,control:stage},model));

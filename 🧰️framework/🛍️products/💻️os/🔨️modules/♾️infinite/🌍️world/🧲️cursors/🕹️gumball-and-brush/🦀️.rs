@@ -124,6 +124,7 @@ pub struct WorldGumballGesture {
     pub validation: u16,
     pub pending: Option<WorldGumballUpdate>,
     pub live: bool,
+    pub cumulative: bool,
     pub streamed: bool,
     pub sent_translate: Vec3,
     pub sent_angle: f32,
@@ -388,6 +389,7 @@ impl WorldGumballPickCursor {
             validation: 0,
             pending: None,
             live: gumball_state.gumball_live_dispatch,
+            cumulative: gumball_state.gumball_cumulative,
             streamed: false,
             sent_translate: Vec3::ZERO,
             sent_angle: 0.0,
@@ -472,6 +474,13 @@ impl WorldGumballGesture {
         }
     }
 
+    /// 🤏️ An opted-in cumulative grab acquires the transaction before movement.
+    pub fn grab(&mut self, enabled: bool) -> Option<(WorldGumballPhase, WorldGumballMotion)> {
+        if !enabled || !self.live || !self.cumulative || self.streamed || self.selected_len == 0 { return None; }
+        self.streamed = true;
+        Some((WorldGumballPhase::Stream, world_gumball_identity_motion()))
+    }
+
     /// 🌊️ After a completed pose update: a live gesture owes a `Stream` tick of its owed motion, which it marks sent;
     /// a local gesture or a pose that moved nothing owes nothing.
     pub fn stream(&mut self) -> Option<(WorldGumballPhase, WorldGumballMotion)> {
@@ -483,13 +492,13 @@ impl WorldGumballGesture {
         self.sent_angle = self.angle;
         self.sent_scale = self.scale;
         self.streamed = true;
-        Some((WorldGumballPhase::Stream, owed))
+        Some((WorldGumballPhase::Stream, if self.cumulative { (self.translate, self.angle, self.scale) } else { owed }))
     }
 
-    /// 🏁️ The release: a live gesture commits its owed tail (the identity when the tail moved nothing), a local gesture
-    /// publishes its ONE net delta, and a gesture that grabbed nothing or never moved along its handle publishes nothing.
+    /// 🏁️ A live release commits the full cumulative motion or its remaining incremental tail. A local release
+    /// publishes one net delta when the pointer moved along the handle.
     pub fn release(&self) -> (WorldGumballPhase, WorldGumballMotion) {
-        let owed = self.owed();
+        let owed = if self.live && self.cumulative { (self.translate, self.angle, self.scale) } else { self.owed() };
         match (self.selected_len > 0, self.live, self.moves(owed)) {
             (true, true, true) => (WorldGumballPhase::Commit, owed),
             (true, true, false) => (WorldGumballPhase::Commit, world_gumball_identity_motion()),
@@ -522,6 +531,7 @@ impl WorldGumballGesture {
             validation: 0,
             pending: None,
             live: self.live,
+            cumulative: self.cumulative,
             streamed: self.streamed,
             sent_translate: self.sent_translate,
             sent_angle: self.sent_angle,

@@ -1,0 +1,32 @@
+{
+  "shortIds": [
+    "alpha",
+    "wall"
+  ],
+  "repeated": "wall",
+  "hugeChar": "x",
+  "hugeLength": 8192,
+  "otherBounds": [
+    0,
+    0,
+    2,
+    2
+  ],
+  "repeatBounds": [
+    10,
+    0,
+    12,
+    2
+  ],
+  "hugeBounds": [
+    20,
+    0,
+    22,
+    2
+  ],
+  "hugeHit": [
+    21,
+    1
+  ],
+  "maxTurns": 100000
+}

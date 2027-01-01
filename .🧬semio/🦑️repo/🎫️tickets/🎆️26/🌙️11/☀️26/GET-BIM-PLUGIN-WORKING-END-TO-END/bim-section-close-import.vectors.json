@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "active": 7,
+      "request": 7,
+      "work": true,
+      "expected": {
+        "cancelled": true,
+        "pickCancelled": true,
+        "started": true
+      }
+    },
+    {
+      "active": 8,
+      "request": 7,
+      "work": true,
+      "expected": {
+        "cancelled": true,
+        "pickCancelled": false,
+        "started": false
+      }
+    },
+    {
+      "active": 7,
+      "request": 7,
+      "work": false,
+      "expected": {
+        "cancelled": true,
+        "pickCancelled": false,
+        "started": true
+      }
+    }
+  ]
+}

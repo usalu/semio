@@ -127,6 +127,7 @@ pub fn project_puzzle2d(snapshot: &Puzzle2dSnapshot) -> Result<Puzzle2dProjectio
             target: endpoint(edge.target.to_string_owner())?,
             properties: edge_properties(edge),
             id,
+            ..Edge::default()
         });
     }
     let graph = PortGraph::from_parts(nodes, edges).map_err(Puzzle2dRefusal::rule)?;

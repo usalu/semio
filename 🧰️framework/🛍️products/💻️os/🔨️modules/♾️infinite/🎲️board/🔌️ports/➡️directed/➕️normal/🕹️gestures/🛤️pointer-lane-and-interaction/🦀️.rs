@@ -133,11 +133,12 @@ pub fn resolve_pick_targets_world(scene: &BoardSceneState, focus: &BoardFocusSta
             }
         }
     }
+    let routes = semio_os_infinite_board_normal_scene::BoardEdgeRoutes::new(scene);
     for e in scene.edges.values().rev() {
         if !edge_selectable(scene, style, e) {
             continue;
         }
-        if let Some(c) = board_edge_curve(scene, style, e) {
+        if let Some(c) = routes.curve(scene, style, e) {
             if distance_point_to_cubic_bezier(point, c, 18) <= EDGE_HIT_TOLERANCE_PX / zoom {
                 push_pick_target(&mut out, "edge", e.id.clone(), 1, Some(e.id.clone()));
             }

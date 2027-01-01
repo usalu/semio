@@ -1,0 +1,9 @@
+{
+  "cases":[
+    {"name":"same held drain","action":"held","ready":false},
+    {"name":"exact finished drain","action":"finish","ready":true},
+    {"name":"finished drain of another instance","action":"foreign","ready":false},
+    {"name":"abandoned drain","action":"drop","ready":false},
+    {"name":"revoked drain followed by same instance ID","action":"replace","ready":false}
+  ]
+}

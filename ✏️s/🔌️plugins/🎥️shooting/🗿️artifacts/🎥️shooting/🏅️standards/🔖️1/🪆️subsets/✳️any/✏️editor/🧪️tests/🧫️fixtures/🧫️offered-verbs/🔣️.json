@@ -7,7 +7,7 @@
     "section": ["setShotSection", "clearShotSection"],
     "selection": ["duplicateSelection", "removeSelection"],
     "artifact": ["resetSnapshot"],
-    "transfer": ["importAssetRequest", "replaceAssetRequest", "saveDownload", "exportActiveShot", "exportAllShots", "exportActiveShotPdf", "exportAllShotsPdf", "exportActiveShotDxf", "exportAllShotsDxf", "copyActiveShot"]
+    "transfer": ["importAssetRequest", "openBrepPicker", "replaceAssetRequest", "saveDownload", "exportActiveShot", "exportAllShots", "exportActiveShotPdf", "exportAllShotsPdf", "exportActiveShotDxf", "exportAllShotsDxf", "copyActiveShot"]
   },
   "unoffered": ["importSnapshotJson", "setActiveExample", "setActiveShot", "setActiveAsset", "setCamera", "setShotCamera", "loadSavedCamera", "setSunAzimuth", "setSunElevation", "setSunIntensity", "setAmbientIntensity", "setMaterialRoughness", "setShadowEnabled", "toggleSun", "setActiveShotLabel", "setActiveShotFormat", "setActiveShotShape", "patchShots", "patchAssets", "addAsset", "importAsset", "replaceAsset", "translateSelection", "rotateSelection", "scaleSelection", "toggleShotSelection", "setShotSelection", "copyShotStyle", "worldPointerDown", "worldPointerMove", "registerSourceLayers", "dropShots", "setSelectionMode", "setInteractionGranularity", "interactionHover"]
 }

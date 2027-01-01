@@ -1,0 +1,39 @@
+{
+  "paths": [
+    [
+      "😀",
+      "emoji",
+      "shape",
+      "10"
+    ],
+    [
+      "z",
+      "last",
+      null,
+      null
+    ],
+    [
+      "",
+      "private",
+      null,
+      "20"
+    ],
+    [
+      "__proto__",
+      "own",
+      "literal",
+      null
+    ]
+  ],
+  "sorted": [
+    "__proto__",
+    "z",
+    "",
+    "😀"
+  ],
+  "unknown": [
+    "z",
+    ""
+  ],
+  "removed": "z"
+}

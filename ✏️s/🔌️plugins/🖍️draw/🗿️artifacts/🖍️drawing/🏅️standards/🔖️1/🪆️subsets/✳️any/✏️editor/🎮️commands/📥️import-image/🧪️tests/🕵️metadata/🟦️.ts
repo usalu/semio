@@ -6,13 +6,13 @@ import { removeImageMetadata } from "../../../../../../../../../../../../../../�
 import { pictureDataUri } from "../../../../../🧬️schema/🖼️picture-pixels/🟦️.ts";
 import { DrawingImageImportJob } from "../../🟦️.ts";
 
-const TRACES = ["Ada Trace", "SN-TRACE-4711", "TRACE-OWNER", "TRACE-XMP", "Exif", "xmpmeta"];
+const TRACES = ["Ada Trace", "SN-PRIVATE-4711", "PRIVATE-OWNER", "PRIVATE-XMP", "Exif", "xmpmeta"];
 const LATITUDE = Buffer.from([47, 0, 0, 0, 1, 0, 0, 0, 22, 0, 0, 0, 1, 0, 0, 0]);
 const traced = (bytes: Uint8Array | string) => [...TRACES.map((trace) => Buffer.from(trace)), LATITUDE].filter((trace) => Buffer.from(bytes).includes(trace)).map(String);
 const photo = () =>
   sharp(Buffer.alloc(32 * 16 * 3, 0).map((_, at) => (at * 7) % 251), { raw: { width: 32, height: 16, channels: 3 } })
-    .withExif({ IFD0: { Artist: "Ada Trace", Copyright: "TRACE-OWNER" }, IFD2: { BodySerialNumber: "SN-TRACE-4711" }, IFD3: { GPSLatitudeRef: "N", GPSLatitude: "47/1 22/1 3612/100" } })
-    .withXmp('<?xpacket begin=""?><x:xmpmeta xmlns:x="adobe:ns:meta/">TRACE-XMP</x:xmpmeta>')
+    .withExif({ IFD0: { Artist: "Ada Trace", Copyright: "PRIVATE-OWNER" }, IFD2: { BodySerialNumber: "SN-PRIVATE-4711" }, IFD3: { GPSLatitudeRef: "N", GPSLatitude: "47/1 22/1 3612/100" } })
+    .withXmp('<?xpacket begin=""?><x:xmpmeta xmlns:x="adobe:ns:meta/">PRIVATE-XMP</x:xmpmeta>')
     .withMetadata({ orientation: 6 });
 
 test("an imported photo leaves no trace in the document, its export or the saved drawing", async () => {

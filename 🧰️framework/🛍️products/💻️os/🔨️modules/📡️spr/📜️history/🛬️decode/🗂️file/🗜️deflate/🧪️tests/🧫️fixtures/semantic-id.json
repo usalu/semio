@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "name": "inline",
+      "rawHex": "00026964",
+      "storedHex": "6360ca4c0100",
+      "kind": "inline",
+      "text": "id"
+    },
+    {
+      "name": "dictionary",
+      "rawHex": "0105",
+      "storedHex": "63640500",
+      "kind": "dictionary",
+      "archivePrefixHex": "0601610162016301640165026964",
+      "text": "id"
+    },
+    {
+      "name": "dictionary-uuid",
+      "rawHex": "0205000102030405060708090a0b0c0d0e0f",
+      "storedHex": "63626560646266616563e7e0e4e2e6e1e5e30700",
+      "kind": "dictionary-uuid"
+    },
+    {
+      "name": "prior",
+      "rawHex": "0305",
+      "storedHex": "63660500",
+      "kind": "prior"
+    }
+  ]
+}

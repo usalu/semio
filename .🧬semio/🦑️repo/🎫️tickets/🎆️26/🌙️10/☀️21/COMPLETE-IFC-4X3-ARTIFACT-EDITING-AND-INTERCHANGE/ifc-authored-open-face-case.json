@@ -1,0 +1,37 @@
+{
+  "source": "de38731ccf9c32e58e7ce3286a9743966b2ed199462129d7e7627c26da72cc19",
+  "face": 72,
+  "surface": 73,
+  "bound": 71,
+  "loop": 70,
+  "oriented": [
+    60,
+    61,
+    62,
+    63
+  ],
+  "edges": [
+    50,
+    51,
+    52,
+    53
+  ],
+  "vertices": [
+    20,
+    21,
+    23,
+    22
+  ],
+  "transverse": [
+    50,
+    52
+  ],
+  "curved": [
+    51,
+    53
+  ],
+  "segments": 8,
+  "vertexCount": 81,
+  "triangleCount": 128,
+  "status": "diagnostic-open-face"
+}

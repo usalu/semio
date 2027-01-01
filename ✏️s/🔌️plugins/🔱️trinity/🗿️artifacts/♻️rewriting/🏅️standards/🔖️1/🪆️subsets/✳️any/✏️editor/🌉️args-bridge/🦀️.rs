@@ -43,6 +43,13 @@ fn ids(args: Option<&DslValue>) -> Vec<String> {
     elements_of_targets(&targets)
 }
 
+fn exact_selection_chunks(action: &str, args: Option<&DslValue>, key: &str) -> Result<Vec<String>, Fault> {
+    match field(args, &[key]) {
+        Some(DslValue::Array(items)) => items.iter().map(|item| item.as_str().map(str::to_owned).ok_or_else(|| invalid(action, format!("invalid {key} chunk")))).collect(),
+        _ => Err(invalid(action, format!("missing {key} chunks"))),
+    }
+}
+
 /// 📷️ The board host nests its camera pose under `camera`.
 fn viewport(action: &str, args: Option<&DslValue>) -> Result<Viewport2d, Fault> {
     let coordinate = |value: Option<&DslValue>, fallback: f64| value.and_then(DslValue::as_f64).unwrap_or(fallback);
@@ -58,7 +65,8 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Trin
     let word = |key: &str| text(args, &[key]).unwrap_or_default();
     let need = |key: &str| required(action, args, &[key]);
     Ok(match action {
-        "applyBoardEvents" => Command::ApplyBoardEvents { surface_id: text(args, SURFACE).unwrap_or_default(), events_json: required(action, args, &["eventsJson"])? },
+        "deleteWorkingSelection" => Command::DeleteWorkingSelection { revision: required(action, args, &["revision"])?, nodes: exact_selection_chunks(action, args, "nodes")?, edges: exact_selection_chunks(action, args, "edges")? },
+        "applyBoardEvents" => Command::ApplyBoardEvents { surface_id: text(args, SURFACE).unwrap_or_default(), events_json: required(action, args, &["eventsJson"])?, window_id: text(args, &["windowId", "window_id"]) },
         "setCamera" => Command::SetViewport { surface_id: text(args, SURFACE), viewport: viewport(action, args)? },
         "setLodMode" => Command::SetLodMode { value: required(action, args, &["value", "mode"])? },
         "resetRule" => Command::ResetRule,
@@ -113,3 +121,23 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Trin
     })
 }
 //#endregion 🔖️ActionBridge
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn board_action_retains_the_exact_window_id() {
+        let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({
+            "surfaceId": "trinity.rewriting.lhs",
+            "windowId": "rule-window-1",
+            "eventsJson": "[]"
+        }));
+        let command = command_from_action("applyBoardEvents", Some(&args)).unwrap();
+        assert_eq!(command, TrinityRewritingCommand::ApplyBoardEvents {
+            surface_id: "trinity.rewriting.lhs".into(),
+            events_json: "[]".into(),
+            window_id: Some("rule-window-1".into()),
+        });
+    }
+}

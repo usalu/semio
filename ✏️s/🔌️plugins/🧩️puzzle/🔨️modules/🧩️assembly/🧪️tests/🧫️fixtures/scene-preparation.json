@@ -1,0 +1,13 @@
+{
+  "sourceFixture": "glb-accessors.json",
+  "expected": {
+    "spans": 2,
+    "roots": [
+      0
+    ],
+    "faces": 1,
+    "nonSurface": 0,
+    "materials": false
+  },
+  "maxBackingBytes": 65536
+}

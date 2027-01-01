@@ -147,11 +147,12 @@ pub fn resolve_area_selection_with_initial(scene: &BoardSceneState, focus: &Boar
         }
     }
     if o.select_edges {
+        let routes = BoardEdgeRoutes::new(scene);
         for e in scene.edges.values() {
             if !edge_selectable(scene, style, e) {
                 continue;
             }
-            if let Some(c) = board_edge_curve(scene, style, e) {
+            if let Some(c) = routes.curve(scene, style, e) {
                 if focus.selection_contains_edge(c, box_, enclosing, polygon) {
                     hits.insert(e.id.clone());
                 }

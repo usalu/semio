@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import validator from "gltf-validator";
+import { NodeIO } from "@gltf-transform/core";
+import { resolveObjMaterialsV1 } from "../🔄️conversion/🖌️obj-materials.ts";
 import { createHash } from "node:crypto";
 import type { AppDefinition } from "@semio-tech/framework";
 import { modelFilesV1, modelFileSetPickerV1, modelSelectionV1, normalizedOriginalModelV1 } from "../🟦️.ts";
@@ -9,6 +11,9 @@ import { MTLLoader } from "three/examples/jsm/loaders/MTLLoader.js";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { modelPreparedObjSetStepsV1 } from "../🔄️conversion/🟦️.ts";
 import fixture from "./🧫️fixtures/obj-companions.cases.json";
+import mixed from "./🧫️fixtures/obj-selection-mixed.json";
+import colors from "./🧫️fixtures/obj-vertex-colors.json";
+import cancellations from "./🧫️fixtures/obj-texture-cancellation.json";
 
 const { oracle } = fixture;
 
@@ -146,4 +151,134 @@ test("common OBJ material metadata keeps exact source bytes and renders emissive
   const beginning = jsonEnd + 8 + view.byteOffset;
   expect(glb.subarray(beginning, beginning + view.byteLength).toString("utf8")).toBe(sourceMtl);
   expect((await validator.validateBytes(glb, { maxIssues: 20 })).issues.numErrors).toBe(0);
+});
+
+test("OBJ clamp maps each material to the correct GLB sampler and keeps every authored source byte", async () => {
+  const sample = oracle.clamp, text = new TextEncoder();
+  const selected = [{ name: "models/scene.obj", bytes: text.encode(sample.obj) }, { name: "models/surface.mtl", bytes: text.encode(sample.mtl) }, { name: "models/textures/checker.png", bytes: Uint8Array.from(Buffer.from(oracle.textureBase64, "base64")) }];
+  const resolve = resolveObjMaterialsV1(selected, 8192); let item = resolve.next(); while (!item.done) item = resolve.next();
+  const sources = selected.map(({name,bytes}, index) => ({ path: name, bytes, sha256: createHash("sha256").update(bytes).digest("hex"), ...(index === 0 ? { role: "obj" as const } : index === 1 ? { role: "mtl" as const } : { role: "texture" as const, mediaType: "image/png" as const }) }));
+  const steps = modelPreparedObjSetStepsV1(item.value, 8192, sources); let converted = steps.next(); while (!converted.done) converted = steps.next(); const bytes = converted.value;
+  const model = await new NodeIO().readBinary(bytes);
+  for (const [name, wrap] of Object.entries(sample.wraps)) {
+    const texture = model.getRoot().listMaterials().find(material => material.getName() === name)?.getBaseColorTextureInfo();
+    expect(texture?.getWrapS()).toBe(wrap); expect(texture?.getWrapT()).toBe(wrap);
+  }
+  expect((await validator.validateBytes(bytes, { maxIssues: 20 })).issues.numErrors).toBe(0);
+  const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), end = 20 + header.getUint32(12, true);
+  const doc = JSON.parse(new TextDecoder().decode(bytes.subarray(20, end))), binary = end + 8;
+  expect(doc.images).toHaveLength(1); expect(doc.textures).toHaveLength(2); expect(doc.samplers).toEqual([{ wrapS: 33071, wrapT: 33071 }]);
+  for (const source of sources) { const entry = doc.extensions.SEMIO_obj_source.files.find((row: { path: string }) => row.path === source.path); const view = doc.bufferViews[entry.bufferView]; expect(bytes.subarray(binary + (view.byteOffset ?? 0), binary + (view.byteOffset ?? 0) + view.byteLength)).toEqual(source.bytes); }
+});
+
+test("OBJ companion graph stays at its primary position among independent models", async () => {
+  const png = Uint8Array.from(Buffer.from(oracle.textureBase64, "base64"));
+  const fixed = encode(fixtureModel());
+  const files = new Map<string, File>([["models/scene.obj", new File([oracle.obj], "models/scene.obj")], ["models/surface.mtl", new File([oracle.mtl], "models/surface.mtl")], ["models/textures/checker.png", new File([png], "models/textures/checker.png")], ["mesh.stl", new File([mixed.stl], "mesh.stl")], ["shape.ply", new File([mixed.ply], "shape.ply")], ["fixed.glb", new File([fixed], "fixed.glb")], ["second.obj", new File([oracle.obj], "second.obj")], ["other.gltf", new File(["{}"], "other.gltf")]]);
+  for (const [index, order] of mixed.orders.entries()) {
+    const progress: number[]=[]; const previews: File[]=[]; const selected=order.map(name=>files.get(name)!);
+    const result=await modelSelectionV1(selected, 0, 32768, {signal:new AbortController().signal, progress:(done,total)=>progress.push(done/total),preview:file=>previews.push(file)}, {obj:true,gltf:true});
+    expect(result.map(row=>row.name)).toEqual(mixed.expected[index]); expect(result.every(row=>"file" in row)).toBe(true); expect(progress.at(-1)).toBe(1); expect(progress.every((n,i)=>i===0||n>=progress[i-1]!)).toBe(true); expect(previews).toHaveLength(result.length);
+    if (index === 0) {
+      const sizes=result.map(row=>"file" in row ? row.file.size : 0), cap=Math.max(selected.reduce((n,file)=>n+file.size,0),...sizes)+16;
+      expect(sizes.reduce((a,b)=>a+b,0)).toBeGreaterThan(cap);
+      expect(await modelSelectionV1(selected,0,cap,{signal:new AbortController().signal,progress(){}},{obj:true,gltf:true})).toEqual([{name:selected[0]!.name,refusal:"semio-refused:too-large"}]);
+    }
+    for (const row of result) { if (!("file" in row)) throw Error(row.refusal); const glb = new Uint8Array(await row.file.arrayBuffer()); expect((await validator.validateBytes(glb,{maxIssues:20})).issues.numErrors).toBe(0); if(row.name==="fixed.glb") expect(glb).toEqual(fixed); if(row.name==="models/scene.obj") { const end=20+new DataView(glb.buffer).getUint32(12,true),doc=JSON.parse(new TextDecoder().decode(glb.subarray(20,end))); for(const entry of doc.extensions.SEMIO_obj_source.files){const original=files.get(entry.path)!;const view=doc.bufferViews[entry.bufferView];expect(glb.subarray(end+8+view.byteOffset,end+8+view.byteOffset+view.byteLength)).toEqual(new Uint8Array(await original.arrayBuffer()));} } }
+  }
+  for (const names of mixed.ambiguous) { const previews:File[]=[]; const result=await modelSelectionV1(names.map(name=>files.get(name)!),0,32768,{signal:new AbortController().signal,progress(){},preview:file=>previews.push(file)},{obj:true,gltf:true}); expect(result).toHaveLength(1);expect(result[0]).toHaveProperty("refusal","semio-refused:malformed");expect(previews).toHaveLength(0); }
+  const missing=await modelSelectionV1([files.get("fixed.glb")!,files.get("models/scene.obj")!,files.get("models/surface.mtl")!],0,32768,{signal:new AbortController().signal,progress(){}},{obj:true,gltf:true});
+  expect(missing.map(row=>row.name)).toEqual(["fixed.glb","models/scene.obj"]);expect(missing[0]).toHaveProperty("file");expect(missing[1]).toHaveProperty("refusal","semio-refused:external:models/textures/checker.png");
+  const abort=new AbortController(), previews:File[]=[];
+  await expect(modelSelectionV1(mixed.orders[0]!.map(name=>files.get(name)!),0,32768,{signal:abort.signal,progress(){abort.abort()},preview:file=>previews.push(file)},{obj:true,gltf:true})).rejects.toHaveProperty("name","AbortError");
+  expect(previews).toHaveLength(0);
+});
+
+test("a glTF-only binary companion remains unambiguous beside a standalone OBJ", async () => {
+  const sample=await Bun.file(new URL("../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set.json",import.meta.url)).json();
+  const resource=new File([Uint8Array.from(sample.resources[0].bytes)],sample.resources[0].path), obj=new File(["v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"],"simple.obj"), gltf=new File([JSON.stringify(sample.document)],"triangle.gltf");
+  const result=await modelSelectionV1([resource,obj,gltf],0,32768,{signal:new AbortController().signal,progress(){}},{obj:true,gltf:true});expect(result.map(row=>row.name)).toEqual(["simple.obj","triangle.gltf"]);
+  for(const row of result){if(!("file" in row))throw Error(row.refusal);expect((await validator.validateBytes(new Uint8Array(await row.file.arrayBuffer()),{maxIssues:20})).issues.numErrors).toBe(0)}
+});
+
+test("directory-picked OBJ companions resolve relative paths and retain original source bytes", async () => {
+  const sample=mixed.directory, payloads=[new TextEncoder().encode(oracle.obj),new TextEncoder().encode(oracle.mtl),Uint8Array.from(Buffer.from(oracle.textureBase64,"base64"))];
+  const files=sample.files.map((entry,i)=>Object.defineProperty(new File([payloads[i]!],entry.name),"webkitRelativePath",{value:entry.path}));
+  const result=await modelSelectionV1([files[2]!,files[0]!,files[1]!],0,8192,{signal:new AbortController().signal,progress(){}},{obj:true,gltf:true});expect(result).toHaveLength(1);const output=result[0]!;if(!("file" in output))throw Error(output.refusal);expect(output.name).toBe(sample.outputName);
+  const bytes=new Uint8Array(await output.file.arrayBuffer());expect((await validator.validateBytes(bytes,{maxIssues:20})).issues.numErrors).toBe(0);const end=20+new DataView(bytes.buffer).getUint32(12,true),doc=JSON.parse(new TextDecoder().decode(bytes.subarray(20,end))),records=doc.extensions.SEMIO_obj_source.files;
+  expect(records.map((row:{path:string})=>row.path)).toEqual(sample.files.map(row=>row.path));for(const [i,row] of records.entries()){const view=doc.bufferViews[row.bufferView];expect(bytes.subarray(end+8+view.byteOffset,end+8+view.byteOffset+view.byteLength)).toEqual(payloads[i]);expect(row.sha256).toBe(createHash("sha256").update(payloads[i]!).digest("hex"))}
+});
+
+test("OBJ vertex colors reach linear GLB attributes without changing original bytes", async () => {
+  const convert=async(source:string)=>modelSelectionV1([new File([source],"models/scene.obj"),new File([oracle.mtl],"models/surface.mtl"),new File([Uint8Array.from(Buffer.from(oracle.textureBase64,"base64"))],"models/textures/checker.png")],0,8192,{signal:new AbortController().signal,progress(){}},{obj:true,gltf:true});
+  const [picked]=await convert(colors.colored);if(!picked||!("file" in picked))throw Error("colored OBJ refused");const bytes=new Uint8Array(await picked.file.arrayBuffer());expect((await validator.validateBytes(bytes,{maxIssues:20})).issues.numErrors).toBe(0);
+  const model=await new NodeIO().readBinary(bytes);const primitives=model.getRoot().listMeshes()[0]!.listPrimitives();const actual=primitives.flatMap(primitive=>Array.from(primitive.getAttribute("COLOR_0")?.getArray()??[]));const independent=new OBJLoader().parse(colors.colored).children[0] as unknown as {geometry:{attributes:{color:{array:ArrayLike<number>}}}};const expected=Array.from(independent.geometry.attributes.color.array);expect(actual).toHaveLength(expected.length);actual.forEach((value,i)=>expect(value).toBeCloseTo(expected[i]!,6));
+  const end=20+new DataView(bytes.buffer).getUint32(12,true),doc=JSON.parse(new TextDecoder().decode(bytes.subarray(20,end))),row=doc.extensions.SEMIO_obj_source.files.find((entry:{role:string})=>entry.role==="obj"),view=doc.bufferViews[row.bufferView];expect(new TextDecoder().decode(bytes.subarray(end+8+view.byteOffset,end+8+view.byteOffset+view.byteLength))).toBe(colors.colored);
+  const [comment]=await convert(colors.inlineComment);if(!comment||!("file" in comment))throw Error("inline comment refused");const commentModel=await new NodeIO().readBinary(new Uint8Array(await comment.file.arrayBuffer()));const commentColors=commentModel.getRoot().listMeshes()[0]!.listPrimitives().flatMap(primitive=>Array.from(primitive.getAttribute("COLOR_0")?.getArray()??[]));expect(commentColors).toEqual(actual);const commentOracle=new OBJLoader().parse(colors.inlineComment).children[0] as unknown as {geometry:{attributes:{color:{array:ArrayLike<number>}}}};Array.from(commentOracle.geometry.attributes.color.array).forEach((value,i)=>expect(commentColors[i]).toBeCloseTo(value,6));
+  const [part]=await convert(colors.partial);if(!part||!("file" in part))throw Error("partially colored OBJ refused");const partial=await new NodeIO().readBinary(new Uint8Array(await part.file.arrayBuffer())), first=Array.from(partial.getRoot().listMeshes()[0]!.listPrimitives()[0]!.getAttribute("COLOR_0")!.getArray()!);expect(first.slice(3,6)).toEqual([1,1,1]);
+  const [leading]=await convert(colors.leadingMissing);if(!leading||!("file" in leading))throw Error("leading uncolored vertex refused");const leadingModel=await new NodeIO().readBinary(new Uint8Array(await leading.file.arrayBuffer()));expect(Array.from(leadingModel.getRoot().listMeshes()[0]!.listPrimitives()[0]!.getAttribute("COLOR_0")!.getArray()!).slice(0,3)).toEqual([1,1,1]);
+  for(const source of [colors.uncolored,colors.weighted]){const [plain]=await convert(source);if(!plain||!("file" in plain))throw Error("ordinary OBJ refused");const uncolored=await new NodeIO().readBinary(new Uint8Array(await plain.file.arrayBuffer()));expect(uncolored.getRoot().listMeshes()[0]!.listPrimitives()[0]!.getAttribute("COLOR_0")).toBeNull();}
+  for(const source of colors.invalids)expect(await convert(source)).toMatchObject([{refusal:expect.stringMatching(/^semio-refused:malformed/u)}]);
+});
+
+
+for (const row of cancellations) test("cancels picker import before " + row.name, async () => {
+  const properties = [
+    { owner: globalThis, key: "createImageBitmap" },
+    { owner: globalThis, key: "Image" },
+    { owner: URL, key: "revokeObjectURL" },
+  ].map(property => ({ ...property, descriptor: Object.getOwnPropertyDescriptor(property.owner, property.key) }));
+  const started = Promise.withResolvers<void>();
+  const decoded = Promise.withResolvers<ImageBitmap | undefined>();
+  const cancellation = new AbortController();
+  const previews: File[] = [];
+  let closed = 0, revoked = 0;
+  Object.defineProperty(globalThis, "createImageBitmap", { configurable: true, value: row.decoder === "bitmap" ? () => {
+    started.resolve();
+    return decoded.promise;
+  } : undefined });
+  if (row.decoder === "element") {
+    const revokeObjectURL = URL.revokeObjectURL.bind(URL);
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: (url: string) => {
+      revoked += 1;
+      revokeObjectURL(url);
+    } });
+    Object.defineProperty(globalThis, "Image", { configurable: true, value: class {
+      src = "";
+      decode() {
+        started.resolve();
+        return decoded.promise;
+      }
+    } });
+  }
+  const files = [
+    new File([oracle.obj], "models/scene.obj"),
+    new File([oracle.mtl], "models/surface.mtl"),
+    new File([Uint8Array.from(Buffer.from(oracle.textureBase64, "base64"))], "models/textures/checker.png"),
+  ];
+  const pending = modelSelectionV1(files, 256, 8192, {
+    signal: cancellation.signal, progress() {}, preview: file => previews.push(file),
+  }, { obj: true, gltf: true });
+  const outcome = pending.then(() => "published", error => error);
+  const reason = new DOMException("Texture import cancelled", "AbortError");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    expect(await Promise.race([started.promise.then(() => true), outcome.then(() => false)])).toBe(true);
+    cancellation.abort(reason);
+    const timeout = new Promise(resolve => { timer = setTimeout(() => resolve("still waiting on the decoder"), 100); });
+    expect(await Promise.race([outcome, timeout])).toBe(reason);
+    expect(previews).toEqual([]);
+  } finally {
+    clearTimeout(timer);
+    if (row.late === "reject") decoded.reject(new Error("late decoder rejection"));
+    else decoded.resolve(row.decoder === "bitmap" ? { close() { closed += 1; } } as ImageBitmap : undefined);
+    await outcome;
+    for (const { owner, key, descriptor } of properties) {
+      if (descriptor) Object.defineProperty(owner, key, descriptor);
+      else Reflect.deleteProperty(owner, key);
+    }
+  }
+  expect(closed).toBe(row.closed);
+  expect(revoked).toBe(row.revoked);
+  expect(previews).toEqual([]);
 });

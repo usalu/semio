@@ -156,9 +156,10 @@ export function DemandInvalidateOnToken({ token }: { readonly token: string }) {
  */
 /** 🎨️ Announces the current owned surface publication without copying mesh or appearance state. */
 export function WorldSurfaceStatusPane({visuals,locale,onRetry}:{readonly visuals:ReadonlyMap<string,MeshVisuals>;readonly locale?:string;readonly onRetry?:()=>void}){
-  const snapshot=()=>{let pending=0,failed=0,cancelled=0,missing=0;for(const visual of visuals.values()){pending+=visual.appearance?.closed?0:visual.appearance?.pending ?? 0;if(visual.fault||visual.appearance?.fault && visual.appearance.fault!=="cancelled"){failed++;if(!visual.geometry)missing++;}if(visual.appearance?.fault==="cancelled")cancelled++;}return `${pending}:${failed}:${cancelled}:${missing}`;};
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const snapshot=()=>{let pending=0,failed=0,cancelled=0,missing=0,retryable=0;for(const visual of visuals.values()){pending+=visual.appearance?.closed?0:visual.appearance?.pending ?? 0;if(visual.fault||visual.appearance?.fault && visual.appearance.fault!=="cancelled"){failed++;if(!visual.geometry)missing++;}if(visual.appearance?.fault==="cancelled")cancelled++;if(visual.appearance?.fault==="cancelled"||visual.appearance?.textureFault)retryable++;}return `${pending}:${failed}:${cancelled}:${missing}:${retryable}`;};
   const version=useSyncExternalStore(useCallback(listener=>{const appearances=[...visuals.values()].flatMap(visual=>visual.appearance?[visual.appearance]:[]);for(const appearance of appearances)appearance.listeners.add(listener);return()=>{for(const appearance of appearances)appearance.listeners.delete(listener);};},[visuals]),snapshot,snapshot);
-  const [pending,failed,cancelled,missing]=version.split(":").map(Number);if(pending===undefined||failed===undefined||cancelled===undefined||missing===undefined)throw Error("Complete owned surface status required");const labels=localizedTextsV1(SURFACE_STATUS_TEXTS,locale ?? "");
+  const [pending,failed,cancelled,missing,retryable]=version.split(":").map(Number);if(pending===undefined||failed===undefined||cancelled===undefined||missing===undefined||retryable===undefined)throw Error("Complete owned surface status required");const labels=localizedTextsV1(SURFACE_STATUS_TEXTS,locale ?? "");
   const active=Boolean(pending||failed||cancelled);
   const progress = pending ? worldTextureProgress(visuals.values()) : null;
   const cancel = () => {
@@ -176,8 +177,8 @@ export function WorldSurfaceStatusPane({visuals,locale,onRetry}:{readonly visual
         <SharedBorderRowCell>{failed ? missing ? labels.failed : labels.materialFailed : pending ? labels.loading : labels.cancelled}</SharedBorderRowCell>
         {progress && <Progress value={progress.done} max={progress.total} label={labels.loading} />}
       </SharedBorderRow>
-      {pending > 0 ? <button type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={cancel}>{labels.cancel}</button> : cancelled > 0 && onRetry ? <button type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={onRetry}>{labels.retry}</button> : null}
-      {pending > 0 && cancelled > 0 && onRetry && <button type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={onRetry}>{labels.retry}</button>}
+      {pending > 0 ? <button ref={cancelButton} type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={cancel}>{labels.cancel}</button> : retryable > 0 && onRetry ? <button type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={onRetry}>{labels.retry}</button> : null}
+      {pending > 0 && retryable > 0 && onRetry && <button type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={event => { if (document.activeElement === event.currentTarget) cancelButton.current?.focus({ preventScroll: true }); onRetry(); }}>{labels.retry}</button>}
     </ActiveWorldSurfaceStatus>
   );
 }
@@ -252,11 +253,12 @@ export function world3dPreviewUnitBox(): { readonly box: BoxGeometry; readonly e
   return { box, edges: (PREVIEW_UNIT_SOLIDS.edges ??= new EdgesGeometry(box)) };
 }
 
-/** 📏️ Where a box preview stands: the centre, the size and the turn about z of its two ground corners and height. */
+/** 📏️ Places a Box preview at its exact dimensions, with a visible extent for axes the gesture has yet to define. */
 export function world3dPreviewBoxTransform(item: { readonly cornerA: readonly [number, number, number]; readonly cornerB: readonly [number, number, number]; readonly height?: number; readonly yaw?: number }) {
   const [ax, ay, az] = item.cornerA;
   const [bx, by] = item.cornerB;
-  const size: [number, number, number] = [Math.max(Math.abs(bx - ax), 0.05), Math.max(Math.abs(by - ay), 0.05), Math.max(Math.abs(item.height ?? 0.05), 0.05)];
+  const previewExtent = (distance: number): number => distance === 0 ? 0.05 : Math.abs(distance);
+  const size: [number, number, number] = [previewExtent(bx - ax), previewExtent(by - ay), previewExtent(item.height ?? 0)];
   const yaw = item.yaw ?? 0;
   const [halfWidth, halfDepth] = [size[0] * 0.5, size[1] * 0.5];
   const position: [number, number, number] = [Math.min(ax, bx) + halfWidth * Math.cos(yaw) - halfDepth * Math.sin(yaw), Math.min(ay, by) + halfWidth * Math.sin(yaw) + halfDepth * Math.cos(yaw), az + size[2] * 0.5];
@@ -491,14 +493,16 @@ function keptPoints(cut: SectionCut, points: readonly Vector3[]): readonly Vecto
 }
 
 /** ✂️ The points that stand for one instance in a marquee or a click: the corners of its box, cut down to the kept side; empty when the mesh lies wholly on the cut-away side. */
-function keptInstanceCorners(instance: WorldInstanceRecord, mesh: WorldMeshRecord | undefined, fallback: readonly [number, number, number], cut: SectionCut): readonly Vector3[] {
+function keptInstanceCorners(instance: WorldInstanceRecord, mesh: WorldMeshRecord | undefined, fallback: readonly [number, number, number], cut: SectionCut, localCorners = world3dInstanceLocalCorners(mesh?.data, mesh?.url)): readonly Vector3[] {
   const place = placeInstance(instance, fallback);
-  const corners = world3dInstanceLocalCorners(mesh?.data, mesh?.url).map((corner) => place(corner as [number, number, number]));
+  const corners = localCorners.map((corner) => place(corner as [number, number, number]));
   if (!cut || corners.every((corner) => cut.distanceToPoint(corner) >= -SECTION_CUT_TOLERANCE)) return corners;
   const positions = mesh?.data?.positions;
   if (positions?.length) {
     let kept = false;
-    for (let at = 0; !kept && at + 2 < positions.length; at += 3) kept = cut.distanceToPoint(place([positions[at]!, positions[at + 1]!, positions[at + 2]!])) >= -SECTION_CUT_TOLERANCE;
+    for (const source of [positions, mesh?.data?.edgePositions ?? []]) {
+      for (let at = 0; !kept && at + 2 < source.length; at += 3) kept = cut.distanceToPoint(place([source[at]!, source[at + 1]!, source[at + 2]!])) >= -SECTION_CUT_TOLERANCE;
+    }
     if (!kept) return [];
   }
   const points = corners.filter((corner) => cut.distanceToPoint(corner) >= -SECTION_CUT_TOLERANCE);
@@ -509,6 +513,17 @@ function keptInstanceCorners(instance: WorldInstanceRecord, mesh: WorldMeshRecor
     }
   }
   return points;
+}
+
+/** 📦️ Shares each mesh's local bounds within one selection, without retaining them across scene changes. */
+function selectionLocalCorners() {
+  const cache = new Map<WorldMeshRecord, ReturnType<typeof world3dInstanceLocalCorners>>();
+  return (mesh: WorldMeshRecord | undefined) => {
+    if (!mesh) return world3dInstanceLocalCorners(undefined, undefined);
+    let corners = cache.get(mesh);
+    if (!corners) cache.set(mesh, (corners = world3dInstanceLocalCorners(mesh.data, mesh.url)));
+    return corners;
+  };
 }
 
 function screenPoints(points: readonly Vector3[], camera: ThreeCamera, rect: DOMRect): readonly (readonly [number, number])[] {
@@ -638,8 +653,10 @@ export function resolveMarqueeInstanceIds(
   const meshById = new Map(meshes.map((mesh) => [mesh.id, mesh]));
   const cut = sectionCut(section);
   const hits: string[] = [];
+  const localCorners = selectionLocalCorners();
   instances.forEach((instance, index) => {
-    const corners = keptInstanceCorners(instance, meshById.get(instance.meshId ?? instance.id), [instance.x ?? index, instance.y ?? 0, instance.z ?? 0], cut);
+    const mesh = meshById.get(instance.meshId ?? instance.id);
+    const corners = keptInstanceCorners(instance, mesh, [instance.x ?? index, instance.y ?? 0, instance.z ?? 0], cut, localCorners(mesh));
     if (pointsSatisfyMarquee(screenPoints(corners, camera, rect), method, marquee, coverage)) hits.push(instance.id);
   });
   return hits;
@@ -718,14 +735,16 @@ export function resolveClickInstanceId(
   const meshById = new Map(meshes.map((mesh) => [mesh.id, mesh]));
   const cut = sectionCut(section);
   const cam = camera.position;
+  const localCorners = selectionLocalCorners();
   const candidates: { id: string; corners: readonly (readonly [number, number])[]; depth: number; unknown: boolean }[] = [];
   instances.forEach((instance, index) => {
     if (instance.provisional) return;
     const position = (instance.position ?? [instance.x ?? index, instance.y ?? 0, instance.z ?? 0]) as [number, number, number];
+    const mesh = meshById.get(instance.meshId ?? instance.id);
     candidates.push({
       id: instance.id,
-      unknown: !meshById.get(instance.meshId ?? instance.id)?.data?.positions.length,
-      corners: screenPoints(keptInstanceCorners(instance, meshById.get(instance.meshId ?? instance.id), position, cut), camera, rect),
+      unknown: !mesh?.data?.positions.length,
+      corners: screenPoints(keptInstanceCorners(instance, mesh, position, cut, localCorners(mesh)), camera, rect),
       depth: Math.hypot(...placeInstance(instance, position)([0, 0, 0]).toArray().map((value, axis) => value - [cam.x, cam.y, cam.z][axis]!)),
     });
   });

@@ -22,7 +22,7 @@ async fn brep_data_url_survives_real_document_authoring_and_undo() {
         OperationId(924), Generation(1), grant, semio_framework_job::default_now_us, u64::MAX, 1 << 24,
     );
     caller.retain_dispatch().unwrap();
-    let mut data = BrepDataUrl::default();
+    let mut data = GlbDataUrl::default();
     let mut representation = BrepRepresentation::default();
     let mut output = None;
     let base = <crate::Block3dPlayApp as ArtifactEditor>::reference_birth().unwrap()().unwrap();
@@ -83,7 +83,7 @@ async fn brep_data_url_survives_real_document_authoring_and_undo() {
 
 #[test]
 fn exact_brep_export_rejects_malformed_attachment_ranges() {
-    let contract: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../🌉️hubs/🧊️brep/🧪️tests/🔣️source-export.json")).unwrap();
+    let contract: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🗄️stdio/🌉️brep/🧊️brep/🧪️tests/🔣️source-export.json")).unwrap();
     let pack = include_bytes!("../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🖼️assets/🧊️solid/🎒️.pack.semio");
     let carrier = encode_source_carrier("BRep", Unit::Millimetre, Frame::ZUp, pack).unwrap();
     for row in contract["cases"].as_array().unwrap() {

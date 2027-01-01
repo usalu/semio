@@ -89,7 +89,7 @@ export function windowBottomDockReservePx(body: WindowRectV1, docks: readonly Wi
  * ends that much higher, so it is never covered. Chrome that misses the surface or starts in its upper half reserves nothing. */
 export function windowBottomChromeInsetPx(surface: WindowRectV1, chrome: readonly WindowRectV1[]): number {
   const middle = (surface.top + surface.bottom) / 2;
-  return Math.ceil(chrome.reduce((inset, row) => row.right > surface.left && row.left < surface.right && row.bottom > row.top && row.top > middle && row.top < surface.bottom ? Math.max(inset, surface.bottom - row.top) : inset, 0));
+  return chrome.reduce((inset, row) => row.right > surface.left && row.left < surface.right && row.bottom > Math.max(row.top, middle) && row.top < surface.bottom ? Math.max(inset, surface.bottom - Math.max(row.top, surface.top)) : inset, 0);
 }
 
 /** 🧱️ The shell edge an {@link Anchor} grows from. */

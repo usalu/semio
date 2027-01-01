@@ -1,7 +1,8 @@
 /** 🧪️ `📚️DocumentLibrary` in headless Chromium over real IndexedDB: fifty documents, driven by keyboard, found by role and name. */
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
-import { join } from "node:path";
+import type { Browser, BrowserContext, Page } from "playwright";
+import { join, resolve } from "node:path";
+import { loadPlaywrightV1 } from "../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🎭️playwright/🟦️.ts";
 import corpus from "../🧫️fixtures/🔣️.json" with { type: "json" };
 import recoveryKeys from "../🧫️fixtures/💾️save-state/recovery-keys.json" with { type: "json" };
 
@@ -12,7 +13,11 @@ beforeAll(async () => {
   const built = await Bun.build({ entrypoints: [join(import.meta.dir, "🚪️page.tsx")], target: "browser", plugins: [{ name: "urls", setup(build) { build.onResolve({ filter: /\?url$/u }, (found) => ({ path: found.path, namespace: "url" })); build.onLoad({ filter: /.*/u, namespace: "url" }, () => ({ contents: "export default '';", loader: "js" })); } }], define: { "process.env.NODE_ENV": '"production"' } });
   if (!built.success) throw new AggregateError(built.logs, "harness does not bundle");
   script = await built.outputs[0]!.text();
-  browser = await chromium.launch({ headless: true, ...process.env.SEMIO_TEST_BROWSER_CHANNEL ? { channel: process.env.SEMIO_TEST_BROWSER_CHANNEL } : {} });
+  const engine = process.env.SEMIO_TEST_BROWSER_ENGINE ?? "chromium";
+  if (engine !== "chromium" && engine !== "firefox" && engine !== "webkit") throw new Error(`Unsupported test browser: ${engine}`);
+  const managed = await loadPlaywrightV1(resolve(import.meta.dir, "../../../../../../../../../..")) as typeof import("playwright");
+  const channel = process.env.SEMIO_TEST_BROWSER_CHANNEL;
+  browser = await managed[engine].launch({ headless: true, ...(channel ? { channel } : {}) });
   context = await browser.newContext();
 }, 120_000);
 afterAll(async () => { await browser?.close(); });
@@ -40,13 +45,18 @@ test("fifty documents are listed, reached and changed by keyboard alone", async 
   await page.getByRole("heading", { name: words.title }).waitFor();
   await page.getByRole("button", { name: "Open “Drawing 0”" }).waitFor();
   expect(await page.getByRole("listitem").count()).toBe(corpus.documents);
-  await page.waitForFunction((count) => document.querySelectorAll('[data-semio-document-thumbnail="image"]').length === count, corpus.documents);
+  const thumbnails = page.locator("[data-semio-document-thumbnail]");
+  await page.waitForFunction(() => document.querySelector("[data-semio-document-thumbnail]")?.getAttribute("data-semio-document-thumbnail") === "image", undefined, { timeout: 10_000 });
+  expect(await thumbnails.last().getAttribute("data-semio-document-thumbnail")).toBe("none");
   expect(await focused(page)).toBe("Open “Drawing 0”");
   const ids = await page.locator("[data-semio-document-id]").evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.semioDocumentId!));
   for (const step of corpus.walk) {
     await page.keyboard.press(step.press);
     expect(await page.locator(label(step.focus, ids)).evaluate((element) => element === document.activeElement)).toBe(true);
   }
+  await thumbnails.last().scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.querySelectorAll("[data-semio-document-thumbnail]")].at(-1)?.getAttribute("data-semio-document-thumbnail") === "image", undefined, { timeout: 10_000 });
+  await thumbnails.first().scrollIntoViewIfNeeded();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   expect(await focused(page)).toBe("Rename “Drawing 0”");
@@ -55,7 +65,10 @@ test("fifty documents are listed, reached and changed by keyboard alone", async 
   await page.locator(label("open:1", ids)).focus();
   await page.keyboard.press("Delete");
   await page.getByText(words.deleted).waitFor();
-  expect(await focused(page)).toBe(words.undo);
+  await page.waitForFunction((name) => {
+    const active = document.activeElement;
+    return (active?.getAttribute("aria-label") ?? active?.textContent) === name;
+  }, words.undo, { timeout: 10_000 });
   expect(await page.getByRole("listitem").count()).toBe(corpus.documents - 1);
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: words.delete }).waitFor();
@@ -92,8 +105,18 @@ test("the browser routes recovery keys through the lost-writer cover", async () 
       expect(await page.getByText("Editor contents", { exact: true }).evaluate(button => (button as HTMLElement).inert)).toBe(true);
       const expected: string[] = [];
       for (const row of recoveryKeys.filter(item => item.handover === phase)) {
-        const name = row.target === "other" ? "Other shell action" : row.target === "save" ? "Save as file" : "Open as a copy";
-        await page.getByRole("button", { name, exact: true }).focus();
+        const name = row.target === "other" ? "Other editor action" : row.target === "save" ? "Save as file" : "Open as a copy";
+        const action = page.getByRole("button", { name, exact: true, includeHidden: true });
+        if (phase === "giving") {
+          expect(await action.count()).toBe(0);
+          await page.getByRole("alert").focus();
+        } else if (row.target === "other") {
+          await page.getByRole("alert").focus();
+          await action.focus();
+          expect(await action.evaluate(button => button === document.activeElement)).toBe(false);
+        } else {
+          await action.focus();
+        }
         await page.keyboard.press(row.native === " " ? "Space" : row.native);
         if (row.clicks > 0) expected.push(row.target);
         expect(await log(page)).toEqual(expected);

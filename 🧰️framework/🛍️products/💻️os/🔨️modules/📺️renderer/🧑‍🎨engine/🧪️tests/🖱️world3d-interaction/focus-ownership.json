@@ -1,0 +1,76 @@
+{
+  "controls": [
+    {
+      "id": "text field",
+      "tag": "input",
+      "role": null,
+      "decorated": false,
+      "picks": 0
+    },
+    {
+      "id": "button with canvas decoration",
+      "tag": "button",
+      "role": null,
+      "decorated": true,
+      "picks": 0
+    },
+    {
+      "id": "interactive menu",
+      "tag": "div",
+      "role": "menu",
+      "decorated": false,
+      "picks": 0
+    }
+  ],
+  "windowId": "energy-preview",
+  "entries": [
+    {
+      "id": "entry in the same dock window",
+      "surfaceOwner": "local",
+      "entryOwner": "local",
+      "focus": "entry",
+      "panel": false
+    },
+    {
+      "id": "entry in another dock with the same window ID",
+      "surfaceOwner": "local",
+      "entryOwner": "other",
+      "focus": "viewport",
+      "panel": false
+    },
+    {
+      "id": "entry inside a panel in the same dock window",
+      "surfaceOwner": "local",
+      "entryOwner": "local",
+      "focus": "entry",
+      "panel": true
+    }
+  ],
+  "hoverTransitions": [
+    {
+      "from": "viewport",
+      "to": "control",
+      "clears": 1
+    },
+    {
+      "from": "control",
+      "to": "control",
+      "clears": 0
+    },
+    {
+      "from": "control",
+      "to": "viewport",
+      "clears": 0
+    }
+  ],
+  "doubleClickTargets": [
+    {
+      "target": "control",
+      "picks": 0
+    },
+    {
+      "target": "viewport",
+      "picks": 1
+    }
+  ]
+}

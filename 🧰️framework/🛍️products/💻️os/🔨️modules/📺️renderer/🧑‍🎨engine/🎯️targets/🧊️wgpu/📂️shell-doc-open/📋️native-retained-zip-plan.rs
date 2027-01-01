@@ -3,12 +3,12 @@
 use super::native_stored_download::{StoredDownloadContent, StoredDownloadEntry};
 use super::native_stored_zip::{stage_current_stored_zip, StagedStoredZip};
 use semio_framework_blob_port::scoped_byte_read::ByteReadScope;
-use semio_framework_deflate::zip_archive::bundle::BundleBudget;
+use semio_framework_deflate::zip_archive::bundle::{portable_catalog, BundleBudget};
 use semio_framework_replication_mutation::{parse_address_text, parse_byte_file_url, ByteReference};
 use std::{future::Future, path::Path};
 
 const MAXIMUM_PLAN: usize = 256 * 1024;
-const MAXIMUM_ARCHIVE: usize = 3 * 1024 * 1024;
+const MAXIMUM_ARCHIVE: usize = portable_catalog::STREAMED_ARCHIVE_BYTES;
 const MAXIMUM_INLINE_MEMBER: u64 = 750_000;
 
 enum Content { Text(String), Bytes(Vec<u8>), Reference(ByteReference) }
@@ -39,7 +39,7 @@ impl NativeRetainedZipPlan {
         let object = value.as_object().filter(|value| value.len() == 3).ok_or(invalid)?;
         if object.get("version").and_then(serde_json::Value::as_u64) != Some(1) { return Err(invalid); }
         let revision = object.get("revision").and_then(serde_json::Value::as_str).and_then(parse_address_text).ok_or(invalid)?;
-        let rows = object.get("entries").and_then(serde_json::Value::as_array).filter(|rows| !rows.is_empty() && rows.len() <= 33).ok_or(invalid)?;
+        let rows = object.get("entries").and_then(serde_json::Value::as_array).filter(|rows| !rows.is_empty() && rows.len() <= portable_catalog::MESH_COUNT + 1).ok_or(invalid)?;
         let mut entries = Vec::with_capacity(rows.len());
         let mut names: Vec<String> = Vec::new();
         let mut budget = BundleBudget::default();
@@ -57,6 +57,7 @@ impl NativeRetainedZipPlan {
                 let size = bytes.len() as u64; (Content::Bytes(bytes), size)
             } else if let Some(url) = row.get("reference").and_then(serde_json::Value::as_str) {
                 let reference = parse_byte_file_url(url).ok_or(invalid)?;
+                if reference.byte_size > portable_catalog::MESH_BYTES as u64 { return Err("retained-zip.member-size"); }
                 (Content::Reference(reference), reference.byte_size)
             } else { return Err(invalid); };
             if !matches!(&content, Content::Reference(_)) && size > MAXIMUM_INLINE_MEMBER { return Err("retained-zip.extent"); }
@@ -97,15 +98,28 @@ mod tests {
     }
     #[test]
     fn retained_members_can_use_the_archive_budget_with_descriptors() {
-        let path = "meshes/0.glb";
-        let plan = |size| serde_json::json!({
-            "version":1,"revision":"04".repeat(32),
-            "entries":[{"path":"catalog.json","text":"{}"},{"path":path,"reference":format!("semio-blob:{}:{size}b","a".repeat(64))}]
-        }).to_string();
-        let allowance = MAXIMUM_ARCHIVE - 22 - 2 * 92 - 2 * (path.len() + "catalog.json".len()) - 2;
-        assert!(NativeRetainedZipPlan::parse(&plan(1_440_388), "catalog.zip", "application/zip").is_ok());
-        assert_eq!(NativeRetainedZipPlan::parse(&plan(allowance), "catalog.zip", "application/zip").unwrap().archive_bytes, MAXIMUM_ARCHIVE);
-        assert!(matches!(NativeRetainedZipPlan::parse(&plan(allowance + 1), "catalog.zip", "application/zip"), Err("retained-zip.extent")));
-    }
+        let limits: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/📚️bundle/🎒️catalog/🔣️.json")).unwrap();
+        let limits = &limits["const"];
+        assert_eq!(portable_catalog::STREAMED_ARCHIVE_BYTES, limits["streamedArchiveBytes"].as_u64().unwrap() as usize);
+        assert_eq!(portable_catalog::MESH_BYTES, limits["meshBytes"].as_u64().unwrap() as usize);
+        assert_eq!(portable_catalog::BUFFERED_ARCHIVE_BYTES, limits["bufferedArchiveBytes"].as_u64().unwrap() as usize);
+        assert_eq!(portable_catalog::manifest_limit("manifest"), Some(limits["manifest3dBytes"].as_u64().unwrap() as usize));
+        assert_eq!(portable_catalog::manifest_limit("block5d.catalog.geometry.v2"), Some(limits["manifest5dBytes"].as_u64().unwrap() as usize));
 
+        let first = "meshes/0.glb";
+        let second = "meshes/1.glb";
+        let plan = |large, small| serde_json::json!({
+            "version":1,"revision":"04".repeat(32),
+            "entries":[
+                {"path":"catalog.json","text":"{}"},
+                {"path":first,"reference":format!("semio-blob:{}:{large}b","a".repeat(64))},
+                {"path":second,"reference":format!("semio-blob:{}:{small}b","b".repeat(64))}
+            ]
+        }).to_string();
+        let whole_mesh = portable_catalog::MESH_BYTES;
+        let remaining = MAXIMUM_ARCHIVE - whole_mesh - 22 - 3 * 92 - 2 * (first.len() + second.len() + "catalog.json".len()) - 2;
+        assert_eq!(NativeRetainedZipPlan::parse(&plan(whole_mesh, remaining), "catalog.zip", "application/zip").unwrap().archive_bytes, MAXIMUM_ARCHIVE);
+        assert!(matches!(NativeRetainedZipPlan::parse(&plan(whole_mesh, remaining + 1), "catalog.zip", "application/zip"), Err("retained-zip.extent")));
+        assert!(matches!(NativeRetainedZipPlan::parse(&plan(whole_mesh + 1, 1), "catalog.zip", "application/zip"), Err("retained-zip.member-size")));
+    }
 }

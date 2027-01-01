@@ -18,3 +18,32 @@ fn component_reference_table_preserves_original_labels_and_wire_map_then_retires
     }}
 }
 
+
+#[test]
+fn preview_remap_keeps_ordered_cutter_labels_and_duplicate_rims() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/preview-remap.json")).unwrap();
+    let mut remap = PreviewComponentRemap::default();
+    for (part, row) in fixture["parts"].as_array().unwrap().iter().enumerate() {
+        let reference: std::collections::BTreeMap<String, Vec<String>> = serde_json::from_value(row.clone()).unwrap();
+        let table = ComponentReferenceTable::from_entries(reference.into_iter().collect());
+        remap.begin(&table, part as u64).unwrap();
+        let zero = RetainedCloneGrant::default();
+        assert_eq!(remap.step(&table, part as u64, zero).unwrap(), Default::default());
+        if part > 0 { assert!(remap.edge_already_emitted(199 + part as u64)); }
+        while !remap.part_complete() {
+            let demand = remap.demand();
+            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: demand.depth };
+            let (result, heap) = observe_retirement_allocations(|| remap.step(&table, part as u64, grant));
+            let receipt = result.unwrap();
+            assert_eq!(heap, (0, 0));
+            assert_eq!(receipt.copied_items, 1);
+            assert!(receipt.fits(grant));
+        }
+        assert!(!remap.edge_already_emitted(201 + part as u64));
+    }
+    for (domain, name) in [("face", "faces"), ("edge", "edges"), ("vertex", "vertices")] {
+        let expected = fixture[name].as_array().unwrap().iter().map(|value| value.as_u64().unwrap()).collect::<Vec<_>>();
+        assert_eq!(remap.labels(domain).unwrap(), expected);
+        for (index, label) in expected.into_iter().enumerate() { assert_eq!(remap.ordinal(domain, label), Some(index as u32)); }
+    }
+}

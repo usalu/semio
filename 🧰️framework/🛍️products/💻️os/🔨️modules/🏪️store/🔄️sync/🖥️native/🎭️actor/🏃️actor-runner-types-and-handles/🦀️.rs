@@ -40,10 +40,11 @@ pub struct ArtifactActorRunnerHandle {
 }
 
 pub struct ArtifactActorRunnerTicket {
-    pub generation: u64,
-    pub runner: std::sync::Weak<ActorRunner>,
-    pub host: Option<Arc<std::sync::Mutex<ArtifactHostState<ArtifactActorRunnerHandle>>>>,
-    pub returned: bool,
+    generation: u64,
+    pub(crate) runner: std::sync::Weak<ActorRunner>,
+    host: Option<Arc<std::sync::Mutex<ArtifactHostState<ArtifactActorRunnerHandle>>>>,
+    returned: bool,
+    atomic_mount: Option<semio_os_store_sync::ArtifactNativeMount>,
 }
 
 pub struct ArtifactActorTerminalJob {
@@ -58,6 +59,7 @@ pub(super) struct ActorRunner {
     pub(super) turn: std::sync::Mutex<Option<ActorTurnOwner>>,
     pub(super) terminal_turn: std::sync::Mutex<Option<ActorTurnOwner>>,
     pub(super) mailbox: ArtifactMailboxClose,
+    pub(super) private_custody: Arc<std::sync::atomic::AtomicBool>,
     pub(super) scheduled: std::sync::atomic::AtomicBool,
     pub(super) wake_requested: std::sync::atomic::AtomicBool,
     pub(super) turn_generation: std::sync::atomic::AtomicU64,
@@ -123,9 +125,12 @@ impl ArtifactActorRunnerHandle {
         self.runner.request_close();
     }
 
-    pub(in super::super) fn issue_ticket(&self, host: Arc<std::sync::Mutex<ArtifactHostState<ArtifactActorRunnerHandle>>>) -> ArtifactActorRunnerTicket {
+    pub(in super::super) fn issue_ticket(
+        &self, host: Arc<std::sync::Mutex<ArtifactHostState<ArtifactActorRunnerHandle>>>,
+        mount: Option<semio_os_store_sync::ArtifactNativeMount>,
+    ) -> ArtifactActorRunnerTicket {
         self.runner.external_tickets.try_update(std::sync::atomic::Ordering::AcqRel, std::sync::atomic::Ordering::Acquire, |count| count.checked_add(1)).expect("artifact actor ticket capacity exhausted");
-        ArtifactActorRunnerTicket { generation: self.generation, runner: Arc::downgrade(&self.runner), host: Some(host), returned: false }
+        ArtifactActorRunnerTicket { generation: self.generation, runner: Arc::downgrade(&self.runner), host: Some(host), returned: false, atomic_mount: mount }
     }
 
     pub(in super::super) fn set_terminal_empty_callback(&self, callback: Arc<dyn Fn(u64) + Send + Sync>) {
@@ -139,6 +144,29 @@ impl ArtifactActorRunnerHandle {
 impl ArtifactActorRunnerTicket {
     pub fn generation(&self) -> u64 {
         self.generation
+    }
+
+    /// 🪪️ Resolves only the runner currently owned by this exact artifact host and document key.
+    pub fn live_document_generation(&self, document_key: &ArtifactDocumentKey) -> Option<u64> {
+        let host = self.host.as_ref()?.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.owns_live_runner(host.documents.get(document_key)?).then_some(self.generation)
+    }
+
+    fn owns_live_runner(&self, entry: &OpenDocument<ArtifactActorRunnerHandle>) -> bool {
+        use std::sync::atomic::Ordering::Acquire;
+        let runner = &entry.runner.runner;
+        !self.returned && entry.generation == self.generation
+            && std::sync::Weak::ptr_eq(&self.runner, &Arc::downgrade(runner))
+            && !runner.close_requested.load(Acquire) && !runner.terminal.load(Acquire)
+    }
+
+    /// 🔒️ Consumes the owned mailbox mount only while its exact native host entry is still current.
+    pub fn bind_atomic_mount(
+        &mut self, document_key: &ArtifactDocumentKey, port: semio_os_store_sync::AtomicPortScope,
+    ) -> Option<Arc<semio_os_store_sync::AtomicPortScope>> {
+        let host = self.host.as_ref()?.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if self.generation != port.actor_generation || !self.owns_live_runner(host.documents.get(document_key)?) { return None; }
+        self.atomic_mount.take()?.seal(port)
     }
 
     pub fn terminal_state(&self) -> Option<ArtifactActorTerminalState> {

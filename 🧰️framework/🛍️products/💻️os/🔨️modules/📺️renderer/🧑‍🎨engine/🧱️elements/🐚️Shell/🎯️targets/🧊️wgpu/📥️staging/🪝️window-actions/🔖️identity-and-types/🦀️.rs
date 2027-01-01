@@ -64,6 +64,46 @@ pub(super) fn try_route_bound_document_backbone(
     try_route_document_backbone(&channel.actor_uri, &channel.cmd_tx, uri, payload)
 }
 
+/// 📦️ Atomically queues the original catalog source with its first canonical mutation message.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn try_route_native_catalog_backbone(
+    sender: &ArtifactMailboxSender, port: Option<&std::sync::Arc<store_sync::sync::AtomicPortScope>>,
+    scope: store_sync::sync::CatalogSourceScope,
+    catalog: &mut semio_renderer_wgpu_shell_doc_open::NativeCatalogTransfer, payload: Vec<u8>,
+) -> Result<Option<Vec<u8>>, String> {
+    use store_sync::os_store::backbone::atomic_transport::AtomicBackboneInbox;
+    use store_sync::sync::{decode_document_backbone_message_exact, AtomicFrameSendRefusal, AtomicMailboxFrame, CatalogMailboxMessage};
+    if !catalog.accepts_message() || !catalog.owns_operation(scope.operation, scope.operation_generation)
+        || scope.document != catalog.picked.destination.document || scope.generation != catalog.picked.destination.actor_generation
+        || sender.live_catalog_generation() != Some(scope.generation) {
+        return Err("native catalog mutation lost its mounted document actor".into());
+    }
+    let (source, allowed) = if catalog.forwarded { (None, Vec::new()) } else {
+        let attachments = &catalog.picked.attachments;
+        (Some(attachments.source.clone()), attachments.roots.clone())
+    };
+    if AtomicBackboneInbox::recognizes_hot(&payload) {
+        let Some(port) = port.filter(|port| port.binding_generation == catalog.picked.destination.binding_generation && sender.atomic_available()) else {
+            return Err("native document actor's scoped atomic receiver is unavailable".into());
+        };
+        let frame = AtomicMailboxFrame { port: port.clone(), catalog: Some(std::sync::Arc::new(scope)), source, allowed, message: payload };
+        return match sender.send_atomic(frame) {
+            Ok(()) => { catalog.forwarded = true; Ok(None) }
+            Err(error) if matches!(error.reason, AtomicFrameSendRefusal::Full | AtomicFrameSendRefusal::Busy | AtomicFrameSendRefusal::Bytes) => Ok(Some(error.frame.message)),
+            Err(_) => Err("native document actor refused the scoped atomic catalog mutation".into()),
+        };
+    }
+    decode_document_backbone_message_exact(&payload).map_err(|error| error.to_string())?;
+    match sender.send_catalog(port, CatalogMailboxMessage::Backbone { scope, source, allowed, message: payload }) {
+        Ok(()) => { catalog.forwarded = true; Ok(None) }
+        Err(error) if error.retryable => {
+            let CatalogMailboxMessage::Backbone { message, .. } = error.message else { unreachable!() };
+            Ok(Some(message))
+        }
+        Err(_) => Err("native document actor refused the scoped catalog mutation".into()),
+    }
+}
+
 pub(super) fn document_backbone_drain(
     actor_uri: &str, uri: &str, payload: &[u8], origin: Option<&semio_framework::kernel::BackboneEffectOrigin>,
 ) -> Result<bool, String> {

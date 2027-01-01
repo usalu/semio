@@ -151,3 +151,25 @@ The offline harness also downloaded and independently parsed both new band-label
 Studio now reports invalid portable files containing malformed UTF-8 or duplicate JSON members. Files with a UTF-8 byte order mark remain importable. All 96 Studio tests passed, including independent JSON syntax comparisons and the file-picker race tests (`20261231T204811510Z-65045-vv7vli`). Chromium, WebKit and Firefox retained the previous room after a duplicate-key file, imported a valid BOM file and round-tripped its longest Unicode identifier (`20261231T204724252Z-62148-duuhju`, `20261231T204737520Z-62918-d0ip6i`, `20261231T204745512Z-62145-xg9drv`). The staged 190,765-byte bundle and all 19 offline assets matched a separate build, with fingerprint `2f6f213152e6193052dd5332c1997c11de9e0102e83e006680f84355669ccd5c` (`20261231T204838910Z-69699-j5gy4l`).
 
 The same staged files passed offline editing, worker analysis, band-labelled CSV downloads and service worker update checks in Chromium, WebKit and Firefox (`20261231T204845459Z-79925-zrdwct`, `20261231T204852839Z-79924-1wrvfu`).
+
+The staged 191,362-byte bundle reconnects Studio’s IndexedDB room journal after a failed open or a closed connection. All 101 Studio tests and the full Chromium and WebKit interaction and accessibility harnesses passed. The checkout matches the tested release byte for byte. [Room journal recovery](ROOM-STORAGE-RECOVERY.md)
+
+The staged build includes the canonical Acoustic scene and journal schema identities. All 106 contract and Studio tests passed, including registry-shaped snapshot, mutation and diff checks. Chromium and WebKit passed interaction, accessibility, offline reload and safe update against the exact release bytes. [Schema verification](ARTIFACT-SCHEMA-IDENTITIES.md)
+
+The staged 191,974-byte build recovers in-memory room drafts after a temporary IndexedDB write failure when the saved room is unchanged. All 107 contract and Studio tests passed, with Chromium and WebKit browser coverage. [Draft recovery](ROOM-DRAFT-RECOVERY.md)
+
+The staged 192,057-byte release keeps the tab’s listening settings when a stale project import is rejected and reports when an accepted import exists only in memory. [Project import verification](PROJECT-IMPORT-SETTLEMENT.md)
+
+The staged 192,218-byte release exports the accepted room snapshot after edits settle. It also preserves file export for completed in-memory drafts. [Room-file verification](ROOM-FILE-REVISIONS.md)
+
+The staged 192,478-byte release cancels pending headphone WAV exports when the audition changes. Chromium and WebKit verified automatic cancellation, manual cancellation, and a fresh download. [WAV verification](WAV-EXPORT-REVISIONS.md)
+
+The staged 192,624-byte build waits for an accepted room edit before calculating or downloading the headphone reports. The browser check independently compared the headphone WAV to both CSV reports. [Headphone report verification](IMPULSE-REPORT-PARITY.md)
+
+The staged 192,892-byte build waits for the accepted room revision before preparing room reports or saving the listening reference. Chromium and WebKit verified revision parity, offline operation and accessibility. [Room analysis verification](ANALYSIS-REVISIONS.md)
+
+Firefox 157 passed interaction, accessibility, same-origin room synchronization, offline updates, and localized artifact export and headphone parity against the staged 192,892-byte release. [Firefox verification](FIREFOX-RELEASE-VERIFICATION.md)
+
+The staged 193,455-byte release keeps the coverage grid and accessible readout mounted throughout calculation and keyboard inspection. Chromium, WebKit and Firefox verified the release. [Coverage preview verification](COVERAGE-PREVIEW.md)
+
+The staged 204,139-byte release supports rectangular envelope import and export in OBJ and STL. Chromium, WebKit and Firefox verified the localized download, reimport, undo and offline flows. All 117 Studio tests passed, and the 19 staged assets passed integrity verification. [OBJ exchange](OBJ-ARTIFACT-EXCHANGE.md) [Native OBJ export](NATIVE-OBJ-FILE-EXPORT.md)

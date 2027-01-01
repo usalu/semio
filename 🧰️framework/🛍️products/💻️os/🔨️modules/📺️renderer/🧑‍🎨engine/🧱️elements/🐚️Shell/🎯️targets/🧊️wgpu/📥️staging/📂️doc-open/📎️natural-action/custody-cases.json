@@ -1,0 +1,32 @@
+[
+  {
+    "senderError": null,
+    "cleanupError": null,
+    "expectedError": null,
+    "blocked": false
+  },
+  {
+    "senderError": null,
+    "cleanupError": "release-failed",
+    "expectedError": "release-failed",
+    "blocked": true
+  },
+  {
+    "senderError": "sender-failed",
+    "cleanupError": "release-failed",
+    "expectedError": "sender-failed",
+    "blocked": true
+  },
+  {
+    "senderError": "natural-source.unconfirmed-retirement",
+    "cleanupError": null,
+    "expectedError": "natural-source.unconfirmed-retirement",
+    "blocked": true
+  },
+  {
+    "senderError": "sender-failed",
+    "cleanupError": null,
+    "expectedError": "sender-failed",
+    "blocked": false
+  }
+]

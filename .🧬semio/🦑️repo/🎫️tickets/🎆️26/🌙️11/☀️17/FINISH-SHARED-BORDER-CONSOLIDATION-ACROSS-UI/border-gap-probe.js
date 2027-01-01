@@ -15,7 +15,7 @@ export function clear() { document.querySelectorAll("[data-border-probe-mark]").
  * An open modal layer (dialog, menu, listbox, popover, UIIntroduction) is its own layer: pairs across it are skipped, pairs within it count.
  * `overlaps`: pairs of visible interactive controls (button, a, [role=button], input, select) or text-bearing leaf elements whose rects
  * intersect by more than 2 px of area while neither contains the other (art, inert and behind-glass content excluded). */
-export function probe({ gap = 40, overlap = 6, root = document.body, mark = false } = {}) {
+export function probe({ gap = 40, overlap = 6, root = document.body, mark = false, includeElements = false } = {}) {
   const edges = [];
   const art = new Set();
   const behindGlass = el => { for (let strip = el.closest("[data-layered-strip]"); strip; strip = strip.parentElement?.closest("[data-layered-strip]")) if (strip.parentElement?.querySelector(":scope > [data-layered-overlay]")) return true; return false; };
@@ -149,17 +149,26 @@ export function probe({ gap = 40, overlap = 6, root = document.body, mark = fals
     }
   }
   const overlaps = [];
-  const items = [...root.querySelectorAll("*")].filter(el => {
-    if (el instanceof SVGElement || el.hasAttribute("data-border-probe-mark") || el.closest("[data-border-probe-art]") || el.closest(".sr-only") || el.matches(".sr-only")) return false;
-    const control = el.matches("button, a, [role=button], input, select");
+  const controls = "button, a, [role=button], input, select";
+  const items = [...root.querySelectorAll("*")].flatMap(el => {
+    if (el instanceof SVGElement || el.hasAttribute("data-border-probe-mark") || el.closest("[data-border-probe-art], .sr-only")) return [];
+    const control = el.matches(controls);
     const leaf = !control && el.children.length === 0 && (el.textContent || "").trim().length > 0;
-    if (!control && !leaf) return false;
-    if (el.closest("button, a, [role=button]") && !control) return false;
-    return visible(el);
-  }).map(el => ({ el, r: clipped(el) })).filter(({ r }) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth).sort((x, y) => x.r.left - y.r.left);
+    if ((!control && !leaf) || (!control && el.closest(controls)) || !visible(el)) return [];
+    const box = clipped(el);
+    if (control) return [{ el, r: box }];
+    const range = el.ownerDocument.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()].map(text => {
+      const left = Math.max(box.left, text.left), top = Math.max(box.top, text.top);
+      const right = Math.min(box.right, text.right), bottom = Math.min(box.bottom, text.bottom);
+      return { el, r: { left, top, right, bottom, width: right - left, height: bottom - top } };
+    });
+  }).filter(({ r }) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth)
+    .sort((x, y) => x.r.left - y.r.left);
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length && items[j].r.left < items[i].r.right; j++) {
     const a = items[i], b = items[j];
-    if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
     const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (w <= 0 || h <= 0 || w * h <= 2) continue;
     if (modalOf(a.el) !== modalOf(b.el) || (panelOf(a.el) !== panelOf(b.el) && !bandOf(a.el) && !bandOf(b.el))) continue;
@@ -177,5 +186,5 @@ export function probe({ gap = 40, overlap = 6, root = document.body, mark = fals
       document.body.append(m);
     }
   }
-  return { pending: document.hidden || !!document.querySelector("[data-shared-border-pending]"), url: location.href, viewport: `${innerWidth}x${innerHeight}`, edges: edges.length, count: violations.filter(v => v.kind).length, violations: violations.filter(v => v.kind).map(({ elements, ...v }) => v), overlaps: overlaps.map(({ elements, ...o }) => o), art: [...art].map(name), panels: panelEls.length };
+  return { pending: document.hidden || !!document.querySelector("[data-shared-border-pending]"), url: location.href, viewport: `${innerWidth}x${innerHeight}`, edges: edges.length, count: violations.filter(v => v.kind).length, violations: violations.filter(v => v.kind).map(({ elements, ...v }) => includeElements ? { ...v, elements } : v), overlaps: overlaps.map(({ elements, ...o }) => o), art: [...art].map(name), panels: panelEls.length };
 }

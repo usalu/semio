@@ -43,6 +43,19 @@ pub enum ShardTransports {
     Loopback(LoopbackTransport),
 }
 
+impl ShardTransports {
+    /// 📦️ Moves an existing frame through the native thread transport or returns the exact owner.
+    #[allow(dead_code)]
+    pub(super) fn try_send_owned_frame(&self, frame: Vec<u8>) -> Result<(), Vec<u8>> {
+        match self {
+            Self::SharedThread(transport) => transport.0.send_now(frame),
+            #[cfg(any(test, feature = "testkit"))]
+            Self::Loopback(transport) => { transport.outbound.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(frame); Ok(()) }
+            _ => Err(frame),
+        }
+    }
+}
+
 impl ShardTransport for ShardTransports {
     async fn send(&self, bytes: &[u8]) {
         match self {
@@ -194,3 +207,7 @@ impl LoopbackProbe {
         std::mem::take(&mut *self.outbound.lock().expect("loopback lock"))
     }
 }
+
+#[cfg(test)]
+#[path = "owned-frame-tests.rs"]
+mod owned_frame_tests;

@@ -285,10 +285,7 @@ pub fn publish(document: &DrawingSnapshot, command: &DrawingCommand, ids: &[Stri
             _ => return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-region-command-required")),
         }
     }
-    let shared = flatten_drawing_layers(&document.layers).into_iter().filter_map(|layer| match layer {
-        DrawingLayerNode::Boolean(boolean) if !ids.iter().any(|id| id == &boolean.base.id.to_string_owner()) && !operands.contains(&boolean.base.id.to_string_owner()) => Some(boolean.children.iter().map(|child| child.to_string_owner())),
-        _ => None,
-    }).flatten().collect::<BTreeSet<_>>();
+    let shared = shared_reachable(document, ids, &operands);
     for operand in operands.iter().filter(|operand| !shared.contains(*operand) && !ids.contains(*operand)) {
         let Some(location) = find_drawing_layer_location(document, operand) else { continue; };
         let parent = location.parent_id.map(|id| id.to_string());
@@ -296,6 +293,34 @@ pub fn publish(document: &DrawingSnapshot, command: &DrawingCommand, ids: &[Stri
         order.remove(&parent, operand, &mut mutations);
     }
     Ok((mutations, selection))
+}
+
+/// 🔗️ Preserves every nested operand reached by a surviving Boolean.
+fn shared_reachable(document: &DrawingSnapshot, selected: &[String], operands: &BTreeSet<String>) -> BTreeSet<String> {
+    let layers = flatten_drawing_layers(&document.layers);
+    let booleans = layers.into_iter().filter_map(|layer| match layer {
+        DrawingLayerNode::Boolean(boolean) => Some((boolean.base.id.to_string_owner(), boolean)),
+        _ => None,
+    }).collect::<BTreeMap<_, _>>();
+    let mut shared = BTreeSet::new();
+    let mut pending = Vec::new();
+    for (id, boolean) in &booleans {
+        if selected.contains(id) || operands.contains(id) { continue; }
+        for child in boolean.children.iter() {
+            let child = child.to_string_owner();
+            if shared.insert(child.clone()) { pending.push(child); }
+        }
+    }
+    while let Some(id) = pending.pop() {
+        if selected.contains(&id) { continue; }
+        if let Some(boolean) = booleans.get(&id) {
+            for child in boolean.children.iter() {
+                let child = child.to_string_owner();
+                if shared.insert(child.clone()) { pending.push(child); }
+            }
+        }
+    }
+    shared
 }
 
 /// 🗑️ Every operand a flattened Boolean consumes, refusing locked ones.

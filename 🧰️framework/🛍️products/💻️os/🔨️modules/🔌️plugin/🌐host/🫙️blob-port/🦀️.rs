@@ -66,6 +66,7 @@ pub struct CurrentByteRangeRequest {
 pub enum BlobOrder<'a> {
     Write { media_type: MediaType, bytes: &'a mut Option<Vec<u8>> },
     Load { hash: &'a mut Option<String> },
+    Link { address: &'a mut Option<String> },
     CurrentRange { request: &'a mut Option<CurrentByteRangeRequest> },
 }
 
@@ -108,9 +109,14 @@ impl BlobTransfer {
         let moved = match &order {
             BlobOrder::Write { bytes, .. } => bytes.as_ref().map(Vec::capacity),
             BlobOrder::Load { hash } => hash.as_ref().map(String::capacity),
+            BlobOrder::Link { address } => address.as_ref().map(String::capacity),
             BlobOrder::CurrentRange { request } => request.as_ref().map(|request| request.url.capacity()),
         }
         .ok_or_else(|| ValueError::invariant("blob transfer input is absent"))?;
+        if let BlobOrder::Link { address } = &order {
+            let address = address.as_ref().ok_or_else(|| ValueError::invariant("linked snapshot address is absent"))?;
+            crate::validate_retained_link_address(address)?;
+        }
         let input_copy = if matches!(&order, BlobOrder::CurrentRange { .. }) { size_of::<Option<CurrentByteRangeRequest>>() } else { 0 };
         let demand = RetirementDemand { copy_bytes: size_of::<Option<SharedRequestReceiver>>() + size_of::<Option<(OriginalSourceBinding, u64, u32)>>() + input_copy, capacity_bytes: SharedRequestReceiver::admission_capacity_bytes(), release_bytes: moved, depth: 1, ..Default::default() };
         if cx.is_cancelled() || cx.should_yield() || !cx.retained_work_can_enter(demand) {
@@ -120,6 +126,10 @@ impl BlobTransfer {
         let (request, receiver) = match order {
             BlobOrder::Write { media_type, bytes } => host.blob_write_retained(media_type, bytes.take().unwrap_or_default(), wake),
             BlobOrder::Load { hash } => host.blob_load_retained(hash.take().unwrap_or_default(), wake),
+            BlobOrder::Link { address } => {
+                let link = address.take().ok_or_else(|| ValueError::invariant("linked snapshot address is absent"))?;
+                host.blob_request_retained(wake, move |req| Effect::LinkResolve { req, link })
+            },
             BlobOrder::CurrentRange { request } => host.current_byte_range_retained(request.take().ok_or_else(|| ValueError::invariant("byte range request is absent"))?, wake),
         }
         .map_err(|_| ValueError::invariant("blob request was refused"))?;
@@ -147,6 +157,19 @@ impl BlobTransfer {
 
     pub fn reply(&self) -> Option<Result<&[u8], &Fault>> {
         self.reply.as_ref().map(|reply| reply.as_ref().map(Vec::as_slice))
+    }
+
+    /// 📦️ Moves the settled reply to the exact original caller before this transfer retires.
+    pub fn take_reply(&mut self, cx: &mut StepContext<'_>) -> Result<Option<Result<Vec<u8>, Fault>>, OriginalTurnFailure> {
+        self.validate(cx)?;
+        let demand = fixed(size_of::<Option<Reply>>());
+        if self.receiver.is_some() || self.retiring.is_some() || self.reply.is_none() || cx.should_yield() || !cx.retained_work_can_enter(demand) {
+            return Ok(None);
+        }
+        spend(cx, demand, 0, 0)?;
+        self.request = None;
+        self.scope = None;
+        Ok(self.reply.take())
     }
 
     /// 📏️ Quotes the next [`Self::close`] action.

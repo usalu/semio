@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
-import { Box3, Matrix4, SphereGeometry, TorusGeometry } from "three";
+import { Box3, Matrix4, Mesh, MeshBasicMaterial, SphereGeometry, TorusGeometry } from "three";
 import { certifiedEdgeBounds } from "../../../🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🔭️view/🎞️fit/🟦️.ts";
+import { Slices } from "../../../🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/⏱️slices/🟦️.ts";
 import cylinder from "../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cylinder.json";
 import cone from "../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cone.json";
 import sphere from "../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-sphere.json";
@@ -28,12 +29,17 @@ test("certified periodic seams are marked without removing authored edges", () =
 
 test("affine analytic bounds contain and agree with independent Three.js surfaces", async () => {
   const matrix = new Matrix4().set(1, 0.4, -0.3, 5, 0.2, 1.4, 0.1, -3, 0.3, -0.2, 0.8, 2, 0, 0, 0, 1);
-  const slices = { due: () => false, pause: async () => {} } as any;
+  const slices = new Slices();
   for (const [fixture, geometry] of [[sphere, new SphereGeometry(1, 256, 128)], [torus, new TorusGeometry(2, 0.5, 128, 256)]] as const) {
-    const source = { payload: decode(fixture), matrixWorld: () => matrix.toArray() } as any;
-    const actual = await certifiedEdgeBounds([source], new Set(), slices);
-    geometry.applyMatrix4(matrix);
-    const oracle = new Box3().setFromBufferAttribute(geometry.getAttribute("position") as any);
+    const material = new MeshBasicMaterial();
+    const source = new Mesh(geometry, material);
+    source.matrixAutoUpdate = false;
+    source.matrix.copy(matrix);
+    source.updateMatrixWorld(true);
+    const actual = await certifiedEdgeBounds([{ source, payload: decode(fixture), matrixWorld: () => source.matrixWorld.toArray() }], new Set(), slices);
+    const oracle = new Box3().setFromObject(source, true);
+    geometry.dispose();
+    material.dispose();
     for (const axis of ["x", "y", "z"] as const) {
       expect(actual.min[axis]).toBeLessThanOrEqual(oracle.min[axis] + 1e-6);
       expect(actual.max[axis]).toBeGreaterThanOrEqual(oracle.max[axis] - 1e-6);

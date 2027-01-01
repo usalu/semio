@@ -192,7 +192,11 @@ export function offerSelectedFilesV1(files: readonly File[]): () => void {
  * never reports back.
  * @see https://developer.mozilla.org/en-US/docs/Web/Security/User_activation */
 export function fileChooserAllowedV1(): boolean {
-  return offered !== null || typeof navigator === "undefined" || navigator.userActivation?.isActive !== false;
+  return offered !== null || browserFileChooserAllowedV1();
+}
+
+function browserFileChooserAllowedV1(): boolean {
+  return typeof navigator === "undefined" || navigator.userActivation?.isActive !== false;
 }
 
 /** 📂️ Opens a picker without reading the selected files. Cancel always settles with an empty list and
@@ -204,7 +208,12 @@ export function requestFileSelectionV1(accept: string, multiple = false, signal?
     offered = null;
     return Promise.resolve(multiple ? offer : offer.slice(0, 1));
   }
-  if (typeof document === "undefined") return Promise.resolve([]);
+  return requestBrowserFileSelectionV1(accept, multiple, signal);
+}
+
+/** 🪟️ Opens the browser chooser for the caller even when the shell holds an offered file. */
+export function requestBrowserFileSelectionV1(accept: string, multiple = false, signal?: AbortSignal): Promise<readonly File[]> {
+  if (signal?.aborted || typeof document === "undefined" || !browserFileChooserAllowedV1()) return Promise.resolve([]);
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";

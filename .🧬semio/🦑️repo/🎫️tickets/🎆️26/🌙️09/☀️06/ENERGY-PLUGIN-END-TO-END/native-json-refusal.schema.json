@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "cases",
+    "labels"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "code"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "code": {
+            "enum": [
+              "energy.import.malformed-json",
+              "energy.import.invalid-json-model",
+              "energy.import.not-energy-json"
+            ]
+          }
+        }
+      }
+    },
+    "labels": {
+      "type": "object",
+      "required": [
+        "energy.import.malformed-json",
+        "energy.import.invalid-json-model",
+        "energy.import.not-energy-json"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "energy.import.malformed-json": {
+          "type": "object",
+          "required": [
+            "en",
+            "de"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "de": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "energy.import.invalid-json-model": {
+          "type": "object",
+          "required": [
+            "en",
+            "de"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "de": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "energy.import.not-energy-json": {
+          "type": "object",
+          "required": [
+            "en",
+            "de"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "de": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

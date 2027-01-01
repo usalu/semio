@@ -2,7 +2,7 @@
 //! model view that leaves hidden zones out of the scene, of picking and of the gestures. Nothing of it touches the document.
 
 use crate::editor_commands::refusal;
-use crate::scene::{energy_model_scene_parts, EnergySceneModel, EnergySceneShading, EnergySceneStyle, EnergySceneSurface, EnergySceneWindow, EnergySceneZone};
+use crate::scene::{energy_model_scene_parts, EnergySceneDoor, EnergySceneModel, EnergySceneShading, EnergySceneStyle, EnergySceneSurface, EnergySceneWindow, EnergySceneZone};
 use crate::config::{self, EnergyModelWindowConfig, EnergyModelWindowConfigMutation, SetHiddenZones};
 use semio_plugin::{ActionDefinition, ActionKind, InteractiveJobClassification};
 use semio_ui_locale::{Locale, LocalizedLabel};
@@ -99,6 +99,16 @@ pub fn selected_zones(model: &impl EnergySceneModel, selection: &[u32]) -> Vec<u
     zones.into_iter().collect()
 }
 
+/// 🚪️ Resolves typed door targets without confusing equal numeric IDs in other families.
+pub fn selected_zones_for_targets(model: &impl EnergySceneModel, selection: &[String]) -> Vec<u32> {
+    let numeric: Vec<u32> = selection.iter().filter_map(|id| id.parse().ok()).collect();
+    let mut zones: BTreeSet<u32> = selected_zones(model, &numeric).into_iter().collect();
+    let doors: BTreeSet<u32> = selection.iter().filter_map(|id| crate::editor_interaction::energy_door_target_entity(id).map(|id| id.0)).collect();
+    let hosts: BTreeSet<u32> = model.doors().filter(|door| doors.contains(&door.id.0)).map(|door| door.surface_id.0).collect();
+    zones.extend(model.surfaces().filter(|surface| hosts.contains(&surface.id.0)).map(|surface| surface.zone_id.0));
+    zones.into_iter().collect()
+}
+
 /// 🧮️ The hidden set after `verb`, ascending and limited to the zones that exist.
 pub fn hidden_after(verb: Verb, zones: &[u32], selected: &[u32], hidden: &[u32]) -> Result<Vec<u32>, Refusal> {
     if verb != Verb::ShowAll && selected.is_empty() {
@@ -121,6 +131,7 @@ pub fn hidden_after(verb: Verb, zones: &[u32], selected: &[u32], hidden: &[u32])
 pub struct Visible<'a, M> {
     model: &'a M,
     concealed: BTreeSet<u32>,
+    concealed_doors: BTreeSet<u32>,
     zones: usize,
 }
 
@@ -128,6 +139,7 @@ impl<'a, M: EnergySceneModel> Visible<'a, M> {
     /// 🏗️ The view of `model` with `hidden` zones left out; ids of deleted zones are ignored.
     pub fn new(model: &'a M, hidden: &[u32]) -> Self {
         let mut concealed: BTreeSet<u32> = BTreeSet::new();
+        let mut concealed_doors = BTreeSet::new();
         let mut zones = 0;
         if !hidden.is_empty() {
             let hidden: BTreeSet<u32> = hidden.iter().copied().collect();
@@ -135,9 +147,10 @@ impl<'a, M: EnergySceneModel> Visible<'a, M> {
             zones = concealed.len();
             let surfaces: BTreeSet<u32> = model.surfaces().filter(|surface| hidden.contains(&surface.zone_id.0)).map(|surface| surface.id.0).collect();
             concealed.extend(model.fenestrations().filter(|window| surfaces.contains(&window.surface_id.0)).map(|window| window.id.0));
+            concealed_doors.extend(model.doors().filter(|door| surfaces.contains(&door.surface_id.0)).map(|door| door.id.0));
             concealed.extend(surfaces);
         }
-        Self { model, concealed, zones }
+        Self { model, concealed, concealed_doors, zones }
     }
     /// 🖱️ The part of a selection that can still be grabbed.
     pub fn selection(&self, selection: &[u32]) -> Vec<u32> {
@@ -178,6 +191,9 @@ impl<M: EnergySceneModel> EnergySceneModel for Visible<'_, M> {
     fn fenestrations(&self) -> impl Iterator<Item = EnergySceneWindow<'_>> {
         self.model.fenestrations().filter(|row| !self.concealed.contains(&row.id.0))
     }
+    fn doors(&self) -> impl Iterator<Item = EnergySceneDoor<'_>> {
+        self.model.doors().filter(|row| !self.concealed_doors.contains(&row.id.0))
+    }
     fn shading_surfaces(&self) -> impl Iterator<Item = EnergySceneShading<'_>> {
         self.model.shading_surfaces()
     }
@@ -189,10 +205,9 @@ impl<M: EnergySceneModel> EnergySceneModel for Visible<'_, M> {
 /// 📬️ The window-config publication of `verb`, `None` when the hidden set stays as it is.
 pub fn publication(verb: Verb, model: &impl EnergySceneModel, selection: &[String], view: Option<&semio_plugin::ViewModel>, stored: Option<&EnergyModelWindowConfig>) -> Result<Option<semio_plugin::WindowConfigMutation>, semio_plugin::Fault> {
     let view = view.ok_or_else(|| refusal("energy.model.3d.window-required", "hiding zones requires a 3d model window", "das Ausblenden von Zonen braucht ein 3D-Modellfenster"))?;
-    let selection: Vec<u32> = selection.iter().filter_map(|id| id.parse().ok()).collect();
     let zones: Vec<u32> = model.zones().map(|zone| zone.id.0).collect();
     let hidden = stored.map_or(&[][..], |window| window.hidden_zones.as_slice());
-    let next = hidden_after(verb, &zones, &selected_zones(model, &selection), hidden).map_err(|refused| refusal(refused.code(), refused.message(Locale::En), refused.message(Locale::De)))?;
+    let next = hidden_after(verb, &zones, &selected_zones_for_targets(model, selection), hidden).map_err(|refused| refusal(refused.code(), refused.message(Locale::En), refused.message(Locale::De)))?;
     if next == hidden {
         return Ok(None);
     }

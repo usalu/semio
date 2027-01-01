@@ -3,7 +3,7 @@ import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from "node:f
 import {dirname,join} from "node:path";
 import {snapshotReadManifestV1,type SnapshotModeV1,type SnapshotReceiptV1} from "../🟦️.ts";
 import {type SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
-import {snapshotSealedDigestV1} from "../🧮️digest/🟦️.ts";
+import {snapshotRecordDigestEntriesV1,snapshotSealedDigestV1} from "../🧮️digest/🟦️.ts";
 import {snapshotLeaseTakeV1} from "../🔒️lease/🟦️.ts";
 import {SnapshotRefusalV1} from "../🎯️source/🟦️.ts";
 import {snapshotTextV1,type SnapshotTextKeyV1} from "../📖️texts/🟦️.ts";
@@ -44,7 +44,7 @@ export async function snapshotReuseTakeV1(base:string,retain:SnapshotRetainV1,mo
  try{
   signal?.throwIfAborted();
   const receipt=JSON.parse(readFileSync(join(base,record.lane+".receipt.json"),"utf8")) as SnapshotReceiptV1,manifest=join(base,record.lane+"."+limits.storage.manifestFile);
-  const sealed=await snapshotSealedDigestV1(manifest,()=>snapshotReadManifestV1(manifest).entries,signal);
+  const sealed=await snapshotSealedDigestV1(manifest,()=>snapshotRecordDigestEntriesV1(snapshotReadManifestV1(manifest).entries),signal);
   signal?.throwIfAborted();
   if(receipt.digest===record.digest&&sealed.digest===record.digest&&receipt.consistent&&receipt.mode===mode&&existsSync(receipt.snapshotRoot)){
    handedOff=true;

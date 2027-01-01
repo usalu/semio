@@ -68,4 +68,20 @@ describe("raster export codecs", () => {
       if (format === "webp") expect(Buffer.compare(data, Buffer.from(pixels))).toBe(0);
     }
   });
+  test("WebP refuses an oversized stream before it is finalized", async () => {
+    const { width, height, seed, maximum, acceptedMaximum } = fixture.webpEarly, pixels = noise(width, height, seed);
+    const rejected = new RasterCodec("webp", { width, height, pixels }, { quality: 95, dither: false });
+    let failure: unknown;
+    try { while (!rejected.advance(maximum)); } catch (error) { failure = error; }
+    expect((failure as Error)?.message).toContain("drawing.export.download-size");
+    expect((rejected as any).webp.outputLength()).toBe(0);
+    expect(() => rejected.result()).toThrow();
+    rejected.cancel();
+    const accepted = new RasterCodec("webp", { width, height, pixels }, { quality: 95, dither: false });
+    while (!accepted.advance(acceptedMaximum));
+    const decoded = await sharp(accepted.result()).ensureAlpha().raw().toBuffer();
+    expect(Buffer.compare(decoded, Buffer.from(pixels))).toBe(0);
+  });
+
+
 });

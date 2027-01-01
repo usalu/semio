@@ -250,7 +250,7 @@ impl World {
         let part = self.items[item].instance.part as usize;
         let compiled = &model.parts[part];
         let stock = self.sheets[sheet].id.stock as usize;
-        if !on_stock(shape, at, &model.stock[stock], compiled.source.minimum_grade, compiled.slack) || reach(model, stock, &shape.bounds.at(at))[0] > self.limits[sheet] + 1e-7 {
+        if !on_stock(shape, at, &model.stock[stock], model.problem.parts[part].minimum_grade, compiled.slack) || reach(model, stock, &shape.bounds.at(at))[0] > self.limits[sheet] + 1e-7 {
             return false;
         }
         let mut free = true;

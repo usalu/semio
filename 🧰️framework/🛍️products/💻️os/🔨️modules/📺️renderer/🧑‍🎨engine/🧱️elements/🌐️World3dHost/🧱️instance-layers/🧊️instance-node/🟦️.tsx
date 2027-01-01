@@ -9,6 +9,8 @@ import { runtimeDiagnosticsEnabled } from "../../../🏛️ShellHost/🔌️exte
 import { worldShadingOpacityV1, type WorldEnvironmentMaterialRecord, type WorldHoverComponent, type WorldInstanceRecord, type WorldMeshData, type WorldMeshRecord, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
 import { PaintTexturedMesh } from "../../🎨️mesh-render/🟦️.tsx";
 import { worldSurfaceRaycast } from "../../🎨️mesh-render/🌲️surface-raycast/🟦️.ts";
+import { useWorldPickGateV1 } from "../../🛑️pick-gate/🟦️.tsx";
+import { createWorldStaticSurfacePickerV1 } from "./👷️surface-pick-binding.ts";
 import { type WorldViewOptions } from "../../🌤️view-environment/🟦️.ts";
 import { bindWorldInstanceRootMatrix } from "../🔢️instance-matrix/🟦️.ts";
 import { type MeshStylePalette, resolveMeshSelectionPreviewStyle, semanticColorsFromPalette, worldInstanceHighlighted, worldMeshMaterialRevision } from "../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
@@ -135,7 +137,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   /** ⚡️ Registers the instance root group for imperative mid-drag gumball live preview. */
   readonly onRootRef?: (id: string, group: Group | null) => void;
 }) {
-  const reportDraw = useMemo<ComponentProps<"mesh">["onAfterRender"]>(() => {
+  const makeReportDraw = (source?: string): ComponentProps<"mesh">["onAfterRender"] => {
     let reportedCanvas: HTMLCanvasElement | null = null;
     return (renderer, _scene, _camera, drawnGeometry) => {
       const canvas = renderer.domElement;
@@ -144,11 +146,13 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
       const vertices = drawnGeometry.getAttribute("position")?.count ?? 0;
       if (!visualCurrent || !revision || surface?.dataset.worldGeometryRevision !== revision || vertices <= 0 || (reportedCanvas === canvas && canvas.dataset.worldGeometryRevision === revision)) return;
       reportedCanvas = canvas;
-      recordWorldDraw(canvas, surface, revision, visualCurrent, instance.interactionId ?? instance.id, instance.id, instance.meshId ?? instance.id, vertices);
+      recordWorldDraw(canvas, surface, revision, visualCurrent, instance.interactionId ?? instance.id, instance.id, instance.meshId ?? instance.id, vertices, source);
 
       if (runtimeDiagnosticsEnabled()) {}
     };
-  }, [instance.id, instance.interactionId, instance.meshId, sceneRevision, visualCurrent]);
+  };
+  const reportDraw = useMemo(() => makeReportDraw(), [instance.id, instance.interactionId, instance.meshId, sceneRevision, visualCurrent]);
+  const reportGlbDraw = useMemo(() => makeReportDraw(meshRecord?.url), [instance.id, instance.interactionId, instance.meshId, sceneRevision, visualCurrent, meshRecord?.url]);
   const rootRef = useCallback(
     (group: Group | null) => {
       if (group) bindWorldInstanceRootMatrix(group, instance.matrix);
@@ -180,6 +184,12 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   const instancePickEnabled = pickEnabled && !instance.disabled && !provisional && (componentPickable || meshReachable);
   const wholePickEnabled = instancePickEnabled && meshReachable;
   const surfaceAnswers = worldInstanceSurfaceAnswers({ picked: instancePickEnabled, painted: onPaintAt !== undefined, disabled: instance.disabled === true, provisional: Boolean(provisional) });
+  const pickGate = useWorldPickGateV1();
+  const prepareSurface = surfaceAnswers && visualCurrent !== false;
+  const surfacePicker = useMemo(
+    () => pickGate && prepareSurface ? createWorldStaticSurfacePickerV1(pickGate, geometry) : null,
+    [pickGate, geometry, prepareSurface],
+  );
   const surfaceYieldsToComponents = (targets.vertex || targets.edge) && !targets.face && !targets.mesh;
   const lockedClickClears = instance.disabled === true;
   const hoveredFaceId = componentPickable && hoveredComponent?.mode === "face" && hoveredComponent.objectId === instance.id ? hoveredComponent.id : undefined;
@@ -256,7 +266,8 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
             name={`world3d-surface:${instance.id}`}
             textureBase64={paintTextureBase64}
             flatShading={flatShading}
-            raycast={worldInstanceMeshRaycast(surfaceAnswers, worldSurfaceRaycast)}
+            onSurfaceMesh={surfacePicker?.onSurfaceMesh}
+            raycast={worldInstanceMeshRaycast(surfaceAnswers, surfacePicker?.raycast ?? worldSurfaceRaycast)}
             onPointerDown={(event) => {
               if (onPaintAt) {
                 event.stopPropagation();
@@ -486,6 +497,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
         >
           <WorldMeshAsset url={meshRecord.url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel} openSource={openWorldGlbSource}>
             <GlbInstanceMesh
+              onDraw={reportGlbDraw}
               key={worldMeshMaterialRevision(styleKind)}
               url={meshRecord.url}
               color={glbColor}

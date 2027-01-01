@@ -127,6 +127,18 @@ impl Brep {
         self.native.live_curved_solid_properties(handle)
     }
 
+    /// 🌐️ Borrows revision-bound ownership of a spherical difference.
+    pub fn live_sphere_cut_ownership(&self, handle: &str) -> Option<SphereCutOwnership> { self.native.live_sphere_cut_ownership(handle) }
+
+    /// 🎨️ Reads a spherical difference face source through its original proof.
+    pub fn sphere_cut_face_source(&self, proof: &SphereCutOwnership, handle: &str, label: u64) -> Option<u8> { proof.face_source(&self.native, handle, label) }
+
+    /// 🧵️ Reads a spherical difference edge kind through its original proof.
+    pub fn sphere_cut_edge_kind(&self, proof: &SphereCutOwnership, handle: &str, label: u64) -> Option<SphereCutEdge> { proof.edge_kind(&self.native, handle, label) }
+
+    /// ⭕️ Reads the analytic intersection through its original proof.
+    pub fn sphere_cut_intersection(&self, proof: &SphereCutOwnership, handle: &str) -> Option<([f64; 3], [f64; 3], f64)> { proof.intersection(&self.native, handle) }
+
     /// 🔎️ Exposes the exact bore certificate only while the original native solid is live.
     pub fn live_bore_preview(&self, handle: &str) -> Option<(SolidId, BorePreviewSource)> {
         self.native.live_bore_preview(handle)

@@ -5,13 +5,14 @@ import * as flowSessionLoader from "../../../🧱️elements/🪪️WasmSessionL
 import { fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
 import { expect, it, vi } from "vitest";
 import { type ActionDescriptor } from "@semio-tech/framework";
+import type { PackValue } from "@semio-tech/framework-os";
 import { TextEditorHost } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 
 /** 🔹 Registers the framework renderer hosts tests of the framework renderer hosts suite. */
 export function registerFrameworkRendererHostsTests(): void {
   for (const law of editorDeliveryFixture.cases)
     it(`settles actual React editor delivery: ${law.id}`, async () => {
-      const { decodePackValue } = await import("@semio-tech/framework-os");
+      const { decodePackValue, packUIntSafeOrNull } = await import("@semio-tech/framework-os");
       let text = law.initial;
       let caret = text.length;
       const session = {
@@ -22,9 +23,9 @@ export function registerFrameworkRendererHostsTests(): void {
 
         setText: () => {},
         synchronizeScene: (pack: Uint8Array) => {
-          const scene = decodePackValue(pack) as { buffer?: string; selection?: { end: number } };
+          const scene = decodePackValue(pack) as { buffer?: string; selection?: { end: PackValue } };
           if (scene.buffer !== undefined) text = scene.buffer;
-          if (scene.selection !== undefined) caret = scene.selection.end;
+          if (scene.selection !== undefined) caret = packUIntSafeOrNull(scene.selection.end) ?? Number.NaN;
         },
         text: () => text,
         caret: () => caret,
@@ -65,6 +66,7 @@ export function registerFrameworkRendererHostsTests(): void {
         await reactAct(async () => {
           await Promise.resolve();
         });
+        expect(caret).toBe(law.initial.length);
         const area = view.container.querySelector("textarea")!;
         for (const key of law.typed) fireEvent.keyDown(area, { key });
         const typedAfterNewOwner = (law as { readonly typedAfterNewOwner?: readonly string[] }).typedAfterNewOwner ?? [];

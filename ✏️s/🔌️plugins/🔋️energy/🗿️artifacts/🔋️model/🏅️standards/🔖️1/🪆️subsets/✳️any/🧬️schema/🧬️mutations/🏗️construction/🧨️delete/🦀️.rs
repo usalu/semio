@@ -2,6 +2,10 @@
 
 use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
 
+#[cfg(test)]
+#[path = "🧪️native/🦀️.rs"]
+mod native_tests;
+
 //#region 🔖️Mutation
 /// 🧨️ `delete-construction` payload. Removes one construction. Refused while any surface still names it, because a surface without a construction has no heat path at all.
 #[derive(Clone, Debug, PartialEq, ToValueDerive, FromValueDerive, semio_framework_dsl_record_derive::DslRecord, dsl::MutationLeaf, semio_s_artifact_energy_model_native_derive::EnergyNativeMutation, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
@@ -20,5 +24,3 @@ pub fn delete_construction<Op: From<DeleteConstruction>>(id: crate::model::Entit
 }
 
 //#endregion 🔖️Mutation
-
-#[cfg(test)]#[path="🧪️native/🦀️.rs"]mod native_tests;

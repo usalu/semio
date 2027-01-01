@@ -8,6 +8,10 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn snapshot_byte_references(_snapshot: &Self::Snapshot, _output: &mut [protocol::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 🗂️ Enumerates byte-file roots retained by one typed history operation; unsupported owners refuse.
     fn mutation_byte_references(_mutation: &Self::Mutation, _output: &mut [protocol::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
+    /// 🧷️ Borrows a bounded picker replacement ID from one actual typed mutation, if supported.
+    fn original_picker_replacement_id<'a>(_tool: &str, _mutation: &'a Self::Mutation) -> Option<&'a str> { None }
+    /// 🔎️ Examines one row for a picker replacement ID; outer None marks the end.
+    fn original_picker_replacement_row(_snapshot: &Self::Snapshot, _row: usize, _id: &str) -> Option<Option<bool>> { None }
     /// 🔎️ Offers an opt-in query against this editor’s committed snapshot.
     fn document_query(_snapshot: &Self::Snapshot, _revision: u64, _capability: &str, _payload: &[u8], _output: &mut [u8], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
@@ -66,9 +70,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn local_member_genesis() -> Option<store::os_store::member_open::LocalMemberGenesisLauncher<Self::Snapshot, <Self::Members as MemberFactory>::Open>> { None }
     /// 📜️ Stable document schema id — prefer this over `artifact_schema(&self)`.
     const DOCUMENT_SCHEMA: &'static str;
-    /// 📚️ Examples authored for this editor's dialect. `PluginBuilder::editor` stamps this
-    /// catalogue onto the plugin manifest; the navbar dropdown is `examples_for_app` over that
-    /// manifest, so a plugin never passes the list itself.
+    /// 📚️ Examples for this dialect, stamped by `PluginBuilder::editor` onto the manifest for `examples_for_app`.
     fn examples() -> Vec<ExampleSource> {
         Vec::new()
     }
@@ -150,7 +152,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
 
     /// 🔗️ Prepares with the pending owner under the original caller turn.
     fn mounted_job_prepare_snapshot_read_with_owner(_owner: &ArtifactInstanceOperationOwnerHandle, operation: AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &WindowConfigOwnerRegistry, window_transients: &WindowTransientOwnerRegistry, view: Option<&ViewModel>, _incarnation: u64, grant: RetainedCloneGrant, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        Self::mounted_job_prepare_snapshot_read(operation, snapshot, windows, window_transients, view, grant).record(grant, cx)
+        Ok(Self::mounted_job_prepare_snapshot_read(operation, snapshot, windows, window_transients, view, grant).record(grant, cx)?)
     }
 
     /// 🛂️ Author-owned forwarding seam for factories whose concrete runtime owner is the
@@ -221,9 +223,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         Self::retained_window_config_target(verb, view)
     }
 
-    /// 🎫️ A decoded command was admitted as `operation`, or with `None` failed before it became one. `true` asks the
-    /// framework to follow up: it watches that operation (`operation_ended_unpublished`) and redraws once it published
-    /// nothing.
+    /// 🎫️ Reports admission as `operation`, or failure as `None`; `true` watches it and redraws if unpublished.
     fn command_admitted(_command: &Self::Command, _instance: u32, _window: Option<&str>, _operation: Option<u64>) -> bool {
         false
     }
@@ -299,6 +299,11 @@ pub trait ArtifactEditor: Default + Send + 'static {
             semio_framework_value::ValueRefusalKind::UnsupportedOwner,
             "This editor has no registered Original picker format",
         ).into())
+    }
+
+    /// 🔗️ Borrows the mounted window's ArtifactLink JSON for an eligible producer.
+    fn media_export_link<'a>(_port: &str, _variant: u32, _window: &'a semio_plugin_decl_app::media_contract::WindowConfigBorrow<'_>) -> Result<Option<&'a str>, semio_framework_value::ValueError> {
+        Ok(None)
     }
 
     fn build_media_export_job(_request:&mut Option<ArtifactMediaExportJobRequest<EditorApp<Self>>>,_body:&mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob+Send>>,_construction:&mut semio_plugin_decl_app::media_contract::MediaConstruction,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
@@ -508,11 +513,11 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn paste_operations(_doc: &ArtifactView<'_, Self::Snapshot>, _fragment: &ClipboardFragment, _placement: &PastePlacement) -> Result<Vec<Self::Mutation>, ClipboardError> {
         Ok(Vec::new())
     }
-    /// 🎯️ Resolves where a paste lands from the framework interaction selection (a grid anchor, say) before [`Self::paste_emit`] reads it; defaults to the placement the request named.
+    /// 🎯️ Resolves paste placement from the interaction selection before [`Self::paste_emit`]; defaults to the requested placement.
     fn paste_placement(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &InteractionView<'_>, placement: PastePlacement) -> Result<PastePlacement, ClipboardError> {
         Ok(placement)
     }
-    /// 📋️ The paste emission when placement also reads or moves the viewer's config lane (a replay cursor, say); defaults to the document mutations of [`Self::paste_operations`].
+    /// 📋️ Emits paste with access to viewer config; defaults to the document mutations of [`Self::paste_operations`].
     fn paste_emit(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, ClipboardError> {
         Self::paste_operations(doc, fragment, placement).map(Emit::mutations)
     }
@@ -570,7 +575,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
     ) -> semio_plugin_ownership::sdk_fault::OriginalRenderResult<ComponentTree> {
         Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "artifact did not implement retained render work").into())
     }
-    /// 👥️ [`Self::render_with_request_context`] plus every other collaborator's typed presence, as last broadcast. Renders that draw collaborators override this; the default ignores the peers, so existing renders are unchanged.
+    /// 👥️ Renders with the last broadcast peer presence; defaults to [`Self::render_with_request_context`] without peers.
     fn render_with_peers(
         owner: &ArtifactInstanceOperationOwnerHandle,
         body_key: &str,
@@ -668,7 +673,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         Err(MediaError::NotImplemented)
     }
 
-    /// 🔁️ Judges the mutations of a rebasable operation against the document that moved meanwhile: `true` publishes them on it, `false` keeps the operation strict, a fault refuses it.
+    /// 🔁️ Judges rebasing onto the changed document: `true` publishes, `false` stays strict, and a fault refuses.
     fn admit_rebased_publication(_snapshot: &Self::Snapshot, _mutations: &[Self::Mutation], _locale: &str) -> Result<bool, Fault> { Ok(false) }
 
     /// 📥️ Declares one exact binary archive input independently of natural-file export.
@@ -705,7 +710,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         _cx: &mut semio_framework_job::StepContext<'_>,
     ) -> Result<Option<bool>, semio_framework_job::OriginalTurnFailure> { Ok(None) }
 
-    /// 🫴️ The reader of one picked file of a declared action: it takes the file in chunks and ends in the mutations the action makes of `snapshot`. The file itself reaches no event.
+    /// 🫴️ Reads a picked file in chunks and yields snapshot mutations; the file itself reaches no event.
     fn file_action_stream(_action: &str, _args: Option<&semio_framework_value::DslValue>, _snapshot: &Self::Snapshot) -> Result<Box<dyn semio_plugin_decl_app::NaturalFileStream<Vec<Self::Mutation>>>, MediaError> {
         Err(MediaError::NotImplemented)
     }

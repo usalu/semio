@@ -19,7 +19,7 @@
   },
   "authoredSource": {
     "path": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/⬅️hexagonal-cut-concrete-forest-left.json",
-    "sha256": "f8e171c90c2a409abf73b752d9a17ac44e8c0a161e1ffc8e49b3cec7e11b7dcf",
+    "sha256": "ea006c23a2f37e8c1f9c47d0c3e0402bbaa23a05bce3a55491a4d616f6692755",
     "defaultRopeKind": "rope.link"
   },
   "source": {
@@ -512,6 +512,11 @@
     "icon": "crown",
     "meshUrl": "/mesh/🧊️capsule_J.glb",
     "gripId": "g-asym",
+    "editedGrip": {
+      "id": "gallery-only-grip",
+      "2d": { "angle": 1.75, "radius": 17 },
+      "3d": { "position": [8, 9, 10] }
+    },
     "scale": [
       2,
       3,

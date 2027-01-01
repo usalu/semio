@@ -1,4 +1,6 @@
 //! 🧮️ Total, depth-bounded expressions over matched elements and parameters.
+use std::cmp::Ordering;
+use semio_framework_graph_manifest::{compare_integer_float, compare_integer_lexemes};
 use semio_framework_value::{DslValue, FromValue, ToValue, ValueError, ValueRefusalKind};
 
 use crate::model::{Properties, Value};
@@ -77,6 +79,7 @@ pub(crate) trait Elements {
 pub(crate) fn finite(value: &Value) -> bool {
     match value {
         Value::Number(number) => number.is_finite(),
+        Value::Integer(lexeme) => compare_integer_lexemes(lexeme, lexeme).is_some(),
         Value::Array(items) => items.iter().all(finite),
         Value::Object(members) => members.values().all(finite),
         _ => true,
@@ -97,22 +100,136 @@ fn arithmetic(operator: BinaryOperator, left: f64, right: f64) -> Value {
     })
 }
 
+fn numeric_order(left: &Value, right: &Value) -> Option<Ordering> {
+    match (left, right) {
+        (Value::Number(a), Value::Number(b)) => a.partial_cmp(b),
+        (Value::Integer(a), Value::Integer(b)) => compare_integer_lexemes(a, b),
+        (Value::Integer(a), Value::Number(b)) => compare_integer_float(a, *b),
+        (Value::Number(a), Value::Integer(b)) => compare_integer_float(b, *a).map(Ordering::reverse),
+        _ => None,
+    }
+}
+
+fn equal_value(left: &Value, right: &Value) -> bool {
+    let mut pending = vec![(left, right)];
+    while let Some((left, right)) = pending.pop() {
+        match (left, right) {
+            (Value::Array(a), Value::Array(b)) if a.len() == b.len() => pending.extend(a.iter().zip(b)),
+            (Value::Object(a), Value::Object(b)) if a.len() == b.len() => {
+                for ((left_key, left), (right_key, right)) in a.iter().zip(b) {
+                    if left_key != right_key { return false; }
+                    pending.push((left, right));
+                }
+            }
+            (Value::Integer(_) | Value::Number(_), Value::Integer(_) | Value::Number(_)) => {
+                if numeric_order(left, right) != Some(Ordering::Equal) { return false; }
+            }
+            _ if left == right => {}
+            _ => return false,
+        }
+    }
+    true
+}
+
+fn exact_float(value: &Value) -> Option<f64> {
+    match value {
+        Value::Number(number) => Some(*number),
+        Value::Integer(lexeme) => lexeme.parse::<f64>().ok().filter(|number| compare_integer_float(lexeme, *number) == Some(Ordering::Equal)),
+        _ => None,
+    }
+}
+
+fn bounded_integer(value: &Value) -> Option<(bool, u128)> {
+    match value {
+        Value::Integer(lexeme) => Some((lexeme.starts_with('-'), lexeme.trim_start_matches(['+', '-']).parse().ok()?)),
+        Value::Number(number) if number.fract() == 0.0 && number.abs() < u128::MAX as f64 => {
+            Some((number.is_sign_negative(), number.abs() as u128))
+        }
+        _ => None,
+    }
+}
+
+fn integer_value(negative: bool, magnitude: u128) -> Value {
+    Value::Integer(if negative && magnitude != 0 { format!("-{magnitude}") } else { magnitude.to_string() })
+}
+
+fn integer_sum(left_negative: bool, left: u128, right_negative: bool, right: u128) -> Option<Value> {
+    if left_negative == right_negative {
+        left.checked_add(right).map(|total| integer_value(left_negative, total))
+    } else if left >= right {
+        Some(integer_value(left_negative, left - right))
+    } else {
+        Some(integer_value(right_negative, right - left))
+    }
+}
+
+fn arithmetic_value(operator: BinaryOperator, left: &Value, right: &Value) -> Value {
+    use BinaryOperator::{Add, Divide, Modulo, Multiply, Subtract};
+    let decimal = || exact_float(left).zip(exact_float(right)).map_or(Value::Null, |(left, right)| arithmetic(operator, left, right));
+    if matches!(left, Value::Integer(_)) || matches!(right, Value::Integer(_)) {
+        if let (Some((a_negative, a)), Some((b_negative, b))) = (bounded_integer(left), bounded_integer(right)) {
+            let negative = a_negative != b_negative;
+            return match operator {
+                Add => integer_sum(a_negative, a, b_negative, b),
+                Subtract => integer_sum(a_negative, a, !b_negative, b),
+                Multiply => a.checked_mul(b).map(|result| integer_value(negative, result)),
+                Modulo => a.checked_rem(b).map(|result| integer_value(a_negative, result)),
+                Divide if a.checked_rem(b).is_some_and(|remainder| remainder != 0) => return decimal(),
+                Divide => a.checked_div(b).map(|result| integer_value(negative, result)),
+                _ => None,
+            }.unwrap_or_default();
+        }
+        if !matches!(left, Value::Number(number) if number.fract() != 0.0)
+            && !matches!(right, Value::Number(number) if number.fract() != 0.0) {
+            return Value::Null;
+        }
+    }
+    decimal()
+}
+
+fn negate(value: &Value) -> Value {
+    match value {
+        Value::Integer(lexeme) => {
+            if let Some(magnitude) = lexeme.strip_prefix('-') {
+                Value::integer(magnitude).unwrap_or_default()
+            } else {
+                Value::integer(&format!("-{}", lexeme.strip_prefix('+').unwrap_or(lexeme))).unwrap_or_default()
+            }
+        }
+        Value::Number(value) => number(-value),
+        _ => Value::Null,
+    }
+}
+
+fn extremum(values: &[Value], max: bool) -> Value {
+    let Some((first, rest)) = values.split_first() else { return Value::Null; };
+    if numeric_order(first, first).is_none() { return Value::Null; }
+    let mut best = first;
+    for value in rest {
+        let Some(order) = numeric_order(value, best) else { return Value::Null; };
+        if (max && order.is_gt()) || (!max && order.is_lt()) { best = value; }
+    }
+    best.clone()
+}
+
 fn apply(function: Function, values: &[Value]) -> Value {
     use Function::{Abs, Ceil, Coalesce, Contains, Cos, EndsWith, Floor, Length, Max, Min, Round, Sin, StartsWith};
-    let numbers = || values.iter().map(Value::as_f64).collect::<Option<Vec<_>>>().filter(|numbers| !numbers.is_empty());
     match (function, values) {
         (Coalesce, _) => values.iter().find(|value| **value != Value::Null).cloned().unwrap_or_default(),
-        (Min, _) => numbers().map_or(Value::Null, |numbers| number(numbers.into_iter().fold(f64::INFINITY, f64::min))),
-        (Max, _) => numbers().map_or(Value::Null, |numbers| number(numbers.into_iter().fold(f64::NEG_INFINITY, f64::max))),
+        (Min, _) => extremum(values, false),
+        (Max, _) => extremum(values, true),
+        (Abs, [Value::Integer(value)]) => Value::integer(value.trim_start_matches(['+', '-'])).unwrap_or_default(),
+        (Floor | Ceil | Round, [value @ Value::Integer(_)]) => value.clone(),
         (Abs, [Value::Number(value)]) => number(value.abs()),
         (Floor, [Value::Number(value)]) => number(value.floor()),
         (Ceil, [Value::Number(value)]) => number(value.ceil()),
         (Round, [Value::Number(value)]) => number(value.round()),
-        (Sin, [Value::Number(value)]) => number(value.sin()),
-        (Cos, [Value::Number(value)]) => number(value.cos()),
+        (Sin, [value]) => exact_float(value).map_or(Value::Null, |value| number(value.sin())),
+        (Cos, [value]) => exact_float(value).map_or(Value::Null, |value| number(value.cos())),
         (Length, [Value::String(text)]) => number(text.chars().count() as f64),
         (Length, [Value::Array(items)]) => number(items.len() as f64),
-        (Contains, [Value::Array(items), wanted]) => Value::Bool(items.contains(wanted)),
+        (Length, [Value::Bytes(bytes)]) => number(bytes.len() as f64),
+        (Contains, [Value::Array(items), wanted]) => Value::Bool(items.iter().any(|item| equal_value(item, wanted))),
         (Contains, [Value::String(text), Value::String(part)]) => Value::Bool(text.contains(part.as_str())),
         (StartsWith, [Value::String(text), Value::String(part)]) => Value::Bool(text.starts_with(part.as_str())),
         (EndsWith, [Value::String(text), Value::String(part)]) => Value::Bool(text.ends_with(part.as_str())),
@@ -162,20 +279,19 @@ impl Expression {
             Self::PortProperty { var, port, property } => elements.port_property(var, port, property),
             Self::Degree { var } => elements.degree(var),
             Self::Unary { operator: UnaryOperator::Not, operand } => Value::Bool(value(operand) != Value::Bool(true)),
-            Self::Unary { operator: UnaryOperator::Negate, operand } => value(operand).as_f64().map_or(Value::Null, |operand| number(-operand)),
+            Self::Unary { operator: UnaryOperator::Negate, operand } => negate(&value(operand)),
             Self::Binary { operator, left, right } => {
                 use BinaryOperator::{Add, And, Equal, Greater, GreaterEqual, Less, LessEqual, NotEqual, Or};
                 let (left, right) = (value(left), value(right));
                 match operator {
-                    Equal => Value::Bool(left == right),
-                    NotEqual => Value::Bool(left != right),
+                    Equal => Value::Bool(equal_value(&left, &right)),
+                    NotEqual => Value::Bool(!equal_value(&left, &right)),
                     And => Value::Bool(left == Value::Bool(true) && right == Value::Bool(true)),
                     Or => Value::Bool(left == Value::Bool(true) || right == Value::Bool(true)),
                     Less | LessEqual | Greater | GreaterEqual => {
                         let order = match (&left, &right) {
-                            (Value::Number(left), Value::Number(right)) => left.partial_cmp(right),
                             (Value::String(left), Value::String(right)) => Some(left.cmp(right)),
-                            _ => None,
+                            _ => numeric_order(&left, &right),
                         };
                         Value::Bool(order.is_some_and(|order| match operator {
                             Less => order.is_lt(),
@@ -185,15 +301,14 @@ impl Expression {
                         }))
                     }
                     _ => match (left, right) {
-                        (Value::Number(left), Value::Number(right)) => arithmetic(*operator, left, right),
                         (Value::String(left), Value::String(right)) if *operator == Add => Value::String(left + &right),
-                        _ => Value::Null,
+                        (left, right) => arithmetic_value(*operator, &left, &right),
                     },
                 }
             }
             Self::In { value: wanted, options } => {
                 let wanted = value(wanted);
-                Value::Bool(options.iter().any(|option| value(option) == wanted))
+                Value::Bool(options.iter().any(|option| equal_value(&value(option), &wanted)))
             }
             Self::Call { function, arguments } => apply(*function, &arguments.iter().map(value).collect::<Vec<_>>()),
         }

@@ -6,16 +6,18 @@ use semio_s_artifact_stdio_semio_value_model::schema::snapshot::{SemioValue, Sem
 use semio_s_trinity_port_graph_rewriting as engine;
 use semio_s_trinity_port_graph_rewriting::{Properties, PropertyValue};
 
-/// 💎️ A stored value as an engine value; families the engine cannot compare read as null.
+/// 💎️ A stored graph value projected for matching and assignment.
 pub fn property_value(value: &SemioValue) -> PropertyValue {
     match value {
+        SemioValue::Null => PropertyValue::Null,
         SemioValue::Bool { value } => PropertyValue::Bool(*value),
         SemioValue::Float { lexeme } => read_binary64_lexeme(lexeme).map_or(PropertyValue::Null, PropertyValue::Number),
-        SemioValue::Int { lexeme } => lexeme.parse().map_or(PropertyValue::Null, PropertyValue::Number),
+        SemioValue::Int { lexeme } => PropertyValue::Integer(lexeme.clone()),
         SemioValue::Str { value } => PropertyValue::String(value.clone()),
         SemioValue::List { items } => PropertyValue::Array(items.iter().map(property_value).collect()),
         SemioValue::Map { entries } => PropertyValue::Object(properties(entries)),
-        _ => PropertyValue::Null,
+        SemioValue::Bytes { value } => PropertyValue::Bytes(value.clone()),
+        SemioValue::Ref { id } => PropertyValue::Ref(id.value.clone()),
     }
 }
 
@@ -42,6 +44,8 @@ pub fn engine_node(node: &SemioGraphNode) -> engine::Node {
 pub fn engine_edge(edge: &SemioGraphEdge) -> engine::Edge {
     engine::Edge {
         id: edge.id.value.clone(),
+        label: edge.label.clone(),
+        origin: Some(edge.id.value.clone()),
         kind: edge.kind.clone(),
         source: engine::Endpoint { node: edge.source.value.clone(), port: edge.source_port.clone() },
         target: engine::Endpoint { node: edge.target.value.clone(), port: edge.target_port.clone() },

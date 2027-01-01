@@ -3,7 +3,7 @@ import {parseBinary64,type Binary64} from "@semio-tech/framework/value/ieee754";
  * Wavefront OBJ 3.0 spec's real, commonly-implemented grammar. */
 
 /** 📍 A `v` position line: x y z [w] (w default 1.0 when omitted, undefined = source omitted it). */
-export interface ObjVertex { x: Binary64; y: Binary64; z: Binary64; w?: Binary64; }
+export interface ObjVertex { x: Binary64; y: Binary64; z: Binary64; w?: Binary64; color?: [Binary64, Binary64, Binary64]; }
 /** 🧵 A `vt` texture-coordinate line: u [v] [w]. */
 export interface ObjTexCoord { u: Binary64; v: Binary64; w?: Binary64; }
 /** 📐 A `vn` normal line: always 3 components. */

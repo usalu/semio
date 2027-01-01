@@ -5,8 +5,8 @@ use semio_s_artifact_stdio_obj::schema::snapshot::{ObjFaceVertex, ObjNormal, Obj
 fn sample_obj() -> ObjSnapshot {
     ObjSnapshot {
         schema: "stdio.obj".into(),
-        vertices: vec![ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: None }, ObjVertex { x: 1.0, y: 0.0, z: 0.0, w: None }, ObjVertex { x: 1.0, y: 1.0, z: 0.0, w: None }, ObjVertex { x: 0.0, y: 1.0, z: 0.0, w: None }],
-        texcoords: vec![ObjTexCoord { u: 0.0, v: 0.0, w: None }, ObjTexCoord { u: 1.0, v: 0.0, w: None }, ObjTexCoord { u: 1.0, v: 1.0, w: None }, ObjTexCoord { u: 0.0, v: 1.0, w: None }],
+        vertices: vec![ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: None, color: None }, ObjVertex { x: 1.0, y: 0.0, z: 0.0, w: None, color: None }, ObjVertex { x: 1.0, y: 1.0, z: 0.0, w: None, color: None }, ObjVertex { x: 0.0, y: 1.0, z: 0.0, w: None, color: None }],
+        texcoords: vec![ObjTexCoord { u: 0.0, v: 0.0, w: None, color: None }, ObjTexCoord { u: 1.0, v: 0.0, w: None, color: None }, ObjTexCoord { u: 1.0, v: 1.0, w: None, color: None }, ObjTexCoord { u: 0.0, v: 1.0, w: None, color: None }],
         normals: vec![ObjNormal { x: 0.0, y: 0.0, z: 1.0 }],
         faces: vec![ObjFace {
             vertices: vec![

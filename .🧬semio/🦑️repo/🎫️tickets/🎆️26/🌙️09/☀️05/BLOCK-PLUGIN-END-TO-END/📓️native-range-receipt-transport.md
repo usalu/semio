@@ -1,0 +1,13 @@
+# Native range receipt transport
+
+The shard transport now encodes a fixed original range packet and a correlated return frame. The shard validates the exact actor checkout and receiving sequence. An accepted receipt requires paid retirement of the exact effect before ordinary turn publication; a refused receipt returns the checkout with the original effect still resident.
+
+The renderer kernel's outcome loop now handles the range packet as a control message and waits for the real terminal outcome. It wakes for the first available packet, so the control path can release the shard before the rest of the batch finishes. The decline-only receiver checks the still-issued actor input, checkout operation, generation, epoch, clock, deadline and inherited versus remaining currencies. It sends its exact sequence back through the pinned shard, without calling the kernel's turn-completion method or spending receiving work.
+
+The renderer now also advances its normal grant publication cursor only after shard ingress admits the encoded frame. On decline it retains the exact frame and the corresponding issued scheduler grant for the next dispatch attempt.
+
+The independent strict AJV check passed thirteen checkout and conservation cases in run 20270101T082531949Z-28101-ki8rhg. The renderer runtime, kernel core, pool and authored tests passed a Rust syntax check in run 20270101T082433171Z-26925-v3a7wn. The managed test dry run resolved the renderer unit suite to the WGPU kernel-protocol library in run 20270101T082558182Z-28874-5pojh9. The shard independently checked its neutral handshake law. See [shard handoff](📓️native-range-resident-turn.md). A first-party verifier beside the byte-tree receipt writer can also quote and pay 256-byte verification fragments under the same original dispatch. Its independent BLAKE3 oracle passed six cases in run 20270101T082227541Z-24220-qu0wy9. See [byte-tree verification and geometry](📓️native-range-io-geometry.md).
+
+The native renderer can decline this transport without confusing the control packet for a returned turn. Its successful sender and byte delivery remain unmounted. Enabling them requires the paid pool recipient, independent mounted document and actor membership validation, checked source reauthorization and ordered checkout release. Rust compilation and the mounted integration remain unverified.
+
+The full release remained live under hard disk and memory admission. The installed Pages publisher receipt remained 44f51827c0fa402ede5baa99e4e4b5fbbfe20c8a4ff7be0e6afd4b970f2e3b1d, with Block2D, Block3D and Block5D each returning HTTP 200 in run 20270101T082521053Z-27910-w2t75g.

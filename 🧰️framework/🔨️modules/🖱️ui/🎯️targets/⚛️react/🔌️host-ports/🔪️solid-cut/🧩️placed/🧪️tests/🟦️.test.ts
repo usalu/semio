@@ -5,7 +5,7 @@ import polygonClipping from "polygon-clipping";
 import * as THREE from "three";
 import { prepareCutModels, type PlacedCutModel } from "../🟦️.ts";
 import { Slices } from "../../../🖋️drawing/⏱️slices/🟦️.ts";
-import { ICON_CUTTER_SOURCE } from "../../../🖋️drawing/🗂️layers/🟦️.ts";
+import { ICON_CUTTER_SOURCE, ICON_SOURCE_NODE } from "../../../🖋️drawing/🗂️layers/🟦️.ts";
 import { cutSection } from "../../../✂️section-cut/🟦️.ts";
 import { bakeModel, collectPrimitives } from "../../../🖋️drawing/🧊️model/🟦️.ts";
 import { sectionModel } from "../../../🖋️drawing/✂️section/🟦️.ts";
@@ -13,6 +13,9 @@ import { analyticSectionBodies } from "../../../🖋️drawing/✂️section/�
 import type { View } from "../../../🖋️drawing/🔭️view/🟦️.ts";
 import fixture from "./cases.json";
 import schema from "./cases.schema.json";
+import meshProgress from "./mesh-progress.json";
+import assemblyScale from "./assembly-scale.json";
+import compoundCutter from "./compound-cutter.json";
 import tripleCases from "../../🌐️sphere-cut/triple-cut-cases.json";
 import interactions from "../../🌐️sphere-cut/interacting-cut-cases.json";
 import transverseCases from "../../🌐️sphere-cut/transverse-overlap-cases.json";
@@ -53,6 +56,180 @@ test("cross-package meshes survive the real cutter intake and match independent 
   expect(result).toHaveLength(1);
   expect(volume(result[0]!.model)).toBeCloseTo(fixture.expectedVolume, 5);
   result[0]!.dispose?.();
+});
+
+test("reports mesh progress between ordered cutters and delivers their combined difference", async () => {
+  const subject = box(meshProgress.stock);
+  const cutterModels = meshProgress.cutPositions.map(position => {
+    const model = box(meshProgress.cutter);
+    model.position.x = position;
+    return { model, role: "cutter" as const };
+  });
+  const progress: number[] = [];
+  const [result] = await prepareCutModels<PlacedCutModel>([{ model: subject }, ...cutterModels], new Slices(), completed => progress.push(completed));
+  try {
+    const shifted = meshProgress.cutPositions.map(position => rectangle(meshProgress.cutter).map(ring => ring.map(([x, y]): [number, number] => [x + position, y])));
+    const clipping = polygonClipping.difference(rectangle(meshProgress.stock), ...shifted);
+    const crossSection = clipping.reduce((sum, polygon) => sum + area(polygon[0]!) - polygon.slice(1).reduce((holes, hole) => holes + area(hole), 0), 0);
+    expect(crossSection * meshProgress.stock[2]!).toBe(meshProgress.remainingVolume);
+    expect(volume(result!.model)).toBeCloseTo(meshProgress.remainingVolume, 5);
+    expect(progress.length).toBeGreaterThanOrEqual(4);
+    expect(progress).toEqual([...new Set(progress)].sort((a, b) => a - b));
+    expect(progress.at(-1)).toBe(1);
+  } finally {
+    result!.dispose?.();
+  }
+});
+
+test("honors mesh cancellation before the next cutter is inspected", async () => {
+  const subject = box(meshProgress.stock), first = box(meshProgress.cutter), second = box(meshProgress.cutter);
+  first.position.x = meshProgress.cutPositions[0]!;
+  second.position.x = meshProgress.cutPositions[1]!;
+  second.add(new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial()));
+  const controller = new AbortController();
+  const reason = new Error("Cancelled after first mesh cutter");
+  const models: PlacedCutModel[] = [{ model: subject }, { model: first, role: "cutter" }, { model: second, role: "cutter" }];
+  const progress: number[] = [];
+  await expect(prepareCutModels(models, new Slices(controller.signal), completed => {
+    progress.push(completed);
+    if (progress.length === 2) controller.abort(reason);
+  })).rejects.toBe(reason);
+  expect(progress).toHaveLength(2);
+});
+
+for (const mode of ["separate meshes", "instanced meshes"]) test(`a distant assembly part preserves nearby cuts and dimensions with ${mode}`, async () => {
+  const stock = box(assemblyScale.stock), cutter = box(assemblyScale.cutter);
+  if (mode === "instanced meshes") {
+    const source = stock.children[0] as THREE.Mesh;
+    stock.remove(source);
+    const instances = new THREE.InstancedMesh(source.geometry, source.material, 2);
+    instances.setMatrixAt(1, new THREE.Matrix4().makeTranslation(assemblyScale.unrelatedX, 0, 0));
+    stock.add(instances);
+  } else {
+    const unrelated = box(assemblyScale.stock);
+    unrelated.position.x = assemblyScale.unrelatedX;
+    stock.add(unrelated);
+  }
+  const [cut] = await prepareCutModels<PlacedCutModel>([{ model: stock }, { model: cutter, role: "cutter" }], new Slices());
+  try {
+    const clipping = polygonClipping.difference(rectangle(assemblyScale.stock), rectangle(assemblyScale.cutter));
+    const crossSection = clipping.reduce((sum, polygon) => sum + area(polygon[0]!) - polygon.slice(1).reduce((holes, hole) => holes + area(hole), 0), 0);
+    expect(crossSection).toBe(assemblyScale.sectionArea);
+    cut!.model.updateMatrixWorld(true);
+    const viewFromAbove = (x: number) => new THREE.Raycaster(new THREE.Vector3(x, 0, 10), new THREE.Vector3(0, 0, -1)).intersectObject(cut!.model)[0]?.point.z;
+    expect(viewFromAbove(0)).toBeUndefined();
+    expect(viewFromAbove(assemblyScale.retainedProbeX)).toBeCloseTo(assemblyScale.topZ, 5);
+    expect(viewFromAbove(assemblyScale.unrelatedX + assemblyScale.retainedProbeX)).toBeCloseTo(assemblyScale.topZ, 5);
+    const wall = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(1, 0, 0)).intersectObject(cut!.model)[0];
+    expect(wall?.point.x).toBeCloseTo(assemblyScale.cutWallX, 5);
+  } finally { cut?.dispose?.(); }
+});
+
+for (const [label, offsets, expected] of [
+  ["overlapping volumes", compoundCutter.overlappingOffsets, compoundCutter.overlapRemainingVolume],
+  ["coincident duplicates", compoundCutter.duplicateOffsets, compoundCutter.duplicateRemainingVolume],
+] as const) test(`a compound cutter removes the union of its ${label}`, async () => {
+  const subject = box(compoundCutter.stock), compound = new THREE.Group();
+  for (const offset of offsets) {
+    const part = box(compoundCutter.tool);
+    part.position.x = offset;
+    compound.add(part);
+  }
+  const footprints = offsets.map(offset => rectangle(compoundCutter.tool).map(ring => ring.map(([x, y]): [number, number] => [x + offset, y])));
+  const clipping = polygonClipping.difference(rectangle(compoundCutter.stock), ...footprints);
+  const remainingArea = clipping.reduce((sum, polygon) => sum + area(polygon[0]!) - polygon.slice(1).reduce((holes, hole) => holes + area(hole), 0), 0);
+  expect(remainingArea * compoundCutter.stock[2]!).toBe(expected);
+  const [cut] = await prepareCutModels<PlacedCutModel>([{ model: subject }, { model: compound, role: "cutter" }], new Slices());
+  try {
+    expect(volume(cut!.model)).toBeCloseTo(expected, 6);
+    expect(cut!.model.children.filter(child => child.userData[ICON_CUTTER_SOURCE] === 1).length).toBeGreaterThan(0);
+  } finally { cut?.dispose?.(); }
+});
+
+for (const [label, offsets] of [["overlapping", compoundCutter.overlappingOffsets], ["coincident", compoundCutter.duplicateOffsets]] as const) test(`cutting ${label} stock parts preserves the separate assembly bodies`, async () => {
+  const subject = new THREE.Group(), cutter = box(compoundCutter.tool);
+  const stockParts = offsets.map(offset => {
+    const part = box(compoundCutter.stock);
+    part.position.x = offset;
+    subject.add(part);
+    return part;
+  });
+  const referenceVolume = offsets.reduce((sum, offset) => {
+    const footprint = rectangle(compoundCutter.stock).map(ring => ring.map(([x, y]): [number, number] => [x + offset, y]));
+    const clipping = polygonClipping.difference(footprint, rectangle(compoundCutter.tool));
+    const section = clipping.reduce((total, polygon) => total + area(polygon[0]!) - polygon.slice(1).reduce((holes, hole) => holes + area(hole), 0), 0);
+    return sum + section * compoundCutter.stock[2]!;
+  }, 0);
+  expect(referenceVolume).toBe(compoundCutter.cutStockTotalVolume);
+  const [cut] = await prepareCutModels<PlacedCutModel>([{ model: subject }, { model: cutter, role: "cutter" }], new Slices());
+  try {
+    expect(volume(cut!.model)).toBeCloseTo(referenceVolume, 6);
+    const bodies = cut!.model.children.filter(child => child.userData[ICON_CUTTER_SOURCE] === 1).map(child => child.userData[ICON_SOURCE_NODE]);
+    expect(new Set(bodies).size).toBe(stockParts.length);
+    for (const part of stockParts) {
+      const material = (part.children[0] as THREE.Mesh).material;
+      expect(cut!.model.children.some(child => (child as THREE.Mesh).material === material)).toBe(true);
+    }
+  } finally { cut?.dispose?.(); }
+});
+
+function reverseStockShell(innerShell: THREE.Group): void {
+  const geometry = (innerShell.children[0] as THREE.Mesh).geometry, indices = geometry.getIndex()!;
+  for (let at = 0; at < indices.count; at += 3) {
+    const next = indices.getX(at + 1);
+    indices.setX(at + 1, indices.getX(at + 2));
+    indices.setX(at + 2, next);
+  }
+  geometry.computeVertexNormals();
+}
+
+test("cutting hollow stock keeps its inward cavity boundary", async () => {
+  const { outer, inner, cutter: tool, cutX, cavityZ, remainingVolume } = compoundCutter.hollowStock;
+  const subject = box(outer), innerShell = box(inner), cutter = box(tool);
+  reverseStockShell(innerShell);
+  subject.add(innerShell);
+  cutter.position.x = cutX;
+  const [cut] = await prepareCutModels<PlacedCutModel>([{ model: subject }, { model: cutter, role: "cutter" }], new Slices());
+  try {
+    expect(volume(cut!.model)).toBeCloseTo(remainingVolume, 6);
+    cut!.model.updateMatrixWorld(true);
+    const probe = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 0, 1));
+    expect(probe.intersectObject(cut!.model)[0]?.point.z).toBeCloseTo(cavityZ, 7);
+  } finally { cut?.dispose?.(); }
+});
+
+test("a hollow compound cutter preserves its inner island", async () => {
+  const { stock, outer, inner, islandTop, remainingVolume } = compoundCutter.hollow;
+  const subject = box(stock), hollow = box(outer), innerShell = box(inner);
+  reverseStockShell(innerShell);
+  hollow.add(innerShell);
+  const [cut] = await prepareCutModels<PlacedCutModel>([{ model: subject }, { model: hollow, role: "cutter" }], new Slices());
+  try {
+    expect(volume(cut!.model)).toBeCloseTo(remainingVolume, 6);
+    cut!.model.updateMatrixWorld(true);
+    const probe = new THREE.Raycaster(new THREE.Vector3(0, 0, 0.75), new THREE.Vector3(0, 0, -1));
+    expect(probe.intersectObject(cut!.model)[0]?.point.z).toBeCloseTo(islandTop, 7);
+  } finally { cut?.dispose?.(); }
+});
+
+test("open material patches can close one compound cutter together", async () => {
+  const subject = box(compoundCutter.stock), compound = new THREE.Group();
+  const original = new THREE.BoxGeometry(...size(compoundCutter.tool));
+  const mesh = original.toNonIndexed(), positions = mesh.getAttribute("position");
+  const material = new THREE.MeshBasicMaterial();
+  for (const { start, count } of mesh.groups) {
+    const side = new THREE.BufferGeometry();
+    side.setAttribute("position", new THREE.Float32BufferAttribute(positions.array.slice(start * 3, (start + count) * 3), 3));
+    compound.add(new THREE.Mesh(side, material));
+  }
+  try {
+    const [cut] = await prepareCutModels<PlacedCutModel>([{ model: subject }, { model: compound, role: "cutter" }], new Slices());
+    try { expect(volume(cut!.model)).toBeCloseTo(compoundCutter.duplicateRemainingVolume, 6); }
+    finally { cut?.dispose?.(); }
+  } finally {
+    compound.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); });
+    mesh.dispose(); original.dispose(); material.dispose();
+  }
 });
 
 test("rejects separate authored lines from a foreign Three instance", async () => {

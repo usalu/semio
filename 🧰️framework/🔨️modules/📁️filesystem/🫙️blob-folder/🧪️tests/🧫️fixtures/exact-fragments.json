@@ -1,0 +1,13 @@
+{
+  "length": 617,
+  "maximumFragment": 256,
+  "fragments": [256, 256, 105],
+  "cases": [
+    {"name":"same scoped source","expected":"end"},
+    {"name":"different document binding","expected":"absent"},
+    {"name":"short at open","expected":"malformed"},
+    {"name":"long at open","expected":"malformed"},
+    {"name":"appended after open","expected":"malformed"},
+    {"name":"truncated after open","expected":"malformed"}
+  ]
+}

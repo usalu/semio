@@ -423,8 +423,8 @@ for (const law of ["owned", "unowned", "sibling", "stale", "late", "oversized"] 
 });
 
 test.each([
-  { locale: "en", text: "“test.puzzle-catalog.zip” exceeds the 3.0 MiB ZIP export limit." },
-  { locale: "de", text: "„test.puzzle-catalog.zip“ überschreitet die ZIP-Exportgrenze von 3,0 MiB." },
+  { locale: "en", text: "“test.puzzle-catalog.zip” exceeds the 65.0 MiB ZIP export limit." },
+  { locale: "de", text: "„test.puzzle-catalog.zip“ überschreitet die ZIP-Exportgrenze von 65,0 MiB." },
 ])("reports the retained ZIP archive limit before querying the actor in $locale", async ({ locale, text }) => {
   const notices: unknown[][] = [];
   let queried = false, finished = false;
@@ -436,7 +436,8 @@ test.each([
     effect: { downloadMediaExport: {
       filename: "test.puzzle-catalog.zip", mimeType: "application/zip", encoding: "retained-zip-v1",
       data: JSON.stringify({ version: 1, revision: "a".repeat(64), entries: [
-        { path: "meshes/0.glb", reference: "semio-blob:" + "b".repeat(64) + ":3145728b" },
+        { path: "meshes/0.glb", reference: "semio-blob:" + "b".repeat(64) + ":67108864b" },
+        { path: "meshes/1.glb", reference: "semio-blob:" + "c".repeat(64) + ":1048576b" },
       ] }),
     } },
     baseSession: { pluginId: "block", instanceId: 17 },

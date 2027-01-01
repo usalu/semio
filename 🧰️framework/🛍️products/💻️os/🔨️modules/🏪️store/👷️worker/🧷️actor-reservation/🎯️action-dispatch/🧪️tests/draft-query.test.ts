@@ -1,4 +1,4 @@
-import byteReference from "../../../../../🔌️plugin/🧵️instance/🔌️plugin-app-impl/🧪️current-byte-references.json";
+import byteReference from "./byte-reference.json";
 import { expect, test } from "bun:test";
 import { ReservationActionDispatch } from "../🟦️.ts";
 import { ReservationTurnEffects } from "../../📤️turn-effects/🟦️.ts";

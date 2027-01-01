@@ -1,0 +1,9 @@
+# Native shared bent IFC edge curves
+
+An IFC4.3 pair of adjacent planar AdvancedFaces shares an authored polyline with a bend at a real source control point. The certificate checks both faces on their exact declared planes, uses the same breakpoint in each edge traversal, and requires complete opposing mesh incidence. It preserves the native boundary when IfcEdgeCurve SameSense is reversed together with its control list. The tetrahedron retains source volume 32, six vertices and eight triangles. Off-plane and exterior bends are refused. The existing strict convex certificate continues enforcing its straight-edge scope. [buildingSMART manifold B-rep](https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcManifoldSolidBrep.htm)
+
+R394 refused the valid source under its straight-edge assumption in `20270101T083103280Z-46546-4u2jde`. The updated candidate passed 16 cases and 54 assertions including retained native inner-loop, void and oblique convex proofs. Strict application TypeScript passed. Receipts `20270101T083143069Z-73922-2goeuy` and `20270101T083143069Z-73921-zww8uj`.
+
+The two standalone builds emitted the same ten assets totaling 7,075,866 bytes. Plan `f2030aa9f2ad97cd7c135c1189fce81e8648f960e16bd96671e0276e25be6f90`. Package `503a83cc82da55bc5fed7b91243b2d45f226570db0c8fcde9da10fd7cc00522f`. Receipts `20270101T083238441Z-12337-1ypcaz` and `20270101T083248185Z-19792-89z3cf`. An independent IfcOpenShell run is queued. Browser qualification is prepared for the signed colored boundary and byte-exact download in both native routes.
+
+WebIFC independently tessellated the authored model with the six exact source positions, including the shared bend, eight triangles and volume 32. IfcOpenShell found zero EXPRESS violations and the same triangle count and volume, with a source-position comparison mismatch. Receipts `20270101T084131027Z-21242-3cd35n` and `20270101T083238447Z-12336-jps6q5`.

@@ -381,7 +381,7 @@ async function probeComponentModuleV1(work: ComponentModuleWorkV1, module: strin
  * source tree digest names, staged atomically under the component's one ownership key. The module's `describe()` must hash to the receipt's semantic
  * descriptor and the sources to its source tree digest, so activation can refuse the module once its sources move on.
  * @see ../../../🖨️describe/🏷️component-receipt/🌳️sources/🧬️schema/🔣️.json */
-async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: string, semantic: Uint8Array, receipt: ComponentReceiptV1,sources:ComponentSourcesV1,transpileReceipt:TranspileReceiptV1,maximumFiles:number,maximumBytes:number): Promise<string> {
+async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: string, semantic: Uint8Array, receipt: ComponentReceiptV1,sources:ComponentSourcesV1,transpileReceipt:TranspileReceiptV1,maximumFiles:number,maximumBytes:number,onModulePublished?:ArtifactPublicationOptions["onPublished"]): Promise<string> {
   checkResourceLeaseControl(work.control);
   const mode=readNativeCallerAuthorityV1(work.invocation.capabilities).original.buildMode,root=componentBrowserProductsRootV1(work),factory=await preparedFactoryV1(work),layout=factory?factoryBrowserLayoutV1(root,factory.row.manifest):undefined,base=componentBaseV1(work.target);if(!layout&&work.target.directoryName===undefined)throw Error("Actual browser destination required");const output=layout?.directory??join(root,work.target.directoryName!);
   if(receipt.profile!==mode)throw Error("Component receipt must match its actual Original mode");
@@ -411,7 +411,7 @@ async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: str
       await withRepositoryArtifactDestinationV1({
         workspace: work.repoRoot, invocation: work.invocation, storage: store.storage,
         control: store.control, phaseControl: storePhase, directory: output,
-      }, destination => stageRepositoryArtifacts(destination, owner, files));
+      }, destination => stageRepositoryArtifacts(destination, owner, files, {onPublished:onModulePublished}));
       await withRepositoryArtifactGroupV1({
         workspace: work.repoRoot, invocation: work.invocation, storage: store.storage,
         control: store.control, phaseControl: storePhase, retainFileDigests: true,
@@ -438,7 +438,7 @@ async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: str
 }
 
 /** 🌐️ Retains one genuine vendor reader and funded assembled module through actual probe and final publication. */
-export async function publishComponentBrowserV1(work:ComponentModuleWorkV1,transpiled:TranspiledComponentV1,optimized:OptimizedComponentV1|null,receipt:ComponentReceiptV1,sources:ComponentSourcesV1,withCompilerFiles:<T>(phase:CompilerAdmissionControl,body:(writer:CompilerAdmissionControl)=>Promise<T>)=>Promise<T>):Promise<void>{
+export async function publishComponentBrowserV1(work:ComponentModuleWorkV1,transpiled:TranspiledComponentV1,optimized:OptimizedComponentV1|null,receipt:ComponentReceiptV1,sources:ComponentSourcesV1,withCompilerFiles:<T>(phase:CompilerAdmissionControl,body:(writer:CompilerAdmissionControl)=>Promise<T>)=>Promise<T>,onModulePublished?:ArtifactPublicationOptions["onPublished"]):Promise<void>{
  const mode=readNativeCallerAuthorityV1(work.invocation.capabilities).original.buildMode,policy=publicationSchema.definitions.Protocol.const;if(receipt.profile!==mode)throw Error("Exact actual browser publication mode required");
  if(work.preparedCut!==undefined||work.retainedBrowserSource!==undefined){const cut=work.retainedBrowserSource!==undefined?requireRetainedBrowserSourceV1(work.retainedBrowserSource,work.invocation,work.control):requirePreparedComponentCutV1(work.preparedCut!,work.invocation,work.control);componentBrowserProductsRootV1(work);if(work.retainedBrowserSource!==undefined){const held=requireRetainedBrowserModelV1(work.retainedBrowserModel!,work.invocation,work.control);if(receipt!==held.model.receipt||sources!==held.sources)throw Error("Held browser model evidence required");}if(receipt.sourceTreeDigest!==sources.sourceTreeDigest)throw Error("Browser receipt provenance mismatch");await assertComponentCheckoutProvenanceV1(cut.sourceRoot,{sourceTreeDigest:sources.sourceTreeDigest,sources:sources.rows},work.control.signal);}
  await withRepositoryCacheStoreV1(work.repoRoot,"products",work.invocation,work.control,(store,storePhase)=>withRepositoryArtifactV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,path:join(componentBrowserProductsRootV1(work),PREVIEW2_VENDOR_RELATIVE),owner:"browser-support:preview2",maximumBytes:policy.maximumOutputBytes,maximumFiles:policy.maximumFiles}},reader=>withRepositoryArtifactTaskV1(reader,work.invocation,async artifact=>{
@@ -454,7 +454,7 @@ export async function publishComponentBrowserV1(work:ComponentModuleWorkV1,trans
     return {module,transpileReceipt,semantic:await probeComponentModuleV1(compilerWork,module,vendor,transpileReceipt)};
    });
    await artifact.recheck();
-   await publishComponentModuleV1({...work,control:sink.control},module,semantic,receipt,sources,transpileReceipt,maximumFiles,maximumBytes);
+   await publishComponentModuleV1({...work,control:sink.control},module,semantic,receipt,sources,transpileReceipt,maximumFiles,maximumBytes,onModulePublished);
   }));
  })));
 }

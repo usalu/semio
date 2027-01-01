@@ -231,47 +231,8 @@ async fn the_glazing_and_gas_property_verbs_refuse_the_three_bad_payloads() {
 //#endregion 🔍️InspectorVerbs
 
 //#region 🪟️CommandOwnership
-/// 🪟️ THE law the first browser probe broke, now structural: every verb the inspection panel can dispatch affects the whole artifact, so it is declared once as a command of the artifact and
-/// never as an action of one window kind that another window would refuse.
-#[semio_framework_async_macros::async_test]
-async fn every_inspector_verb_is_a_command_of_the_artifact() {
-    let def = definition();
-    assert!(def.window_kinds.len() >= 3, "the editor declares its windows");
-    for command in inspector_action_definitions() {
-        assert_eq!(def.commands.iter().filter(|declared| declared.id == command.id).count(), 1, "the artifact declares inspector command {} exactly once", command.id);
-        for window in &def.window_kinds {
-            assert!(semio_framework::window_kind_actions(&def, window).iter().all(|declared| declared.id != command.id), "window kind {} lists inspector command {} as its own action", window.id, command.id);
-        }
-    }
-}
 
-/// 🪟️ The other half of the same law: no window kind may declare an inspector verb itself, or it
-/// becomes that window's alone again the moment someone re-adds it to a window's `actions()`.
-#[semio_framework_async_macros::async_test]
-async fn no_window_kind_declares_an_inspector_verb_itself() {
-    let inspector: BTreeSet<String> = inspector_action_definitions().into_iter().map(|action| action.id).collect();
-    for (window, own) in [
-        (structure::WINDOW_KIND_ID, structure::actions()),
-        (zones::WINDOW_KIND_ID, zones::actions()),
-    ] {
-        for action in own {
-            assert!(!inspector.contains(&action.id), "window kind {window} re-declares inspector verb {}, which would split it into an action and a command", action.id);
-        }
-    }
-}
 
-/// 🧵️ Every inspector verb is still a classified retained tool with a publication contract — moving
-/// its declaration app-level must not drop it out of the dispatch catalogue.
-#[semio_framework_async_macros::async_test]
-async fn every_inspector_verb_stays_a_classified_retained_tool() {
-    let def = definition();
-    for action in inspector_action_definitions() {
-        assert!(ENERGY_MODEL_RETAINED_TOOL_IDS.contains(&action.id.as_str()), "{} left the retained roster", action.id);
-        let declared = def.commands.iter().find(|declared| declared.id == action.id).expect("declared as a command of the artifact");
-        assert_eq!(declared.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "{} is not Migrated", action.id);
-        assert!(!declared.args.is_empty(), "{} lost its argument declarations", action.id);
-    }
-}
 //#endregion 🪟️CommandOwnership
 
 

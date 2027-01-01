@@ -18,6 +18,18 @@ fn document() -> Nest2dSnapshot {
 }
 
 #[test]
+fn shared_canvas_surface_matches_direct_payload() {
+    let document = document();
+    for (id, locale, camera) in [("nest2d-view-layout", semio_ui_locale::Locale::En, [0.0, 0.0, 1.0]), ("nest2d-layout", semio_ui_locale::Locale::De, [12.0, -3.0, 2.0])] {
+        let scene = semio_plugin::Canvas2dScene::base(camera[0], camera[1], camera[2], layers(&document, &Marks::default(), locale));
+        let name = semio_plugin::surface_name(locale, "Nesting layout", "Verschachtelung");
+        let shared = artifact::scene::paint::canvas_surface(id, &scene, name).unwrap();
+        let direct = semio_plugin::scene_surface(id, semio_ui_contract::SurfaceKind::Canvas2d, &scene, name, None).unwrap();
+        assert_eq!(serde_json::to_value(shared).unwrap(), serde_json::to_value(direct).unwrap());
+    }
+}
+
+#[test]
 fn hovered_stock_is_highlighted() {
     let marks = Marks { hovered: ["stock:board".to_string()].into(), ..Marks::default() };
     let parsed: Vec<serde_json::Value> = serde_json::from_str(&layers(&document(), &marks, semio_ui_locale::Locale::En)).unwrap();
@@ -230,7 +242,7 @@ fn candidate_stock_stays_visible_and_a_gesture_keeps_its_projection() {
 #[test]
 fn linear_target_and_rigid_elements_are_visible_without_stock() {
     let mut document = Nest2dSnapshot::default();
-    document.rules.linear = Some(Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 6.0]], elements: vec![Nest2dLinearElement { part_id: "beam".into(), copy: 0, start: [0.0, 0.0], end: [3.0, 0.0], pinned_distance: None }], gap: 0.0 });
+    document.rules.linear = Some(Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 6.0]], elements: vec![Nest2dLinearElement { part_id: "beam".into(), copy: 0, start: [0.0, 0.0], end: [3.0, 0.0], pinned_distance: None }], gap: 0.0 });
     let fit = project(&document, &[]).fit;
     assert!((fit.canvas([4.0, 6.0])[1] - fit.canvas([0.0, 0.0])[1]).abs() > 0.0);
     let plan = document.rules.linear.as_ref().unwrap();
@@ -249,7 +261,7 @@ fn linear_target_and_rigid_elements_are_visible_without_stock() {
 #[test]
 fn idle_linear_frame_reuses_cached_rows() {
     let mut document = Nest2dSnapshot::default();
-    document.rules.linear = Some(Nest2dLinearSnapshot { curve: vec![[0., 0.], [10., 0.]], elements: vec![Nest2dLinearElement { part_id: "beam".into(), copy: 0, start: [0., 0.], end: [2., 0.], pinned_distance: None }], gap: 0. });
+    document.rules.linear = Some(Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0., 0.], [10., 0.]], elements: vec![Nest2dLinearElement { part_id: "beam".into(), copy: 0, start: [0., 0.], end: [2., 0.], pinned_distance: None }], gap: 0. });
     let first = linear_preview(&document, None).unwrap();
     let second = linear_preview(&document, None).unwrap();
     let (LinearPreview::Shared(first), LinearPreview::Shared(second)) = (first, second) else { panic!("expected cached frames") };
@@ -263,7 +275,7 @@ fn linear_layers_use_the_local_plan_on_the_frozen_projection() {
     let fixture: serde_json::Value = serde_json::from_str(source).unwrap();
     let point = |xy: &serde_json::Value| [xy[0].as_f64().unwrap(), xy[1].as_f64().unwrap()];
     let curve = |key| fixture[key].as_array().unwrap().iter().map(point).collect();
-    let plan = Nest2dLinearSnapshot { curve: curve("curve"), elements: Vec::new(), gap: 0.0 };
+    let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: curve("curve"), elements: Vec::new(), gap: 0.0 };
     let document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(plan.clone()), ..Default::default() }, ..Default::default() };
     let draft = Nest2dLinearSnapshot { curve: curve("expectedCurve"), ..plan };
     let projection = project(&document, &[]);
@@ -498,7 +510,7 @@ fn linear_staging_is_bounded_pickable_and_keeps_held_reveals() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/linear-staging.json")).unwrap();
     let value = |key| fixture[key].as_u64().unwrap() as u32;
     let elements = (0..value("copies")).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [2.0, 0.0], pinned_distance: (copy == value("pinned")).then_some(10.0) }).collect();
-    let plan = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [100.0, 0.0]], elements, gap: 0.0 };
+    let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [100.0, 0.0]], elements, gap: 0.0 };
     let id = interaction::linear_id("beam", value("selected"));
     let selected = [id.clone()].into();
     let mut result = Nest2dLinearResult::default();
@@ -528,7 +540,7 @@ fn translated_curve_renders_old_and_reissued_frames_once() {
         part_id: row["part"].as_str().unwrap().into(), copy: row["copy"].as_u64().unwrap() as u32,
         start: point(&row["start"]), end: point(&row["end"]), pinned_distance: row["pin"].as_f64(),
     }).collect();
-    let plan = Nest2dLinearSnapshot { curve: fixture["curve"].as_array().unwrap().iter().map(point).collect(), elements, gap: 0.0 };
+    let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: fixture["curve"].as_array().unwrap().iter().map(point).collect(), elements, gap: 0.0 };
     let document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(plan.clone()), ..Default::default() }, ..Default::default() };
     let mut draft = plan.clone();
     let delta = point(&fixture["delta"]);

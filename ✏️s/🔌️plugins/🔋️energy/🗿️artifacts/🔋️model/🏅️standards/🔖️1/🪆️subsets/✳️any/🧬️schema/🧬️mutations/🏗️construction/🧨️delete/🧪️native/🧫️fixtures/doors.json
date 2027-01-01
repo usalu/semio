@@ -1,0 +1,61 @@
+{
+  "contract": "semio.energy.original-construction-door-restriction/v1",
+  "collection": "constructions",
+  "existingRows": [
+    {
+      "id": 1,
+      "name": "Original layers",
+      "layer_material_ids": []
+    },
+    {
+      "id": 4,
+      "name": "Original layers",
+      "layer_material_ids": []
+    }
+  ],
+  "cases": [
+    {
+      "payload": {
+        "id": 1
+      },
+      "outcome": "referenced"
+    },
+    {
+      "payload": {
+        "id": 99
+      },
+      "outcome": "missing"
+    }
+  ],
+  "cancelAt": [
+    0,
+    1,
+    2,
+    3,
+    5,
+    8,
+    13,
+    21,
+    34,
+    55,
+    89,
+    144,
+    233,
+    377,
+    610
+  ],
+  "model": {
+    "doors": [
+      {
+        "id": 30,
+        "name": "door",
+        "surface_id": 10,
+        "construction_id": 1,
+        "area_m2": 0.4,
+        "height_m": 1.0,
+        "sill_height_m": 0.0,
+        "vertices_m": []
+      }
+    ]
+  }
+}

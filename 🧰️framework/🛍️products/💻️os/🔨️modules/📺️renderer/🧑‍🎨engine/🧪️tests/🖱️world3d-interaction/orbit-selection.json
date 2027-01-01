@@ -1,0 +1,70 @@
+[
+  {
+    "id": "touch orbit returning to the press",
+    "pointerType": "touch",
+    "lane": "mesh",
+    "moves": [
+      [
+        28,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "outside": false,
+    "selects": 0
+  },
+  {
+    "id": "mouse orbit returning to the press",
+    "pointerType": "mouse",
+    "lane": "mesh",
+    "moves": [
+      [
+        20,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "outside": false,
+    "selects": 0
+  },
+  {
+    "id": "mouse orbit outside the preview then returning",
+    "pointerType": "mouse",
+    "lane": "miss",
+    "moves": [
+      [
+        150,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "outside": true,
+    "selects": 0
+  },
+  {
+    "id": "touch tap with small jitter",
+    "pointerType": "touch",
+    "lane": "mesh",
+    "moves": [
+      [
+        2,
+        1
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "outside": false,
+    "selects": 1
+  }
+]

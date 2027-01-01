@@ -80,6 +80,14 @@ The user: "The workers started working, keep on getting remote execution, remote
 
 `tech.semio.fleet.relay` serves the groups g2 to g5; none is mounted. Since 17:35 it packed the whole tree (1,388,328 files, 17.3 GB) about once an hour and tried its kit in vain ("code-changed-while-copying"). Paused with `launchctl bootout`; its settings file and its last archive (18:57) stay. Way back, only by the coordinating session: `launchctl bootstrap gui/501 ~/Library/LaunchAgents/tech.semio.fleet.relay.plist`. To be mended before that: no archive while no group is connected, and none again when nothing asked for it. A restart of the hub or a new sign-in loads it again by itself.
 
+## DANGER, ADDED 22:50: g1-m11's sync is OFF and stays off
+
+At 22:37:08 its sync was started anew (the old process ended by an interrupt, exit 130; who did it is not known), found its seal and sent 14 files from 22:38:56 to 22:39:01; then somebody switched it off ("deliberate"). About 2,150 unsent files wait there, some of 26 December.
+1. Nobody switches it on. No restart, no healer.
+2. The 14 go back on live to the texts before 22:38:56, since they call names only g1-m11 has. BEFORE the sync there is ever switched on again, the author's 14 texts must be protected on that Mac: live's older ones would replace them. Paths and sums lie beside the secured texts (`own-texts-secured/g1-m11`).
+4. While it is off, g1-m11 misses every landing from 22:39 on, the gate's steps 3 and 4 among them. The sync takes the newest first, so after switching on step 4 would come before step 3: look at that first.
+3. The same can happen on g1-m02, m06, m08, m12, m17, m20 and m22: a guard of `worker-readiness` may run `sync-off` there, once, when it sees a restarted sync. Never `sync-on`.
+
 ## DANGER, ADDED 19:35: g1-m03
 
 Twelve large files of the plant catalogue (`🧍️staffage/🗂️catalog/🌳️vegetation/`: crab-apple, sweetgum, rhododendron, rosemary-bush) lie only on g1-m03 and are not secured. Until somebody has copied that folder: no restart, reset, rebaseline, sweep or clean-up of any kind on g1-m03, by nobody and by no healer.
@@ -206,3 +214,55 @@ Jobs an hour sent out, machines open, cache answers found, units restored agains
 
 - **lean-builds:** `mutation-authority-pair-live-folder`, `mutation-authority-pair-split-folder` and `mutation-authority-tests-folder` (worker check of the mutation split, after its own tests are green; until 2 January). `actor-once-2-folder` (plugin build on a worker, until 2 January). `native-lanes-both-folder` (native lane tests on a worker, until they are green). `actor-once-folder` is removed.
 - **live-is-whole:** `whole-12-renderer-folder` and `whole-12-apps-folder` (jobs on g1-m18, running since 15:42 or following), `whole-12-note-folder` (Rust test after them), `whole-12-remodel-folder` and the four `whole-12-cs-…-folder` (after them). Needed until their jobs have ended, `whole-12-apps-folder` until remote-exec has run both hub jobs on g1-m21, perhaps only on 1 January; the others at the latest 22:00; I remove each one myself as soon as it is done. No other folder is mine.
+
+## 🛑️ 1 January 2027, 03:28, for everybody (coordinating session)
+
+**No new start of the sync on a Mac with unsent work of its own, for any reason,** until the new program keeps own unsent lines (point 0 of its second build). Why: on g1-m22 65 own texts were replaced within four minutes of a new start (29 December, 02:29:31). So no `restart-replica`, `adopt`, `rebaseline`, `sync-on`, no reboot asked for, and nothing landed that is known to set one off.
+- It restarts by itself (crash, reboot by its person): worker-readiness compares at once what was set aside in the first minutes, and secures it.
+- Healers that would restart it stay paused on those Macs; worker-readiness keeps the pauses from running out.
+- **Set-aside texts (`.cache/f/lost`) are nobody's to clear or move.** 372 of the first three Macs hold lines that stand nowhere else.
+- **A landing never goes over a text whose state is unknown,** and an own lock with a package or dependency the new one lacks waits.
+- **No whole-repository search** (`git grep`, `rg` without a folder) on the hub.
+
+## ⚠️ 1 January 2027, 03:55, until the cure of `repo run` is live (`gate-reads-without-the-test-runner`, expected 04:30)
+**Nobody lifts a hold on `native`, and nothing that changes native sources lands.** The readiness step `repo-mcp` would then run on every Mac, call `repo run`, and fail: Macs would stop being ready (lean-builds, read in the code). Not hit: `repo cargo`, `test-file`, `typecheck`, carried jobs.
+
+## 🛑️ 1 January 2027, 06:20, for everybody: g1-m02, m08, m12, m22 (coordinating session)
+**An open reset lies on these four Macs.** If their sync goes on and catches up, it replaces own unsent files (at least 2,067 on m22, 1,841 on m02, 1,458 on m08; m12 not counted). Their sync is switched OFF by the file `.cache/f/sync.json`, which outlives a restart (read; seen on m12).
+- **No `sync-on`, no `rebaseline cancel`, no touching of `.cache/f/boot/rebaseline.json`** on them, by anybody.
+- **No new sync program is published or sealed** before it can end a reset without replacing and without sending old files. A published one restarts the sync on every Mac.
+- Healers are paused for these and 17 more Macs until 15:13 / 15:29; the coordinating session renews it before.
+- They neither receive nor send: do not count them for an arrival, and bring what is urgent from them by the relief, with the author's word.
+- g1-m11 stays off as well (own work not yet fully listed).
+- **Why no restart either (worker-readiness, 06:18):** the switch outlives a restart, but should anybody switch the sync on, a new start can find its seal (about half of the starts do), and then the open reset runs to its end at once: own older files are replaced or taken out of their folders. For the same reason no new sync program is published in the store: it would restart these Macs.
+- **No `restart-ready` either** on a Mac whose sync is off (m02, m08, m11, m12, m22): it ends the build agent, and the supervisor starts none while the sync is off (seen on m22 and m08, 06:10). m02 and m11 still have theirs. Builds there go on without it: room is still asked for, the cache is reached directly, each call somewhat slower (read, not measured).
+
+## 🛑️ 1 January 2027, 07:05, for everybody: a Mac that only RECEIVES replaces own unsent texts WHOLE (coordinating session)
+Tried by change-sets with the installed program (06:53 to 06:57), seen in earnest on g1-m17 at 06:58 (`🌎️hub/Cargo.lock`). Nothing is joined there; the own text goes to `.cache/f/lost`. Such Macs look for their seal only once, at the start of the sync.
+- **Sync off on all nine:** m02, m08, m11, m12, m22 (since the night), and by word of 07:05 m03, m06, m17, m20. The rules of 06:20 hold for all nine.
+- "The sync joins it" is a reason for a landing only for Macs that SEND: m01, m07, m10, m14, m15, m16, m18, m21 and the hub.
+- Any sending Mac can fall into this state at its next start of the sync: so no such start by us, anywhere.
+- Cure: the second build of the sync. It has the first place everywhere.
+
+## 🔑️ 1 January 2027, 08:52, for everybody: the SOURCE of the second sync build is the switch (coordinating session)
+A Mac takes a sealed sync program only when its own tree yields the name of that program. So **no file of the second build's source lands on live, in any stage, under any name, before the coordinating session writes "all Macs follow"**. `apply-stage.py` refuses stages named `second-build…`. On the first Mac the sealed copy carries the sum of the program as its name, never that of the source.
+
+## 1 January 2027, 10:05: new files that exist twice
+- Shown with real texts (change-sets, 10:02): when a file is NEW on both sides, today's sync on a SENDING Mac replaces the own unsent text whole with the arriving one. The old text lies in `.cache/f/lost`; the person sees nothing. "It joins" holds only for a file with a common earlier version.
+- So a new file lands only where NO running Mac has anything of its own at the path. "Secured" does not lift this. The sentence on substitutes (09:14) is withdrawn.
+- Ten renderer files with several versions: none lands before the coordinating session says so; every version is secured on the hub.
+- g1-m03 stays OFF until its boot program's text (version 58, live has 57) has been read: a text with a higher number is the one exception under which `adopt-code` also takes Macs with a native program.
+- Small stages by place for left-behind files (up to 8), since g1-m21 writes missing files anew (10:22 to 10:30: seven).
+
+## 1 January 2027, 11:56: what our own files cost everybody
+- A file that grows is sent WHOLE to every Mac each time. In two hours the hub sent 164 MB, 60 MB of it the blocker board's file (21 times 2.9 MB).
+- All sessions: measuring files and logs go into `🗑️generated` (not sent). Board entries are gathered and written together, except for what shuts a workspace or concerns somebody's text being replaced.
+- Nobody lands code that reads all journals per question. Measure the bytes read, not only the time on the hub.
+
+## 1 January 2027, 12:08: we write too many files into the shared tree
+- Counted: in the last hour 1,142 changes went to all Macs, 488 of them from the hub, 545 of all in ticket folders. Slow Macs have 300 to 1,350 files waiting.
+- From now until the second sync program runs: working files (scripts in progress, lists, tables, drafts, page updates) live in `🗑️generated` or in `~/.local/share/semio/`, which is not sent. Into the ticket folder goes a page or script when it is FINISHED, each at most once an hour, gathered.
+- Changing one page ten times in an hour counts as ten files for each of eighteen Macs.
+- 12:15: by day (07:00 to 19:00) the hub runs only: what opens something shut, the door landing, short runs for the renderer (up to 300 ms answer time of the store). Everything else below 250 ms and short, or from 19:00. Reason: on m07, m10, m15, m21 the length of a sync round goes with the store's answer time (0.47 to 0.86), not with the Mac's own load.
+- 12:32: THE JOURNALS ARE NOT COMPACTED (311 files), although fewer would shorten today's slow rounds: without them old texts sent long ago look like own unsent work, and a Mac that is behind could send them as new. Two holds: the switch in the tree and the lock in the store. THE LOCK ENDS BY ITSELF ON 4 JANUARY, 22:00: renew it before. Nobody calls `repo replica compaction --apply` or `repo replica compact`.
+- 12:40: HALF ARRIVAL. Slow Macs get our files half an hour to hours apart and in any order. A changed file that statically imports a NEW one stops every `repo` command there until the new one arrives (shown by lean-builds, 12:34). So: new files land alone and first; the changed ones only when the new ones have ARRIVED on all running Macs, g1-m01 included; or the old file goes on as today while the new part is missing. What the trampoline loads live never asks statically for something new.

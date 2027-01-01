@@ -1,0 +1,96 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌳️outline-page/🦀️.rs",
+      "before": null,
+      "after": "43a907d6c7c3f937d0636bda9f00eb14a06c02c0c53b308aa8ff009862a77433",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🦀️.rs",
+      "before": "2d2bac74e34603b1ed7bd5cf0668397854b2323ac2639d26bf145e3253f32385",
+      "after": "9ec2e9f6f017b42056ff12f7ba0aaaa69d6fc24136addc71fd88f94663e2c81e",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs",
+      "before": "f931dffbe0149b59373c74e3bf99a18cf235bdc25b75cec6bb8d566b3dd410fe",
+      "after": "5f348915e7606e5e12ef0b8df325891e654266c46af777cedd54da29230ec5f6",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+      "before": "54e0d603633ba8788bd764c92aac9b4920002e0100926c02ddb65371310cc756",
+      "after": "f3ede5afd02ad9721dee189f03cc9b601cd5af4290219f25a84600b9d910e174",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs",
+      "before": "be32210009d2c258471a7ac7b69c6f16538512759aedaf4492aec8de701b0931",
+      "after": "b4602a1dd75db754ddd1e700806ecfcf74a4faca25e2fa89491fbba6e3190f6b",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs",
+      "before": "e033ab1e8e94ef46dcac8119bcff124c4709896ac54b4fb47865d12935dee1f2",
+      "after": "fcedb7ff337a57b63aafd4e986be87475ac42f3b1dde84b93ffd47f6a537d6f4",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "fc474c3384f7e29fe3fe3903100479c10da18ef92b79be82118290ecc02574a2",
+      "after": "e3fafd41a450ab28b50fb1cbe55e6bea3ed144fbed97425e84116be5f8ecd01d",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/outline-cursor.json",
+      "before": null,
+      "after": "5da9d981dfcc4779ad690d4e12cb01283c7c232d94ba03e29f84d738de99174e",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "5b4efd1539f04c5d38389660c737de7875657c0bdcd9aa8249a9527c56965580",
+      "after": "33d72ad80f32e630ba33652e3366e0fa633586d691de2a61da75052a39b31cfe",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🔗️.graphql",
+      "before": "04af185b057153ec8ebca041169f6f676d0f40e07c98ce4555faff0c6a762885",
+      "after": "bf1ea0c35076bb3dd0d732a7299e83096f4ccf7adef7507680de921dcaa0626d",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🛰️.proto",
+      "before": "3529b060209150f1c54ea867fcd9fbb5d201362e0ee254e7bb81d51736561bb8",
+      "after": "7e07d5aa9cdd7d67e71130dc4d72c2f76e782ee61571a27cf4b370ef8f6638d3",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🔣️.json",
+      "before": "ab4b674ff5d98d87fa2f9e08236513389b197c57892e807aaf06dfe6de7e87d5",
+      "after": "d1785cc6e7472647839b998ddc1f0549171a4455e53b6a3c37092a3b542dd4cd",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🟦️.ts",
+      "before": "fef19b9dcfa6be4fbd497b2251b232034fce64cd32d25760a7505e580c41f461",
+      "after": "db59fc56056725507bd33a299d455ff4fb0f328452d90f6f5ed4176a0f7c2b3b",
+      "source": "object"
+    }
+  ]
+}

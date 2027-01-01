@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn canonical_obj_records_match_fixture_and_refuse_short_output() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../🧪️tests/🧫️fixtures/⏱️incremental-records/🔣️.json")).unwrap();
-    let vertices = fixture["vertices"].as_array().unwrap().iter().map(|p| ObjVertex { x:p[0].as_f64().unwrap(), y:p[1].as_f64().unwrap(), z:p[2].as_f64().unwrap(), w:None }).collect::<Vec<_>>();
+    let vertices = fixture["vertices"].as_array().unwrap().iter().map(|p| ObjVertex { x:p[0].as_f64().unwrap(), y:p[1].as_f64().unwrap(), z:p[2].as_f64().unwrap(), w:None , color: None }).collect::<Vec<_>>();
     let texcoords = fixture["texcoords"].as_array().unwrap().iter().map(|p| ObjTexCoord { u:p[0].as_f64().unwrap(), v:p[1].as_f64().unwrap(), w:None }).collect::<Vec<_>>();
     let normals = fixture["normals"].as_array().unwrap().iter().map(|p| ObjNormal { x:p[0].as_f64().unwrap(), y:p[1].as_f64().unwrap(), z:p[2].as_f64().unwrap() }).collect::<Vec<_>>();
     let face = [0,1,2].map(|i| ObjFaceVertex { vertex:i, texcoord:Some(i), normal:Some(i) });
@@ -37,7 +37,7 @@ fn canonical_obj_records_match_fixture_and_refuse_short_output() {
 #[test]
 fn paid_obj_record_rejects_short_grants_and_cancels() {
     use semio_framework_value::{AuthoringWallet, RetainedCloneGrant};
-    let vertex = ObjVertex { x:1.0, y:2.0, z:3.0, w:None };
+    let vertex = ObjVertex { x:1.0, y:2.0, z:3.0, w:None , color: None };
     let record = ObjRecord::Vertex(&vertex); let mut writer = ObjRecordWriter::new();
     let demand = writer.demand(&record).unwrap();
     let grant = RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:demand.copy_bytes, maximum_depth:demand.depth, ..Default::default() };
@@ -58,7 +58,7 @@ fn paid_obj_record_rejects_short_grants_and_cancels() {
 fn paid_obj_measure_matches_fixture_before_sink_allocation() {
     use semio_framework_value::{AuthoringWallet, RetainedCloneGrant};
     let fixture: serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../🧪️tests/🧫️fixtures/⏱️incremental-records/🔣️.json")).unwrap();
-    let vertices=fixture["vertices"].as_array().unwrap().iter().map(|p|ObjVertex{x:p[0].as_f64().unwrap(),y:p[1].as_f64().unwrap(),z:p[2].as_f64().unwrap(),w:None}).collect::<Vec<_>>();
+    let vertices=fixture["vertices"].as_array().unwrap().iter().map(|p|ObjVertex{x:p[0].as_f64().unwrap(),y:p[1].as_f64().unwrap(),z:p[2].as_f64().unwrap(),w:None, color: None }).collect::<Vec<_>>();
     let uvs=fixture["texcoords"].as_array().unwrap().iter().map(|p|ObjTexCoord{u:p[0].as_f64().unwrap(),v:p[1].as_f64().unwrap(),w:None}).collect::<Vec<_>>();
     let normals=fixture["normals"].as_array().unwrap().iter().map(|p|ObjNormal{x:p[0].as_f64().unwrap(),y:p[1].as_f64().unwrap(),z:p[2].as_f64().unwrap()}).collect::<Vec<_>>();
     let face=[0,1,2].map(|i|ObjFaceVertex{vertex:i,texcoord:Some(i),normal:Some(i)});
@@ -72,7 +72,7 @@ fn paid_obj_measure_matches_fixture_before_sink_allocation() {
 fn paid_obj_record_stream_matches_fixture_and_cancels_without_mutation() {
     use semio_framework_value::{AuthoringWallet,RetainedCloneGrant,RetainedUtf8Buffer};
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../🧪️tests/🧫️fixtures/⏱️incremental-records/🔣️.json")).unwrap();
-    let vertices=fixture["vertices"].as_array().unwrap().iter().map(|p|ObjVertex{x:p[0].as_f64().unwrap(),y:p[1].as_f64().unwrap(),z:p[2].as_f64().unwrap(),w:None}).collect::<Vec<_>>();
+    let vertices=fixture["vertices"].as_array().unwrap().iter().map(|p|ObjVertex{x:p[0].as_f64().unwrap(),y:p[1].as_f64().unwrap(),z:p[2].as_f64().unwrap(),w:None, color: None }).collect::<Vec<_>>();
     let uvs=fixture["texcoords"].as_array().unwrap().iter().map(|p|ObjTexCoord{u:p[0].as_f64().unwrap(),v:p[1].as_f64().unwrap(),w:None}).collect::<Vec<_>>();
     let normals=fixture["normals"].as_array().unwrap().iter().map(|p|ObjNormal{x:p[0].as_f64().unwrap(),y:p[1].as_f64().unwrap(),z:p[2].as_f64().unwrap()}).collect::<Vec<_>>();
     let face=[0,1,2].map(|i|ObjFaceVertex{vertex:i,texcoord:Some(i),normal:Some(i)});
@@ -93,4 +93,27 @@ fn paid_obj_record_stream_matches_fixture_and_cancels_without_mutation() {
         else{assert_eq!(sink.original(),Some(expected));}
         let d=sink.take_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_depth:d.depth,..Default::default()};let value=AuthoringWallet::new(grant,1).run(grant,1,|effect|{assert!(effect.performed(1).unwrap());sink.take(effect.grant()).unwrap().unwrap().0}).unwrap().unwrap().output;drop(value);sink.begin_close();assert!(sink.terminal_is_empty());
     }
+}
+
+#[test]
+fn rgb_vertices_roundtrip_and_reject_ambiguous_values() {
+    let source = "v 0 0 0 1 0.5 0 # rgb\nv 1 0 0 # xyz\nv 0 1 0 1 # weight\nf 1 2 3\n";
+    let snapshot = super::decode_obj(source).unwrap();
+    assert_eq!(snapshot.vertices[0].color, Some([1.0, 0.5, 0.0]));
+    assert_eq!(snapshot.vertices[1].color, None);
+    assert_eq!(snapshot.vertices[2].w, Some(1.0));
+    assert_eq!(super::decode_obj(&super::encode_obj(&snapshot).unwrap()).unwrap(), snapshot);
+    for vertex in ["v 0 0 0 1 0\n", "v 0 0 0 1 0 0 1\n", "v 0 0 0 NaN 0 0\n", "v 0 0 0 1.5 0 0\n"] { assert!(super::decode_obj(vertex).is_err()); }
+}
+
+#[test]
+fn invalid_vertex_color_is_refused_by_natural_encoders() {
+    let mut snapshot = ObjSnapshot::default();
+    snapshot.vertices.push(ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: Some(1.0), color: Some([1.0, 0.5, 0.0]) });
+    assert!(encode_obj(&snapshot).is_err());
+    assert!(obj_record_size(&ObjRecord::Vertex(&snapshot.vertices[0])).is_none());
+    snapshot.vertices[0].w = None;
+    snapshot.vertices[0].color = Some([f64::NAN, 0.0, 0.0]);
+    assert!(encode_obj(&snapshot).is_err());
+    assert!(obj_record_size(&ObjRecord::Vertex(&snapshot.vertices[0])).is_none());
 }

@@ -5,6 +5,9 @@
   "description": "repo · product modules (dashboard, client, lint) outside the library, coordinator, test and server-library packages",
   "type": "module",
   "private": true,
+  "semio": {
+    "channelVersionConsumers": "🔨️modules/🤝️shared-worktree/🧩️change-group/🚦️gate/📇️channel-version.json"
+  },
   "exports": {
     "./modules/dashboard/testing/coverage/oracle": "./🔨️modules/🎛️dashboard/🔮️oracles/🗺️registry-resolver/🟦️.ts",
     "./modules/dashboard/control-policy/products/tests": "./🔨️modules/🎛️dashboard/🎛️control-policy/🧩️products/🧪️tests/🟦️.ts",

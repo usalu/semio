@@ -32,5 +32,24 @@
     "initial.glb",
     "successor.glb",
     null
-  ]
+  ],
+  "publicationRaces": {
+    "throwingObserver": [
+      "initial.glb",
+      null
+    ],
+    "retiredWindow": [
+      "successor.glb",
+      null
+    ],
+    "replacementDuringNotification": [
+      "successor.glb",
+      null
+    ],
+    "identicalListeners": [
+      "initial.glb",
+      "initial.glb",
+      null
+    ]
+  }
 }

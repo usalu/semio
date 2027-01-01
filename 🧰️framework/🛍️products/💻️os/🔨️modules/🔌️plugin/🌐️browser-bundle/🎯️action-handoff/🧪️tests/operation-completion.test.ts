@@ -18,7 +18,7 @@ const terminal = {
 test("operation completions have a closed schema and survive the Backbone wire", () => {
   const validate = new Ajv({ strict: true }).compile({ ...schema, $ref: "#/definitions/operationCompletion" });
   const fault = { ...terminal, fault: "interactive-job.cancelled: Abgebrochen" };
-  for (const response of [terminal, fault]) {
+  for (const response of [terminal, fault, { ...terminal, artifactPublished: true }]) {
     expect(validate(response)).toBe(true);
     expect(parseBrowserActorOperationCompletionV1(response)).toEqual(response);
     const workerMessage = { ...response, clientInstanceId };
@@ -30,6 +30,8 @@ test("operation completions have a closed schema and survive the Backbone wire",
     { ...terminal, started: { ...started, generation: "00" } },
     { ...terminal, fault: "x".repeat(4097) },
     { ...terminal, revision: "9" },
+    { ...terminal, artifactPublished: false },
+    { ...terminal, artifactPublished: "true" },
   ]) {
     expect(validate(response)).toBe(false);
     expect(() => parseBrowserActorOperationCompletionV1(response)).toThrow();

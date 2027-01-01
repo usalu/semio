@@ -2,8 +2,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { forceUnresponsiveDrawOwnerV1, observeUnavailableDrawCustodyV1 } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🤝️forced-copy.mjs";
+import { captureDrawRecoveryFileV1, forceUnresponsiveDrawOwnerV1, observeUnavailableDrawCustodyV1 } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🤝️forced-copy.mjs";
 import { parseReleaseManifestV1, validatePreviewBaselinePinV1, validateReleasePinV1, verifyDrawReleaseEntryV1 } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🔒️release-pin.mjs";
+
+import { BROWSER_DOCUMENT_FILE_V1, browserLibraryV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📚️library/🟦️.ts";
+import { createBrowserStoreV1, memoryRecordStoreV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🟦️.ts";
 
 const [origin, kind, version, manifestSha256] = process.argv.slice(2);
 assert(origin && ["release", "preview"].includes(kind) && /^[a-f0-9]{64}$/u.test(version) && /^[a-f0-9]{64}$/u.test(manifestSha256), "origin, manifest kind, version and manifest SHA-256 are required");
@@ -18,6 +21,7 @@ const browser = await chromium.launch({channel:"chromium",args:["--use-angle=swi
 const context = await browser.newContext({locale:"en",viewport:{width:1440,height:900}});
 const errors = [], first = await context.newPage();
 await first.addInitScript(forceUnresponsiveDrawOwnerV1);
+await first.addInitScript(captureDrawRecoveryFileV1);
 const custodyPrefix = "semio-local-documents-custody:";
 await first.addInitScript(observeUnavailableDrawCustodyV1, custodyPrefix);
 const navigate = async page => {
@@ -72,10 +76,32 @@ try {
   await state(first,"lost");console.log("ownership-lost");await canvas(second).waitFor({state:"visible",timeout:90000});await count(second,1);
   await blocker.evaluate(()=>window.__releaseCustody());
   await blocker.close();
+  await first.bringToFront();
+  const saveRecovery = first.getByRole("button", { name: "Save as file", exact: true });
+  await saveRecovery.press("Enter", { timeout: 15000 });
+  await first.waitForFunction(() => window.__drawRecoveryFile?.file instanceof Blob, undefined, { timeout: 30000 });
+  const portable = await first.evaluate(async () => {
+    const { name, file } = window.__drawRecoveryFile;
+    if (file.size > 2 * 1024 * 1024) throw Error("The two-shape fixture exceeded its portable file budget");
+    return { name, mime: file.type, bytes: Array.from(new Uint8Array(await file.arrayBuffer())) };
+  });
+  assert(portable.name.endsWith(BROWSER_DOCUMENT_FILE_V1.extension));
+  assert.equal(portable.mime, BROWSER_DOCUMENT_FILE_V1.mime);
+  const store = await createBrowserStoreV1(memoryRecordStoreV1());
+  const locks = { request: (name, options, call) => call({ name, mode: options.mode }) };
+  const library = browserLibraryV1(store, {}, () => "recovery-probe", locks);
+  const recoveredId = await library.open(Uint8Array.from(portable.bytes));
+  const recovered = await store.read(recoveredId);
+  assert(recovered?.bytes.length > 0, "The portable file contains an openable recovery archive");
+  assert.deepEqual(await store.references(recoveredId), [], "The two-shape fixture has no external images");
+  await state(first, "lost");
+  await first.waitForFunction(() => document.querySelector('[data-semio-save-state="lost"]')?.getAttribute("aria-busy") === "false", undefined, { timeout: 15000 });
+  assert.equal(await saveRecovery.evaluate(button => button === document.activeElement), true, "Returning from the portable save leaves keyboard focus on Save as file");
+  await count(second, 1);
   await first.getByRole("button",{name:"Open as a copy",exact:true}).click({timeout:15000});
   await first.waitForFunction(()=>document.querySelector('[data-semio-save-state="lost"]')===null,undefined,{timeout:30000});
   await count(first,2);await state(first,"saved");
   await navigate(first);await canvas(first).waitFor({state:"visible",timeout:90000});await count(first,2);
   await count(second,1);assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({kind,version,originalLayers:1,recoveredLayers:2,recoveredAfterReload:true,heldRealCustodyLock:true}));
+  console.log(JSON.stringify({kind,version,originalLayers:1,recoveredLayers:2,recoveredAfterReload:true,heldRealCustodyLock:true,portableRecoveryBytes:portable.bytes.length}));
 } finally { await context.close();await browser.close(); }

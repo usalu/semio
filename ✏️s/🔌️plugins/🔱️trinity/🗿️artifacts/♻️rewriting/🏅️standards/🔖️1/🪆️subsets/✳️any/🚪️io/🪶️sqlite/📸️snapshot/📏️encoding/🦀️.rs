@@ -11,7 +11,7 @@ fn optional(value:&Option<String>,bound:&mut Bound<'_,'_>)->Result<(),ValueError
 pub fn property(value:&PropertyValue,bound:&mut Bound<'_,'_>)->Result<(),ValueError>{
  let mut pending=bound.allocate_frontier(1)?;bound.push_frontier(&mut pending,value)?;
  while let Some(value)=pending.pop(){bound.add(256)?;match value{
-  PropertyValue::Null|PropertyValue::Bool(_)=>{},PropertyValue::Number(_)=>bound.add(1100)?,PropertyValue::String(value)=>text(value,bound)?,
+  PropertyValue::Null|PropertyValue::Bool(_)=>{},PropertyValue::Number(_)=>bound.add(1100)?,PropertyValue::String(value)|PropertyValue::Integer(value)|PropertyValue::Ref(value)=>text(value,bound)?,PropertyValue::Bytes(value)=>bound.repeated(value.len(),6)?,
   PropertyValue::Array(values)=>for value in values{bound.push_frontier(&mut pending,value)?;},
   PropertyValue::Object(values)=>for(key,value)in values.iter(){text(key,bound)?;bound.push_frontier(&mut pending,value)?;},
  }}

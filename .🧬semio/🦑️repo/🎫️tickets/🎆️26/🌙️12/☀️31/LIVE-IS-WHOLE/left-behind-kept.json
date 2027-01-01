@@ -1,0 +1,2626 @@
+{
+"read": "2027-01-01 11:30:42",
+"list of": "11:29",
+"silent": [],
+"files": [
+{
+"path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚧️retained-commands/🧬️export-options.json",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m01": [
+389,
+"01 Jan 09:38:43"
+],
+"m21": [
+454,
+"01 Jan 09:54:19"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚧️retained-commands/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🧪️tests/action-follow-up.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m01": [
+350,
+"01 Jan 09:14:49"
+],
+"m21": [
+572,
+"01 Jan 10:11:01"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🧪️tests/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖱️gesture-sample-lane/hover-geometry.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m01": [
+112,
+"01 Jan 06:44:54"
+],
+"m21": [
+136,
+"01 Jan 07:41:37"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖱️gesture-sample-lane/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🧪️tests/interaction-order.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m01": [
+510,
+"01 Jan 09:13:09"
+],
+"m21": [
+1152,
+"01 Jan 09:44:30"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🧪️tests/🟦️.test.ts"
+]
+},
+{
+"path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🍂️season/🩺️check/🎭️rendition/🟦️.ts",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+2037,
+"01 Jan 08:38:09"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🍂️season/🩺️check/🟦️.ts"
+]
+},
+{
+"path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌳️context/👥️staffage/🟦️.ts",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+2613,
+"01 Jan 08:54:40"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌳️context/🏞️scene/🟦️.ts"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/edge-retention.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+245,
+"01 Jan 06:42:37"
+],
+"m21": [
+256,
+"01 Jan 10:25:02"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧱️canvases/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/exact-property-values.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+6151,
+"01 Jan 08:30:51"
+],
+"m21": [
+2064,
+"01 Jan 10:25:02"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/port-replacement.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+183,
+"01 Jan 06:42:56"
+],
+"m21": [
+195,
+"01 Jan 10:25:02"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧱️canvases/🧪️tests/🔬️unit/parallel-edges.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+413,
+"01 Jan 09:16:03"
+],
+"m21": [
+501,
+"01 Jan 10:25:02"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧱️canvases/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/payload-limit.json",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m07": [
+64,
+"01 Jan 09:21:29"
+],
+"m21": [
+74,
+"01 Jan 09:54:19"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/board.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/transport.json",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m07": [
+102,
+"01 Jan 09:37:52"
+],
+"m21": [
+108,
+"01 Jan 10:30:08"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🔤️expression-language/🧫️vectors/integer.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+749,
+"01 Jan 08:15:12"
+],
+"m21": [
+551,
+"01 Jan 10:25:02"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🔤️expression-language/🧪️tests/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🕸️graph/🗣️dsl/🧪️tests/🔬️wire-unit/typed-values.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+308,
+"01 Jan 08:26:01"
+],
+"m21": [
+307,
+"01 Jan 10:17:53"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🕸️graph/🗣️dsl/🧪️tests/🔬️wire-unit/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/🧪️tests/🔣️board-transport.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+1173,
+"01 Jan 09:53:25"
+],
+"m21": [
+1029,
+"01 Jan 10:30:08"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/🧪️tests/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🧬️schema/🧪️tests/🔣️descriptor-census.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+610,
+"01 Jan 09:14:17"
+],
+"m21": [
+332,
+"01 Jan 10:09:30"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🧬️schema/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🧪️tests/cancellation.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+683,
+"01 Jan 09:05:05"
+],
+"m15": [
+1023,
+"01 Jan 10:12:25"
+],
+"m21": [
+683,
+"31 Dec 20:56:02"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🧪️tests/🟦️.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧊️frozen/🟦️.tsx",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m07": [
+811,
+"01 Jan 09:35:11"
+],
+"m10": [
+794,
+"01 Jan 07:41:12"
+],
+"m15": [
+794,
+"01 Jan 07:04:16"
+],
+"m21": [
+811,
+"01 Jan 07:31:17"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx"
+]
+},
+{
+"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🧪️tests/full-changelog.vectors.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+317,
+"01 Jan 09:05:15"
+],
+"m21": [
+471,
+"01 Jan 09:44:30"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🧪️tests/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📈️progress/🧪️tests/journal.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+497,
+"01 Jan 09:51:54"
+],
+"m21": [
+687,
+"01 Jan 10:43:30"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📈️progress/🧪️tests/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/🧪️tests/ordered-paths.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+518,
+"01 Jan 09:57:20"
+],
+"m21": [
+536,
+"01 Jan 10:43:15"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/🧪️tests/🟦️.ts"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🧪️authority/🦀️.rs",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+11720,
+"01 Jan 10:47:37"
+],
+"m21": [
+2093,
+"01 Jan 10:08:11"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/🧪️tests/🔬️unit/🔣️projection-authority.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+544,
+"01 Jan 09:28:46"
+],
+"m21": [
+908,
+"01 Jan 10:33:09"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🧪️asset-hash.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+4448,
+"01 Jan 08:10:18"
+],
+"m21": [
+1783,
+"01 Jan 09:00:44"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🧪️tests/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔣️preparation-notice.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+301,
+"01 Jan 09:13:43"
+],
+"m21": [
+388,
+"01 Jan 10:33:09"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔣️properties-refresh.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+144,
+"01 Jan 06:19:13"
+],
+"m21": [
+144,
+"01 Jan 10:04:12"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️image/🔎️thumbnail/🎟️funded/🦀️.rs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m10": [
+12374,
+"01 Jan 08:50:20"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️image/🔎️thumbnail/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧱️pattern-preview.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+298,
+"01 Jan 07:47:40"
+],
+"m21": [
+282,
+"01 Jan 08:59:49"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧭️journeys.mjs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧱️pattern-preview.mjs",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+2046,
+"01 Jan 06:25:24"
+],
+"m21": [
+2341,
+"01 Jan 08:59:49"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧭️journeys.mjs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🪟️canvas-retirement.mjs",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+5264,
+"01 Jan 09:52:31"
+],
+"m21": [
+1691,
+"01 Jan 10:41:24"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧭️journeys.mjs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🎬️scene-assembly/🧪️tests/🔬️unit/external-ktx2.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+684,
+"01 Jan 06:26:45"
+],
+"m21": [
+531,
+"01 Jan 10:17:53"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🎬️scene-assembly/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/♾️infinite/🌍️world/🎨️r3f/🎬️canvas/🛑️events/🟦️.ts",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m07": [
+1422,
+"01 Jan 09:33:16"
+],
+"m10": [
+2378,
+"01 Jan 08:32:06"
+],
+"m15": [
+2378,
+"01 Jan 11:10:50"
+],
+"m16": [
+1422,
+"01 Jan 11:28:22"
+],
+"m21": [
+1422,
+"01 Jan 09:11:11"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/♾️infinite/🌍️world/🎨️r3f/🎬️canvas/🟦️.tsx"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🛑️pick-gate/🟦️.ts",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m07": [
+8531,
+"01 Jan 09:33:25"
+],
+"m10": [
+10065,
+"01 Jan 08:34:57"
+],
+"m15": [
+10065,
+"01 Jan 11:10:50"
+],
+"m21": [
+8531,
+"01 Jan 09:30:05"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🛑️pick-gate/🟦️.tsx",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m07": [
+361,
+"01 Jan 09:33:25"
+],
+"m10": [
+494,
+"01 Jan 07:55:56"
+],
+"m15": [
+494,
+"01 Jan 11:10:50"
+],
+"m21": [
+361,
+"01 Jan 09:07:18"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/deformed-sides.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+159,
+"01 Jan 07:09:22"
+],
+"m21": [
+279,
+"01 Jan 07:53:30"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/🟦️.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🍰️sliced-index/affine-rays.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+403,
+"01 Jan 07:46:54"
+],
+"m21": [
+1428,
+"01 Jan 08:11:37"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🍰️sliced-index/🟦️.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧊️instance-node/👷️surface-pick-binding.ts",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m07": [
+7668,
+"01 Jan 09:33:17"
+],
+"m10": [
+6207,
+"01 Jan 08:20:35"
+],
+"m15": [
+6207,
+"01 Jan 11:10:50"
+],
+"m21": [
+7668,
+"01 Jan 09:11:11"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧊️instance-node/🟦️.tsx"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🧱️pattern-paint/🧪️tests/opacity.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+270,
+"01 Jan 07:42:04"
+],
+"m21": [
+275,
+"01 Jan 08:10:34"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🧱️pattern-paint/🧪️tests/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/👯️twin-documents/normal-open-cancel.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+189,
+"01 Jan 05:51:47"
+],
+"m15": [
+221,
+"01 Jan 06:53:37"
+],
+"m21": [
+189,
+"31 Dec 20:22:22"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/👯️twin-documents/🟦️.tsx"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧹️flow-tidy/🟦️.ts",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+1482,
+"01 Jan 05:46:15"
+],
+"m10": [
+1140,
+"01 Jan 06:06:55"
+],
+"m15": [
+1025,
+"01 Jan 09:42:00"
+],
+"m21": [
+1513,
+"01 Jan 07:44:10"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪟️view-tools/🧪️tests/🟦️.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/canvas-outline.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+295,
+"31 Dec 17:30:13"
+],
+"m21": [
+609,
+"01 Jan 10:04:54"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/image-paged.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+114,
+"01 Jan 08:27:45"
+],
+"m21": [
+168,
+"01 Jan 10:04:12"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/shared-content.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+52,
+"01 Jan 09:35:09"
+],
+"m21": [
+72,
+"01 Jan 10:30:08"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/opening-order.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+710,
+"31 Dec 17:35:31"
+],
+"m21": [
+548,
+"01 Jan 10:35:18"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/outline-pointer.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+1276,
+"31 Dec 17:26:21"
+],
+"m21": [
+1056,
+"01 Jan 10:35:18"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🧪️tests/🔬️unit/curved-crop.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+3398,
+"31 Dec 19:41:37"
+],
+"m21": [
+1046,
+"01 Jan 10:35:18"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌡️temperature-state/🧪️tests/🔣️.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+64,
+"31 Dec 20:36:45"
+],
+"m21": [
+63,
+"01 Jan 10:37:32"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌡️temperature-state/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/door-thermal.fixture.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+303,
+"31 Dec 18:49:42"
+],
+"m21": [
+303,
+"01 Jan 10:37:32"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/📐️surface-ring/🦀️.rs",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m15": [
+5201,
+"31 Dec 18:11:05"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/energyplus-notices.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+278,
+"01 Jan 08:30:51"
+],
+"m21": [
+278,
+"01 Jan 09:58:51"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/preview-doors.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+210,
+"01 Jan 08:50:32"
+],
+"m21": [
+352,
+"01 Jan 09:58:22"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️dispatch-scrub-and-run-laws/support.rs",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m15": [
+18173,
+"31 Dec 18:33:20"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️dispatch-scrub-and-run-laws/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/native-envelope.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+1157,
+"31 Dec 19:14:28"
+],
+"m21": [
+730,
+"01 Jan 09:58:22"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/native-json-refusal.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+2406,
+"01 Jan 08:35:51"
+],
+"m21": [
+858,
+"01 Jan 09:58:22"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/opening-receipt.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+1176,
+"31 Dec 21:31:02"
+],
+"m21": [
+1171,
+"01 Jan 09:58:22"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/📐️aperture/🦀️.rs",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m15": [
+549,
+"31 Dec 18:51:20"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🚪️openings/paired-lookup.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+422,
+"31 Dec 19:32:57"
+],
+"m21": [
+629,
+"01 Jan 10:23:15"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🚪️openings/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🚪️openings/zone-geometry.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+8730,
+"31 Dec 21:57:33"
+],
+"m21": [
+8756,
+"01 Jan 10:51:24"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🚪️openings/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️round-trip/🚪️doors.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+271,
+"31 Dec 18:50:53"
+],
+"m21": [
+571,
+"01 Jan 10:46:47"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️round-trip/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🛎️create/🧪️native/🦀️.rs",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m15": [
+1704,
+"31 Dec 19:08:34"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🛎️create/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/📐️geometry/🗂️spatial-grid/🧪️tests/🔬️unit/turns.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+745,
+"31 Dec 17:45:32"
+],
+"m21": [
+1135,
+"01 Jan 10:17:53"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/📐️geometry/🗂️spatial-grid/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/📬️archive-receipt/retry-schema.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+486,
+"31 Dec 21:26:43"
+],
+"m21": [
+426,
+"01 Jan 09:02:48"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/📬️archive-receipt/coverage.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/📬️archive-receipt/retry.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+81,
+"31 Dec 21:26:43"
+],
+"m21": [
+67,
+"01 Jan 09:02:48"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/📬️archive-receipt/coverage.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/packet-retry-schema.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+833,
+"31 Dec 21:57:23"
+],
+"m21": [
+1000,
+"01 Jan 09:02:48"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/packet-retry.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/packet-retry.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+291,
+"31 Dec 21:57:23"
+],
+"m21": [
+263,
+"01 Jan 09:02:48"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/packet-retry.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/release-retry-schema.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+739,
+"31 Dec 21:33:37"
+],
+"m21": [
+1443,
+"01 Jan 09:02:48"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/ack.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/release-retry.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+222,
+"31 Dec 21:33:37"
+],
+"m21": [
+264,
+"01 Jan 09:02:48"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/ack.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🌳️outline/typeahead.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+1502,
+"31 Dec 19:23:32"
+],
+"m21": [
+859,
+"01 Jan 06:12:28"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🌳️outline/🟦️.tsx"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/export.rs",
+"kind": "code",
+"place": "nobody",
+"macs": {},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-engine-unit/🎭️scene-host-overlay-body-and-frame-laws/🔣️funded-scene-turn.tsv",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+68,
+"01 Jan 08:13:21"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-engine-unit/🎭️scene-host-overlay-body-and-frame-laws/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️history-row.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+150,
+"31 Dec 20:43:27"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🏗️fem/🧪️tests/🎛️transport.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+620,
+"31 Dec 20:30:12"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/📊️results/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-export.mjs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+4189,
+"31 Dec 21:24:10"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/app.mjs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/csv-identifier.fixture.json",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+490,
+"01 Jan 09:03:50"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/analysis_report.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/portable-file-policy.json",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+177,
+"01 Jan 05:57:22"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/project.mjs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-stl.mjs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+7828,
+"01 Jan 10:45:54"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/app.mjs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/workspace-dom.mjs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+3266,
+"01 Jan 10:26:09"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/app.mjs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🚪️room/🧬️schema/🧪️export-files/🔣️.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+744,
+"01 Jan 06:43:18"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🌎️hub/🧩️compositions/🔊️acoustic/🧩️component/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪟️mounted-editor/🦀️.rs",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+1731,
+"01 Jan 09:50:40"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🎨️formatting-layout.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+203,
+"31 Dec 21:29:29"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔊️wav/🏅️standards/🔖️riff-pcm/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🎛️toolbar.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+175,
+"31 Dec 20:38:20"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔊️wav/🏅️standards/🔖️riff-pcm/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📌️panels/🧪️tests/🧫️sheet-strip.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+38,
+"31 Dec 19:59:00"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📌️panels/🧪️tests/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/🧪️testkit/🦀️.rs",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+3419,
+"01 Jan 10:14:19"
+],
+"m21": [
+3419,
+"01 Jan 07:51:41"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📦️packages/🦀️rust/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧫️engagement.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+498,
+"31 Dec 20:12:30"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🏊️pool/🧪️tests/🔬️unit/🧫️filter-layout.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+46,
+"31 Dec 19:55:10"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🏊️pool/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌳️context/👥️staffage/📍️anchors/🔣️.json",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+541,
+"01 Jan 08:54:40"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌳️context/🟦️.ts"
+]
+},
+{
+"path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌳️context/🧍️visitor/🟦️.ts",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+4675,
+"01 Jan 08:54:40"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌳️context/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/ordered-sources.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+417,
+"01 Jan 08:27:40"
+],
+"m15": [
+508,
+"01 Jan 06:54:20"
+],
+"m21": [
+689,
+"31 Dec 21:30:15"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.test.ts"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/paired-source-cases.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+294,
+"01 Jan 08:24:10"
+],
+"m21": [
+451,
+"01 Jan 07:50:51"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.test.ts"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/preview-identity.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+202,
+"01 Jan 08:27:40"
+],
+"m15": [
+337,
+"01 Jan 06:54:20"
+],
+"m21": [
+353,
+"31 Dec 21:31:04"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.test.ts"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/sphere-preview.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+382,
+"01 Jan 08:27:40"
+],
+"m15": [
+756,
+"01 Jan 06:54:20"
+],
+"m21": [
+440,
+"01 Jan 06:01:13"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.test.ts"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/worker-liveness.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+287,
+"01 Jan 08:27:40"
+],
+"m15": [
+459,
+"01 Jan 06:54:20"
+],
+"m21": [
+217,
+"31 Dec 21:14:33"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.test.ts"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/assembly-scale.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+155,
+"01 Jan 10:51:40"
+],
+"m10": [
+155,
+"01 Jan 10:59:53"
+],
+"m15": [
+179,
+"01 Jan 06:51:45"
+],
+"m21": [
+155,
+"01 Jan 06:25:28"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/🟦️.test.ts"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/compound-cutter.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m07": [
+705,
+"01 Jan 10:51:40"
+],
+"m10": [
+705,
+"01 Jan 10:59:53"
+],
+"m15": [
+705,
+"01 Jan 07:40:10"
+],
+"m21": [
+705,
+"01 Jan 06:43:01"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/🟦️.test.ts"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🧵️textures/alpha-range",
+"kind": "code",
+"place": "nobody",
+"macs": {},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🧵️textures/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🧵️textures/surface-coverage.ts",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m07": [
+12674,
+"01 Jan 09:07:28"
+],
+"m10": [
+8925,
+"01 Jan 10:32:44"
+],
+"m15": [
+8732,
+"01 Jan 09:41:34"
+],
+"m16": [
+18905,
+"01 Jan 11:27:29"
+],
+"m21": [
+18905,
+"01 Jan 09:50:03"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🛡️source-custody/🟦️.ts",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m07": [
+305,
+"01 Jan 08:59:11"
+],
+"m10": [
+305,
+"01 Jan 08:26:23"
+],
+"m15": [
+328,
+"01 Jan 09:35:00"
+],
+"m16": [
+350,
+"01 Jan 11:26:26"
+],
+"m21": [
+350,
+"01 Jan 07:37:30"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/✍️text-field-editing-vector-laws/wheel-chain.tsv",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+165,
+"31 Dec 21:06:11"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/✍️text-field-editing-vector-laws/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/🪟️overlay-drag-drop-and-scroll-laws/scroll-axes.tsv",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+50,
+"31 Dec 20:44:01"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/🪟️overlay-drag-drop-and-scroll-laws/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🧬️schema/📐️chrome-parity-constants/🧫️toast-widths.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+164,
+"31 Dec 21:45:22"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-chrome-parity-constants/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🗜️row-fit/description.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+144,
+"31 Dec 21:46:17"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🗜️row-fit/🟦️.tsx"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-range/🟦️.ts",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m01": [
+2160,
+"01 Jan 07:57:42"
+],
+"m21": [
+2464,
+"31 Dec 20:00:07"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️focus-row-control/scope.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+688,
+"31 Dec 19:54:41"
+],
+"m21": [
+843,
+"31 Dec 17:45:21"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️focus-row-control/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️focus-window-of-kind/scope.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m15": [
+100,
+"31 Dec 19:54:41"
+],
+"m21": [
+92,
+"31 Dec 18:13:37"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️focus-window-of-kind/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️spawned-program-session/mode-pane-lifetime.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+324,
+"31 Dec 19:32:00"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️spawned-program-session/🟦️.tsx"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️spawned-program-session/mode-tool-transitions.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+291,
+"31 Dec 17:11:18"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️spawned-program-session/🟦️.tsx"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/static-binding.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+1036,
+"01 Jan 08:20:17"
+],
+"m21": [
+128,
+"01 Jan 09:08:50"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🪟️surface-look/🟦️.tsx"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/nudge-ownership.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+2974,
+"31 Dec 09:50:44"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/nudge.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/nudge-ownership.schema.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+1066,
+"31 Dec 09:50:44"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/nudge.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🧪️tests/👀️form-reveal/🔣️.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+545,
+"31 Dec 18:57:34"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🧪️tests/👀️form-reveal/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/📎️natural-picker.rs",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m01": [
+2746,
+"01 Jan 07:55:24"
+],
+"m21": [
+3085,
+"31 Dec 20:09:47"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/💾️kept-view/🪟️window-configs/🧪️tests/cancel-restore.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+184,
+"31 Dec 20:16:55"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/💾️kept-view/🪟️window-configs/🧪️tests/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/clipboard-owner.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+203,
+"01 Jan 07:37:59"
+],
+"m21": [
+268,
+"01 Jan 07:57:40"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/clipboard-publication.json",
+"kind": "tests",
+"place": "several Macs",
+"macs": {
+"m10": [
+343,
+"01 Jan 07:33:00"
+],
+"m21": [
+473,
+"01 Jan 07:57:40"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/🟦️.ts"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁uFE0Fpreview/🌳uFE0Foutline/📄uFE0Fpaging.json",
+"kind": "tests",
+"place": "nobody",
+"macs": {},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌊️main/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬uFE0Ftargets-wgpu-text-renderer/🔣uFE0Fretained-admission.json",
+"kind": "tests",
+"place": "nobody",
+"macs": {},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-paint-unit/🦴️skeleton-celebrate-and-chrome-paint-laws/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🎬️payload/🧪️tests/🧫uFE0Ffixtures/bezier-samples.json",
+"kind": "tests",
+"place": "nobody",
+"macs": {},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🎬️payload/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🎬️payload/🧪️tests/🧫uFE0Ffixtures/bounds-stream.json",
+"kind": "tests",
+"place": "nobody",
+"macs": {},
+"missingSince": 1798794510,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🎬️payload/🧪️tests/🔬️unit/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/coverage-row.fixture",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+171,
+"01 Jan 08:29:17"
+]
+},
+"missingSince": 1798794510,
+"namedBy": [
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/coverage_record.rs"
+]
+},
+{
+"path": "🔣️.json",
+"kind": "code",
+"place": "nobody",
+"macs": {},
+"missingSince": 1798794510,
+"namedBy": [
+"🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🌱️birth/📕️norms/🟦️.ts",
+"kind": "tests",
+"place": "nobody",
+"macs": {},
+"missingSince": 1798794510,
+"namedBy": [
+"🏢️semio-tech/📕️norms/🚪️release-command/🧪️tests/🔐️original.test.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📦️publication/🟦️.ts",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+1401,
+"01 Jan 10:05:54"
+]
+},
+"missingSince": 1798794552,
+"namedBy": [
+"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/📦️packed-manifest/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/📦️packed-manifest/publication.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+395,
+"01 Jan 10:02:52"
+]
+},
+"missingSince": 1798794552,
+"namedBy": [
+"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/📦️packed-manifest/🟦️.ts"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🧪️authority/🔣️.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m10": [
+4999,
+"01 Jan 10:51:21"
+]
+},
+"missingSince": 1798794833,
+"namedBy": [
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/🗜️compiled/♻️stock-comparison/🦀️.rs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m01": [
+5617,
+"01 Jan 10:02:32"
+]
+},
+"missingSince": 1798795110,
+"namedBy": [
+"✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/🗜️compiled/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/🗜️compiled/🏗️stock-preparation/🦀️.rs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m01": [
+8245,
+"01 Jan 10:02:48"
+]
+},
+"missingSince": 1798795110,
+"namedBy": [
+"✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/🗜️compiled/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🧩️plugin-modules/🟦️.ts",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m07": [
+2051,
+"01 Jan 10:15:18"
+],
+"m15": [
+2051,
+"01 Jan 11:10:50"
+],
+"m21": [
+2543,
+"01 Jan 11:29:36"
+]
+},
+"missingSince": 1798795110,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧩️plugin-modules/🟦️.ts"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/coverage-csv.fixture",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+203,
+"01 Jan 09:08:47"
+]
+},
+"missingSince": 1798795110,
+"namedBy": [
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/coverage_csv.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️linked-mesh/🖼️assets/🗣️.dsl.semio",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m01": [
+582,
+"01 Jan 06:10:29"
+],
+"m21": [
+776,
+"01 Jan 10:48:10"
+]
+},
+"missingSince": 1798795110,
+"namedBy": [
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️linked-mesh/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/🧪️tests/🦀️.rs",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+1467,
+"01 Jan 10:19:43"
+]
+},
+"missingSince": 1798795412,
+"namedBy": [
+"🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/✅️audit/🧪️tests/🔬️unit/🦀️.rs",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m01": [
+6166,
+"01 Jan 10:19:36"
+]
+},
+"missingSince": 1798795708,
+"namedBy": [
+"✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/✅️audit/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧩️catalog/🫀️liveness.ts",
+"kind": "code",
+"place": "several Macs",
+"macs": {
+"m07": [
+2079,
+"01 Jan 10:31:01"
+],
+"m15": [
+2079,
+"01 Jan 11:10:50"
+]
+},
+"missingSince": 1798796021,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧩️catalog/🟦️.ts"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️weather.rs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m15": [
+15538,
+"01 Jan 10:57:23"
+]
+},
+"missingSince": 1798796021,
+"namedBy": [
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/annotations",
+"kind": "code",
+"place": "nobody",
+"macs": {},
+"missingSince": 1798796330,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🟦️.tsx"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/multi-bore-preview.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+1047,
+"01 Jan 10:30:38"
+]
+},
+"missingSince": 1798796627,
+"namedBy": [
+"✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧪️tests/📋️bindings/🟦️.ts"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️gesture-operation-owner/nudge-failure.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m10": [
+344,
+"01 Jan 10:51:24"
+]
+},
+"missingSince": 1798797221,
+"namedBy": [
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️gesture-operation-owner/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/👆️long-press/🧪️tests/🤚️swallowed-release/interruptions.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m10": [
+1657,
+"01 Jan 10:49:01"
+]
+},
+"missingSince": 1798797221,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/👆️long-press/🧪️tests/🤚️swallowed-release/🟦️.test.ts"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-obj.mjs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+4676,
+"01 Jan 10:46:24"
+]
+},
+"missingSince": 1798797221,
+"namedBy": [
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/app.mjs"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🪟️axial-face-preview/🧭️composite-face-walk/🦀️.rs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+4620,
+"01 Jan 10:51:54"
+]
+},
+"missingSince": 1798797221,
+"namedBy": [
+"🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🪟️axial-face-preview/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🫳️touch-menu.mjs",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m10": [
+2025,
+"01 Jan 10:54:11"
+]
+},
+"missingSince": 1798797521,
+"namedBy": [
+"✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🫳️touch-journey.mjs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🌳️outline/focus-retirement.json",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m10": [
+608,
+"01 Jan 10:56:21"
+]
+},
+"missingSince": 1798797521,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🌳️outline/🟦️.tsx"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️patch-shot-camera/🧪️tests/🦀️.rs",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+1246,
+"01 Jan 10:54:54"
+]
+},
+"missingSince": 1798797521,
+"namedBy": [
+"✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️patch-shot-camera/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🏪️document-store/🦀️.rs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m01": [
+1546,
+"01 Jan 10:47:39"
+]
+},
+"missingSince": 1798797561,
+"namedBy": [
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/📦️packages/🦀️rust/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🔨️modules/🗃️document-store/🦀️.rs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m01": [
+1494,
+"01 Jan 10:47:26"
+]
+},
+"missingSince": 1798797561,
+"namedBy": [
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🔨️modules/🧮️core/📦️packages/🦀️rust/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🧩️plugin-modules/🫀️liveness.ts",
+"kind": "tests",
+"place": "one Mac",
+"macs": {
+"m21": [
+2199,
+"01 Jan 10:58:18"
+]
+},
+"missingSince": 1798797840,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪆️embedded-mount/🟦️.ts"
+]
+},
+{
+"path": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📐️planar-preview/🧩️composite-solid/🦀️.rs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+9109,
+"01 Jan 11:15:44"
+]
+},
+"missingSince": 1798798141,
+"namedBy": [
+"🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📐️planar-preview/🦀️.rs"
+]
+},
+{
+"path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎲️board-events/physical_identity.rs",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m07": [
+454,
+"01 Jan 11:13:58"
+]
+},
+"missingSince": 1798798738,
+"namedBy": [
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎲️board-events/🦀️.rs"
+]
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🏷️annotations/🟦️.tsx",
+"kind": "code",
+"place": "one Mac",
+"macs": {
+"m21": [
+1948,
+"01 Jan 11:19:22"
+]
+},
+"missingSince": 1798799340,
+"namedBy": [
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🟦️.tsx"
+]
+}
+]
+}

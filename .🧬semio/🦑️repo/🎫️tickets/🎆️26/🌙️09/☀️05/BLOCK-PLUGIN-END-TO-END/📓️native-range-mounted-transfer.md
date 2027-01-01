@@ -1,0 +1,9 @@
+# Shell mounted native range transfer
+
+The mounted frame pump now hands an authorized range to the I/O worker after first actor membership. The worker admits a separate finite local host Source on the native lane. Shell binds that Source to the exact positive lease before reads can begin. A full worker registry leaves the original authorization resident for retry. Cancellation between authorization and host binding uses the same worker's controlled caller closure.
+
+The document pump starts the second actor query from the completed body, keeps its authorization and resident reader together, and prevents another checkout from overtaking either in-flight membership query. A document replacement, revoked operation, or expired local Source releases the transfer handle and requests worker cleanup. The second successful query leaves a typed candidate and funded response resident for the eventual mailbox transfer.
+
+Eighteen scheduling cases passed the independent Lodash fixture in run 20270101T094622790Z-52476-vnk3sj, including local Source admission and parking before the Shell binding step. The changed Rust files were syntax-checked, and the mounted frame entry and checkout exclusion were confirmed in source. No current-source compilation or mounted positive-range run was completed. The scoped shard test selected an older snapshot; the exact candidate runner remains live and resource-gated.
+
+Production still requires a genuine renderer receipt on the request side and a paid queue-and-actor transfer on the response side. The current generic mailbox converts accepted requests to ordinary events and loses the residency and lease proof. The mounted transfer therefore retains a revalidated candidate without invoking that mailbox route. The installed Pages proof predates these source changes.

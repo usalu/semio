@@ -1,0 +1,92 @@
+[
+  {
+    "name": "parallel ray on slab edge",
+    "origin": [
+      0,
+      0.5,
+      2
+    ],
+    "direction": [
+      0,
+      0,
+      -1
+    ],
+    "limit": null,
+    "hit": true
+  },
+  {
+    "name": "parallel ray outside slab",
+    "origin": [
+      3,
+      0.5,
+      2
+    ],
+    "direction": [
+      0,
+      0,
+      -1
+    ],
+    "limit": null,
+    "hit": false
+  },
+  {
+    "name": "plane behind ray",
+    "origin": [
+      1,
+      1,
+      -2
+    ],
+    "direction": [
+      0,
+      0,
+      -1
+    ],
+    "limit": null,
+    "hit": false
+  },
+  {
+    "name": "hit beyond nearest point",
+    "origin": [
+      1,
+      1,
+      2
+    ],
+    "direction": [
+      0,
+      0,
+      -1
+    ],
+    "limit": 1,
+    "hit": false
+  },
+  {
+    "name": "hit at limit",
+    "origin": [
+      1,
+      1,
+      2
+    ],
+    "direction": [
+      0,
+      0,
+      -1
+    ],
+    "limit": 2,
+    "hit": true
+  },
+  {
+    "name": "hit from the reverse face",
+    "origin": [
+      1,
+      1,
+      -2
+    ],
+    "direction": [
+      0,
+      0,
+      1
+    ],
+    "limit": 3,
+    "hit": true
+  }
+]

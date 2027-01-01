@@ -1,0 +1,56 @@
+{
+  "windows": [
+    "left-1",
+    "left-2"
+  ],
+  "steps": [
+    {
+      "window": "left-1",
+      "ids": [
+        "r1:asocket"
+      ],
+      "expected": {
+        "left-1": {
+          "ids": [
+            "r1:asocket"
+          ]
+        },
+        "left-2": {
+          "ids": []
+        }
+      }
+    },
+    {
+      "window": "left-2",
+      "ids": [
+        "s1:b"
+      ],
+      "expected": {
+        "left-1": {
+          "ids": [
+            "r1:asocket"
+          ]
+        },
+        "left-2": {
+          "ids": [
+            "s1:b"
+          ]
+        }
+      }
+    },
+    {
+      "window": "left-1",
+      "ids": [],
+      "expected": {
+        "left-1": {
+          "ids": []
+        },
+        "left-2": {
+          "ids": [
+            "s1:b"
+          ]
+        }
+      }
+    }
+  ]
+}

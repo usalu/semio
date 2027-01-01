@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "required": [
+    "view",
+    "budgets",
+    "maxTurns",
+    "geometry"
+  ],
+  "properties": {
+    "view": {
+      "type": "string",
+      "minLength": 1
+    },
+    "budgets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "maxTurns": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "geometry": {
+      "type": "object",
+      "required": [
+        "length",
+        "depth",
+        "opening",
+        "room",
+        "crop",
+        "expectedOpening",
+        "expectedRoom"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

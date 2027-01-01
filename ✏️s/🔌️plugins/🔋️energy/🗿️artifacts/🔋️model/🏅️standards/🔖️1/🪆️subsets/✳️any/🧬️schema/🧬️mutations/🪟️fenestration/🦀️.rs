@@ -72,3 +72,9 @@ pub use delete_fenestration::{delete_fenestration, DeleteFenestration};
 pub use change_fenestration_surface::{change_fenestration_surface, ChangeFenestrationSurface};
 pub use create_fenestration::{create_fenestration, CreateFenestration};
 pub use fenestration_geometry_mutations::ReplaceFenestrationVertices;
+
+#[path = "♻️restore/🦀️.rs"]
+pub mod restore_capture;
+
+#[path = "♻️restore/📐️pair/🦀️.rs"]
+pub mod restore_pair;

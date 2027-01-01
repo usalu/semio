@@ -34,7 +34,7 @@ fn normalize_numbers(value: DslValue) -> DslValue {
 fn override_edit(action: &str, edit: &mut DslValue, value: DslValue) -> Result<(), Fault> {
     let kind = edit.get("kind").and_then(DslValue::as_str);
     let (field, value) = match (action, kind, value) {
-        ("editFill", Some("color"), DslValue::String(color)) => {
+        ("editFill" | "editStrokePaint", Some("color"), DslValue::String(color)) => {
             let alpha = match edit.get("value") {
                 Some(DslValue::Array(channels)) => channels.get(3).and_then(DslValue::as_f64).unwrap_or(1.0),
                 _ => 1.0,
@@ -45,7 +45,7 @@ fn override_edit(action: &str, edit: &mut DslValue, value: DslValue) -> Result<(
                 .map_err(|error| invalid_args(action, error))?;
             ("value", rgba.to_value())
         }
-        ("editPath", Some("coordinate"), value) | ("editFill", Some("coordinate" | "alpha" | "offset" | "addStop"), value) => {
+        ("editPath", Some("coordinate"), value) | ("editFill" | "editStrokePaint", Some("coordinate" | "alpha" | "offset" | "addStop"), value) => {
             let field = if kind == Some("addStop") { "offset" } else { "value" };
             let number = match value {
                 DslValue::String(text) => text.trim().parse::<f64>().ok(),
@@ -53,7 +53,7 @@ fn override_edit(action: &str, edit: &mut DslValue, value: DslValue) -> Result<(
             }.filter(|number| number.is_finite()).ok_or_else(|| invalid_args(action, "expected a finite edit value"))?;
             (field, number.to_value())
         }
-        ("editFill", Some("color" | "type"), value) => ("value", value),
+        ("editFill" | "editStrokePaint", Some("color" | "type"), value) => ("value", value),
         _ => return Err(invalid_args(action, "the edit does not accept a control value")),
     };
     let DslValue::Object(entries) = edit else {
@@ -142,7 +142,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Draw
             entries.insert("value".into(), DslValue::String(value));
             entries.insert("code".into(), DslValue::String(code));
         }
-        "editPath" | "editFill" => {
+        "editPath" | "editFill" | "editStrokePaint" => {
             let edit = entries.remove("edit").ok_or_else(|| invalid_args(action, "missing edit"))?;
             let mut edit = match edit {
                 DslValue::String(json) => semio_framework_pack_json::from_json_str(&json, semio_framework_pack_json::JsonMemberPolicy::Reject)

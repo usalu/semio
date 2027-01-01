@@ -89,7 +89,7 @@ export function writeIconDxf(markup: string): Uint8Array {
       if (step.command === "M") { const last = current?.points.at(-1); if (!current || current.closed || !last || last[0] !== step.to[0] || last[1] !== step.to[1]) { current = { points: [step.to], closed: false }; paths.push(current); } }
       else if (step.command === "Z") { if (current) current.closed = true; }
       else if (step.command === "L") current?.points.push(step.to);
-      else if (current) {
+      else if (step.command === "Q" && current) {
         const from = current.points[current.points.length - 1]!;
         for (let i = 1; i <= 16; i++) { const t = i / 16, u = 1 - t; current.points.push([u*u*from[0] + 2*u*t*step.control[0] + t*t*step.to[0], u*u*from[1] + 2*u*t*step.control[1] + t*t*step.to[1]]); }
       }

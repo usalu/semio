@@ -62,6 +62,8 @@ const KINDS: &[&str] = &[
     "set-shot-section",
     "set-shot-sources",
     "set-asset-transform-axis",
+    "change-scene-shadow-opacity",
+    "change-scene-shadow-softness",
 ];
 
 /// 📸️ The one before-snapshot all thirty-one of this vocabulary's committed leaf fixtures share, read

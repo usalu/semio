@@ -1,0 +1,63 @@
+{
+ "cases": [
+  {
+   "name": "two programs of one package, sorted",
+   "packages": [
+    "semio-a"
+   ],
+   "configuration": "release",
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/a#semio-a@0.1.0\", \"target\": {\"kind\": [\"bin\"], \"name\": \"x\"}, \"profile\": {\"test\": false}, \"filenames\": [\"/l/release/repo-dispatch\"], \"executable\": \"/l/release/repo-dispatch\"}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/a#semio-a@0.1.0\", \"target\": {\"kind\": [\"bin\"], \"name\": \"x\"}, \"profile\": {\"test\": false}, \"filenames\": [\"/l/release/repo\"], \"executable\": \"/l/release/repo\"}"
+   ]
+  },
+  {
+   "name": "another package is not returned",
+   "packages": [
+    "semio-b"
+   ],
+   "configuration": "release",
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/a#semio-a@0.1.0\", \"target\": {\"kind\": [\"bin\"], \"name\": \"x\"}, \"profile\": {\"test\": false}, \"filenames\": [\"/l/release/repo\"], \"executable\": \"/l/release/repo\"}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/semio-b#0.1.0\", \"target\": {\"kind\": [\"bin\"], \"name\": \"x\"}, \"profile\": {\"test\": false}, \"filenames\": [\"/l/release/b\"], \"executable\": \"/l/release/b\"}"
+   ]
+  },
+  {
+   "name": "a library, a build script and a test program are not returned",
+   "packages": [
+    "semio-a"
+   ],
+   "configuration": "prototype",
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/a#semio-a@0.1.0\", \"target\": {\"kind\": [\"lib\"], \"name\": \"x\"}, \"profile\": {\"test\": false}, \"filenames\": [\"/l/liba.rlib\"], \"executable\": null}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/a#semio-a@0.1.0\", \"target\": {\"kind\": [\"custom-build\"], \"name\": \"x\"}, \"profile\": {\"test\": false}, \"filenames\": [\"/l/build/a/build-script-build\"], \"executable\": \"/l/build/a/build-script-build\"}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/a#semio-a@0.1.0\", \"target\": {\"kind\": [\"bin\"], \"name\": \"x\"}, \"profile\": {\"test\": true}, \"filenames\": [\"/l/deps/a-1\"], \"executable\": \"/l/deps/a-1\"}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/a#semio-a@0.1.0\", \"target\": {\"kind\": [\"test\"], \"name\": \"x\"}, \"profile\": {\"test\": true}, \"filenames\": [\"/l/deps/t-1\"], \"executable\": \"/l/deps/t-1\"}"
+   ]
+  },
+  {
+   "name": "a program named twice is kept once",
+   "packages": [
+    "semio-a"
+   ],
+   "configuration": "release",
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/a#semio-a@0.1.0\", \"target\": {\"kind\": [\"bin\"], \"name\": \"x\"}, \"profile\": {\"test\": false}, \"filenames\": [\"/l/release/repo\"], \"executable\": \"/l/release/repo\"}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/a#semio-a@0.1.0\", \"target\": {\"kind\": [\"bin\"], \"name\": \"x\"}, \"profile\": {\"test\": false}, \"filenames\": [\"/l/release/repo\"], \"executable\": \"/l/release/repo\"}"
+   ]
+  },
+  {
+   "name": "broken lines and other reasons",
+   "packages": [
+    "semio-a"
+   ],
+   "configuration": "release",
+   "lines": [
+    "{broken",
+    "warning: text",
+    "{\"reason\": \"build-finished\", \"package_id\": \"path+file:///r/a#semio-a@0.1.0\", \"target\": {\"kind\": [\"bin\"], \"name\": \"x\"}, \"profile\": {\"test\": false}, \"filenames\": [\"/l/release/repo\"], \"executable\": \"/l/release/repo\"}",
+    "null"
+   ]
+  }
+ ]
+}

@@ -57,6 +57,15 @@ state_patch!(StateFenestrationPatch,state_fenestration_fields for StateFenestrat
  glazing_construction_id:SealedShared<Option<EntityId>>,
  vertices_m:SealedShared<Vec<[f64; 3]>>,
 });
+state_patch!(StateDoorPatch,state_door_fields for StateDoor {
+ name:SealedShared<String>,
+ surface_id:EntityId,
+ construction_id:EntityId,
+ area_m2:f64,
+ height_m:f64,
+ sill_height_m:f64,
+ vertices_m:SealedShared<Vec<[f64; 3]>>,
+});
 state_patch!(StateMaterialPatch,state_material_fields for StateMaterial {
  name:SealedShared<String>,
  roughness:SealedShared<SurfaceRoughness>,

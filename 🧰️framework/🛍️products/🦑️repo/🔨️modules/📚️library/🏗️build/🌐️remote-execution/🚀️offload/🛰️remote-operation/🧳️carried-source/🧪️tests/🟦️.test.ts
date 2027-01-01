@@ -5,7 +5,7 @@ import{chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSyn
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import{zstdCompressSync}from"node:zlib";
-import{expect,test}from"bun:test";
+import{afterAll,expect,test}from"bun:test";
 import remote from"../../🧬️schema/🔣️.json"with{type:"json"};
 import type{RemoteExecutionContentV1}from"../../../../🗄️content/🟦️.ts";
 import{remoteRunArgumentsV1}from"../../⌨️command/🟦️.ts";
@@ -21,6 +21,8 @@ import vectors from"./🔣️.json"with{type:"json"};
 import cargoRequest from"../../../../../⌨️command/🦀️cargo/📥️request/🧬️schema/🔣️.json"with{type:"json"};
 import links from"./🔗️symlinks.json"with{type:"json"};
 
+/** 🗂️ A lease registry of this file's own: a lease held for a while is written down there, never in the one of the user. */
+const registry=mkdtempSync(join(tmpdir(),"semio-carried-registry-"));process.env.SEMIO_LEASE_REGISTRY_DIRECTORY=registry;afterAll(()=>rmSync(registry,{recursive:true,force:true}));
 const sha=(data:string|Uint8Array)=>createHash("sha256").update(data).digest("hex"),signal=new AbortController().signal;
 const rows=sortCarriedRowsV1(vectors.files.map(file=>({...file,sha256:sha(file.path)})));
 const put=(root:string,files:Record<string,string>)=>{for(const[path,text]of Object.entries(files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),text);}};

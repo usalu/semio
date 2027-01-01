@@ -299,4 +299,19 @@ try {
       console.log(JSON.stringify({ cases: ["combined preview", "source opacity", "source order and reload", "combined export", "reset source opacity", "source exclusion", "reload"] }));
     }
   }
+} catch (error) {
+  const state = await page.evaluate(selector => {
+    const picture = document.querySelector<HTMLImageElement>(selector);
+    const layers = new Set<string>();
+    const source = picture?.getAttribute("src") ?? "";
+    if (source.startsWith("data:image/svg+xml") && picture?.naturalWidth) {
+      const xml = decodeURIComponent(source.slice(source.indexOf(",") + 1));
+      const svg = new DOMParser().parseFromString(xml, "image/svg+xml");
+      for (const layer of svg.querySelectorAll("[data-layer]")) layers.add(layer.getAttribute("data-layer") ?? "");
+    }
+    const controls = [...document.querySelectorAll('[role="combobox"]')].filter(node => node.getClientRects().length > 0);
+    return { previewWidth: picture?.naturalWidth ?? 0, svgLayers: [...layers], controls: controls.map(node => node.getAttribute("aria-label")) };
+  }, image).catch(() => undefined);
+  console.error(JSON.stringify({ case: mode ?? "--assembly", state, errors }));
+  throw error;
 } finally { await browser.close(); }

@@ -228,3 +228,14 @@ fn svg_write_inactive_mattes_preserve_empty_coverage() {
   let (retired, pages) = job.into_retirement(); close(retired); close(pages.unwrap());
  }
 }
+
+#[test]
+fn svg_write_image_pattern_opacity_is_separate_for_fill_and_stroke(){
+ let law:Value=serde_json::from_str(include_str!("../../../../../../../../📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🌈️pattern-opacity.json")).unwrap();
+ let paint=|key:&str|serde_json::from_value::<FillStyle>(serde_json::json!({"kind":"pattern","asset":"tile","width":4,"height":4,"transform":[1,0,0,1,0,0],"opacity":law["authored"][key]})).unwrap();
+ let mut stroke=semio_s_artifact_draw_drawing_model::StrokeStyle::solid([0.0,0.0,0.0,1.0],4.0,semio_s_artifact_draw_drawing_model::stroke::StrokeCap::Butt,semio_s_artifact_draw_drawing_model::stroke::StrokeJoin::Miter);stroke.paint=Some(paint("strokeOpacity"));
+ let image=semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::RasterImage{width:2,height:1,pixels:vec![255,0,0,255,0,0,255,128]});
+ let content=DocumentSceneContent::Path{segments:vec![PathSegment::Move{to:[0.0,0.0]},PathSegment::Line{to:[1.0,1.0]}],fill_rule:Default::default(),fill:Some(paint("fillOpacity")),stroke:Some(stroke)};
+ let node=DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"pattern".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content};
+ let mut job=SvgWriteJob::new(DocumentScenePlan{assets:vec![RasterSceneAsset{picture:None,id:"tile".into(),image}],nodes:vec![node]},limits());let svg=finish(&mut job,7);assert!(svg.contains("fill-opacity=\"0.25\""));assert!(svg.contains("stroke-opacity=\"0.75\""));let(retired,pages)=job.into_retirement();close(retired);close(pages.unwrap());
+}

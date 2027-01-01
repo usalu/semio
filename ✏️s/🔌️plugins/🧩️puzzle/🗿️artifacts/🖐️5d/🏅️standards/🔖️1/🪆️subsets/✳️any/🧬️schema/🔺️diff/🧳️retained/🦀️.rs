@@ -17,7 +17,7 @@ use std::mem::size_of;
 
 protocol::retained_empty_option_patch!(Puzzle5dMetaPatch { description });
 protocol::retained_empty_option_patch!(Puzzle5dPart2dPatch { x, y, shape, radius, width, height, text, icon_kind, hidden, locked });
-protocol::retained_empty_option_patch!(Puzzle5dPart3dPatch { origin, mesh_url, orientation, scale, label });
+protocol::retained_empty_option_patch!(Puzzle5dPart3dPatch { origin, mesh_url, representation_id, orientation, scale, label });
 protocol::retained_empty_option_patch!(Puzzle5dGrip2dPatch { angle, grip_kind, radius });
 protocol::retained_empty_option_patch!(Puzzle5dGrip3dPatch { position, direction, radius, label });
 protocol::retained_empty_option_patch!(Puzzle5dGripPatch { grip_kind, grip_2d, grip_3d });
@@ -28,7 +28,7 @@ protocol::retained_empty_option_patch!(Puzzle5dKindCompatibilityPatch { bidirect
 protocol::retained_empty_option_patch!(Puzzle5dDiff { artifact, schema, domain, label, meta, kind_catalogs, kind_catalogs_extra, kind_compatibility, parts, fasteners, target_volumes });
 protocol::retained_row_patch!(pub retained_meta_fields for Puzzle5dMetaPatch => Puzzle5dMeta { description: String });
 protocol::retained_row_patch!(pub retained_part_2d_fields for Puzzle5dPart2dPatch => Puzzle5dPart2d { x: f64, y: f64, shape: Option<String>, radius: Option<f64>, width: Option<f64>, height: Option<f64>, text: Option<String>, icon_kind: Option<String>, hidden: Option<bool>, locked: Option<bool> });
-protocol::retained_row_patch!(pub retained_part_3d_fields for Puzzle5dPart3dPatch => Puzzle5dPart3d { origin: [f64;3], mesh_url: Option<String>, orientation: Option<[f64;4]>, scale: Option<Puzzle5dScale>, label: Option<String> });
+protocol::retained_row_patch!(pub retained_part_3d_fields for Puzzle5dPart3dPatch => Puzzle5dPart3d { origin: [f64;3], mesh_url: Option<String>, representation_id: Option<String>, orientation: Option<[f64;4]>, scale: Option<Puzzle5dScale>, label: Option<String> });
 protocol::retained_row_patch!(pub retained_grip_2d_fields for Puzzle5dGrip2dPatch => Puzzle5dGrip2d { angle: f64, grip_kind: Option<String>, radius: Option<f64> });
 protocol::retained_row_patch!(pub retained_grip_3d_fields for Puzzle5dGrip3dPatch => Puzzle5dGrip3d { position: [f64;3], direction: Option<[f64;3]>, radius: Option<f64>, label: Option<String> });
 protocol::retained_row_patch!(@build pub retained_grip_fields for Puzzle5dGripPatch => Puzzle5dGrip { grip_kind: Option<String> } nest[GripNest] extra[]);

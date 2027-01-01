@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "snapshot": "a",
+      "leased": "a",
+      "incarnation": 7,
+      "result": 7
+    },
+    {
+      "snapshot": "a",
+      "leased": "b",
+      "incarnation": 7,
+      "result": null
+    },
+    {
+      "snapshot": "a",
+      "leased": null,
+      "incarnation": 7,
+      "result": null
+    },
+    {
+      "snapshot": "a",
+      "leased": "a",
+      "incarnation": null,
+      "result": null
+    }
+  ]
+}

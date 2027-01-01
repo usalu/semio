@@ -2,6 +2,40 @@
 
 use super::*;
 
+/// 🧮️ Boundary terms for the implicit opaque inside-face reduction.
+#[derive(Clone, Copy)]
+pub(super) struct OpaqueFaceSources {
+    pub dt_s: f64, pub outside_h: f64, pub outside_q: f64, pub inside_h: f64, pub inside_q: f64, pub radiant_q: f64,
+}
+
+/// 🧱️ Reduces one opaque chain using the same outside and inside boundary terms.
+pub(super) fn reduce_opaque_face(
+    chain: &envelope::NodeChain, temperatures_c: &[f64], sources: OpaqueFaceSources,
+    a: &mut [f64], b: &mut [f64],
+) -> (f64, f64) {
+    let count = chain.nodes();
+    eliminate_chain(&chain.conductance_w_m2k, &chain.capacitance_j_m2k, temperatures_c, |_| 0.0,
+        sources.dt_s, sources.outside_h, sources.outside_q, a, b);
+    let storage = chain.capacitance_j_m2k[count - 1] / sources.dt_s;
+    let last = chain.conductance_w_m2k[count - 2];
+    (storage + last * (1.0 - b[count - 2]) + sources.inside_h,
+     storage * temperatures_c[count - 1] + last * a[count - 2] + sources.inside_q + sources.radiant_q)
+}
+
+/// 🚪️ Reduces a staged opaque door's own construction and returns its distinct face area.
+pub(super) fn reduce_opaque_door(
+    door: &precompute::OpaqueDoorPrecompute, temperatures_c: &[f64], sources: OpaqueFaceSources,
+    a: &mut [f64], b: &mut [f64],
+) -> (f64, f64, f64) {
+    let (diagonal, rhs) = reduce_opaque_face(&door.chain, temperatures_c, sources, a, b);
+    (diagonal, rhs, door.area_m2)
+}
+
+/// 🧱️ Commits a solved inside face through the shared opaque chain.
+pub(super) fn settle_opaque_face(state: &mut SurfaceState, a: &[f64], b: &[f64], inside_c: f64, inside_h: f64) {
+    substitute_chain(a, b, inside_c, &mut state.temperatures_c[..a.len() + 1]); state.inside_convection_w_m2k = inside_h;
+}
+
 // #region 🔖️TimestepJob
 impl TimestepWork {
     pub(super) fn step_balance(&mut self,model:&Model,pre:&PrecomputedModel,state:&mut SimulationModel,budget:DenseSolveBudget)->TimestepStep {
@@ -11,7 +45,7 @@ impl TimestepWork {
         TimestepStep {progress:RetainedCloneProgress {copied_items:receipt.items as usize,copied_bytes:receipt.copy_bytes as usize,retained_capacity_bytes:0,released_bytes:0},fault}
     }
 
-    fn balance_unit(&mut self, work: &mut BalanceWork, model: &Model, pre: &PrecomputedModel, state: &mut SimulationModel,budget:DenseSolveBudget,receipt:&mut DenseSolveDemand) -> Result<bool,DenseSolveFault> {
+    fn balance_unit(&mut self, work: &mut BalanceWork, model: &Model, pre: &PrecomputedModel, state: &mut SimulationModel,budget:DenseSolveBudget,receipt:&mut DenseSolveDemand) -> Result<bool,TimestepFault> {
         match work.stage {
             BalanceStage::Weather => {
                 let zone_step = self.substep_cursor * self.zone_steps / self.substeps.max(1) + 1;
@@ -45,7 +79,7 @@ impl TimestepWork {
                 }
                 work.stage = BalanceStage::WindowSolar;
             }
-            BalanceStage::WindowSolar => self.unit_window_solar(work, pre, state),
+            BalanceStage::WindowSolar => self.unit_window_solar(work, pre, state)?,
             BalanceStage::BeamPatches => self.unit_beam_patch(work, pre, state),
             BalanceStage::DiffuseSolar => {
                 let zone_id = pre.zone_order[work.zone_cursor];
@@ -69,10 +103,10 @@ impl TimestepWork {
                 work.stage = BalanceStage::Faces;
                 work.face_cursor = 0;
             }
-            BalanceStage::Faces => self.unit_face(work, model, pre, state),
+            BalanceStage::Faces => self.unit_face(work, model, pre, state)?,
             BalanceStage::Solve => {
                 let loads = self.zone_loads[work.zone_cursor];
-                let turn=self.unit_solve(work,model,loads,pre,state,budget);*receipt=turn.receipt;if let DenseSolveStatus::Fault(fault)=turn.status{return Err(fault);}
+                let turn=self.unit_solve(work,model,loads,pre,state,budget);*receipt=turn.receipt;if let DenseSolveStatus::Fault(fault)=turn.status{return Err(TimestepFault::Dense(fault));}
             }
             BalanceStage::AirReheat => {
                 if let Some((terminal,supply,temperature))=self.air_work.as_ref().and_then(|air|air.reheat(work.air_reheat_cursor)) {
@@ -180,33 +214,37 @@ impl TimestepWork {
                     work.stage = BalanceStage::Settle;
                 }
             }
-            BalanceStage::Settle => {let turn=self.unit_settle(work,model,pre,state,budget);*receipt=turn.receipt;if let DenseSolveStatus::Fault(fault)=turn.status{return Err(fault);}},
+            BalanceStage::Settle => {let turn=self.unit_settle(work,model,pre,state,budget);*receipt=turn.receipt;if let DenseSolveStatus::Fault(fault)=turn.status{return Err(TimestepFault::Dense(fault));}},
             BalanceStage::Commit => self.unit_commit(work, model, pre, state),
         }
         Ok(false)
     }
 
-    fn unit_window_solar(&mut self, work: &mut BalanceWork, pre: &PrecomputedModel, state: &mut SimulationModel) {
+    fn unit_window_solar(&mut self, work: &mut BalanceWork, pre: &PrecomputedModel, state: &mut SimulationModel) -> Result<(), TimestepFault> {
         let zone_id = pre.zone_order[work.zone_cursor];
         let Some(enclosure) = pre.enclosures.get(&zone_id) else {
             work.stage = BalanceStage::BeamPatches;
-            return;
+            return Ok(());
         };
         let Some(face) = enclosure.faces.get(work.face_cursor).copied() else {
             work.stage = BalanceStage::BeamPatches;
             work.face_cursor = 0;
             work.back_cursor = 0;
-            return;
+            return Ok(());
         };
         let index = work.face_cursor;
         work.face_cursor += 1;
-        let EnclosureFace::Window(id) = face else { return };
-        let Some(window) = pre.windows.get(&id) else { return };
+        let EnclosureFace::Window(id) = face else { return Ok(()) };
+        let Some(window) = pre.windows.get(&id) else { return Ok(()) };
         if !window.sun_exposed || self.sky.sun[2] <= 0.0 {
-            return;
+            return Ok(());
         }
         let cosine = incidence_cosine(window.normal, self.sky.sun);
-        let lit = if cosine <= 0.0 { 0.0 } else if window.casters.is_empty() { 1.0 } else { sunlit_fraction(&window.polygon, window.normal, std::iter::empty(), window.casters.iter().map(|caster| pre.casters[*caster].as_slice()), self.sky.sun) };
+        let lit = if cosine <= 0.0 { 0.0 } else if window.casters.is_empty() { 1.0 } else {
+            let receiver = crate::solar::PreparedRing { vertices: &window.polygon, triangles: &window.solar_triangles };
+            let casters = window.casters.iter().map(|i| crate::solar::PreparedRing { vertices: &pre.casters[*i], triangles: &pre.caster_triangles[*i] });
+            crate::solar::try_prepared_sunlit_fraction(receiver, window.normal, std::iter::empty(), casters, self.sky.sun).map_err(|error| TimestepFault::Solar { entity: id.0, error })?
+        };
         state.solver.reduction[index * 3] = lit;
         let incident = self.sky.incident(window.normal, lit, window.sky_isotropic_ratio, window.sky_horizon_ratio);
         let glazing = &window.glazing;
@@ -267,6 +305,7 @@ impl TimestepWork {
             }
             EnclosureRadiation::MeanRadiant { .. } => work.zone_diffuse_w += transmitted_w,
         }
+        Ok(())
     }
 
     fn unit_beam_patch(&mut self, work: &mut BalanceWork, pre: &PrecomputedModel, state: &mut SimulationModel) {
@@ -345,16 +384,16 @@ impl TimestepWork {
         }
     }
 
-    fn unit_face(&mut self, work: &mut BalanceWork, model: &Model, pre: &PrecomputedModel, state: &mut SimulationModel) {
+    fn unit_face(&mut self, work: &mut BalanceWork, model: &Model, pre: &PrecomputedModel, state: &mut SimulationModel) -> Result<(), TimestepFault> {
         let zone_id = pre.zone_order[work.zone_cursor];
         let Some(enclosure) = pre.enclosures.get(&zone_id) else {
             work.stage = BalanceStage::Solve;
-            return;
+            return Ok(());
         };
         let n = enclosure.faces.len();
         let Some(face) = enclosure.faces.get(work.face_cursor).copied() else {
             work.stage = BalanceStage::Solve;
-            return;
+            return Ok(());
         };
         let index = work.face_cursor;
         work.face_cursor += 1;
@@ -367,7 +406,7 @@ impl TimestepWork {
         let nodes = state.solver.nodes;
         let (inside_c, diagonal, rhs, inside_h, area) = match face {
             EnclosureFace::Opaque(id) => {
-                let (Some(surface), Some(surface_state)) = (pre.surfaces.get(&id), state.surfaces.get(&id)) else { return };
+                let (Some(surface), Some(surface_state)) = (pre.surfaces.get(&id), state.surfaces.get(&id)) else { return Ok(()) };
                 let chain = &surface.chain;
                 let count = chain.nodes();
                 let outside_c = surface_state.temperatures_c[0];
@@ -375,8 +414,12 @@ impl TimestepWork {
                     OutsideBoundary::OutdoorAir => {
                         let cosine = incidence_cosine(surface.normal, self.sky.sun);
                         let solar_w_m2 = if surface.sun_exposed && self.sky.sun[2] > 0.0 {
-                            let openings = surface.windows.iter().filter_map(|window| pre.windows.get(window)).map(|window| window.polygon.as_slice());
-                            let lit = if cosine <= 0.0 { 0.0 } else if surface.casters.is_empty() { 1.0 } else { sunlit_fraction(&surface.polygon, surface.normal, openings, surface.casters.iter().map(|caster| pre.casters[*caster].as_slice()), self.sky.sun) };
+                            let openings = surface.windows.iter().filter_map(|window| pre.windows.get(window)).map(|window| crate::solar::PreparedRing { vertices: &window.polygon, triangles: &window.solar_triangles });
+                            let lit = if cosine <= 0.0 { 0.0 } else if surface.casters.is_empty() { 1.0 } else {
+                                let receiver = crate::solar::PreparedRing { vertices: &surface.polygon, triangles: &surface.solar_triangles };
+                                let casters = surface.casters.iter().map(|i| crate::solar::PreparedRing { vertices: &pre.casters[*i], triangles: &pre.caster_triangles[*i] });
+                                crate::solar::try_prepared_sunlit_fraction(receiver, surface.normal, openings, casters, self.sky.sun).map_err(|error| TimestepFault::Solar { entity: id.0, error })?
+                            };
                             self.sky.incident(surface.normal, lit, surface.sky_isotropic_ratio, surface.sky_horizon_ratio).total_w_m2()
                         } else {
                             0.0
@@ -404,17 +447,16 @@ impl TimestepWork {
                 };
                 let offset = index * nodes;
                 let (a, b) = (&mut state.solver.chain_a[offset..offset + count - 1], &mut state.solver.chain_b[offset..offset + count - 1]);
-                eliminate_chain(&chain.conductance_w_m2k, &chain.capacitance_j_m2k, &surface_state.temperatures_c, |_| 0.0, dt, h_outside, q_outside, a, b);
                 let inside_c = surface_state.inside_temp_c();
                 let inside_h = interior_convection_w_m2k(inside_c, air_c, surface.normal[2]);
-                let storage = chain.capacitance_j_m2k[count - 1] / dt;
-                let last = chain.conductance_w_m2k[count - 2];
-                let diagonal = storage + last * (1.0 - b[count - 2]) + inside_h;
-                let rhs = storage * inside_c + last * a[count - 2] + state.solver.inside_absorbed_w_m2[index] + radiant_w_m2;
+                let (diagonal, rhs) = reduce_opaque_face(chain, &surface_state.temperatures_c, OpaqueFaceSources {
+                    dt_s: dt, outside_h: h_outside, outside_q: q_outside, inside_h,
+                    inside_q: state.solver.inside_absorbed_w_m2[index], radiant_q: radiant_w_m2,
+                }, a, b);
                 (inside_c, diagonal, rhs, inside_h, surface.area_m2)
             }
             EnclosureFace::Window(id) => {
-                let (Some(window), Some(window_state)) = (pre.windows.get(&id), state.windows.get(&id)) else { return };
+                let (Some(window), Some(window_state)) = (pre.windows.get(&id), state.windows.get(&id)) else { return Ok(()) };
                 let glazing = &window.glazing;
                 let count = glazing.faces();
                 let faces_c = window_state.face_temperatures_c;
@@ -497,6 +539,7 @@ impl TimestepWork {
                 sums[5] += area * h_radiation * alpha;
             }
         }
+        Ok(())
     }
 
 
@@ -644,8 +687,7 @@ impl TimestepWork {
                     let count = pre.surfaces.get(&id).map_or(0, |surface| surface.chain.nodes());
                     let solver = &state.solver;
                     if let Some(surface_state) = state.surfaces.get_mut(&id) {
-                        substitute_chain(&solver.chain_a[offset..offset + count - 1], &solver.chain_b[offset..offset + count - 1], inside_c, &mut surface_state.temperatures_c[..count]);
-                        surface_state.inside_convection_w_m2k = inside_h;
+                        settle_opaque_face(surface_state, &solver.chain_a[offset..offset + count - 1], &solver.chain_b[offset..offset + count - 1], inside_c, inside_h);
                     }
                 }
                 EnclosureFace::Window(id) => {

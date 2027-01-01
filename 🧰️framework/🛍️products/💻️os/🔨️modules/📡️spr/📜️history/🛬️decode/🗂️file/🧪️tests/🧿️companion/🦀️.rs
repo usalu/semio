@@ -1,4 +1,4 @@
-//! 🧿️ Companion tests of os-history: the original History file, frame and Deflate decoders.
+//! 🧿️ Companion tests of os-history: the original History file and frame decoders.
 //!
 //! 🧭️ The tests are mounted unchanged from the production tree and reach the production crate through its public API only.
 #![cfg(test)]
@@ -27,15 +27,6 @@ pub mod retained_history_source_frames {
 
     #[path = "🦀️.rs"]
     mod tests;
-}
-
-#[path = "../../🗜️deflate/🧪️tests"]
-pub mod retained_history_deflate {
-    use semio_os_history::*;
-    use protocol::codec::{OriginalWireSourceIdentity, RetainedWireByteSource};
-    use semio_framework_value::{RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
-    use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
-
-    #[path = "🦀️.rs"]
-    mod tests;
+    #[path = "⚛️atomic.rs"]
+    mod atomic_tests;
 }

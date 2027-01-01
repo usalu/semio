@@ -28,7 +28,7 @@ vi.mock("@semio-tech/canvas-react-renderer", async (importOriginal) => {
         "data-testid": "canvas-input",
         onPointerDown: (event: ReactPointerEvent<HTMLCanvasElement>) => {
           const [x, y] = local(event);
-          session.pointerDown(x, y, event.button, false, { shift: event.shiftKey, ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey });
+          session.pointerDown(x, y, event.button, false, { shift: event.shiftKey, ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey }, event.pointerId);
         },
         onPointerMove: (event: ReactPointerEvent<HTMLCanvasElement>) => {
           const [x, y] = local(event);
@@ -36,7 +36,7 @@ vi.mock("@semio-tech/canvas-react-renderer", async (importOriginal) => {
         },
         onPointerUp: (event: ReactPointerEvent<HTMLCanvasElement>) => {
           const [x, y] = local(event);
-          session.pointerUp(x, y, { shift: event.shiftKey, ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey });
+          session.pointerUp(x, y, { shift: event.shiftKey, ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey }, event.pointerId);
         },
         onWheel: (event: ReactWheelEvent<HTMLCanvasElement>) => {
           const [x, y] = local(event);

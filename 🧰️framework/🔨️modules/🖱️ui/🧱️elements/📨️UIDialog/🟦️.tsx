@@ -32,6 +32,7 @@ export interface UIDialogFieldBinding {
 }
 
 export type UIDialogProps<Arg extends ActionArgDef = ActionArgDef> = {
+  readonly active?: boolean;
   readonly dialog: Omit<DialogDefinition, "args"> & { readonly args: readonly Arg[] };
   readonly seedArgs?: Readonly<Record<string, unknown>>;
   readonly notice?: React.ReactNode;
@@ -53,7 +54,7 @@ function dialogChoiceChrome(choice: DialogChoice): { readonly variant: "default"
 }
 
 /** 🗨️ Accessible staged form using the owned modal boundary and scoped configurable shortcuts. */
-export function UIDialog<Arg extends ActionArgDef>({ dialog, seedArgs, notice, choiceRevisions, renderField, onSubmit, onChoose, onCancel }: UIDialogProps<Arg>): React.ReactElement {
+export function UIDialog<Arg extends ActionArgDef>({ dialog, active = true, seedArgs, notice, choiceRevisions, renderField, onSubmit, onChoose, onCancel }: UIDialogProps<Arg>): React.ReactElement {
   const cancelLabel = useLabel("ui.common.cancel");
   const shellScope = useShellScopeOptional();
   const [portalContainer, setPortalContainer] = React.useState<Element | null>(() => shellScope?.portalLayerRef.current ?? null);
@@ -107,7 +108,7 @@ export function UIDialog<Arg extends ActionArgDef>({ dialog, seedArgs, notice, c
     else submit();
   };
 
-  if (shellScope && !portalContainer) return <></>;
+  if (!active || (shellScope && !portalContainer)) return <></>;
   return (
     <Dialog open isolationRoot={shellScope?.rootRef.current ?? null} onOpenChange={open => { if (!open) onCancel(); }}>
       <DialogPortal container={portalContainer}>

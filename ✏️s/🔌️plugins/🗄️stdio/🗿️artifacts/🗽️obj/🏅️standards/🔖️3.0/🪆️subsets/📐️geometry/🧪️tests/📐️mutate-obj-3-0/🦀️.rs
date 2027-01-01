@@ -273,7 +273,7 @@ mod subject {
         let spec = ctx.doc_json()?;
         let mut snapshot = decode(&input)?;
         apply_mutation(&mut snapshot, &mutation_of(&spec)?);
-        let bytes = reparsed(encode_obj(&snapshot).into_bytes(), &input)?;
+        let bytes = reparsed(encode_obj(&snapshot).unwrap().into_bytes(), &input)?;
         let projection = project(&bytes)?;
         moved_the_document(&spec.str("kind"), &projection, &project(&input)?)?;
         Ok(Outcome::with_raw(bytes, projection))
@@ -290,14 +290,14 @@ mod subject {
         for mutation in &backward {
             apply_mutation(&mut snapshot, mutation);
         }
-        let restored = encode_obj(&snapshot).into_bytes();
+        let restored = encode_obj(&snapshot).unwrap().into_bytes();
         let projection = project(&restored)?;
         Ok(Outcome::with_raw(restored, projection))
     }
 
     pub fn round_trip(ctx: &Context) -> Result<Outcome, String> {
         let input = mutable_input(ctx)?;
-        let bytes = reparsed(encode_obj(&decode(&input)?).into_bytes(), &input)?;
+        let bytes = reparsed(encode_obj(&decode(&input)?).unwrap().into_bytes(), &input)?;
         let projection = project(&bytes)?;
         Ok(Outcome::with_raw(bytes, projection))
     }

@@ -157,8 +157,8 @@ mod refusal;
 pub use refusal::{TessellationAdjustment, TessellationRefusal};
 #[path = "⏱️tessellation-job/🦀️.rs"]
 mod tessellation_job;
-#[path="📐️planar-preview/🦀️.rs"]
-mod planar_preview;
+pub use semio_framework_3d_brep_axial_face_preview::{CompositeFaceEvent, CompositeFaceKind, CompositeFaceWalk};
+use semio_framework_3d_brep_planar_preview as planar_preview;
 #[path="🎯️conic-components/🦀️.rs"]
 mod conic_components;
 #[path="🎯️analytic-component/🦀️.rs"]

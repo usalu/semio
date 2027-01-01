@@ -18,5 +18,4 @@ impl Serializer<DrawingSnapshot> for DrawingIntoPdf {
     }
 }
 
-#[path="🧵️write/🦀️.rs"]
-pub mod write;
+pub use semio_s_artifact_draw_drawing_write_pdf as write;

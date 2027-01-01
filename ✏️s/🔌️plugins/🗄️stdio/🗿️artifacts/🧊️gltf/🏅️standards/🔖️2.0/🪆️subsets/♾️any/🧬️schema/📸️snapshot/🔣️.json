@@ -56,11 +56,6 @@
         }
       }
     },
-    "omittedOpaqueGlbChunks": {
-      "type": "boolean",
-      "x-semio-state": "artifact",
-      "x-semio-ui": {"label": {"en": "Omitted GLB chunks", "de": "Ausgelassene GLB-Chunks"}}
-    },
     "sourceForm": {
       "$ref": "#/$defs/GltfSourceForm",
       "x-semio-state": "artifact",
@@ -73,7 +68,6 @@
     },
     "omittedOpaqueGlbChunks": {
       "type": "boolean",
-      "default": false,
       "x-semio-state": "artifact",
       "description": "The source GLB contained opaque chunks that were not retained.",
       "x-semio-ui": {

@@ -261,6 +261,18 @@ pub mod standards {
                             pub use semio_s_artifact_shooting_shooting_set_active_asset::standards::v1::subsets::any::schema::mutations::change_scene_shadow_enabled::inverse;
                         }
                         #[path = "."]
+                        pub mod change_scene_shadow_softness {
+                            pub use semio_s_artifact_shooting_shooting_set_active_asset::standards::v1::subsets::any::schema::mutations::change_scene_shadow_softness::*;
+                            pub use semio_s_artifact_shooting_shooting_set_active_asset::standards::v1::subsets::any::schema::mutations::change_scene_shadow_softness::diff;
+                            pub use semio_s_artifact_shooting_shooting_set_active_asset::standards::v1::subsets::any::schema::mutations::change_scene_shadow_softness::inverse;
+                        }
+                        #[path = "."]
+                        pub mod change_scene_shadow_opacity {
+                            pub use semio_s_artifact_shooting_shooting_set_active_asset::standards::v1::subsets::any::schema::mutations::change_scene_shadow_opacity::*;
+                            pub use semio_s_artifact_shooting_shooting_set_active_asset::standards::v1::subsets::any::schema::mutations::change_scene_shadow_opacity::diff;
+                            pub use semio_s_artifact_shooting_shooting_set_active_asset::standards::v1::subsets::any::schema::mutations::change_scene_shadow_opacity::inverse;
+                        }
+                        #[path = "."]
                         pub mod change_scene_material_roughness {
                             pub use semio_s_artifact_shooting_shooting_set_active_asset::standards::v1::subsets::any::schema::mutations::change_scene_material_roughness::*;
                             pub use semio_s_artifact_shooting_shooting_set_active_asset::standards::v1::subsets::any::schema::mutations::change_scene_material_roughness::diff;

@@ -270,9 +270,22 @@ tree.retire_cold();
         dict
     }
 
+    fn property_scalar_text(value: &PropertyValue) -> String {
+        match semio_framework_value::ToValue::to_value(value) {
+            semio_framework_value::DslValue::String(text) => text,
+            other => semio_framework_pack_json::to_json_string(&other),
+        }
+    }
+
     fn property_value_to_neural(value: &PropertyValue) -> NeuralValue {
         match value {
-            PropertyValue::String(s) => NeuralValue::Atom(Atom::String(s.clone())),
+            PropertyValue::Integer(lexeme) => match lexeme.parse::<i64>() {
+                Ok(integer) => NeuralValue::Atom(Atom::Integer(integer)),
+                Err(_) => NeuralValue::Atom(Atom::String(Self::property_scalar_text(value))),
+            },
+            PropertyValue::String(_) | PropertyValue::Bytes(_) | PropertyValue::Ref(_) => {
+                NeuralValue::Atom(Atom::String(Self::property_scalar_text(value)))
+            }
             PropertyValue::Number(n) => NeuralValue::Atom(Atom::Decimal(*n)),
             PropertyValue::Bool(b) => NeuralValue::Atom(Atom::Boolean(*b)),
             PropertyValue::Null => NeuralValue::Atom(Atom::Null),

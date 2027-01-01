@@ -7,6 +7,33 @@ use std::mem::size_of;
 
 pub type Candidates<T> = PagedList<T, { usize::MAX }>;
 
+
+/// 📐️ Quotes the original candidate page lookup without observing its element.
+pub fn paid_candidate_demand<T>(owner: &Candidates<T>, index: usize) -> Result<(RetirementDemand, u64), ValueError> {
+    let depth = owner.next_get_depth_demand(index).map_err(ValueError::from)?;
+    let work = owner.get_source_work_demand(index).map_err(ValueError::from)?;
+    Ok((RetirementDemand { depth, ..Default::default() }, work))
+}
+
+/// 🎟️ Borrows the original candidate only after its complete source lookup has been funded.
+pub fn paid_candidate_lookup<'a, T>(
+    owner: &'a Candidates<T>, index: usize, control: &mut NativeDecodeControl<'_>,
+    effect: &mut RetainedAllocationEffect<'_>,
+) -> semio_framework_value::RetainedWorkOutcome<Option<&'a T>, ValueError> {
+    let boundary = effect.performed_boundary();
+    let result = (|| {
+        let (demand, work) = paid_candidate_demand(owner, index)?;
+        if effect.grant().maximum_items == 0 || effect.remaining_work_units()? < work || !effect.funds(demand, work)? { return Ok(None); }
+        control.checkpoint()?;
+        if !effect.performed(work)? { return Err(ValueError::invariant("JSON candidate lookup exceeded its original work")); }
+        let turn = owner.get_source_step(index, work);
+        let value = turn.result.map_err(ValueError::from)?;
+        if turn.work != u128::from(work) || value.is_none() { return Err(ValueError::invariant("JSON candidate lookup changed its original quote")); }
+        Ok(value)
+    })();
+    match effect.performed_since(boundary) { Ok(work) => semio_framework_value::RetainedWorkOutcome { result, work }, Err(error) => semio_framework_value::RetainedWorkOutcome { result: Err(error), work: 0 } }
+}
+
 /// 🪢️ A forwarded decoder uses the caller's quoted effect and other decoders charge their own ledger.
 pub fn charge(control: &mut NativeDecodeControl<'_>, bytes: usize) -> Result<(), ValueError> {
     if control.is_forwarded() { Ok(()) } else { control.charge(bytes) }

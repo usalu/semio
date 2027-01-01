@@ -58,6 +58,7 @@ const KINDS: &[&str] = &[
     "rotate-part3d",
     "scale-part3d",
     "change-part3d-mesh",
+    "select-part3d-representation",
     "edit-part3d-label",
     "change-part-kind",
     "change-part-anchor",

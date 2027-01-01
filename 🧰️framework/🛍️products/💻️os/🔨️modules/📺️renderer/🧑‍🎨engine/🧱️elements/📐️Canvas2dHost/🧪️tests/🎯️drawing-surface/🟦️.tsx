@@ -8,8 +8,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { Canvas2dHost } from "../../🟦️.tsx";
 import { drawingSurfaceWindowV1 } from "../../../🏛️ShellHost/⌨️gesture-keys/🟦️.ts";
 
-const state = vi.hoisted(() => ({ onContextLost: undefined as ((physical: boolean) => void) | undefined, onPointerStart: undefined as (() => void) | undefined, onPhysicalContactChange: undefined as ((held: boolean) => void) | undefined, sessionRef: { current: null as any }, scene: { layersJson: "[]" }, cameraRef: { current: { x: 0, y: 0, zoom: 1 }, subscribe: () => () => {} } }));
-vi.mock("../../🔶️scene/🟦️.tsx", () => ({ useSceneState: () => ({ readLayers: () => [], deactivateSession: () => {}, gestureOwner: {}, windowInstanceId: "plan", containerRef: { current: null }, cameraRef: state.cameraRef, sessionRef: state.sessionRef, scene: state.scene, viewportSize: { width: 1, height: 1 } }) }));
+const state = vi.hoisted(() => ({ onContextLost: undefined as ((physical: boolean) => void) | undefined, onPointerStart: undefined as (() => void) | undefined, onPhysicalContactChange: undefined as ((held: boolean) => void) | undefined, sessionRef: { current: null as any }, textPressRef: { current: () => {} }, scene: { layersJson: "[]" }, cameraRef: { current: { x: 0, y: 0, zoom: 1 }, subscribe: () => () => {} } }));
+vi.mock("../../🔶️scene/🟦️.tsx", () => ({ useSceneState: () => ({ readLayers: () => [], deactivateSession: () => {}, gestureOwner: {}, windowInstanceId: "plan", containerRef: { current: null }, cameraRef: state.cameraRef, sessionRef: state.sessionRef, textPressRef: state.textPressRef, scene: state.scene, viewportSize: { width: 1, height: 1 } }) }));
 vi.mock("../../🔸️publish-catalogue-drag/🟦️.tsx", () => ({ usePublishCatalogueDragState: () => ({}) }));
 vi.mock("../../🟠️context-menu/🟦️.tsx", () => ({ useContextMenu: () => ({ onContextMenuKey: () => {} }) }));
 vi.mock("../../🧭️gumball/🟦️.tsx", () => ({ Canvas2dGumballOverlay: () => null }));

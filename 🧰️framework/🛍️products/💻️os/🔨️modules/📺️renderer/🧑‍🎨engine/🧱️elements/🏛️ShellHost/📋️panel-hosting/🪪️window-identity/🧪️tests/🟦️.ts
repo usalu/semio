@@ -4,7 +4,7 @@ import { test } from "node:test";
 import Ajv from "ajv";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { mountedWindowDocumentV1, windowDocumentScopeV1, windowIdentityAttributesV1 } from "../🟦️.ts";
+import { mountedWindowDocumentV1, spawnedWindowTabIdentityAttributesV1, windowDocumentScopeV1, windowIdentityAttributesV1 } from "../🟦️.ts";
 
 test("window identity follows each concrete session and document", () => {
   const rows = JSON.parse(readFileSync(new URL("../🧫️fixtures/🔣️.json", import.meta.url), "utf8"));
@@ -14,6 +14,11 @@ test("window identity follows each concrete session and document", () => {
     const html = renderToStaticMarkup(createElement("div", windowIdentityAttributesV1(row)));
     for (const [key, value] of Object.entries({ "app-id": row.app, role: row.role, "session-instance-id": row.instance, "window-id": row.window, "window-kind-id": row.kind }))
       assert.ok(html.includes(`data-surface-${key}="${value}"`));
+    if (row.program) {
+      const tab = renderToStaticMarkup(createElement("div", spawnedWindowTabIdentityAttributesV1({ ...row.program, app: row.app, window: row.window })));
+      for (const [key, value] of Object.entries({ app: row.app, plugin: row.program.plugin, program: row.program.id, window: row.window }))
+        assert.ok(tab.includes(`data-window-owner-${key}-id="${value}"`));
+    }
     if (row.document) {
       assert.ok(html.includes('data-surface-space-id="space-a"'));
       assert.ok(html.includes('data-surface-document-id="artifact-a"'));

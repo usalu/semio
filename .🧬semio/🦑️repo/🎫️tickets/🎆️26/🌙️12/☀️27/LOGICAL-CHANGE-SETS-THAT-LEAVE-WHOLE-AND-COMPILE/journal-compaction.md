@@ -73,3 +73,8 @@ To hold again: `"held": true` in the switch, and the lock folder dated ahead. Th
 ## One more condition (28 December, 23:57, decided with the main session)
 
 The collection also removes contents that no journal names. Such a content can be the only copy of an edit that was never sent: the sync copies a text into the store before its checks, and later may replace the author's file. So the collection must not run again before these contents (34,691 on 28 December, 1.75 GB, copied to `~/.local/share/semio/unreferenced-contents-2026-12-28/`) are matched with the `lost/` folders and with the unsent files of the machines.
+
+## 1 January 2027, 12:31: counted again (fast-landings and the coordinating session asked whether fewer files would shorten the rounds)
+293 files, 388 MB, oldest 23.7 days. By its own rule 269 could go (366 MB), 24 would stay. Read by every Mac but m19 and m09: 160 (all older than 7 days), 133 would stay. Unread and not asked by the rule: m12 84, m13 86, m04 106, m05 109.
+**Corrected: the disk recovery no longer calls `compaction --apply`** (live, `🧹️disk-recovery/🧬️schema/🔣️.json` "replica-store": collector manual; `🔌️real/🟦️.ts` "No writer of the recovery calls this", with a law test). The line in the table above is out of date.
+Advice: not before the memory "was this text ever sent" lives outside the journals (third build, item 14).

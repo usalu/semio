@@ -62,7 +62,7 @@ impl PsdColorMode {
 macro_rules! blends {
     ($($variant:ident $key:literal $name:literal),* $(,)?) => {
         /// 🌓️ A layer blend mode; a key this codec does not know is kept.
-        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_value::RetireOwned)]
         pub enum PsdBlend {
             #[default]
             Normal,

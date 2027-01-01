@@ -86,7 +86,7 @@ export function lastPictureFateV1(opening: DocumentOpeningV1, documentId: string
 export function lastPictureKeyPassesV1(event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "isComposing" | "defaultPrevented">, target: Readonly<{ control: boolean; field: boolean; window: boolean }>): boolean {
   if (event.defaultPrevented || event.isComposing || event.key === "Tab" || event.key === "Shift" || event.key === "Control" || event.key === "Meta" || event.key === "Alt" || target.field) return true;
   if ((event.key === "Enter" || event.key === " ") && target.control) return true;
-  return target.window && !event.ctrlKey && !event.metaKey && !event.altKey && CAMERA_KEYS.has(event.key);
+  return target.window && !event.ctrlKey && !event.metaKey && (!event.altKey || event.key.startsWith("Arrow")) && CAMERA_KEYS.has(event.key);
 }
 
 const PictureWindow = React.memo(function PictureWindow({ held, content, documentId }: { readonly held: LastPictureWindowV1; readonly content: ReadonlyMap<string, unknown>; readonly documentId: string }) {

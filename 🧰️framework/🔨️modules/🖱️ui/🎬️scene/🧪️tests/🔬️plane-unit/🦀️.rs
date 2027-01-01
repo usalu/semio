@@ -225,6 +225,39 @@ fn board2d_scene_splits_into_the_declared_lanes_and_merges_back() {
     assert_eq!(idle_lanes.len(), 1, "an idle board publishes its fixture carrier and no trace carrier");
     assert_eq!(idle_lanes[0].key, Board2dSceneLane::Snapshot.body_key());
 }
+#[test]
+fn board2d_selection_uses_a_lane_only_above_the_utf8_limit() {
+    let contract = board2d_lane_contract();
+    let limit = contract["selectionInlineByteLimit"].as_u64().unwrap() as usize;
+    for row in contract["selectionCases"].as_array().unwrap() {
+        let stem = row["stem"].as_str().unwrap();
+        let count = row["count"].as_u64().unwrap();
+        let ids: Vec<_> = (0..count).map(|index| format!("{stem}:{index}")).collect();
+        let selection = serde_json::to_string(&ids).unwrap();
+        let paged = row["paged"].as_bool().unwrap();
+        assert_eq!(selection.len() > limit, paged);
+        let mut scene = Board2dScene::base("{}".into(), "{}".into(), true);
+        scene.selection_json = selection.clone();
+        let (mut spine, lanes) = scene.split_lanes();
+        let lane = lanes.iter().find(|lane| lane.key == Board2dSceneLane::Selection.body_key());
+        assert_eq!(lane.is_some(), paged);
+        if let Some(lane) = lane {
+            assert_eq!(spine.selection_json, "[]");
+            assert_eq!(lane.payload, selection);
+            assert!(spine.merge_lane(lane.key, lane.payload.clone()));
+        }
+        assert_eq!(spine.selection_json, selection);
+    }
+    for length in [limit, limit + 1] {
+        let mut scene = Board2dScene::base("{}".into(), "{}".into(), true);
+        scene.selection_json = format!("[\"{}\"]", "x".repeat(length - 4));
+        assert_eq!(scene.selection_json.len(), length);
+        let (spine, lanes) = scene.split_lanes();
+        assert_eq!(lanes.iter().any(|lane| lane.key == Board2dSceneLane::Selection.body_key()), length > limit);
+        assert_eq!(spine.selection_json.len(), if length > limit { 2 } else { length });
+    }
+}
+
 //#endregion 🚚️Board2dSceneLanes
 
 //#region 🚚️TiledMapSceneLanes

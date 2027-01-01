@@ -14,6 +14,7 @@ semio-plugin = { path = "../../../../../../../🧰️framework/🛍️products/�
 semio-s-artifact-stdio-contract = { path = "../../../../../🗄️stdio/📇️registry/🧬️contract/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-wav = { path = "../../../../../🗄️stdio/🗿️artifacts/🔊️wav/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-csv = { path = "../../../../../🗄️stdio/🗿️artifacts/📊️csv/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-obj = { path = "../../../../../🗄️stdio/🗿️artifacts/🗽️obj/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-stl = { path = "../../../../../🗄️stdio/🗿️artifacts/🔺️stl/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { path = "../../../../../../../🧰️framework/🔨️modules/🗿️artifact-reference/📦️packages/🦀️rust" }

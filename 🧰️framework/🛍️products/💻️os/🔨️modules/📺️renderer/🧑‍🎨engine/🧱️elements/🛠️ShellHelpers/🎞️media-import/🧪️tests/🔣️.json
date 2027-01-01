@@ -1,4 +1,14 @@
 {
+  "terminalRetirement": [
+    { "name": "a retired actor cannot register a terminal", "retired": "before-registration", "error": "import-pick.owner-retired", "watches": 0, "disposals": 0 },
+    { "name": "a late success after actor retirement cannot confirm an import", "retired": "before-receipt", "error": "import-pick.owner-retired", "watches": 1, "disposals": 1 },
+    { "name": "a late fault after actor retirement cannot confirm refusal", "retired": "before-receipt", "fault": "cancelled", "error": "import-pick.owner-retired", "watches": 1, "disposals": 1 }
+  ],
+  "terminalCancellation": {
+    "events": ["observe", "cancel", "dispose"],
+    "sendFaultAdvisories": 1,
+    "sendFaults": ["sync", "async"]
+  },
   "tiers": [
     { "id": "browser-decodes-the-codec", "webCodecs": "supported", "element": "plays", "expected": "webcodecs" },
     { "id": "codec-refused-by-webcodecs-plays-in-the-element", "webCodecs": "refused", "element": "plays", "expected": "element" },

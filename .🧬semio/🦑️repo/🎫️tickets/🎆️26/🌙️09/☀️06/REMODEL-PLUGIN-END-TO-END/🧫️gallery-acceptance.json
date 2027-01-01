@@ -4,6 +4,7 @@
   "steps": [
     "Both gallery pages loaded their own distinct image previews",
     "Initialized, edited and cleared an unplaced camera directly in Frames, then verified Undo",
-    "Imported 26 shots and retained the selected photo on the second gallery page"
+    "Imported 26 shots and retained the selected photo on the second gallery page",
+    "Excluded and included a gallery photo without changing the selected shot"
   ]
 }

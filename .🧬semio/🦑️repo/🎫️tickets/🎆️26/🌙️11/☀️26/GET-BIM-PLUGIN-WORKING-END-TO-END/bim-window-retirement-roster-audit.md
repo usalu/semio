@@ -1,0 +1,9 @@
+# Deferred close and roster identity audit
+
+The held guest roster replacement is `queue_utility_host_events` in `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📣️host-events/🦀️.rs`: it replaces only with a nonempty incoming roster, and its incoming metadata is a dispatch snapshot. It has no authoritative mount generation, and its synchronous path cannot wait for the owner’s nonblocking lock. Removal detection at that point alone cannot safely decide whether an event addresses a later mount.
+
+Current live WGPU shell differs from the held snapshot: pointer and keyboard close reserve a deferred close, `dock_window_retirement_event` addresses the captured window/guest, and `drain_deferred_actions` sends Retiring **before** physically closing. Therefore rejecting all retiring events for IDs present in the latest roster drops valid closes. The language-neutral `bim-window-retirement-roster.vectors.json` demonstrates the observational ambiguity; the light Bun test compares roster lookup to SQLite. It is a model of the issue, not a mounted integration test.
+
+The live sender validates window kind, plugin, instance and app before and after dispatch, but carries no mount generation. A different mount reusing all those values is indistinguishable. Further, `dispatch_dock_window_retirement` logs a refused action and returns only whether the window still matches; its caller then commits the close even though invalidation may have failed. The agent shell state also directly invokes `close_dock_window`, bypassing deferred retirement. These findings apply to current live WIP, not the held candidate.
+
+No new review row or runner registration was made. A complete variant needs a real lifecycle generation or an equivalent serialized owner/mount transition, refusal custody and retry, and coverage of all authoritative removal paths. The original explicit-event seam review remains narrow and unregistered.

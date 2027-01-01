@@ -142,3 +142,8 @@ fn eps_inactive_matte_uses_empty_clip() {
   assert_eq!(text.contains("gsave\nnewpath\nclip\nnewpath\n"), !extra, "{}",row["name"]);
  }
 }
+
+#[test]
+fn eps_flattens_fractional_pattern_opacity_with_opaque_tile(){
+ let law:Value=serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/🧱️pattern-opacity/🔣️.json")).unwrap();let mut case=law["scene"].clone();case["assets"][0]["pixels"]=serde_json::json!([255,0,0,255,0,0,255,255]);case["nodes"][0]["opacity"]=serde_json::json!(1);case["nodes"][0]["groups"]=serde_json::json!([]);let(_,rasterised)=run(job(&case,4_194_304,1_000_000_000),4096).unwrap();assert!(rasterised>0);
+}

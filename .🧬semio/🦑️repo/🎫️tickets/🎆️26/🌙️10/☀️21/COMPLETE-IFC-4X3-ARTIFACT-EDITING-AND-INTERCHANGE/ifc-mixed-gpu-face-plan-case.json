@@ -1,0 +1,51 @@
+{
+  "triangle": [
+    [
+      0,
+      0
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      0,
+      3
+    ]
+  ],
+  "strokeWidth": 1,
+  "miterLimit": 10,
+  "expectedRingArea": 12,
+  "colors": {
+    "plain": [
+      120,
+      179,
+      201,
+      255
+    ],
+    "stroke": [
+      33,
+      59,
+      77,
+      255
+    ],
+    "selected": [
+      255,
+      215,
+      132,
+      255
+    ],
+    "wire": [
+      142,
+      174,
+      189,
+      255
+    ]
+  },
+  "order": [
+    "texture",
+    "stroke",
+    "fill",
+    "stroke"
+  ]
+}

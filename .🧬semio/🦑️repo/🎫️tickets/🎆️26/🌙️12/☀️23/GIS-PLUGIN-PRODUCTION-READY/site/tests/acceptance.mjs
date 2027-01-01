@@ -1,6 +1,7 @@
 /** ✅️ Drives the built site like a person: selection keys, geometry, colouring, exports, undo, reload and terrain brushes. Usage: node acceptance.mjs <origin> [screenshot folder] */
 import { launchBrowser } from "./browser.mjs";
 import { selectedCount } from "./buffer-artifact-observation.mjs";
+import { floodIncreased, readFloodMetrics } from "./terrain-flood-readout.mjs";
 const [origin, shots] = process.argv.slice(2);
 const square = (x, y, size) => [[x, y], [x + size, y], [x + size, y + size], [x, y + size], [x, y]];
 const feature = (properties, geometry) => ({ type: "Feature", properties, geometry });
@@ -18,7 +19,13 @@ page.on("pageerror", (error) => problems.push(error.message));
 page.on("console", (message) => { if (message.type() === "error") problems.push(message.text().slice(0, 300)); });
 const status = () => page.evaluate(() => [...document.querySelectorAll("[role=status],[role=alert]")].map((node) => node.textContent.trim()).filter(Boolean).join(" | "));
 const until = async (test, limit = 8000) => { let seen; for (const start = Date.now(); Date.now() - start < limit; await page.waitForTimeout(100)) if (test(seen = await status())) return [true, seen]; return [false, seen]; };
-const ready = () => page.waitForFunction(() => document.querySelector("canvas") !== null && document.body.innerText.includes("Inspection") && !/Loading|Opening|Rebuilding|Drawing/.test([...document.querySelectorAll("[role=status],[role=alert]")].map((node) => node.textContent).join(" ")), undefined, { timeout: 60000 });
+const ready = () => page.waitForFunction(() => {
+  const covers = [...document.querySelectorAll("[data-editor-cover]")];
+  const canvas = [...document.querySelectorAll("canvas")].some((node) => node.clientWidth > 200 && node.clientHeight > 200);
+  const notices = [...document.querySelectorAll("[role=status],[role=alert]")].map((node) => node.textContent).join(" ");
+  return canvas && covers.every((node) => !node.getClientRects().length) && document.body.innerText.includes("Inspection")
+    && !/Loading|Opening|Rebuilding|Drawing|Restoring/.test(notices);
+}, undefined, { timeout: 60000 });
 const openEditor = async (variant) => {
   const started = performance.now();
   await page.goto(`${origin}/${variant}/`);
@@ -142,6 +149,11 @@ try {
   };
   const library = page.locator("[data-semio-document-library]");
   const rows = library.locator("[data-semio-document-id]");
+  const activeDocumentRow = () => rows.locator("button[aria-current=true]").locator("xpath=ancestor::li[1]");
+  const waitForNewDocument = (previous) => page.waitForFunction((id) => {
+    const row = document.querySelector("[data-semio-document-library] [data-semio-document-id] button[aria-current=true]")?.closest("[data-semio-document-id]");
+    return Boolean(row && row.getAttribute("data-semio-document-id") !== id);
+  }, previous);
   await openLibrary();
   await page.waitForFunction(() => document.querySelectorAll("[data-semio-document-library] [data-semio-document-id]").length === 1);
   const firstDocument = await rows.first().getAttribute("data-semio-document-id");
@@ -149,6 +161,7 @@ try {
   await library.getByRole("button", { name: "New document", exact: true }).click();
   await library.waitFor({ state: "hidden" });
   await editorCanvas.waitFor({ state: "visible" });
+  await ready();
   await drop("second.geojson", JSON.stringify({ type: "FeatureCollection", features: sample.features.slice(3, 5) }));
   check("second document is saved", ...(await until((text) => text.includes("Saved in this browser"), 30000)));
   await editorCanvas.focus();
@@ -168,6 +181,7 @@ try {
   await previous.getByRole("button", { name: /^Open / }).click();
   await library.waitFor({ state: "hidden" });
   await editorCanvas.waitFor({ state: "visible" });
+  await ready();
   await editorCanvas.focus();
   await page.keyboard.press("ControlOrMeta+a");
   check("the first document remains available", ...(await selected(7)));
@@ -182,6 +196,23 @@ try {
   await editorCanvas.focus();
   await page.keyboard.press("ControlOrMeta+a");
   check("a deleted document stays away", ...(await selected(7)));
+
+  const newFromFile = async () => {
+    await page.getByRole("menubar", { name: "Menu bar" }).getByRole("menuitem", { name: "File", exact: true }).click();
+    await page.getByRole("menu", { name: "File", exact: true }).getByRole("menuitem", { name: "New", exact: true }).click();
+  };
+  await newFromFile();
+  await ready();
+  await openLibrary();
+  await waitForNewDocument(firstDocument);
+  const fileCreated = await activeDocumentRow().getAttribute("data-semio-document-id");
+  check("Map File New opens a distinct document", Boolean(fileCreated) && fileCreated !== firstDocument && await rows.count() === 2, fileCreated);
+  await library.getByRole("button", { name: "Back to the document" }).click();
+  await ready();
+  await drop("from-file-new.geojson", JSON.stringify({ type: "FeatureCollection", features: sample.features.slice(3, 5) }));
+  await editorCanvas.focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  check("Map File New starts without sample geometry", ...(await selected(2)));
 
   await openEditor("terrain");
   await page.waitForTimeout(2500);
@@ -205,15 +236,30 @@ try {
   const waterLabel = { name: "Height of the water level in metres", exact: true };
   const waterSlider = page.getByRole("slider", waterLabel);
   const waterNumber = page.getByRole("spinbutton", waterLabel);
+  const metric = (label) => page.locator("dt").filter({ hasText: label }).evaluate((term) => term.nextElementSibling?.textContent);
+  const readFlood = async () => readFloodMetrics(await metric(/^Flooded area$/u), await metric(/^Water volume$/u));
+  const observeFloodChange = async (before, label) => {
+    const deadline = Date.now() + 5000;
+    let after = await readFlood();
+    while (!floodIncreased(before, after) && Date.now() < deadline) {
+      await page.waitForTimeout(100);
+      after = await readFlood();
+    }
+    check(label, floodIncreased(before, after), { before, after });
+    return after;
+  };
+  const initialFlood = await readFlood();
   const previousSlider = Number(await waterSlider.inputValue());
   await waterSlider.press("ArrowRight");
   const nextSlider = Number(await waterSlider.inputValue());
   check("terrain: water slider increases with Right", nextSlider > previousSlider, [previousSlider, nextSlider]);
+  const sliderFlood = await observeFloodChange(initialFlood, "terrain: slider arrow updates flooded area and water volume");
   const previousNumber = Number(await waterNumber.inputValue());
   await waterNumber.press("ArrowUp");
   const nextNumber = Number(await waterNumber.inputValue());
   check("terrain: water number increases by 0.1 m with Up", Math.abs(nextNumber - previousNumber - 0.1) < 1e-8, [previousNumber, nextNumber]);
   check("terrain: native water controls show the same height", Math.abs(Number(await waterSlider.inputValue()) - nextNumber) < 1e-8, nextNumber);
+  await observeFloodChange(sliderFlood, "terrain: number arrow updates flooded area and water volume");
   await water.click();
   const terrainViewport = page.getByRole("group", { name: "Terrain view", exact: true });
   const readCamera = async () => JSON.parse(await terrainViewport.getAttribute("data-viewport-camera-json"));
@@ -255,6 +301,45 @@ try {
   await drop("square.asc", `ncols 200\nnrows 200\nxllcorner 2600000\nyllcorner 1200000\ncellsize 5\n${Array.from({ length: 200 }, (_, row) => Array.from({ length: 200 }, (_, column) => 500 + ((row * column) % 90)).join(" ")).join("\n")}\n`);
   check("a square grid keeps its shape", ...(await until((text) => /129 × 129/.test(text), 15000)));
   check("the grid is saved", ...(await until((text) => text.includes("Saved in this browser"), 10000)));
+  await newFromFile();
+  const blankTerrain = page.getByText(/This terrain has no heights yet/);
+  await blankTerrain.waitFor({ timeout: 30000 });
+  await page.reload();
+  await blankTerrain.waitFor({ timeout: 60000 });
+  await openLibrary();
+  const firstBlankTerrain = await activeDocumentRow().getAttribute("data-semio-document-id");
+  await library.getByRole("button", { name: "New document", exact: true }).click();
+  await library.waitFor({ state: "hidden" });
+  await blankTerrain.waitFor({ timeout: 30000 });
+  await openLibrary();
+  await waitForNewDocument(firstBlankTerrain);
+  const secondBlankTerrain = await activeDocumentRow().getAttribute("data-semio-document-id");
+  check("Terrain New commands create separate blank documents", Boolean(firstBlankTerrain && secondBlankTerrain && firstBlankTerrain !== secondBlankTerrain), [firstBlankTerrain, secondBlankTerrain]);
+  await library.getByRole("button", { name: "Back to the document" }).click();
+  const terrainInspection = page.getByRole("button", { name: "Inspection", exact: true });
+  const openTerrainInspection = async () => {
+    await terrainInspection.waitFor({ timeout: 60000 });
+    if (await terrainInspection.getAttribute("aria-pressed") !== "true") await terrainInspection.click();
+  };
+  await openTerrainInspection();
+  const terrainCommand = page.getByRole("button", { name: "Command", exact: true });
+  if (await terrainCommand.getAttribute("aria-pressed") !== "true") await terrainCommand.click();
+  await page.getByRole("tab", { name: "Document", exact: true }).click();
+  await page.getByRole("button", { name: "Create Flat Grid…", exact: true }).click();
+  await page.getByRole("spinbutton", { name: "Rows", exact: true }).fill("19");
+  await page.getByRole("spinbutton", { name: "Columns", exact: true }).fill("23");
+  await page.getByRole("treeitem", { name: /^Create Flat Grid Execute/ }).getByRole("button", { name: "Execute", exact: true }).click();
+  const customDimensions = page.getByText("23 × 19", { exact: true });
+  const flatElevation = page.getByText("100–100 m", { exact: true });
+  await customDimensions.waitFor({ timeout: 30000 });
+  await flatElevation.waitFor({ timeout: 30000 });
+  check("a custom flat grid is saved", ...(await until((text) => text.includes("Saved in this browser"), 30000)));
+  await page.reload();
+  await openTerrainInspection();
+  await customDimensions.waitFor({ timeout: 60000 });
+  await flatElevation.waitFor({ timeout: 60000 });
+  await openLibrary();
+  check("the custom grid reopens in the same Terrain document", await activeDocumentRow().getAttribute("data-semio-document-id") === secondBlankTerrain, secondBlankTerrain);
   check("no page errors", problems.length === 0, problems);
 } catch (error) {
   try { console.error("failure DOM evidence", JSON.stringify(await focusEvidence("failure"))); } catch (evidenceError) { console.error("failure DOM evidence unavailable", evidenceError); }

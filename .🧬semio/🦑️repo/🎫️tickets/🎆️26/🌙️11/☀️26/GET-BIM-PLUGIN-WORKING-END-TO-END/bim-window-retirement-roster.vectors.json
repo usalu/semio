@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "name": "legitimate deferred close still has window in roster",
+      "roster": [
+        "detail"
+      ],
+      "event": "detail",
+      "expectedDeliver": true
+    },
+    {
+      "name": "delayed event after reopen has indistinguishable roster",
+      "roster": [
+        "detail"
+      ],
+      "event": "detail",
+      "expectedDeliver": false
+    }
+  ]
+}

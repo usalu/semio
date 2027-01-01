@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-pack-json-paid-source"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Funded immutable JSON source access and resumable fixed windows."
+
+[package.metadata.semio]
+role = "framework"
+id = "pack-json-paid-source"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-native-owned = { path = "../../../../../../../🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+semio-framework-value-persistent = { path = "../../../../../../../🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }

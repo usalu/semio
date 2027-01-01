@@ -243,10 +243,10 @@ test("a link to the native dispatcher that refuses to run through it is replaced
   } finally {machine.dispose();}
   const none = fake(), original = none.ports.run;
   try {
-    none.ports = {...none.ports, run: (command, args, environment) => args[0] === "--version" ? {status: 2, stdout: "", stderr: `refused ${command}\nsecond line`} : original(command, args, environment)};
+    none.ports = {...none.ports, run: (command, args, environment) => args[0] === "--version" ? {status: 2, stdout: "", stderr: "refused\nsecond line"} : original(command, args, environment)};
     const outcome = await installWorkerStatusV1(none.ports, plist("en"), "en");
     expect(outcome.action).toBe("failed");
-    for (const candidate of workerStatusProgramsV1(none.ports.home)) expect(outcome.notice.en).toContain(`${candidate}: 2 refused ${candidate}`);
+    for (const candidate of workerStatusProgramsV1(none.ports.home)) expect(outcome.notice.en).toMatch(new RegExp(`${RegExp.escape(candidate)}: 2 refused(;|$)`, "u"));
     expect(outcome.notice.de).toContain("Kein repo-Programm");
     expect(existsSync(target(none.ports))).toBe(false);
     expect(none.calls.some(call => call.startsWith("launchctl bootstrap") || call.startsWith("launchctl bootout"))).toBe(false);

@@ -4,11 +4,16 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "priority",
     "curve",
     "elements",
     "gap"
   ],
   "properties": {
+    "priority": {
+      "type": "string",
+      "enum": ["Input", "LongestFirst", "ShortestFirst"]
+    },
     "curve": {
       "type": "array",
       "minItems": 2,

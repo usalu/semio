@@ -75,6 +75,7 @@ pub enum Puzzle5dMutation {
     ScaleSelection3d(ScaleSelection3d),
     SpliceSceneRows(SpliceSceneRows),
     SpliceSceneRowBatch(SpliceSceneRowBatch),
+    SelectPart3dRepresentation(SelectPart3dRepresentation),
 }
 
 enum ConflictPath<'a> {
@@ -111,6 +112,7 @@ impl Puzzle5dMutation {
             Self::RotatePart3d(row) => ConflictPath::Entity(&row.id),
             Self::ScalePart3d(row) => ConflictPath::Entity(&row.id),
             Self::ChangePart3dMesh(row) => ConflictPath::Entity(&row.id),
+            Self::SelectPart3dRepresentation(row) => ConflictPath::Entity(&row.id),
             Self::EditPart3dLabel(row) => ConflictPath::Entity(&row.id),
             Self::ChangePartKind(row) => ConflictPath::Entity(&row.id),
             Self::ChangePartAnchor(row) => ConflictPath::Entity(&row.id),
@@ -219,6 +221,7 @@ pub const KINDS: &[&str] = &[
     "scale-selection3d",
     "splice-scene-rows",
     "splice-scene-row-batch",
+    "select-part3d-representation",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
@@ -233,6 +236,7 @@ pub use crate::standards::v1::subsets::any::schema::mutations::change_part_2d_hi
 pub use crate::standards::v1::subsets::any::schema::mutations::change_part_2d_icon::ChangePart2dIcon;
 pub use crate::standards::v1::subsets::any::schema::mutations::change_part_2d_locked::ChangePart2dLocked;
 pub use crate::standards::v1::subsets::any::schema::mutations::change_part_3d_mesh::ChangePart3dMesh;
+pub use crate::standards::v1::subsets::any::schema::mutations::select_part_3d_representation::SelectPart3dRepresentation;
 pub use crate::standards::v1::subsets::any::schema::mutations::change_part_anchor::ChangePartAnchor;
 pub use crate::standards::v1::subsets::any::schema::mutations::change_target_volume_hidden::ChangeTargetVolumeHidden;
 pub use crate::standards::v1::subsets::any::schema::mutations::change_target_volume_locked::ChangeTargetVolumeLocked;
@@ -335,6 +339,11 @@ pub fn change_part_2d_locked(id: String, new_locked: Option<bool>) -> Puzzle5dMu
 /// 🏗️ Builder of the `change_part_3d_mesh` leaf for this aggregate; the leaf builder stays generic over its aggregate.
 pub fn change_part_3d_mesh(id: String, new_mesh_url: Option<String>) -> Puzzle5dMutation {
     crate::standards::v1::subsets::any::schema::mutations::change_part_3d_mesh::change_part_3d_mesh::<Puzzle5dMutation>(id, new_mesh_url)
+}
+
+/// 🏗️ Builder of the `select_part_3d_representation` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn select_part_3d_representation(id: String, new_representation_id: Option<String>) -> Puzzle5dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::select_part_3d_representation::select_part_3d_representation::<Puzzle5dMutation>(id, new_representation_id)
 }
 
 /// 🏗️ Builder of the `change_part_anchor` leaf for this aggregate; the leaf builder stays generic over its aggregate.

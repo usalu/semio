@@ -10,6 +10,7 @@ import { execFile } from "node:child_process";
 import { isDeepStrictEqual, promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { assertUnchangedElements, keyboardCancel, observeImportProgressV1 } from "./cancel-durability.mjs";
+import { activeImportWorkbenchV1 } from "./bim-import-active-workbench.ts";
 import { offlineEditGate } from "./offline-edit.mjs";
 import { activeLibraryDocumentV1 } from "./bim-document-list.ts";
 import { readBrowserLibrarySaveV1 } from "./bim-browser-library-save.mjs";
@@ -54,7 +55,7 @@ export async function wallAxisRoundTripV1(ports:AxisPortsV1, language:Language):
   if(!isDeepStrictEqual(reopened.walls,changed.walls))throw Error("Reload changed the edited wall identity or native data");
 }
 
-type SheetModel = { views: Record<string, { name: string; kind: string; storey?: string }>; sheets: Record<string, unknown>; viewports: Record<string, { sheet: string; view: string }>; walls: Record<string, unknown> };
+type SheetModel = { views: Record<string, { name: string; kind: string; storey?: string }>; sheets: Record<string, unknown>; viewports: Record<string, { sheet: string; view: string; position: { x: number; y: number }; scale: number; crop?: { min: { x: number; y: number }; max: { x: number; y: number } } | null }>; walls: Record<string, unknown> };
 
 /** 🖼️ Checks the persisted viewport against the created view and the same storey's floor plan. */
 export function ceilingSheetViewportV1(before: SheetModel, prepared: SheetModel, placed: SheetModel, reopened: SheetModel) {
@@ -67,6 +68,7 @@ export function ceilingSheetViewportV1(before: SheetModel, prepared: SheetModel,
   if (added.length !== 1 || added[0]![1].sheet !== sheets[0] || added[0]![1].view !== viewId) throw Error("Sheet Place did not persist the displayed ceiling plan");
   const [id, viewport] = added[0]!;
   if (reopened.viewports[id]?.sheet !== viewport.sheet || reopened.viewports[id]?.view !== viewId || reopened.views[viewId]?.kind !== "CeilingPlan" || reopened.views[viewId]?.storey !== view.storey) throw Error("Reopened sheet lost the ceiling-plan viewport");
+  if (!viewport.position || !Number.isFinite(viewport.position.x) || !Number.isFinite(viewport.position.y) || !Number.isSafeInteger(viewport.scale) || viewport.scale < 1 || viewport.scale > 1000 || !isDeepStrictEqual(reopened.viewports[id]?.position, viewport.position) || reopened.viewports[id]?.scale !== viewport.scale || !isDeepStrictEqual(reopened.viewports[id]?.crop ?? null, viewport.crop ?? null)) throw Error("Reopened sheet lost viewport placement, scale or crop");
   return { sheetId: sheets[0]!, viewId, viewportId: id };
 }
 
@@ -190,10 +192,14 @@ const marker = async (driver: Driver, key: "Shift+E" | "Alt+E", from: Point, to:
   await driver.settle(2000);
   await driver.idle();
 };
-const closeWindow = async (driver: Driver, window: Window) => {
-  const close = driver.tab(window).locator("xpath=..").getByRole("button", { name: /close|schliessen|schließen/iu }).first();
-  if (await driver.visible(close)) await driver.click(close);
-  await driver.settle();
+export const closeWindow = async (driver: Driver, window: Window) => {
+  const tab = driver.tab(window), surface = driver.surface(window);
+  await tab.waitFor({ state: "visible", timeout: 30000 });
+  const close = tab.locator("xpath=..").getByRole("button", { name: /close|schliessen|schließen/iu }).first();
+  await close.waitFor({ state: "visible", timeout: 30000 });
+  await driver.click(close);
+  await tab.waitFor({ state: "detached", timeout: 30000 });
+  await surface.waitFor({ state: "detached", timeout: 30000 });
 };
 const exportModel = async (driver: Driver, name: string): Promise<Buffer> => {
   const file = await driver.download(name, () => driver.action("plan", "exportModel", { format: "ifc4" }));
@@ -1523,6 +1529,9 @@ export const CHECKS: readonly Check[] = [
         return driver.page.locator(`[data-semio-task-manager-task=${JSON.stringify(id)}]`);
       };
       let task = await begin();
+      const taskId = await task.getAttribute("data-semio-task-manager-task");
+      if (!taskId) throw Error("The large IFC import task identity disappeared");
+      await activeImportWorkbenchV1(driver.page, taskId, context.waits * 5000);
       const worded = async () => {
         const text = (await task.locator('[data-slot="task-manager-task-progress-text"]').innerText()).trim();
         const named = (await task.locator('[role="progressbar"]').getAttribute("aria-label")) ?? "";

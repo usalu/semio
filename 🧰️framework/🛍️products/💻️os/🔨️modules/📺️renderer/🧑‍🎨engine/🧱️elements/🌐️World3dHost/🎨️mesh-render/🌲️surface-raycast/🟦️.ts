@@ -4,28 +4,47 @@
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | mesh-render}.
  */
-import { BackSide, DoubleSide, FrontSide, Matrix4, Mesh, MeshBVH, Vector3, type Ray } from "@semio-tech/ui-react";
+import { Matrix4, Mesh, MeshBVH, Vector3, type Ray } from "@semio-tech/ui-react";
 import { raycastWorldDeformed } from "./🧭️deformed/🟦️.ts";
+import { worldLocalRay, worldRaycastTopology } from "./📏️local-ray.ts";
 
 export const WORLD_BVH_TRIANGLES = 100_000;
 
 type Geometry = InstanceType<typeof Mesh>["geometry"];
 type Raycast = InstanceType<typeof Mesh>["raycast"];
 
-const HIERARCHIES = new WeakMap<Geometry, MeshBVH>();
+const HIERARCHIES = new WeakMap<Geometry, {
+  readonly topology: string;
+  readonly position: ReturnType<Geometry["getAttribute"]>;
+  readonly positionCount: number;
+  positionVersion: number;
+  readonly index: Geometry["index"];
+  readonly indexVersion: number | undefined;
+  readonly hierarchy: MeshBVH;
+}>();
 
 export const worldSurfaceRaycast: Raycast = function (this: InstanceType<typeof Mesh>, raycaster, intersects) {
   const geometry = this.geometry;
-  const triangles = (geometry.index?.count ?? geometry.getAttribute("position")?.count ?? 0) / 3;
+  const position = geometry.getAttribute("position");
+  const index = geometry.index;
+  const triangles = (index?.count ?? position?.count ?? 0) / 3;
   if (triangles < WORLD_BVH_TRIANGLES) return Mesh.prototype.raycast.call(this, raycaster, intersects);
   if (geometry.morphAttributes.position || geometry.hasAttribute("skinIndex")) return raycastWorldDeformed(this, raycaster, intersects);
-  let hierarchy = HIERARCHIES.get(geometry);
-  if (!hierarchy) HIERARCHIES.set(geometry, (hierarchy = new MeshBVH(geometry, { indirect: true })));
-  const inverse = new Matrix4().copy(this.matrixWorld).invert();
-  const local: Ray = raycaster.ray.clone().applyMatrix4(inverse);
-  const materials = Array.isArray(this.material) ? this.material : [this.material];
-  const side = materials.some((material) => material.side === DoubleSide) ? DoubleSide : materials[0]!.side === BackSide ? BackSide : FrontSide;
-  const hit = hierarchy.raycastFirst(local, side);
+  const local = worldLocalRay(this, raycaster);
+  if (!local) return;
+  if (!position) return;
+  const topology = worldRaycastTopology(geometry);
+  const positionVersion = "data" in position ? position.data.version : position.version;
+  const indexVersion = index?.version;
+  let held = HIERARCHIES.get(geometry);
+  if (!held || held.topology !== topology || held.position !== position || held.positionCount !== position.count || held.index !== index || held.indexVersion !== indexVersion) {
+    held = { topology, position, positionCount: position.count, positionVersion, index, indexVersion, hierarchy: new MeshBVH(geometry, { indirect: true }) };
+    HIERARCHIES.set(geometry, held);
+  } else if (held.positionVersion !== positionVersion) {
+    held.hierarchy.refit();
+    held.positionVersion = positionVersion;
+  }
+  const hit = held.hierarchy.raycastFirst(local.ray, this.material, local.near, local.far);
   if (!hit) return;
   const point = new Vector3().copy(hit.point).applyMatrix4(this.matrixWorld);
   const distance = raycaster.ray.origin.distanceTo(point);

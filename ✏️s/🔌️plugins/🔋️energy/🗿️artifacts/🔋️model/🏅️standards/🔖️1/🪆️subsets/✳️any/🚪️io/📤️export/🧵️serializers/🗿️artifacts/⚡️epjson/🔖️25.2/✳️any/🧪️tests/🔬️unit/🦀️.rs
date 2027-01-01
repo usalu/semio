@@ -403,3 +403,65 @@ fn projection_depths_use_authored_rectangle_dimensions() {
         assert!((fins.get(key).and_then(Value::as_f64).unwrap() - 0.3).abs() < 1e-12);
     }
 }
+
+
+#[test]
+fn concave_doors_have_reciprocal_energyplus_openings() {
+    let mut model = case("600");
+    let host_id = model.fenestrations[0].surface_id;
+    model.fenestrations.clear();
+    let host = model.surfaces.iter_mut().find(|surface| surface.id == host_id).unwrap();
+    let partner_id = EntityId(950_001);
+    let mut adjacent = host.clone();
+    adjacent.id = partner_id;
+    adjacent.name = "Adjacent wall".into();
+    adjacent.vertices_m.reverse();
+    adjacent.outside_boundary_condition = OutsideBoundary::Interzone(host_id);
+    host.outside_boundary_condition = OutsideBoundary::Interzone(partner_id);
+    let construction_id = host.construction_id;
+    let host_name = host.name.clone();
+    let mut adjacent_zone = model.zones[0].clone();
+    adjacent_zone.id = EntityId(950_002);
+    adjacent_zone.name = "Adjacent room".into();
+    adjacent.zone_id = adjacent_zone.id;
+    model.zones.push(adjacent_zone);
+    model.surfaces.push(adjacent);
+    let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🧫️fixtures/concave-opening.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let scale = fixture.get("feetToMeters").and_then(Value::as_f64).unwrap();
+    let area = fixture.get("areaM2").and_then(Value::as_f64).unwrap();
+    let vertices_m = fixture.get("pointsFeet").and_then(Value::as_array).unwrap().iter().map(|point| {
+        let point = point.as_array().unwrap();
+        std::array::from_fn(|axis| point[axis].as_f64().unwrap() * scale)
+    }).collect();
+    model.doors.push(crate::model::Door { id: EntityId(950_003), name: "Passage".into(), surface_id: host_id, construction_id, area_m2: area, height_m: 2., sill_height_m: 0., vertices_m });
+    let (document, notices) = encode_model_with_diagnostics(&model);
+    assert!(notices.is_empty(), "{notices:?}");
+    let apertures = document.get("FenestrationSurface:Detailed").and_then(Value::as_object).unwrap();
+    assert_eq!(apertures.len(), 12);
+    let mut measured = 0.0;
+    for (name, value) in apertures.iter() {
+        let row = value.as_object().unwrap();
+        assert_eq!(row.get("surface_type").and_then(Value::as_str), Some("Door"));
+        assert_eq!(row.get("number_of_vertices").and_then(Value::as_f64), Some(3.0));
+        let other_name = row.get("outside_boundary_condition_object").and_then(Value::as_str).unwrap();
+        let other = apertures.get(other_name).and_then(Value::as_object).unwrap();
+        assert_eq!(other.get("outside_boundary_condition_object").and_then(Value::as_str), Some(name));
+        let [a, b, c] = [corner(row, 1), corner(row, 2), corner(row, 3)];
+        if row.get("building_surface_name").and_then(Value::as_str) == Some(host_name.as_str()) {
+            measured += ((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0])).abs()/2.0;
+            assert_eq!(other.get("building_surface_name").and_then(Value::as_str), Some("Adjacent wall"));
+        }
+    }
+    assert!((measured - area).abs() < 1e-9);
+    let native = semio_framework_pack_json::to_json_string(&model);
+    let idf = crate::idf::idf_from_model_json(&native).unwrap();
+    let records = crate::idf::parse_records(&idf).unwrap();
+    let converted = crate::idf::records_to_epjson(&records, crate::idf::DICTIONARY).unwrap().value;
+    assert_eq!(converted.get("FenestrationSurface:Detailed").and_then(Value::as_object).unwrap().len(), apertures.len());
+    let mut wrong_host = model.doors[0].clone();
+    wrong_host.surface_id = partner_id;
+    wrong_host.id = EntityId(950_004);
+    wrong_host.name = "Duplicate passage".into();
+    model.doors.push(wrong_host);
+    assert!(epjson_from_model_json(&semio_framework_pack_json::to_json_string(&model)).is_err());
+}

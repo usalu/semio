@@ -5,7 +5,7 @@ import { TransientNotice } from "../../🧱️elements/🏛️ShellHost/🍞️t
 import Ajv from "ajv";
 import { PAGED_BLOB_BYTES } from "../../../../🏪️store/📦️blob/📄️pages/🟦️.ts";
 import { decodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
-import { EXPORT_MEDIA_FILE_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID } from "@semio-tech/framework";
+import { SemioFaultError, EXPORT_MEDIA_FILE_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID } from "@semio-tech/framework";
 import { encodePackValue } from "@semio-tech/framework/packs";
 import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1 } from "../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
@@ -66,6 +66,7 @@ function setup(segmented = false, hostMode = true) {
     historyStore: { get: () => ({}) as Record<string, unknown> }, identityRef: { current: null },
     sealedInstancesRef: { current: { sealed: vi.fn(() => false) } },
     contributorInstancesRef: { current: new Map() }, activeWindowIdRef: { current: null }, spawnedIdsRef: { current: [] },
+    extraWindowInstancesRef: { current: [] },
     onAction, onActionRef: { current: onAction },
     hostMode, hostAppId: "host", landingAppId: "landing", resolveSyncTargetSession: () => target,
     captureProgramEffectOwner: (program: typeof target) => ({ session: program, plugin: handle, source: { pluginId: program.pluginId, appId: program.app.id, instanceId: program.instanceId }, presentation: null, creationCatalog: null, inputSeq: null }),
@@ -78,6 +79,7 @@ function setup(segmented = false, hostMode = true) {
     }),
     ensureBackboneWorker: () => worker, backboneWorkerRef: { current: worker }, localDocumentOwnersRef: { current: new Map() },
     session: host, sessionRef: { current: host }, uiLocaleRef: { current: "en" }, uiLocale: "en",
+    uiTerminologyRef: { current: "native" },
     loadedPluginsRef: { current: [{ handle, manifest: { apps: [app] } }] }, loadedPlugins: [{ handle }],
     hostPorts: { formatCatalog: { descriptors: () => [] } }, spacePrograms: [],
     resolveArtifactOpeningWithActivationRef: { current: vi.fn(async () => ({ app: { pluginId: handle.pluginId, appId: app.id } })) },
@@ -554,6 +556,22 @@ for (const failure of ["cancel", "stale", "archive"] as const) it("Save refuses 
   expect(view.core.documentTransferFlightRef.current).toBe(false);
   expect(view.core.localDocumentOwnersRef.current.size).toBe(0);
 });
+it("Save shows the selected app declared typed refusal without downloading", async () => {
+  const view = setupSave();
+  Object.assign(view.target.app, { faultNotices: [{ code: "sample.save.loss", label: { native: { en: "Lost {item}", de: "Verloren {item}" }, reuse: { en: "Lost {item}", de: "Verloren {item}" } } }] });
+  view.handle.exportAppMedia.mockRejectedValue(new SemioFaultError({ origin: "plugin", code: "sample.save.loss", severity: "error", message: "detail", scope: {}, retryable: false, params: { item: "weather" } }));
+  const saving = view.state.saveNaturalFile();
+  await vi.waitFor(() => expect(view.observer()).toBeDefined());
+  view.observer().archive(encodeDocumentArchiveBytes(archive));
+  await saving;
+  expect(selection.downloads).toEqual([]);
+  expect(view.calls).toContain("sample.save.loss");
+  const notice = view.core.showTransientNoticeRef.current.mock.calls.find(([, , code]) => code === "sample.save.loss");
+  expect(["Lost weather", "Verloren weather"]).toContain(notice?.[0]);
+  expect(view.calls).not.toContain("shell.documentTransfer.file-save-failed");
+  expect(view.calls).not.toContain("shell.documentTransfer.file-saved");
+  expect(view.core.documentTransferFlightRef.current).toBe(false);
+});
 it("Save persists and attaches a palette draft before catalog acknowledgment and export", async () => {
   const view = setupSave(false), ack = deferred<{ documents: typeof document[] }>();
   view.core.recordLocalCatalogRef.current.mockImplementation(async () => { view.calls.push("catalog"); return ack.promise; });
@@ -726,7 +744,7 @@ for (const outcome of fixture.segmentedSave) it("Save delivers staged native out
   expect(view.core.treeWindowSchedulerRef.current.deferResourceContinuations).toHaveBeenCalledTimes(outcome.id === "edited" ? 2 : 1);
   expect(view.core.treeWindowSchedulerRef.current.deferResourceContinuations.mock.results[0]!.value).toHaveBeenCalledOnce();
   expect(submitted).toHaveBeenCalledTimes(outcome.id === "edited" ? 2 : 1);
-  expect(submitted).toHaveBeenCalledWith(view.target.instanceId, portId, document.documentId, 3n);
+  expect(submitted).toHaveBeenCalledWith(view.target.instanceId, portId, document.documentId, identity.base_revision, 0);
   expect(view.handle.exportAppMedia).not.toHaveBeenCalled();
   expect(selection.segmented).toEqual(outcome.id === "edited" ? [...outcome.chunks, ...outcome.chunks] : outcome.chunks);
   expect(selection.downloads).toHaveLength(outcome.delivered ? 1 : 0);
@@ -777,12 +795,13 @@ it("keeps the active dirty drawing when its replacement is cancelled before adop
   try {
     const pending = view.state.openNaturalFile(); await entered.promise;
     const task = [...view.core.documentTransfersRef.current.values()][0] as unknown as { abort: AbortController };
-    task.abort.abort(); await pending;
+    task.abort.abort();
+    expect(view.handle.destroyApp).not.toHaveBeenCalled();
     expect(view.core.sessionRef.current).toBe(previous);
     expect(view.core.historyStore.get()[key]).toBe(dirty);
     expect(view.core.adoptPreparedPrimarySession).not.toHaveBeenCalled();
+    proceed.resolve(); await finished.promise; await pending;
     expect(view.handle.destroyApp).toHaveBeenCalledExactlyOnceWith(7);
-    proceed.resolve(); await finished.promise;
     expect(view.core.sessionRef.current).toBe(previous);
     expect(view.core.adoptPreparedPrimarySession).not.toHaveBeenCalled();
   } finally { proceed.resolve(); browserStoreFlag.enabled = false; }

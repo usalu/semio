@@ -1,0 +1,19 @@
+{
+  "document": "native-document",
+  "binding": 11,
+  "actor": 42,
+  "operation": 9,
+  "generation": 20,
+  "bytes": [
+    3,
+    7,
+    11,
+    15
+  ],
+  "atomicWireHex": "0101000100082e80004701a4c08f74ee05a90219294d90b9d1518a89da1315e0b21e7c2aee4f2c1fba4d6e04000000000003070b0f",
+  "supersededPick": {
+    "older": "1",
+    "newer": "2",
+    "boundWaitsForDrain": true
+  }
+}

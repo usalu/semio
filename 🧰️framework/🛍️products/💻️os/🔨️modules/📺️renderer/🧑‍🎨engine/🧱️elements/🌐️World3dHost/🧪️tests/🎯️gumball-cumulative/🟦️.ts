@@ -17,6 +17,7 @@ type Pose = { readonly position: readonly [number, number, number]; readonly qua
 type Step = { readonly event: Record<string, unknown>; readonly dispatch: WorldGumballDispatch | null };
 type Case = { readonly name: string; readonly live: boolean; readonly cumulative: boolean; readonly grab?: boolean; readonly transformMode: string; readonly targets: { readonly mode: string; readonly ids: readonly string[] }; readonly steps: readonly Step[] };
 const cases = corpus.cases as unknown as readonly Case[];
+const grabCases = grabCorpus.cases as unknown as readonly Case[];
 const TOLERANCE = 1e-9;
 
 function close(actual: unknown, expected: unknown, path: string): void {
@@ -44,10 +45,10 @@ function replay(entry: Case): readonly WorldGumballDispatch[] {
 }
 
 describe("cumulative World3d gumball protocol", () => {
-  for (const entry of [...cases, ...(grabCorpus.cases as unknown as readonly Case[])]) it(entry.name, () => void replay(entry));
+  for (const entry of [...cases, ...grabCases]) it(entry.name, () => void replay(entry));
 
   it("the commit of every cumulative case is the whole motion from the grab, whichever stream ticks went out", () => {
-    for (const entry of cases) {
+    for (const entry of [...cases, ...grabCases]) {
       const start = entry.steps.find((step) => step.event.kind === "start")?.event.pose as Pose;
       const release = entry.steps.find((step) => step.event.kind === "release")?.event as { readonly after: Pose } | undefined;
       const commit = replay(entry).find((dispatch) => dispatch.args.phase === "commit");

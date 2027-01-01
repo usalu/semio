@@ -67,7 +67,8 @@ fn value_hash(value: &Value, state: &mut DefaultHasher) {
         Value::Null => {}
         Value::Bool(value) => value.hash(state),
         Value::Number(value) => number(*value, state),
-        Value::String(value) => value.hash(state),
+        Value::String(value) | Value::Integer(value) | Value::Ref(value) => value.hash(state),
+        Value::Bytes(value) => value.hash(state),
         Value::Array(items) => {
             items.len().hash(state);
             items.iter().for_each(|item| value_hash(item, state));
@@ -102,6 +103,7 @@ fn node_content(node: &Node) -> u64 {
 fn edge_content(edge: &Edge) -> u64 {
     let mut state = DefaultHasher::new();
     (&edge.kind, &edge.source.port, &edge.target.port).hash(&mut state);
+    if !edge.label.is_empty() { edge.label.hash(&mut state); }
     bag_hash(&edge.properties, &mut state);
     state.finish()
 }

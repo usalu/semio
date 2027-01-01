@@ -328,7 +328,7 @@ fn property_value_matches_type_trinity(value: &PropertyValue, def: &semio_framew
     match value {
         PropertyValue::Null => def.value_type.id() == "null",
         PropertyValue::Bool(_) => def.value_type.id() == "boolean",
-        PropertyValue::Number(_) => {
+        PropertyValue::Number(_) | PropertyValue::Integer(_) => {
             let id = def.value_type.id();
             id == "decimal" || id == "integer" || id == "number"
         }
@@ -341,6 +341,8 @@ fn property_value_matches_type_trinity(value: &PropertyValue, def: &semio_framew
             id.starts_with("schema:") || id == "object"
         }
         PropertyValue::Array(_) => def.value_type.id() == "array",
+        PropertyValue::Bytes(_) => def.value_type.id() == "bytes",
+        PropertyValue::Ref(_) => def.value_type.id() == "ref",
     }
 }
 //#endregion 🔖️Validation

@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "first_byte",
+    "second_word",
+    "view",
+    "other_view",
+    "hidden",
+    "first_value",
+    "second_value"
+  ],
+  "properties": {
+    "first_byte": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "second_word": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "view": {
+      "type": "string",
+      "minLength": 1
+    },
+    "other_view": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hidden": {
+      "type": "string",
+      "minLength": 1
+    },
+    "first_value": {
+      "type": "integer"
+    },
+    "second_value": {
+      "type": "integer"
+    }
+  }
+}

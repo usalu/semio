@@ -1,0 +1,10 @@
+[
+  {
+    "name": "same-length native entry rewrite invalidates captured catalog inputs",
+    "rewrite": true
+  },
+  {
+    "name": "stale runtime catalog blocks the browser session build callback",
+    "rewrite": false
+  }
+]

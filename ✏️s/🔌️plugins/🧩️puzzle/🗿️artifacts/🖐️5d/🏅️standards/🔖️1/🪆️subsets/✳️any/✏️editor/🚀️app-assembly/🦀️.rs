@@ -5,9 +5,11 @@ use super::*;
 //#region 🔖️Manifest
 /// 📢️ The localized notice of every refusal code the puzzle5d guest names (design §20.12): a set-verb's missing flag value.
 pub(super) fn puzzle5d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-    static NOTICES: LazyLock<[(&str, LocalizedLabel); 1]> = LazyLock::new(|| {
+    static NOTICES: LazyLock<[(&str, LocalizedLabel); 3]> = LazyLock::new(|| {
         [
             ("puzzle5d.action.flag-value-required", LocalizedLabel::native("Choose on or off for this setting.", "Für diese Einstellung Ein oder Aus wählen.")),
+            ("puzzle5d.catalog.capacity", LocalizedLabel::native("That file is larger than one import may carry", "Diese Datei ist größer als ein Import tragen kann")),
+            ("puzzle5d.catalog.invalid", LocalizedLabel::native("That file is not a puzzle 5d document", "Diese Datei ist kein Puzzle-5d-Dokument")),
         ]
     });
     &*NOTICES

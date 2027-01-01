@@ -1,0 +1,12 @@
+{
+  "entries": [
+    ["src/quoted-\".ts", ["f 19", "digest-one"]],
+    ["2", ["f 37", "digest-two"]],
+    ["src/Küche.ts", ["f 101", "digest-three"]],
+    ["__proto__", ["f 5", "digest-four"]],
+    ["app/package.json", ["f 41", "digest-five"]],
+    ["patches/driver.patch", ["f 51", "digest-six"]]
+  ],
+  "graphPaths": ["app/package.json", "patches/driver.patch"],
+  "cancellationRows": 8192
+}

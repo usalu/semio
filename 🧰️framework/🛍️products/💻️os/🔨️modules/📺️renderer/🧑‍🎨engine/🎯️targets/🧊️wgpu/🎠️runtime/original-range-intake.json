@@ -1,0 +1,42 @@
+[
+  {
+    "items": 2,
+    "copy": 940,
+    "grant": 940,
+    "work": 512,
+    "fuel": 512,
+    "allowed": true
+  },
+  {
+    "items": 1,
+    "copy": 940,
+    "grant": 940,
+    "work": 512,
+    "fuel": 512,
+    "allowed": false
+  },
+  {
+    "items": 2,
+    "copy": 940,
+    "grant": 939,
+    "work": 512,
+    "fuel": 512,
+    "allowed": false
+  },
+  {
+    "items": 2,
+    "copy": 940,
+    "grant": 940,
+    "work": 512,
+    "fuel": 511,
+    "allowed": false
+  },
+  {
+    "items": 8,
+    "copy": 940,
+    "grant": 1990,
+    "work": 512,
+    "fuel": 2000,
+    "allowed": true
+  }
+]

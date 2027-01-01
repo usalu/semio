@@ -295,6 +295,8 @@ pub struct CanvasFillJson {
     #[serde(default)]
     pub asset: Option<String>,
     #[serde(default)]
+    pub opacity: Option<f64>,
+    #[serde(default)]
     pub width: f64,
     #[serde(default)]
     pub height: f64,

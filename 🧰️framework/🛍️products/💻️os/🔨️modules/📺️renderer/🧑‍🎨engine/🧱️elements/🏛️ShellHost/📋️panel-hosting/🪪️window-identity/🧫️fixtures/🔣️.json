@@ -3,11 +3,15 @@
     "app": "example.editor",
     "role": "editor",
     "instance": 17,
-    "window": "copy",
+    "window": "native::ifc::copy",
     "kind": "model",
     "document": {
       "spaceId": "space-a",
       "documentId": "artifact-a"
+    },
+    "program": {
+      "id": "native::ifc",
+      "plugin": "stdio"
     }
   },
   {

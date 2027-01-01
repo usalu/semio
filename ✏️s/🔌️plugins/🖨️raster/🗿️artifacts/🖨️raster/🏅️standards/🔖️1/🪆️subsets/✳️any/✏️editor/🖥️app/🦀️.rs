@@ -614,7 +614,43 @@ impl ArtifactEditor for RasterPlayApp {
         navigator::linked_composite(view_state)
     }
 
+    fn mounted_job_prepare_snapshot_read_with_owner(owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, operation: semio_plugin::AppRenderOperationContext, snapshot: &RasterSnapshot, _windows: &semio_plugin::WindowConfigOwnerRegistry, _window_transients: &semio_plugin::WindowTransientOwnerRegistry, view: Option<&semio_plugin::ViewModel>, incarnation: u64, _grant: semio_framework_value::RetainedCloneGrant, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+        if view.is_none() { return Ok(false); }
+        layer_preview::recipient::prepare(owner, operation, snapshot, incarnation, cx)
+    }
+
+    fn pending_effects(owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, doc: &semio_plugin::ArtifactPendingView<'_, RasterSnapshot>, _cfg: &ConfigView<'_, RasterConfig>, _view: Option<&semio_plugin::ViewModel>) -> Vec<semio_plugin::plugin_app_close_prelude::Effect> {
+        layer_preview::recipient::reconcile(owner, doc)
+    }
+
+    fn take_mounted_pending_effects_retry(instance: u32) -> bool { layer_preview::recipient::take_retry(instance) }
+
+    fn mounted_deferred_retirement_pending(instance: u32) -> bool { layer_preview::recipient::maintenance_pending(instance) }
+
+    fn mounted_job_maintenance_phase(instance: u32) -> Option<semio_plugin::MountedOwnerPhaseV1> {
+        layer_preview::recipient::maintenance_pending(instance).then_some(semio_plugin::MountedOwnerPhaseV1::Maintenance)
+    }
+
+    fn mounted_job_maintenance_demands(instance: u32, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        layer_preview::recipient::retirement_demand(instance, body, false)
+    }
+
+    fn mounted_job_maintenance_step(instance: u32, cx: &mut semio_plugin::StepContext<'_>, _grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {
+        layer_preview::recipient::retire(instance, cx, false)
+    }
+
+    fn mounted_job_close_demands(instance: u32, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        layer_preview::recipient::retirement_demand(instance, body, true)
+    }
+
+    fn mounted_job_close_step(instance: u32, cx: &mut semio_plugin::StepContext<'_>, _grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {
+        layer_preview::recipient::retire(instance, cx, true)
+    }
+
+    fn mounted_jobs_terminal_is_empty(instance: u32) -> bool { layer_preview::recipient::terminal_is_empty(instance) }
+
     fn build_instance_operation_owner() -> Box<dyn semio_plugin::ArtifactInstanceOperationOwner> {
+        layer_preview::recipient::job::initialize();
         Box::new(semio_s_artifact_raster_raster_editor_layer_preview::candidate::RasterInstanceOwner::default())
     }
 
@@ -658,39 +694,59 @@ impl ArtifactEditor for RasterPlayApp {
         let hover = interaction.hover(RASTER_INTERACTION_DOMAIN, "pointer");
         let selected = &selection.ids;
         let hovered = hover.ids.first().map(String::as_str);
-        if let Some(row_pointer) = work.row_pointer() {
+        let row_pointer = work.row_pointer();
+        let text = if row_pointer.is_some() {
             let demand = work.demand();
-            if cx.fuel_remaining() == 0 || !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(), demand) { return Ok(None); }
+            if cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) { return Ok(None); }
             let Some((text, _)) = work.take_text(cx.retained_grant()) else { return Ok(None) };
             cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
             cx.consume_fuel(1);
-            let text = std::cell::RefCell::new(Some(text));
-            let retained = crate::panels::document::RetainedThumbnail { row_pointer, text: &text };
-            let result = render_raster_body_with_thumbnail(body_key, doc, None, cfg, view_state, selected, hovered, None, Some(&retained), None, false);
-            if let Some(unused) = text.into_inner() { work.restore_text(unused); }
-            return result.map(Some).map_err(Into::into);
-        }
-        let identity = doc.committed_render_operation().zip(doc.committed_document_incarnation());
-        let capture_demand = semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<crate::panels::document::RowCandidateCapture>(), depth: 1, ..Default::default() };
-        let capture_work = (crate::panels::document::RowCandidateCapture::PROBES as u64).saturating_mul(3).saturating_add(1);
-        let capture = if identity.is_some() && cx.fuel_remaining() >= capture_work.saturating_add(41) && semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(), capture_demand) {
-            cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: capture_demand.copy_bytes, ..Default::default() })?;
-            cx.consume_fuel(capture_work);
-            Some(crate::panels::document::RowCandidateCapture::new())
+            Some(text)
         } else { None };
-        let result = render_raster_body_with_thumbnail(body_key, doc, None, cfg, view_state, selected, hovered, None, None, capture.as_ref(), false);
-        if result.is_ok() {
-            if let (Some((operation, incarnation)), Some(row)) = (identity, capture.as_ref().map(|capture| capture.row()).filter(|row| *row != 0)) {
-                let demand = semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<layer_preview::candidate::VisibleCandidate>(), depth: 1, ..Default::default() };
-                if cx.fuel_remaining() > 40 && semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(), demand) {
-                    cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
-                    cx.consume_fuel(1);
-                    let request = layer_preview::candidate::VisibleCandidate { snapshot: doc.snapshot as *const RasterSnapshot as usize, row, generation: operation.generation.0, revision: operation.canonical_base_revision, incarnation };
-                    let _ = owner.with_original_mut(|slot: &mut layer_preview::candidate::RasterInstanceOwner| slot.offer(request, cx));
+        let text = std::cell::RefCell::new(text);
+        let retained = row_pointer.map(|row_pointer| crate::panels::document::RetainedThumbnail { row_pointer, text: &text });
+        let mut render = || {
+            let identity = doc.committed_render_operation().zip(doc.committed_document_incarnation());
+            let Some((operation, incarnation)) = identity else {
+                return render_raster_body_with_thumbnail(body_key, doc, None, cfg, view_state, selected, hovered, None, retained.as_ref(), None, false).map_err(Into::into);
+            };
+            let snapshot = std::ptr::from_ref(doc.snapshot) as usize;
+            let source = owner.inspect_original(|instance: &layer_preview::candidate::RasterInstanceOwner| {
+                let cache = instance.cache();
+                let rows = cache.map_or(0, layer_preview::cache::ThumbnailCache::len);
+                let demand = semio_framework_value::RetirementDemand {
+                    copy_bytes: std::mem::size_of::<crate::panels::document::RowCandidateCapture<'_>>()
+                        + std::mem::size_of::<[Option<(usize, usize, &semio_plugin::UiText)>; layer_preview::cache::ROWS]>()
+                        + rows * std::mem::size_of::<semio_plugin::UiText>(),
+                    depth: 1, ..Default::default()
+                };
+                let (collect_work, row_work) = (1 + rows as u64 * 5, 5 + rows.checked_ilog2().unwrap_or(0) as u64);
+                let probes = ((cx.fuel_remaining().saturating_sub(43 + collect_work) / row_work) as usize).min(crate::panels::document::RowCandidateCapture::PROBES);
+                if probes == 0 || !cx.retained_work_can_enter(demand) { return Ok(None); }
+                cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
+                cx.consume_fuel(collect_work + row_work * probes as u64);
+                let (cached, count) = cache.map_or_else(|| ([None; layer_preview::cache::ROWS], 0), |cache| cache.current_rows(snapshot, operation.generation.0, operation.canonical_base_revision, incarnation));
+                let capture = crate::panels::document::RowCandidateCapture::new(&cached[..count], probes);
+                let result = render_raster_body_with_thumbnail(body_key, doc, None, cfg, view_state, selected, hovered, None, retained.as_ref(), Some(&capture), false);
+                Ok::<_, semio_plugin::__job::OriginalTurnFailure>(Some((result, capture.row(), capture.visible())))
+            })?.transpose()?.flatten();
+            let Some((result, row, visible)) = source else {
+                return render_raster_body_with_thumbnail(body_key, doc, None, cfg, view_state, selected, hovered, None, retained.as_ref(), None, false).map_err(Into::into);
+            };
+            let result = result?;
+            owner.with_original_mut(|instance: &mut layer_preview::candidate::RasterInstanceOwner| {
+                instance.record_visible(visible, cx)?;
+                if row != 0 {
+                    let request = layer_preview::candidate::VisibleCandidate { snapshot, row, generation: operation.generation.0, revision: operation.canonical_base_revision, incarnation };
+                    if instance.offer(request, cx)? { layer_preview::recipient::note_candidate(operation.app_instance_id); }
                 }
-            }
-        }
-        result.map(Some).map_err(Into::into)
+                Ok(())
+            })?;
+            Ok(result)
+        };
+        let result = render();
+        if let Some(unused) = text.into_inner() { work.restore_text(unused); }
+        result.map(Some)
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
@@ -725,8 +781,8 @@ impl ArtifactEditor for RasterPlayApp {
                     }
                 })?;
                 match access {
-                    semio_plugin::PublishedAccess::Applied(Some(Some(projection))) => return render_raster_body_with_thumbnail(body_key, doc, None, cfg, view_state, &interaction.selection(RASTER_INTERACTION_DOMAIN).ids, interaction.hover(RASTER_INTERACTION_DOMAIN, "pointer").ids.first().map(String::as_str), Some(&projection), None, None, true).map(Some).map_err(Into::into),
-                    semio_plugin::PublishedAccess::Applied(Some(None)) | semio_plugin::PublishedAccess::Busy => return render_raster_body_with_thumbnail(body_key, doc, None, cfg, view_state, &interaction.selection(RASTER_INTERACTION_DOMAIN).ids, interaction.hover(RASTER_INTERACTION_DOMAIN, "pointer").ids.first().map(String::as_str), None, None, None, false).map(Some).map_err(Into::into),
+                    semio_plugin::plugin_app_close_prelude::PublishedAccess::Applied(Some(Some(projection))) => return render_raster_body_with_thumbnail(body_key, doc, None, cfg, view_state, &interaction.selection(RASTER_INTERACTION_DOMAIN).ids, interaction.hover(RASTER_INTERACTION_DOMAIN, "pointer").ids.first().map(String::as_str), Some(&projection), None, None, true).map(Some).map_err(Into::into),
+                    semio_plugin::plugin_app_close_prelude::PublishedAccess::Applied(Some(None)) | semio_plugin::plugin_app_close_prelude::PublishedAccess::Busy => return render_raster_body_with_thumbnail(body_key, doc, None, cfg, view_state, &interaction.selection(RASTER_INTERACTION_DOMAIN).ids, interaction.hover(RASTER_INTERACTION_DOMAIN, "pointer").ids.first().map(String::as_str), None, None, None, false).map(Some).map_err(Into::into),
                     _ => {}
                 }
             }
@@ -747,7 +803,7 @@ pub(super) fn render_raster_body(body_key: &str, doc: &ArtifactView<'_, RasterSn
     render_raster_body_with_thumbnail(body_key, doc, preview, cfg, view_state, selected_ids, hovered_id, None, None, None, true)
 }
 
-fn render_raster_body_with_thumbnail(body_key: &str, doc: &ArtifactView<'_, RasterSnapshot>, preview: Option<&RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, view_state: &semio_plugin::ViewModel, selected_ids: &[String], hovered_id: Option<&str>, thumbnail: Option<&crate::panels::document::ThumbnailProjection>, retained: Option<&crate::panels::document::RetainedThumbnail<'_>>, capture: Option<&crate::panels::document::RowCandidateCapture>, scan: bool) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+fn render_raster_body_with_thumbnail(body_key: &str, doc: &ArtifactView<'_, RasterSnapshot>, preview: Option<&RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, view_state: &semio_plugin::ViewModel, selected_ids: &[String], hovered_id: Option<&str>, thumbnail: Option<&crate::panels::document::ThumbnailProjection>, retained: Option<&crate::panels::document::RetainedThumbnail<'_>>, capture: Option<&crate::panels::document::RowCandidateCapture<'_>>, scan: bool) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let document = preview.unwrap_or(doc.snapshot);
         let config = cfg.snapshot;
         let active_utility = view_state.window_input().unwrap_or("selectLayers");

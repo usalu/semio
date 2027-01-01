@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../.."
+name = "semio-hub-trinity-rewriting-component"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Rewriting-only Trinity plugin component"
+
+[lints]
+workspace = true
+
+[package.metadata.component]
+package = "semio:trinity"
+
+[package.metadata.semio]
+deployment-directory = "🔱️trinity"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-dispatch-macros = { workspace = true }
+semio-framework-pack = { path = "../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-stdio-semio-graph-member = { path = "../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/👥️member/📦️packages/🦀️rust" }
+semio-s-artifact-trinity-rewriting = { workspace = true }

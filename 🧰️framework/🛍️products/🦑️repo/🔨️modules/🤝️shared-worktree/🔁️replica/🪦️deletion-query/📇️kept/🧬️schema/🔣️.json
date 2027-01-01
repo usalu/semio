@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Kept fleet journal reading V1",
+  "description": "What one machine has already read of the fleet's journals and newest snapshot about all files of one name. Local only, never shared, and rebuilt when it is lost.",
+  "definitions": {
+    "Policy": {
+      "description": "A question reads at most limitMilliseconds and keeps its answer for freshMilliseconds; what is not read by then is not known, and the next question goes on there. A kept reading is written again after worthBytes, or when something about its files is new.",
+      "const": { "freshMilliseconds": 5000, "limitMilliseconds": 2000, "clockSlackMilliseconds": 60000, "chunkBytes": 1048576, "tailBytes": 4096, "worthBytes": 1048576 }
+    },
+    "Event": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "type": "string" }, "description": "The clock of the event, its operation and, of a put, the sum of its text." }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "storeRoot", "name", "first", "segments", "base", "events"],
+  "properties": {
+    "version": { "const": 1 },
+    "storeRoot": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "pattern": "^[^/]+$" },
+    "first": { "type": "object", "description": "The oldest journal segment each origin still had; another one tells that journals were retired.", "additionalProperties": { "type": "string" } },
+    "segments": { "type": "object", "description": "Bytes read of each journal segment, by origin/segment.", "additionalProperties": { "type": "integer", "minimum": 0 } },
+    "base": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "hlc", "offset", "done"],
+          "properties": { "file": { "type": "string" }, "hlc": { "type": "string" }, "offset": { "type": "integer", "minimum": 0 }, "done": { "type": "boolean" } }
+        }
+      ]
+    },
+    "events": { "type": "object", "additionalProperties": { "type": "array", "items": { "$ref": "#/definitions/Event" } } }
+  }
+}

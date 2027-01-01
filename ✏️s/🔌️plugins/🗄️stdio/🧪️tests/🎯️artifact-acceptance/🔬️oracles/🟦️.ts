@@ -107,5 +107,16 @@ export const ORACLES: Readonly<Record<string, (bytes: Uint8Array) => OracleVerdi
   none: () => verdict(true, "no format"),
 };
 
+/** 🧾 Checks one declared UTF-8 substitution and byte-equivalent surrounding source. */
+export function exactExportTextChange(baseline:Uint8Array,edited:Uint8Array,change:Readonly<{before:string;after:string}>):boolean {
+  if (!change.before || change.before === change.after) return false;
+  try {
+    const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+    const source = decoder.decode(baseline), at = source.indexOf(change.before);
+    if (at < 0 || source.lastIndexOf(change.before) !== at) return false;
+    return decoder.decode(edited) === source.slice(0, at) + change.after + source.slice(at + change.before.length);
+  } catch { return false; }
+}
+
 /** 🚫️ Whether an oracle exists for every name in the schema; used by the contract test. */
 export const judgeBytes = (oracle: string, bytes: Uint8Array): OracleVerdict => (ORACLES[oracle] ?? (() => verdict(false, `no oracle ${oracle}`)))(bytes);

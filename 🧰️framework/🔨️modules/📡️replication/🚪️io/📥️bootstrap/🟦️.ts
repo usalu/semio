@@ -107,7 +107,8 @@ export function validateArtifactBootstrap(bootstrap: WireArtifactBootstrap, limi
 /** #️⃣ Browser-safe SHA-256 backed by the host Web Crypto implementation. */
 export async function artifactBootstrapSha256(bytes: Uint8Array): Promise<Uint8Array> {
   const owned = Uint8Array.from(bytes);
-  return new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", owned.buffer));
+  try { return new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", owned.buffer)); }
+  finally { owned.fill(0); }
 }
 
 /** 🔗️ SHA-256 over the exact declared `pack || spr` content stream. */
@@ -115,7 +116,8 @@ export async function artifactBootstrapAggregateHash(pack: Uint8Array, spr: Uint
   const content = new Uint8Array(pack.byteLength + spr.byteLength);
   content.set(pack, 0);
   content.set(spr, pack.byteLength);
-  return artifactBootstrapSha256(content);
+  try { return new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", content.buffer)); }
+  finally { content.fill(0); }
 }
 
 /** 🧱️ Bounded, cancellable staging owner that yields a pair only after complete integrity validation. */

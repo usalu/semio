@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "cases": [
+    { "id": "unexpected-family", "warning": true },
+    {
+      "id": "native",
+      "warning": false
+    },
+    {
+      "id": "unavailable",
+      "warning": false
+    },
+    {
+      "id": "worker-refused",
+      "warning": true
+    },
+    {
+      "id": "worker-exhausted",
+      "warning": true
+    },
+    {
+      "id": "unsupported-native-placement",
+      "warning": true
+    },
+    {
+      "id": "missing-bytes",
+      "warning": false
+    },
+    {
+      "id": "worker-malformed",
+      "warning": true
+    },
+    {
+      "id": "cancelled",
+      "warning": false
+    }
+  ]
+}

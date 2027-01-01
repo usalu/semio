@@ -9,6 +9,7 @@ export interface ModeWindowDescriptor extends Omit<WindowConfig, "children" | "o
   title?: UiLabel;
   iconId: IconName;
   children: React.ReactNode;
+  tabDataAttributes?: Readonly<Record<`data-${string}`, string>>;
 }
 
 export const COMPOSE_WINDOW_TEMPLATE_MIME = "application/x-compose-window-template";

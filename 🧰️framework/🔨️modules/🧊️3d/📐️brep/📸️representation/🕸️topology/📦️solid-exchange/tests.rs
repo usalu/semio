@@ -156,10 +156,40 @@ fn recognizes_exact_box_and_rejects_hostile_geometry() {
 }
 
 fn box_glb(mut doc:Value,payload:&[u8])->Vec<u8> {
-    let total=36+payload.len(); doc["buffers"][0]["byteLength"]=serde_json::json!(total);doc["bufferViews"][1]["byteLength"]=serde_json::json!(payload.len());
+    let total=36+payload.len(); doc["buffers"][0]["byteLength"]=serde_json::json!(total);if doc["bufferViews"][1]["byteLength"]==0 {doc["bufferViews"][1]["byteLength"]=serde_json::json!(payload.len());}
     let mut json=serde_json::to_vec(&doc).unwrap();while json.len()%4!=0 {json.push(b' ')}
     let mut bin=vec![0u8;36];bin.extend_from_slice(payload);while bin.len()%4!=0 {bin.push(0)}
     let length=12+8+json.len()+8+bin.len();let mut out=Vec::new();out.extend_from_slice(b"glTF");out.extend_from_slice(&2u32.to_le_bytes());out.extend_from_slice(&(length as u32).to_le_bytes());out.extend_from_slice(&(json.len() as u32).to_le_bytes());out.extend_from_slice(b"JSON");out.extend_from_slice(&json);out.extend_from_slice(&(bin.len() as u32).to_le_bytes());out.extend_from_slice(b"BIN\0");out.extend_from_slice(&bin);out
+}
+
+#[test]
+fn exact_glb_admits_dedicated_topology_and_disjoint_source() {
+    let cases:Value=serde_json::from_slice(include_bytes!("../🧬️schema/solid-exchange/glb-attachment-cases.json")).unwrap();
+    let check=|name:&str,actual:bool| assert_eq!(actual,cases.as_array().unwrap().iter().find(|case|case["name"]==name).unwrap()["admitted"].as_bool().unwrap(),"{name}");
+    let topology=include_bytes!("../🧬️schema/solid-exchange/unit-cube.json");
+    let mut doc=box_glb_document();
+    doc["extensions"]=serde_json::json!({"SEMIO_brep_topology":{"bufferView":1}});
+    doc["extensionsUsed"]=serde_json::json!(["SEMIO_brep_topology"]);
+    assert_eq!(decode_json(exact_box_glb_payload(&box_glb(doc.clone(),topology)).unwrap()).unwrap().recognized_axis_box(),Some([1.0,1.0,1.0]));
+    check("topology-only",exact_box_glb_payload(&box_glb(doc.clone(),topology)).is_ok());
+    let mut carrier=b"SBRP\x01\x01\x01\x02\x00\x01\x00\x00\x00idX".to_vec();
+    let mut binary=topology.to_vec();binary.extend_from_slice(&carrier);
+    doc["bufferViews"][1]["byteLength"]=serde_json::json!(topology.len());
+    doc["bufferViews"].as_array_mut().unwrap().push(serde_json::json!({"buffer":0,"byteOffset":36+topology.len(),"byteLength":carrier.len()}));
+    doc["extensions"]["SEMIO_brep"]=serde_json::json!({"bufferView":2});
+    doc["extensionsUsed"]=serde_json::json!(["SEMIO_brep","SEMIO_brep_topology"]);
+    assert_eq!(exact_box_glb_payload(&box_glb(doc.clone(),&binary)).unwrap(),topology);
+    check("disjoint-source-carrier",exact_box_glb_payload(&box_glb(doc.clone(),&binary)).is_ok());
+    assert!(matches!(unaccompanied_exact_glb_payload(&box_glb(doc.clone(), &binary)), Err(DecodeError::Unsupported)));
+    for (field,value) in [("bufferView",serde_json::json!(1)),("extra",serde_json::json!(true))] {
+        let mut bad=doc.clone();bad["extensions"]["SEMIO_brep"][field]=value;assert!(exact_box_glb_payload(&box_glb(bad,&binary)).is_err());
+    }
+    let mut bad=doc.clone();bad["extensions"]["SEMIO_brep"]["bufferView"]=serde_json::json!(1);check("same-view",exact_box_glb_payload(&box_glb(bad,&binary)).is_ok());
+    let mut bad=doc.clone();bad["bufferViews"][2]["byteOffset"]=serde_json::json!(36+topology.len()-1);check("overlapping-ranges",exact_box_glb_payload(&box_glb(bad,&binary)).is_ok());
+    let mut bad=doc.clone();bad["extensionsUsed"]=serde_json::json!(["SEMIO_brep_topology","SEMIO_brep_topology"]);check("duplicate-declaration",exact_box_glb_payload(&box_glb(bad,&binary)).is_ok());
+    let mut bad=doc.clone();bad["bufferViews"][1]["extensions"]=serde_json::json!({"EXT_meshopt_compression":{}});check("compressed-view",exact_box_glb_payload(&box_glb(bad,&binary)).is_ok());
+    carrier[0]=b'X';binary.truncate(topology.len());binary.extend_from_slice(&carrier);check("invalid-source-signature",exact_box_glb_payload(&box_glb(doc.clone(),&binary)).is_ok());
+    carrier[0]=b'S';carrier[9]=2;binary.truncate(topology.len());binary.extend_from_slice(&carrier);check("invalid-source-extent",exact_box_glb_payload(&box_glb(doc,&binary)).is_ok());
 }
 fn box_glb_document()->Value {serde_json::json!({"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[0,0,0]}],"buffers":[{"byteLength":0}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":0}],"extensionsUsed":["SEMIO_brep"],"extensions":{"SEMIO_brep":{"bufferView":1}}})}
 #[test]
@@ -242,6 +272,17 @@ fn recognizes_only_complete_canonical_sphere() {
     small["surfaces"][0]["radius"]=serde_json::json!(0.1); small["curves3"][0]["radius"]=serde_json::json!(0.1);
     for (i,z) in [(0,-0.1),(1,0.1)] {small["vertices"][i]["position"][2]=serde_json::json!(z); small["curves3"][i+1]["origin"][2]=serde_json::json!(z);}
     assert_eq!(decode_json(serde_json::to_string(&small).unwrap().as_bytes()).unwrap().recognized_origin_sphere(),Some(0.1));
+    let mut native_tolerance=original.clone();
+    for field in ["vertices","edges","faces"] {for item in native_tolerance[field].as_array_mut().unwrap() {item["tolerance"]=serde_json::json!(Tol::DEFAULT.value());}}
+    assert_eq!(decode_json(native_tolerance.to_string().as_bytes()).unwrap().recognized_origin_sphere(),Some(1.0));
+    for field in ["vertices","edges","faces"] {
+        let mut bad=native_tolerance.clone(); bad[field][0]["tolerance"]=serde_json::json!(Tol::DEFAULT.value()*2.0);
+        assert!(decode_json(bad.to_string().as_bytes()).map_or(true,|body|body.recognized_origin_sphere().is_none()));
+    }
+    let mut huge=original.clone();
+    huge["surfaces"][0]["radius"]=serde_json::json!(1e155); huge["curves3"][0]["radius"]=serde_json::json!(1e155);
+    for (i,z) in [(0,-1e155),(1,1e155)] {huge["vertices"][i]["position"][2]=serde_json::json!(z); huge["curves3"][i+1]["origin"][2]=serde_json::json!(z);}
+    assert!(decode_json(huge.to_string().as_bytes()).map_or(true,|body|body.recognized_origin_sphere().is_none()));
     for (field,index,key,value) in [
         ("surfaces",0,"radius",serde_json::json!(1.00000000001)),
         ("faces",0,"flipped",serde_json::json!(true)),

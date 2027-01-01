@@ -132,6 +132,10 @@ impl WindowMeasuresProjection<'_> {
                 let record = MeasureRecord { bindings: measure_bindings(ui_contract::Trigger::Change, on_change, None)?, label: label.as_deref().map(measure_label), ..MeasureRecord::default() };
                 self.control(id, label.as_deref(), ui_contract::Component::Select(ui_contract::SelectProps { value: UiText::clipped(value), items: options, placeholder: None, appearance: ui_contract::SelectAppearance::Menu }), record).map(Some)
             }
+            WindowMeasure::Action { id, icon_id, label, on_activate } => {
+                let record = MeasureRecord { bindings: measure_bindings(ui_contract::Trigger::Activate, on_activate, None)?, label: Some(measure_label(label)), ..MeasureRecord::default() };
+                self.control(id, Some(label), ui_contract::Component::Button(ui_contract::ButtonProps { icon: UiText::clipped(icon_id.as_str()), label: measure_label(label) }), record).map(Some)
+            }
             WindowMeasure::Toggle { id, icon_id, label, pressed, text, on_change } => {
                 let toggle = ui_contract::ToggleProps { appearance: ui_contract::ToggleAppearance::Checkbox, on: *pressed, icon: UiText::clipped(icon_id.as_str()), text: text.as_deref().map(measure_label) };
                 let record =

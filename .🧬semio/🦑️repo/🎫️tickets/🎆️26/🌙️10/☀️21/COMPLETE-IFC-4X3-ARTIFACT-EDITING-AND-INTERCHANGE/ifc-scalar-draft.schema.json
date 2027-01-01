@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "value",
+      "unitExponent",
+      "rechecked"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "value": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]*$"
+      },
+      "unitExponent": {
+        "enum": [
+          0,
+          -3
+        ]
+      },
+      "rechecked": {
+        "type": "boolean"
+      }
+    }
+  }
+}

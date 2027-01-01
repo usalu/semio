@@ -4,11 +4,11 @@ import { validateArchiveSizeV1 } from "../📦️archive-size/🟦️.ts";
 import { documentArchivePairV1 } from "../📦️archive-pair/🟦️.ts";
 import { browserStorageUsableV1, shellDataDirV1 } from "../../🗃️browser-documents/🟦️.ts";
 import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
-import { shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogOriginV1, type ShellDialogV1 } from "../../🗨️dialog-origin/🟦️.ts";
+import { shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogOriginV1, type ShellDialogSessionV1, type ShellDialogV1 } from "../../🗨️dialog-origin/🟦️.ts";
 import { replaceAttachedDocumentV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { AGENT_CREDENTIAL_INSTALL_ENDPOINT_V1, AgentCredentialInstallUnavailableV1, parseAgentCredentialInstallReceiptV1 } from "@semio-tech/framework/directory/delegations";
 import { useCallback, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
-import { type AppRole, type AppCatalogue, type WindowEngagement, type WindowMeasure } from "@semio-tech/framework";
+import { type AppRole, type AppDefinition, type AppCatalogue, type WindowEngagement, type WindowMeasure } from "@semio-tech/framework";
 import { type DocumentScope } from "@semio-tech/framework/document/scope";
 import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, type DocumentArchivePack, type DocumentArchiveLoadStatus } from "@semio-tech/framework/wire-contracts";
 import { decodeBackboneMessage, encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
@@ -282,7 +282,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
   }, [bindDocumentBackbone, documentAttachmentLane, beginActorSourceWork, beginDocumentSourceWork, core.documentLoadGateRef]);
   const loadDocumentPair = useCallback(async (plugin: PluginWasmHandle, instanceId: number, pack: Uint8Array, spr: Uint8Array, current: () => boolean, task?: DocumentArchiveLoadTaskV1): Promise<boolean> =>
     loadDocumentArchive(plugin, instanceId, documentArchivePairV1(pack, spr), current, task), [loadDocumentArchive]);
-  const captureDialogOrigin = useCallback((target: ActiveSession | null): ShellDialogOriginV1 | null =>
+  const captureDialogOrigin = useCallback((target: ShellDialogSessionV1 | null): ShellDialogOriginV1 | null =>
     shellDialogOriginV1(target, [...openDocumentSessionsRef.current].map(([runtimeKey, entry]) => ({ runtimeKey, ...entry }))), []);
   const isCurrentDialogOrigin = useCallback((origin: ShellDialogOriginV1 | null): boolean =>
     shellDialogOriginIsCurrentV1(origin, captureDialogOrigin(core.shellStateRef.current.pluginRuntime.session)), [captureDialogOrigin]);
@@ -290,7 +290,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
 }
 
 /** 💬 Builds the effect owner capture, the document archive ports and the owned dialogs. */
-export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, loadDocumentArchive, refreshHistorySnapshot, liveDialogRef, dispatch, isCurrentDialogOrigin, dialogOpeningRef, openDocumentSessionsRef, identityRef, documentAccess }: Pick<ReturnType<typeof useHubPortInferenceAndDocumentBackbone>, "captureDialogOrigin" | "loadDocumentArchive" | "isCurrentDialogOrigin" | "openDocumentSessionsRef"> & { readonly core: ShellCoreAfterShellCoreState } & Pick<ReturnType<typeof useIdentityAgentBridgeAndDirectoryState>, "spaceArtifactCreationCatalogRef" | "spaceArtifactCreationCatalogUiRef" | "sessionRef" | "historyStore" | "refreshHistorySnapshot" | "liveDialogRef" | "dispatch" | "dialogOpeningRef" | "identityRef" | "documentAccess">) {
+export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, loadDocumentArchive, refreshHistorySnapshot, dispatch, isCurrentDialogOrigin, dialogOpeningRef, openDocumentSessionsRef, identityRef, documentAccess }: Pick<ReturnType<typeof useHubPortInferenceAndDocumentBackbone>, "captureDialogOrigin" | "loadDocumentArchive" | "isCurrentDialogOrigin" | "openDocumentSessionsRef"> & { readonly core: ShellCoreAfterShellCoreState } & Pick<ReturnType<typeof useIdentityAgentBridgeAndDirectoryState>, "spaceArtifactCreationCatalogRef" | "spaceArtifactCreationCatalogUiRef" | "sessionRef" | "historyStore" | "refreshHistorySnapshot" | "dispatch" | "dialogOpeningRef" | "identityRef" | "documentAccess">) {
   /** 🔗️ `inputSeq` is the ledger entry (`🎯️input-ledger`) whose guest answer this owner's effect pass
    * applies — `onAction` passes its own entry, every other owner (a refresh, a tutorial, a route) is a
    * root (`null`) — so a guest follow-up (`replayShellCommand`, `dispatchAction`) can carry `causedBy`. */
@@ -335,17 +335,29 @@ export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArti
     };
   }, [captureProgramEffectOwner, historyStore, loadDocumentArchive, refreshHistorySnapshot]);
   const closeOwnedDialog = useCallback((openingId: number): boolean => {
-    if (liveDialogRef.current?.openingId !== openingId) return false;
-    liveDialogRef.current = null;
+    if (core.shellStateRef.current.overlays.dialogs.at(-1)?.openingId !== openingId) return false;
     dispatch({ type: "CLOSE_DIALOG", openingId });
     return true;
   }, []);
-  const makeOwnedDialog = useCallback((dialogId: string, origin: ShellDialogOriginV1 | null, seedArgs?: Readonly<Record<string, unknown>>, program?: Readonly<{ controllerId: string; dialogs?: readonly { readonly id: string }[] }>): ShellDialogV1 | null => {
-    const active = core.shellStateRef.current.pluginRuntime.session;
-    const declared = program === undefined ? active?.app.dialogs : program.dialogs;
-    if (origin === null || !isCurrentDialogOrigin(origin) || !declared?.some((entry) => entry.id === dialogId)) return null;
-    return { openingId: ++dialogOpeningRef.current, dialogId, origin, ...(seedArgs === undefined ? {} : { seedArgs }), ...(program === undefined ? {} : { target: { controllerId: program.controllerId } }) };
-  }, [isCurrentDialogOrigin]);
+  const ownedDialogApp = useCallback((dialog: Omit<ShellDialogV1, "openingId">): AppDefinition | undefined => {
+    if (!isCurrentDialogOrigin(dialog.origin)) return undefined;
+    if (dialog.window && (dialog.window.mount === null || core.mountedWindowOwnersRef.current.get(dialog.window.id) !== dialog.window.mount)) return undefined;
+    const primary = core.shellStateRef.current.pluginRuntime.session;
+    if (dialog.target === undefined) return primary?.app;
+    const { origin, spawnedId } = dialog.target;
+    const spawned = primary === null ? undefined : parsePanelState(primary.viewState)?.spawnedApps.find(entry =>
+      entry.id === spawnedId && entry.pluginId === origin.pluginId && entry.appId === origin.appId && entry.instanceId === origin.sessionInstanceId);
+    if (spawned === undefined) return undefined;
+    const app = core.loadedPluginsRef.current.find(entry => entry.handle.pluginId === origin.pluginId)?.manifest.apps.find(entry => entry.id === origin.appId && entry.controllerId === origin.controllerId);
+    return app && shellDialogOriginIsCurrentV1(origin, captureDialogOrigin({ pluginId: origin.pluginId, instanceId: origin.sessionInstanceId, app }))
+      ? app : undefined;
+  }, [captureDialogOrigin, isCurrentDialogOrigin]);
+  const makeOwnedDialog = useCallback((dialogId: string, origin: ShellDialogOriginV1 | null, seedArgs?: Readonly<Record<string, unknown>>, target?: ShellDialogV1["target"], window?: ShellDialogV1["window"]): ShellDialogV1 | null => {
+    if (origin === null) return null;
+    const dialog = { dialogId, origin, seedArgs, target, window };
+    if (!ownedDialogApp(dialog)?.dialogs?.some(entry => entry.id === dialogId)) return null;
+    return { ...dialog, openingId: ++dialogOpeningRef.current };
+  }, [ownedDialogApp]);
   
   const browserActorUiByRuntimeKeyRef = useRef(new Map<string, RetainedBrowserActorUiV1>());
   const [browserActorUiVersion, setBrowserActorUiVersion] = useState(0);
@@ -409,5 +421,5 @@ export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArti
       foldSpaceDirectoryRef.current();
     });
   }, [documentAccess]);
-  return { captureEffectOwner, isCurrentEffectOwner, captureProgramEffectOwner, documentArchivePorts, closeOwnedDialog, makeOwnedDialog, browserActorUiByRuntimeKeyRef, browserActorUiVersion, setBrowserActorUiVersion, browserActorForSessionV1, publishUiRefreshSectionsV1, retireBrowserActorUi, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, foldSpaceDirectoryRef, sharedSpaceAccessRef, sharedSpaceAccessVersion, adoptSharedSpaceAccess, collectSpaceDirectoryEvents };
+  return { captureEffectOwner, isCurrentEffectOwner, captureProgramEffectOwner, documentArchivePorts, closeOwnedDialog, makeOwnedDialog, ownedDialogApp, browserActorUiByRuntimeKeyRef, browserActorUiVersion, setBrowserActorUiVersion, browserActorForSessionV1, publishUiRefreshSectionsV1, retireBrowserActorUi, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, foldSpaceDirectoryRef, sharedSpaceAccessRef, sharedSpaceAccessVersion, adoptSharedSpaceAccess, collectSpaceDirectoryEvents };
 }

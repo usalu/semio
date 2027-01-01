@@ -70,7 +70,7 @@ impl ArtifactSerializer for SemioMeshToObj {
                     let mut face_vertices = Vec::with_capacity(3);
                     for &idx in tri {
                         let p = prim.positions.get(idx as usize).ok_or_else(|| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("SemioMeshToObj: primitive {:?} index {idx} out of bounds", prim.id))))?;
-                        vertices.push(ObjVertex { x: p.x, y: p.y, z: p.z, w: None });
+                        vertices.push(ObjVertex { x: p.x, y: p.y, z: p.z, w: None , color: None });
                         let vertex_ref = (vertices.len() - 1) as u32;
 
                         let normal_ref = if !prim.normals.is_empty() {

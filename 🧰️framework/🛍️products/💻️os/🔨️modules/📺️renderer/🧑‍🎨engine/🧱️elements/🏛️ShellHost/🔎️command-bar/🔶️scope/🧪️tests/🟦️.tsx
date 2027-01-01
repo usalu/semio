@@ -2,7 +2,7 @@
  * @see ../🟦️.tsx */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
-import { documentActivationLabel } from "@semio-tech/framework";
+import { documentActivationLabel, type ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 import { useScopeState } from "../🟦️.tsx";
 import { supersedeGateV1 } from "../../../../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts";
 import { createDocumentSwitchesV1 } from "../../../🔀️document-switch/🟦️.ts";
@@ -18,7 +18,7 @@ function shell(locale: "en" | "de") {
   const shown: [string, string][] = [];
   const loads: { resolve(outcome: unknown): void; reject(error: Error): void }[] = [];
   const held = new Set<string>();
-  const dispatched = vi.fn(() => new Promise((resolve, reject) => { loads.push({ resolve, reject }); }));
+  const dispatched = vi.fn((_action: unknown, _lifecycle: ActionDispatchLifecycleV1) => new Promise((resolve, reject) => { loads.push({ resolve, reject }); }));
   const app = { id: "editor", controllerId: "rewrite", modes: [], windowKinds: [], commands: [], actions: [], dialect: undefined };
   const core = {
     uiLocale: locale, uiTerminology: undefined, session: { app, viewState: {} }, focusedApp: app, focusedProgram: { pluginId: "trinity", instanceId: 1, appId: "editor", spawnedId: null },
@@ -48,7 +48,7 @@ describe("⏳️ the opening notice of an example", () => {
   it("captures the exact originating program on the action", async () => {
     const host = shell("en");
     const load = await host.open("demo");
-    expect(host.core.onActionStable).toHaveBeenCalledWith(expect.objectContaining({ action: "setActiveExample", targetProgram: { pluginId: "trinity", appId: "editor", instanceId: 1, spawnedId: null } }));
+    expect(host.core.onActionStable).toHaveBeenCalledWith(expect.objectContaining({ action: "setActiveExample", targetProgram: { pluginId: "trinity", appId: "editor", instanceId: 1, spawnedId: null } }), expect.objectContaining({ awaitCompletion: true }));
     await load.settled(() => host.loads[0]!.resolve({ kind: "applied" }));
   });
   for (const locale of ["en", "de"] as const) {
@@ -111,11 +111,16 @@ describe("⏳️ the opening notice of an example", () => {
   it("retires a pending notice when another program gains focus", async () => {
     const host = shell("en");
     const load = await host.open("demo");
+    const lifecycle = host.core.onAction.mock.calls[0]![1], cancel = vi.fn();
+    lifecycle.started({ operationId: "1", generation: "1", cancel });
+    expect(lifecycle.isCurrent?.()).toBe(true);
     host.core.focusedProgram = { ...host.core.focusedProgram, instanceId: 2 };
     host.rerender();
     expect(host.core.documents.documentSwitchesV1.current() !== null).toBe(lifetime.retired.switchActive);
     expect(host.held.size).toBe(0);
+    expect(lifecycle.isCurrent?.()).toBe(false);
     await load.settled(() => host.loads[0]!.resolve({ kind: "refused", reason: "not-applied" }));
+    expect(cancel).toHaveBeenCalledOnce();
     expect(host.shown).toEqual([]);
   });
 

@@ -1,5 +1,7 @@
 //! 🧪️ Content names of assets and layer ids against the shared literals.
-use super::*;
+use semio_s_artifact_draw_drawing_editor_commands::import_image::place::{layer_identity, place, resolve, Placement};
+use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
+use semio_s_artifact_draw_drawing_mutations::DrawingMutation;
 
 #[test]
 fn names_match_the_shared_fixture() {

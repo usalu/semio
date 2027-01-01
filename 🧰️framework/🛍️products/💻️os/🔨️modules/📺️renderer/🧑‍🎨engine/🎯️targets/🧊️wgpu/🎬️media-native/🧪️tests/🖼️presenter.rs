@@ -195,6 +195,48 @@ fn back_pressure_loses_no_samples_and_seek_flushes_the_queue() {
     assert_eq!(device(&opened).lock().unwrap().events.last(), Some(&"close"));
 }
 
+#[test]
+fn stereo_tail_stays_active_until_played_and_replays_both_channels() {
+    let source = DecodedAudio {
+        sample_rate: 1000,
+        channels: 2,
+        samples: (0..20).flat_map(|frame| [frame as f32 / 64.0, -(frame as f32) / 32.0]).collect(),
+    };
+    let (mut presenter, opened) = new_presenter(3);
+    presenter.reconcile(vec![descriptor("a", SlotRect::new(0.0, 0.0, 400.0, 200.0), props(serde_json::json!({"trim": null, "selectionStartMs": null, "selectionEndMs": null})))]);
+    presenter.provide_bytes("a", &encode_wav_pcm16(&source));
+    let device = device(&opened);
+    let mut uploads = Uploads::default();
+    for pass in 1..=2 {
+        presenter.toggle("a");
+        assert!(presenter.playing("a"));
+        assert_eq!(presenter.position_ms("a"), 0);
+        device.lock().unwrap().drain(2);
+        presenter.toggle("a");
+        assert!(!presenter.playing("a"));
+        assert_eq!(presenter.position_ms("a"), 2);
+        assert!(!presenter.tick("a", 16, &mut uploads).ended);
+        device.lock().unwrap().drain(10);
+        assert_eq!(device.lock().unwrap().played.len(), (pass - 1) * 40 + 4);
+        presenter.toggle("a");
+        assert!(presenter.playing("a"));
+        let mut ended = false;
+        for _ in 0..20 {
+            device.lock().unwrap().drain(3);
+            let tick = presenter.tick("a", 16, &mut uploads);
+            if tick.ended {
+                ended = true;
+                break;
+            }
+            assert!(presenter.playing("a"));
+        }
+        assert!(ended);
+        assert!(!presenter.playing("a"));
+        assert_eq!(presenter.position_ms("a"), 20);
+        assert_eq!(device.lock().unwrap().played, source.samples.repeat(pass));
+    }
+}
+
 /// ⚖️ LAW: a video slot uploads each distinct picture once under its raster key, quads it contained in the video area, follows the clock to
 /// the next picture, and the keys answer the window kit's rules (Space toggles, arrows seek, a focused range keeps its arrows).
 #[test]

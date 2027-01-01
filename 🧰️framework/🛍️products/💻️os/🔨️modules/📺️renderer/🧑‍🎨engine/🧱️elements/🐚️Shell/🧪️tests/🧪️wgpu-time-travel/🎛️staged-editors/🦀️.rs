@@ -225,7 +225,7 @@ fn staged(shell: &ShellState, id: &str) -> Option<Value> {
 #[test]
 fn a_chrome_dialog_stages_every_editor_kind_by_keyboard() {
     let mut shell = session_shell();
-    shell.input.interaction_selection = selection();
+    shell.docs.restore_primary_interaction_selection(selection());
     let request = ChromeDialogRequest::from_definition("test", &kinds_dialog(), None, Terminology::Native, Locale::En);
     assert_eq!(request.fields.iter().map(|field| field.label.as_str()).collect::<Vec<_>>(), ["Count", "Angle", "Mode", "Offset x", "Offset y", "Offset z", "Targets"]);
     shell.chrome.chrome_build.open_dialog(request);
@@ -277,7 +277,7 @@ fn a_chrome_dialog_stages_every_editor_kind_by_keyboard() {
 #[test]
 fn a_chrome_dialog_paints_each_editor_accessibly_and_answers_the_pointer() {
     let mut shell = session_shell();
-    shell.input.interaction_selection = selection();
+    shell.docs.restore_primary_interaction_selection(selection());
     let mut request = ChromeDialogRequest::from_definition("test", &kinds_dialog(), None, Terminology::Native, Locale::De);
     request.use_selection(6, &selection());
     let theme = Theme::light();

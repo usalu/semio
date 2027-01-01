@@ -2,6 +2,34 @@
 
 #[cfg(test)]
     #[test]
+    fn typed_property_audits_charge_exact_owned_payloads() {
+        use semio_framework_graph_manifest::{PropertyBag, PropertyValue as P};
+        use semio_os_infinite_board_normal_scene::{BoardDeleteKind, BoardPropertyAudit};
+        let properties: PropertyBag = [
+            ("i".into(), P::Integer("9007199254740993".into())),
+            ("r".into(), P::Ref("ä/path".into())),
+            ("b".into(), P::Bytes(vec![0, 1, 255])),
+        ].into_iter().collect();
+        let (nodes, bytes) = semio_os_infinite_board_normal_model::board_property_retirement_credits(&properties).unwrap();
+        assert_eq!((nodes, bytes), (3, 3 + 16 + "ä/path".len() + 3));
+        let mut audit = BoardPropertyAudit::new(BoardDeleteKind::Node, "node".into(), properties.clone());
+        let mut turns = 0;
+        while !audit.step() {
+            turns += 1;
+            assert!(turns < 64);
+        }
+        let (_, _, restored, audited_nodes, audited_bytes, fault) = audit.take_result().unwrap();
+        assert_eq!(restored, properties);
+        assert_eq!((audited_nodes, audited_bytes), (nodes + 1, bytes));
+        assert!(fault.is_none());
+        for value in [P::Integer("9".repeat(BOARD_POINTER_BYTE_CAPACITY)), P::Ref("x".repeat(BOARD_POINTER_BYTE_CAPACITY)), P::Bytes(vec![0; BOARD_POINTER_BYTE_CAPACITY])] {
+            let over: PropertyBag = [("x".into(), value)].into_iter().collect();
+            assert!(semio_os_infinite_board_normal_model::board_property_retirement_credits(&over).is_err());
+        }
+    }
+
+#[cfg(test)]
+    #[test]
     fn board_snapshot_json_vectors_match_the_json_oracle() {
         let vectors: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/🔣️board-ingress.json")).unwrap();
         for fixture in vectors.as_array().unwrap() {
@@ -314,3 +342,74 @@
         let refused = BOARD_DESCRIPTOR_ITEM_CAPACITY / 12 + 1;
         assert!(!{let mut accepted=|_|true;let mut control=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64*1024*1024,&mut accepted);load_board_snapshot_json(&mut host.scene, &mut host.focus, &mut host.style, &mut host.outbox,&board(refused, 11),&mut control)}, "a descriptor past {BOARD_DESCRIPTOR_ITEM_CAPACITY} entities must be refused");
     }
+
+#[cfg(test)]
+#[test]
+fn directed_board_link_policy_agrees_with_multigraph_vectors() {
+    use semio_os_infinite_board_normal_scene::{handle_eligible_link_target_ring, planned_link_edge_id};
+    let vectors: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/🔣️link-policy.json")).unwrap();
+    let mut host = BoardHost::new();
+    for (policy, expected_column) in [("multigraph", 2), ("exclusive", 3)] {
+        let mut fixture = vectors["snapshot"].clone();
+        fixture["linkPolicy"] = policy.into();
+        let mut accepted = |_| true;
+        let mut control = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64 * 1024 * 1024, &mut accepted);
+        assert!(load_board_snapshot_json(&mut host.scene, &mut host.focus, &mut host.style, &mut host.outbox, &fixture.to_string(), &mut control));
+        for row in vectors["attempts"].as_array().unwrap() {
+            let source = row[0].as_str().unwrap();
+            let target = row[1].as_str().unwrap();
+            let expected = row[expected_column].as_bool().unwrap();
+            assert_eq!(handle_eligible_link_target_ring(&host.scene, &host.style, target, source), expected, "{policy}: {source} -> {target}");
+            assert_eq!(planned_link_edge_id(&host.scene, &host.style, source, target).is_some(), expected, "{policy}: {source} -> {target}");
+            assert_eq!(semio_os_infinite_board_normal_focus::try_commit_link_edge(&mut host.scene, &mut host.style, &mut host.outbox, source, target, None), expected, "{policy}: {source} -> {target}");
+        }
+        let count = host.scene.edges.values().filter(|edge| edge.source == "a_out" && edge.target == "b_in").count();
+        assert_eq!(count, if expected_column == 2 { 2 } else { 1 });
+        if expected_column == 2 {
+            use semio_os_infinite_board_normal_scene::BoardEdgeRoutes;
+            host.scene.camera.zoom = 2.0;
+            let routes = BoardEdgeRoutes::new(&host.scene);
+            for edge in host.scene.edges.values().filter(|edge| edge.source == "a_out" && edge.target == "b_in" || edge.source == "d_out" && edge.target == "d_in") {
+                let midpoint = routes.curve(&host.scene, &host.style, edge).unwrap().eval(0.5);
+                let pick = semio_os_infinite_board_normal_focus::resolve_hit_world(&host.scene, &host.focus, &host.style, midpoint);
+                assert_eq!(pick.as_deref(), Some(edge.id.as_str()), "individually pickable at routed midpoint");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn physical_delete_selection_preserves_unselected_owners() {
+    let cases: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/physical-delete.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let mut host = BoardHost::default();
+        let snapshot = case["snapshot"].to_string();
+        let mut accepted = |_| true;
+        let mut control = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64 * 1024 * 1024, &mut accepted);
+        assert!(load_board_snapshot_json(&mut host.scene, &mut host.focus, &mut host.style, &mut host.outbox, &snapshot, &mut control));
+        while host.outbox.pop_owned_event().is_some() {}
+        let selection = case["selection"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        set_selection_ids_silent(&mut host.scene, &mut host.focus, &mut host.outbox, &selection);
+        board_delete_selection(&mut host.scene, &mut host.outbox, &mut host.commit);
+        let live = semio_framework_job::root_cancel_token();
+        for _ in 0..2048 {
+            if host.commit.pending_delete_planning.is_none() && host.commit.pending_delete_operation.is_none() { break; }
+            let _ = with_board_step_context(1, live.clone(), |context| host.step_event_authority(context));
+        }
+        assert!(host.commit.pending_delete_planning.is_none() && host.commit.pending_delete_operation.is_none(), "{}", case["id"]);
+        let nodes = host.scene.nodes.keys().cloned().collect::<Vec<_>>();
+        let edges = host.scene.edges.keys().cloned().collect::<Vec<_>>();
+        let expected = |key| case[key].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        assert_eq!(nodes, expected("nodes"), "{}", case["id"]);
+        assert_eq!(edges, expected("edges"), "{}", case["id"]);
+        let mut node_deletes = 0;
+        let mut edge_deletes = 0;
+        while let Some(event) = host.outbox.pop_owned_event() {
+            if event.kind() == BoardEventKind::NodeDelete { node_deletes += 1; }
+            if event.kind() == BoardEventKind::EdgeDelete { edge_deletes += 1; }
+        }
+        assert_eq!(node_deletes, case["nodeDeletes"].as_u64().unwrap(), "{}", case["id"]);
+        assert_eq!(edge_deletes, case["edgeDeletes"].as_u64().unwrap(), "{}", case["id"]);
+    }
+}

@@ -95,7 +95,7 @@ fn asset_item(asset: &crate::ShootingAsset, active: bool, labels: &ShootingLabel
     if active {
         item = item.description(semio_plugin::UiText::try_from_str(labels.active_row.as_str()).ok_or_else(admission)?);
     }
-    for (icon, label, verb) in [("refresh-cw", labels.replace_model.as_str(), "replaceAssetRequest"), ("trash-2", labels.delete_asset.as_str(), "deleteAsset")] {
+    for (icon, label, verb) in [("refresh-cw", labels.replace_model.as_str(), "replaceAssetRequest"), ("box", labels.replace_with_brep.as_str(), "openBrepPicker"), ("trash-2", labels.delete_asset.as_str(), "deleteAsset")] {
         item = item.try_row_action(row_action(icon, label, verb, RowActionPlacement::Menu)?).map_err(|_| admission())?;
     }
     item.try_build().map_err(|_| admission())

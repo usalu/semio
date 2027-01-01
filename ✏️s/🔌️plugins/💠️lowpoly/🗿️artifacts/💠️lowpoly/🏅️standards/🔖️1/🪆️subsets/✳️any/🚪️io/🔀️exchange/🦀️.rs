@@ -308,7 +308,7 @@ pub fn export_file(snapshot: &LowpolySnapshot, format: &str, options: &ExportOpt
             let bundle = export::obj::v3_0::any::export(snapshot, options, &stem)?;
             let mut companions = bundle.textures;
             companions.extend(bundle.mtl.map(|mtl| (format!("{stem}.mtl"), mtl.into_bytes())));
-            packed(&stem, row, semio_s_artifact_stdio_obj::engine::encode_obj(&bundle.obj).into_bytes(), companions)?
+            packed(&stem, row, semio_s_artifact_stdio_obj::engine::encode_obj(&bundle.obj).map_err(SceneError::unreadable)?.into_bytes(), companions)?
         }
         "ply" | "ply-binary" => {
             let bundle = export::ply::v1_0::any::export(snapshot, options, &stem)?;

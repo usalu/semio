@@ -1,7 +1,7 @@
 import { ifcRealPropertyUnits } from "./ifc-real-properties.ts";
 import { equalIfcValue, equalIfcValueSteps, runIfcEditAsync, type IfcDiff } from "../🧬️schema/🔺️diff/🟦️.ts";
-import type { IfcEditHistory } from "../🧬️schema/🧬️mutations/🟦️.ts";
-import type { IfcEntity, IfcValue } from "../🧬️schema/📸️snapshot/🟦️.ts";
+import type { IfcEditEvent, IfcEditHistory } from "../🧬️schema/🧬️mutations/🟦️.ts";
+import type { IfcEntity, IfcSnapshot, IfcValue } from "../🧬️schema/📸️snapshot/🟦️.ts";
 import { captureIfcIoControlScope, ifcCheckpoint, type IfcIoControl } from "../🚪️io/control.ts";
 import { IfcStepReader } from "../🚪️io/step-reader.ts";
 import { prepareIfcStepSource } from "../🚪️io/step-source.ts";
@@ -24,7 +24,7 @@ const unsetRetypes = new WeakMap<SourcePlan, Map<bigint, Set<number>>>();
 type SourceScalarValidator = (ifcType: string, value: IfcValue, control: IfcIoControl) => Promise<boolean>;
 type SourceEdit = { start: number; end: number; text: string | Blob };
 
-async function sourceValueKind(value: IfcValue, control: IfcIoControl, allowLabel = false): Promise<"text" | "number" | "coordinates" | "references" | "typed-label" | "typed-boolean" | "typed-integer" | "typed-text" | "typed-logical" | "typed-real" | "typed-identifier" | "typed-count" | undefined> {
+async function sourceValueKind(value: IfcValue, control: IfcIoControl, allowLabel = false): Promise<"text" | "number" | "coordinates" | "references" | "placement-reference" | "typed-label" | "typed-boolean" | "typed-integer" | "typed-text" | "typed-logical" | "typed-real" | "typed-identifier" | "typed-count" | undefined> {
   if (allowLabel && value.kind === "typedValue" && value.value.items.length === 1) {
       const item = value.value.items[0];
       if (value.value.name === "IFCLABEL" && item?.kind === "string")
@@ -48,6 +48,7 @@ async function sourceValueKind(value: IfcValue, control: IfcIoControl, allowLabe
   }
   if (value.kind === "string" || value.kind === "unset") return "text";
   if (value.kind === "integer" || value.kind === "real") return "number";
+  if (value.kind === "reference") return "placement-reference";
   if (value.kind !== "aggregate" || !value.value.length) return;
   if (value.value.length === 3 && value.value.every(item => item.kind === "integer" || item.kind === "real")) return "coordinates";
   for (const [index, item] of value.value.entries()) {
@@ -129,7 +130,7 @@ function sectionStationMeasure(value:IfcValue):boolean {
   return Number.isFinite(number)&&number>=0;
 }
 
-async function inspectArguments(reader: IfcStepReader, requested: ReadonlyMap<number, IfcValue>, output: SourceEdit[], labels?: ReadonlySet<number>, expected?: ReadonlyMap<number, IfcValue>, validateScalar?: SourceScalarValidator, retyped?: ReadonlySet<number>, captureEqual = false, sectionStation: "point"|"fixed"|undefined = undefined, quantityLength = false): Promise<boolean> {
+async function inspectArguments(reader: IfcStepReader, requested: ReadonlyMap<number, IfcValue>, output: SourceEdit[], labels?: ReadonlySet<number>, expected?: ReadonlyMap<number, IfcValue>, validateScalar?: SourceScalarValidator, retyped?: ReadonlySet<number>, captureEqual = false, sectionStation: "point"|"fixed"|undefined = undefined, quantityLength = false, placementSlots?:ReadonlyMap<number,boolean>): Promise<boolean> {
   await reader.take("(");
   let index = 0, matched = 0;
   if (!await reader.is(")")) {
@@ -156,6 +157,9 @@ async function inspectArguments(reader: IfcStepReader, requested: ReadonlyMap<nu
                 (!sectionStation&&!await sourceValueKind(value, reader.control, true)) || !validateScalar ||
                 !await validateScalar(value.value.name, value.value.items[0]!, reader.control)) return false;
           }
+        } else if(replacementKind==="placement-reference"){
+          const optional=placementSlots?.get(slot);
+          if(optional===undefined||before.kind!=="reference"&&!(optional&&before.kind==="unset"))return false;
         } else if (!kind || kind !== replacementKind) return false;
         matched++;
         const same = kind === "references"
@@ -215,11 +219,12 @@ export async function inspectIfc4x3Source(text: string, requested: SourcePlan, o
     }
     const added = admittedSuffix.get(requested);
     if ((added?.length ?? 0) !== addedIds.size) return;
-    const seenAdded = new Set<bigint>();
+    const seenAdded = new Set<bigint>(), placementTargets=new Map<bigint,string>();
     for (const [index, entity] of (added ?? []).entries()) {
       if (index % 1024 === 0) await ifcCheckpoint(control, "source-append-identities", index, addedIds.size);
       if (!addedIds.has(entity.id) || seenAdded.has(entity.id) || requested.removed?.has(entity.id) || requested.entities.has(entity.id)) return;
       seenAdded.add(entity.id);
+      if(entity.name==="IFCCARTESIANPOINT"||entity.name==="IFCAXIS2PLACEMENT3D"||entity.name==="IFCDIRECTION")placementTargets.set(entity.id,entity.name);
     }
     if (!changes && !addedIds.size && !requested.fileName && !requested.fileNameFirst) return [];
     if (requested.fileName && requested.fileNameFirst) return;
@@ -260,7 +265,15 @@ export async function inspectIfc4x3Source(text: string, requested: SourcePlan, o
         if(quantityLength&&(name!==quantityName||slots.size!==1||!slots.has(3)))return;
         const sectionStation=expected?.has(0)===true&&name==="IFCPOINTBYDISTANCEEXPRESSION"?"point":name==="IFCFIXEDREFERENCESWEPTAREASOLID"&&expected&&[...expected.keys()].every(index=>index===3||index===4)?"fixed":undefined;
         if(expected&&(!sectionStation&&(expected.size!==1||name!=="IFCPROPERTYSINGLEVALUE"||!expected.has(2))||sectionStation==="point"&&expected.size!==1||sectionStation==="fixed"&&(expected.size!==slots.size||[...slots.keys()].some(index=>!expected.has(index)))))return;
-        if (!await inspectArguments(reader, slots, output, requested.typedPropertySlots?.get(id), expected, validateScalar, unsetRetypes.get(requested)?.get(id), captureEqual, sectionStation, quantityLength)) return;
+        const placementSlots=new Map<number,boolean>();
+        if(placementTargets.size)for(const [slot,value] of slots){
+          if(value.kind!=="reference")continue;
+          const target=placementTargets.get(value.value);
+          if(name==="IFCLOCALPLACEMENT"&&slot===1&&target==="IFCAXIS2PLACEMENT3D")placementSlots.set(slot,false);
+          if(name==="IFCAXIS2PLACEMENT3D"&&slot===0&&target==="IFCCARTESIANPOINT")placementSlots.set(slot,false);
+          if(name==="IFCAXIS2PLACEMENT3D"&&(slot===1||slot===2)&&target==="IFCDIRECTION")placementSlots.set(slot,true);
+        }
+        if (!await inspectArguments(reader, slots, output, requested.typedPropertySlots?.get(id), expected, validateScalar, unsetRetypes.get(requested)?.get(id), captureEqual, sectionStation, quantityLength, placementSlots)) return;
       }
       if (++found === changes && !addedIds.size) {
         await ifcCheckpoint(control, "source-edit-slots", reader.origin(), text.length);
@@ -285,11 +298,15 @@ export async function inspectIfc4x3Source(text: string, requested: SourcePlan, o
   });
 }
 
-/** 📜 Derive the applied lane from the acknowledged local journal, including undo and redo. */
-export async function planIfc4x3SourceHistory(history: IfcEditHistory, control: IfcIoControl): Promise<SourcePlan | undefined> {
+export type IfcCandidateSource = {event:IfcEditEvent;snapshot:IfcSnapshot};
+
+/** 📜 Derives exact source spans for the committed or prepared edit revision. */
+export async function planIfc4x3SourceHistory(history: IfcEditHistory, control: IfcIoControl, pending?:IfcCandidateSource): Promise<SourcePlan | undefined> {
   const revision = history.revision;
+  if(pending&&pending.event.revision!==revision+1)return;
   const events = await history.readEvents({ signal: control.signal, onProgress: control.progress, yieldEvery: 256 });
   if (history.revision !== revision) return;
+  if(pending)events.push(pending.event);
   const active: typeof events[number][] = [];
   for (const [index, event] of events.entries()) {
     if (index % 1024 === 0) await ifcCheckpoint(control, "source-edit-history", index, events.length);
@@ -377,7 +394,7 @@ export async function planIfc4x3SourceHistory(history: IfcEditHistory, control: 
   }
   if (history.revision !== revision) return;
   if (!plan.addedIds?.size) return plan;
-  const snapshot = await history.readSnapshot({ signal: control.signal, onProgress: control.progress, yieldEvery: 256 });
+  const snapshot = pending?.snapshot ?? await history.readSnapshot({ signal: control.signal, onProgress: control.progress, yieldEvery: 256 });
   if (history.revision !== revision || plan.addedIds.size > snapshot.entities.length) return;
   const start = snapshot.entities.length - plan.addedIds.size;
   for (let index = start; index < snapshot.entities.length; index++) {

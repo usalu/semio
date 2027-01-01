@@ -1,0 +1,217 @@
+[
+  {
+    "id": "canonical",
+    "revisionByte": 17,
+    "tool": "transform",
+    "camera": [
+      0,
+      0,
+      1
+    ],
+    "selection": [],
+    "sheet": [],
+    "linear": null,
+    "digest": "7969a1b1c2ce5a983477490ba4f0899c4496bb6ad08d9f3afc5bf065be264d29"
+  },
+  {
+    "id": "hover-only",
+    "revisionByte": 17,
+    "tool": "transform",
+    "camera": [
+      0,
+      0,
+      1
+    ],
+    "selection": [],
+    "sheet": [],
+    "linear": null,
+    "hovered": [
+      "rail#4"
+    ],
+    "digest": "7969a1b1c2ce5a983477490ba4f0899c4496bb6ad08d9f3afc5bf065be264d29"
+  },
+  {
+    "id": "selection",
+    "revisionByte": 17,
+    "tool": "transform",
+    "camera": [
+      0,
+      0,
+      1
+    ],
+    "selection": [
+      "linear:target"
+    ],
+    "sheet": [],
+    "linear": null,
+    "digest": "1a8411d5c357cfb91f1548b9a2dd2fa4c2010c5130787e0e25c087188751cf28"
+  },
+  {
+    "id": "tool",
+    "revisionByte": 17,
+    "tool": "measure",
+    "camera": [
+      0,
+      0,
+      1
+    ],
+    "selection": [],
+    "sheet": [],
+    "linear": null,
+    "digest": "1a2394f332762032445aea58da33df035c8fa26f0e09742cb03070bb7af6967a"
+  },
+  {
+    "id": "offset",
+    "revisionByte": 17,
+    "tool": "transform",
+    "camera": [
+      2,
+      0,
+      1
+    ],
+    "selection": [],
+    "sheet": [],
+    "linear": null,
+    "digest": "f56431fc59d40cfd82f5b0a5266db36821efb33c7c3c65e4e63c9e2c5152c0b4"
+  },
+  {
+    "id": "sheet-run",
+    "revisionByte": 17,
+    "tool": "transform",
+    "camera": [
+      0,
+      0,
+      1
+    ],
+    "selection": [],
+    "sheet": [
+      {
+        "partId": "rail",
+        "copy": 4,
+        "stockId": "panel",
+        "stockCopy": 0,
+        "pose": {
+          "x": 0,
+          "y": 2,
+          "angle": 0,
+          "mirrored": false
+        },
+        "pinned": false
+      }
+    ],
+    "linear": null,
+    "digest": "c6705a9e3b2260343a77e1aa8e06b83762c77df412b14ae047e1337800fa40c0"
+  },
+  {
+    "id": "sheet-solver-move",
+    "revisionByte": 17,
+    "tool": "transform",
+    "camera": [
+      0,
+      0,
+      1
+    ],
+    "selection": [],
+    "sheet": [
+      {
+        "partId": "rail",
+        "copy": 4,
+        "stockId": "panel",
+        "stockCopy": 0,
+        "pose": {
+          "x": 3,
+          "y": 2,
+          "angle": 0,
+          "mirrored": false
+        },
+        "pinned": false
+      }
+    ],
+    "linear": null,
+    "digest": "b19d323d8a80405ef3857ecfda21abf55268c62e2dc15d68901032b35dd39de8"
+  },
+  {
+    "id": "linear-solver",
+    "revisionByte": 17,
+    "tool": "transform",
+    "camera": [
+      0,
+      0,
+      1
+    ],
+    "selection": [],
+    "sheet": [],
+    "linear": {
+      "placements": [
+        {
+          "instance": {
+            "partId": "rail",
+            "copy": 4
+          },
+          "distance": 2,
+          "translation": [
+            0,
+            2
+          ],
+          "angle": 0
+        }
+      ],
+      "unplaced": [
+        {
+          "partId": "rail",
+          "copy": 7
+        }
+      ]
+    },
+    "digest": "c831fe47aa5bedf4df758ab4af6e237076f1bf95f5dcbebc3cb1360d14c4392b"
+  },
+  {
+    "id": "linear-solver-move",
+    "revisionByte": 17,
+    "tool": "transform",
+    "camera": [
+      0,
+      0,
+      1
+    ],
+    "selection": [],
+    "sheet": [],
+    "linear": {
+      "placements": [
+        {
+          "instance": {
+            "partId": "rail",
+            "copy": 4
+          },
+          "distance": 2,
+          "translation": [
+            0,
+            3
+          ],
+          "angle": 0
+        }
+      ],
+      "unplaced": [
+        {
+          "partId": "rail",
+          "copy": 7
+        }
+      ]
+    },
+    "digest": "85c2b5d1e61400b4de56c180c4e9a38caa86bd052eecf8319f4a2b58520acad2"
+  },
+  {
+    "id": "new-base",
+    "revisionByte": 18,
+    "tool": "transform",
+    "camera": [
+      0,
+      0,
+      1
+    ],
+    "selection": [],
+    "sheet": [],
+    "linear": null,
+    "digest": "9609a9bf51c90f04d108172b0d824c4de061e573a9b5bdd30a26affa96cf98b9"
+  }
+]

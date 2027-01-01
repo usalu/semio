@@ -20,7 +20,7 @@ fn push<'a>(values:&mut Vec<&'a PropertyValue>,value:&'a PropertyValue,c:&mut Sq
 fn property_rows(value:&PropertyValue,total:&mut usize,c:&mut SqliteSnapshotControl<'_>,phase:SqliteSnapshotPhase)->Result<(),ValueError>{
  let mut stack=transfer::reserve(1,c)?;stack.push(value);
  while let Some(value)=stack.pop(){
-  add(total,match value{PropertyValue::Null=>1,PropertyValue::Bool(_)|PropertyValue::Number(_)|PropertyValue::String(_)=>2,PropertyValue::Array(values)=>values.len().checked_add(1).ok_or_else(||limit("Rewriting array count overflow"))?,PropertyValue::Object(values)=>values.len().checked_add(1).ok_or_else(||limit("Rewriting object count overflow"))?},c)?;
+  add(total,match value{PropertyValue::Null=>1,PropertyValue::Bool(_)|PropertyValue::Number(_)|PropertyValue::String(_)|PropertyValue::Integer(_)|PropertyValue::Bytes(_)|PropertyValue::Ref(_)=>2,PropertyValue::Array(values)=>values.len().checked_add(1).ok_or_else(||limit("Rewriting array count overflow"))?,PropertyValue::Object(values)=>values.len().checked_add(1).ok_or_else(||limit("Rewriting object count overflow"))?},c)?;
   match value{PropertyValue::Array(values)=>for value in values{push(&mut stack,value,c)?;},PropertyValue::Object(values)=>for value in values.values(){push(&mut stack,value,c)?;},_=>{}}
   c.checkpoint(phase,*total,0)?;
  }
@@ -39,13 +39,15 @@ enum Edge<'a>{Array(i64,usize),Object(i64,usize,&'a str)}
 fn property(value:&PropertyValue,out:&mut Projection<'_,'_>,total:usize)->Result<i64,ValueError>{
  let mut stack=out.allocate_frontier(1)?;stack.push((None,value));let mut root=None;
  while let Some((edge,value))=stack.pop(){
-  let variant=match value{PropertyValue::Null=>"null",PropertyValue::Bool(_)=>"bool",PropertyValue::Number(_)=>"number",PropertyValue::String(_)=>"string",PropertyValue::Array(_)=>"array",PropertyValue::Object(_)=>"object"};
+  let variant=match value{PropertyValue::Null=>"null",PropertyValue::Bool(_)=>"bool",PropertyValue::Number(_)=>"number",PropertyValue::String(_)=>"string",PropertyValue::Integer(_)=>"integer",PropertyValue::Bytes(_)=>"bytes",PropertyValue::Ref(_)=>"ref",PropertyValue::Array(_)=>"array",PropertyValue::Object(_)=>"object"};
   let id=out.insert("rewriting_value",&[Cell::Text(variant)])?;
   match edge{None=>root=Some(id),Some(Edge::Array(parent,n))=>{out.insert("rewriting_array_element",&[Cell::Integer(parent),Cell::Integer(ordinal(n)?),Cell::Integer(id)])?;},Some(Edge::Object(parent,n,key))=>{out.insert("rewriting_object_member",&[Cell::Integer(parent),Cell::Integer(ordinal(n)?),Cell::Text(key),Cell::Integer(id)])?;}}
   match value{
    PropertyValue::Null=>{},PropertyValue::Bool(value)=>{out.insert("rewriting_boolean",&[Cell::Integer(id),Cell::Integer(i64::from(*value))])?;},
    PropertyValue::Number(value)=>{insert_ieee754(out,"rewriting_number",&[Cell::Integer(id),Cell::Real(*value)],&[FloatColumn::Binary64(2)])?;},
-   PropertyValue::String(value)=>{out.insert("rewriting_string",&[Cell::Integer(id),Cell::Text(value)])?;},
+   PropertyValue::Integer(value)=>{super::integer(value,out.control,SqliteSnapshotPhase::ProjectSnapshot)?;out.insert("rewriting_scalar",&[Cell::Integer(id),Cell::Text(value)])?;},
+   PropertyValue::String(value)|PropertyValue::Ref(value)=>{out.insert("rewriting_scalar",&[Cell::Integer(id),Cell::Text(value)])?;},
+   PropertyValue::Bytes(value)=>{out.insert("rewriting_scalar",&[Cell::Integer(id),Cell::Blob(value)])?;},
    PropertyValue::Array(values)=>for(n,value)in values.iter().enumerate().rev(){out.push_frontier(&mut stack,(Some(Edge::Array(id,n)),value))?;},
    PropertyValue::Object(values)=>for(n,(key,value))in values.iter().enumerate().rev(){out.push_frontier(&mut stack,(Some(Edge::Object(id,n,key)),value))?;},
   }

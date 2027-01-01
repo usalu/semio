@@ -1,0 +1,11 @@
+# Native lock continuation observer
+
+The sole late-selection observer was started under governed run `20261231T170507936Z-67828-zog362`, wrapper PID 67828, owner PID 67839, interactive session 19183. Before start the selection file and owner lease were absent; the existing verifier watcher `20261231T161052548Z-55134-vdpc9z` PID 55134 was running, and the frozen anchor had SHA-256 `6f733090ecfaac5e3da21aeb6ecb79dfd030d2ddbdd480d51d8a706bdc547eaf`. After start the owned lease existed and the selection remained absent.
+
+Command: `repo tools exec --light bun -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-lock-continuation.ts 20261231T161052548Z-55134-vdpc9z 6f733090ecfaac5e3da21aeb6ecb79dfd030d2ddbdd480d51d8a706bdc547eaf`.
+
+The observer waits until the exact watcher exits successfully and the coordinator atomically publishes `🗑️generated/bim-lock-continuation-selection.json`. Coordinator command `repo tools exec --light bun -- <ticket>/bim-lock-continuation.ts --select <final-source-run-SHA256>` validates the then-current source-run bytes and publishes once without replacing a prior selection. No selection has been published. The observer checks the selection bytes and source-run digest again before source assembly and after it; it verifies the accepted native lock report against the frozen anchor and invokes the existing guarded source and artifact handoffs. It stops before browser, visual verdict and Pages promotion. A pending or failed lock review stops rather than bypasses the verifier.
+
+The owner directory serializes instances of this observer and stores its PID. It cannot exclude a separate manual source or artifact run; coordinate with the observer owner before any such launch. A hard-killed observer can leave a lease that must be checked for a live owner before any recovery. A changed or removed published selection is refused.
+
+Governed run `20261231T170443795Z-66914-zb6wux` passed 29 tests and 96 assertions across eligibility vectors with SQLite, missing/late/malformed/replaced selection, atomic single-winner publication, concurrency lease, cancellation, failure boundaries, and source/build receipt resumption. These are fixture results; no candidate source or build was launched by this readback.

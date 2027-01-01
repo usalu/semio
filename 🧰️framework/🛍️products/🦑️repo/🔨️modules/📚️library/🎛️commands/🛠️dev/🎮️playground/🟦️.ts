@@ -224,7 +224,7 @@ async function preparePlaygroundModels(workspace: string, invocation: ScriptInvo
 export async function withPlaygroundRunSourceV1<T>(workspace: string, invocation: ScriptInvocation, selection: Readonly<{ pluginIds: ReadonlySet<string>; generated: readonly (readonly string[])[]; cargo?: readonly Readonly<{ manifest: string; arguments: readonly string[] }>[] }>, body: (source: RunSourceV1) => Promise<T>): Promise<T> {
   await ensurePlaygroundGeneratedInputsV1(workspace, invocation, selection.generated);
   const [{ captureComponentRunSourceV1 }, { retryOnConcurrentEditV1 }] = await Promise.all([
-    import("../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts"),
+    import("../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️capture/🟦️.ts"),
     import("../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts"),
   ]);
   const control = scriptCompilerAdmissionControlV1(invocation, "playground:run-source", 0);

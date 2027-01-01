@@ -1,0 +1,156 @@
+{
+  "cases": [
+    {
+      "id": "heartbeat-past-original-deadline",
+      "stepSeconds": 120,
+      "heartbeatCount": 120,
+      "described": true,
+      "terminal": "complete",
+      "expected": "proof"
+    },
+    {
+      "id": "failed-descriptor",
+      "stepSeconds": 120,
+      "heartbeatCount": 0,
+      "described": false,
+      "terminal": "failed",
+      "expected": "failed"
+    },
+    {
+      "id": "quiet-descriptor",
+      "stepSeconds": 120,
+      "heartbeatCount": 0,
+      "described": false,
+      "terminal": null,
+      "expected": "inactive"
+    },
+    {
+      "id": "completion-without-descriptors",
+      "stepSeconds": 120,
+      "heartbeatCount": 0,
+      "described": false,
+      "terminal": "complete",
+      "expected": "inactive"
+    },
+    {
+      "id": "cancelled-descriptor",
+      "stepSeconds": 120,
+      "heartbeatCount": 0,
+      "described": false,
+      "terminal": "cancelled",
+      "expected": "failed"
+    }
+  ],
+  "finisherCases": [
+    {
+      "id": "verified-owner-output",
+      "records": [
+        "announcement",
+        "complete",
+        "verified"
+      ],
+      "expected": "admitted"
+    },
+    {
+      "id": "owner-complete-before-verification",
+      "records": [
+        "announcement",
+        "complete"
+      ],
+      "expected": "inactive"
+    },
+    {
+      "id": "verified-other-output",
+      "records": [
+        "announcement",
+        "complete",
+        "other"
+      ],
+      "expected": "inactive"
+    },
+    {
+      "id": "failed-owner",
+      "records": [
+        "announcement",
+        "failed"
+      ],
+      "expected": "failed"
+    },
+    {
+      "id": "verification-without-owner",
+      "records": [
+        "announcement",
+        "verified"
+      ],
+      "expected": "inactive"
+    },
+    {
+      "id": "child-failure-before-exact-success",
+      "records": [
+        "retryCrash",
+        "announcement",
+        "complete",
+        "verified"
+      ],
+      "expected": "admitted"
+    }
+  ],
+  "completedSiteCases": [
+    {
+      "id": "exact-frozen-frontend",
+      "steps": [
+        "source",
+        "announce",
+        "complete"
+      ],
+      "expected": "verified"
+    },
+    {
+      "id": "foreign-frozen-frontend",
+      "steps": [
+        "foreign",
+        "announce",
+        "complete"
+      ],
+      "expected": "refused"
+    },
+    {
+      "id": "unfinished-owner",
+      "steps": [
+        "source",
+        "announce"
+      ],
+      "expected": "refused"
+    },
+    {
+      "id": "previous-frontend-before-retry",
+      "steps": [
+        "source",
+        "retry",
+        "announce",
+        "complete"
+      ],
+      "expected": "refused"
+    },
+    {
+      "id": "paired-frontend-source",
+      "steps": [
+        "foreign",
+        "announce",
+        "complete"
+      ],
+      "split": true,
+      "expected": "verified"
+    },
+    {
+      "id": "paired-component-root-is-not-the-frontend",
+      "steps": [
+        "source",
+        "announce",
+        "complete"
+      ],
+      "split": true,
+      "expected": "refused"
+    }
+  ]
+}

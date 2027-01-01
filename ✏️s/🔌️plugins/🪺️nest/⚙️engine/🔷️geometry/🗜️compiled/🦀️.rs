@@ -1,12 +1,29 @@
 //! 🗜️ A validated problem compiled for solving: flattened part shapes, their allowed orientations per
 //! stock, stock borders and obstacles, and the clearances between them.
 
-use crate::problem::{Contour, PlanarPart, PlanarProblem, PlanarStock, Point, Rotation};
-use crate::shape::{flatten_checked, perimeter, poles, signed_area, Aabb, Circle, Polygon};
+use crate::problem::{Contour, PlanarPart, PlanarProblem, Point, Rotation};
+use crate::shape::{Aabb, Circle, PolePreparation, Polygon};
 use semio_s_plugin_nest_foundation::{trig, InstanceId, NestRefusal, ProblemMapping};
 use std::collections::BTreeMap;
 use std::f64::consts::{PI, TAU};
 use std::sync::Arc;
+
+#[path = "🪡️compiled-ring/🦀️.rs"]
+mod compiled_ring;
+#[path = "🏗️part-geometry/🦀️.rs"]
+mod part_geometry;
+#[path = "♻️stock-comparison/🦀️.rs"]
+mod stock_comparison;
+#[path = "🏗️stock-preparation/🦀️.rs"]
+mod stock_preparation;
+#[path = "🧭️part-orientations/🦀️.rs"]
+mod part_orientations;
+
+use compiled_ring::PartComparison;
+use part_geometry::{PartBasePreparation, PartGeometry};
+use part_orientations::PartPreparation;
+use stock_comparison::StockComparison;
+use stock_preparation::StockPreparation;
 
 /// 🤏️ Separation demanded where the rules allow touching.
 pub const CONTACT: f64 = 1e-7;
@@ -16,6 +33,8 @@ pub const PLAY: f64 = 1e-4;
 pub const MAX_INSTANCES: usize = 100_000;
 const FREE_SAMPLES: usize = 24;
 const ANGLE_EPSILON: f64 = 1e-7;
+const CONTOUR_WORK_BATCH: usize = 32;
+const INSTANCE_WORK_BATCH: usize = 256;
 
 /// 🧭️ A part under one rotation and mirroring, about the part origin.
 #[derive(Debug)]
@@ -30,7 +49,6 @@ pub struct Oriented {
 /// 🧱️ One compiled part.
 #[derive(Debug)]
 pub struct Part {
-    pub source: PlanarPart,
     /// ✂️ Outline counter-clockwise, then holes clockwise.
     pub rings: Arc<[Vec<Point>]>,
     pub area: f64,
@@ -40,6 +58,7 @@ pub struct Part {
     pub base: Arc<Oriented>,
     /// 🔄️ Allowed orientations per stock index; empty where the part may not go there.
     pub orientations: Vec<Vec<Arc<Oriented>>>,
+    orientations_by_key: BTreeMap<(u64, bool), Arc<Oriented>>,
 }
 
 impl Part {
@@ -48,10 +67,6 @@ impl Part {
         orient(&self.base, angle, mirrored)
     }
 
-    /// 🆓️ Whether any angle is allowed.
-    pub fn free(&self) -> bool {
-        matches!(self.source.rotation, Rotation::Free)
-    }
 }
 
 /// 🚧️ A region of a sheet no part may enter, with the clearance around it.
@@ -92,6 +107,7 @@ fn retire_part(parts: &mut Vec<Part>) -> bool {
         part.orientations.pop();
         return true;
     }
+    if part.orientations_by_key.pop_first().is_some() { return true; }
     parts.pop();
     true
 }
@@ -105,8 +121,32 @@ fn retire_stock(stock: &mut Vec<Arc<Stock>>) -> bool {
     true
 }
 
+fn retire_edges(contour: &mut Contour) -> bool {
+    let len = contour.edges.len();
+    contour.edges.truncate(len.saturating_sub(64));
+    len != 0
+}
+
+fn retire_contours(contours: &mut Vec<Contour>) -> bool {
+    if contours.last_mut().is_some_and(retire_edges) { return true; }
+    contours.pop().is_some()
+}
+
 fn retire_problem(problem: &mut PlanarProblem) -> bool {
-    problem.parts.pop().is_some() || problem.stock.pop().is_some()
+    if let Some(part) = problem.parts.last_mut() {
+        if retire_edges(&mut part.outline) || retire_contours(&mut part.holes) { return true; }
+        problem.parts.pop();
+        return true;
+    }
+    let Some(stock) = problem.stock.last_mut() else { return false; };
+    if retire_edges(&mut stock.outline) || retire_contours(&mut stock.holes) || retire_contours(&mut stock.defects) {
+        return true;
+    }
+    if stock.zones.last_mut().is_some_and(|zone| retire_edges(&mut zone.contour)) || stock.zones.pop().is_some() {
+        return true;
+    }
+    problem.stock.pop();
+    true
 }
 
 /// 🧹️ An exclusive model being retired; it must not be used for solving after this begins.
@@ -145,30 +185,17 @@ fn same_angle(a: f64, b: f64) -> bool {
     difference < ANGLE_EPSILON || TAU - difference < ANGLE_EPSILON
 }
 
-fn finite(contour: &Contour) -> bool {
-    let point = |p: Point| p[0].is_finite() && p[1].is_finite() && p[0].abs() < 1e9 && p[1].abs() < 1e9;
-    point(contour.start)
-        && contour.edges.iter().all(|edge| match *edge {
-            crate::problem::Edge::Line { to } => point(to),
-            crate::problem::Edge::Arc { to, bulge } => point(to) && bulge.is_finite() && bulge.abs() < 1e4,
-            crate::problem::Edge::Quadratic { control, to } => point(control) && point(to),
-            crate::problem::Edge::Cubic { first, second, to } => point(first) && point(second) && point(to),
-        })
+fn finite_point(p: Point) -> bool {
+    p[0].is_finite() && p[1].is_finite() && p[0].abs() < 1e9 && p[1].abs() < 1e9
 }
 
-fn ring(contour: &Contour, tolerance: f64, counter_clockwise: bool) -> Result<(Vec<Point>, bool), &'static str> {
-    if !finite(contour) {
-        return Err("coordinates");
+fn finite_edge(edge: crate::problem::Edge) -> bool {
+    match edge {
+        crate::problem::Edge::Line { to } => finite_point(to),
+        crate::problem::Edge::Arc { to, bulge } => finite_point(to) && bulge.is_finite() && bulge.abs() < 1e4,
+        crate::problem::Edge::Quadratic { control, to } => finite_point(control) && finite_point(to),
+        crate::problem::Edge::Cubic { first, second, to } => finite_point(first) && finite_point(second) && finite_point(to),
     }
-    let (mut points, curved) = flatten_checked(contour, tolerance).ok_or("curve-tolerance-budget")?;
-    let area = signed_area(&points);
-    if points.len() < 3 || area.abs() < 1e-6 {
-        return Err("degenerate-contour");
-    }
-    if (area > 0.0) != counter_clockwise {
-        points.reverse();
-    }
-    Ok((points, curved))
 }
 
 fn non_negative(value: f64) -> bool {
@@ -245,10 +272,6 @@ fn prior_indices(mapping: &[Option<u32>], len: usize) -> Vec<Option<usize>> {
     previous
 }
 
-fn same_stock_geometry(a: &PlanarStock, b: &PlanarStock) -> bool {
-    a.outline == b.outline && a.holes == b.holes && a.defects == b.defects && a.zones == b.zones && a.margins == b.margins
-}
-
 #[derive(Clone)]
 enum PreviousModel<'a> { Borrowed(&'a Model), Shared(Arc<Model>) }
 
@@ -257,13 +280,21 @@ impl std::ops::Deref for PreviousModel<'_> {
     fn deref(&self) -> &Model { match self { Self::Borrowed(model) => model, Self::Shared(model) => model } }
 }
 
-/// ⏳️ Incremental compilation; each advance processes a stock or part at a time.
+/// ⏳️ Incremental compilation of stock geometry and part orientations.
 pub struct ModelPreparation<'a> {
-    problem: Option<PlanarProblem>,
+    problem: Option<Arc<PlanarProblem>>,
+    stock_comparison: Option<StockComparison>,
+    stock_preparation: Option<StockPreparation>,
+    part_comparison: Option<(usize, PartComparison)>,
+    part_base: Option<PartBasePreparation>,
+    part_preparation: Option<PartPreparation>,
     previous_stock: Option<(PreviousModel<'a>, Vec<Option<usize>>)>,
     previous_parts: Option<(PreviousModel<'a>, Vec<Option<usize>>)>,
     stock: Vec<Arc<Stock>>,
     parts: Vec<Part>,
+    instances: Vec<InstanceId>,
+    instance_part: usize,
+    instance_copy: u32,
 }
 
 /// 🧹️ Retains a stopped compilation while its completed rows and input are retired.
@@ -288,13 +319,31 @@ impl<'a> ModelPreparation<'a> {
     }
 
     fn retired(&self) -> bool {
-        self.stock.is_empty() && self.parts.is_empty() && self.problem.is_none() && self.previous_stock.is_none() && self.previous_parts.is_none()
+        self.stock.is_empty() && self.parts.is_empty() && self.instances.is_empty() && self.problem.is_none() && self.previous_stock.is_none() && self.previous_parts.is_none() && self.stock_preparation.is_none() && self.stock_comparison.is_none() && self.part_comparison.is_none() && self.part_base.is_none() && self.part_preparation.is_none()
     }
 
     fn retire_one(&mut self) -> bool {
+        if self.part_comparison.take().is_some() { return true; }
+        if self.instances.pop().is_some() { return true; }
+        if let Some(preparation) = &mut self.part_base {
+            if preparation.retire_one() { return true; }
+            self.part_base = None;
+            return true;
+        }
+        if let Some(preparation) = &mut self.part_preparation {
+            if preparation.retire_one() { return true; }
+            self.part_preparation = None;
+            return true;
+        }
+        if let Some(preparation) = &mut self.stock_preparation {
+            if preparation.retire_one() { return true; }
+            self.stock_preparation = None;
+            return true;
+        }
+        if self.stock_comparison.take().is_some() { return true; }
         if retire_part(&mut self.parts) || retire_stock(&mut self.stock) { return true; }
         if let Some(problem) = &mut self.problem {
-            if retire_problem(problem) { return true; }
+            if retire_problem(Arc::get_mut(problem).expect("stock preparation retires first")) { return true; }
             self.problem = None;
             return true;
         }
@@ -325,64 +374,49 @@ impl<'a> ModelPreparation<'a> {
             .map(|(model, mapping)| (model.clone(), prior_indices(&mapping.stock, problem.stock.len())));
         let previous_parts = previous.as_ref().filter(|(model, _)| model.problem.rules.tolerance == rules.tolerance && model.problem.rules.part_in_hole == rules.part_in_hole)
             .map(|(model, mapping)| (model.clone(), prior_indices(&mapping.parts, problem.parts.len())));
-        Ok(Self { stock: Vec::with_capacity(problem.stock.len()), parts: Vec::with_capacity(problem.parts.len()), problem: Some(problem), previous_stock, previous_parts })
+        Ok(Self { stock: Vec::with_capacity(problem.stock.len()), parts: Vec::with_capacity(problem.parts.len()), instances: Vec::with_capacity(total as usize), instance_part: 0, instance_copy: 0, problem: Some(Arc::new(problem)), stock_comparison: None, stock_preparation: None, part_comparison: None, part_base: None, part_preparation: None, previous_stock, previous_parts })
     }
 
-    fn stock(&mut self) -> Result<(), NestRefusal> {
+    fn stock_step(&mut self) -> Result<(), NestRefusal> {
         let problem = self.problem.as_ref().unwrap();
-        let rules = &problem.rules;
         let index = self.stock.len();
-        let sheet = &problem.stock[index];
-        let previous_stock = &self.previous_stock;
         let refuse = |reason| NestRefusal::InvalidStock { stock: index as u32, reason };
+        if let Some(preparation) = &mut self.stock_preparation {
+            if let Some(stock) = preparation.advance().map_err(refuse)? {
+                self.stock_preparation = None;
+                self.stock.push(Arc::new(stock));
+            }
+            return Ok(());
+        }
+        let sheet = &problem.stock[index];
         let margins = sheet.margins;
         if ![margins.left, margins.right, margins.bottom, margins.top, sheet.cost].into_iter().all(non_negative) {
             return Err(refuse("margins-cost"));
         }
-        if let Some(cached) = previous_stock.as_ref().and_then(|(model, indices)| {
+        let prior = self.previous_stock.as_ref().and_then(|(model, indices)| {
             let old = indices[index]?;
-            same_stock_geometry(model.problem.stock.get(old)?, sheet).then(|| model.stock[old].clone())
-        }) {
-            self.stock.push(cached);
-            return Ok(());
-        }
-        let (outline, curved) = ring(&sheet.outline, rules.tolerance, true).map_err(refuse)?;
-        let bounds = Aabb::of(&outline);
-        let rectangle = !curved && outline.len() == 4 && outline.iter().all(|p| (p[0] == bounds.min[0] || p[0] == bounds.max[0]) && (p[1] == bounds.min[1] || p[1] == bounds.max[1]));
-        let widest = margins.left.max(margins.right).max(margins.bottom).max(margins.top);
-        let inner = if rectangle {
-            Aabb { min: [bounds.min[0] + margins.left, bounds.min[1] + margins.bottom], max: [bounds.max[0] - margins.right, bounds.max[1] - margins.top] }
-        } else {
-            bounds
-        };
-        if inner.width() <= 0.0 || inner.height() <= 0.0 {
-            return Err(refuse("margins-leave-nothing"));
-        }
-        if rules.guillotine && !rectangle {
-            return Err(refuse("guillotine-needs-rectangle"));
-        }
-        let mut area = signed_area(&outline);
-        let border_clearance = (widest + if curved { rules.tolerance } else { 0.0 }).max(CONTACT);
-        let border = (!rectangle).then(|| Polygon::new(&[outline]));
-        let mut obstacles = Vec::new();
-        let regions = sheet.holes.iter().map(|c| (c, widest, None)).chain(sheet.defects.iter().map(|c| (c, 0.0, None))).chain(sheet.zones.iter().map(|z| (&z.contour, 0.0, Some(z.grade))));
-        for (contour, clearance, grade) in regions {
-            let (points, curved) = ring(contour, rules.tolerance, true).map_err(refuse)?;
-            if grade.is_none() {
-                area -= signed_area(&points);
+            Some((model.problem.stock.get(old)?, &model.stock[old]))
+        });
+        if let Some((old, stock)) = prior {
+            let comparison = self.stock_comparison.get_or_insert_with(StockComparison::default);
+            match comparison.advance(old, sheet) {
+                None => return Ok(()),
+                Some(true) => {
+                    self.stock_comparison = None;
+                    self.stock.push(stock.clone());
+                    return Ok(());
+                }
+                Some(false) => self.stock_comparison = None,
             }
-            obstacles.push(Obstacle { polygon: Polygon::new(&[points]), clearance: (clearance + if curved { rules.tolerance } else { 0.0 }).max(CONTACT), grade });
         }
-        self.stock.push(Arc::new(Stock { inner, border, border_clearance, obstacles, area: area.max(0.0), bounds }));
+        self.stock_preparation = Some(StockPreparation::new(problem.clone(), index));
         Ok(())
     }
 
-    fn part(&mut self) -> Result<(), NestRefusal> {
+    fn start_part(&mut self) -> Result<(), NestRefusal> {
         let problem = self.problem.as_ref().unwrap();
-        let rules = &problem.rules;
         let index = self.parts.len();
         let source = &problem.parts[index];
-        let previous_parts = &self.previous_parts;
         let refuse = |reason| NestRefusal::InvalidPart { part: index as u32, reason };
         if !non_negative(source.spacing) || !source.value.is_finite() {
             return Err(refuse("spacing-value"));
@@ -392,76 +426,96 @@ impl<'a> ModelPreparation<'a> {
             Rotation::List(angles) if angles.is_empty() || angles.iter().any(|a| !a.is_finite()) => return Err(refuse("rotation-list")),
             _ => {}
         }
-        let previous_part = previous_parts.as_ref().and_then(|(model, indices)| {
-            let part = model.parts.get(indices[index]?)?;
-            (part.source.outline == source.outline && part.source.holes == source.holes).then_some(part)
+        let prior = self.previous_parts.as_ref().and_then(|(model, indices)| {
+            let old = indices[index]?;
+            model.parts.get(old).map(|_| old)
         });
-        let geometry = if let Some(part) = previous_part {
-            (part.rings.clone(), part.area, part.cut_length, part.slack, part.base.clone())
+        if let Some(old) = prior {
+            self.part_comparison = Some((old, PartComparison::default()));
         } else {
-            let (outline, mut curved) = ring(&source.outline, rules.tolerance, true).map_err(refuse)?;
-            let mut area = signed_area(&outline);
-            let mut cut_length = perimeter(&outline);
-            let mut rings = vec![outline];
-            for hole in &source.holes {
-                let (points, hole_curved) = ring(hole, rules.tolerance, false).map_err(refuse)?;
-                curved |= hole_curved;
-                area += signed_area(&points);
-                cut_length += perimeter(&points);
-                rings.push(points);
-            }
-            if area <= 0.0 {
-                return Err(refuse("holes-exceed-outline"));
-            }
-            let polygon = Polygon::new(if rules.part_in_hole { &rings } else { &rings[..1] });
-            let discs = poles(&polygon, 24);
-            let base = Arc::new(Oriented { angle: 0.0, mirrored: false, bounds: polygon.aabb(), poles: discs, polygon });
-            (Arc::from(rings), area, cut_length, if curved { rules.tolerance } else { 0.0 }, base)
-        };
-        let (rings, area, cut_length, slack, base) = geometry;
-        let mut oriented = BTreeMap::new();
-        if let Some(part) = previous_part {
-            for orientation in part.orientations.iter().flatten() {
-                oriented.entry((orientation.angle.to_bits(), orientation.mirrored)).or_insert_with(|| orientation.clone());
-            }
+            self.part_base = Some(PartBasePreparation::new(index));
         }
-        let orientations = (0..problem.stock.len())
-            .map(|s| {
-                let mut list: Vec<Arc<Oriented>> = Vec::new();
-                if !stock_usable(&problem, index, s) {
-                    return list;
-                }
-                let grain = problem.stock[s].grain;
-                for mirrored in [false, true] {
-                    if mirrored && !source.mirrorable {
-                        break;
-                    }
-                    for angle in candidate_angles(source, grain) {
-                        if rotation_allowed(source, angle) && grain_aligned(source, grain, angle, mirrored) && !list.iter().any(|o| o.mirrored == mirrored && same_angle(o.angle, angle)) {
-                            let orientation = oriented.entry((angle.to_bits(), mirrored)).or_insert_with(|| orient(&base, angle, mirrored));
-                        list.push(orientation.clone());
-                        }
-                    }
-                }
-                list
-            })
-            .collect();
-        self.parts.push(Part { source: source.clone(), rings, area, cut_length, slack, base, orientations });
         Ok(())
     }
 
-    /// ⏱️ Advances by stock or part and returns the completed model once.
+    fn orient_part(&self, geometry: PartGeometry, prior: Option<usize>) -> PartPreparation {
+        let problem = self.problem.as_ref().unwrap();
+        let part = Part {
+            rings: geometry.rings, area: geometry.area, cut_length: geometry.cut_length,
+            slack: geometry.slack, base: geometry.base, orientations: Vec::with_capacity(problem.stock.len()), orientations_by_key: BTreeMap::new(),
+        };
+        let poles = prior.is_none().then(|| PolePreparation::new(&part.base.polygon, 24));
+        PartPreparation::new(part, prior, poles)
+    }
+
+    fn part_step(&mut self) -> Result<(), NestRefusal> {
+        let problem = self.problem.as_ref().unwrap();
+        if let Some((old, comparison)) = &mut self.part_comparison {
+            let old = *old;
+            let part = self.parts.len();
+            let previous = &self.previous_parts.as_ref().unwrap().0;
+            let prior = &previous.parts[old];
+            let outcome = (0..CONTOUR_WORK_BATCH).find_map(|_| comparison.advance(&previous.problem.parts[old], &problem.parts[part]));
+            if let Some(equal) = outcome {
+                self.part_comparison = None;
+                if equal {
+                    let geometry = PartGeometry {
+                        rings: prior.rings.clone(), area: prior.area, cut_length: prior.cut_length, slack: prior.slack, base: prior.base.clone(),
+                    };
+                    self.part_preparation = Some(self.orient_part(geometry, Some(old)));
+                } else {
+                    self.part_base = Some(PartBasePreparation::new(part));
+                }
+            }
+            return Ok(());
+        }
+        if let Some(base) = &mut self.part_base {
+            let part = self.parts.len() as u32;
+            for _ in 0..CONTOUR_WORK_BATCH {
+                if let Some(geometry) = base.advance(problem).map_err(|reason| NestRefusal::InvalidPart { part, reason })? {
+                    self.part_base = None;
+                    self.part_preparation = Some(self.orient_part(geometry, None));
+                    break;
+                }
+            }
+            return Ok(());
+        }
+        let Some(preparation) = &mut self.part_preparation else { return self.start_part(); };
+        let prior = preparation.prior_part.and_then(|index| self.previous_parts.as_ref()?.0.parts.get(index));
+        if preparation.advance(problem, self.parts.len(), prior) {
+            self.parts.push(self.part_preparation.take().unwrap().part);
+        }
+        Ok(())
+    }
+
+    /// ⏱️ Advances stock preparation and part orientation until the caller yields or the model is ready.
     pub fn advance(&mut self, should_yield: &mut dyn FnMut() -> bool) -> Result<Option<Model>, NestRefusal> {
         loop {
             let Some(problem) = &self.problem else { return Ok(None); };
             if self.stock.len() < problem.stock.len() {
-                self.stock()?;
+                let index = self.stock.len();
+                for _ in 0..CONTOUR_WORK_BATCH {
+                    self.stock_step()?;
+                    if self.stock.len() != index { break; }
+                }
             } else if self.parts.len() < problem.parts.len() {
-                self.part()?;
+                self.part_step()?;
+            } else if self.instance_part < problem.parts.len() {
+                for _ in 0..INSTANCE_WORK_BATCH {
+                    let Some(part) = problem.parts.get(self.instance_part) else { break; };
+                    if self.instance_copy == part.quantity {
+                        self.instance_part += 1;
+                        self.instance_copy = 0;
+                    } else {
+                        self.instances.push(InstanceId::new(self.instance_part as u32, self.instance_copy));
+                        self.instance_copy += 1;
+                    }
+                }
             } else {
-                let problem = self.problem.take().unwrap();
-                let instances = problem.parts.iter().enumerate().flat_map(|(p, part)| (0..part.quantity).map(move |c| InstanceId::new(p as u32, c))).collect();
-                return Ok(Some(Model { problem, parts: std::mem::take(&mut self.parts), stock: std::mem::take(&mut self.stock), instances }));
+                let problem = Arc::into_inner(self.problem.take().unwrap()).expect("geometry preparation releases its input");
+                return Ok(Some(Model {
+                    problem, parts: std::mem::take(&mut self.parts), stock: std::mem::take(&mut self.stock), instances: std::mem::take(&mut self.instances),
+                }));
             }
             if should_yield() { return Ok(None); }
         }
@@ -495,7 +549,7 @@ impl Model {
     #[inline]
     pub fn gap(&self, a: usize, b: usize) -> f64 {
         let rules = &self.problem.rules;
-        let spacing = if rules.common_line { 0.0 } else { rules.spacing.max(self.parts[a].source.spacing).max(self.parts[b].source.spacing) };
+        let spacing = if rules.common_line { 0.0 } else { rules.spacing.max(self.problem.parts[a].spacing).max(self.problem.parts[b].spacing) };
         let gap = rules.kerf + spacing + self.parts[a].slack + self.parts[b].slack;
         if gap > 0.0 {
             gap - 1e-8

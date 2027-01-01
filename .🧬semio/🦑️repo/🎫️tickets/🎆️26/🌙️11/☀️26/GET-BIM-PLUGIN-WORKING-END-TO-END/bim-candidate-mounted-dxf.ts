@@ -8,13 +8,15 @@ import {withVerifiedCheckoutSnapshotV1} from "../../../../../../../🧰️framew
 import {machinePathV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {publishBimProofV1} from "./bim-proof-publication.mjs";
 import {bimReleaseFollowupCountV1,bimReleaseToolingReviewPinV1} from "./bim-candidate-source-run.ts";
+import {selectBimFinalSourceV1,bimCombinedScheduleIntentV1} from "./bim-final-source.ts";
+import type {BimCandidateSourceOptionsV1} from "./bim-candidate-artifacts.ts";
 import runSchema from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧬️schema/🔣️.json";
 
 const digest=/^[a-f0-9]{64}$/u,runId=/^[0-9]{8}T[0-9]{9}Z-[0-9]+-[a-z0-9]+$/u;
 const sha=(bytes:Uint8Array)=>Bun.SHA256.hash(bytes,"hex");
 const script=fileURLToPath(import.meta.url),root=fileURLToPath(new URL("../../../../../../../",import.meta.url));
 const generated=fileURLToPath(new URL("./🗑️generated/",import.meta.url));
-const sourcePath=join(generated,"bim-candidate-source-release.json");
+const sourceSelector=fileURLToPath(new URL("./bim-final-source.ts",import.meta.url));
 const manifest="✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml";
 const target="semio-s-artifact-bim-model-families-tests";
 export const BIM_MOUNTED_DXF_TEST_V1="mirror::editor::bim::commands::export_sheets::tests::mounted_dxf_cancel_while_decoded_chunk_is_owned";
@@ -29,11 +31,12 @@ type Pointer=Readonly<{path:string;pin:string}>;
 type Source=Readonly<{schema:string;digest:string;origin:string;root:string;followups:readonly string[];sourceLayer:Readonly<{reviewReceipt:string;receipt:string}>}>;
 type Proof=Readonly<{schema:string;sourcePin:string;sourceDigest:string;codePin:string;runId:string;runPin:string;logPin:string;test:string}>;
 type Run=Readonly<{version:number;id:string;state:string;exitCode:number;command:string;startedAtMs:number;finishedAtMs:number}>;
-type VerificationPorts=Readonly<{source:(signal:AbortSignal)=>Promise<Uint8Array>;code:(signal:AbortSignal)=>Promise<Uint8Array>;proof:(path:string,signal:AbortSignal)=>Promise<Uint8Array>;run:(id:string,signal:AbortSignal)=>Promise<Readonly<{record:Uint8Array;log:Uint8Array}>>;sourceGuard:<T>(source:Source,signal:AbortSignal,body:()=>Promise<T>)=>Promise<T>}>;
+type VerificationPorts=Readonly<{source:(signal:AbortSignal,sourcePin:string)=>Promise<Uint8Array>;code:(signal:AbortSignal)=>Promise<Uint8Array>;proof:(path:string,signal:AbortSignal)=>Promise<Uint8Array>;run:(id:string,signal:AbortSignal)=>Promise<Readonly<{record:Uint8Array;log:Uint8Array}>>;sourceGuard:<T>(source:Source,signal:AbortSignal,body:()=>Promise<T>)=>Promise<T>}>;
 const decode=(bytes:Uint8Array)=>JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
-const marker=(sourcePin:string,sourceDigest:string,codePin:string)=>"BIM_MOUNTED_DXF_VERIFIED "+sourcePin+" "+sourceDigest+" "+codePin;
-const command=(sourcePin:string,codePin:string)=>{const bytes=Buffer.from(["repo","tools","exec","--light","bun","--",script,"--worker",sourcePin,codePin].join(" "));let end=Math.min(bytes.length,runSchema.definitions.Policy.const.maximumCommandCharacters);while(end<bytes.length&&(bytes[end]!&0xc0)===0x80)end--;return bytes.subarray(0,end).toString("utf8");};
-const startedMarker=(sourcePin:string,sourceDigest:string,codePin:string)=>"BIM_MOUNTED_DXF_STARTED "+sourcePin+" "+sourceDigest+" "+codePin;
+const suffix=(options?:BimCandidateSourceOptionsV1)=>options?.sourceIntent?" "+options.sourceIntent:"";
+const marker=(sourcePin:string,sourceDigest:string,codePin:string,options?:BimCandidateSourceOptionsV1)=>"BIM_MOUNTED_DXF_VERIFIED "+sourcePin+" "+sourceDigest+" "+codePin+suffix(options);
+const command=(sourcePin:string,codePin:string,options?:BimCandidateSourceOptionsV1)=>{const bytes=Buffer.from(["repo","tools","exec","--light","bun","--",script,"--worker",sourcePin,codePin,...(options?.sourceIntent?["--source-intent",options.sourceIntent]:[])].join(" "));let end=Math.min(bytes.length,runSchema.definitions.Policy.const.maximumCommandCharacters);while(end<bytes.length&&(bytes[end]!&0xc0)===0x80)end--;return bytes.subarray(0,end).toString("utf8");};
+const startedMarker=(sourcePin:string,sourceDigest:string,codePin:string,options?:BimCandidateSourceOptionsV1)=>"BIM_MOUNTED_DXF_STARTED "+sourcePin+" "+sourceDigest+" "+codePin+suffix(options);
 const proofPath=(sourcePin:string)=>join(generated,"dm-"+sourcePin.slice(0,20)+".json");
 
 function sourceOf(bytes:Uint8Array,pin:string):Source {
@@ -47,7 +50,7 @@ function sourceOf(bytes:Uint8Array,pin:string):Source {
 }
 
 /** 🎯️ Requires the unique exact successful libtest result and the source-bound worker marker. */
-export function verifyBimMountedDxfTerminalV1(log:string,sourcePin:string,sourceDigest:string,codePin:string):void {
+export function verifyBimMountedDxfTerminalV1(log:string,sourcePin:string,sourceDigest:string,codePin:string,options?:BimCandidateSourceOptionsV1):void {
  assert.ok(Buffer.byteLength(log)<=32*1024*1024,"Bounded governed test terminal required");
  const lines=log.split(/\r?\n/u),runs=lines.filter(line=>/^running \d+ tests?$/u.test(line));
  const cases=lines.filter(line=>/^test \S+ \.\.\./u.test(line)),summaries=lines.filter(line=>line.startsWith("test result:"));
@@ -56,15 +59,15 @@ export function verifyBimMountedDxfTerminalV1(log:string,sourcePin:string,source
  assert.deepEqual(cases,["test "+BIM_MOUNTED_DXF_TEST_V1+" ... ok"],"Exact passing DXF test required");
  assert.equal(summaries.length,1,"Unique test summary required");
  assert.match(summaries[0]!,/^test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; (?:0|[1-9]\d*) filtered out(?:; finished in \d+(?:\.\d+)?s)?$/u,"Successful libtest summary required");
- assert.deepEqual(starts,[startedMarker(sourcePin,sourceDigest,codePin)],"Exact source-bound start required");
- assert.deepEqual(marks,[marker(sourcePin,sourceDigest,codePin)],"Exact source-bound completion required");
+ assert.deepEqual(starts,[startedMarker(sourcePin,sourceDigest,codePin,options)],"Exact source-bound start required");
+ assert.deepEqual(marks,[marker(sourcePin,sourceDigest,codePin,options)],"Exact source-bound completion required");
  assert.ok(lines.indexOf(starts[0]!)<lines.indexOf(runs[0]!)&&lines.indexOf(runs[0]!)<lines.indexOf(cases[0]!)&&lines.indexOf(cases[0]!)<lines.indexOf(summaries[0]!)&&lines.indexOf(summaries[0]!)<lines.indexOf(marks[0]!),"Ordered completed test required");
 }
 
 /** 🧾️ Verifies a candidate-bound receipt and its current governed terminal using injectable read-only ports. */
-export async function verifyBimCandidateMountedDxfWithPortsV1(sourcePin:string,pointer:Pointer,signal:AbortSignal,ports:VerificationPorts):Promise<void>{
+export async function verifyBimCandidateMountedDxfWithPortsV1(sourcePin:string,pointer:Pointer,signal:AbortSignal,ports:VerificationPorts,options?:BimCandidateSourceOptionsV1):Promise<void>{
  signal.throwIfAborted();assert.ok(digest.test(sourcePin)&&pointer.path===proofPath(sourcePin)&&digest.test(pointer.pin),"Exact mounted DXF receipt pointer required");
- const sourceBytes=await ports.source(signal),source=sourceOf(sourceBytes,sourcePin),proofBytes=await ports.proof(pointer.path,signal);
+ const sourceBytes=await ports.source(signal,sourcePin),source=sourceOf(sourceBytes,sourcePin),proofBytes=await ports.proof(pointer.path,signal);
  assert.equal(sha(proofBytes),pointer.pin,"Mounted DXF receipt changed");
  const proof=decode(proofBytes) as Proof;
  assert.ok(proof?.schema==="semio.bim.mounted-dxf-test/v1"&&proof.sourcePin===sourcePin&&proof.sourceDigest===source.digest&&
@@ -76,11 +79,11 @@ export async function verifyBimCandidateMountedDxfWithPortsV1(sourcePin:string,p
   assert.equal(sha(current.record),proof.runPin,"Governed run record changed");
   assert.equal(sha(current.log),proof.logPin,"Governed run terminal changed");
   const run=decode(current.record) as Run;
-  assert.ok(run?.version===1&&run.id===proof.runId&&run.state==="finished"&&run.exitCode===0&&run.command===command(sourcePin,proof.codePin)&&
+  assert.ok(run?.version===1&&run.id===proof.runId&&run.state==="finished"&&run.exitCode===0&&run.command===command(sourcePin,proof.codePin,options)&&
    Number.isSafeInteger(run.startedAtMs)&&Number.isSafeInteger(run.finishedAtMs)&&run.finishedAtMs>=run.startedAtMs,"Exact completed governed run required");
-  verifyBimMountedDxfTerminalV1(new TextDecoder("utf-8",{fatal:true}).decode(current.log),sourcePin,source.digest,proof.codePin);
+  verifyBimMountedDxfTerminalV1(new TextDecoder("utf-8",{fatal:true}).decode(current.log),sourcePin,source.digest,proof.codePin,options);
   signal.throwIfAborted();
-  assert.equal(sha(await ports.source(signal)),sourcePin,"BIM source receipt changed during verification");
+  assert.equal(sha(await ports.source(signal,sourcePin)),sourcePin,"BIM source receipt changed during verification");
   assert.equal(sha(await ports.code(signal)),proof.codePin,"Mounted DXF gate code changed during verification");
   assert.equal(sha(await ports.proof(pointer.path,signal)),pointer.pin,"Mounted DXF receipt changed during verification");
   const again=await ports.run(proof.runId,signal);
@@ -108,17 +111,26 @@ async function guarded<T>(source:Source,signal:AbortSignal,body:()=>Promise<T>):
   return body();
  });
 }
-const native:VerificationPorts={
- source:signal=>physical(sourcePath,signal,4*1024*1024),
- code:signal=>physical(script,signal,1024*1024),
+const native=(options?:BimCandidateSourceOptionsV1):VerificationPorts=>({
+ async source(signal,sourcePin){
+  const result=await selectBimFinalSourceV1(generated,sourcePin,signal,async path=>{
+   try{return await physical(path,signal,4*1024*1024);}
+   catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}
+  },options?.sourceIntent?{intent:options.sourceIntent}:undefined);
+  return result.bytes;
+ },
+ async code(signal){
+  const files=await Promise.all([script,sourceSelector].map(path=>physical(path,signal,1024*1024)));
+  return Buffer.from(JSON.stringify(files.map(sha)));
+ },
  proof:(path,signal)=>physical(path,signal,1024*1024),
  async run(id,signal){assert.ok(runId.test(id));const dir=machinePathV1(root,".cache/f/runs",id);return {record:await physical(join(dir,"run.json"),signal,1024*1024),log:await physical(join(dir,"output.log"),signal)};},
  sourceGuard:guarded,
-};
+});
 
 /** 🛡️ Revalidates the candidate, gate code and repository-owned terminal before promotion. */
-export function verifyBimCandidateMountedDxfV1(sourcePin:string,pointer:Pointer,signal:AbortSignal):Promise<void>{
- return verifyBimCandidateMountedDxfWithPortsV1(sourcePin,pointer,signal,native);
+export function verifyBimCandidateMountedDxfV1(sourcePin:string,pointer:Pointer,signal:AbortSignal,options?:BimCandidateSourceOptionsV1):Promise<void>{
+ return verifyBimCandidateMountedDxfWithPortsV1(sourcePin,pointer,signal,native(options),options);
 }
 
 /** 🆕️ Starts a distinct governed run while preserving its inherited capacity and machine settings. */
@@ -142,18 +154,19 @@ async function child(args:readonly string[],cwd:string,signal:AbortSignal,inheri
  signal.throwIfAborted();return {code,stdout:found};
 }
 
-async function worker(sourcePin:string,codePin:string,signal:AbortSignal){
- assert.ok(digest.test(sourcePin)&&digest.test(codePin));assert.equal(sha(await native.code(signal)),codePin,"Gate code changed");
- const initial=await native.source(signal),source=sourceOf(initial,sourcePin);
+async function worker(sourcePin:string,codePin:string,signal:AbortSignal,options?:BimCandidateSourceOptionsV1){
+ const ports=native(options);
+ assert.ok(digest.test(sourcePin)&&digest.test(codePin));assert.equal(sha(await ports.code(signal)),codePin,"Gate code changed");
+ const initial=await ports.source(signal,sourcePin),source=sourceOf(initial,sourcePin);
  await guarded(source,signal,async()=>{
-  console.log(startedMarker(sourcePin,source.digest,codePin));
+  console.log(startedMarker(sourcePin,source.digest,codePin,options));
   const result=await child(["cargo","--store=shared","--configuration=prototype","--parallelism=1","--","test","--manifest-path",join(source.root,manifest),
    "--locked","-p",target,"--lib","--","--exact",BIM_MOUNTED_DXF_TEST_V1,"--color=never","--test-threads=1"],source.root,signal,true);
   assert.equal(result.code,0,"Governed mounted DXF test failed");
-  assert.equal(sha(await native.source(signal)),sourcePin,"BIM source receipt changed");
-  assert.equal(sha(await native.code(signal)),codePin,"Gate code changed during test");
+  assert.equal(sha(await ports.source(signal,sourcePin)),sourcePin,"BIM source receipt changed");
+  assert.equal(sha(await ports.code(signal)),codePin,"Gate code changed during test");
  });
- signal.throwIfAborted();console.log(marker(sourcePin,source.digest,codePin));
+ signal.throwIfAborted();console.log(marker(sourcePin,source.digest,codePin,options));
 }
 
 type PublicationPorts=Readonly<{verifyBefore:()=>Promise<void>;publish:()=>Promise<Pointer>;verifyAfter:(pointer:Pointer)=>Promise<void>;rollback:(pointer:Pointer)=>Promise<void>}>;
@@ -168,23 +181,25 @@ export async function publishBimMountedDxfVerifiedV1(signal:AbortSignal,ports:Pu
 }
 
 /** ▶️ Runs one governed test and publishes only a candidate-bound verified success. */
-export async function runBimCandidateMountedDxfV1(sourcePin:string,signal:AbortSignal):Promise<Pointer>{
+export async function runBimCandidateMountedDxfV1(sourcePin:string,signal:AbortSignal,options?:BimCandidateSourceOptionsV1):Promise<Pointer>{
+ assert.ok(options?.sourceIntent===undefined||options.sourceIntent===bimCombinedScheduleIntentV1,"Invalid BIM source intent");
+ const ports=native(options);
  assert.ok(digest.test(sourcePin),"Exact final BIM source pin required");signal.throwIfAborted();
  const destination=proofPath(sourcePin);
  let existing:Buffer|undefined;
  try{existing=await physical(destination,signal,1024*1024);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
- if(existing){const pointer={path:destination,pin:sha(existing)};await verifyBimCandidateMountedDxfV1(sourcePin,pointer,signal);return pointer;}
- const initial=await native.source(signal),source=sourceOf(initial,sourcePin),codePin=sha(await native.code(signal));
+ if(existing){const pointer={path:destination,pin:sha(existing)};await verifyBimCandidateMountedDxfV1(sourcePin,pointer,signal,options);return pointer;}
+ const initial=await ports.source(signal,sourcePin),source=sourceOf(initial,sourcePin),codePin=sha(await ports.code(signal));
  const started=Date.now();
- await guarded(source,signal,async()=>{assert.equal(sha(await native.source(signal)),sourcePin);});
- const result=await child(["tools","exec","--light","bun","--",script,"--worker",sourcePin,codePin],root,signal,false);
+ await guarded(source,signal,async()=>{assert.equal(sha(await ports.source(signal,sourcePin)),sourcePin);});
+ const result=await child(["tools","exec","--light","bun","--",script,"--worker",sourcePin,codePin,...(options?.sourceIntent?["--source-intent",options.sourceIntent]:[])],root,signal,false);
  assert.equal(result.code,0,"Governed mounted DXF run failed");assert.ok(runId.test(result.stdout),"Governed run identity missing");
- const observed=await native.run(result.stdout,signal),record=decode(observed.record) as Run;
+ const observed=await ports.run(result.stdout,signal),record=decode(observed.record) as Run;
  assert.ok(record.startedAtMs>=started,"A newly issued governed run is required");
  const proof:Proof={schema:"semio.bim.mounted-dxf-test/v1",sourcePin,sourceDigest:source.digest,codePin,runId:result.stdout,runPin:sha(observed.record),logPin:sha(observed.log),test:BIM_MOUNTED_DXF_TEST_V1};
  const bytes=bimMountedDxfProofBytesV1(proof),provisional={path:destination,pin:sha(bytes)};
- const fake:VerificationPorts={...native,proof:async()=>bytes};
- const check=()=>verifyBimCandidateMountedDxfWithPortsV1(sourcePin,provisional,signal,fake);
+ const fake:VerificationPorts={...ports,proof:async()=>bytes};
+ const check=()=>verifyBimCandidateMountedDxfWithPortsV1(sourcePin,provisional,signal,fake,options);
  let withdraw:(()=>Promise<void>)|undefined;
  return publishBimMountedDxfVerifiedV1(signal,{
   verifyBefore:check,
@@ -198,7 +213,10 @@ if(import.meta.main){
  const [mode,sourcePin,codePin,...rest]=process.argv.slice(2),controller=new AbortController(),stop=()=>controller.abort(Error("Mounted DXF test cancelled"));
  process.once("SIGINT",stop);process.once("SIGTERM",stop);
  try{
-  if(mode==="--worker"){assert.ok(sourcePin&&codePin&&rest.length===0);await worker(sourcePin,codePin,controller.signal);}
+  if(mode==="--worker"){
+   assert.ok(sourcePin&&codePin&&(rest.length===0||(rest.length===2&&rest[0]==="--source-intent"&&rest[1]===bimCombinedScheduleIntentV1)));
+   await worker(sourcePin,codePin,controller.signal,rest.length?{sourceIntent:bimCombinedScheduleIntentV1}:undefined);
+  }
   else{assert.ok(mode&&sourcePin===undefined&&codePin===undefined&&rest.length===0,"Provide the final BIM source receipt SHA-256");console.log(JSON.stringify(await runBimCandidateMountedDxfV1(mode,controller.signal)));}
  }finally{process.off("SIGINT",stop);process.off("SIGTERM",stop);}
 }

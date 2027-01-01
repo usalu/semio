@@ -26,7 +26,32 @@ impl<'ctx> PointerCtx<'ctx> {
             let owner = front.owner.clone();
             let sequence = front.pick_sequence.clone();
             if sequence.is_some() && self.opening.pick_schedule.busy(&owner) { break; }
-            if sequence.as_deref().is_some_and(|sequence| !self.opening.pick_schedule.current(&owner, sequence)) {
+            let current_pick = sequence.as_deref().is_none_or(|sequence| self.opening.pick_schedule.current(&owner, sequence));
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(catalog) = front.native_catalog.as_ref().filter(|catalog| current_pick || catalog.requires_settlement()) {
+                let current = self.sync.sync_channel.as_ref().and_then(|channel| channel.native_catalog_document());
+                if sequence.is_none() || current.as_ref().is_none_or(|document| !catalog.owns_document(document)) {
+                    let refused = self.opening.import_transfers.pop_front().unwrap();
+                    let text = import_transfer_notice("import-unconfirmed", &refused.first_file, None, self.prefs.active_locale());
+                    self.abort_guarded_pick(refused).await;
+                    self.chrome.show_transient_notice(text, semio_framework::Severity::Error, Some("shell.documentTransfer.import-unconfirmed"));
+                    continue;
+                }
+                if catalog.requires_settlement() {
+                    let Some((operation, generation, _)) = catalog.ready_outcome() else { break };
+                    let prior = &catalog.picked.destination;
+                    if catalog.forwarded {
+                        let channel = self.sync.sync_channel.as_ref().expect("checked native catalog channel");
+                        let Some(scope) = channel.native_catalog_scope(prior, &owner, sequence.as_deref().unwrap(), operation, generation) else { break };
+                        if !channel.send_native_catalog_outcome(scope) { break; }
+                    }
+                    if let Some(catalog) = self.opening.import_transfers.front_mut().and_then(|transfer| transfer.native_catalog.as_mut()) {
+                        catalog.settled = true;
+                    }
+                    continue;
+                }
+            }
+            if !current_pick {
                 if let Some(stale) = self.opening.import_transfers.pop_front() {
                     if let Some((cancel, owner)) = stale.staging_control(false) { let _ = self.as_actions().dispatch_action_for_owner(cancel, Some(owner)).await; }
                 }
@@ -80,7 +105,12 @@ impl<'ctx> PointerCtx<'ctx> {
                     if let Some(sequence) = sequence.as_deref() {
                         if final_chunk {
                             match receipt {
-                                Some((operation, generation)) if self.opening.pick_schedule.track(&owner, operation, generation, sequence, semio_renderer_wgpu_shell_doc_open::PickOperationStage::File) => {}
+                                Some((operation, generation)) if self.opening.pick_schedule.track(&owner, operation, generation, sequence, semio_renderer_wgpu_shell_doc_open::PickOperationStage::File) => {
+                                    #[cfg(not(target_arch = "wasm32"))]
+                                    if let Some(catalog) = self.opening.import_transfers.front_mut().and_then(|transfer| transfer.native_catalog.as_mut()) {
+                                        if !catalog.bind_operation(operation, generation) { self.opening.pick_schedule.quarantine(&owner); }
+                                    }
+                                }
                                 _ => self.opening.pick_schedule.quarantine(&owner),
                             }
                         } else if receipt.is_some() { self.opening.pick_schedule.quarantine(&owner); }

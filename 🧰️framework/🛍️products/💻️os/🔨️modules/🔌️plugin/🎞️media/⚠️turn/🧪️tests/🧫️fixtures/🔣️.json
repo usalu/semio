@@ -207,8 +207,10 @@
     "snapshot_read",
     "children",
     "operation_context",
-    "instance_operation_owner",
+    "window_config",
+    "linked_input_pack",
     "port",
+    "variant",
     "output_credit",
     "output_chunks",
     "completion"

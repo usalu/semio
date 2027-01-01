@@ -7,7 +7,7 @@ import Ajv from "ajv";
 import fixture from "./window-publication.json" with { type: "json" };
 
 const root = "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost";
-const { BrowserActorPublicationError, publishAcknowledgedInputV1 } = await import(pathToFileURL(resolve(root, "🛫️spawned-session/🟢️request-service-operation/publication.ts")).href);
+const { BrowserActorPublicationUnconfirmedV1, publishAcknowledgedInputV1 } = await import(pathToFileURL(resolve(root, "🛫️spawned-session/🟢️request-service-operation/publication.ts")).href);
 const source = readFileSync(root + "/🖱️shell-actions/🟦️.ts", "utf8");
 const opening = "const onBrowserActorIntent = useCallback(";
 const closing = "}, [directBrowserActorForSession,";
@@ -51,7 +51,7 @@ for (const { mode, expected } of fixture) test(`window intent publication ${mode
       showTransientNotice: () => {},
     },
     BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION: 1,
-    BrowserActorPublicationError, publishAcknowledgedInputV1,
+    BrowserActorPublicationUnconfirmedV1, publishAcknowledgedInputV1,
     browserActorActionRefusalReasonV1: () => undefined,
     shellLabel: () => "render failure",
     SemioFaultError: class extends Error {},

@@ -1,10 +1,14 @@
+import { NaturalSourceErrorV1 } from "../../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
+import { createHostedNaturalSourceSenderV1 } from "../../../../🔌️PluginRuntime/📚️natural-source/🌐️hosted/🟦️.ts";
+import { yieldPluginUiContinuation } from "../../../../🔌️PluginRuntime/⏩️continuation-yield/🟦️.ts";
+import type { ShellCoreAfterSpawnedSession } from "../../../🛫️spawned-session/🟦️.ts";
 /** 📚️ Hands the files an import action asked for to the guest as natural source pages, one file after the other. */
 import { SemioFaultError } from "@semio-tech/framework";
 import { TYPED_OPERATION_UNDECODABLE_FAULT } from "../../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
 import type { PluginWasmHandle } from "../../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import type { ActionDefinition, AppDefinition } from "@semio-tech/framework";
 import type { ShellNoticeV1 } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
-import { decodePackValue } from "@semio-tech/framework/packs";
+import { decodePackValue, encodePackValue } from "@semio-tech/framework/packs";
 import type { DocumentTransferDetailV1 } from "../../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 
 /** 📚️ What an import action declares about the file it takes; declaring it is the capability for the paged route. */
@@ -23,7 +27,28 @@ const EXTENSIONS: ReadonlyMap<string, readonly string[]> = new Map([
   ["image/svg+xml", [".svg"]],
   ["application/pdf", [".pdf"]],
   ["application/json", [".json"]],
+  ["model/obj", [".obj"]],
+  ["model/stl", [".stl"]],
 ]);
+
+/** 🗂️ Keeps requested picker types that the action can take, or shows its declared extensions. */
+export function naturalFilePickerAcceptV1(spec: NaturalFileActionV1, requested: string): string {
+  const supports = (mediaType: string) => EXTENSIONS.get(mediaType)?.some(extension => spec.accept.includes(extension));
+  const compatible = new Set(requested.split(",").map(entry => entry.trim().toLowerCase()).flatMap(entry => {
+    if (entry.startsWith(".")) return spec.accept.includes(entry) ? [entry] : [];
+    if (!entry.endsWith("/*")) return supports(entry) ? [entry] : [];
+    const prefix = entry.slice(0, -1);
+    return [...EXTENSIONS].flatMap(([mediaType, extensions]) => {
+      if (!mediaType.startsWith(prefix)) return [];
+      const declared = extensions.filter(extension => spec.accept.includes(extension));
+      return declared.length ? [mediaType, ...declared] : [];
+    });
+  }));
+  const mediaType = spec.mediaType.toLowerCase();
+  const extensions = EXTENSIONS.get(mediaType);
+  if (mediaType.startsWith("model/") && extensions?.every(extension => compatible.has(extension))) compatible.add(mediaType);
+  return compatible.size > 0 ? [...compatible].join(",") : spec.accept.join(",");
+}
 
 function declaredVerbs(app: AppDefinition): readonly Readonly<{ id: string; label?: ActionDefinition["label"]; args?: ActionDefinition["args"] }>[] {
   return [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
@@ -138,7 +163,7 @@ export async function sendNaturalFilesToActionV1({ spec, actionId, args, namedAr
       });
     } catch (error) {
       if (!current()) return;
-      if (error instanceof Error && error.message === "natural-source.unconfirmed-retirement") {
+      if (error instanceof NaturalSourceErrorV1 && (error.reason === "unconfirmed-retirement" || error.reason === "unconfirmed-publication")) {
         notify("import-interrupted", name);
         return;
       }
@@ -148,9 +173,54 @@ export async function sendNaturalFilesToActionV1({ spec, actionId, args, namedAr
         const told = naturalFileRefusalV1(error);
         notify(failureNotice(error), name, told ? { detail: word(told).text } : undefined);
       }
-      if (task.signal.aborted) return;
     } finally {
       task.finish();
     }
+    if (task.signal.aborted) return;
+  }
+}
+
+/** 📥️ Sends one selected file to its exact declared action under the invoking effect's ownership. */
+export async function invokeNaturalFileActionV1({ core, effectOwner, app, file, actionId, args, task }: Readonly<{
+  core: ShellCoreAfterSpawnedSession;
+  effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>;
+  app: AppDefinition;
+  file: File;
+  actionId: string;
+  args: Readonly<Record<string, unknown>>;
+  task: Pick<NaturalFileActionTaskV1, "signal" | "progress">;
+}>): Promise<void> {
+  const { session } = effectOwner;
+  if (session.app.id !== app.id) throw new Error("action-owner-mismatch");
+  const spec = naturalFileActionV1(app, actionId);
+  const extension = /\.[^.]*$/u.exec(file.name)?.[0].toLowerCase() ?? "";
+  if (spec === null || !spec.accept.includes(extension) || file.size < 1 || file.size > spec.maximumBytes) throw new Error("action-file-declaration-refused");
+  const actor = effectOwner.browserActor === undefined ? null : core.directBrowserActorForSession(session);
+  const local = actor === null && effectOwner.browserActor === undefined ? core.loadedPlugins.find((entry) => entry.handle.pluginId === session.pluginId)?.handle : undefined;
+  const current = () => core.isCurrentEffectOwner(effectOwner) && (actor === null
+    ? effectOwner.browserActor === undefined && local === effectOwner.plugin
+    : effectOwner.browserActor?.current() === true);
+  const checkOwner = () => {
+    if (!current()) throw new Error("action-owner-mismatch");
+  };
+  const check = () => {
+    task.signal.throwIfAborted();
+    checkOwner();
+  };
+  check();
+  const hosted = actor === null ? undefined : effectOwner.browserActor?.crossNaturalSource;
+  const send = actor === null ? local?.sendNaturalSourceAction : hosted && createHostedNaturalSourceSenderV1({
+    cross: hosted, publish: (result) => { checkOwner(); return core.publishBrowserActorResult(actor, result, effectOwner); }, yieldTurn: yieldPluginUiContinuation, now: () => performance.now(),
+  });
+  if (send === undefined || (local !== undefined && local.commitHold === undefined)) throw new Error("action-child-unavailable");
+  const release = local === undefined ? undefined : await local.commitHold!(session.instanceId, false);
+  try {
+    check();
+    await send(session.instanceId, { formatKind: actionId, extension, mediaType: spec.mediaType, binary: true }, { id: actionId, args: encodePackValue(args) }, file, { signal: task.signal, progress: task.progress });
+    if (local !== undefined) for (const entry of core.openDocumentSessionsRef.current.values()) {
+      if (entry.plugin === local && entry.session.instanceId === session.instanceId) await entry.persistence.published();
+    }
+  } finally {
+    release?.();
   }
 }

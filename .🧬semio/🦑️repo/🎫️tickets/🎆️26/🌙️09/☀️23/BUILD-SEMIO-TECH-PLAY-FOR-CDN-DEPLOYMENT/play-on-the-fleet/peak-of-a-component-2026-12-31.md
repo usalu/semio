@@ -12,3 +12,13 @@ Checked: model and vectors agree, files parse, path and row form against the sav
 
 **What the peak is (remote-exec):** the unit's runner reaps the compiler with `wait4` and takes `ru_maxrss` (`native-build/admission/🦀️.rs`, `reap`; read). As known of macOS that is the largest single process among compiler and linker, not their sum (not tried). So the true need can be higher; keep the broker's margin of 1.15 for bookings. Better number, a second step: the broker samples the whole process tree into `units-….tree-<slot>.json` (`broker/🌲️tree-observation/🦀️.rs`); the slots are few and get overwritten.
 Roll back: restore the bases; nothing on disk changes form.
+
+## Real peaks of the release, 1 January 2027 (profile lean: opt-level s, 16 units, no LTO; wasm32-wasip2)
+
+| Last step of | MB | Mac | How known |
+|---|---|---|---|
+| mathematical | 4,676 | g1-m10 | remote-exec, from the job |
+| stdio-binary | 4,187 | | remote-exec, from the job |
+| library `semio_hub_stdio_media` | about 3,330 | g1-m22 | computed from the 3,834 it is booked with, margin 1.15 |
+
+So the 1,590 MB of 26 December hold only for small flow extensions. A Mac that has measured three libraries of this profile books an unknown one with 1.15 times their median: 3,996 MB on g1-m10 at 02:17.

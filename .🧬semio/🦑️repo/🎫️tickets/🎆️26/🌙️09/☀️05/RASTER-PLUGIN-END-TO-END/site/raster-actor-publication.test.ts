@@ -1,15 +1,15 @@
 import { expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { Database } from "bun:sqlite";
 import { BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION } from "@semio-tech/framework/browser-bundle/action-handoff";
-import { requirePinnedTestToolV1 } from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import { BrowserActorPublicationUnconfirmedV1, publishAcknowledgedInputV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/publication.ts";
 import fixture from "./raster-actor-publication.json";
 
 test("the neutral fixture agrees with the independent SQLite settlement law", () => {
-  const oracle = spawnSync(requirePinnedTestToolV1("python"), ["-c", "import json,sqlite3,sys\nc=sqlite3.connect(':memory:')\nprint(json.dumps([c.execute('SELECT CASE WHEN ? = ? OR (? = ? AND ? <> ?) THEN 1 ELSE 0 END',(v['reply'],'thrown',v['reply'],'unavailable',v['outcome'],'rejected')).fetchone()[0] for v in json.load(open(sys.argv[1]))]))", fileURLToPath(new URL("./raster-actor-publication.json", import.meta.url))], { encoding: "utf8" });
-  expect(oracle.status, oracle.stderr).toBe(0);
-  expect(JSON.parse(oracle.stdout)).toEqual(fixture.map(row => row.releaseCount));
+  using sqlite = new Database(":memory:");
+  const settlement = sqlite.query<{ releaseCount: number }, [string, string, string]>(
+    "SELECT CASE WHEN ? = 'thrown' OR (? = 'unavailable' AND ? <> 'rejected') THEN 1 ELSE 0 END AS releaseCount",
+  );
+  expect(fixture.map(row => settlement.get(row.reply, row.reply, row.outcome)?.releaseCount)).toEqual(fixture.map(row => row.releaseCount));
 });
 
 for (const row of fixture) test(`an acknowledged Raster turn with outcome ${row.outcome} and a ${row.reply} publication settles once`, async () => {

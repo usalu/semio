@@ -2,6 +2,7 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
 import provisionalCases from "./provisional.json";
+import sharedBounds from "./shared-bounds.json";
 import { drawnInstanceIdAt, resolveClickInstanceId } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 
 const quad = (id: string, corners: readonly (readonly number[])[]) => ({ id, data: { positions: corners.flat(), normals: [], indices: [0, 1, 2, 0, 2, 3] } });
@@ -57,4 +58,30 @@ it.each(provisionalCases)("$name preserves pick ownership", ({ instances, expect
     expect(ray.intersectObject(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))).length).toBeGreaterThan(0);
     geometry.dispose();
   }
+});
+
+it("reads shared projected bounds once per press and keeps the physical hit exact", () => {
+  let reads = 0;
+  const positions = new Proxy([...sharedBounds.positions], { get(target, key, receiver) { if (typeof key === "string" && /^\d+$/.test(key)) reads++; return Reflect.get(target, key, receiver); } });
+  const face = { id: "face", data: { positions, normals: [], indices: sharedBounds.indices } };
+  const view = new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 100);
+  view.position.z = 10; view.updateMatrixWorld(true); view.updateProjectionMatrix();
+  const bounds = { left: 0, top: 0, width: 800, height: 800 } as DOMRect;
+  const copies = Array.from({ length: sharedBounds.copies }, (_, index) => ({ id: `copy-${index}`, meshId: "face", position: [10 + index * 3, 0, 0] }));
+  const unknown = { id: "unknown", meshId: "unloaded", position: [0, 0, 0] };
+  expect(resolveClickInstanceId([...copies, unknown] as never, [face] as never, { x: 400, y: 400 }, bounds, view as never)).toBe("unknown");
+  expect(reads).toBe(sharedBounds.expectedProjectionReads);
+  positions[0] = -2;
+  reads = 0;
+  expect(resolveClickInstanceId([...copies, unknown] as never, [face] as never, { x: 400, y: 400 }, bounds, view as never)).toBe("unknown");
+  expect(reads).toBe(sharedBounds.expectedProjectionReads);
+  const near = { id: "near", meshId: "face", position: [0, 0, 1] };
+  const far = { id: "far", meshId: "face", position: [0, 0, 0] };
+  const geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(sharedBounds.positions, 3)).setIndex(sharedBounds.indices);
+  const object = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  object.position.z = 1; object.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0, 0), view);
+  expect(ray.intersectObject(object)[0]?.distance).toBeCloseTo(9);
+  expect(resolveClickInstanceId([far, near] as never, [face] as never, { x: 400, y: 400 }, bounds, view as never)).toBe("near");
+  geometry.dispose();
 });

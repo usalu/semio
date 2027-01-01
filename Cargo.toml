@@ -5,6 +5,7 @@ resolver = "2"
 members = [
     "🧰️framework/🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust",
     "🧰️framework/🔨️modules/🎒️pack/🔤️json/🎟️source/📦️packages/🦀️rust",
+    "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/📦️packages/🦀️rust",
     "🧰️framework/🔨️modules/🎠️kernel/📤️return/🔤️json/📦️packages/🦀️rust",
     "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📤️segmented-download/📦️packages/🦀️rust",
     "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-client/📦️packages/🦀️rust",
@@ -324,6 +325,7 @@ members = [
     "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛂️identity/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️record-set/📦️packages/🦀️rust",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🗜️deflate/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🧪️tests/🧿️companion/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🧪️tests/🧿️companion/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️testing/♻️retirement/📦️packages/🦀️rust",

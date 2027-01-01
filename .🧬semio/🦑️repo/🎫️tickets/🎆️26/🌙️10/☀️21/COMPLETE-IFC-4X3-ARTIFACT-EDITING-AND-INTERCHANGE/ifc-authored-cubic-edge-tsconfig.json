@@ -1,0 +1,1 @@
+{"extends":"../../../../../../../tsconfig.json","include":[],"exclude":[],"files":["ifc-authored-cubic-edge.ts","ifc-authored-cubic-edge.test.ts"]}

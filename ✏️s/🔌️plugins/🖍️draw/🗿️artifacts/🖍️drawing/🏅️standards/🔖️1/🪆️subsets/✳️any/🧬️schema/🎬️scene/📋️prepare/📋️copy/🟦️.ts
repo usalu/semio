@@ -15,7 +15,7 @@ function ownedFill(fill:Fill|null):Fill|null{
   case"linearGradient":return{kind:fill.kind,x1:fill.x1,y1:fill.y1,x2:fill.x2,y2:fill.y2,stops:[]};
   case"radialGradient":return{kind:fill.kind,cx:fill.cx,cy:fill.cy,r:fill.r,stops:[]};
   case"conicGradient":return{kind:fill.kind,cx:fill.cx,cy:fill.cy,angle:fill.angle,stops:[]};
-  case"pattern":return{kind:fill.kind,asset:fill.asset,width:fill.width,height:fill.height,transform:[...fill.transform]};
+  case"pattern":return{kind:fill.kind,asset:fill.asset,width:fill.width,height:fill.height,transform:[...fill.transform],...(fill.opacity===undefined?{}:{opacity:fill.opacity})};
  }
 }
 function ownedStroke(stroke:PathRasterStroke|null):PathRasterStroke|null{return stroke?{color:[...stroke.color],width:stroke.width,cap:stroke.cap,join:stroke.join,...strokeDecorations(stroke),...(stroke.dash!==undefined?{dash:stroke.dash?[]:null}:{}),...(stroke.paint!==undefined?{paint:ownedFill(stroke.paint)}:{})}:null;}

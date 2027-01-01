@@ -42,15 +42,14 @@ try {
   assert(response?.ok(), `Page HTTP ${response?.status()}`);
   const world = page.locator("[data-world-geometry-revision][data-viewport-camera-json][tabindex='0']");
   await world.first().waitFor({ state: "visible", timeout: 120000 });
-  await page.getByText("Default Base Icon", { exact: true }).waitFor({ timeout: 120000 });
   const preview = page.locator(".semio-icon-render-host img").first();
   await preview.waitFor({ state: "visible", timeout: 120000 });
   const before = await preview.evaluate(async element => { const image = element as HTMLImageElement; await image.decode(); return image.src; });
   const options = page.locator('[id$=".measures.unfold"]').last();
   await tabTo(options, "Icon Window Options");
   await page.keyboard.press("Enter");
-  const shape = page.locator('[id="shooting.measure.shape"]');
-  const format = page.locator('[id="shooting.measure.format"]');
+  const shape = page.getByRole("combobox", { name: "Shape", exact: true });
+  const format = page.getByRole("combobox", { name: "Format", exact: true });
   await shape.waitFor({ state: "visible", timeout: 30000 });
   await format.waitFor({ state: "visible", timeout: 30000 });
   assert.equal(await shape.count(), 1, "React icon window must declare one shape selector");

@@ -1,0 +1,38 @@
+[
+  {
+    "action": "corrupt",
+    "before": 0,
+    "after": 0,
+    "output": 0
+  },
+  {
+    "action": "abandon",
+    "before": 0,
+    "after": 0,
+    "output": 0
+  },
+  {
+    "action": "commit",
+    "before": 0,
+    "after": 1,
+    "output": 0
+  },
+  {
+    "action": "abandon",
+    "before": 1,
+    "after": 1,
+    "output": 1
+  },
+  {
+    "action": "commit",
+    "before": 1,
+    "after": 2,
+    "output": 1
+  },
+  {
+    "action": "commit",
+    "before": 2,
+    "after": 3,
+    "output": 1
+  }
+]

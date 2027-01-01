@@ -1,0 +1,1 @@
+{"extends":"../../../../../../../tsconfig.json","include":[],"exclude":[],"files":["ifc-authored-box.ts","ifc-authored-box.test.ts","ifc-authored-box-preview.test.ts"]}

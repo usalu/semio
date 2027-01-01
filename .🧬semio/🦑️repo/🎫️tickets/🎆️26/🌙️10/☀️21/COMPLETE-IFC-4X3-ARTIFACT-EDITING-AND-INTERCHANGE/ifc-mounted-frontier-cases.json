@@ -1,0 +1,1 @@
+{"cases":[{"name":"quiescent","expected":true},{"name":"wrong-client","expected":false},{"name":"retired-lease","expected":false},{"name":"suspended","expected":false},{"name":"replaced-state","expected":false},{"name":"cancelled","expected":false}]}

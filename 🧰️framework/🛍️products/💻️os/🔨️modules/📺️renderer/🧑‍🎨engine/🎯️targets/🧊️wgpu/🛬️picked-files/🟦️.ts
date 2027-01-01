@@ -11,7 +11,8 @@ export const WGPU_PICKED_FILE_RANGE_MAX_BYTES = 1024 * 1024;
 /** 🗂️ The page's table of OS files taken from a drop or a pick: the Worker names a file by token, the `File` never crosses. */
 export type WgpuPickedFiles = Readonly<{
   hold: (file: File) => BrowserFramePickedFile;
-  pick: (accept: string) => Promise<BrowserFramePickedFile | null>;
+  pick: (accept: string, signal?: AbortSignal) => Promise<BrowserFramePickedFile | null>;
+  pickMany: (accept: string, signal?: AbortSignal) => Promise<readonly BrowserFramePickedFile[]>;
   read: (token: number, start: number, end: number) => Promise<Uint8Array>;
   take: (token: number) => File;
   release: (token: number) => void;
@@ -27,12 +28,18 @@ export function createWgpuPickedFiles(): WgpuPickedFiles {
     if (held.size > WGPU_PICKED_FILE_CAPACITY) held.delete(held.keys().next().value as number);
     return { token, name: file.name, size: file.size, mime: file.type };
   };
+  const pickSelection = async (accept: string, multiple: boolean, signal?: AbortSignal): Promise<readonly BrowserFramePickedFile[]> => {
+    const files = await requestFileSelectionV1(accept, multiple, signal);
+    if (files.length > WGPU_PICKED_FILE_CAPACITY) throw new Error("wgpu-picked-files.capacity");
+    return files.map(hold);
+  };
   return {
     hold,
-    pick: async (accept) => {
-      const [file] = await requestFileSelectionV1(accept);
-      return file === undefined ? null : hold(file);
+    pick: async (accept, signal) => {
+      const [file] = await pickSelection(accept, false, signal);
+      return file ?? null;
     },
+    pickMany: (accept, signal) => pickSelection(accept, true, signal),
     read: async (token, start, end) => {
       const file = held.get(token);
       if (file === undefined) throw new Error("wgpu-picked-files.unknown-token");

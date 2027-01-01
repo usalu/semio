@@ -1,11 +1,100 @@
 [
   {
+    "file": "00-boot.ts",
+    "id": "boot"
+  },
+  {
+    "file": "05-imported-weather.ts",
+    "id": "imported-weather"
+  },
+  {
+    "file": "05b-invalid-weather.ts",
+    "id": "invalid-weather"
+  },
+  {
     "file": "05c-portable-weather.ts",
     "id": "portable-weather"
   },
   {
+    "file": "06-large-model.ts",
+    "id": "large-model",
+    "requiredChecks": [
+      "large model opens",
+      "edit shows",
+      "large model kept after reload"
+    ]
+  },
+  {
+    "file": "08-single-host.ts",
+    "id": "single-host"
+  },
+  {
+    "file": "09-site.ts",
+    "id": "site"
+  },
+  {
+    "file": "09b-site-elevation.ts",
+    "id": "site-elevation"
+  },
+  {
+    "file": "10-examples.ts",
+    "id": "examples"
+  },
+  {
+    "file": "20-selection.ts",
+    "id": "selection"
+  },
+  {
+    "file": "21-painted-preview.ts",
+    "id": "painted-preview"
+  },
+  {
+    "file": "30-edit-undo-reload.ts",
+    "id": "edit"
+  },
+  {
+    "file": "40-run.ts",
+    "id": "run",
+    "requiredChecks": [
+      "a new run starts",
+      "the same run acknowledges cancellation"
+    ]
+  },
+  {
+    "file": "50-exchange.ts",
+    "id": "exchange"
+  },
+  {
+    "file": "50b-svg-export.ts",
+    "id": "svg-export"
+  },
+  {
+    "file": "60-language-keyboard.ts",
+    "id": "language"
+  },
+  {
     "file": "70-weather.ts",
     "id": "weather"
+  },
+  {
+    "file": "72-authoring.ts",
+    "id": "authoring"
+  },
+  {
+    "file": "73-long.ts",
+    "id": "long"
+  },
+  {
+    "file": "74-library.ts",
+    "id": "library"
+  },
+  {
+    "file": "76-problems.ts",
+    "id": "problems"
+  },
+  {
+    "file": "78-draw.ts",
+    "id": "draw"
   },
   {
     "file": "79-central-air.ts",
@@ -16,19 +105,157 @@
     "id": "central-air-exchange"
   },
   {
+    "file": "79c-ventilation-preview.ts",
+    "id": "ventilation-design-preview"
+  },
+  {
+    "file": "79d-ventilation-edit-history.ts",
+    "id": "ventilation-live-edit-history"
+  },
+  {
+    "file": "80-results.ts",
+    "id": "results"
+  },
+  {
+    "file": "81-freshness.ts",
+    "id": "surface-freshness"
+  },
+  {
+    "file": "81-results-during-run.ts",
+    "id": "resultsrun"
+  },
+  {
+    "file": "81-two-runs.ts",
+    "id": "tworuns"
+  },
+  {
+    "file": "82-import.ts",
+    "id": "import"
+  },
+  {
+    "file": "82-notice-probe.ts",
+    "id": "notice-probe"
+  },
+  {
     "file": "82b-schedule-import.ts",
     "id": "schedule-import"
+  },
+  {
+    "file": "83-edit-while-running.ts",
+    "id": "editrun"
+  },
+  {
+    "file": "84-german.ts",
+    "id": "german"
+  },
+  {
+    "file": "85-switch-and-run.ts",
+    "id": "switchrun"
+  },
+  {
+    "file": "86-keyboard.ts",
+    "id": "keyboard"
+  },
+  {
+    "file": "88-appearance.ts",
+    "id": "appearance"
   },
   {
     "file": "90-weather.ts",
     "id": "epw-import"
   },
   {
+    "file": "91-multi-edit.ts",
+    "id": "multi-edit"
+  },
+  {
+    "file": "92-view.ts",
+    "id": "view"
+  },
+  {
+    "file": "92b-visibility.ts",
+    "id": "visibility"
+  },
+  {
     "file": "92c-zone-arrangement.ts",
     "id": "zone-arrangement"
   },
   {
+    "file": "93-schedule.ts",
+    "id": "schedule"
+  },
+  {
+    "file": "93b-holiday-schedule.ts",
+    "id": "holiday-schedule"
+  },
+  {
     "file": "93c-schedule-lighting.ts",
     "id": "schedule-lighting"
+  },
+  {
+    "file": "94-guidance.ts",
+    "id": "guidance"
+  },
+  {
+    "file": "95-findings.ts",
+    "id": "findings"
+  },
+  {
+    "file": "95-new-file.ts",
+    "id": "new-file"
+  },
+  {
+    "file": "95a-document-custody.ts",
+    "id": "document-custody"
+  },
+  {
+    "file": "95b-checkpoint-recovery.ts",
+    "id": "checkpoint-recovery"
+  },
+  {
+    "file": "95c-stored-version-copy.ts",
+    "id": "stored-version-copy"
+  },
+  {
+    "file": "96-layers-site.ts",
+    "id": "layers-site"
+  },
+  {
+    "file": "96-saved-picture.ts",
+    "id": "saved-picture"
+  },
+  {
+    "file": "97-sizing-hours.ts",
+    "id": "sizing-hours"
+  },
+  {
+    "file": "98-chart-hover.ts",
+    "id": "chart-hover"
+  },
+  {
+    "file": "98b-units.ts",
+    "id": "units"
+  },
+  {
+    "file": "98c-parametric.ts",
+    "id": "parametric",
+    "requiredChecks": [
+      "four runs listed",
+      "one waiting run cancelled",
+      "queue finishes without it",
+      "every finished run ranked",
+      "one undo restores the model",
+      "continues with the changed model",
+      "all runs cancelled",
+      "normal run possible again"
+    ]
+  },
+  {
+    "file": "98z-stored.ts",
+    "id": "stored"
+  },
+  {
+    "file": "99-console.ts",
+    "id": "console"
   }
 ]

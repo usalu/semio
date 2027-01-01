@@ -48,6 +48,23 @@ def verify_snapshot_source(manifest, expected_checkout, source_rows):
                          ', '.join(mismatches[:5]))
     return len(expected)
 
+def verify_live_source(workspace, source_rows):
+    workspace = workspace.resolve(strict=True)
+    stale = []
+    for name, digest in source_rows:
+        relative = Path(name)
+        if not name or relative.is_absolute() or '..' in relative.parts:
+            raise ValueError(f'Unexpected model source path {name}')
+        path = workspace / relative
+        if path.resolve() != path or (digest is None and path.exists()):
+            stale.append(name)
+        elif digest is not None and (not path.is_file() or digest_file(path) != digest):
+            stale.append(name)
+    if stale:
+        raise ValueError(f'The accepted model is stale at {len(stale)} live source paths: ' + ', '.join(stale[:5]))
+    return len(source_rows)
+
+
 def select_model(products, snapshot, expected_checkout, source_paths):
     if re.fullmatch(r'[0-9a-f]{64}', expected_checkout) is None:
         raise ValueError('An accepted checkout digest is required')

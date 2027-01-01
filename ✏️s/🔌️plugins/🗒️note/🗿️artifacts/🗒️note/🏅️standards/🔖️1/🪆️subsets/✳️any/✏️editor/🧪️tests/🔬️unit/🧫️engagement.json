@@ -1,0 +1,11 @@
+{
+  "en": {"placeholder":"Block name","counts":"0 blocks · zoom 1.00","grid":"grid off · snap off"},
+  "de": {"placeholder":"Blockname","counts":"0 Blöcke · Zoom 1.00","grid":"Raster aus · Fangen aus"},
+  "selections": [
+    {"rows":[],"disabled":true},
+    {"rows":["note-play-block:one"],"disabled":false},
+    {"rows":["note-play-block:one","note-play-block:two"],"disabled":true},
+    {"rows":["other","note-play-block:one"],"disabled":false},
+    {"rows":["other"],"disabled":true}
+  ]
+}

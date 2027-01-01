@@ -423,6 +423,14 @@ impl SpaceDirectory for HubDirectories {
         }
     }
 
+    async fn membership_generation(&self, space_id: &str, user_id: &str) -> DirectoryResult<Option<u64>> {
+        match self {
+            Self::Sqlite(inner) => inner.membership_generation(space_id, user_id).await,
+            Self::Postgres(inner) => inner.membership_generation(space_id, user_id).await,
+            Self::Neo4j(inner) => inner.membership_generation(space_id, user_id).await,
+        }
+    }
+
     async fn list_space_administration_members_page(&self, space_id: &str, after_user_id: Option<&str>, limit: usize) -> DirectoryResult<Vec<SpaceAdministrationMemberRow>> {
         if limit == 0 || limit > SPACE_ADMINISTRATION_PAGE_FETCH_MAX {
             return Err(DirectoryError::Conflict(format!("space administration member page limit must be 1..={SPACE_ADMINISTRATION_PAGE_FETCH_MAX}")));

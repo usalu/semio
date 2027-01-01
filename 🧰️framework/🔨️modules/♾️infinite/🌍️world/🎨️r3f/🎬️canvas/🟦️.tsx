@@ -1,4 +1,5 @@
 import { listenWorldOrbitKeysV1, worldOrbitOwnsKeyV1 } from "./⌨️orbit-keys/🟦️.ts";
+import { worldCanvasActorEventsV1, type WorldCanvasActorGateV1 } from "./🛑️events/🟦️.ts";
 /** 🎬️ The world canvas: orbit mouse bindings, the demand frameloop kick, the gated orbit controls, the camera invalidator and the canvas component.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | r3f}, which re-exports every public name below so import specifiers stay unchanged.
@@ -655,6 +656,7 @@ export interface WorldCanvasProps {
   readonly onLostPointerCapture?: (event: PointerEvent) => void;
   /** 👆️ Fires only when a click/pointer event hits no interactive object (r3f raycast miss) — the correct signal for "background click deselects", since r3f's per-object `stopPropagation()` does not stop the underlying native DOM event from bubbling to a host-level `onClick`. */
   readonly onPointerMissed?: (event: MouseEvent) => void;
+  readonly actorGate?: WorldCanvasActorGateV1;
 }
 
 /** 🧺️ How a {@link WorldCanvas}'s children reach its r3f root without re-rendering `<Canvas>`: the latest children and the
@@ -733,11 +735,13 @@ export function WorldCanvas(props: WorldCanvasProps): ReactElement {
   const dprKey = JSON.stringify(dpr);
   const gl = props.gl ?? WORLD_CANVAS_DEFAULT_GL;
   const glKey = typeof gl === "function" ? gl : JSON.stringify(gl);
+  const actorEvents = reactHostPort.useMemo(() => props.actorGate ? worldCanvasActorEventsV1(props.actorGate) as React.ComponentProps<typeof Canvas>["events"] : undefined, [props.actorGate]);
   const canvas = reactHostPort.useMemo(
     () =>
       canvasEventSource ? (
         <Canvas
           eventSource={canvasEventSource}
+          events={actorEvents}
           frameloop={frameloop}
           style={WORLD_CANVAS_STYLE}
           dpr={dpr}
@@ -765,7 +769,7 @@ export function WorldCanvas(props: WorldCanvasProps): ReactElement {
           </WorldLayerStack>
         </Canvas>
       ) : null,
-    [canvasEventSource, frameloop, dprKey, props.shadows, cameraKey, glKey, props.background, childrenSlot],
+    [canvasEventSource, frameloop, dprKey, props.shadows, cameraKey, glKey, props.background, childrenSlot, actorEvents],
   );
   reactHostPort.useEffect(() => {
     if (!canvasEventSource) return;

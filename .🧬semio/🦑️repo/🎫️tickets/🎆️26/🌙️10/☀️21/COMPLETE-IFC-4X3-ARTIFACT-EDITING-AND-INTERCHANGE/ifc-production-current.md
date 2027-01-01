@@ -2,23 +2,53 @@
 
 ## Runnable build
 
-The local GitHub Pages checkout holds authenticated R370. The runnable proof of concept met the December 27 deadline. Exact R370 qualification passed all 717 cases and 28,001 assertions across 408 files. Its ten staged assets total 7,013,620 bytes, manifest `8a337375adb78fc2734d38d20a9ae6bf6e262454f2f0f6905248c9354c45b62a`. Physical Chromium passed both signed texture preview routes and byte-exact native IFC export. The prior physical R369 also passed system WebKit native property and material edits and offline draft handoff. The user controls commit and push. [R370 release](ifc-r370-regression-preparation.md) · [R369 release](ifc-r369-cross-acceptance.md)
+The local GitHub Pages checkout holds authenticated R411. The ordinary source reproduced its 15 assets totaling 7,059,581 bytes. Native, Chromium and WebKit qualification passed 113 cases and 618 assertions. Both browsers verified a retained quantity draft across an intervening material edit, language change, fresh eligibility check and exact native Undo. The installed Chromium smoke passed four cases and 31 assertions in `20270101T114956333Z-9424-bexs1r`. The user controls commit and push. [R411 local release](ifc-r411-scalar-draft.md)
+
+## Native s Pages
+
+The native Pages CLI now accepts the IFC4X3 site selection. It binds the release to held native cores and the verified startup inventory. The receipt-backed browser journey verifies the exact native owner across active and inactive dock tabs and rejects windows from distinct mounted instances. Chromium verified early offline startup in a neutral held-artifact fixture.
+
+The actual native Pages command reached source admission and stopped at the unsettled compiler-storage retirement. It produced no native candidate. Mounted IFC2X3, IFC4 and IFC4X3 browser acceptance and the authenticated two-user workflow remain pending. The standalone R411 inventory remains exact in the Pages checkout. [Mounted acceptance](ifc-s-mounted-acceptance.md)
+
+## Authenticated native collaboration
+
+The latest mounted preflight remains closed. Both native component model heads are absent. BIM declares channel 25 while the mounted path requires channel 29, and its JSON and Pack descriptors disagree. There is no live receipt for a shared IFC edit from two authenticated actors. The standalone cross-browser and physical Pages evidence remains available below. [Mounted route](native-mounted-route-current.md) · [Compiler custody](native-ifc-compiler-custody-jan01.md)
+
+## Current qualification
+
+R409's worker starts with an 85,093-byte JavaScript dependency graph for header detection and loads geometry or earlier editing on demand. In local Chromium, median worker readiness fell from 58.3 ms to 3.8 ms across nine starts per package. This measures worker startup. Stock Firefox 162.0.1 passed the native quantity inspection and IFC4 edit-history checks against the exact R409 package. Chromium restored the material draft offline across the R406-to-R409 worker split and verified byte-exact Undo. [Worker and startup evidence](ifc-r409-worker-edit-command.md) · [Qualification](ifc-qualification-current.md)
 
 ## Confirmed workflows
 
-The authenticated preview candidate adds cancellable exact software repeat sampling for browsers where WebGL2 cannot render the frame. The final raster, independent Fraction oracle and shared face plan passed 11 tests and 57 assertions. Managed browser checks are queued. [Software repeat preview](ifc-repeat-cpu-editor.md)
+R387 reuses the native source snapshot and shell certificate across mapped occurrences. The two-occurrence regression covers independent placement and stale-revision refusal while reducing source preparation from 11 passes to at most five. [Batched solid preview](ifc-batched-solid-preview.md)
+
+R386 keeps each authored face color with its certified triangles after edge subdivision and reflected placement. Native tests, WebIFC and two reproducible ordinary packages passed. Browser verification is queued. [Native face appearance](ifc-face-styled-solid-preview.md)
+
+R381–R385 extend certified AdvancedBrep previews through mapped placement, authored color and opacity, current-revision editing native straight line edges and shared edge subdivisions. Native and independent checks passed. The two-build R385 package is authenticated and browser qualification remains open. [Certified solid interactions](ifc-certified-solid-interaction.md)
+
+R380 verifies convex planar AdvancedBrep shells in the placed and type preview paths, including oblique faces. Native tests and an independent WebIFC tessellation agree on the source fixture. The authenticated package rebuilt exactly. Chromium verified both preview routes and exact native export. [Convex planar preview](ifc-planar-convex-preview.md)
+
+R378 combines tiled high-DPI textures, authored sidedness and certified closed solids in placed and type views. Its 19-file source plan passed strict TypeScript and source dependency checks. Two ordinary builds produced identical packages. Browser acceptance and Pages staging remain pending. [Integrated preview candidate](ifc-r378-integrated-preview.md)
+
+The complete authored AdvancedBrep candidate verifies a rectangular solid with six closed, outward faces and incorporates it into the editor’s placed view. Native geometry and mapped placement passed four tests and 43 assertions. The candidate’s browser interaction and export checks are queued. [Closed-solid candidate](ifc-authored-closed-solid.md)
+
+The high-DPI viewport candidate renders repeating textures as device-pixel tiles beyond the former full-frame limit. Checked tiling, strict TypeScript and reproducible packages passed. Real browser checks at device scale 2 are pending. [High-DPI preview](ifc-high-dpi-viewport.md)
+
+R373 completed the primary sweep with 26 passing slices. Its two corrected Chromium cases passed in the bound rerun and the authenticated source and Pages release was staged. The separate one-sided texture candidate passed native composition of the official IFC boiler and now has active browser acceptance for its two authored sides and byte-exact export. [R373 qualification](ifc-r373-qualification.md) · [One-sided texture](ifc-one-sided-texture-preview.md)
+
+The authenticated preview candidate adds cancellable exact software repeat sampling for browsers where WebGL2 cannot render the frame. An earlier package passed GPU coverage in Chromium and WebKit and the exact software path in WebKit. Boundary arithmetic brought the focused checks to 12 tests and 64 assertions. The exact R372-based package passed Chromium and WebKit GPU, WebKit software, and Chromium PnIndex browser tests. The portable source cut reproduced the same authenticated package. [Software repeat preview](ifc-repeat-cpu-editor.md)
 
 The candidate worker mailbox now rejects replayed observation sequences, times out held reads, and suppresses late replies. Its related fixtures passed 24 cases and 88 assertions. A fresh managed preflight still found the release model heads absent and actor mounts unbound. [Mailbox evidence](native-actor-checkpoint-transport-review.md) · [Native recheck](native-two-session-live-recheck.md)
 
-R371b adds separately authored PnIndex positions, normals and UV corner association with fail-closed mutation handling. R372 composes exact, right-handed authored quarter turns over verified repeated textures. Their native assertions, deterministic packages and focused Chromium pixels passed. Full R372 qualification remains queued. The visible-frame raster probe also rejects superseded evidence. [PnIndex](ifc-texture-pn.md) · [Quarter turns](ifc-texture-quarter-turn.md) · [Raster evidence](ifc-texture-raster.md)
+R371b adds separately authored PnIndex positions, normals and UV corner association with fail-closed mutation handling. R372 composes exact, right-handed authored quarter turns over verified repeated textures. Their native assertions, deterministic packages, focused Chromium pixels and full R372 qualification passed. The visible-frame raster probe also rejects superseded evidence. [PnIndex](ifc-texture-pn.md) · [Quarter turns](ifc-texture-quarter-turn.md) · [Raster evidence](ifc-texture-raster.md)
 
-The mounted collaboration work now has a closed, fixture-tested checkpoint correlation and a private per-client pending registry. The retained worker lacks a live adapter for the fresh plan and paired checkpoint, so authenticated two-user acceptance remains open. [Checkpoint registry](native-private-checkpoint-registry.md)
+The mounted collaboration work now has a closed, fixture-tested checkpoint correlation and a private per-client pending registry. The current Hub manifest route returns the authenticated execution target. The ticket adapter verifies its canonical pair through the actor mailbox. The ordinary worker now owns the observation and fixture integration passed. Authenticated two-user acceptance remains open. [Checkpoint registry](native-private-checkpoint-registry.md) · [Hub checkpoint adapter](ifc-hub-checkpoint-observation.md)
 
-R370 added bounded signed IFC texture repeat coordinates. Chromium verified both type and placed texture pixels and four byte-exact native IFC exports. The exact build is staged in the Pages checkout. [Signed texture preview](ifc-texture-signed-preview.md)
+R370 added bounded signed IFC texture repeat coordinates. Chromium verified both type and placed texture pixels and four byte-exact native IFC exports. The R372 successor includes these changes. [Signed texture preview](ifc-texture-signed-preview.md)
 
 R369 combines source-owned both-sided repeats with bounded initial-open recovery. The exact candidate passed focused Chromium, system WebKit and stock Firefox checks. Its 406-file managed qualification and physical publication are complete. [R369 candidate](ifc-r369-cross-acceptance.md)
 
-The ticket-local texture preview renders source-verified identity and exact bounded repeats in both type and placed views. Chromium checked native rename, draft reload, native placement, pixel samples, exact IFC export and Undo. The official one-sided boiler texture retains its explicit unsupported state. [Texture preview evidence](ifc-texture-owned-transform.md)
+The ticket-local texture preview renders source-verified identity and exact bounded repeats in both type and placed views. Chromium checked native rename, draft reload, native placement, pixel samples, exact IFC export and Undo. This earlier candidate reports the official one-sided boiler texture as unsupported. The integrated successor verifies the authored positive side. [Texture preview evidence](ifc-texture-owned-transform.md)
 
 R352q authenticated its ordinary build, passed nine exact Chromium cases and 221 assertions, and recovered native old and new drafts after a complete origin outage. Native inch and foot wall edits and their quantity units passed system WebKit, with the downloaded IFC independently reopened in WebIFC. The original sweep and exact corrections provided passing evidence for every registered file. [R352 release](ifc-r352-inch-wall-release.md)
 
@@ -58,6 +88,8 @@ R327 is staged after 563 cases and 22,098 assertions across 326 files passed wit
 
 R328 passed 587 cases and 22,198 assertions across 334 files after both unchanged retry slices passed. The checkout verified the original earlier-edition large spaces and one IFC4 occurrence material replacement. Actual macOS WebKit reopened the committed offline draft with exact IFC bytes and without selecting a language again. [R328 evidence](ifc-r328-release.md)
 
+R388’s focused source reuse candidate reduces repeat parser work for distinct AdvancedBreps in one request. The native placed and type projections, cancellation and independent WebIFC mapping checks passed. [R388 candidate](ifc-r388-distinct-solid.md)
+
 ## Open acceptance gates
 
 - The managed native IFC component and descriptor need a current matching browser package. The focused staged Rust roundtrip passed. Current matching browser component materialization and real mounted acceptance are still open. [Managed runbook](native-ifc-managed-release-runbook.md)
@@ -72,7 +104,7 @@ R366’s reproducible build passed Chromium, Firefox, WebKit, independent WebIFC
 
 A guarded adaptive intersection sweep is under preparation for a later candidate. It cut the original beam’s completed first-frame medians by 67–84 ms in paired Chromium runs and kept exact beam and landscaping pixels, diagnostics and native downloads. The independent bounds checks, a 276-face separated/overlapping shell pair, and cooperative cancellation passed. [Sweep performance](ifc-adaptive-sweep-performance.md)
 
-A separate ticket candidate adds liveness recovery to the IFC detector and preview workers, with localized Retry, retained draft protection, explicit cancellation and a delayed-queue grace period. Deterministic clock and browser journeys passed. The recovery timings remain uncalibrated against sustained real imports. [Liveness candidate](ifc-worker-liveness-candidate.md)
+R387 included localized Retry and draft preservation for a stalled import worker. Four physical Chromium recovery cases passed with the inactivity clock accelerated only for the stalled worker. [R387 recovery evidence](ifc-r387-physical-release.md)
 
 The authentic cube’s four cubic side rails have a source-decimal all-parameter deviation enclosure of 5 × 10⁻¹⁶ m against the authored polylines under endpoint-affine correspondence. The source context states 10⁻⁵ m precision. Complete lower chart embedding and IFC semantic trim or shell admission remain open. [Cubic rail proof](ifc-shared-cubic-rails.md)
 
@@ -121,3 +153,7 @@ The R372 publisher's post-install fingerprint comparison needs preimage normaliz
 The mixed Canvas and integrated mixed GPU candidates passed live Chromium view, section and byte-exact native IFC export checks. The physical R370 cross-engine run separately found a Chromium test missing the explicit Apply action, a bundled Firefox profile launch failure and softened repeat-pattern pixels in WebKit. The newest signed-repeat GPU candidate adds bounded texture upload residency and is queued against Chromium and WebKit. [GPU evidence](ifc-mixed-gpu-editor.md) · [Cross-engine audit](ifc-texture-signed-mapped-cross-engine-audit.md)
 
 The mounted route now has a ticket-only typed fresh selection consumer which performs bounded selection reads around the actual checkpoint-pair verifier and private mailbox. Fourteen tests passed with 53 assertions. Live acceptance still needs a genuine authenticated Hub read-only selection boundary and mounted actor binding. [Fresh selection evidence](ifc-fresh-selection-owner.md)
+
+The expanded R410 Chromium sweep passed 44 cases and 294 assertions across 11 earlier-edition suites. It verified replacement of one shared IFC2X3 material assignment, explicit recovery of a property draft across a material commit, and German IFC4 real values with byte-exact history. [Earlier-edition evidence](ifc-r410-snapshot-transfer-progress.md#earlier-edition-regression)
+
+R411 passed the installed cancellation and retry check and the R410-to-R411 offline handoff. The handoff reopened an authored material draft with either service-worker generation and verified exact Undo. [R411 release evidence](ifc-r411-scalar-draft.md)

@@ -11,6 +11,10 @@ pub const AXES_BYTES: usize = 512;
 /// 📏️ The most bytes the journal may occupy.
 pub const JOURNAL_BYTES: usize = 8_192;
 
+/// 📏️ The complete journal would exceed its window's byte budget.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JournalFull;
+
 //#region 🎛️Drafts
 /// ✏️ One axis as typed; without a parameter the slot is unused.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -132,7 +136,7 @@ fn event(record: &str) -> Option<QueueEvent<Comparable>> {
         "a" => QueueEvent::Advanced { index, completed: next()?.parse().ok()?, total: next()?.parse().ok() },
         "c" => {
             let values = next()?.split(',').map(str::parse::<f64>).collect::<Result<Vec<_>, _>>().ok()?;
-            QueueEvent::Completed { index, outcome: Comparable { values: <[f64; COMPARED]>::try_from(values).ok()? } }
+            QueueEvent::Completed { index, outcome: Comparable { values: <[f64; COMPARED]>::try_from(values).ok()?, basis: None } }
         }
         "f" => QueueEvent::Failed {
             index,
@@ -148,15 +152,21 @@ fn event(record: &str) -> Option<QueueEvent<Comparable>> {
 }
 
 /// 📖️ The queue the journal's events fold to; a malformed record is skipped.
-pub fn read(journal: &str) -> RunQueue<Comparable> {
+pub fn read(journal: &str) -> Result<RunQueue<Comparable>, JournalFull> {
+    if journal.len() > JOURNAL_BYTES {
+        return Err(JournalFull);
+    }
     let mut queue = RunQueue::default();
     journal.split('|').filter_map(event).for_each(|event| queue.apply(event));
-    queue
+    Ok(queue)
 }
 
 /// ✍️ The journal with `events` appended. A new or discarded queue starts a new journal; an older progress or attempt record of
 /// the same entry is dropped, the latest one carries all of it.
-pub fn append(journal: &str, events: &[QueueEvent<Comparable>]) -> String {
+pub fn append(journal: &str, events: &[QueueEvent<Comparable>]) -> Result<String, JournalFull> {
+    if journal.len() > JOURNAL_BYTES {
+        return Err(JournalFull);
+    }
     let mut records: Vec<String> = journal.split('|').filter(|record| !record.is_empty()).map(str::to_string).collect();
     for event in events {
         match event {
@@ -167,7 +177,11 @@ pub fn append(journal: &str, events: &[QueueEvent<Comparable>]) -> String {
         }
         records.push(record(event));
     }
-    records.join("|")
+    let bytes = records.iter().map(String::len).sum::<usize>() + records.len().saturating_sub(1);
+    if bytes > JOURNAL_BYTES {
+        return Err(JournalFull);
+    }
+    Ok(records.join("|"))
 }
 //#endregion 🧾️Journal
 

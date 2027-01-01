@@ -1,0 +1,242 @@
+{
+  "cases": [
+    {
+      "key": "ArrowLeft",
+      "idle": true,
+      "ctrl": false,
+      "meta": false,
+      "alt": true,
+      "bound": false,
+      "live": true,
+      "allowed": true
+    },
+    {
+      "key": "ArrowUp",
+      "idle": true,
+      "ctrl": false,
+      "meta": false,
+      "alt": true,
+      "bound": false,
+      "live": true,
+      "allowed": true
+    },
+    {
+      "key": "ArrowDown",
+      "idle": true,
+      "ctrl": false,
+      "meta": false,
+      "alt": false,
+      "bound": false,
+      "live": true,
+      "allowed": true
+    },
+    {
+      "key": "+",
+      "idle": true,
+      "ctrl": false,
+      "meta": false,
+      "alt": false,
+      "bound": false,
+      "live": true,
+      "allowed": true
+    },
+    {
+      "key": "-",
+      "idle": true,
+      "ctrl": false,
+      "meta": false,
+      "alt": true,
+      "bound": false,
+      "live": true,
+      "allowed": false
+    },
+    {
+      "key": "ArrowUp",
+      "idle": true,
+      "ctrl": true,
+      "meta": false,
+      "alt": true,
+      "bound": false,
+      "live": true,
+      "allowed": false
+    },
+    {
+      "key": "ArrowUp",
+      "idle": true,
+      "ctrl": false,
+      "meta": true,
+      "alt": false,
+      "bound": false,
+      "live": true,
+      "allowed": false
+    },
+    {
+      "key": "ArrowUp",
+      "idle": true,
+      "ctrl": false,
+      "meta": false,
+      "alt": true,
+      "bound": true,
+      "live": true,
+      "allowed": false
+    },
+    {
+      "key": "ArrowUp",
+      "idle": false,
+      "ctrl": false,
+      "meta": false,
+      "alt": false,
+      "bound": false,
+      "live": true,
+      "allowed": false
+    },
+    {
+      "key": "ArrowUp",
+      "idle": true,
+      "ctrl": false,
+      "meta": false,
+      "alt": false,
+      "bound": false,
+      "live": false,
+      "allowed": false
+    },
+    {
+      "key": "x",
+      "idle": true,
+      "ctrl": false,
+      "meta": false,
+      "alt": false,
+      "bound": false,
+      "live": true,
+      "allowed": false
+    }
+  ],
+  "owners": [
+    {
+      "focused": "pane-a",
+      "pane": "pane-a",
+      "mounted": true,
+      "world": true,
+      "live": true,
+      "allowed": true
+    },
+    {
+      "focused": "pane-b",
+      "pane": "pane-a",
+      "mounted": true,
+      "world": true,
+      "live": true,
+      "allowed": false
+    },
+    {
+      "focused": null,
+      "pane": "pane-a",
+      "mounted": true,
+      "world": true,
+      "live": true,
+      "allowed": false
+    },
+    {
+      "focused": "pane-a",
+      "pane": "pane-a",
+      "mounted": false,
+      "world": true,
+      "live": true,
+      "allowed": false
+    },
+    {
+      "focused": "pane-a",
+      "pane": "pane-a",
+      "mounted": true,
+      "world": false,
+      "live": true,
+      "allowed": false
+    },
+    {
+      "focused": "pane-a",
+      "pane": "pane-a",
+      "mounted": true,
+      "world": true,
+      "live": false,
+      "allowed": false
+    }
+  ],
+  "hosts": [
+    {
+      "window": "pane-a",
+      "registered": "pane-a",
+      "target": "world-a",
+      "state": "world-a",
+      "allowed": true
+    },
+    {
+      "window": "pane-a",
+      "registered": "pane-b",
+      "target": "world-a",
+      "state": "world-a",
+      "allowed": false
+    },
+    {
+      "window": "pane-a",
+      "registered": null,
+      "target": "world-a",
+      "state": "world-a",
+      "allowed": false
+    },
+    {
+      "window": "pane-a",
+      "registered": "pane-a",
+      "target": "world-a",
+      "state": "world-b",
+      "allowed": false
+    }
+  ],
+  "nudges": [
+    {
+      "key": "ArrowLeft",
+      "shift": false,
+      "step": 1,
+      "delta": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "shift": true,
+      "step": 0.25,
+      "delta": [
+        2.5,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "ArrowUp",
+      "shift": false,
+      "step": 3,
+      "delta": [
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "key": "ArrowDown",
+      "shift": true,
+      "step": 1,
+      "delta": [
+        0,
+        -10,
+        0
+      ]
+    },
+    {
+      "key": "x",
+      "shift": false,
+      "step": 1,
+      "delta": null
+    }
+  ]
+}

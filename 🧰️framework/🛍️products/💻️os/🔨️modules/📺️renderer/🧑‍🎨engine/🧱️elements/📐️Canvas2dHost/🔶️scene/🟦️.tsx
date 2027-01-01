@@ -7,18 +7,18 @@ import { documentActivityForRootV1 } from "../../📚️DocumentLibrary/🧭️s
 import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "../../⚛️react-port/🟦️.ts";
 import { CanvasOriginalPortContext } from "../📦️original-port/🟦️.ts";
-import { measureWindowChromeInsets, useCanvasAppearanceSync, useLabel, useShellScopeOptional } from "@semio-tech/ui-react";
+import { measureWindowChromeInsets, useCanvasAppearanceSync, useLabel, useShellScopeOptional, useUiKeybindingsByControlId } from "@semio-tech/ui-react";
 import type { WasmCanvasSession, WasmCanvasViewport } from "@semio-tech/framework/canvas/react-renderer";
 import { useCanvasViewportPublication } from "../📏️viewport-publication/🟦️.ts";
 import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
-import { useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { useAppKeybindingsByActionId, useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { useLocalPresenceActorIdV1, usePresenceRuntimeKeyV1 } from "../../👕️canvas-presence/🟦️.tsx";
 import { PRESENCE_VIEW_PUBLISH_MIN_INTERVAL_MS, clearLocalPresenceWindowViewV1, publishLocalPresenceWindowViewV1 } from "../../👕️canvas-presence/🟦️.ts";
 import { type CanvasCamera, sameCanvasCamera, screenToWorldLogical, observedCameraRefV1 } from "../📷️camera-math/🟦️.ts";
 import type { CanvasLayerRecord } from "../🖍️layer-paint/🟦️.ts";
-import { JsonLayersCanvasSession } from "../🗂️layers-session/🟦️.ts";
+import { JsonLayersCanvasSession, type CanvasPhysicalPressV1 } from "../🗂️layers-session/🟦️.ts";
 import { touchAddsToSelectionV1 } from "../../🎛️gesture-bar/🟦️.tsx";
-import { canvasFitKeyScopeV1, trackCanvasSpaceV1 } from "../🧭️navigation/🟦️.ts";
+import { canvasFitKeyScopeV1, canvasFitShortcutPolicyV1, trackCanvasSpaceV1 } from "../🧭️navigation/🟦️.ts";
 import { registerGestureProbeV1 } from "../../🏛️ShellHost/⌨️gesture-keys/🟦️.ts";
 import { createCameraCommitV1 } from "../🟢️shared/🟦️.tsx";
 import { CameraPublicationScopeContext, Canvas2dCameraSyncContext, Canvas2dWindowInputContext, registerCameraPublication } from "../📷️camera-owner/🟦️.ts";
@@ -47,6 +47,9 @@ export function useSceneState({ node, onAction, onGestureCancelled }: { readonly
   const scene = node.canvas2d;
   const cameraSync = useContext(Canvas2dCameraSyncContext);
   const windowInput = useContext(Canvas2dWindowInputContext);
+  const declaredKeys = useAppKeybindingsByActionId();
+  const effectiveKeys = useUiKeybindingsByControlId();
+  const fitShortcuts = useMemo(() => canvasFitShortcutPolicyV1(declaredKeys, effectiveKeys), [declaredKeys, effectiveKeys]);
   const pointerActions = windowInput?.pointerActions ?? null;
   const publicationScope = useContext(CameraPublicationScopeContext);
   const originalPort = useContext(CanvasOriginalPortContext);
@@ -73,6 +76,7 @@ export function useSceneState({ node, onAction, onGestureCancelled }: { readonly
   const framingRef = useRef(scene?.framing);
   framingRef.current = scene?.framing;
   const sessionRef = useRef<JsonLayersCanvasSession | null>(null);
+  const textPressRef = useRef<CanvasPhysicalPressV1 | null>(null);
   const demandingSessionRef = useRef<JsonLayersCanvasSession | null>(null);
   const deactivateSession = useCallback(() => { sessionRef.current = null; demandingSessionRef.current = null; }, []);
   const onSessionReady = useCallback((session: WasmCanvasSession) => {
@@ -188,6 +192,11 @@ export function useSceneState({ node, onAction, onGestureCancelled }: { readonly
         shellScope?.rootRef,
         () => utilityRef.current(),
         (action, args) => dispatch(action, args),
+        (kind, x, y) => {
+          if (sessionRef.current !== session) return;
+          const allowed = pointerActionsRef.current;
+          if (!allowed || allowed.has(kind === "release" ? "canvasPointerUp" : "canvasDoubleClick")) textPressRef.current?.(kind, x, y);
+        },
       );
       sessionRef.current = session;
       demandingSessionRef.current = null;
@@ -267,19 +276,18 @@ export function useSceneState({ node, onAction, onGestureCancelled }: { readonly
     return { running: session?.holdsGesture() === true, cycle: session?.holdsCycle() === true };
   }, shellScope?.rootRef ?? containerRef) : undefined, [shellScope?.rootRef, windowInstanceId]);
 
+  useEffect(() => trackCanvasSpaceV1(() => containerRef.current), []);
   useEffect(() => {
-    const release = trackCanvasSpaceV1(() => containerRef.current);
     const onFitKey = (event: KeyboardEvent) => {
-      const scope = canvasFitKeyScopeV1(event, containerRef.current);
+      const scope = canvasFitKeyScopeV1(event, containerRef.current, fitShortcuts);
       if (!scope) return;
       if ((demandingSessionRef.current ?? sessionRef.current)?.fit(scope)) event.preventDefault();
     };
     document.addEventListener("keydown", onFitKey);
     return () => {
       document.removeEventListener("keydown", onFitKey);
-      release();
     };
-  }, []);
+  }, [fitShortcuts]);
 
   const escapeToDraftRef = useRef(true);
   escapeToDraftRef.current = !(windowInput?.escape ?? false);
@@ -352,5 +360,5 @@ export function useSceneState({ node, onAction, onGestureCancelled }: { readonly
   }, [dispatch, documentSwitchesV1, cameraRef]);
   /** 🗺️ Centres the view on a drawing point the way a gesture does, for the navigator map. */
   const moveView = useCallback((x: number, y: number) => (demandingSessionRef.current ?? sessionRef.current)?.moveCamera({ ...cameraRef.current, x, y }), [cameraRef]);
-  return { gestureOwner: shellScope?.rootRef ?? containerRef, sessionRef, deactivateSession, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, onCanvasResize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, readUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu };
+  return { gestureOwner: shellScope?.rootRef ?? containerRef, sessionRef, textPressRef, deactivateSession, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, onCanvasResize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, readUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu };
 }

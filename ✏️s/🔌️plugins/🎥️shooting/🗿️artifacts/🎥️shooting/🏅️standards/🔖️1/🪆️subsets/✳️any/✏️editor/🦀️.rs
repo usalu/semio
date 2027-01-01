@@ -128,6 +128,7 @@ semio_plugin::app_commands! {
         "worldPointerMove" as "world-pointer-move" => world_pointer_move::WorldPointerMove,
         "saveDownload" as "save-download" => save_download::SaveDownload,
         "importAssetRequest" as "import-asset-request" => import_asset_request::ImportAssetRequest,
+        "openBrepPicker" as "open-brep-picker" => open_brep_picker::OpenBrepPicker,
         "exportActiveShot" as "export-active-shot" => export_active_shot::ExportActiveShot,
         "exportAllShots" as "export-all-shots" => export_all_shots::ExportAllShots,
         "registerSourceLayers" as "register-source-layers" => register_source_layers::RegisterSourceLayers,
@@ -154,6 +155,8 @@ semio_plugin::app_commands! {
         "removeSelection" as "remove-selection" => remove_selection::RemoveSelection,
         "duplicateSelection" as "duplicate-selection" => duplicate_selection::DuplicateSelection,
         "dropShots" as "drop-shots" => drop_shots::DropShots,
+        "setShadowSoftness" as "shadow-softness" => set_shadow_softness::SetShadowSoftness,
+        "setShadowOpacity" as "shadow-opacity" => set_shadow_opacity::SetShadowOpacity,
     }
 }
 
@@ -164,7 +167,7 @@ use crate::editor::shooting::commands::camera::{load_saved_camera, save_camera, 
 use crate::editor::shooting::commands::export::{copy_active_shot, export_active_shot, export_active_shot_dxf, export_active_shot_pdf, export_all_shots, export_all_shots_dxf, export_all_shots_pdf};
 use crate::editor::shooting::commands::document::{import_snapshot_json, reset_snapshot, save_download, set_active_example};
 use crate::editor::shooting::commands::gumball::{rotate_selection, scale_selection, translate_selection};
-use crate::editor::shooting::commands::scene::{set_ambient_intensity, set_material_roughness, set_shadow_enabled, set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
+use crate::editor::shooting::commands::scene::{set_ambient_intensity, set_material_roughness, set_shadow_enabled, set_shadow_opacity, set_shadow_softness, set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
 use crate::editor::shooting::commands::selection::{duplicate_selection, remove_selection, set_center_model, set_shot_selection, world_pointer_down, world_pointer_move};
 use crate::editor::shooting::commands::shot::{drop_shots, add_shot, apply_shot_style, clear_shot_section, copy_shot_style, set_shot_section, delete_shots, duplicate_shots, move_shots, toggle_shot_selection, patch_shots, set_active_shot, set_active_shot_format, set_active_shot_label, set_active_shot_shape};
 //#endregion 🔖️Commands
@@ -242,3 +245,6 @@ pub fn artifact_kind() -> ArtifactKindSpec {
 //#endregion 🔖️ArtifactKind
 }
 //#endregion 🧩️ArtifactItems3
+
+#[path = "📂️brep-intake/🦀️.rs"]
+mod brep_intake;

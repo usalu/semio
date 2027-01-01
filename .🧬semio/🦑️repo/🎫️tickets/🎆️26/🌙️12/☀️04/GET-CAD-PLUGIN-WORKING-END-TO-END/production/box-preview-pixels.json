@@ -1,0 +1,21 @@
+{
+  "width": 24,
+  "height": 18,
+  "background": [203, 208, 213, 255],
+  "body": [172, 190, 216, 255],
+  "noise": [202, 207, 212, 255],
+  "first": [4, 4, 15, 11],
+  "next": [4, 4, 20, 15],
+  "guide": [1, 16, 23, 17],
+  "policy": {
+    "channelDelta": 8,
+    "minimumInteriorPixels": 12,
+    "maximumClearedInteriorPixels": 2
+  },
+  "expectedInteriorPixels": {
+    "first": 45,
+    "next": 126,
+    "movement": 49,
+    "cleared": 0
+  }
+}

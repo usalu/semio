@@ -27,6 +27,7 @@ fn queue(row: &Value) -> Vec<Value> {
     row["waiters"].as_array().unwrap().iter().enumerate().map(|(at, entry)| {
         let mut request = json!({"id": entry["id"], "operation": "command", "priority": if marked(row, entry) { "top" } else { "batch" }, "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": entry["megabytes"], "perJobMegabytes": 0, "cpuPerJob": 1});
         if let Some(label) = entry["label"].as_str() { request["label"] = json!(label); }
+        if entry["quiet"].as_bool() == Some(true) { request["quiet"] = json!(true); }
         if let Some(parent) = entry["growthOf"].as_str() { request["operation"] = json!("cargo-growth"); request["label"] = json!(format!("unit-growth:{parent}")); }
         if let Some(holder) = entry["holder"].as_str() { request["elastic"] = json!(true); request["essential"] = json!(true); request["holder"] = json!(holder); request["label"] = json!("inner"); }
         json!({"request": request, "arrivedAtMs": NOW - entry["waitedSeconds"].as_f64().unwrap() * 1000., "pid": at + 2, "startMs": 1})

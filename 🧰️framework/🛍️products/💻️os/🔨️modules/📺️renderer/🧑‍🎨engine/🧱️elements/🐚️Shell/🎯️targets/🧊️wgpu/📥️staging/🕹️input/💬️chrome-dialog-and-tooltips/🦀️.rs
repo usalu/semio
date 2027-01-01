@@ -11,14 +11,13 @@ impl ShellInputState {
     /// selection), a segment picks its option, a stepper button steps, a chip removes its reference, an
     /// enabled button closes the dialog while the hit pipeline dispatches its event, a gated one does
     /// nothing, and a veil click cancels — sending the cancel action exactly as the Cancel button does.
-    pub fn resolve_chrome_dialog_click(&mut self, ops: &[ChromeDialogPaintOp], dialog: Rect, x: f32, y: f32, chrome: &mut ChromeState, settle: &mut SettleState) {
+    pub fn resolve_chrome_dialog_click(&mut self, ops: &[ChromeDialogPaintOp], dialog: Rect, x: f32, y: f32, selection: &HashMap<String, semio_framework::DomainSelection>, chrome: &mut ChromeState, settle: &mut SettleState) {
         let press = ops.iter().find_map(|op| match op {
-            ChromeDialogPaintOp::Hit { rect, stop, event, .. } if rect.contains(x, y) => Some(ChromeDialogPress::Stop { stop: *stop, enabled: event.is_some(), rect: *rect }),
+            ChromeDialogPaintOp::Hit { rect, stop, .. } if rect.contains(x, y) => Some(ChromeDialogPress::Stop { stop: *stop, rect: *rect }),
             ChromeDialogPaintOp::Segment { rect, field, option, .. } if rect.contains(x, y) => Some(ChromeDialogPress::Segment { field: *field, option: *option }),
             ChromeDialogPaintOp::Nudge { rect, field, sign, .. } if rect.contains(x, y) => Some(ChromeDialogPress::Nudge { field: *field, sign: *sign }),
             _ => None,
         });
-        let selection = self.interaction_selection.clone();
         let Some(request) = chrome.chrome_build.dialog_stack.last_mut() else { return };
         match press {
             Some(ChromeDialogPress::Stop { stop: ChromeDialogStop::Field(index), rect, .. }) => {
@@ -27,7 +26,7 @@ impl ShellInputState {
                     ChromeDialogFieldKind::Toggle => request.flip(index),
                     ChromeDialogFieldKind::Select { .. } => request.cycle(index, true),
                     ChromeDialogFieldKind::Slider { .. } => request.point_slider(index, f64::from((x - rect.x) / rect.w.max(1.0))),
-                    ChromeDialogFieldKind::Reference { .. } => request.use_selection(index, &selection),
+                    ChromeDialogFieldKind::Reference { .. } => request.use_selection(index, selection),
                     _ => {}
                 }
             }
@@ -40,12 +39,12 @@ impl ShellInputState {
                 request.focus_stop(ChromeDialogStop::Field(field));
                 request.nudge(field, sign);
             }
-            Some(ChromeDialogPress::Stop { stop: ChromeDialogStop::Cancel, .. } | ChromeDialogPress::Stop { enabled: true, .. }) => chrome.chrome_build.close_topmost_dialog(),
             Some(ChromeDialogPress::Stop { .. }) => {}
             None if !dialog.contains(x, y) => {
-                let cancel = request.action(ChromeDialogStop::Cancel);
+                if let Some(cancel) = request.action(ChromeDialogStop::Cancel) {
+                    settle.deferred_actions.push_dialog(cancel, request.origin.clone());
+                }
                 chrome.chrome_build.close_topmost_dialog();
-                settle.deferred_actions.extend(cancel);
             }
             None => {}
         }
@@ -58,9 +57,8 @@ impl ShellInputState {
     /// On a reference field Enter/Space stage the current selection and Backspace/Delete drop the last
     /// reference; on a chip Enter/Space/Backspace/Delete remove it. Always consumes the key — a modal never
     /// lets one fall through to the shell behind it.
-    pub fn handle_chrome_dialog_key(&mut self, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, chrome: &mut ChromeState, settle: &mut SettleState) -> bool {
+    pub fn handle_chrome_dialog_key(&mut self, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, selection: &HashMap<String, semio_framework::DomainSelection>, chrome: &mut ChromeState, settle: &mut SettleState) -> bool {
         use semio_ui_wgpu_input::KeyAction;
-        let selection = self.interaction_selection.clone();
         let Some(request) = chrome.chrome_build.dialog_stack.last_mut() else { return false };
         let stop = request.focused();
         let field = match stop {
@@ -85,7 +83,7 @@ impl ShellInputState {
                 None
             }
             (KeyAction::Enter | KeyAction::Space(_), Some((index, ChromeDialogFieldKind::Reference { .. }, _))) => {
-                request.use_selection(*index, &selection);
+                request.use_selection(*index, selection);
                 None
             }
             (KeyAction::Backspace | KeyAction::Delete, Some((index, ChromeDialogFieldKind::Reference { .. }, _))) => {
@@ -139,8 +137,8 @@ impl ShellInputState {
             _ => None,
         };
         if let Some(dispatch) = taken {
+            if let Some(action) = dispatch { settle.deferred_actions.push_dialog(action, request.origin.clone()); }
             chrome.chrome_build.close_topmost_dialog();
-            settle.deferred_actions.extend(dispatch);
         }
         true
     }
@@ -150,8 +148,7 @@ impl ShellInputState {
     /// picks its option, a stepper button steps, a reference field stages the live selection, a chip removes itself,
     /// an enabled button dispatches and closes, a gated one does nothing) and a value edits a text, number or axis
     /// field or sets a slider. `false` when `key` names nothing in the open dialog.
-    pub fn handle_chrome_dialog_accessibility_event(&mut self, key: &str, event: &ui_render::AccessibilityEvent, chrome: &mut ChromeState, settle: &mut SettleState) -> bool {
-        let selection = self.interaction_selection.clone();
+    pub fn handle_chrome_dialog_accessibility_event(&mut self, key: &str, event: &ui_render::AccessibilityEvent, selection: &HashMap<String, semio_framework::DomainSelection>, chrome: &mut ChromeState, settle: &mut SettleState) -> bool {
         let Some(request) = chrome.chrome_build.dialog_stack.last_mut() else { return false };
         if key == request.accessibility_key() {
             return true;
@@ -168,7 +165,7 @@ impl ShellInputState {
                     None => match request.fields[index].kind {
                         ChromeDialogFieldKind::Toggle => request.flip(index),
                         ChromeDialogFieldKind::Select { .. } | ChromeDialogFieldKind::Segmented { .. } => request.cycle(index, true),
-                        ChromeDialogFieldKind::Reference { .. } => request.use_selection(index, &selection),
+                        ChromeDialogFieldKind::Reference { .. } => request.use_selection(index, selection),
                         _ => {}
                     },
                 }
@@ -192,8 +189,8 @@ impl ShellInputState {
             _ => {}
         }
         if let Some(dispatch) = taken {
+            if let Some(action) = dispatch { settle.deferred_actions.push_dialog(action, request.origin.clone()); }
             chrome.chrome_build.close_topmost_dialog();
-            settle.deferred_actions.extend(dispatch);
         }
         true
     }

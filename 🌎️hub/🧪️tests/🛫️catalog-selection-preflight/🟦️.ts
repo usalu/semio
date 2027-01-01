@@ -45,3 +45,24 @@ describe("catalog selection preflight", async () => {
     });
   }
 });
+
+/** 📦️ The all profile selects the complete declared package closure. */
+it("selects every declared package for all", async () => {
+  const ts = await import("typescript");
+  const path = new URL("../../🏗️bootstrap/🧾️provenance/🧭️bootstrap-selection/🟦️.ts", import.meta.url);
+  const source = ts.createSourceFile(path.pathname, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const declarations = ["TRUSTED_BOOTSTRAP_ALL_PACKAGES", "TRUSTED_BOOTSTRAP_PACKAGES"].map((name) => {
+    const statement = source.statements.find((node) => ts.isVariableStatement(node) && node.declarationList.declarations.some((declaration) => declaration.name.getText(source) === name));
+    if (!statement) throw new Error(`missing ${name}`);
+    return statement.getText(source).replace(/^export /u, "");
+  });
+  const select = source.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === "trustedBootstrapSelectPackages");
+  if (!select) throw new Error("missing selection function");
+  const script = ts.transpileModule([...declarations, select.getText(source).replace(/^export /u, ""), "return { packages: TRUSTED_BOOTSTRAP_PACKAGES, selected: trustedBootstrapSelectPackages(\"all\"), explicit: trustedBootstrapSelectPackages(\"stdio,stdio-text,stdio-mesh,stdio-semio,acoustic\") };"].join("\n"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
+  const result = new Function(script)() as { packages: Package[]; selected: Package[]; explicit: Package[] };
+  expect(result.selected.map((row) => row.pluginId).sort()).toEqual(result.packages.map((row) => row.pluginId).sort());
+  const fixture = JSON.parse(readFileSync(new URL("./🔣️.json", import.meta.url), "utf8"));
+  const oracle = new Ajv().compile({ type: "array", const: fixture.explicit });
+  expect(oracle(result.explicit.map((row) => row.pluginId))).toBe(true);
+  expect(result.selected.map((row) => row.pluginId)).toContain("acoustic");
+});

@@ -5,7 +5,8 @@
     "headerBytes": 16384,
     "recordBytes": 4096,
     "records": 16384,
-    "pairBytes": 67108864
+    "pairBytes": 67108864,
+    "wireBytes": 67485706
   },
   "pairs": [
     {

@@ -74,12 +74,28 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let QualifiedToolProof::AppOwned(registration)=&admission.proof else{return Err(plugin_sdk_fault("typed admission requires its registered original application producer").into())};
         let ordinary=(registration.latest_wins_target)(command.as_ref()).is_none();
         if source.operation.is_none(){
+            use semio_plugin_decl_app::{ChildPublicationFence, LiveParentRequirement};
+            let active = self.tool_runs.child_publication_parent_context();
+            let capture_parent = |parent| {
+                if !self.tool_machines.child_publication_gesture_clear(None) { return Err(plugin_sdk_fault("retained child requires no open or unsettled gesture")); }
+                let epoch = self.tool_machines.gesture_admission_epoch;
+                if epoch == u64::MAX { return Err(plugin_sdk_fault("gesture admission epoch exhausted")); }
+                Ok(ChildPublicationFence::live(parent, epoch))
+            };
+            let parent_run_authority = match A::command_live_parent_requirement(verb) {
+                LiveParentRequirement::None => None,
+                LiveParentRequirement::Required => Some(capture_parent(active.ok_or_else(|| plugin_sdk_fault("retained child requires a live mutating ToolRun parent"))?.1)?),
+                LiveParentRequirement::WhenActive(tool_id) => match active {
+                    Some((active_tool, parent)) if active_tool == tool_id => Some(capture_parent(parent)?),
+                    _ => Some(ChildPublicationFence::NoMatchingParent { tool_id, next_run: self.tool_runs.next_run }),
+                },
+            };
             let outbound_binding=self.stores.store.original_actor_binding()?;
             if source.picker_custody==Some(true) && outbound_binding.is_none(){return Err(plugin_sdk_fault("picker custody requires a live bound actor Port").into())}
             let Some(operation_id)=self.media.admit_typed_operation_slot(&*self.pending,&*self.tools)else{cx.note_silent_gate("typed-dispatch#operation-slot-unavailable",None);return Ok(None)};
             let revision=self.stores.store.content_revision_now();let generation=semio_framework_job::Generation(self.stores.store.generation_now());let base_revision=semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().unwrap()));let operation=semio_framework_job::Operation::new(operation_id,base_revision,generation,operation_id.0);
-            let bytes=size_of::<semio_framework_job::Operation>()+size_of::<Option<Option<[u8;32]>>>()+size_of::<Option<u64>>()+if source.host_event{size_of::<Option<u64>>()}else{0};let p=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};
-            if !cx.is_cancelled()&&!cx.should_yield()&&cx.fuel_remaining()>=1&&p.fits(cx.retained_grant()){cx.consume_retained(p)?;cx.consume_fuel(1);source.operation=Some(operation);source.outbound_binding=Some(outbound_binding);if source.host_event{self.host_events.host_event_operations.insert(operation_id.0);}self.tools.typed_operation_reservations[operation_id.0 as usize%ARTIFACT_LIVE_OUTPUT_SLOTS]=Some(operation_id.0);let meta=source.metadata()?;if A::command_admitted(command,meta.instance_id,meta.view_state.as_deref().and_then(|view|view.window_id.as_deref()),Some(operation_id.0)){semio_plugin_retained_command_operation::typed_operation::watch_operation(meta.instance_id,operation_id.0);}}else{cx.note_silent_gate("typed-dispatch#operation-capture-unpaid",None);}return Ok(None)
+            let bytes=size_of::<semio_framework_job::Operation>()+(if parent_run_authority.is_some(){size_of::<Option<semio_plugin_decl_app::ChildPublicationFence>>()}else{0})+size_of::<Option<Option<[u8;32]>>>()+size_of::<Option<u64>>()+if source.host_event{size_of::<Option<u64>>()}else{0};let p=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};
+            if !cx.is_cancelled()&&!cx.should_yield()&&cx.fuel_remaining()>=1&&p.fits(cx.retained_grant()){cx.consume_retained(p)?;cx.consume_fuel(1);source.operation=Some(operation);source.parent_run_authority=parent_run_authority;source.outbound_binding=Some(outbound_binding);if source.host_event{self.host_events.host_event_operations.insert(operation_id.0);}self.tools.typed_operation_reservations[operation_id.0 as usize%ARTIFACT_LIVE_OUTPUT_SLOTS]=Some(operation_id.0);let meta=source.metadata()?;if A::command_admitted(command,meta.instance_id,meta.view_state.as_deref().and_then(|view|view.window_id.as_deref()),Some(operation_id.0)){semio_plugin_retained_command_operation::typed_operation::watch_operation(meta.instance_id,operation_id.0);}}else{cx.note_silent_gate("typed-dispatch#operation-capture-unpaid",None);}return Ok(None)
         }
         if source.outbound_binding != Some(self.stores.store.original_actor_binding()?) { return Err(plugin_sdk_fault("typed command actor Port binding changed").into()) }
         let operation=source.operation.unwrap();let id=operation.operation.0;
@@ -90,7 +106,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let body=source.original_body()?;let decoder=source.original_decoder()?;let binding=source.original_binding()?;
         let mut pending=None;
         if source.handoff(cx,&mut pending,&mut *self.tool_machines,tool_tag,|source|PendingLatestWinsCommand{
-            mounted_origin:source.mounted_origin.flatten(),command:ManuallyDrop::new(source.command.take()),command_retirement:Default::default(),admission:source.admission.take(),meta:ManuallyDrop::new(source.metadata.take()),original_caller:ManuallyDrop::new(source.caller.take()),original_body:body,original_decoder:decoder,metadata_retirement:Default::default(),context_view:ManuallyDrop::new(None),context_ready:false,operation,admission_generation:operation.generation.0,document_incarnation:CapturedDocumentIncarnation::capture(document_incarnation),retain_composed_result:false,commit_witness,window_selection:source.window_selection.unwrap_or(false),picker_custody:source.picker_custody.unwrap_or(false),outbound_binding:source.outbound_binding.flatten(),source_identity:binding,revision,lease:None,cancellation_retirement:None,key_copy:None,key:None,lookup_started:false,accepted:ordinary,restarting:false,closing:false,receipt:None,fault:ManuallyDrop::new(None),refusal:None,fault_retirement:None,children:ManuallyDrop::new(None),children_generation:0,children_retirement:None,original_read_wake:ManuallyDrop::new(None),original_read_authority:ManuallyDrop::new(None),original_context:ManuallyDrop::new(None),sealed_context:ManuallyDrop::new(None),context_frontier:None,cancel_requested:false,bounded:ManuallyDrop::new(None),construction:Default::default(),
+            mounted_origin:source.mounted_origin.flatten(),parent_run_authority:source.parent_run_authority,command:ManuallyDrop::new(source.command.take()),command_retirement:Default::default(),admission:source.admission.take(),meta:ManuallyDrop::new(source.metadata.take()),original_caller:ManuallyDrop::new(source.caller.take()),original_body:body,original_decoder:decoder,metadata_retirement:Default::default(),context_view:ManuallyDrop::new(None),context_ready:false,operation,admission_generation:operation.generation.0,document_incarnation:CapturedDocumentIncarnation::capture(document_incarnation),retain_composed_result:false,commit_witness,window_selection:source.window_selection.unwrap_or(false),picker_custody:source.picker_custody.unwrap_or(false),outbound_binding:source.outbound_binding.flatten(),source_identity:binding,revision,lease:None,cancellation_retirement:None,key_copy:None,key:None,lookup_started:false,accepted:ordinary,restarting:false,closing:false,receipt:None,fault:ManuallyDrop::new(None),refusal:None,fault_retirement:None,children:ManuallyDrop::new(None),children_generation:0,children_retirement:None,original_read_wake:ManuallyDrop::new(None),original_read_authority:ManuallyDrop::new(None),original_context:ManuallyDrop::new(None),sealed_context:ManuallyDrop::new(None),context_frontier:None,cancel_requested:false,bounded:ManuallyDrop::new(None),construction:Default::default(),
         })?{let pending=pending.unwrap();let resumable=pending.admission.as_ref().is_some_and(|admission|matches!(admission.proof.contract().shape,semio_framework::ToolExecutionShape::Resumable));self.tools.latest_wins_commands.insert_admitted(id,pending);self.tools.operation_progress_retired|=resumable;self.tools.latest_wins_order.push(id).expect("original typed FIFO reservation");source.receipt=Some(receipt);}else{cx.note_silent_gate("typed-dispatch#handoff-pending",None);}
         Ok(None)
     }
@@ -206,11 +222,14 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
             }
         }
         let gesture = if pending.original_context.is_none() && pending.sealed_context.is_none() {
+            if pending.parent_run_authority.is_some_and(|fence| !fence.allows_artifact(self.tool_runs.child_publication_parent_context(), self.tool_runs.next_run, |epoch| {
+                self.tool_machines.gesture_admission_epoch == epoch && self.tool_machines.child_publication_gesture_clear(None)
+            })) { return Err(plugin_sdk_fault("retained child was overtaken by a tool run or gesture admission").into()); }
             let bytes = std::mem::size_of::<Option<ArtifactOwnedToolJobContext<A>>>() + std::mem::size_of::<Option<[u64; 4]>>();
             let demand = RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() };
             if cx.should_yield() || cx.fuel_remaining() < 2 || !cx.retained_work_can_enter(demand) { return Ok(false); }
             let mut gesture_grant=cx.retained_grant();
-            if gesture_grant.maximum_items < 2 || gesture_grant.maximum_copy_bytes < bytes { return Ok(false); }
+            if gesture_grant.maximum_items < 3 || gesture_grant.maximum_copy_bytes < bytes + std::mem::size_of::<u64>() { return Ok(false); }
             gesture_grant.maximum_items -= 1;
             gesture_grant.maximum_copy_bytes -= bytes;
             let gesture_base=self.stores.store.content_revision();
@@ -430,7 +449,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
                 owned_child_group: None,
                 owned_child_committed: false,
                 owned_child_result_pending: false, committed_witness: None, admission_generation: pending.admission_generation, picker_custody: pending.picker_custody, outbound_binding: pending.outbound_binding, retain_composed_result: pending.retain_composed_result,
-                captured_child_content: Some(captured_children),
+                parent_run_authority:pending.parent_run_authority,captured_child_content: Some(captured_children),
                 captured_child_content_generation: self.child_composition.child_content_generation,
                 page_publication:semio_plugin_retained_command_operation::typed_operation::MountedPagePublication::with_receipts(pending.commit_witness,pending.window_selection),result_page:None,
                 diagnostics:None,

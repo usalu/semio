@@ -7,6 +7,11 @@ use super::staged_window_actions__identity_and_types::{document_backbone_matches
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "🎞️original-picker.rs"]
 mod original_picker;
+#[path = "📎️natural-picker.rs"]
+mod natural_picker;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🔗️linked-artifact.rs"]
+mod linked_artifact;
 
 //#region ShellLifecycle
 impl<'ctx> WindowActionsCtx<'ctx> {
@@ -55,11 +60,11 @@ impl<'ctx> WindowActionsCtx<'ctx> {
 
     /// 🎫 Preserves the issuing operation across deferred host effects.
     pub fn queue_operation_host_effects(&mut self, controller_id: &str, effects: Vec<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>, operation: Option<u64>) {
-        self.queue_command_receipt_host_effects(controller_id, effects, action_owner, operation, None);
+        self.queue_command_receipt_host_effects(controller_id, effects, action_owner, operation, None, None);
     }
 
     /// 🪪️ Retains a correlated command generation across deferred effects.
-    pub fn queue_command_receipt_host_effects(&mut self, controller_id: &str, effects: Vec<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>, operation: Option<u64>, command_receipt: Option<(u64, u64)>) {
+    pub fn queue_command_receipt_host_effects(&mut self, controller_id: &str, effects: Vec<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>, operation: Option<u64>, command_receipt: Option<(u64, u64)>, dialog_origin: Option<semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin>) {
         if effects.is_empty() { return; }
         let backbone_binding = self.sync.sync_channel.as_ref().map(|channel| channel.binding_generation);
         let origins = semio_renderer_wgpu_shell_surfaces::replacement_origins(&effects);
@@ -78,6 +83,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             backbone_retry: None,
             session: self.document_effect_session(),
             action_owner,
+            dialog_origin,
             controller_id: controller_id.into(),
             effects: effects.into_iter(),
             cause: self.chrome.chrome_build.agent.replacement_guard.current(),
@@ -218,13 +224,15 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     }
 
     fn apply_host_effects_until_load(&mut self, batch: DeferredHostEffects, _from_dispatch: bool) {
-        let DeferredHostEffects { operation, command_receipt, backbone_binding, mut backbone_retry, action_owner, controller_id, mut effects, .. } = batch;
+        let DeferredHostEffects { operation, command_receipt, backbone_binding, mut backbone_retry, session, action_owner, dialog_origin, controller_id, mut effects, .. } = batch;
+        #[cfg(target_arch = "wasm32")]
+        let _ = &session;
         let controller_id = controller_id.as_str();
         loop {
             #[cfg(not(target_arch = "wasm32"))]
             if !_from_dispatch && !self.docs.native_clipboard.is_bound()
                 && matches!(backbone_retry.as_ref().or_else(|| effects.as_slice().first()), Some(semio_framework::kernel::Effect::ClipboardWrite { .. })) {
-                self.settle.held_host_continuation = Some(DeferredHostEffects { operation, command_receipt, backbone_binding, backbone_retry: None, session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
+                self.settle.held_host_continuation = Some(DeferredHostEffects { operation, command_receipt, backbone_binding, backbone_retry: None, session: self.document_effect_session(), action_owner, dialog_origin, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
                 return;
             }
             let Some(effect) = backbone_retry.take().or_else(|| effects.next()) else { break };
@@ -259,7 +267,13 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     self.open_external_link(url);
                 }
                 semio_framework::kernel::Effect::OpenDialog { dialog_id, args, .. } => {
-                    if let Some(request) = self.docs.chrome_dialog_request(&dialog_id, args, &self.prefs) {
+                    let origin = dialog_origin.clone().or_else(|| {
+                        let owner = self.docs.activation_owner(|session| session.app.controller_id == controller_id && action_owner.as_ref().is_none_or(|(plugin, instance)| session.plugin_id == *plugin && session.instance_id == *instance))?;
+                        Some(DocumentState::dialog_origin(owner, None))
+                    });
+                    let Some(origin) = origin else { continue };
+                    if origin.window.as_ref().is_some_and(|window| !self.windows.window_control_mounts.accepts(&window.id, window.mount.as_deref())) { continue; }
+                    if let Some(request) = self.docs.chrome_dialog_request(&dialog_id, args, &self.prefs, origin) {
                         self.chrome.chrome_build.open_dialog(request);
                     } else {
                         debug_log(&format!("[TRACE] wgpu shell ignored unknown dialog {dialog_id}"));
@@ -275,6 +289,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                             backbone_retry: None,
                             session: self.document_effect_session(),
                             action_owner,
+                            dialog_origin,
                             controller_id: controller_id.into(),
                             effects,
                             cause: self.chrome.chrome_build.agent.replacement_guard.current(),
@@ -292,6 +307,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                             backbone_retry: None,
                             session: self.document_effect_session(),
                             action_owner,
+                            dialog_origin,
                             controller_id: controller_id.into(),
                             effects,
                             cause: self.chrome.chrome_build.agent.replacement_guard.current(),
@@ -321,9 +337,6 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     }
                     #[cfg(target_arch = "wasm32")]
                     {
-                        let target = ActionDescriptor { controller_id: controller_id.to_string(), action: import_action.clone(), args: None };
-                        let Some(session) = self.docs.action_session_for_owner(&target, self.plugins, Some((&owner.0, owner.1))) else { continue };
-                        let vector_picture_maximum_pixels = session.app.vector_picture_maximum_pixels(&import_action);
                         let frames = request_media_frames(controller_id, &accept, &frame_action, &done_action, &fallback_action, sample_stride, max_frames, max_long_edge_px, fps_hint, payload.as_deref(), optional_dsl_value_as_json(args));
                         self.opening.begin_media_frames_transfer(controller_id.to_string(), frames, owner);
                     }
@@ -333,6 +346,25 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         self.sync.sync_channel.as_ref().ok_or_else(|| "document-backbone effect has no active shell owner".to_string()).and_then(|channel| {
                             if !document_backbone_matches(&channel.plugin_id, channel.instance_id, channel.binding_generation, action_owner.as_ref(), backbone_binding) {
                                 return Err("document-backbone effect does not own the active app and binding".into());
+                            }
+                            #[cfg(not(target_arch = "wasm32"))]
+                            if let Some((owner, origin)) = action_owner.as_ref().zip(origin.as_ref()) {
+                                if let Some(transfer) = self.opening.import_transfers.iter_mut().find(|transfer|
+                                    &transfer.owner == owner && transfer.native_catalog.as_ref().is_some_and(|catalog| catalog.is_operation(origin.operation))
+                                ) {
+                                    let catalog = transfer.native_catalog.as_mut().expect("identified catalog transfer");
+                                    let sequence = transfer.pick_sequence.as_deref().ok_or("native catalog mutation has no witnessed pick")?;
+                                    if !catalog.owns_operation(origin.operation, origin.admission_generation) || uri != channel.actor_uri {
+                                        return Err("native catalog mutation changed its admitted operation".into());
+                                    }
+                                    let scope = channel.native_catalog_scope(&catalog.picked.destination, owner, sequence, origin.operation, origin.admission_generation)
+                                        .ok_or("native catalog mutation changed its mounted document actor")?;
+                                    if document_backbone_drain(&channel.actor_uri, &uri, &payload, Some(origin))? {
+                                        catalog.drain();
+                                        return Ok(None);
+                                    }
+                                    return try_route_native_catalog_backbone(&channel.cmd_tx, channel.atomic_port.as_ref(), scope, catalog, payload);
+                                }
                             }
                             if document_backbone_drain(&channel.actor_uri, &uri, &payload, origin.as_ref())? {
                                 if action_owner.is_none() { return Err("document-backbone operation drain has no issuing app".into()); }
@@ -348,7 +380,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                             };
                             self.settle.held_host_continuation = Some(DeferredHostEffects {
                                 operation, command_receipt, backbone_binding, backbone_retry: Some(retry),
-                                session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects,
+                                session: self.document_effect_session(), action_owner, dialog_origin, controller_id: controller_id.into(), effects,
                                 cause: self.chrome.chrome_build.agent.replacement_guard.current(),
                             });
                             return;
@@ -359,6 +391,20 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 #[cfg(not(target_arch = "wasm32"))]
                 semio_framework::kernel::Effect::RequestServiceOperation {owner,service_id,action,payload} => {
                     self.open_service_port(&owner,&service_id,&action,payload);
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                semio_framework::kernel::Effect::LinkResolve { req, link } => {
+                    let Some(owner) = action_owner.clone().or_else(|| session.clone()) else { continue; };
+                    if !self.settle.can_submit_shell_io() {
+                        self.settle.held_host_continuation = Some(DeferredHostEffects {
+                            operation, command_receipt, backbone_binding,
+                            backbone_retry: Some(semio_framework::kernel::Effect::LinkResolve { req, link }),
+                            session, action_owner, dialog_origin, controller_id: controller_id.into(), effects,
+                            cause: self.chrome.chrome_build.agent.replacement_guard.current(),
+                        });
+                        return;
+                    }
+                    self.start_linked_artifact_read(owner, session.clone(), controller_id.into(), req.0, link);
                 }
                 semio_framework::kernel::Effect::InvokeExtension { req, extension_id, capability, request_json, .. } => {
                     self.chrome.chrome_build.agent.replacement_guard.follow_request(req.0);
@@ -393,6 +439,10 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     self.chrome.chrome_build.agent.replacement_guard.follow_action(controller_id, &import_action);
                     #[cfg(target_arch = "wasm32")]
                     {
+                        if self.queue_natural_file(controller_id, &import_action, args.as_ref(), multiple, max_file_bytes, &owner) { continue; }
+                        let target = ActionDescriptor { controller_id: controller_id.to_string(), action: import_action.clone(), args: None };
+                        let Some(session) = self.docs.action_session_for_owner(&target, self.plugins, Some((&owner.0, owner.1))) else { continue };
+                        let vector_picture_maximum_pixels = session.app.vector_picture_maximum_pixels(&import_action);
                         let begin = ActionDescriptor { controller_id: controller_id.to_string(), action: semio_framework::kernel::BEGIN_IMPORT_PICK_ACTION_ID.into(), args: None };
                         let enabled = self.docs.action_session_for_owner(&begin, self.plugins, Some((&owner.0, owner.1)))
                             .is_some_and(|session| session.app.actions.iter().any(|action| action.id == semio_framework::kernel::BEGIN_IMPORT_PICK_ACTION_ID));
@@ -407,6 +457,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     #[cfg(not(target_arch = "wasm32"))]
                     {
                         if self.queue_original_media(controller_id, args.as_ref(), &accept, &owner, operation, command_receipt) { continue; }
+                        if self.queue_natural_file(controller_id, &import_action, args.as_ref(), multiple, max_file_bytes, &owner) { continue; }
                         let begin = ActionDescriptor { controller_id: controller_id.to_string(), action: semio_framework::kernel::BEGIN_IMPORT_PICK_ACTION_ID.into(), args: None };
                         let enabled = self.docs.action_session_for_owner(&begin, self.plugins, Some((&owner.0, owner.1)))
                             .is_some_and(|session| session.app.actions.iter().any(|action| action.id == semio_framework::kernel::BEGIN_IMPORT_PICK_ACTION_ID));
@@ -419,9 +470,18 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         }
                         let schema = semio_renderer_wgpu_shell_doc_open::native_catalog_schema_for(self.docs, self.plugins, &owner, controller_id, &import_action);
                         let request = PendingFileOpen { owner, controller_id: controller_id.to_string(), accept, read_as, import_action, args, multiple, max_file_bytes, vector_picture_maximum_pixels: None, pick_guarded: false };
-                        self.settle.submit_shell_io_future(async move {
-                            ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema, None, None).await)
-                        });
+                        if schema.is_some() && self.opening.can_start_native_catalog_read() {
+                            let owner = request.owner.clone();
+                            let document = self.sync.sync_channel.as_ref().and_then(|channel| channel.native_catalog_document_for(&owner));
+                            self.opening.start_native_catalog_read(owner, None, document, move |progress| async move {
+                                semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema, None, None, Some(progress)).await
+                            });
+                            self.settle.owe_settle();
+                        } else {
+                            self.settle.submit_shell_io_future(async move {
+                                ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema, None, None, None).await)
+                            });
+                        }
                     }
                 }
                 semio_framework::kernel::Effect::ClipboardWrite { fragment } => {
@@ -431,7 +491,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         let bound = self.docs.native_clipboard.is_bound();
                         self.docs.native_clipboard.wrote(bound);
                         if bound && !effects.as_slice().is_empty() {
-                            self.settle.held_host_continuation = Some(DeferredHostEffects { operation, command_receipt, backbone_binding, backbone_retry: None, session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
+                            self.settle.held_host_continuation = Some(DeferredHostEffects { operation, command_receipt, backbone_binding, backbone_retry: None, session: self.document_effect_session(), action_owner, dialog_origin, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
                             return;
                         }
                     }

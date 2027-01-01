@@ -1117,7 +1117,14 @@ impl WorldInteractionAuthority {
                         let cursor_revision = cursor.revision;
                         let point = [cursor.x, cursor.y];
                         match cursor.finish(session_state, gumball_state, generation) {
-                            Ok(Some(gesture)) => {
+                            Ok(Some(mut gesture)) => {
+                                if let Some((phase, motion)) = gesture.grab(gumball_state.gumball_grab) {
+                                    let tick = gesture.publication(motion);
+                                    self.gumball = Some(gesture);
+                                    self.active = Some(WorldInteractionActive::GumballCommit { job: WorldGumballCommitJob::new(cursor_generation, tick, phase), retirement: None });
+                                    context.consume_fuel(1);
+                                    return WorldInteractionAuthorityStep::Pending;
+                                }
                                 self.gumball = Some(gesture);
                                 self.queue.retire_front(cursor_generation);
                                 WorldInteractionAuthorityStep::Complete

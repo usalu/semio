@@ -73,5 +73,21 @@
       false
     ],
     "error": true
+  },
+  {
+    "name": "refuse IFC scope evidence missing before checkout",
+    "mode": "apply",
+    "changed": "ifc-missing",
+    "expected": [],
+    "error": true
+  },
+  {
+    "name": "refuse IFC scope evidence revoked after checkout check",
+    "mode": "apply",
+    "changed": "ifc-stale",
+    "expected": [
+      false
+    ],
+    "error": true
   }
 ]

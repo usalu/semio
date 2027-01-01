@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "wallWidthM",
+    "wallHeightM",
+    "doorRingM",
+    "wallResistanceM2KW",
+    "doorResistanceM2KW",
+    "zoneSetpointC"
+  ],
+  "properties": {
+    "wallWidthM": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "wallHeightM": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "wallResistanceM2KW": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "doorResistanceM2KW": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "zoneSetpointC": {
+      "type": "number"
+    },
+    "doorRingM": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

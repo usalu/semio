@@ -179,7 +179,7 @@ export type PluginWasmHandle = {
   /** 📚️ Sends the file an action asked for to a live instance, on the same paged route. */
   readonly sendNaturalSourceAction?: (instanceId: number, declaration: ShardNaturalSourceDeclaration, action: NaturalSourceActionV1, file: NaturalSourceFileV1, control: NaturalSourceControlV1) => Promise<void>;
   /** 🎬️ Starts one document-revision-owned media export without collecting its output. */
-  readonly submitMediaExport: (instanceId: number, port: string, parentDocumentId: string, revision: bigint) => Promise<MediaExportHandle>;
+  readonly submitMediaExport: (instanceId: number, port: string, parentDocumentId: string, revision: bigint, variant?: number, windowId?: string, windowConfigGeneration?: bigint) => Promise<MediaExportHandle>;
   /** ⏱️ Advances one bounded media export turn and returns exact progress. */
   readonly pollMediaExport: (instanceId: number, handle: MediaExportHandle) => Promise<MediaExportStatus>;
   /** 🛑️ Cancels only the media operation identified by the complete handle. */
@@ -296,7 +296,7 @@ export type PluginWasmHandle = {
   readonly commitSettled?: (instanceId: number) => Promise<void>;
   /** 🤫️ Takes the commit order of `instanceId` for one committing input, behind what is already held when `queued`; the
    * answer releases it once the input has ended. */
-  readonly commitHold?: (instanceId: number, queued: boolean) => Promise<() => void>;
+  readonly commitHold?: (instanceId: number, queued: boolean, followUp?: boolean) => Promise<() => void>;
   /** 🤫️ Resolves once no committing input and no follow-up of one is under way: await it before any other input of a person. */
   readonly commitTurn?: (instanceId: number) => Promise<void>;
   /** 🤫️ Polls `instanceId` until its own answer is "no more work"; `false` when that did not happen within `limit`. */
@@ -331,6 +331,7 @@ export type PluginWasmHandle = {
 export type PluginOperationCompletion = Readonly<{
   instanceId: number;
   operation: bigint;
+  artifactPublished?: true;
   revision: bigint;
   uiScope: InvocationResponse["uiScope"];
   historyPatch: HistoryPatch | undefined;

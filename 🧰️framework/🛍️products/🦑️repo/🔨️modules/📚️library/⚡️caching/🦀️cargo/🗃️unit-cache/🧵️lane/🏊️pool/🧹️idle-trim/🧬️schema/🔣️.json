@@ -1,0 +1,43 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/cargo-unit-cache/idle-trim/v1",
+ "title": "The maintenance trim of idle lanes: why a lane went or stayed, and what is said, in English and German.",
+ "messages": {
+  "en": {
+   "over": "over the pool bounds",
+   "claimed": "a process claims or holds it",
+   "held": "held for a restart",
+   "retained": "retained product lane",
+   "recent": "used recently",
+   "busy": "a build still works in it",
+   "conflict": "a receipt conflicts with the shared ledger",
+   "refused": "the removal was refused",
+   "within": "within the pool bounds",
+   "removed": "[lane trim] removed lane {lane} ({mib} MiB, last used {used}): {reason}",
+   "planned": "[lane trim] would remove lane {lane} ({mib} MiB, last used {used}): {reason}",
+   "stayed": "[lane trim] lane {lane} stays ({mib} MiB, last used {used}): {reason}",
+   "named": "it has a name somebody gave it",
+   "carried": "the carried job it was built for is over"
+  },
+  "de": {
+   "over": "über den Grenzen des Pools",
+   "claimed": "ein Prozess beansprucht oder hält sie",
+   "held": "für einen Neustart reserviert",
+   "retained": "aufbewahrte Produktspur",
+   "recent": "kürzlich benutzt",
+   "busy": "ein Build arbeitet noch darin",
+   "conflict": "ein Beleg widerspricht dem gemeinsamen Journal",
+   "refused": "das Entfernen wurde verweigert",
+   "within": "innerhalb der Grenzen des Pools",
+   "removed": "[lane trim] Spur {lane} entfernt ({mib} MiB, zuletzt benutzt {used}): {reason}",
+   "planned": "[lane trim] Spur {lane} würde entfernt ({mib} MiB, zuletzt benutzt {used}): {reason}",
+   "stayed": "[lane trim] Spur {lane} bleibt ({mib} MiB, zuletzt benutzt {used}): {reason}",
+   "named": "sie trägt einen Namen, den ihr jemand gegeben hat",
+   "carried": "der mitgebrachte Auftrag, für den sie gebaut wurde, ist zu Ende"
+  }
+ },
+ "numbered": "^p[0-9a-f]{5,6}$",
+ "carriedMark": "lane.carried",
+ "takerFields": ["createdMs", "session", "agent", "workspace"],
+ "buildFields": ["crateKey", "flavour"]
+}

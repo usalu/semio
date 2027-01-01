@@ -1,5 +1,6 @@
 /** 📚️ Sends one picked file to a guest as 64 KiB natural source pages, up to 16 per turn and no more than one above what the guest last took, going on from its cumulative receipt; at most two read chunks are in memory. */
 import { type ShardCommandIngressPage, type ShardEventEnvelope, type ShardNaturalSourceDeclaration } from "@semio-tech/framework/actor/shard-client/wire";
+import { readBlobSliceV1 } from "../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/📖️bounded-blob.ts";
 
 export const NATURAL_SOURCE_COMMAND_KIND = 241;
 export const NATURAL_SOURCE_PAGE_BYTES = 65_536;
@@ -14,7 +15,7 @@ export type NaturalSourceControlV1 = Readonly<{ signal: AbortSignal; progress: (
 export type NaturalSourceActionV1 = Readonly<{ id: string; args: Uint8Array }>;
 export type NaturalSourceCrossingV1 = Readonly<{ events: readonly ShardEventEnvelope[]; page?: ShardCommandIngressPage }>;
 export type NaturalSourceIngressV1 = Readonly<{ tag?: string; val?: unknown }> | undefined;
-export type NaturalSourceReasonV1 = "file-changed" | "stale" | "refused" | "stalled" | "foreign-ack" | "extent" | "unconfirmed-retirement";
+export type NaturalSourceReasonV1 = "file-changed" | "stale" | "refused" | "stalled" | "foreign-ack" | "extent" | "unconfirmed-retirement" | "unconfirmed-publication";
 
 export class NaturalSourceErrorV1 extends Error {
   constructor(reason: NaturalSourceReasonV1, options?: ErrorOptions & { readonly fault?: Uint8Array }) {
@@ -34,6 +35,8 @@ export type NaturalSourcePortV1 = Readonly<{
   now: () => number;
   /** 🎟️ A receipt another turn of the instance took from the guest since the last crossing. */
   kept?: () => NaturalSourceIngressV1;
+  /** 🚫️ Confirms that this exact prepare crossing was rejected before the guest could receive it. */
+  prepareRejected?: (error: unknown) => boolean;
 }>;
 
 export type NaturalSourceTransferV1 = Readonly<{
@@ -43,7 +46,7 @@ export type NaturalSourceTransferV1 = Readonly<{
   action?: NaturalSourceActionV1;
   file: NaturalSourceFileV1;
   signal: AbortSignal;
-  /** 📊️ `total` is null once every page is admitted. */
+  /** 📊️ Reports admitted bytes, then `(0, null)` while the guest processes the completed transfer. */
   progress: (completed: number, total: number | null) => void;
   /** 📢️ The guest's packed notice about a file it took. */
   notice?: (packed: Uint8Array) => void;
@@ -56,12 +59,16 @@ export async function* naturalSourcePagesV1(file: NaturalSourceFileV1, signal: A
     const length = Math.min(NATURAL_SOURCE_READ_CHUNK_BYTES, file.size - offset);
     let chunk: Uint8Array;
     try {
-      chunk = new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
+      chunk = new Uint8Array(await readBlobSliceV1(file.slice(offset, offset + length), signal));
     } catch (error) {
+      signal.throwIfAborted();
       throw new NaturalSourceErrorV1("file-changed", { cause: error });
     }
     if (chunk.byteLength !== length) throw new NaturalSourceErrorV1("file-changed");
-    for (let at = 0; at < length; at += NATURAL_SOURCE_PAGE_BYTES) yield chunk.subarray(at, Math.min(at + NATURAL_SOURCE_PAGE_BYTES, length));
+    for (let at = 0; at < length; at += NATURAL_SOURCE_PAGE_BYTES) {
+      signal.throwIfAborted();
+      yield chunk.subarray(at, Math.min(at + NATURAL_SOURCE_PAGE_BYTES, length));
+    }
   }
 }
 
@@ -129,7 +136,15 @@ export async function streamNaturalSourceV1(transfer: NaturalSourceTransferV1, p
         guard(phase, deadline);
         if (phase === "prepare" && offering) prepareOutstanding = true;
       }
-      const answer = receipt(kept ?? await port.cross(offering ? offer(phase) : wake()), phase)?.result;
+      let ingress = kept;
+      if (ingress === undefined) {
+        try { ingress = await port.cross(offering ? offer(phase) : wake()); }
+        catch (error) {
+          if (phase === "prepare" && offering && port.prepareRejected?.(error)) prepareOutstanding = false;
+          throw error;
+        }
+      }
+      const answer = receipt(ingress, phase)?.result;
       if (phase === "prepare" && (loan || answer === "retry" || answer === "refused" || answer === "stale")) prepareOutstanding = false;
       if (kept !== undefined && answer === undefined) continue;
       if (answer === "accepted" || (answer === "stale" && phase === "cancel")) return answer;
@@ -179,7 +194,7 @@ export async function streamNaturalSourceV1(transfer: NaturalSourceTransferV1, p
       progress(done, extent);
       await port.yieldTurn();
     }
-    progress(extent, null);
+    progress(0, null);
     await cross("complete");
     completed = true;
     if (told) notice?.(told);

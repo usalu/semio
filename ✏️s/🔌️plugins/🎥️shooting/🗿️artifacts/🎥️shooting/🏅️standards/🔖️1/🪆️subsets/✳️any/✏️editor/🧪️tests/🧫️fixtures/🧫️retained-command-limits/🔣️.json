@@ -19,6 +19,13 @@
       "maxCheckpointBytes": 512,
       "maxInFlightPages": 1
     },
+    "brepPicker": {
+      "maxRawBytes": 4096,
+      "maxDecodedItems": 1,
+      "maxWorkUnitsPerStep": 1030,
+      "maxOutputBytes": 4096,
+      "maxStepMicros": 7500
+    },
     "fileImport": {
       "maxFileBytes": 134217728,
       "maxInlineFileBytes": 193512,
@@ -30,6 +37,12 @@
       "maxStepMicros": 7500
     }
   },
+  "modelDrops": [
+    { "file": "source.sbrep", "action": "openBrepPicker", "pick": true, "maximumBytes": 5133 },
+    { "file": "SOURCE.SBREP", "action": "openBrepPicker", "pick": true, "maximumBytes": 5133 },
+    { "file": "mesh.glb", "action": "importAsset", "pick": false, "maximumBytes": 134217728 },
+    { "file": "source.sbrep.zip", "action": null, "pick": null, "maximumBytes": null }
+  ],
   "publicationContracts": [
     {
       "toolId": "importSnapshotJson",
@@ -228,6 +241,12 @@
     },
     {
       "toolId": "saveDownload",
+      "lanes": [
+        "HostOnly"
+      ]
+    },
+    {
+      "toolId": "openBrepPicker",
       "lanes": [
         "HostOnly"
       ]
@@ -606,6 +625,12 @@
       "execution": "bounded",
       "admission": "Migrated",
       "feature": "encode the complete document into retained output pages"
+    },
+    {
+      "id": "openBrepPicker",
+      "execution": "resumable",
+      "admission": "Migrated",
+      "feature": "issue one revision-bound BRep file chooser for create or replace"
     },
     {
       "id": "importAssetRequest",

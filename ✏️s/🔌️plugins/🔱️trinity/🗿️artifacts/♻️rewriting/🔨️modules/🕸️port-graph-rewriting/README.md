@@ -126,10 +126,12 @@ Kind is the right kind or `""`, the name is `""`, ports are the pattern ports in
 
 Evaluation is total: it never fails and never stops a run. An absent element or property is `null`.
 
-- `equal`, `notEqual` compare any values structurally. `less`, `lessEqual`, `greater`, `greaterEqual` compare two numbers or two strings (by code point) and are otherwise `false`.
-- `not`, `and`, `or` give a boolean; only `true` is true.
-- `add` joins two strings. Otherwise arithmetic takes numbers and gives `null` for anything else, for division by zero and for overflow. `modulo` has the sign of the dividend. `negate` of a non-number is `null`.
-- `min`, `max` take one or more numbers, `abs`, `floor`, `ceil`, `round` (halves away from zero), `sin`, `cos` take one number. `length` counts the characters of a string or the items of an array. `contains` tests a substring or an array item, `startsWith`, `endsWith` take two strings. `coalesce` gives the first argument that is not `null`. Anything else gives `null`.
+- `equal` and `notEqual` compare typed values structurally. Integer lexemes are compared exactly, including inside arrays and maps. An integer equals a binary64 number when that number represents the same exact value. Byte values compare by their byte sequences and references compare by ID.
+- `less`, `lessEqual`, `greater` and `greaterEqual` compare two numbers or two strings. String order is by code point.
+- `not`, `and` and `or` treat only `true` as true.
+- `add` joins two strings. Arithmetic involving an integer and integral operands uses checked signed integer arithmetic on magnitudes up to 2¹²⁸ − 1. Whole quotients remain integers. Fractional division or mixed decimal arithmetic uses binary64 when its integer inputs are exactly representable. Division by zero, an out-of-range result or incompatible operands give `null`. `modulo` keeps the dividend's sign.
+- `min` and `max` return the selected value using exact numeric ordering. `abs` and `negate` work on arbitrary integer digits. `floor`, `ceil` and `round` return an integer unchanged and apply the corresponding binary64 operation to a decimal number. `sin` and `cos` use binary64 when their input is exactly representable.
+- `length` counts string characters, array items or bytes. `contains` tests a substring or an array item. `startsWith` and `endsWith` take two strings. `coalesce` returns the first value other than `null`. Invalid arguments give `null`.
 
 An expression tree is at most 512 deep.
 

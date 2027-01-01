@@ -13,8 +13,8 @@ for (const row of cases) test(row.name, async () => {
   const marks = new Map<string, string>();
   for (const expected of row.loads) {
     const body = node("body"), seen = { reload: false, app: false };
-    const store = { controller: row.worker === "controls" ? {} : null, ready: Promise.resolve(), addEventListener() {}, register: async () => { if (row.worker === "refused") throw new Error("refused"); } };
-    const window = { navigator: { languages: row.languages, serviceWorker: row.worker === "missing" ? undefined : store }, document: { body, createElement: node }, location: { reload: () => void (seen.reload = true) }, console: { error() {} }, setTimeout: (resolve: () => void) => queueMicrotask(resolve), fetch: async () => ({ status: row.documents }),
+    const store = { controller: row.worker === "controls" ? {} : null, ready: Promise.resolve(), addEventListener() {}, removeEventListener() {}, register: async () => { if (row.worker === "refused") throw new Error("refused"); } };
+    const window = { navigator: { languages: row.languages, serviceWorker: row.worker === "missing" ? undefined : store }, document: { body, createElement: node }, location: { reload: () => void (seen.reload = true) }, console: { error() {} }, setTimeout: (resolve: () => void, delay: number) => { if (delay !== 90000) queueMicrotask(resolve); }, clearTimeout() {}, fetch: async () => ({ status: row.documents }),
       get sessionStorage() { if ((row as { session?: string }).session === "refused") throw new Error("denied"); return { getItem: (key: string) => marks.get(key) ?? null, setItem: (key: string, value: string) => void marks.set(key, value), removeItem: (key: string) => void marks.delete(key) }; } };
     await run(window, async () => void (seen.app = true));
     await Bun.sleep(0);
@@ -40,8 +40,8 @@ const storage = (rows: Record<string, string>) => Object.defineProperties({ ...r
 test("a visit without a store sets the remembered documents aside, and the next one with a store has them back", async () => {
   const config = JSON.stringify({ version: 1, preferences: { "os.config.theme": "dark", "os.config.local-folders": "bindings" } });
   const localStorage = storage({ "semio.os.config": config, "semio.lastDocument.bim": "kept", other: "1" }), sessionStorage = storage({ "semio.site.reloaded": "1", "semio.lastDocument.bim": "kept" });
-  const visit = (controlled: boolean) => run({ navigator: { languages: ["en"], serviceWorker: controlled ? { controller: {}, ready: Promise.resolve(), addEventListener() {}, register: async () => ({}) } : undefined }, document: { body: node("body"), createElement: node }, location: { reload() {} }, console: { error() {} },
-    setTimeout: (resolve: () => void) => queueMicrotask(resolve), fetch: async () => ({ status: 204 }), localStorage, sessionStorage }, async () => {});
+  const visit = (controlled: boolean) => run({ navigator: { languages: ["en"], serviceWorker: controlled ? { controller: {}, ready: Promise.resolve(), addEventListener() {}, removeEventListener() {}, register: async () => ({}) } : undefined }, document: { body: node("body"), createElement: node }, location: { reload() {} }, console: { error() {} },
+    setTimeout: (resolve: () => void, delay: number) => { if (delay !== 90000) queueMicrotask(resolve); }, clearTimeout() {}, fetch: async () => ({ status: 204 }), localStorage, sessionStorage }, async () => {});
   await visit(false);
   expect(["semio.lastDocument.bim" in localStorage, "semio.lastDocument.bim" in sessionStorage, localStorage.other]).toEqual([false, false, "1"]);
   expect(JSON.parse(localStorage["semio.os.config"]).preferences).toEqual({ "os.config.theme": "dark" });

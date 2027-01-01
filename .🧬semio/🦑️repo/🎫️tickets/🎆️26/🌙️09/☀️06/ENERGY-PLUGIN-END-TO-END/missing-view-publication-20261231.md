@@ -1,0 +1,5 @@
+# Missing lifted-view publication children
+
+Read-only local inspection 2026-12-31 19:32 UTC. The live declaration view lifted job root mounts 🗃️published/🦀️.rs and 🗃️published/📬️access/🦀️.rs at lines 15–19. It exports PublishedAccess and InstanceInferenceSessions contains published::PublishedDirectory at line 83. Both physical children are absent. The intended ownership is the view lifted job publication directory; the parent is not a self-contained implementation.
+
+The two currently retained managed cut roots /Users/ueli/.l/3f08/c/48b98392b869 and /Users/ueli/.l/3f08/c/11ee309f406c contain neither exact child path. The local declaration source search found other publication concepts, including inference job-service and surface child-row, but these have different owners/contracts and do not establish recoverable exact source for PublishedDirectory or PublishedAccess. No replacement source was identified in this bounded scan. Peer reads and replica conflict investigation remain with the coordinator. No product file was changed.

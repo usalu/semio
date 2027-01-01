@@ -1,0 +1,122 @@
+{
+  "cases": [
+    {
+      "name": "valid-live-body",
+      "current": true,
+      "live": true,
+      "actorReturned": true,
+      "checkoutReturned": true,
+      "owner": true,
+      "actorIdentity": true,
+      "body": true,
+      "candidate": true,
+      "permit": false
+    },
+    {
+      "name": "stale-document",
+      "current": false,
+      "live": true,
+      "actorReturned": true,
+      "checkoutReturned": true,
+      "owner": true,
+      "actorIdentity": true,
+      "body": true,
+      "candidate": false,
+      "permit": false
+    },
+    {
+      "name": "retired-witness",
+      "current": true,
+      "live": false,
+      "actorReturned": true,
+      "checkoutReturned": true,
+      "owner": true,
+      "actorIdentity": true,
+      "body": true,
+      "candidate": false,
+      "permit": false
+    },
+    {
+      "name": "actor-not-returned",
+      "current": true,
+      "live": true,
+      "actorReturned": false,
+      "checkoutReturned": true,
+      "owner": true,
+      "actorIdentity": true,
+      "body": true,
+      "candidate": false,
+      "permit": false
+    },
+    {
+      "name": "checkout-held",
+      "current": true,
+      "live": true,
+      "actorReturned": true,
+      "checkoutReturned": false,
+      "owner": true,
+      "actorIdentity": true,
+      "body": true,
+      "candidate": false,
+      "permit": false
+    },
+    {
+      "name": "other-owner",
+      "current": true,
+      "live": true,
+      "actorReturned": true,
+      "checkoutReturned": true,
+      "owner": false,
+      "actorIdentity": true,
+      "body": true,
+      "candidate": false,
+      "permit": false
+    },
+    {
+      "name": "changed-actor",
+      "current": true,
+      "live": true,
+      "actorReturned": true,
+      "checkoutReturned": true,
+      "owner": true,
+      "actorIdentity": false,
+      "body": true,
+      "candidate": false,
+      "permit": false
+    },
+    {
+      "name": "different-body",
+      "current": true,
+      "live": true,
+      "actorReturned": true,
+      "checkoutReturned": true,
+      "owner": true,
+      "actorIdentity": true,
+      "body": false,
+      "candidate": false,
+      "permit": false
+    }
+  ],
+  "hostCases": [
+    {
+      "lease": true,
+      "body": true,
+      "matches": true
+    },
+    {
+      "lease": false,
+      "body": true,
+      "matches": false
+    },
+    {
+      "lease": true,
+      "body": false,
+      "matches": false
+    },
+    {
+      "lease": false,
+      "body": false,
+      "matches": false
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 #[path="🫴️record/🦀️.rs"]
 pub mod original_record;
-pub use original_record::OriginalRecordMemberSnapshotOpen;
+pub use original_record::{OriginalRecordMemberSnapshotOpen,MemberSnapshotVerifier,NoMemberSnapshotVerifier};
 
 #[path = "📥️lifted/🚪️open/🦀️.rs"]
 pub mod lifted_member_open;

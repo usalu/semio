@@ -1,0 +1,30 @@
+[
+  {
+    "admitted": false,
+    "posted": false,
+    "original": true,
+    "checkout": false,
+    "matches": false
+  },
+  {
+    "admitted": true,
+    "posted": false,
+    "original": true,
+    "checkout": false,
+    "matches": false
+  },
+  {
+    "admitted": true,
+    "posted": true,
+    "original": false,
+    "checkout": true,
+    "matches": false
+  },
+  {
+    "admitted": true,
+    "posted": true,
+    "original": true,
+    "checkout": true,
+    "matches": true
+  }
+]

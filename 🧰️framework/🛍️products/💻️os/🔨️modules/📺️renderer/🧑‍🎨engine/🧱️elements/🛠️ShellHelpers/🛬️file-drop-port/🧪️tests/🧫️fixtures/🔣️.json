@@ -10,9 +10,31 @@
     ".gltf",
     ".glb",
     ".bin",
-    ".png"
+    ".png",
+    ".ktx2"
   ],
   "drops": [
+    {
+      "name": "a nested KTX2 companion stays with the dropped glTF",
+      "files": [
+        {
+          "name": "model/scene.gltf",
+          "bytes": 1
+        },
+        {
+          "name": "textures/surface one.ktx2",
+          "bytes": 1
+        }
+      ],
+      "log": [
+        {
+          "import": [
+            "model/scene.gltf",
+            "textures/surface one.ktx2"
+          ]
+        }
+      ]
+    },
     {
       "name": "a document and its files travel as one set in drop order",
       "files": [

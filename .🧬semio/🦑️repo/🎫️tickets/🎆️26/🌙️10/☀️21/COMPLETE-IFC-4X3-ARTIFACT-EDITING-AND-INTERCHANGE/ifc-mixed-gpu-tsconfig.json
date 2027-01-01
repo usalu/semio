@@ -1,0 +1,17 @@
+{
+  "extends": "../../../../../../../tsconfig.json",
+  "include": [],
+  "exclude": [],
+  "files": [
+    "ifc-mixed-gpu-face-plan.ts",
+    "ifc-mixed-gpu-face-plan.test.ts",
+    "ifc-mixed-gpu-frame.ts",
+    "ifc-mixed-gpu-preview.ts",
+    "ifc-mixed-gpu-frame-browser-entry.ts",
+    "ifc-mixed-gpu-frame-browser.test.ts",
+    "ifc-mixed-editor-browser.test.ts",
+    "ifc-cpu-face-pass.ts",
+    "ifc-cpu-face-pass.test.ts",
+    "ifc-repeat-cpu-preview.ts"
+  ]
+}

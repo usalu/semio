@@ -4,6 +4,7 @@
 use semio_plugin::{CanvasManifest, CanvasRecordGroup, UiAssemblyResult};
 use semio_framework_value::DslValue;
 use semio_s_artifact_draw_drawing_scene::view::{canvas_record, view};
+use semio_s_artifact_draw_drawing_scene::identity::SceneIdentity;
 use semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene;
 use semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent;
 use semio_s_artifact_draw_drawing_model::{snapshot::DrawingSnapshot, DrawingLayerNode};
@@ -11,13 +12,14 @@ use super::outline::OutlineIndex;
 
 /// 🗺️ The manifest of one window, the scene build it shows and what is derived from each root layer. Group 0 holds the
 /// head records, group 1 the selection record, one group per root layer follows.
-#[derive(Default)]
+#[derive(Default,semio_framework_value::RetireOwned)]
 pub struct WindowPicture {
     pub manifest: CanvasManifest,
     build: Option<u64>,
+    derived: Option<PictureState>,
     head: String,
     selected: Vec<String>,
-    extents: Vec<[f64; 2]>,
+    extents: RootExtents,
     pub index: OutlineIndex,
     pub memo: PictureMemo,
     /// 🧮️ Root layers measured so far.
@@ -26,34 +28,177 @@ pub struct WindowPicture {
 
 const ROOTS: usize = 2;
 
+#[derive(Default,semio_framework_value::RetireOwned)]
+struct RootExtents(Vec<[f64; 2]>);
+
+impl RootExtents {
+    fn measure(roots: usize, mut measure: impl FnMut(usize) -> [f64; 2]) -> Self {
+        let mut extents = Self(vec![[0.0; 2]; roots * 2]);
+        for (root, extent) in extents.0[roots..].iter_mut().enumerate() { *extent = measure(root); }
+        for parent in (1..roots).rev() { extents.merge(parent); }
+        extents
+    }
+
+    fn roots(&self) -> usize { self.0.len() / 2 }
+
+    fn corner(&self) -> [f64; 2] { self.0.get(1).copied().unwrap_or([0.0; 2]) }
+
+    fn merge(&mut self, parent: usize) {
+        let [left, right] = [self.0[2 * parent], self.0[2 * parent + 1]];
+        self.0[parent] = [left[0].max(right[0]), left[1].max(right[1])];
+    }
+
+    fn replace(&mut self, root: usize, extent: [f64; 2]) {
+        let mut node = self.roots() + root;
+        self.0[node] = extent;
+        while node > 1 {
+            node /= 2;
+            self.merge(node);
+        }
+    }
+}
+
 /// 🔁️ A scene's build, the build it patched and the roots that patch replaced.
 pub type SceneChanges = (u64, Option<u64>, Vec<usize>);
 
-/// 🔖️ The document revision and scene build a derived value was computed for; `None` computes it every time.
-pub type PictureState = Option<(u32, u64)>;
+/// 🔖️ The latest authored source and the geometry presentation used to project it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct PictureState {
+    pub document: SceneIdentity,
+    pub visual: Option<u64>,
+    pub revision: u32,
+    pub fresh: bool,
+}
 
-/// 🧠️ The document-sized values a repaint needs, kept until the document, its scene or what they name changes, so a
-/// camera move and a drag compute none of them.
-#[derive(Default)]
+semio_framework_value::artifact_retire_leaf!(PictureState);
+
+#[derive(semio_framework_value::RetireOwned)]
+struct OutlineMemo {
+    state: PictureState,
+    words: [String; 2],
+    selection: Vec<String>,
+    points: Vec<String>,
+    options: Vec<String>,
+    outline: DslValue,
+}
+
+/// 📐️ The prepared bounds of editable handles and of the complete visible selection.
+pub type SelectionExtents = (Option<[f64; 4]>, Option<[f64; 4]>);
+const SELECTION_MEMO_LIMIT: usize = 256;
+
+#[derive(semio_framework_value::RetireOwned)]
+struct SelectionMemo {
+    state: PictureState,
+    selection: Vec<String>,
+    extents: SelectionExtents,
+}
+
+#[derive(Default,semio_framework_value::RetireOwned)]
+struct TextTargetsMemo {
+    source: Option<SceneIdentity>,
+    boxes: Vec<[f64; 4]>,
+}
+
+/// 🧠️ Keeps canvas metadata while its exact sources and interaction inputs remain current.
+#[derive(Default,semio_framework_value::RetireOwned)]
 pub struct PictureMemo {
-    outline: Option<((u32, u64), Vec<String>, DslValue)>,
+    outline: Option<OutlineMemo>,
+    selection: Option<SelectionMemo>,
+    text_targets: TextTargetsMemo,
     /// 🧮️ Values computed so far.
     pub computed: u64,
 }
 
 impl PictureMemo {
-    /// ♿️ The outline of the meta record for these words, selections and points.
-    pub fn outline(&mut self, state: PictureState, words: [&str; 2], selection: &[String], points: &[String], compute: impl FnOnce() -> DslValue) -> DslValue {
-        let asked = words.into_iter().map(str::to_owned).chain(std::iter::once(selection.len().to_string())).chain(selection.iter().cloned()).chain(points.iter().cloned()).collect::<Vec<_>>();
-        if let (Some(state), Some((held, key, outline))) = (state, &self.outline) {
-            if *held == state && *key == asked { return outline.clone(); }
+    /// 🔤️ Keeps keyboard activation bounds for the exact authored document.
+    pub fn text_targets(&mut self, source: Option<SceneIdentity>, document: &DrawingSnapshot) -> &[[f64; 4]] {
+        if source.is_none() || self.text_targets.source != source {
+            self.text_targets = TextTargetsMemo { source, boxes: text_boxes(document) };
         }
+        &self.text_targets.boxes
+    }
+
+    /// 📐️ Reuses editable handles and visible selection bounds for the exact prepared view.
+    pub fn selection_extents(&mut self, state: Option<PictureState>, selection: &[String], compute: impl FnOnce() -> UiAssemblyResult<SelectionExtents>) -> UiAssemblyResult<SelectionExtents> {
+        if selection.is_empty() { return Ok((None, None)); }
+        let state = state.filter(|state| state.visual.is_some() && selection.len() <= SELECTION_MEMO_LIMIT);
+        if let (Some(state), Some(held)) = (state, &self.selection) {
+            if held.state == state && held.selection == selection { return Ok(held.extents); }
+        }
+        let extents = compute()?;
+        self.selection = state.map(|state| SelectionMemo { state, selection: selection.to_vec(), extents });
+        Ok(extents)
+    }
+
+    /// ♿️ Returns the retained outline when its authored, visual and interaction inputs still match.
+    pub fn kept_outline(&self, state: Option<PictureState>, words: [&str; 2], selection: &[String], points: &[String], options: &[String]) -> Option<&DslValue> {
+        let held = self.outline.as_ref()?;
+        (state == Some(held.state)
+            && held.words.each_ref().map(String::as_str) == words
+            && held.selection == selection
+            && held.points == points
+            && held.options == options).then_some(&held.outline)
+    }
+
+    /// ♿️ Resolves the outline for this snapshot, visual, words, and interaction inputs.
+    pub fn outline(&mut self, state: Option<PictureState>, words: [&str; 2], selection: &[String], points: &[String], options: &[String], compute: impl FnOnce() -> DslValue) -> DslValue {
+        if let Some(held) = self.kept_outline(state, words, selection, points, options) { return held.clone(); }
         self.computed += 1;
         let outline = compute();
-        self.outline = state.map(|state| (state, asked, outline.clone()));
+        self.outline = state.map(|state| OutlineMemo {
+            state,
+            words: words.map(str::to_owned),
+            selection: selection.to_vec(),
+            points: points.to_vec(),
+            options: options.to_vec(),
+            outline: outline.clone(),
+        });
         outline
     }
 }
+
+/// 🔤️ World boxes that let the host arm the keyboard while the program resolves a text hit.
+fn text_boxes(document: &DrawingSnapshot) -> Vec<[f64; 4]> {
+    use semio_s_artifact_draw_drawing_geometry::multiply;
+    use semio_s_artifact_draw_drawing_model::{DrawingLayerNode, drawing_transform_to_matrix, layer_base};
+
+    let identity = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    let mut layers = document.layers.iter().map(|layer| (layer, identity)).collect::<Vec<_>>();
+    let mut boxes = Vec::new();
+    while let Some((layer, parent)) = layers.pop() {
+        if boxes.len() == TEXT_BOX_LIMIT { break; }
+        let base = layer_base(layer);
+        if !base.visible || base.locked { continue; }
+        let world = || multiply(parent, drawing_transform_to_matrix(&base.transform));
+        match layer {
+            DrawingLayerNode::Group(group) => {
+                let matrix = world();
+                layers.extend(group.children.iter().map(|child| (child, matrix)));
+            }
+            DrawingLayerNode::Text(text) => {
+                let (mut widest, mut line, mut lines) = (0, 0, 1);
+                for character in text.content.chars() {
+                    if character == '\n' {
+                        widest = widest.max(line);
+                        line = 0;
+                        lines += 1;
+                    } else { line += 1; }
+                }
+                let reach = widest.max(line).max(1) as f64 * text.size * 0.7;
+                let top = text.y - text.size * 1.2;
+                let bottom = text.y + text.size * 1.2 * lines as f64;
+                let matrix = world();
+                let corners = [[text.x-reach,top],[text.x+reach,top],[text.x+reach,bottom],[text.x-reach,bottom]].map(|corner| crate::placed_point(matrix, corner));
+                let edge = |axis:usize, compare:fn(f64,f64)->f64| corners.iter().map(|point| point[axis]).reduce(compare).unwrap_or_default();
+                boxes.push([edge(0,f64::min),edge(1,f64::min),edge(0,f64::max),edge(1,f64::max)]);
+            }
+            _ => {}
+        }
+    }
+    boxes
+}
+
+const TEXT_BOX_LIMIT: usize = 256;
 
 fn root_of(path: &[u16]) -> usize { path.first().map_or(0, |root| usize::from(*root)) }
 
@@ -85,13 +230,20 @@ fn root_extent(scene: Option<&PreparedScene>, document: &DrawingSnapshot, root: 
         }
     }
     let mut extent = [0.0_f64; 2];
-    let mut stack = document.layers.get(root).into_iter().collect::<Vec<_>>();
-    while let Some(layer) = stack.pop() {
+    use semio_s_artifact_draw_drawing_geometry::multiply;
+    use semio_s_artifact_draw_drawing_model::drawing_transform_to_matrix;
+
+    let identity = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    let mut stack = document.layers.get(root).into_iter().map(|layer| (layer, identity)).collect::<Vec<_>>();
+    while let Some((layer, parent)) = stack.pop() {
         match layer {
-            DrawingLayerNode::Group(group) => stack.extend(group.children.iter()),
+            DrawingLayerNode::Group(group) => {
+                let matrix = multiply(parent, drawing_transform_to_matrix(&group.base.transform));
+                stack.extend(group.children.iter().map(|child| (child, matrix)));
+            }
             DrawingLayerNode::Trace(_) | DrawingLayerNode::Boolean(_) => {}
             _ => {
-                if let Some((x, y, width, height)) = semio_s_artifact_draw_drawing_geometry::drawing_layer_bounds_measured(layer, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], &texts) {
+                if let Some((x, y, width, height)) = semio_s_artifact_draw_drawing_geometry::drawing_layer_bounds_measured(layer, parent, &texts) {
                     extent = [extent[0].max(x + width), extent[1].max(y + height)];
                 }
             }
@@ -112,35 +264,46 @@ impl WindowPicture {
         (basis.is_some() && self.build == *basis && changed.iter().all(|root| *root < roots)).then(|| changed.clone())
     }
 
-    /// 🧠️ Brings the outline index and the root extents to the document of `changes`, before [`Self::update`].
-    pub fn derive(&mut self, scene: Option<&PreparedScene>, changes: Option<&SceneChanges>, document: &DrawingSnapshot) {
+    /// 🧠️ Updates authored outline identities and extents before updating the display manifest.
+    pub fn derive(&mut self, scene: Option<&PreparedScene>, changes: Option<&SceneChanges>, document: &DrawingSnapshot, state: Option<PictureState>) {
+        if state.is_some() && self.derived == state { return; }
         let roots = document.layers.len();
-        let changed = self.changed(changes, roots);
-        match &changed {
-            Some(changed) if self.index.roots() == roots => self.index.patch(document, changed),
-            _ => self.index.rebuild(document),
+        let same_document = self.derived.zip(state).is_some_and(|(old, new)| old.document == new.document);
+        let exact_handoff = self.derived.zip(state).is_some_and(|(old, new)| {
+            old.fresh && new.fresh && old.document.instance == new.document.instance
+                && old.visual.is_some() && new.visual.is_some() && old.visual == self.build
+        });
+        let changed = (same_document || exact_handoff).then(|| self.changed(changes, roots)).flatten();
+        if !same_document {
+            match &changed {
+                Some(changed) if self.index.roots() == roots => self.index.patch(document, changed),
+                _ => self.index.rebuild(document),
+            }
         }
+        let same_text_source = self.derived.zip(state).is_some_and(|(old, new)| old.fresh == new.fresh);
+        self.derived = state;
         if authored_artboard(document).is_some() {
-            self.extents.clear();
+            self.extents.0.clear();
             return;
         }
-        let measure = match changed {
-            Some(changed) if self.extents.len() == roots => changed,
-            _ => {
-                self.extents = vec![[0.0; 2]; roots];
-                (0..roots).collect()
+        let scene = scene.filter(|_| state.is_none_or(|key| key.fresh));
+        let measure = |root| root_extent(scene, document, root);
+        match changed.filter(|_| same_text_source && self.extents.roots() == roots) {
+            Some(changed) => {
+                self.measured += changed.len() as u64;
+                for root in changed { self.extents.replace(root, measure(root)); }
             }
-        };
-        for root in measure {
-            self.extents[root] = root_extent(scene, document, root);
-            self.measured += 1;
+            None => {
+                self.extents = RootExtents::measure(roots, measure);
+                self.measured += roots as u64;
+            }
         }
     }
 
     /// 📐️ The authored artboard, else the far corner of the content.
     pub fn artboard(&self, document: &DrawingSnapshot) -> [f64; 2] {
         authored_artboard(document).unwrap_or_else(|| {
-            let [width, height] = self.extents.iter().fold([0.0_f64; 2], |far, extent| [far[0].max(extent[0]), far[1].max(extent[1])]);
+            let [width, height] = self.extents.corner();
             if width > 0.0 && height > 0.0 { [width, height] } else { [1024.0, 1024.0] }
         })
     }
@@ -154,10 +317,10 @@ impl WindowPicture {
         let selection_changed = self.selected != selection || self.manifest.groups() == 0;
         let roots = scene.and_then(|scene| scene.plan.nodes.last()).map_or(0, |node| root_of(&node.source_path) + 1).max(layers);
         let patched = self.changed(changes.as_ref(), roots).filter(|_| self.manifest.groups() == roots + ROOTS);
-        self.build = changes.map(|(build, _, _)| build);
-        if head_changed { self.head.clone_from(&head_group.records); }
-        if selection_changed { self.selected = selection.to_vec(); }
-        let selected = (selection_changed || patched.is_none()).then(|| selection_group(&self.selected));
+        let next_head = head_changed.then(|| head_group.records.clone());
+        let next_build = changes.map(|(build, _, _)| build);
+        self.build = None;
+        let selected = (selection_changed || patched.is_none()).then(|| selection_group(selection));
         match patched {
             Some(changed) => {
                 let mut groups = Vec::with_capacity(changed.len() + ROOTS);
@@ -173,7 +336,11 @@ impl WindowPicture {
                 for root in 0..roots { groups.push(root_group(scene, root)?); }
                 self.manifest.rebuild(groups)
             }
-        }
+        }?;
+        self.build = next_build;
+        if let Some(head) = next_head { self.head = head; }
+        if selection_changed { self.selected = selection.to_vec(); }
+        Ok(())
     }
 }
 
@@ -190,3 +357,7 @@ fn selection_group(selection: &[String]) -> CanvasRecordGroup {
     };
     CanvasRecordGroup { name: "meta:selection".to_owned(), count: usize::from(!records.is_empty()), records }
 }
+
+#[cfg(test)]
+#[path = "🧪️authority/🦀️.rs"]
+mod authority_tests;

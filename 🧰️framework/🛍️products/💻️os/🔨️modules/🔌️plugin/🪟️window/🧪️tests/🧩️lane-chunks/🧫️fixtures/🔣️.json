@@ -74,5 +74,38 @@
     "bytes": 12047
    }
   }
- }
+ },
+  "smallCapacities": [
+    {
+      "name": "hold a whole scalar at one byte",
+      "capacity": 1,
+      "payload": "🧩éa",
+      "parts": [
+        "🧩",
+        "é",
+        "a"
+      ]
+    },
+    {
+      "name": "normalize zero and retain unicode scalars",
+      "capacity": 0,
+      "payload": "é界X",
+      "parts": [
+        "é",
+        "界",
+        "X"
+      ]
+    },
+    {
+      "name": "continue after a scalar wider than the target",
+      "capacity": 2,
+      "payload": "a😀bbc",
+      "parts": [
+        "a",
+        "😀",
+        "bb",
+        "c"
+      ]
+    }
+  ]
 }

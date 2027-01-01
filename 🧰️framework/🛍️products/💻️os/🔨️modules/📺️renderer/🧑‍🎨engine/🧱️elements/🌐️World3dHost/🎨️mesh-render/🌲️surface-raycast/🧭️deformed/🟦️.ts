@@ -3,7 +3,9 @@
  *
  * 🧱️ Child module of {@link ../🟦️.ts | surface-raycast}; compared with three.js in `🧪️tests/🌲️raycast`.
  */
-import { Box3, BufferAttribute, BufferGeometry, DoubleSide, Matrix4, Mesh, MeshBVH, sceneHostPort, Vector3 } from "@semio-tech/ui-react";
+import { Box3, BufferAttribute, BufferGeometry, Mesh, MeshBVH, sceneHostPort, Vector3 } from "@semio-tech/ui-react";
+
+import { worldLocalRay, worldRaycastTopology } from "../📏️local-ray.ts";
 
 type Raycast = InstanceType<typeof Mesh>["raycast"];
 type Geometry = InstanceType<typeof Mesh>["geometry"];
@@ -33,8 +35,9 @@ export function markWorldDeformed(geometry: SourceGeometry, holding: string | nu
 export const raycastWorldDeformed = (mesh: InstanceType<typeof Mesh>, raycaster: Parameters<Raycast>[0], intersects: Parameters<Raycast>[1]): void => {
   const source = mesh.geometry;
   if (!cpuReadable(source)) return;
-  const inverse = new Matrix4().copy(mesh.matrixWorld).invert();
-  const ray = raycaster.ray.clone().applyMatrix4(inverse);
+  const local = worldLocalRay(mesh, raycaster);
+  if (!local) return;
+  const { ray } = local;
   if (!source.boundingBox) source.computeBoundingBox();
   if (!ray.intersectsBox(source.boundingBox as InstanceType<typeof Box3>)) return;
   const report = (local: InstanceType<typeof Vector3>, extra: object) => {
@@ -48,9 +51,10 @@ export const raycastWorldDeformed = (mesh: InstanceType<typeof Mesh>, raycaster:
     if (entry) report(entry, {});
     return;
   }
-  const key = `${pose}|${(mesh.morphTargetInfluences ?? []).join(",")}`;
+  const key = `${pose}|${(mesh.morphTargetInfluences ?? []).join(",")}|${worldRaycastTopology(source)}`;
   let held = POSED.get(source);
   if (held?.key !== key) {
+    held?.geometry.dispose();
     const count = source.getAttribute("position").count;
     const positions = new Float32Array(count * 3);
     const vertex = new Vector3();
@@ -58,10 +62,13 @@ export const raycastWorldDeformed = (mesh: InstanceType<typeof Mesh>, raycaster:
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(positions, 3));
     geometry.setIndex(source.index);
+    geometry.setDrawRange(source.drawRange.start, source.drawRange.count);
+    for (const group of source.groups) geometry.addGroup(group.start, group.count, group.materialIndex);
+    for (const name of ["uv", "uv1"]) { const attribute = source.getAttribute(name); if (attribute) geometry.setAttribute(name, attribute); }
     POSED.set(source, (held = { key, geometry, hierarchy: new MeshBVH(geometry, { indirect: true }) }));
   }
-  const hit = held.hierarchy.raycastFirst(ray, DoubleSide);
-  if (hit) report(hit.point, { faceIndex: hit.faceIndex, face: hit.face });
+  const hit = held.hierarchy.raycastFirst(ray, mesh.material, local.near, local.far);
+  if (hit) report(hit.point, hit);
 };
 
 const { LineSegments, Points } = sceneHostPort.three;

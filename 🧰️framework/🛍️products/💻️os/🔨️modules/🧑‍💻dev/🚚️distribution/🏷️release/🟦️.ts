@@ -1,4 +1,5 @@
 import { PACKED_SITE_POLICY_V1, packedSiteManifestTextV1 } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts";
+import { withArtifactByteStreamV1 } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
 import { browserCoreName, isCompressedBrowserCore } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️cores/🟦️.ts";
 import type { ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 /** 🏷️ Turns a finished distribution into a publishable static release: gzip component cores under content-hashed names, offline service worker, boot page, licences file and release manifest. */
@@ -50,11 +51,11 @@ async function measure(file: string, signal?: AbortSignal): Promise<{ bytes: num
 }
 
 /** 🧮️ Measures a prepared gzip core while enforcing its attested decoded boundary. */
-async function measurePackedCore(file: string, signal?: AbortSignal, expected?: CoreBytes) {
+export async function measurePackedCore(file: string, signal?: AbortSignal, expected?: CoreBytes) {
   const packed = measureChunks(), decoded = measureChunks(expected?.bytes);
-  await pipeline(createReadStream(file, { signal }), packed.read, createGunzip(), async (chunks: AsyncIterable<Buffer>) => {
-    for await (const chunk of decoded.read(chunks)) void chunk;
-  }, { signal });
+  await withArtifactByteStreamV1(file,input=>pipeline(input,packed.read,createGunzip(),async (chunks:AsyncIterable<Buffer>)=>{
+    for await(const chunk of decoded.read(chunks))void chunk;
+  },{signal}),signal);
   return { file: packed.finish(), content: checkCoreContent(decoded.finish(), expected) };
 }
 

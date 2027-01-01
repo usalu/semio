@@ -279,6 +279,7 @@ export {
   PointLight,
   PointsMaterial,
   Quaternion,
+  Raycaster,
   Scene as ThreeSceneGraph,
   ShaderMaterial,
   Skeleton,

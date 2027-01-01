@@ -38,6 +38,8 @@ test("renders a localized workspace and applies a room edit", async () => {
     querySelector: (selector) =>
       selector === "#app"
         ? root
+        : selector === '[data-file="room-geometry"]'
+          ? { click() {} }
         : selector === '[data-path="boundary.2"]'
           ? {
               focus: () => {
@@ -142,8 +144,40 @@ test("renders a localized workspace and applies a room edit", async () => {
   assert.ok(root.innerHTML.includes("Centre time Ts: "+tsLabel+" ms"));
   assert.match(root.innerHTML,/Centre time Ts \(ms\)/);
 
+  const { encodeRoomObj } = await import("./room-obj.mjs");
+  const pendingObj = Promise.withResolvers();
+  const geometryFileEvent = file => ({ target: { matches: () => false, dataset: { file: "room-geometry" }, files: [file] } });
+  const openGeometry = () => handlers.click({ target: { closest: selector => selector === "[data-action]" ? { dataset: { action: "geometry-import" } } : null } });
+  await openGeometry();
+  await handlers.change({ target: { matches: () => false, dataset: { path: "room.width" }, value: "11", checkValidity: () => true } });
+  await handlers.change(geometryFileEvent({ name: "stale.obj", size: 1024, arrayBuffer: async () => new TextEncoder().encode(encodeRoomObj(oldProject.scene)).buffer }));
+  assert.match(root.innerHTML, /264\.0/);
+  assert.match(root.innerHTML, /Another tab saved a room change/);
+  await handlers.click({ target: { closest: selector => selector === "[data-action]" ? { dataset: { action: "undo" } } : null } });
+  const chooseUnit = value => handlers.change({ target: { matches: selector => selector === "[data-geometry-units]", dataset: {}, value } });
+  await chooseUnit("cm");
+  await openGeometry();
+  await chooseUnit("m");
+  await handlers.change(geometryFileEvent({ name: "room.obj", size: 1024, arrayBuffer: async () => new TextEncoder().encode(encodeRoomObj(oldProject.scene, "cm")).buffer }));
+  assert.match(root.innerHTML, /360\.0/);
+  await handlers.click({ target: { closest: selector => selector === "[data-action]" ? { dataset: { action: "undo" } } : null } });
+  await chooseUnit("auto");
+  await openGeometry();
+  const geometryRead = handlers.change(geometryFileEvent({
+    name: "delayed.obj", size: 1024, arrayBuffer: () => pendingObj.promise,
+  }));
   await handlers.change({ target: { matches: () => false, dataset: { path: "room.width" }, value: "12", checkValidity: () => true } });
   assert.match(root.innerHTML, /288\.0/);
+  pendingObj.resolve(new TextEncoder().encode(encodeRoomObj(oldProject.scene)).buffer);
+  await geometryRead;
+  assert.match(root.innerHTML, /288\.0/);
+  let readOversized = false;
+  await openGeometry();
+  await handlers.change(geometryFileEvent({
+    name: "oversized.obj", size: 65537, arrayBuffer: async () => { readOversized = true; },
+  }));
+  assert.equal(readOversized, false);
+  assert.match(root.innerHTML, /closed rectangular shell/);
   await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "undo" } } : null) } });
   assert.match(root.innerHTML, /240\.0/);
   await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "redo" } } : null) } });
@@ -167,7 +201,32 @@ test("renders a localized workspace and applies a room edit", async () => {
   unsafe.scene.sources=['=SUM(1,2)','+cmd','-source','@name','ordinary'].map(id=>({...structuredClone(unsafe.scene.sources[0]),id}));
   unsafe.scene.receivers=[{...structuredClone(unsafe.scene.receivers[0]),id:'  =listener',position:{x:9,y:4,z:1.5}},{...structuredClone(unsafe.scene.receivers[0]),id:'listener'}];
   Object.values(unsafe.scene.room.boundaries).forEach(b=>b.fill(.01));
-  await handlers.change(eventFor({size:1,arrayBuffer:async()=>roomBytes(unsafe)}));
+  await openGeometry();
+  handlers.cancel({ target: { dataset: { file: "room-geometry" } } });
+  const pendingProject = Promise.withResolvers();
+  const projectRead = handlers.change(eventFor({ size: 1, arrayBuffer: () => pendingProject.promise }));
+  let readCancelledGeometry = false;
+  await handlers.change(geometryFileEvent({
+    name: "cancelled.obj", size: 1, arrayBuffer: async () => { readCancelledGeometry = true; },
+  }));
+  assert.equal(readCancelledGeometry, false);
+  pendingProject.resolve(roomBytes(unsafe));
+  await projectRead;
+  await handlers.click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'view-3d'}}:null}});
+  assert.match(root.innerHTML, /aria-label="Source 2" aria-pressed="false" data-preview-point="source:1"/);
+  const persistedBeforeSelection = JSON.stringify([...saved]);
+  let markerFocus = 0;
+  const marker = value => ({ dataset: { previewPoint: value }, focus: () => markerFocus++, matches: selector => selector === '[data-preview-point]', closest: selector => selector === '[data-preview-point]' ? markerTarget : null });
+  let markerTarget = marker('source:1');
+  await handlers.click({target: markerTarget});
+  assert.equal(JSON.parse(viewSaved.get('semio-acoustic-room-view')).source, 1);
+  assert.match(root.innerHTML, /aria-label="Source 2" aria-pressed="true"/);
+  markerTarget = marker('receiver:1');
+  await handlers.keydown({target: markerTarget, key:'Enter', preventDefault() {}});
+  assert.equal(JSON.parse(viewSaved.get('semio-acoustic-room-view')).receiver, 1);
+  assert.match(root.innerHTML, /aria-label="Listener 2" aria-pressed="true"/);
+  assert.equal(markerFocus, 2);
+  assert.equal(JSON.stringify([...saved]), persistedBeforeSelection);
   await handlers.click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'csv'}}:null}});
   await analysisJob;
   const safeRows=csvParse(await exported.text());
@@ -202,7 +261,7 @@ test("3D preview projects room geometry and ordered reflections", async () => {
   const image = preview3d(scene, pair);
   assert.match(image, /data-orbit="view"/);
   assert.match(image, /stroke-dasharray="5 5"/);
-  assert.match(image, /S1/);
+  assert.match(image, /role="button"[^>]*aria-label="Source 1"[^>]*aria-pressed="true"/);
   assert.notEqual(image, preview3d(scene, pair, { yaw: 1, zoom: 1.4 }));
   const turned=structuredClone(scene);turned.receivers[0].heading=90;
   assert.notEqual(image,preview3d(turned,pair));

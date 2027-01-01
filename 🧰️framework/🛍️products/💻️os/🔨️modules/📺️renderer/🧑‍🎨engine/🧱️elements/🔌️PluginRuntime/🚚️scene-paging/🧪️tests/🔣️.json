@@ -39,6 +39,16 @@
       "id": "source",
       "bodyKey": "s.stdio.window.snapshot-source",
       "surfaceKind": "text-editor"
+    },
+    {
+      "id": "rewriting-before",
+      "bodyKey": "trinity.rewriting.before",
+      "surfaceKind": "board-2d"
+    },
+    {
+      "id": "rewriting-after",
+      "bodyKey": "trinity.rewriting.after",
+      "surfaceKind": "board-2d"
     }
   ],
   "cases": [
@@ -130,6 +140,27 @@
       ],
       "expected": [
         "s.stdio.window.snapshot-source"
+      ]
+    },
+    {
+      "id": "rewriting-boards",
+      "mounted": [
+        "rewriting-before",
+        "table",
+        "rewriting-after"
+      ],
+      "expected": [
+        "trinity.rewriting.before",
+        "trinity.rewriting.after"
+      ]
+    },
+    {
+      "id": "rewriting-working-graph-only",
+      "mounted": [
+        "rewriting-before"
+      ],
+      "expected": [
+        "trinity.rewriting.before"
       ]
     }
   ],

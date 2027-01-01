@@ -1,0 +1,284 @@
+# Own texts: rows that were missing without a word (1 January 2027)
+
+**The gap.** The mesh cuts a `read` answer at about 4 MB. `own-texts.py` asked for all files of a stage at once, so for a large stage some rows were missing. Where the old list `unsent-by-path.json` had nothing either, the row became "not known", and `apply-stage.py` lets exit 4 pass. A text that existed only on one Mac could be overwritten there by sync. Sync sets such a text aside, it does not delete it. Found by live-is-whole at 02:34.
+
+**Since 02:36.** Questions of at most 2 MB and 40 files; a missing row is asked for again alone; a file nobody answered for ends with exit 5, which `apply-stage.py` treats as a stop, whatever `ownTextsReason` says. Only `"ownTextsUnaskedAllowed"` passes it, naming a machine or a machine and the end of a path. g1-m03 and g1-m14 are asked like all others. The summary counts rows.
+
+**Landings from 31 December, 12:00 to 1 January, 02:35 that were large enough to lose rows.** Whether any of them met an own text is NOT known; the texts set aside on the Macs can show it. The landings of the days before are in `landings-unasked-2027-01-01.md`: for most of them nobody asked at all, because the look did not exist yet.
+
+- 31 Dec 13:40:11 `clipboard-source-is-asked-again-stage`, stage folder gone; its old texts lie in `clipboard-source-is-asked-again-stage-rollback-2026-12-31`
+- 31 Dec 13:41:28 `hub-lists-no-moved-apps-stage`, 2 files
+  - `🌎️hub/Cargo.lock`
+  - `🌎️hub/Cargo.toml`
+- 31 Dec 13:45:39 `m03-staffage-used-active-chilled-beam-stage`, 6 files
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-active-chilled-beam/🎭️styles/aquarell/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-active-chilled-beam/🎭️styles/futuristic/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-active-chilled-beam/🎭️styles/goofy/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-active-chilled-beam/🎭️styles/manga/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-active-chilled-beam/🎭️styles/retro/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-active-chilled-beam/🔣️.json`
+- 31 Dec 13:45:41 `m03-staffage-used-cooling-tower-stage`, 6 files
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-cooling-tower/🎭️styles/aquarell/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-cooling-tower/🎭️styles/futuristic/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-cooling-tower/🎭️styles/goofy/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-cooling-tower/🎭️styles/manga/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-cooling-tower/🎭️styles/retro/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-cooling-tower/🔣️.json`
+- 31 Dec 13:45:43 `m03-staffage-used-french-horn-stage`, 6 files
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-french-horn/🎭️styles/aquarell/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-french-horn/🎭️styles/futuristic/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-french-horn/🎭️styles/goofy/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-french-horn/🎭️styles/manga/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-french-horn/🎭️styles/retro/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-french-horn/🔣️.json`
+- 31 Dec 13:45:46 `m03-staffage-used-park-pavilion-stage`, 6 files
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-park-pavilion/🎭️styles/aquarell/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-park-pavilion/🎭️styles/futuristic/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-park-pavilion/🎭️styles/goofy/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-park-pavilion/🎭️styles/manga/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-park-pavilion/🎭️styles/retro/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-park-pavilion/🔣️.json`
+- 31 Dec 13:45:51 `m03-staffage-used-swirl-diffuser-crate-stage`, 6 files
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-swirl-diffuser-crate/🎭️styles/aquarell/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-swirl-diffuser-crate/🎭️styles/futuristic/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-swirl-diffuser-crate/🎭️styles/goofy/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-swirl-diffuser-crate/🎭️styles/manga/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-swirl-diffuser-crate/🎭️styles/retro/🔣️.json`
+  - `🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-swirl-diffuser-crate/🔣️.json`
+- 31 Dec 14:09:30 `clipboard-source-tests-are-run-stage`, stage folder gone; its old texts lie in `clipboard-source-tests-are-run-stage-rollback-2026-12-31`
+- 31 Dec 14:28:05 `private-keys-are-ignored-stage`, stage folder gone; its old texts lie in `private-keys-are-ignored-stage-rollback-2026-12-31`
+- 31 Dec 14:48:15 `locks-portion-11-stage`, 5 files
+  - `Cargo.lock`
+  - `✏️s/🔌️plugins/🀄️wfc/Cargo.lock`
+  - `✏️s/🔌️plugins/🔋️energy/Cargo.lock`
+  - `🌎️hub/Cargo.lock`
+  - `🧰️framework/🛍️products/💻️os/🎚️config/🏭️bridge/Cargo.lock`
+- 31 Dec 14:48:16 `locks-portion-6-stage`, 40 files
+  - `✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/➗️mathematical/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏭️bridge/📦️packages/🦀️rust/Cargo.lock`
+  - `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏭️bridge/📦️packages/🦀️rust/Cargo.lock`
+  - `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏭️bridge/📦️packages/🦀️rust/Cargo.lock`
+  - `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏭️bridge/📦️packages/🦀️rust/Cargo.lock`
+  - `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏭️bridge/📦️packages/🦀️rust/Cargo.lock`
+  - `✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🌊️flow/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/Cargo.lock`
+  - `✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/Cargo.lock`
+  - `✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.lock`
+  - `✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/Cargo.lock`
+  - `✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/Cargo.lock`
+  - `✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/Cargo.lock`
+  - `✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/Cargo.lock`
+  - `✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/Cargo.lock`
+  - `✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/Cargo.lock`
+  - `✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🌿️vcs/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🎪️demonstrator/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🎬️sequence/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🏗️fem/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🏙️bim/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🏛️architect/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🏭️process/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/Cargo.lock`
+  - `✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/Cargo.lock`
+  - `✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/Cargo.lock`
+  - `✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/Cargo.lock`
+  - `✏️s/🔌️plugins/💠️lowpoly/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/💡️reasoning/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/📐️cad/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/📐️cad/🧩️extensions/🏛️aec-building-structure/Cargo.lock`
+  - `✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/Cargo.lock`
+  - `✏️s/🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape/Cargo.lock`
+- 31 Dec 14:48:17 `locks-portion-7-stage`, 40 files
+  - `✏️s/Cargo.lock`
+  - `✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock`
+  - `✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.lock`
+  - `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock`
+  - `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.lock`
+  - `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.lock`
+  - `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.lock`
+  - `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock`
+  - `✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock`
+  - `✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock`
+  - `✏️s/🔌️plugins/🌀️procedural/🫀️foundation/Cargo.lock`
+  - `✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.lock`
+  - `✏️s/🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/📖️playbook/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/Cargo.lock`
+  - `✏️s/🔌️plugins/📜️imperative/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/📜️imperative/🧩️extensions/🎮️control/Cargo.lock`
+  - `✏️s/🔌️plugins/📜️imperative/🧩️extensions/📝️text/Cargo.lock`
+  - `✏️s/🔌️plugins/📜️imperative/🧩️extensions/📣️effect/Cargo.lock`
+  - `✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧠️logic/Cargo.lock`
+  - `✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.lock`
+  - `✏️s/🔌️plugins/📸️remodel/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🔋️energy/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🔋️energy/🧩️extensions/🌦️epw/Cargo.lock`
+  - `✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🖍️draw/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🖨️raster/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🗒️note/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🧱️block/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🪐️space/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🪵️sourcing/🏭️bridge/Cargo.lock`
+  - `✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🧱️slabs/Cargo.lock`
+  - `✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.lock`
+  - `✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪵️beams/Cargo.lock`
+  - `🌎️hub/🧩️compositions/📋️forms/Cargo.lock`
+  - `🌎️hub/🧩️compositions/🪵️sourcing/Cargo.lock`
+- 31 Dec 14:48:18 `locks-portion-8-stage`, 40 files
+  - `✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock`
+  - `✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock`
+  - `✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/Cargo.lock`
+  - `✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock`
+  - `✏️s/🔌️plugins/🎪️demonstrator/🗿️artifacts/🎪️playground/Cargo.lock`
+  - `✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.lock`
+  - `✏️s/🔌️plugins/🏗️fem/Cargo.lock`
+  - `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.lock`
+  - `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/Cargo.lock`
+  - `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock`
+  - `✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/Cargo.lock`
+  - `✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.lock`
+  - `✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock`
+  - `✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/Cargo.lock`
+  - `✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock`
+  - `✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/Cargo.lock`
+  - `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock`
+  - `✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/Cargo.lock`
+  - `✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/Cargo.lock`
+  - `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.lock`
+  - `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock`
+  - `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/Cargo.lock`
+  - `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🪆️content/🧿️semio/📦️packages/🦀️rust/Cargo.lock`
+  - `✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock`
+  - `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock`
+  - `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock`
+- 31 Dec 14:48:19 `locks-portion-9-stage`, 40 files
+  - `✏️s/🔌️plugins/🗄️stdio/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/⚡️idf/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎥️mp4/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎵️mp3/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💬️bcf/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📑️tsv/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📼️avi/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📽️pptx/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔊️wav/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖼️tiff/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗜️deflate/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🪟️bmp/Cargo.lock`
+  - `✏️s/🔌️plugins/🧩️puzzle/Cargo.lock`
+  - `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock`
+- 31 Dec 14:48:20 `locks-portion-10-stage`, 18 files
+  - `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock`
+  - `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.lock`
+  - `✏️s/🔌️plugins/🧱️block/Cargo.lock`
+  - `✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/Cargo.lock`
+  - `✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/Cargo.lock`
+  - `✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/Cargo.lock`
+  - `✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/Cargo.lock`
+  - `✏️s/🔌️plugins/🪐️space/🫀️catalog-documents/Cargo.lock`
+  - `✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/Cargo.lock`
+  - `✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/Cargo.lock`
+  - `✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/Cargo.lock`
+  - `✏️s/🧑‍💻dev/🌊️flow/Cargo.lock`
+  - `✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock`
+  - `✏️s/🧑‍💻dev/💡️services/Cargo.lock`
+  - `✏️s/🧑‍💻dev/📐️cad/Cargo.lock`
+  - `✏️s/🧑‍💻dev/🔱️trinity/🪆️graph/📦️packages/🦀️rust/Cargo.lock`
+  - `✏️s/🧑‍💻dev/🧩️composition/Cargo.lock`
+  - `✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock`
+- 31 Dec 15:01:52 `m03-staffage-tests-and-schema-stage`, stage folder gone; its old texts lie in `m03-staffage-tests-and-schema-stage-rollback-2026-12-31`
+- 31 Dec 15:10:40 `locks-portion-13-stage`, 5 files
+  - `✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock`
+  - `✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/Cargo.lock`
+  - `✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.lock`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock`
+  - `✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/Cargo.lock`
+- 31 Dec 15:14:28 `glb-chunks-have-their-own-emoji-2-stage`, 13 files
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/📜️contract/🔣️.json`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/🔗️.graphql`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/🔣️.json`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/🛰️.proto`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/🟦️.ts`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/🦀️.rs`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/🧬️schema/🔣️.json`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🛰️.proto`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🟦️.ts`
+  - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🪪️asset/🧾️change-extras/📦️packages/🦀️rust/🦀️.rs`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🔣️mutation-authority.json`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🗄️stdio.json`
+  - `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json`
+- 31 Dec 18:38:46 `hub-lock-follows-live-stage`, 1 files
+  - `🌎️hub/Cargo.lock`
+- 31 Dec 19:52:03 `hub-opens-again-2-stage`, 2 files
+  - `🌎️hub/Cargo.lock`
+  - `🌎️hub/Cargo.toml`
+- 31 Dec 20:19:42 `raster-names-export-work-stage`, 2 files
+  - `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust/Cargo.toml`
+  - `🌎️hub/Cargo.lock`
+- 31 Dec 20:47:05 `raster-names-thumbnail-work-stage`, 3 files
+  - `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🖼️thumbnail-work/📦️packages/🦀️rust/Cargo.toml`
+  - `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🖼️layer-preview/📦️packages/🦀️rust/Cargo.toml`
+  - `🌎️hub/Cargo.lock`
+
+## 06:54: on a Mac that only receives, nothing is joined (change-sets, read; trial running)
+
+A Mac whose ground is "unsealed" receives and never sends. There an own text that differs from an arriving one is replaced whole; the own text goes to `.cache/f/lost`. No copy in the store is needed for that. So "the sync joins it" must not be a reason for a landing when the own text lies on such a Mac. By the list of worker-readiness' guard these are g1-m02, m03 (added 06:59 by change-sets), m06, m11, m12, m17, m20, m22 (m02, m11, m12, m22 have the sync off as well). `own-texts.py` stops for every own text on every Mac, so no landing has passed by this reason; but a file nobody could read (`ownTextsUnaskedAllowed`) on one of these Macs is replaced, not joined.
+
+## 07:05: why some Macs only receive, what cures it, and how long a replaced text lasts (change-sets)
+
+- **Cause:** the sync looks for its seal once, when it starts. If the store does not answer in that moment, it only receives until it ends. Same program as on the sending Macs. What hindered the store at each start is not known. Any sending Mac can fall into it at its next start. g1-m12 is another case.
+- **Cure:** the second build of the sync (looks again and again, keeps unsent texts while it only receives). Written, tests not run. It needs `a-carried-build-returns-its-programs-2` on live. A restart today is no cure: it would begin to send old unsent files.
+- **A replaced text in `.cache/f/lost`** stays (worker-readiness, 07:08, read in the code; the two days named here before were wrong): the sync clears after 14 days and the mesh's emergency step after 2, both ONLY what the store's journal shows as sent. Never sent texts go only by somebody's hand. Page: `EVERY-WORKER-READY…/who-clears-the-set-aside-texts-2027-01-01.md`.
+- **Real case:** g1-m17's own `🌎️hub/Cargo.lock` (3,016,084 bytes, 05:59) was replaced at 06:58:08 by the lock g1-m01's author had sent at 06:57:55. No copy on the hub: too large to read. Measured by size and time only.
+- **From landings of ours:** two texts that matter, g1-m20 `🧳️receiver/🦀️.rs` (c5d411199c01) and g1-m06 `🚉️land/⌨️command/🟦️.ts` (e18bcd05bcc6); both secured. See `replaced-own-texts-2027-01-01.md`.
+- **The healer does it too:** its `disk-sweep` sends unchanged manifests to all Macs again and again, and each time they replace unsent edits on a Mac that only receives; last seen 07:02:16, two `Cargo.toml` on g1-m17 (worker-readiness). Switching the sweep off goes before every other landing.

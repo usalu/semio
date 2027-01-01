@@ -2,7 +2,7 @@
 
 use super::*;
 use semio_framework_3d_brep_representation::contract::{PolygonRegion, RectangleOperation};
-use semio_framework_3d_brep_boolean::{BooleanOp, certified_boundaries::{coaxial_cylinder_bore, coaxial_cylinder_step, coaxial_cylinders, empty_result, unsupported}};
+use semio_framework_3d_brep_boolean::{BooleanOp, certified_boundaries::{coaxial_cylinder_bore, coaxial_cylinder_step, coaxial_cylinders, empty_result, unsupported, MAX_THROUGH_BORES}};
 #[path="🧱️box-cylinder/🦀️.rs"]
 mod box_cylinder;
 #[path="✂️disk-rectangle/🦀️.rs"]
@@ -116,7 +116,7 @@ fn primitive_result(a: SolidPrimitive, b: SolidPrimitive, operation: BooleanOp) 
 
 #[derive(Clone, Copy)]
 /// 🧱️ The certified input families available to one native set operation.
-pub enum BooleanShape { Analytic(SolidPrimitive), Orthogonal(OrthogonalCells), OrientedBox(OrientedBox) }
+pub enum BooleanShape { Analytic(SolidPrimitive), Orthogonal(OrthogonalCells), OrientedBox(OrientedBox), MultiBore { stock: SolidPrimitive, profiles: [([f64; 2], f64); MAX_THROUGH_BORES], count: usize } }
 
 impl BooleanShape {
     fn box_bounds(primitive: SolidPrimitive) -> Option<Bounds> {
@@ -127,7 +127,7 @@ impl BooleanShape {
     fn material(self) -> Result<OrthogonalCells, ValueError> {
         match self {
             Self::Orthogonal(cells) => Ok(cells),
-            Self::OrientedBox(_) => Err(unsupported()),
+            Self::OrientedBox(_) | Self::MultiBore { .. } => Err(unsupported()),
             Self::Analytic(shape) => {
                 let bounds = Self::box_bounds(shape).ok_or_else(unsupported)?;
                 OrthogonalCells::from_box([bounds.lo, bounds.hi])
@@ -156,6 +156,16 @@ impl BooleanShape {
 
     /// 🔀️ Combines certified material and preserves analytic results whenever exact.
     pub fn combine(self, other: Self, operation: BooleanOp) -> Result<SolidBoundary, ValueError> {
+        if let Self::MultiBore { stock, mut profiles, count } = self {
+            let Self::Analytic(tool) = other else { return Err(unsupported()); };
+            if !matches!(operation, BooleanOp::Cut) || count == 0 || count >= MAX_THROUGH_BORES { return Err(unsupported()); }
+            tool.validate().map_err(|_| unsupported())?;
+            let source = BoreBoundary::new(stock, tool)?.preview_source(0);
+            if !source.is_open(false) || !source.is_open(true) { return Err(unsupported()); }
+            profiles[count] = (source.center, source.radius);
+            return MultiBoreBoundary::from_profiles(stock, &profiles[..=count]).map(SolidBoundary::MultiBore);
+        }
+        if matches!(other, Self::MultiBore { .. }) { return Err(unsupported()); }
         if matches!(self, Self::OrientedBox(_)) || matches!(other, Self::OrientedBox(_)) {
             let (a,b)=(self.original_box().ok_or_else(unsupported)?,other.original_box().ok_or_else(unsupported)?);
             return match operation {
@@ -238,5 +248,30 @@ impl BooleanShape {
             }
         }
         Ok(SolidBoundary::Orthogonal(boundary))
+    }
+}
+
+#[cfg(test)]
+mod multi_bore_tests {
+    use super::*;
+    use semio_framework_3d_brep_vector::Vec3;
+
+    #[test]
+    fn continuation_preserves_order_and_refuses_uncertified_cuts() {
+        let stock = SolidPrimitive::axis_box(10., 10., 4.);
+        let mut profiles = [([0., 0.], 0.); MAX_THROUGH_BORES];
+        profiles[0] = ([3., 3.], 1.);
+        let first = BooleanShape::MultiBore { stock, profiles, count: 1 };
+        let tool = |x, y, z, height| BooleanShape::Analytic(SolidPrimitive::Cylinder {
+            frame: Frame3::from_normal(Pnt3::new(x, y, z), Vec3::Z).unwrap(), radius: 1., height,
+        });
+        let SolidBoundary::MultiBore(result) = first.combine(tool(7., 7., -1., 6.), BooleanOp::Cut).unwrap() else { panic!("expected multiple bores") };
+        assert_eq!(result.bore_count(), 2);
+        assert_eq!(result.bore_source(0, 0).center, [3., 3.]);
+        assert_eq!(result.bore_source(1, 0).center, [7., 7.]);
+        assert!((result.volume() - (400. - 8. * std::f64::consts::PI)).abs() < 1e-10);
+        assert!(first.combine(tool(3.5, 3., -1., 6.), BooleanOp::Cut).is_err());
+        assert!(first.combine(tool(7., 7., 0., 2.), BooleanOp::Cut).is_err());
+        assert!(first.combine(tool(7., 7., -1., 6.), BooleanOp::Unite).is_err());
     }
 }

@@ -1,5 +1,68 @@
 {
-  "before": { "views": { "floor": { "name": "Ground floor", "kind": "Plan", "storey": "ground" } }, "sheets": {}, "viewports": {}, "walls": { "w": {} } },
-  "prepared": { "views": { "floor": { "name": "Ground floor", "kind": "Plan", "storey": "ground" }, "ceiling": { "name": "Acceptance ceiling plan", "kind": "CeilingPlan", "storey": "ground" } }, "sheets": { "sheet": {} }, "viewports": {}, "walls": { "w": {} } },
-  "placed": { "views": { "floor": { "name": "Ground floor", "kind": "Plan", "storey": "ground" }, "ceiling": { "name": "Acceptance ceiling plan", "kind": "CeilingPlan", "storey": "ground" } }, "sheets": { "sheet": {} }, "viewports": { "viewport": { "sheet": "sheet", "view": "ceiling" } }, "walls": { "w": {} } }
+  "before": {
+    "views": {
+      "floor": {
+        "name": "Ground floor",
+        "kind": "Plan",
+        "storey": "ground"
+      }
+    },
+    "sheets": {},
+    "viewports": {},
+    "walls": {
+      "w": {}
+    }
+  },
+  "prepared": {
+    "views": {
+      "floor": {
+        "name": "Ground floor",
+        "kind": "Plan",
+        "storey": "ground"
+      },
+      "ceiling": {
+        "name": "Acceptance ceiling plan",
+        "kind": "CeilingPlan",
+        "storey": "ground"
+      }
+    },
+    "sheets": {
+      "sheet": {}
+    },
+    "viewports": {},
+    "walls": {
+      "w": {}
+    }
+  },
+  "placed": {
+    "views": {
+      "floor": {
+        "name": "Ground floor",
+        "kind": "Plan",
+        "storey": "ground"
+      },
+      "ceiling": {
+        "name": "Acceptance ceiling plan",
+        "kind": "CeilingPlan",
+        "storey": "ground"
+      }
+    },
+    "sheets": {
+      "sheet": {}
+    },
+    "viewports": {
+      "viewport": {
+        "sheet": "sheet",
+        "view": "ceiling",
+        "position": {
+          "x": 10,
+          "y": 15
+        },
+        "scale": 100
+      }
+    },
+    "walls": {
+      "w": {}
+    }
+  }
 }

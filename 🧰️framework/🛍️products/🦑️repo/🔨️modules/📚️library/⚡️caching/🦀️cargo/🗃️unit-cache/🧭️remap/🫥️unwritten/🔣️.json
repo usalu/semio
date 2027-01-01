@@ -1,0 +1,11 @@
+{
+  "description": "EN: Names a build script sets with `cargo:rustc-env` to its OUT_DIR although it writes nothing there, and whose value the crate compiles in with `env!`. The compiler gets `directory` in place of the path of the lane, so the unit has the same bytes in every lane and on every machine. A name counts only while OUT_DIR is empty and none of its `unless` variables is set: those switch on the use of the directory. / DE: Namen, die ein Build-Skript mit `cargo:rustc-env` auf sein OUT_DIR setzt, obwohl es dort nichts schreibt, und deren Wert die Crate mit `env!` einbaut. Der Compiler erhält `directory` statt des Lane-Pfads, damit die Unit in jeder Lane und auf jeder Maschine dieselben Bytes hat. Ein Name gilt nur, solange OUT_DIR leer ist und keine seiner `unless`-Variablen gesetzt ist: Diese schalten die Nutzung des Ordners ein.",
+  "directory": "/cargo/out-dir",
+  "names": [
+    {
+      "name": "DEBUG_OUTPUT_DIR",
+      "unless": ["WIT_BINDGEN_DEBUG"],
+      "source": "https://github.com/bytecodealliance/wit-bindgen/blob/v0.57.1/crates/guest-rust/macro/build.rs"
+    }
+  ]
+}

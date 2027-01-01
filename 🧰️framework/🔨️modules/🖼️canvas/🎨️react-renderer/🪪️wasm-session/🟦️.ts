@@ -31,6 +31,7 @@ export type Board2dWasmSession = {
   wheelScreen(sx: number, sy: number, deltaY: number): void;
   drainEventsJson(): string;
   cameraJson(): string;
+  annotationPaintStateJson?(): string;
   gpuReady(): boolean;
   setHoveredIdSilent?(id?: string | null): void;
   /** 🔗️ Paints the ids a time-travel draft references highlighted, as a JSON id array (`[]` clears them). */

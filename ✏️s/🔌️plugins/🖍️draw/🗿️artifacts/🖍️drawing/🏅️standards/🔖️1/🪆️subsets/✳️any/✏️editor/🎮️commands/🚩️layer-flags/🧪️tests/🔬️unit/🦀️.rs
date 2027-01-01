@@ -1,6 +1,7 @@
 //! 🔬️ The shared layer flag cases.
 
-use super::*;
+use semio_s_artifact_draw_drawing_editor_commands::layer_flags::{toggle_layer_flag, LayerFlag};
+use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_s_artifact_draw_drawing_model::identity::DrawingIdentity;
 use semio_s_artifact_draw_drawing_model::DrawingLayerNode;
 

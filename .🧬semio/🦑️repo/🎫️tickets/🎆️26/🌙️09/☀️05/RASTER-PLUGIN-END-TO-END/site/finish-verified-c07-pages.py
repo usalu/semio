@@ -12,6 +12,12 @@ ticket = Path(__file__).parent.parent
 generated = ticket / "🗑️generated"
 log, stamp, source, cache, checkout = map(Path, sys.argv[1:6])
 cut, wasm = sys.argv[6:8]
+if len(sys.argv) not in (8, 10):
+    raise SystemExit("Provide a complete optional frontend source selection")
+frontend, frontend_digest = (Path(sys.argv[8]), sys.argv[9]) if len(sys.argv) == 10 else (source, cut)
+if not re.fullmatch(r"[a-f0-9]{64}", frontend_digest) or (len(sys.argv) == 10 and json.loads((frontend / ".snapshot.json").read_text())["digest"] != frontend_digest):
+    raise SystemExit("Exact managed Raster frontend source required")
+
 if not all(re.fullmatch(r"[a-f0-9]{64}", digest) for digest in (cut, wasm)):
     raise SystemExit("Full component source and Wasm SHA-256 digests are required")
 
@@ -25,8 +31,10 @@ def completed_distribution(contents: str) -> str | None:
     """🚦 Wait for the registered site owner to finish after announcing its output."""
     distribution = None
     finished = None
-    for line in contents.splitlines():
-        if re.fullmatch(r"Bun v[0-9].+", line) or re.match(r"^Run .+ ended with exit code [1-9]", line):
+    lines = contents.splitlines()
+    owner = next((match[1] for line in lines[:8] if (match := re.match(r"^Run (\S+): output and log ", line))), None)
+    for line in lines:
+        if owner and re.match(rf"^Run {re.escape(owner)} ended with exit code [1-9]", line):
             raise SystemExit("The official Raster site build failed")
         if line.startswith("Local site raster: "):
             distribution = line.removeprefix("Local site raster: ").strip()
@@ -38,21 +46,30 @@ def completed_distribution(contents: str) -> str | None:
                 continue
             if (event.get("owner"), event.get("command"), event.get("stage")) == ("workspace-root", "dev", "complete"):
                 finished = distribution
-    return finished
+        if finished and line == f"Verified private Raster browser distribution {Path(finished).resolve()}":
+            return finished
+    return None
 
-deadline = time.monotonic() + 1800
+idle_limit = 1800
+deadline = time.monotonic() + idle_limit
+observed = None
 while time.monotonic() < deadline:
-    contents = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
-    completed = completed_distribution(contents)
-    if completed is not None:
-        distribution = Path(completed).resolve(strict=True)
-        break
+    if log.exists():
+        facts = log.stat()
+        marker = facts.st_size, facts.st_mtime_ns
+        if marker != observed:
+            observed = marker
+            deadline = time.monotonic() + idle_limit
+            completed = completed_distribution(log.read_text(encoding="utf-8", errors="replace"))
+            if completed is not None:
+                distribution = Path(completed).resolve(strict=True)
+                break
     time.sleep(5)
 else:
-    raise SystemExit("No completed Raster site distribution appeared during observation")
+    raise SystemExit("The Raster site proof provided no new output within the inactivity window")
 print(f"Official Raster distribution {distribution}", flush=True)
 
-run("tools", "exec", "--light", "bun", "--", ticket / "site/source-parity.ts", "-", f"--check={stamp}")
+run("tools", "exec", "--light", "bun", "--", ticket / "site/source-parity.ts", frontend, "--frozen", f"--check={stamp}")
 run("tools", "exec", "--light", "python", "--", ticket / "site/verify-raster-component-cut.py", source, cache, cut)
 module = distribution / "🔌️plugin-modules/🖨️raster"
 authority = json_file(cache / "modules/🖨️raster/🧾️receipt.json")
@@ -65,8 +82,13 @@ if json_file(module / "🧾️transpile.json").get("optimization") != "applied":
 
 capture_name = stamp.name.replace("raster-interface-", "raster-provenance-", 1)
 capture = (generated / capture_name).read_bytes()
-if json.loads(capture).get("componentSource") != cut:
-    raise SystemExit("Raster frontend stamp identifies a different component source")
+source_proof = json.loads(capture)
+if (source_proof.get("componentSource") != cut
+        or source_proof.get("frontendSource", cut) != frontend_digest
+        or (frontend_digest != cut and f"Frozen browser frontend compiled from {frontend_digest}" not in log.read_text(encoding="utf-8", errors="replace").splitlines())
+        or source_proof.get("treeDigest") != source_proof.get("snapshotInterfaceDigest")
+        or source_proof.get("differing") != []):
+    raise SystemExit("Raster frontend stamp does not identify the exact frozen sources")
 pending = generated / "raster-provenance.pending.json"
 pending.write_bytes(capture)
 pending.replace(generated / "raster-provenance.json")

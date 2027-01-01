@@ -4,9 +4,11 @@ import {mkdirSync, mkdtempSync, readFileSync} from "node:fs";
 import {join, relative, resolve} from "node:path";
 import {serveStaticSite, staticSiteFindings} from "../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🟦️.ts";
 import accessibility from "../acceptance/accessibility-viewports.json" with {type: "json"};
+import resultsCadenceLaw from "../acceptance/results-cadence.fixture.json" with {type: "json"};
 import {validCoreTimings} from "../acceptance/timing-contract.ts";
 import timingContract from "../acceptance/timing-contract.json" with {type: "json"};
 import {DEFERRED_STDIO_CHECKS} from "../acceptance/stdio-origin-observer.ts";
+import {completeReleaseScenarioEvidence, exactScenarioOrder, releaseRequiredChecks, releaseScenarioIds} from "../acceptance/scenario-inventory.ts";
 import {assertRetainedReleaseTrees} from "./retained-release.ts";
 import {pagesPayloadFiles, verifyPagesPayload} from "./pages-payload.ts";
 import ventilationPreviewLaw from "./ventilation-preview-evidence.json" with {type: "json"};
@@ -14,6 +16,7 @@ import ventilationEditHistoryLaw from "./ventilation-edit-history-evidence.json"
 import storedVersionCopyLaw from "./stored-version-copy-evidence.json" with {type: "json"};
 import gbxmlRootLaw from "./gbxml-root-route-evidence.json" with {type: "json"};
 import energyPlusOpeningLaw from "./energyplus-opening-evidence.json" with {type: "json"};
+import energyPlusAirflowLaw from "./energyplus-airflow-evidence.json" with {type: "json"};
 import nativeJsonLaw from "./native-json-route-evidence.json" with {type: "json"};
 import chartTouchLaw from "./chart-touch-evidence.json" with {type: "json"};
 
@@ -105,7 +108,38 @@ export function energyPlusOpeningEvidence(report: unknown): boolean {
   return featureEvidence(report, energyPlusOpeningLaw.scenario, energyPlusOpeningLaw.checks);
 }
 
+/** 🌬️ Requires the actual skipped-wall warning and saved all-exterior airflow in both languages. */
+export function energyPlusAirflowEvidence(report: unknown): boolean {
+  return featureEvidence(report, energyPlusAirflowLaw.scenario, energyPlusAirflowLaw.checks);
+}
+
 /** 📥️ Requires a native JSON document to open as the authored Energy model. */
+export const RESULTS_CADENCE_CHECKS = [
+  "cadence: both distinct traces offered",
+  ...resultsCadenceLaw.options.map((label, index) => `cadence: ${label} has ${resultsCadenceLaw.points[index]} chart points`),
+  "cadence: CSV preserves both source cadences",
+  "output authoring: add hourly",
+  "output authoring: daily edit retained",
+  "output authoring: add second same-key hourly",
+  "output authoring: English titles distinguish cadence",
+  "output authoring: German titles distinguish cadence",
+  "output authoring: delete is localized",
+  "output authoring: delete retains only daily",
+  "output authoring: undo restores both",
+  "output authoring: redo deletes only hourly",
+];
+
+export const RESULTS_VARIATION_CHECKS = [
+  "variation preview lists baseline and ordered settings",
+  "variation input validation removes rows",
+  "variation preview is German and retains the plan"
+];
+
+/** 📈️ Requires the actual selection and export evidence for distinct reporting cadences. */
+export function resultsCadenceEvidence(report: unknown): boolean {
+  return featureEvidence(report, "resultsrun", RESULTS_CADENCE_CHECKS) && featureEvidence(report, "results", RESULTS_VARIATION_CHECKS);
+}
+
 export function nativeJsonEvidence(report: unknown): boolean {
   return featureEvidence(report, nativeJsonLaw.scenario, nativeJsonLaw.checks);
 }
@@ -132,12 +166,13 @@ function matchesReleaseFiles(actual: Record<string, string> | undefined, expecte
 
 /** 🧾️ Identifies the browser-tested entrypoints and the manifest that names their immutable trees. */
 export function releaseAcceptance(root: string) {
-  return {version: 29, passed: releaseGates, files: releaseFiles(root)};
+  return {version: 38, passed: releaseGates, scenarios: releaseScenarioIds, checks: releaseRequiredChecks, files: releaseFiles(root)};
 }
 
 /** 🔏️ Refuses a receipt for different release files or an incomplete check list. */
 export function matchesReleaseAcceptance(receipt: ReturnType<typeof releaseAcceptance>, expected: ReturnType<typeof releaseAcceptance>): boolean {
   return receipt?.version === expected.version && JSON.stringify(receipt.passed) === JSON.stringify(expected.passed) &&
+    exactScenarioOrder(receipt.scenarios, expected.scenarios) && JSON.stringify(receipt.checks) === JSON.stringify(expected.checks) &&
     matchesReleaseFiles(receipt.files, expected.files);
 }
 
@@ -209,12 +244,16 @@ if (import.meta.main) {
           ENERGY_OUT: focused ? process.env.ENERGY_OUT : relative(output, join(reports, "features")),
         });
         if (status !== 0 || focused) return status;
+        const scenarioStatus = await featureGate("complete scenario suite", completeReleaseScenarioEvidence)();
+        if (scenarioStatus !== 0) return scenarioStatus;
         const previewStatus = await featureGate("ventilation preview", ventilationPreviewEvidence)();
         if (previewStatus !== 0) return previewStatus;
         const recoveryStatus = await featureGate("stored-version copy", storedVersionCopyEvidence)();
         if (recoveryStatus !== 0) return recoveryStatus;
-        const importStatus = await featureGate("natural-file import", report => gbxmlRootEvidence(report) && nativeJsonEvidence(report) && energyPlusOpeningEvidence(report))();
+        const importStatus = await featureGate("natural-file import", report => gbxmlRootEvidence(report) && nativeJsonEvidence(report) && energyPlusOpeningEvidence(report) && energyPlusAirflowEvidence(report))();
         if (importStatus !== 0) return importStatus;
+        const cadenceStatus = await featureGate("results reporting cadence", resultsCadenceEvidence)();
+        if (cadenceStatus !== 0) return cadenceStatus;
         return featureGate("chart touch", chartTouchEvidence)();
       } finally { server.close(); }
     },

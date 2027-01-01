@@ -38,6 +38,8 @@
       "moduleUrl"
     ],
     "descriptorIdentity": "exact",
+    "descriptorReadIdleMilliseconds": 30000,
+    "descriptorReadMaximumMilliseconds": 180000,
     "explicitRegistry": "supplied-only",
     "missingDependency": "refuse",
     "cycle": "refuse",

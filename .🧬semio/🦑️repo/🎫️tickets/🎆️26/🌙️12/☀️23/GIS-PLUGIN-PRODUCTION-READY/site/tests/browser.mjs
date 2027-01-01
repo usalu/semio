@@ -8,14 +8,14 @@ const desktop = { width: 1280, height: 800 };
 const locale = "en-US";
 const chromiumOptions = () => existsSync(chromium.executablePath()) ? {} : { channel: "chrome" };
 
-export async function launchBrowser(family = "chromium", firefoxHome) {
+export async function launchBrowser(family = "chromium", firefoxHome, contextOptions = {}) {
   if (!Object.hasOwn(browsers, family)) throw new Error(`Unknown browser: ${family}`);
   const browser = await browsers[family].launch({
     ...(family === "chromium" ? chromiumOptions() : {}),
     ...(family === "firefox" && firefoxHome ? { env: { ...process.env, CFFIXED_USER_HOME: firefoxHome } } : {}),
   });
   try {
-    const context = await browser.newContext({ viewport: desktop, locale });
+    const context = await browser.newContext({ viewport: desktop, locale, ...contextOptions });
     return { context, close: () => browser.close() };
   } catch (error) {
     await browser.close();

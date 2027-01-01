@@ -23,6 +23,7 @@ const shell = (mobile = false) => {
   const session = { app: editor("page", "draw", "inspect", "rename", "name"), pluginId: "note", instanceId: 1 };
   const spawned = { id: "other", pluginId: "cad", appId: "model", instanceId: 2 };
   const core = {
+    mountedWindowOwnersRef: { current: new Map([["main", Symbol("main")], ["other::main", Symbol("hosted")]]) },
     scope: { rootRef }, dispatch, mobile, mobilePanelTabs: [], dock: { anchors }, shellState: {}, shellStateRef: { current: {} }, effectiveModeLayoutRef: { current: null }, openingPreferences: { defaults: [] }, controlKeybindings: new Map(),
     mountedWindowIdsRef: { current: new Set(["main", "other::main"]) }, extraWindowInstancesRef: { current: [{ id: "copy", windowKindId: "main" }] }, spawnedIdsRef: { current: [spawned.id] }, spawnedAppsRef: { current: [spawned] },
     spawnedWorkspacesRef: { current: { read: () => ({ windows: [{ id: "main", windowKindId: "main" }] }) } },
@@ -32,7 +33,10 @@ const shell = (mobile = false) => {
       ...resolveCommands(buildOsCommands([], ["native"], false), null, null, ""),
     ],
     writeToolRegister: vi.fn(() => ({ kind: "written" })), writeUtilityRegister: vi.fn(() => ({ kind: "written" })),
-    sessionRef: { current: session }, liveDialogRef: { current: null as unknown }, captureDialogOrigin: () => "origin", makeOwnedDialog: (dialogId: string) => ({ dialogId }),
+    sessionRef: { current: session },
+    captureDialogOrigin: (owner: { readonly pluginId: string; readonly instanceId: number; readonly app: { readonly id: string; readonly controllerId: string } } | null) =>
+      owner && { pluginId: owner.pluginId, appId: owner.app.id, sessionInstanceId: owner.instanceId, controllerId: owner.app.controllerId, document: null },
+    makeOwnedDialog: vi.fn((dialogId: string) => ({ dialogId })),
     agentBridge: { publishShellState: vi.fn() }, dispatchResolveConflict: vi.fn(), applyAgentShellCommandRef: { current: null as null | { observe: () => ShellState; execute: (command: unknown, notice?: unknown, approved?: boolean) => unknown } },
     focusedApp: session.app, activeWindowIdRef: { current: "main" }, onAction: vi.fn(),
   };
@@ -64,12 +68,24 @@ test("a tab the phone layout does not carry is refused on a phone", () => {
 });
 
 test("a declared dialog opens and an undeclared one is refused by name", () => {
-  const { core, execute, dispatch } = shell();
+  const { execute, dispatch } = shell();
   expect(execute({ type: "openDialog", dialogId: "nope", seedArgs: null })).toBe("dialog.unknown:nope");
   expect(dispatch).not.toHaveBeenCalled();
   expect(execute({ type: "openDialog", dialogId: "rename", seedArgs: null })).toBeNull();
-  expect(dispatch).toHaveBeenCalledWith({ type: "SET_DIALOG", value: { dialogId: "rename" } });
-  expect(core.liveDialogRef.current).toEqual({ dialogId: "rename" });
+  expect(dispatch).toHaveBeenCalledWith({ type: "OPEN_DIALOG", value: { dialogId: "rename" } });
+});
+
+test("opens a dialog on the focused hosted app and captures its window mount", () => {
+  const { core, execute } = shell();
+  core.activeWindowIdRef.current = "other::main";
+  expect(execute({ type: "openDialog", dialogId: "rename", seedArgs: { label: "Terrain" } })).toBeNull();
+  expect(core.makeOwnedDialog).toHaveBeenCalledWith(
+    "rename",
+    expect.objectContaining({ pluginId: "note", sessionInstanceId: 1 }),
+    { label: "Terrain" },
+    { origin: expect.objectContaining({ pluginId: "cad", appId: "model", sessionInstanceId: 2 }), spawnedId: "other" },
+    { id: "other::main", mount: core.mountedWindowOwnersRef.current.get("other::main") },
+  );
 });
 
 test("a listed conflict is resolved as accepted or discarded and an unlisted one is refused", () => {

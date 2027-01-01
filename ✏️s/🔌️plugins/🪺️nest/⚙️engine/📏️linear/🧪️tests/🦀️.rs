@@ -190,3 +190,25 @@ fn retirement_drains_cancelled_warm_and_live_solver_in_credits() {
     while !solve.retire(1) { turns += 1; assert!(turns < 1000); }
     assert!(turns >= input.elements.len());
 }
+
+#[test]
+fn priority_fixture_orders_stably_and_preserves_pins() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/priority.json")).unwrap();
+    let make = || Problem { curve: vec![Point { x: 0.0, y: 0.0 }, Point { x: fixture["curveLength"].as_f64().unwrap(), y: 0.0 }], elements: fixture["elements"].as_array().unwrap().iter().map(|e| Element { instance: InstanceId::new(0, e["copy"].as_u64().unwrap() as u32), start: Point { x: 0.0, y: 0.0 }, end: Point { x: e["length"].as_f64().unwrap(), y: 0.0 } }).collect(), gap: fixture["gap"].as_f64().unwrap() };
+    for case in fixture["cases"].as_array().unwrap() {
+        let priority = match case["priority"].as_str().unwrap() { "input" => Priority::Input, "shortest" => Priority::ShortestFirst, _ => Priority::LongestFirst };
+        let mut nester = Nester::new(make()).unwrap();
+        nester.start_order(priority);
+        while !nester.advance_order(1) {}
+        let mut placed = Vec::new(); let mut unplaced = Vec::new();
+        loop { match nester.advance() { Step::Placed(p) => placed.push(p.instance.copy), Step::Unplaced(id) => unplaced.push(id.copy), Step::Done => break } }
+        placed.sort(); unplaced.sort();
+        assert_eq!(serde_json::json!(placed), case["placed"]); assert_eq!(serde_json::json!(unplaced), case["unplaced"]);
+    }
+    let pin = Pin { instance: InstanceId::new(0, 2), distance: fixture["pinned"]["distance"].as_f64().unwrap() };
+    let mut nester = Nester::with_pins(make(), vec![pin]).unwrap();
+    nester.start_order(Priority::ShortestFirst); while !nester.advance_order(1) {}
+    let mut placed = Vec::new();
+    loop { match nester.advance() { Step::Placed(p) => { if p.instance == pin.instance { assert_eq!(p.distance, pin.distance); } placed.push(p.instance.copy); }, Step::Unplaced(_) => {}, Step::Done => break } }
+    placed.sort(); assert_eq!(serde_json::json!(placed), fixture["pinned"]["placed"]);
+}

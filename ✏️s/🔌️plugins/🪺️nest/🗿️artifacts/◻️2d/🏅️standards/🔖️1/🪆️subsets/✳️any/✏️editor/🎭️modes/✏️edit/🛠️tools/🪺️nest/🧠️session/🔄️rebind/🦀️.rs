@@ -1,6 +1,6 @@
 //! 🔄️ Prepares a replacement sheet model while the active solver still owns its layout.
 
-use super::{conversion, mapping, same_problem, Arc, Nest2dSnapshot, PlanarNester};
+use super::{conversion, same_problem, Arc, Nest2dSnapshot, PlanarNester, ProblemMapping, ProblemMappingPreparation};
 use semio_s_plugin_nest_engine::planar::{
     NestRefusal, PlanarNesterPreparationWorldRetirement, PlanarNesterWorldRetirement, PlanarPlacement, PlanarReplacementPreparation, PlanarReplacementReplay, PlanarReplacementRetirement,
     PlanarReplacementWorldPreparation, PlanarReplacementWorldRetirement,
@@ -8,7 +8,8 @@ use semio_s_plugin_nest_engine::planar::{
 };
 
 enum Stage {
-    Convert(conversion::ProblemPreparation<Arc<Nest2dSnapshot>>),
+    Map(ProblemMappingPreparation),
+    Convert(conversion::ProblemPreparation<Arc<Nest2dSnapshot>>, ProblemMapping),
     Compile(PlanarReplacementPreparation),
     BuildWorld(PlanarReplacementWorldPreparation),
     Ready(Result<PlanarWorldPreparedReplacement, NestRefusal>),
@@ -27,7 +28,7 @@ pub(super) struct RetainedRebind {
 
 impl RetainedRebind {
     pub(super) fn new(target: Arc<Nest2dSnapshot>) -> Self {
-        Self { stage: Stage::Convert(conversion::ProblemPreparation::new(Arc::clone(&target))), target, units: 0 }
+        Self { stage: Stage::Map(ProblemMappingPreparation::default()), target, units: 0 }
     }
 
     pub(super) fn matches(&self, target: &Arc<Nest2dSnapshot>) -> bool {
@@ -40,12 +41,16 @@ impl RetainedRebind {
             should_yield()
         };
         self.stage = match self.stage {
-            Stage::Convert(mut cursor) => match cursor.advance_until(&mut checkpoint) {
-                Some(problem) => match nester.prepare_replacement(problem, mapping(previous, &self.target)) {
+            Stage::Map(mut cursor) => match cursor.advance(previous, &self.target, &mut checkpoint) {
+                Some(mapping) => Stage::Convert(conversion::ProblemPreparation::new(Arc::clone(&self.target)), mapping),
+                None => Stage::Map(cursor),
+            },
+            Stage::Convert(mut cursor, mapping) => match cursor.advance_until(&mut checkpoint) {
+                Some(problem) => match nester.prepare_replacement(problem, mapping) {
                     Ok(cursor) => Stage::Compile(cursor),
                     Err(refusal) => Stage::Ready(Err(refusal)),
                 },
-                None => Stage::Convert(cursor),
+                None => Stage::Convert(cursor, mapping),
             },
             Stage::Compile(mut cursor) => match cursor.advance(&mut checkpoint) {
                 Ok(Some(replacement)) => Stage::BuildWorld(replacement.prepare_world()),
@@ -65,6 +70,7 @@ impl RetainedRebind {
 }
 
 enum Retiring {
+    Map(ProblemMappingPreparation),
     Initial(PlanarNesterPreparationWorldRetirement<std::vec::IntoIter<PlanarPlacement>>),
     Convert(conversion::ProblemPreparationRetirement<Arc<Nest2dSnapshot>>),
     Compile(PlanarReplacementRetirement),
@@ -81,7 +87,8 @@ pub(super) struct RetiringRebind {
 impl RetainedRebind {
     pub(super) fn retire(self) -> Option<RetiringRebind> {
         let stage = match self.stage {
-            Stage::Convert(cursor) => Retiring::Convert(cursor.into_retirement()),
+            Stage::Map(cursor) => Retiring::Map(cursor),
+            Stage::Convert(cursor, _) => Retiring::Convert(cursor.into_retirement()),
             Stage::Compile(cursor) => Retiring::Compile(cursor.into_retirement()),
             Stage::BuildWorld(cursor) => Retiring::World(cursor.into_retirement()),
             Stage::Ready(Ok(prepared)) => Retiring::World(prepared.into_retirement()),
@@ -146,6 +153,7 @@ impl RetiringRebind {
                     let (spent, done) = cursor.advance_partial_model(1);
                     if spent > 0 || !done { (spent, false) } else { after_world(cursor.advance(1), || cursor.advance_solver_model(1)) }
                 }
+                Retiring::Map(cursor) => if cursor.retire_one() { (1, false) } else { (0, true) },
                 Retiring::Convert(cursor) => cursor.advance(1),
                 Retiring::Compile(cursor) => cursor.advance(1),
                 Retiring::World(cursor) => after_world(cursor.advance(1), || cursor.advance_model(1)),

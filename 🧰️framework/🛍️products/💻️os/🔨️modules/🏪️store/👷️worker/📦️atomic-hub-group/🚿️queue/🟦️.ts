@@ -28,25 +28,28 @@ export function atomicHubRows(state: ArtifactState): MutationEnvelope[] {
   return outgoing.get(state)?.queue.flatMap(edit => [...edit.rows]) ?? [];
 }
 
-/** 🧾️ Takes out every group the hub's log already holds whole, after a lost acknowledgement: nothing of it is sent again. Answers
- * the rows taken, for the caller to release. */
-export function takeCommittedAtomicHubRows(state: ArtifactState, committedIds: ReadonlySet<string>): MutationEnvelope[] {
+/** 🧾️ Selects groups the hub's log holds whole; the caller retires the selection after releasing its rows. */
+export function selectCommittedAtomicHubRows(state: ArtifactState, committedIds: ReadonlySet<string>): { rows: MutationEnvelope[]; take: () => void } {
   const slot = outgoing.get(state);
-  if (!slot) return [];
-  const taken: MutationEnvelope[] = [];
-  for (let index = slot.queue.length - 1; index >= 0; index--) {
-    const rows = slot.queue[index]!.rows;
-    if (!rows.every(row => committedIds.has(state.exactLocalEnvelopes.get(row)?.envelope.mutation_id ?? row.id))) continue;
-    slot.queue.splice(index, 1);
-    taken.unshift(...rows);
-    if (index !== 0) continue;
-    if (slot.retry !== null) clearTimeout(slot.retry);
-    slot.retry = null;
-    slot.flight = null;
-    slot.refused = false;
-  }
-  return taken;
+  const groups = slot?.queue.filter(edit => edit.rows.every(row => committedIds.has(state.exactLocalEnvelopes.get(row)?.envelope.mutation_id ?? row.id))) ?? [];
+  const selected = new Set(groups);
+  return {
+    rows: groups.flatMap(edit => [...edit.rows]),
+    take() {
+      if (!slot || outgoing.get(state) !== slot) return;
+      for (let index = slot.queue.length - 1; index >= 0; index--) {
+        if (!selected.has(slot.queue[index]!)) continue;
+        slot.queue.splice(index, 1);
+        if (index !== 0) continue;
+        if (slot.retry !== null) clearTimeout(slot.retry);
+        slot.retry = null;
+        slot.flight = null;
+        slot.refused = false;
+      }
+    },
+  };
 }
+
 
 /** 🧭️ Where each pending edit stands in the order it was made. */
 export function madeOrder(state: ArtifactState): (row: MutationEnvelope) => number {

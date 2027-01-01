@@ -31,9 +31,9 @@ impl Door {
         self.area_m2.is_finite() && self.area_m2 > 0.0 && self.height_m.is_finite() && self.height_m > 0.0 && self.sill_height_m.is_finite() && self.sill_height_m >= 0.0
     }
 
-    /// 🔶️ No polygon, or at least three points in the plane of the host.
+    /// 🔶️ An implicit rectangle or a simple planar outline contained in the host.
     pub fn polygon_fits(&self, host: &Surface) -> bool {
-        self.vertices_m.is_empty() || (self.vertices_m.len() >= 3 && geometry::polygon_lies_on_plane(&self.vertices_m, &host.vertices_m, FENESTRATION_PLANE_TOLERANCE_M))
+        geometry::door_polygon_fits(&host.vertices_m, &self.vertices_m, FENESTRATION_PLANE_TOLERANCE_M)
     }
 }
 
@@ -93,8 +93,22 @@ impl Model {
             };
             refusals.extend(rule.map(|rule| refusal(rule, door.id)));
         }
+        let mut authored = HashMap::<EntityId, Vec<(u8, EntityId, &[[f64; 3]])>>::new();
+        for window in &self.fenestrations {
+            if door_area.contains_key(&window.surface_id) && !window.vertices_m.is_empty() {
+                authored.entry(window.surface_id).or_default().push((0, window.id, window.vertices_m.as_slice()));
+            }
+        }
+        for door in &self.doors {
+            if !door.vertices_m.is_empty() {
+                authored.entry(door.surface_id).or_default().push((1, door.id, door.vertices_m.as_slice()));
+            }
+        }
         let has_opening = |id| door_area.contains_key(&id) || window_area.contains_key(&id);
         for surface in &self.surfaces {
+            if authored.get(&surface.id).is_some_and(|rings| authored_rectangles_overlap(surface, rings)) {
+                refusals.push(refusal(ModelRule::OpeningOverlap, surface.id));
+            }
             if let Some(area) = door_area.get(&surface.id) {
                 let openings = area + window_area.get(&surface.id).copied().unwrap_or_default();
                 if openings > geometry::surface_area_m2(&surface.vertices_m) + OPENING_AREA_TOLERANCE_M2 {
@@ -109,6 +123,95 @@ impl Model {
         }
         refusals
     }
+}
+
+/// 🔎️ Tests only rectangles proven in the same host-plane projection.
+fn authored_rectangles_overlap(host: &Surface, rings: &[(u8, EntityId, &[[f64; 3]])]) -> bool {
+    use std::cmp::{Ordering, Reverse};
+    use std::collections::{BTreeMap, BinaryHeap};
+    #[derive(Clone, Copy)]
+    struct Coordinate(f64);
+    impl PartialEq for Coordinate {
+        fn eq(&self, other: &Self) -> bool { self.0.total_cmp(&other.0) == Ordering::Equal }
+    }
+    impl Eq for Coordinate {}
+    impl PartialOrd for Coordinate {
+        fn partial_cmp(&self, other: &Self) -> Option<Ordering> { Some(self.cmp(other)) }
+    }
+    impl Ord for Coordinate {
+        fn cmp(&self, other: &Self) -> Ordering { self.0.total_cmp(&other.0) }
+    }
+    let Some(origin) = host.vertices_m.first().filter(|_| host.vertices_m.len() >= 3) else { return false };
+    let normal = geometry::polygon_normal(&host.vertices_m);
+    let Some(axis) = (0..3).max_by(|a, b| normal[*a].abs().total_cmp(&normal[*b].abs())) else { return false };
+    if !normal[axis].is_finite() || normal[axis] == 0.0 { return false; }
+    let project = |point: &[f64; 3]| [point[(axis + 1) % 3] - origin[(axis + 1) % 3], point[(axis + 2) % 3] - origin[(axis + 2) % 3]];
+    let mut host_bounds = geometry::OpeningRectangle { min: [f64::INFINITY; 2], max: [f64::NEG_INFINITY; 2] };
+    for point in &host.vertices_m {
+        let p = project(point);
+        for i in 0..2 {
+            host_bounds.min[i] = host_bounds.min[i].min(p[i]);
+            host_bounds.max[i] = host_bounds.max[i].max(p[i]);
+        }
+    }
+    let mut rectangles = Vec::new();
+    for (family, id, ring) in rings {
+        if ring.len() != 4 || ring.iter().any(|point| {
+            let distance = (0..3).map(|i| (point[i] - origin[i]) * normal[i]).sum::<f64>();
+            !distance.is_finite() || distance.abs() > FENESTRATION_PLANE_TOLERANCE_M
+        }) { continue; }
+        let points = std::array::from_fn::<_, 4, _>(|index| project(&ring[index]));
+        if !points.iter().flatten().all(|coordinate| coordinate.is_finite()) { continue; }
+        let min = std::array::from_fn(|i| points.iter().map(|p| p[i]).fold(f64::INFINITY, f64::min));
+        let max = std::array::from_fn(|i| points.iter().map(|p| p[i]).fold(f64::NEG_INFINITY, f64::max));
+        if (0..2).any(|i| min[i] >= max[i] || min[i] < host_bounds.min[i] || max[i] > host_bounds.max[i]) { continue; }
+        let mut corners = 0u8;
+        let mut valid = true;
+        for i in 0..4 {
+            let point = points[i];
+            let bit = match (point[0] == max[0], point[0] == min[0], point[1] == max[1], point[1] == min[1]) {
+                (false, true, false, true) => 1,
+                (false, true, true, false) => 2,
+                (true, false, false, true) => 4,
+                (true, false, true, false) => 8,
+                _ => 0,
+            };
+            let next = points[(i + 1) % 4];
+            valid &= bit != 0 && corners & bit == 0 && ((point[0] == next[0]) != (point[1] == next[1]));
+            corners |= bit;
+        }
+        if !valid || corners != 15 { continue; }
+        let area = (max[0] - min[0]) * (max[1] - min[1]);
+        if !area.is_finite() || area <= 0.0 { continue; }
+        rectangles.push(geometry::RectangularOpening { family: *family, id: id.0, bounds: geometry::OpeningRectangle { min, max }, area });
+    }
+    rectangles.sort_by(|a, b| a.bounds.min[0].total_cmp(&b.bounds.min[0]));
+    let mut active = BTreeMap::<(Coordinate, usize), f64>::new();
+    let mut expiry = BinaryHeap::<Reverse<(Coordinate, usize)>>::new();
+    for (index, current) in rectangles.iter().enumerate() {
+        while let Some(Reverse((end, previous))) = expiry.peek().copied() {
+            if end.0 > current.bounds.min[0] { break; }
+            expiry.pop();
+            active.remove(&(Coordinate(rectangles[previous].bounds.min[1]), previous));
+        }
+        let key = (Coordinate(current.bounds.min[1]), index);
+        let before = active.range(..=key).next_back().map(|(key, _)| key.1);
+        let after = active.range(key..).next().map(|(key, _)| key.1);
+        for previous in before.into_iter().chain(after) {
+            let pair = [rectangles[previous], *current];
+            let Ok(mut partition) = geometry::OpeningPartition::new(host_bounds) else { continue };
+            loop {
+                match partition.step(&pair) {
+                    Err(geometry::OpeningPartitionError::Overlap { .. }) => return true,
+                    Err(_) | Ok(Some(_)) => break,
+                    Ok(None) => {}
+                }
+            }
+        }
+        active.insert(key, current.bounds.max[1]);
+        expiry.push(Reverse((Coordinate(current.bounds.max[0]), index)));
+    }
+    false
 }
 
 #[cfg(test)]

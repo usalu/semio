@@ -7,8 +7,9 @@
     ]
   },
   "documentSetLimit": [
-    { "name": "accepts the exact combined limit", "files": [{ "name": "scene.gltf", "bytes": 6 }, { "name": "scene.bin", "bytes": 4 }], "maximumBytes": 10, "accepted": true },
-    { "name": "rejects one byte over before reading either file", "files": [{ "name": "scene.gltf", "bytes": 6 }, { "name": "scene.bin", "bytes": 5 }], "maximumBytes": 10, "accepted": false }
+    { "name": "accepts the exact combined limit", "files": [{ "name": "scene.gltf", "bytes": 6 }, { "name": "scene.bin", "bytes": 4 }], "maximumBytes": 10, "perFileBytes": 16, "readLimit": 16, "accepted": true },
+    { "name": "rejects one byte over before reading either file", "files": [{ "name": "scene.gltf", "bytes": 6 }, { "name": "scene.bin", "bytes": 5 }], "maximumBytes": 10, "perFileBytes": 16, "accepted": false },
+    { "name": "accepts a bounded set without a per-file declaration", "files": [{ "name": "scene.gltf", "bytes": 6 }, { "name": "scene.bin", "bytes": 4 }], "maximumBytes": 10, "readLimit": 536870912, "accepted": true }
   ],
   "pendingRead": {
     "previews": [{ "ready": true, "control": "picture" }, { "ready": false, "control": "progress notice" }], "bytes": [137, 80, 78, 71, 13, 10, 26, 10], "action": "importPngFile", "maximumPixels": 16, "maximumBytes": 1024 },
@@ -118,6 +119,12 @@
     { "answer": "refusal", "file": "bad-crc.block3d.zip", "delayMs": 51, "message": "The file could not be read; the document is unchanged." },
     { "answer": "load", "file": "authored.block3d.zip", "delayMs": 95, "message": "" }
   ],
+  "queuedMeshImport": {
+    "names": ["active.glb", "cancelled.glb", "following.glb"],
+    "operations": ["701", "702"],
+    "dispatchOrder": ["active.glb", "following.glb"],
+    "notice": ["import-cancelled", "cancelled.glb", "info"]
+  },
   "importTurns": {
     "files": [
       "first.png",
@@ -213,6 +220,22 @@
     {
       "cancelled": false,
       "expected": "unknown"
+    }
+  ],
+  "streamedCatalogs": [
+    {
+      "app": "puzzle3d",
+      "schema": "manifest",
+      "requestBytes": 3145728,
+      "meshBytes": 4194304,
+      "descriptionChars": 36000
+    },
+    {
+      "app": "puzzle5d",
+      "schema": "block5d.catalog.geometry.v2",
+      "requestBytes": 262144,
+      "meshBytes": 4194304,
+      "descriptionChars": 7000
     }
   ]
 }

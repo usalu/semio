@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "name": "exact",
+      "ticket": "same",
+      "registered": "same",
+      "effect": "same",
+      "positive": true,
+      "valid": true
+    },
+    {
+      "name": "other-slot",
+      "ticket": "slot",
+      "registered": "same",
+      "effect": "same",
+      "positive": true,
+      "valid": false
+    },
+    {
+      "name": "old-generation",
+      "ticket": "generation",
+      "registered": "same",
+      "effect": "same",
+      "positive": true,
+      "valid": false
+    },
+    {
+      "name": "different-owner",
+      "ticket": "same",
+      "registered": "other",
+      "effect": "same",
+      "positive": true,
+      "valid": false
+    },
+    {
+      "name": "missing-owner",
+      "ticket": "same",
+      "registered": "none",
+      "effect": "same",
+      "positive": true,
+      "valid": false
+    },
+    {
+      "name": "foreign-effect",
+      "ticket": "same",
+      "registered": "same",
+      "effect": "other",
+      "positive": true,
+      "valid": false
+    },
+    {
+      "name": "missing-effect",
+      "ticket": "same",
+      "registered": "same",
+      "effect": "none",
+      "positive": true,
+      "valid": false
+    },
+    {
+      "name": "released-lease",
+      "ticket": "same",
+      "registered": "same",
+      "effect": "same",
+      "positive": false,
+      "valid": false
+    }
+  ]
+}

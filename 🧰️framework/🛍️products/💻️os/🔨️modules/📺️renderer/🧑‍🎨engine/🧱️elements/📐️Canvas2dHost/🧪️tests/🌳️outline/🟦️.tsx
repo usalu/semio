@@ -1,8 +1,11 @@
 /** 🌳️ The canvas outline reads the retained scene lane, maps its keys, pages without selecting and is a multi select listbox to a role query. */
 import selectMode from "./select-mode.json";
+import typeahead from "./typeahead.json";
+import focusRetirement from "./focus-retirement.json";
+import pages from "./paging-publication.json";
 import surfaceRows from "../../../../🧪️tests/🎞️editor-feedback/surface-rows.json";
 import { cleanup, fireEvent, render, screen } from "@semio-tech/ui-react/test";
-import { createElement } from "react";
+import { act, createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import fixture from "../../../../../../../../../../✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🌳️outline/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import { SelectionOutlineV1, canvasOutlineStepV1, selectionOutlineV1, selectionOutlinePageActionV1 } from "../../🌳️outline/🟦️.tsx";
@@ -12,6 +15,31 @@ const selectionOutlineJson = JSON.stringify(outline);
 
 describe("canvas outline", () => {
   afterEach(cleanup);
+
+  it.each(focusRetirement)("restores focus after $transition from $start", ({ start, transition, focus, leaves }) => {
+    const surface = document.createElement("button");
+    const elsewhere = document.createElement("button");
+    document.body.append(surface, elsewhere);
+    const onLeave = vi.fn(() => surface.focus());
+    const renderOutline = (value: typeof outline | null) => createElement(SelectionOutlineV1, { outline: value, onAction: vi.fn(), onLeave });
+    const view = render(renderOutline(outline));
+    try {
+      const listbox = screen.getByRole("listbox", { name: "Layers" });
+      const button = screen.getByRole("button", { name: "Layers" });
+      const starts = { listbox, button, elsewhere };
+      act(() => starts[start as keyof typeof starts].focus());
+      if (transition === "unmount") view.unmount();
+      else if (transition === "updated") view.rerender(renderOutline({ ...outline, summary: "Changed" }));
+      else view.rerender(renderOutline(transition === "empty" ? { ...outline, total: 0, rows: [] } : null));
+      const targets = { surface, elsewhere, body: document.body, listbox };
+      expect(document.activeElement).toBe(targets[focus as keyof typeof targets]);
+      expect(onLeave).toHaveBeenCalledTimes(leaves);
+    } finally {
+      view.unmount();
+      surface.remove();
+      elsewhere.remove();
+    }
+  });
 
   it("reads only a retained outline document", () => {
     expect(selectionOutlineV1(selectionOutlineJson)).toEqual(outline);
@@ -43,6 +71,88 @@ describe("canvas outline", () => {
     fireEvent.keyDown(list, { key: "ArrowDown" });
     fireEvent.keyDown(list, { key: " " });
     expect(onAction).toHaveBeenCalledWith("interactionSelect", { domainId: "strokes", targets: JSON.stringify([{ granularity: "stroke", id: "c" }]), merge: "invertive", method: "pick" });
+  });
+
+  it("finds outline labels without dispatching a selection", () => {
+    const onAction = vi.fn();
+    const searchOutline = { ...outline, total: typeahead.rows.length, rows: typeahead.rows };
+    render(createElement(SelectionOutlineV1, { outline: searchOutline, onAction, onLeave: vi.fn() }));
+    const list = screen.getByRole("listbox", { name: "Layers" });
+    fireEvent.click(screen.getByRole("button", { name: "Layers" }));
+    for (const { key, ms, active, handled, ...modifiers } of typeahead.keys) {
+      const event = new KeyboardEvent("keydown", { key, ...modifiers, bubbles: true, cancelable: true });
+      Object.defineProperty(event, "timeStamp", { value: ms });
+      act(() => { list.dispatchEvent(event); });
+      const activeId = list.getAttribute("aria-activedescendant");
+      expect(activeId && document.getElementById(activeId)?.getAttribute("data-outline-target"), key).toBe(active);
+      expect(event.defaultPrevented, key).toBe(handled);
+    }
+    expect(onAction).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(list);
+  });
+
+  it("holds the outline cursor and gates input until a requested page settles", async () => {
+    const paged = { ...outline, total: 101, after: "d", page: { ...outline.page, earlier: "Earlier", later: "Later" } };
+    let reply: { finish(): void; reject(): void } | undefined;
+    const onAction = vi.fn((action: string, _args: unknown) => action === "interactionSelect" && reply === undefined
+      ? new Promise<void>((resolve, fail) => { reply = { finish: resolve, reject: () => fail(new Error("Page unavailable")) }; })
+      : undefined);
+    const props = { outline: paged, onAction, onLeave: vi.fn() };
+    const view = render(createElement(SelectionOutlineV1, props));
+    fireEvent.click(screen.getByRole("button", { name: "Layers" }));
+    const list = screen.getByRole("listbox", { name: "Layers" });
+    fireEvent.keyDown(list, { key: "End" });
+    const first = list.getAttribute("aria-activedescendant");
+    fireEvent.keyDown(list, { key: "PageDown" });
+    expect(list.getAttribute("aria-busy")).toBe("true");
+    expect(list.getAttribute("aria-activedescendant")).toBe(first);
+    fireEvent.keyDown(list, { key: "PageDown" });
+    fireEvent.keyDown(list, { key: " " });
+    expect(onAction).toHaveBeenCalledTimes(1);
+    await act(async () => { reply!.reject(); });
+    expect(list.getAttribute("aria-busy")).toBeNull();
+    expect(list.getAttribute("aria-activedescendant")).toBe(first);
+
+    reply = undefined;
+    fireEvent.keyDown(list, { key: "PageDown" });
+    const next = { ...paged, offset: 50, before: "c", after: "f", rows: [{ id: "d", label: "Door", selected: false }, { id: "e", label: "Edge", selected: true }] };
+    view.rerender(createElement(SelectionOutlineV1, { ...props, outline: next }));
+    await act(async () => { reply!.finish(); });
+    const activeId = list.getAttribute("aria-activedescendant");
+    expect(activeId && document.getElementById(activeId)?.getAttribute("data-outline-target")).toBe("d");
+    expect(document.activeElement).toBe(list);
+    expect(list.getAttribute("aria-busy")).toBeNull();
+    fireEvent.keyDown(list, { key: " " });
+    const args = onAction.mock.calls.at(-1)?.[1];
+    expect(args).toMatchObject({ targets: JSON.stringify([{ granularity: "stroke", id: "d" }]), merge: "invertive" });
+  });
+
+
+  it.each(pages.cases)("coordinates paging with the rendered outline: $name", async row => {
+    vi.useFakeTimers();
+    try {
+      const replies: (() => void)[] = [];
+      const onAction = vi.fn(() => new Promise<void>(resolve => replies.push(resolve)));
+      const onLeave = vi.fn();
+      const first = { ...outline, total: 130, after: "d", page: { ...outline.page, earlier: "Earlier", later: "Later" } };
+      const next = { ...first, offset: 50, before: "c", after: "f", rows: [{ id:"d",label:"Door",selected:false },{ id:"e",label:"Edge",selected:true }] };
+      const element = (value: typeof first) => createElement(SelectionOutlineV1,{ outline:value,onAction,onLeave });
+      const view = render(element(first));
+      fireEvent.click(screen.getByRole("button",{name:"Layers"}));
+      const list = screen.getByRole("listbox",{name:"Layers"});
+      const press = () => fireEvent.keyDown(list,{key:"PageDown"});
+      press();
+      for (const [index,step] of row.steps.entries()) {
+        if (step === "press") press();
+        if (step === "accept" || step === "acceptFirst") await act(async () => replies[0]!());
+        if (step === "publish") view.rerender(element(next));
+        if (step === "replace") view.rerender(element({...first,domainId:"other-document",page:{...first.page,anchor:"new-view"}}));
+        if (step === "escape") fireEvent.keyDown(list,{key:"Escape"});
+        if (step === "expire") act(() => vi.advanceTimersByTime(pages.publicationGraceMs));
+        expect(onAction.mock.calls.length,step).toBe(row.calls[index]!);
+        expect(list.getAttribute("aria-busy") === "true",step).toBe(row.busy[index]!);
+      }
+    } finally { cleanup(); vi.useRealTimers(); }
   });
 
   it("opens from its pager trigger and closes when focus leaves", () => {

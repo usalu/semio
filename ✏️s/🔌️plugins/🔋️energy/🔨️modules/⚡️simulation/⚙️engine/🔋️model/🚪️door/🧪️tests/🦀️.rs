@@ -63,3 +63,49 @@ fn a_glazing_stack_makes_a_door_glazed() {
         assert_eq!(model.door_is_glazed(&model.doors[0]), glazed);
     }
 }
+
+
+#[test]
+fn authored_doors_must_stay_inside_the_host() {
+    let source: serde_json::Value = serde_json::from_str(CASES).unwrap();
+    let containment: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️sim/🧪️tests/🧫️fixtures/window-containment.json")).unwrap();
+    let ring = |row: &serde_json::Value| row.as_array().unwrap().iter().map(|point| {
+        [point[0].as_f64().unwrap(), point[1].as_f64().unwrap(), 0.0]
+    }).collect::<Vec<_>>();
+    for case in containment["cases"].as_array().unwrap() {
+        let host = ring(&case["host"]);
+        let mut model = model(&source["rules"][0], &host);
+        let door = &mut model.doors[0];
+        door.vertices_m = ring(&case["window"]);
+        assert_eq!(door.polygon_fits(&model.surfaces[0]), case["contained"].as_bool().unwrap(), "{}", case["id"]);
+    }
+}
+
+
+#[test]
+fn authored_rectangular_doors_and_windows_report_overlap() {
+    let source: serde_json::Value = serde_json::from_str(CASES).unwrap();
+    let wall = points(&source["wall"]);
+    let mut model = model(&source["rules"][0], &wall);
+    let ring = |left, right| vec![[left, 0.0, 0.0], [right, 0.0, 0.0], [right, 0.0, 2.0], [left, 0.0, 2.0]];
+    model.doors[0].vertices_m = ring(1.0, 2.0);
+    model.doors[0].area_m2 = 2.0;
+    let mut second = model.doors[0].clone();
+    second.id = EntityId(8);
+    second.vertices_m = ring(1.5, 2.5);
+    model.doors.push(second);
+    assert!(model.door_refusals().iter().any(|issue| issue.rule == ModelRule::OpeningOverlap && issue.entity == 3));
+    model.doors[1].vertices_m = ring(2.0, 3.0);
+    assert!(!model.door_refusals().iter().any(|issue| issue.rule == ModelRule::OpeningOverlap));
+    let door = model.doors.pop().unwrap();
+    model.fenestrations.push(Fenestration {
+        id: door.id, name: "WINDOW".into(), surface_id: door.surface_id, area_m2: door.area_m2,
+        height_m: 2.0, sill_height_m: 0.0, u_value_w_m2k: 2.0, shgc: 0.5, vlt: 0.5,
+        frame_conductance_w_k: 0.0, divider_conductance_w_k: 0.0,
+        overhang_depth_m: 0.0, overhang_offset_m: 0.0, fin_depth_m: 0.0, fin_offset_m: 0.0,
+        glazing_construction_id: None, vertices_m: ring(1.5, 2.5),
+    });
+    assert!(model.door_refusals().iter().any(|issue| issue.rule == ModelRule::OpeningOverlap && issue.entity == 3));
+    model.fenestrations[0].vertices_m = vec![[1.5, 0.0, 0.0], [2.5, 0.0, 0.0], [1.5, 0.0, 2.0]];
+    assert!(!model.door_refusals().iter().any(|issue| issue.rule == ModelRule::OpeningOverlap));
+}

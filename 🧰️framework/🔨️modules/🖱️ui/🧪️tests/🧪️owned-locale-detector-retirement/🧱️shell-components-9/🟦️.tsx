@@ -297,13 +297,18 @@ describe("Shell components", () => {
       expect(container.querySelector('[data-slot="utility-bar-overlay"]')).toBeTruthy();
     });
 
-    it("Window utility bar body caps its height below the top-left Actions chrome and scrolls the overflow, instead of overlapping it (regression guard for a tall active-utility options tree, e.g. puzzle 3D's Füllen tree)", () => {
+    it.each([
+      { height: 400, actionsTop: 96, maxHeight: 200 },
+      { height: 400, actionsTop: 236, maxHeight: 140 },
+    ])("caps Utilities at $maxHeight px and keeps the Actions fold control visible", ({ height, actionsTop, maxHeight }) => {
       const originalDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "getBoundingClientRect");
       const originalRect = HTMLElement.prototype.getBoundingClientRect;
       HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
-        if (this.getAttribute("data-slot") === "window-body") return { top: 0, bottom: 400, height: 400, left: 0, right: 800, width: 800, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
-        if (this.getAttribute("data-slot") === "utility-bar-body") return new DOMRect(0, 0, 300, 400);
-        if (this.getAttribute("data-slot") === "window-engagement-overlay") return { top: 0, bottom: 120, height: 120, left: 0, right: 200, width: 200, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+        const slot = this.getAttribute("data-slot");
+        if (slot === "window-body") return new DOMRect(0, 0, 800, height);
+        if (slot === "utility-bar-overlay" || slot === "utility-bar-body") return new DOMRect(0, 0, 300, height);
+        if (slot === "window-engagement-overlay") return new DOMRect(0, actionsTop, 200, height - actionsTop);
+        if (slot === "window-pane-chrome-toggle" && this.closest('[data-slot="window-engagement-overlay"]')) return new DOMRect(0, actionsTop, 200, 24);
         return originalRect.call(this);
       };
       try {
@@ -317,7 +322,7 @@ describe("Shell components", () => {
         const body = container.querySelector('[data-slot="utility-bar-body"]') as HTMLElement;
         expect(body.className).toContain("overflow-auto");
         expect(body.className).toContain("overscroll-contain");
-        expect(Number.parseFloat(body.style.maxHeight)).toBe(400 - 120);
+        expect(Number.parseFloat(body.style.maxHeight)).toBe(maxHeight);
       } finally {
         if (originalDescriptor) Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", originalDescriptor);
         else Reflect.deleteProperty(HTMLElement.prototype, "getBoundingClientRect");

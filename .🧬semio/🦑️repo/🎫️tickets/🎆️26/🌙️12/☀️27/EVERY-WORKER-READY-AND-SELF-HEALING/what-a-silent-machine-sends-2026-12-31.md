@@ -30,3 +30,5 @@ New files need an answer of git's history within 10 seconds; without it they sta
 
 ## What could start them unseen (31 December, 00:51, from change-sets' reading)
 The TypeScript self-check of the shared worktree fails today, first at `pending-restores/🧬️schema`, with seven text files behind it. If a landing mended it, every sync would restart on the new code and ask for its seal again; the eight would probably begin to send. So no such mend before the eight are dealt with. Finished stages that would do it: `self-check-last-schema-stage` and `self-check-catalogues-stage`; Fast landings has been asked to hold them.
+
+**Corrected on 1 January 2027, 07:21 (change-sets):** this was read on the TypeScript side. The Macs run the native program. It restarts on new code only when it has a native program built from exactly that code, from a sealed copy in the store or built on the Mac itself (`native/build.json`). Without one it goes on waiting, whatever the self-check says.

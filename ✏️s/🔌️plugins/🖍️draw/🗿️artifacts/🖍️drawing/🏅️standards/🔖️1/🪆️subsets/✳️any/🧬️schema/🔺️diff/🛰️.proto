@@ -39,6 +39,7 @@ message DrawingTextPathPatch {
 message DrawingCompositingPatch {
   optional semio.s.draw.drawing.artifact.DrawingCompositing value = 1;
 }
+message DrawingBooleanOperands { repeated string operands = 1; }
 message DrawingLayerPatch {
   optional bool visible = 1;
   optional bool locked = 2;
@@ -59,6 +60,7 @@ message DrawingLayerPatch {
   optional FillRule fill_rule = 15;
   optional DrawingCompositingPatch compositing = 30;
   optional DrawingTextPathPatch text_path = 31;
+  optional DrawingBooleanOperands boolean_operands = 32;
 }
 message DrawingDiff {
   optional string schema = 1;

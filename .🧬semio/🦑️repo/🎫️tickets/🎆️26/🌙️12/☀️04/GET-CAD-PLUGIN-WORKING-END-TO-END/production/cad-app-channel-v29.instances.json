@@ -1,0 +1,22 @@
+{
+  "channelVersion": 29,
+  "tag": 37,
+  "seq": "130",
+  "parentDocument": "document-7",
+  "revision": "300",
+  "variant": 129,
+  "windowId": "shape-main",
+  "windowGeneration": "7",
+  "examples": [
+    {
+      "port": "playback:out",
+      "checkpoint": null,
+      "hex": "2582010c706c61796261636b3a6f75740a646f63756d656e742d37ac02008101"
+    },
+    {
+      "port": "playback:out#window-config=7:shape-main",
+      "checkpoint": "ck-5",
+      "hex": "25820127706c61796261636b3a6f75742377696e646f772d636f6e6669673d373a73686170652d6d61696e0a646f63756d656e742d37ac020104636b2d358101"
+    }
+  ]
+}

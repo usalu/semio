@@ -1,0 +1,14 @@
+{
+  "schema": "semio.test.ifc-batched-solid/v1",
+  "owners": [
+    1001,
+    5001
+  ],
+  "sourceOffset": [
+    17,
+    -2,
+    5
+  ],
+  "unitScale": 0.0254,
+  "maximumSourcePasses": 5
+}

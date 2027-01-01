@@ -1,14 +1,14 @@
 import {profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
-import {snapshotFillHashesV1} from "../🧮️digest/📁️files/🟦️.ts";
+import {snapshotFillHashesV1,snapshotHashEntriesPortV1} from "../🧮️digest/📁️files/🟦️.ts";
 import {createHash,randomBytes} from "node:crypto";
 import {appendFileSync,constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {rm as removeSnapshotDirectory} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
-import {snapshotSealedDigestV1} from "../🧮️digest/🟦️.ts";
+import {snapshotRecordDigestEntriesV1,snapshotSealedDigestV1} from "../🧮️digest/🟦️.ts";
 import digestSchema from "../🧮️digest/🧬️schema/🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
 import {journalReadV1,type JournalCursorV1} from "../../📜️change-journal/🟦️.ts";
-import {snapshotVerifyTreeV1} from "../🩺️verification/🟦️.ts";
+import {snapshotVerifyTreeV1,snapshotVerificationEntriesPortV1} from "../🩺️verification/🟦️.ts";
 import {snapshotCaptureV1,snapshotCopyConvergedV1,snapshotRemoveFileV1,snapshotEffectiveLimitsV1,snapshotLimitsWithRootsV1,snapshotThawLinksV1,snapshotCopyFileV1,snapshotFingerprintV1,snapshotObservedFilesV1,snapshotExcludedV1,snapshotLinkTargetV1,snapshotReadManifestV1,snapshotRequireManifestV1,snapshotStatV1,snapshotWalkDirectoryV1,snapshotWriteAtomicV1,type ManifestV1,type SnapshotPortsV1,type SnapshotReceiptV1,type SnapshotModeV1} from "../🟦️.ts";
 import {snapshotLaneNameV1,type SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
 import {snapshotLeaseGuardV1,snapshotLeaseTakeV1} from "../🔒️lease/🟦️.ts";
@@ -16,6 +16,7 @@ import {snapshotEntryMaterializedV1,snapshotUnmaterializedEntriesV1} from "../�
 import {snapshotFeedAskV1,type SnapshotFeedAskV1} from "../📡️feed/🟦️.ts";
 import {snapshotFeedExpandV1,type SnapshotFeedDiskV1} from "../📡️feed/🧭️expand/🟦️.ts";
 import {NEVER_INPUT_V1} from "../../🕸️graph/🧭️roster/🟨️.mjs";
+import inventory from "../📋️inventory/🔣️.json" with {type:"json"};
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const rules=policy as SnapshotPolicyV1;
@@ -60,7 +61,7 @@ export type SnapshotAdvancePhaseV1="intent"|"backup"|"updating"|"stub"|"mutated"
 export const snapshotBasePathsV1=(base:string,limits:SnapshotPolicyV1=rules)=>{const name=limits.incremental.lane;return {directory:join(base,name),manifest:join(base,name+"."+limits.storage.manifestFile),state:join(base,name+".state.json"),changelog:join(base,name+".changelog.jsonl"),backup:join(base,name+".previous."+limits.storage.manifestFile),intent:join(base,name+".intent.jsonl"),lock:join(base,name+limits.storage.lockSuffix)};};
 
 /** 🧬️ The identity of the closure rule (roots, Rust roots, excluded segments and the never-input roster): a base saved under another rule is verified whole, so a root added to the policy reaches the lanes at the next command. */
-const closureKey=(limits:SnapshotPolicyV1,heavy:readonly string[]):string=>createHash("sha256").update(JSON.stringify([digestSchema.definitions.Protocol.const.order,heavy,limits.roots,limits.rustRoots,limits.rootInputs,limits.excludedSegments,NEVER_INPUT_V1.directoryNames,NEVER_INPUT_V1.directoryPrefixes,NEVER_INPUT_V1.fileInfixes])).digest("hex").slice(0,16);
+const closureKey=(limits:SnapshotPolicyV1,heavy:readonly string[]):string=>createHash("sha256").update(JSON.stringify([digestSchema.definitions.Protocol.const.order,heavy,limits.roots,limits.rustRoots,limits.rootInputs,limits.excludedSegments,NEVER_INPUT_V1.directoryNames,NEVER_INPUT_V1.directoryPrefixes,NEVER_INPUT_V1.fileInfixes,inventory.definitions.ReplicaStagingName.pattern])).digest("hex").slice(0,16);
 export const snapshotClosureKeyV1=closureKey;
 const readState=(path:string):SnapshotBaseStateV1|undefined=>{try{const value=JSON.parse(readFileSync(path,"utf8")) as SnapshotBaseStateV1;return value.version===1&&typeof value.generation==="number"?value:undefined;}catch{return undefined;}};
 
@@ -235,7 +236,7 @@ async function recoverBaseV1(paths:ReturnType<typeof snapshotBasePathsV1>,state:
  if(touched===undefined)return undefined;
  try{
   const previous=snapshotRequireManifestV1(paths.backup);
-  if((await snapshotSealedDigestV1(paths.backup,previous.entries,signal)).digest!==state.digest)return undefined;
+  if((await snapshotSealedDigestV1(paths.backup,()=>snapshotRecordDigestEntriesV1(previous.entries),signal)).digest!==state.digest)return undefined;
   for(const path of touched){delete previous.entries[path];snapshotRemoveFileV1(paths.directory,path);}
   const rows=existsSync(paths.changelog)?readFileSync(paths.changelog,"utf8").split("\n").filter(line=>{if(line==="")return false;try{return (JSON.parse(line) as {g:number}).g<=state.generation;}catch{return false;}}):[];
   snapshotWriteAtomicV1(paths.changelog,rows.length?rows.join("\n")+"\n":"");
@@ -250,8 +251,8 @@ async function recoverVerificationV1(paths:ReturnType<typeof snapshotBasePathsV1
  if(state.updating!==true)return undefined;
  try{
   const previous=snapshotRequireManifestV1(paths.backup);
-  if((await snapshotSealedDigestV1(paths.backup,previous.entries,signal)).digest!==state.digest||!existsSync(paths.directory))return undefined;
-  await snapshotVerifyTreeV1(paths.directory,previous.entries,snapshotRemoveFileV1,signal);
+  if((await snapshotSealedDigestV1(paths.backup,()=>snapshotRecordDigestEntriesV1(previous.entries),signal)).digest!==state.digest||!existsSync(paths.directory))return undefined;
+  await snapshotVerifyTreeV1(paths.directory,snapshotVerificationEntriesPortV1(previous.entries),snapshotRemoveFileV1,signal);
   snapshotWriteAtomicV1(paths.manifest,JSON.stringify({version:1,open:false,entries:previous.entries}));
   const {updating:_updating,...rest}=state;
   return rest;
@@ -306,10 +307,16 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
    }
   }else rmSync(paths.intent,{force:true});
   const start=ports.store===undefined?undefined:read(ports.store,state?.cursor),changedPaths:string[]=[];
+  let full=state===undefined||state.updating===true||verify!==undefined;
   beginUpdate();
   if(state?.updating)snapshotWriteAtomicV1(paths.manifest,JSON.stringify({version:1,open:true,entries:{}}));
-  const receipt=await snapshotCaptureV1({root,lane:limits.incremental.lane},{...ports,base:request.base,heavyMembers:heavy,link:async()=>{},changed:(copied,removed)=>{changedPaths.push(...copied,...removed);}},limits);
-  const unresolved=Object.entries(state?.pending??{}).filter(([path,row])=>!pendingSettledV1(root,path,row)),generation=(state?.generation??0)+1,from=appendChangelog(paths,generation,changedPaths,state===undefined||state.updating===true||verify!==undefined,state,limits);
+  const receipt=await snapshotCaptureV1({root,lane:limits.incremental.lane},{...ports,base:request.base,heavyMembers:heavy,link:async()=>{},changed:(copied,removed)=>{
+   if(full)return;
+   if(changedPaths.length+copied.length+removed.length>limits.incremental.fullChangelogThreshold){full=true;changedPaths.length=0;return;}
+   for(const path of copied)changedPaths.push(path);
+   for(const path of removed)changedPaths.push(path);
+  }},limits);
+  const unresolved=Object.entries(state?.pending??{}).filter(([path,row])=>!pendingSettledV1(root,path,row)),generation=(state?.generation??0)+1,from=appendChangelog(paths,generation,changedPaths,full,state,limits);
   snapshotWriteAtomicV1(paths.state,JSON.stringify({version:1,generation,digest:receipt.digest,files:receipt.files,cursor:state?.cursor??start?.cursor??{},verifiedAtMs:now(),...receipt.consistent?{advancedAtMs:began}:{},changelogFrom:from,closure:closureKey(limits,heavy),workspaceRoots,...feed,...unresolved.length?{pending:Object.fromEntries(unresolved)}:{}} satisfies SnapshotBaseStateV1));
   settle();
   return {generation,digest:receipt.digest,files:receipt.files,via:"listing",changed:receipt.copied+receipt.removed,rounds:receipt.rounds,consistent:receipt.consistent,...receipt.moved===undefined?{}:{moved:receipt.moved},seconds:Math.round((now()-began)/10)/100,lagSeconds:0,pending:unresolved.length,witnessed:true,witness:"scan",missed:0};
@@ -398,12 +405,12 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
  let generation=state.generation,digest=state.digest,files=state.files;
  if(total>0){
   const entries=manifest().entries;
-  await snapshotFillHashesV1(paths.directory,root,entries,changed,ports.signal,ports.progress,ports.environment);
+  await snapshotFillHashesV1(paths.directory,root,snapshotHashEntriesPortV1(entries),changed,ports.signal,ports.progress,ports.environment);
   phase("hashed");
   generation=state.generation+1;
   profilePhaseV1("snapshot.base.manifest.write",()=>snapshotWriteAtomicV1(paths.manifest,JSON.stringify({version:1,open:false,entries})));
   phase("manifest");
-  const sealed=await profilePhaseV1("snapshot.base.manifest.digest",()=>snapshotSealedDigestV1(paths.manifest,entries,ports.signal));
+  const sealed=await profilePhaseV1("snapshot.base.manifest.digest",()=>snapshotSealedDigestV1(paths.manifest,()=>snapshotRecordDigestEntriesV1(entries),ports.signal));
   digest=sealed.digest;files=sealed.files;
   const from=appendChangelog(paths,generation,[...touched],false,state,limits);
   phase("changelog");

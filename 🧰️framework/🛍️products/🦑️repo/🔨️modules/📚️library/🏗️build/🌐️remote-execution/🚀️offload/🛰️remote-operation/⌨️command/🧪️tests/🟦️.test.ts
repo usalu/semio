@@ -11,6 +11,8 @@ import checkoutSchema from "../../../🔬️checkout-test/🧬️schema/🔣️.
 import platformCases from "./platforms.json" with {type:"json"};
 import receiptCases from "./test-file-receipts.json" with {type:"json"};
 import nativeArguments from "./native-arguments.json" with {type:"json"};
+import pathCases from "./paths.json" with {type:"json"};
+import {remoteOperationTableV1,resolveRemoteOperationV1} from "../../📐️policy/🟦️.ts";
 import nativeArgumentsLaw from "../🧬️native-arguments.json" with {type:"json"};
 import processSource from "./process-source.json" with {type:"json"};
 import matrixFixture from "../../🧾️process-matrix/🧪️tests/🔣️.json" with {type:"json"};
@@ -64,6 +66,17 @@ test("fleet Process command supplies the exact source cut as closed wire authori
   expect(requests[0]?.retainedSource).toEqual(reference);
   expect(validate(requests[0]?.retainedSource)).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("fleet test-file normalizes leading dot segments at the CLI boundary",()=>{
+ using db=new Database(":memory:");
+ const oracle=db.query<{value:string},[string]>("WITH RECURSIVE p(value) AS (VALUES(?) UNION ALL SELECT substr(value,3) FROM p WHERE substr(value,1,2)='./') SELECT value FROM p WHERE substr(value,1,2)<>'./'");
+ for(const row of pathCases.cases){
+  const parsed=remoteRunArgumentsV1(["run","--on=any","--seconds=90","--memory=1096","test-file",row.path]);
+  expect(oracle.get(row.path)?.value).toBe(row.normalized);
+  expect(parsed.arguments.paths).toEqual([row.normalized]);
+  expect(resolveRemoteOperationV1(remoteOperationTableV1(),parsed.id,parsed.arguments).ok).toBe(row.valid);
+ }
 });
 
 test("dashboard native vectors match the retained catalogue parser",()=>{

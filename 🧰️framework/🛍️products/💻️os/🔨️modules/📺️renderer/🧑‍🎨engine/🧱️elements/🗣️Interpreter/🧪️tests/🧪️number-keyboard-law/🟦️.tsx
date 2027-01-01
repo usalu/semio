@@ -3,6 +3,7 @@
  * design §18 of ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING): each `keys` row through its physical key (a Home/End without
  * its bound stays the caret's), each `typed` row read back to its stored value, each `limits` row refused visibly or dispatched.
  * The dispatched intents are the oracle: what the guest receives is what the law says. */
+import textWitness from "./🔣️expected-text.json";
 import { uiNumberControlsFixture as numberControls } from "@semio-tech/ui/testing/fixtures";
 import { uiNumberFieldKey, type SliderKey } from "@semio-tech/ui-contract/component";
 
@@ -40,9 +41,9 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     store.loadSnapshot({ surface: "number-keyboard-law", revision: 0, root: 0, nodes: [node], layoutEpoch: 0n });
     const intents: UiIntent[] = [];
     const view = render(<UiNodeView store={store} id={0} context={{ store, onAction: () => {}, onIntent: (intent) => void intents.push(intent) }} />);
-    const input = view.container.querySelector<HTMLInputElement>(node.key === "field" ? 'input[inputmode="decimal"]' : '[data-stepper-input="true"]')!;
+    const input = view.container.querySelector<HTMLInputElement>(node.key === "field" ? 'input' : '[data-stepper-input="true"]')!;
     const received = () => intents.filter((intent) => intent.input !== null && !(typeof intent.input === "object" && "abort" in (intent.input as object))).map((intent) => (typeof intent.input === "number" ? intent.input : ((intent.input as { readonly value: number }).value)));
-    return { input, received, unmount: view.unmount };
+    return { input, received, intents, store, unmount: view.unmount };
   }
 
   const facetsOfKeyRow = (row: KeyRow): Facets => ({ min: row.min, max: row.max, step: row.step > 0 ? row.step : null, precision: row.precision ?? null, displayFactor: row.factor ?? null, snaps: row.snaps });
@@ -54,6 +55,94 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(["ArrowLeft", "ArrowRight", "Enter", "a"].map((key) => uiNumberFieldKey(key, false, 0, 1))).toEqual([null, null, null, null]);
       expect([uiNumberFieldKey("Home", false, null, 1), uiNumberFieldKey("End", false, 0, undefined), uiNumberFieldKey("Home", false, Number.NEGATIVE_INFINITY, 1)]).toEqual([null, null, null]);
       expect(new Set(keyRows.map((row) => row.key))).toEqual(new Set(Object.keys(PHYSICAL)));
+    });
+
+    it("keeps exact text witnesses across publication and refuses peer or target changes", async () => {
+      const { act, fireEvent } = await import("@semio-tech/ui-react/test");
+      const base = record("field", 0, {});
+      const binding = (id: string) => [{ trigger: "commit", action: { scope: "example", name: "change-text", version: 1 }, args: { id }, capability: null }];
+      const text = { ...base, component: { ...base.component, kind: "text", value: textWitness.initial, commit: "blurExpected" }, bindings: binding("a") } as UiNodeRecord;
+      {
+        const { input, intents, store, unmount } = await mount(text);
+        fireEvent.focus(input);
+        fireEvent.change(input, { target: { value: textWitness.first } });
+        fireEvent.keyDown(input, { key: "Enter" });
+        fireEvent.change(input, { target: { value: textWitness.second } });
+        fireEvent.keyDown(input, { key: "Enter" });
+        await act(async () => { await Promise.resolve(); });
+        expect(intents.map(intent => intent.input)).toEqual([{ value: textWitness.first, expectedValue: textWitness.initial }]);
+        const published = { ...text, component: { ...text.component, value: textWitness.first } } as UiNodeRecord;
+        await act(async () => { store.loadSnapshot({ surface: "number-keyboard-law", revision: 1, root: 0, nodes: [published], layoutEpoch: 0n }); await Promise.resolve(); });
+        expect(intents.map(intent => intent.input)).toEqual([{ value: textWitness.first, expectedValue: textWitness.initial }, { value: textWitness.second, expectedValue: textWitness.first }]);
+        unmount();
+      }
+      {
+        const { input, intents, store, unmount } = await mount(text);
+        fireEvent.focus(input); fireEvent.change(input, { target: { value: textWitness.first } });
+        const peer = { ...text, component: { ...text.component, value: textWitness.peer } } as UiNodeRecord;
+        act(() => store.loadSnapshot({ surface: "number-keyboard-law", revision: 1, root: 0, nodes: [peer], layoutEpoch: 0n }));
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(input.value).toBe(textWitness.first); expect(intents).toEqual([]);
+        unmount();
+      }
+      {
+        const { input, intents, store, unmount } = await mount(text);
+        fireEvent.focus(input); fireEvent.change(input, { target: { value: textWitness.first } });
+        const other = { ...text, bindings: binding("b") } as UiNodeRecord;
+        await act(async () => { store.loadSnapshot({ surface: "number-keyboard-law", revision: 1, root: 0, nodes: [other], layoutEpoch: 0n }); fireEvent.keyDown(input, { key: "Enter" }); });
+        expect(intents).toEqual([]);
+        unmount();
+      }
+    });
+
+    it("keeps the edit-start stored value in an opted-in number commit", async () => {
+      const { fireEvent } = await import("@semio-tech/ui-react/test");
+      const base = record("field", 5, {});
+      const guarded = { ...base, component: { ...base.component, commit: "blurExpected" }, bindings: [{ trigger: "commit", action: { scope: "nest3d", name: "change-part", version: 1 }, args: { id: "part", field: "quantity" }, capability: null }] } as UiNodeRecord;
+      const { uiIntentToActionDescriptor } = await import("../../🎬️intent-descriptor/🟦️.ts");
+      for (const gesture of ["Enter", "blur"] as const) {
+        const { input, intents, unmount } = await mount(guarded);
+        fireEvent.focus(input);
+        fireEvent.change(input, { target: { value: "4" } });
+        if (gesture === "Enter") fireEvent.keyDown(input, { key: "Enter" });
+        else fireEvent.blur(input);
+        expect(intents.map(intent => intent.input)).toEqual([{ value: 4, expectedValue: "5" }]);
+        expect(uiIntentToActionDescriptor(intents[0]!).args).toEqual({ id: "part", field: "quantity", value: 4, expectedValue: "5" });
+        unmount();
+      }
+    });
+
+    it("keeps a dirty draft and refuses it after a peer changes the displayed value", async () => {
+      const { act, fireEvent } = await import("@semio-tech/ui-react/test");
+      const base = record("field", 5, {});
+      const guarded = { ...base, component: { ...base.component, commit: "blurExpected" } } as UiNodeRecord;
+      const { input, intents, store, unmount } = await mount(guarded);
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: "4" } });
+      const peer = { ...guarded, component: { ...guarded.component, value: "8" } } as UiNodeRecord;
+      act(() => store.loadSnapshot({ surface: "number-keyboard-law", revision: 1, root: 0, nodes: [peer], layoutEpoch: 0n }));
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(input.value).toBe("4");
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(intents).toEqual([]);
+      unmount();
+    });
+
+    it("does not send an old target draft to a new target before repaint", async () => {
+      const { act, fireEvent } = await import("@semio-tech/ui-react/test");
+      const base = record("field", 5, {});
+      const binding = (id: string) => [{ trigger: "commit", action: { scope: "nest3d", name: "change-container", version: 1 }, args: { id, field: "width", expectedShape: "box" }, capability: null }];
+      const first = { ...base, component: { ...base.component, commit: "blurExpected" }, bindings: binding("a") } as UiNodeRecord;
+      const second = { ...first, bindings: binding("b") } as UiNodeRecord;
+      const { input, intents, store, unmount } = await mount(first);
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: "4" } });
+      await act(async () => {
+        store.loadSnapshot({ surface: "number-keyboard-law", revision: 1, root: 0, nodes: [second], layoutEpoch: 0n });
+        fireEvent.keyDown(input, { key: "Enter" });
+      });
+      expect(intents).toEqual([]);
+      unmount();
     });
 
     for (const kind of ["field", "stepper"] as const) {

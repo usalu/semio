@@ -24,6 +24,8 @@ pub struct RuleCanvas<'a> {
     pub selection: &'a [String],
     pub explanation: Option<&'a Explanation>,
     pub locale: Locale,
+    pub view: &'a semio_plugin::ViewModel,
+    pub body_key: &'a str,
 }
 
 /// 🧾️ What the Before and After canvases are drawn from.
@@ -34,6 +36,8 @@ pub struct PreviewCanvas<'a> {
     pub config: &'a RewritingWindowConfig,
     pub selection: &'a [String],
     pub locale: Locale,
+    pub view: &'a semio_plugin::ViewModel,
+    pub body_key: &'a str,
 }
 
 
@@ -51,25 +55,44 @@ pub fn rule_canvas(side: RuleSide, context: &RuleCanvas<'_>) -> UiAssemblyResult
             marks.push(NodeGraphMark { target: element.clone(), tone: NodeGraphMarkTone::Focused, label: Some(outcome::miss_words(explanation, locale)) });
         }
     }
-    let selected = !context.selection.is_empty();
+    let canvas = Canvas { marks, directed_edges: view.directed_edges, selection: context.selection.to_vec(), editable: true, domain: RULE_DOMAIN };
+    let (surface, visible_selection) = graph_surface(surface_id, view.nodes, view.edges, (0.0, 0.0, 1.0), context.config, canvas, locale, name, context.view, context.body_key)?;
+    let visible_ids: std::collections::HashSet<&str> = visible_selection.iter().map(String::as_str).collect();
+    let (mut roles, mut selected_nodes) = (BTreeSet::new(), 0);
+    let mut members = std::collections::HashSet::new();
+    if !visible_ids.is_empty() {
+        for node in context.state.rule.nodes.iter().filter(|node| visible_ids.contains(node.var.as_str())) {
+            members.insert(node.var.as_str());
+            roles.insert(node.role);
+            selected_nodes += 1;
+        }
+        for edge in context.state.rule.edges.iter().filter(|edge| visible_ids.contains(edge.var.as_str())) {
+            members.insert(edge.var.as_str());
+            roles.insert(edge.role);
+        }
+    }
+    let scoped_ids = if visible_selection.len() == context.selection.len() { String::new() } else {
+        let elements: Vec<String> = visible_selection.iter().filter(|id| members.contains(id.as_str())).cloned().collect();
+        semio_framework_pack_json::to_json_string(&elements)
+    };
+    let ids = semio_plugin::UiText::try_from_str(&scoped_ids).map(|_| scoped_ids.as_str());
+    let selected = ids.is_some() && !members.is_empty();
     let side_name = if side == RuleSide::Left { "left" } else { "right" };
-    let roles: BTreeSet<RuleRole> = context.selection.iter().filter_map(|var| context.state.rule.node(var).map(|node| node.role).or_else(|| context.state.rule.edge(var).map(|edge| edge.role))).collect();
-    let role = |id: &str, role: RuleRole, message: Message, icon: &str| choice(&format!("{body}.role.{id}"), message.text(locale), icon, selected, roles.contains(&role), "setRole", &[("role", id)]);
+    let target_args = [("side", side_name), ("ids", ids.unwrap_or_default())];
+    let role = |id: &str, role: RuleRole, message: Message, icon: &str| choice(&format!("{body}.role.{id}"), message.text(locale), icon, selected, roles.contains(&role), "setRole", &[("role", id), ("ids", ids.unwrap_or_default())]);
     let mut tools = vec![
         button(&format!("{body}.add"), Message::AddNode.text(locale), "plus", true, "addRuleNode", &[("side", side_name)])?,
-        button(&format!("{body}.connected"), Message::AddConnected.text(locale), "git-branch", selected, "addConnectedNode", &[("side", side_name)])?,
-        button(&format!("{body}.connect"), Message::ConnectSelected.text(locale), "link", context.selection.len() == 2, "connectSelected", &[("side", side_name)])?,
+        button(&format!("{body}.connected"), Message::AddConnected.text(locale), "git-branch", selected && selected_nodes > 0, "addConnectedNode", &target_args)?,
+        button(&format!("{body}.connect"), Message::ConnectSelected.text(locale), "link", selected && selected_nodes == 2, "connectSelected", &target_args)?,
         role("preserve", RuleRole::Preserve, Message::Preserve, "check")?,
         role("delete", RuleRole::Delete, Message::Delete, "minus")?,
         role("create", RuleRole::Create, Message::Create, "plus")?,
         role("forbid", RuleRole::Forbid, Message::Forbid, "circle-off")?,
     ];
     if side == RuleSide::Left {
-        tools.push(button(&format!("{body}.delete"), Message::DeleteOnLeft.text(locale), "trash", selected, "deleteRuleElements", &[("side", "left")])?);
+        tools.push(button(&format!("{body}.delete"), Message::DeleteOnLeft.text(locale), "trash", selected, "deleteRuleElements", &target_args)?);
     }
     let toolbar = stack(&format!("{body}.tools"), true, false, tools)?;
-    let canvas = Canvas { marks, directed_edges: view.directed_edges, selection: context.selection.to_vec(), editable: true, domain: RULE_DOMAIN };
-    let surface = graph_surface(surface_id, view.nodes, view.edges, (0.0, 0.0, 1.0), context.config, canvas, name)?;
     let hint = context.state.rule.nodes.is_empty().then(|| line(&format!("{body}.hint"), Message::EmptyRule.text(locale))).transpose()?;
     stack(&format!("{body}.body"), false, true, [toolbar].into_iter().chain(hint).chain([surface]))
 }
@@ -102,50 +125,11 @@ fn edge_record(id: &str, source: (&str, Option<&str>), target: (&str, Option<&st
 /// 🕸️ The working graph as scene records.
 pub fn working_records(graph: &SemioGraphSnapshot) -> (Vec<NodeGraphNodeRecord>, Vec<NodeGraphEdgeRecord>) {
     let nodes = graph.nodes.iter().map(working_node).collect();
-    let edges = graph.edges.iter().map(|edge| edge_record(&edge.id.value, (&edge.source.value, edge.source_port.as_deref()), (&edge.target.value, edge.target_port.as_deref()))).collect();
+    let edges = graph.edges.iter().map(|edge| NodeGraphEdgeRecord {
+        label: (!edge.label.is_empty()).then(|| edge.label.clone()),
+        ..edge_record(&edge.id.value, (&edge.source.value, edge.source_port.as_deref()), (&edge.target.value, edge.target_port.as_deref()))
+    }).collect();
     (nodes, edges)
-}
-
-/// 📏️ The most nodes and edges one canvas draws; a longer scene, all of it marked, would not fit the surface budget of a window.
-pub const CANVAS_NODES: usize = 400;
-pub const CANVAS_EDGES: usize = 450;
-
-/// 🔭️ The part of a scene a canvas draws.
-pub struct ScenePart {
-    pub nodes: Vec<NodeGraphNodeRecord>,
-    pub edges: Vec<NodeGraphEdgeRecord>,
-    pub marks: Vec<NodeGraphMark>,
-    pub total: usize,
-}
-
-impl ScenePart {
-    /// 🗣️ Says how many nodes are drawn when that is not all of them.
-    pub fn words(&self, locale: Locale) -> Option<String> {
-        (self.nodes.len() < self.total).then(|| Message::ShownPart.fill(locale, &[&self.nodes.len().to_string(), &self.total.to_string()]))
-    }
-}
-
-/// 🔭️ Keeps the nodes closest to the view in document order, with the edges between them and their marks. Without a saved
-/// camera the view is where the scene starts.
-pub fn scene_part(mut nodes: Vec<NodeGraphNodeRecord>, mut edges: Vec<NodeGraphEdgeRecord>, mut marks: Vec<NodeGraphMark>, config: &RewritingWindowConfig) -> ScenePart {
-    let total = nodes.len();
-    if total > CANVAS_NODES {
-        let first = nodes.first().map_or((0.0, 0.0), |node| (node.x, node.y));
-        let centre = config.camera.as_ref().filter(|camera| camera.zoom > 0.0).map_or(first, |camera| (camera.x, camera.y));
-        let mut order: Vec<(f64, usize)> = nodes.iter().enumerate().map(|(index, node)| ((node.x - centre.0).hypot(node.y - centre.1), index)).collect();
-        order.select_nth_unstable_by(CANVAS_NODES, |left, right| left.0.total_cmp(&right.0).then(left.1.cmp(&right.1)));
-        let kept: BTreeSet<usize> = order[..CANVAS_NODES].iter().map(|(_, index)| *index).collect();
-        let mut index = 0..total;
-        nodes.retain(|_| index.next().is_some_and(|index| kept.contains(&index)));
-    }
-    if total > CANVAS_NODES || edges.len() > CANVAS_EDGES {
-        let drawn: BTreeSet<&str> = nodes.iter().map(|node| node.id.as_str()).collect();
-        edges.retain(|edge| drawn.contains(edge.source_node_id.as_str()) && drawn.contains(edge.target_node_id.as_str()));
-        edges.truncate(CANVAS_EDGES);
-        let drawn: BTreeSet<&str> = drawn.into_iter().chain(edges.iter().map(|edge| edge.id.as_str())).collect();
-        marks.retain(|mark| drawn.contains(mark.target.as_str()));
-    }
-    ScenePart { nodes, edges, marks, total }
 }
 
 /// 🎯️ One mark per element of a match; the selected match is focused. Without a match, the largest partial one.
@@ -251,7 +235,8 @@ pub fn replay(mut nodes: Vec<NodeGraphNodeRecord>, mut edges: Vec<NodeGraphEdgeR
             Effect::CreateEdge(edge) => {
                 gone_edges.remove(&edge.id);
                 added.insert(edge.id.clone());
-                let record = edge_record(&edge.id, (&edge.source.node, edge.source.port.as_deref()), (&edge.target.node, edge.target.port.as_deref()));
+                let mut record = edge_record(&edge.id, (&edge.source.node, edge.source.port.as_deref()), (&edge.target.node, edge.target.port.as_deref()));
+                record.label = (!edge.label.is_empty()).then(|| edge.label.clone());
                 if let Some(index) = edge_at.get(&edge.id) { edges[*index] = record; } else { edge_at.insert(edge.id.clone(), edges.len()); edges.push(record); }
             }
             Effect::DeleteEdge(id) => {
@@ -307,21 +292,27 @@ pub fn before_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode>
     let current = context.preview.view_current(context.state, context.graph);
     let shown = context.preview.shown().filter(|_| current);
     let count = shown.map_or(0, |shown| shown.matches.len());
+    let (nodes, edges) = working_records(context.graph);
+    let marks = shown.map_or_else(Vec::new, |shown| match_marks(shown, context.preview.selected, locale));
+    let canvas = Canvas { marks, directed_edges: edges.iter().map(|edge| edge.id.clone()).collect(), selection: context.selection.to_vec(), editable: true, domain: GRAPH_DOMAIN };
+    let (surface, visible) = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_BEFORE, nodes, edges, (0.0, 0.0, 1.0), context.config, canvas, locale, semio_plugin::surface_name(locale, "Graph before rewriting", "Graph vor Umschreibung"), context.view, context.body_key)?;
+    let selected: BTreeSet<&str> = visible.iter().map(String::as_str).collect();
+    let node_ids: Vec<&str> = context.graph.nodes.iter().map(|node| node.id.value.as_str()).filter(|id| selected.contains(id)).collect();
+    let encoded = semio_framework_pack_json::to_json_string(&node_ids);
+    let fully_visible = visible.len() == context.selection.len();
+    let admitted = fully_visible || semio_plugin::UiText::try_from_str(&encoded).is_some();
+    let ids = if admitted { encoded.as_str() } else { "[]" };
+    let explicit = [("ids", ids)];
+    let args = if fully_visible { &[][..] } else { &explicit[..] };
     let toolbar = stack(&format!("{body}.tools"), true, false, [
         line(&format!("{body}.matches"), &if current || context.preview.shown().is_none() { outcome::match_words(context.preview, locale) } else { Message::Outdated.text(locale).to_owned() })?,
         button(&format!("{body}.previous"), Message::PreviousMatch.text(locale), "chevron-left", count > 0, "selectMatch", &[("to", "previous")])?,
         button(&format!("{body}.next"), Message::NextMatch.text(locale), "chevron-right", count > 0, "selectMatch", &[("to", "next")])?,
         button(&format!("{body}.all"), Message::EveryMatch.text(locale), "layers", current && context.preview.selected.is_some(), "selectMatch", &[("to", "all")])?,
-        button(&format!("{body}.rule"), Message::RuleFromSelection.text(locale), "wand-sparkles", !context.selection.is_empty(), "ruleFromSelection", &[])?,
+        button(&format!("{body}.rule"), Message::RuleFromSelection.text(locale), "wand-sparkles", admitted && !node_ids.is_empty(), "ruleFromSelection", args)?,
     ])?;
-    let (nodes, edges) = working_records(context.graph);
-    let marks = shown.map_or_else(Vec::new, |shown| match_marks(shown, context.preview.selected, locale));
-    let part = scene_part(nodes, edges, marks, context.config);
-    let words = if part.total == 0 { Some(Message::EmptyGraph.text(locale).to_owned()) } else { part.words(locale) };
-    let partial = words.map(|words| line(&format!("{body}.part"), &words)).transpose()?;
-    let canvas = Canvas { marks: part.marks, directed_edges: part.edges.iter().map(|edge| edge.id.clone()).collect(), selection: context.selection.to_vec(), editable: true, domain: GRAPH_DOMAIN };
-    let surface = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_BEFORE, part.nodes, part.edges, (0.0, 0.0, 1.0), context.config, canvas, semio_plugin::surface_name(locale, "Graph before rewriting", "Graph vor Umschreibung"))?;
-    stack(&format!("{body}.body"), false, true, [toolbar].into_iter().chain(partial).chain([surface]))
+    let empty = context.graph.nodes.is_empty().then(|| line(&format!("{body}.part"), Message::EmptyGraph.text(locale))).transpose()?;
+    stack(&format!("{body}.body"), false, true, [toolbar].into_iter().chain(empty).chain([surface]))
 }
 
 fn preview_status(body: &str, words: &str) -> UiAssemblyResult<BuiltNode> {
@@ -364,11 +355,10 @@ pub fn after_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode> 
     let toolbar = stack(&format!("{body}.tools"), true, false, controls)?;
     let (nodes, edges) = working_records(context.graph);
     let (nodes, edges, marks, summaries) = replay(nodes, edges, if current { preview.displayed_steps() } else { &[] }, locale);
-    let part = scene_part(nodes, edges, marks, context.config);
-    let words = [Some(if current || preview.shown().is_none() { outcome::status_words(preview, locale) } else { Message::Outdated.text(locale).to_owned() }), part.words(locale)].into_iter().flatten().collect::<Vec<_>>().join(" ");
+    let words = if current || preview.shown().is_none() { outcome::status_words(preview, locale) } else { Message::Outdated.text(locale).to_owned() };
     let status = preview_status(body, &words)?;
-    let canvas = Canvas { marks: part.marks, directed_edges: part.edges.iter().map(|edge| edge.id.clone()).collect(), selection: context.selection.to_vec(), editable: false, domain: GRAPH_DOMAIN };
-    let surface = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_AFTER, part.nodes, part.edges, (0.0, 0.0, 1.0), context.config, canvas, semio_plugin::surface_name(locale, "Graph after rewriting", "Graph nach Umschreibung"))?;
+    let canvas = Canvas { marks, directed_edges: edges.iter().map(|edge| edge.id.clone()).collect(), selection: context.selection.to_vec(), editable: false, domain: GRAPH_DOMAIN };
+    let (surface, _visible_selection) = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_AFTER, nodes, edges, (0.0, 0.0, 1.0), context.config, canvas, locale, semio_plugin::surface_name(locale, "Graph after rewriting", "Graph nach Umschreibung"), context.view, context.body_key)?;
     let changes = summaries.iter().enumerate().map(|(index, summary)| line(&format!("{body}.property.{index}"), summary)).collect::<UiAssemblyResult<Vec<_>>>()?;
     stack(&format!("{body}.body"), false, true, [toolbar, status].into_iter().chain(changes).chain([surface]))
 }
@@ -376,3 +366,11 @@ pub fn after_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode> 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/after-pages.rs"]
+mod after_pages_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/before-pages.rs"]
+mod before_pages_tests;

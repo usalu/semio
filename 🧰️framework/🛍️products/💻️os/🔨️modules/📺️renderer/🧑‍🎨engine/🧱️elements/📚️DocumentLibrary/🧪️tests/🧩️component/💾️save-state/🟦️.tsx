@@ -11,11 +11,12 @@ import { documentLibraryTextV1 } from "../../../🟦️.tsx";
 import { saveFailureTextV1 } from "../../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import cases from "../../🧫️fixtures/💾️save-state/🔣️.json" with { type: "json" };
 import takeoverFlight from "../../🧫️fixtures/takeover-single-flight.json" with { type: "json" };
+import recoveryFlight from "../../🧫️fixtures/recovery-action-status.json" with { type: "json" };
 
 afterEach(cleanup);
 
 describe.each(["en", "de"] as const)("BrowserSaveStateV1 in %s", (locale) => {
-  it.each(cases)("$name", (row) => {
+  it.each(cases)("$name", async (row) => {
     const onTakeOver = vi.fn(), onSaveFile = vi.fn(), actions = row.actions as readonly ("takeOver" | "save")[];
     render(<BrowserSaveStateV1 locale={locale} {...row.state as Partial<BrowserSaveStatePropsV1>} onTakeOver={onTakeOver} onSaveFile={onSaveFile} />);
     const status = screen.getByRole("status"), buttons = [...status.querySelectorAll("button")];
@@ -24,7 +25,7 @@ describe.each(["en", "de"] as const)("BrowserSaveStateV1 in %s", (locale) => {
     expect(words.length).toBeGreaterThan(0);
     expect(status.querySelector("span")!.textContent).toBe(words);
     expect(buttons.map((button) => button.textContent)).toEqual(actions.map((action) => documentLibraryTextV1(locale, action)));
-    for (const button of buttons) fireEvent.click(button);
+    for (const button of buttons) await act(async () => { fireEvent.click(button); });
     expect(onTakeOver).toHaveBeenCalledTimes(actions.includes("takeOver") ? 1 : 0);
     expect(onSaveFile).toHaveBeenCalledTimes(actions.includes("save") ? 1 : 0);
   });
@@ -52,6 +53,31 @@ it.each(takeoverFlight)("admits one takeover while pending in $locale", async ({
   expect(screen.getByRole("status").querySelector("span")!.textContent).toBe(pending);
   await act(async () => { finished.resolve(); });
   await waitFor(() => expect(button.disabled).toBe(false));
+});
+
+it.each(recoveryFlight)("announces and serializes recovery actions in $locale", async ({ locale, save, copy }) => {
+  const oracle = i18next.createInstance();
+  await oracle.init({ lng: locale, fallbackLng: false, resources: { [locale]: { translation: { save, copy } } } });
+  const held = Promise.withResolvers<void>();
+  const onOpenCopy = vi.fn(() => held.promise), onSaveFile = vi.fn();
+  render(<BrowserSaveStateV1 locale={locale} handover="lost" onTakeOver={() => {}} onSaveFile={onSaveFile} onOpenCopy={onOpenCopy} />);
+  const status = screen.getByRole("status");
+  const [saveButton, copyButton] = [...status.querySelectorAll("button")];
+  copyButton!.focus();
+  act(() => { fireEvent.click(copyButton!); fireEvent.click(copyButton!); fireEvent.click(saveButton!); });
+  expect(copyButton!.disabled).toBe(false);
+  expect(copyButton!.getAttribute("aria-disabled")).toBe("true");
+  expect(document.activeElement).toBe(copyButton);
+  expect(onOpenCopy).toHaveBeenCalledOnce();
+  expect(onSaveFile).not.toHaveBeenCalled();
+  expect(status.querySelector("span")!.textContent).toBe(oracle.t("copy"));
+  expect(status.getAttribute("aria-busy")).toBe("true");
+  expect(saveButton!.disabled).toBe(true);
+  await act(async () => { held.resolve(); });
+  expect(status.getAttribute("aria-busy")).toBe("false");
+  fireEvent.click(saveButton!);
+  expect(status.querySelector("span")!.textContent).toBe(oracle.t("save"));
+  await waitFor(() => expect(copyButton!.disabled).toBe(false));
 });
 
 it("allows takeover retry after a rejected request", async () => {

@@ -1,0 +1,8 @@
+[
+  {"aria": "aria-pressed", "open": true, "row": false, "opens": 0},
+  {"aria": "aria-selected", "open": true, "row": false, "opens": 0},
+  {"aria": "aria-expanded", "open": true, "row": false, "opens": 0},
+  {"aria": "aria-pressed", "open": false, "row": false, "opens": 1},
+  {"aria": "aria-selected", "open": false, "row": false, "opens": 1},
+  {"aria": "aria-selected", "open": true, "row": true, "opens": 0}
+]

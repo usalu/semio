@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { openBrowserDocumentV1, type BrowserDocumentOpeningPortV1 } from "../🟦️.ts";
+import { createBrowserDocumentV1, openBrowserDocumentV1, type BrowserDocumentOpeningPortV1 } from "../🟦️.ts";
 import { createBrowserDocumentWritersV1 } from "../../🗄️browser-documents/🟦️.ts";
 import cases from "./cases.json" with { type: "json" };
 import cancellations from "./cancellation.json" with { type: "json" };
@@ -19,26 +19,38 @@ test.each(cases)("$scenario retains only an attached and published document", as
       read: async id => {
         expect(id).toBe("drawing");
         record("read");
-        return item.cancelAfter === "archive" ? null : { bytes, revision: 1, savedAt: 0, recovered: false };
+        return item.create || item.cancelAfter === "archive" ? null : { bytes, revision: 1, savedAt: 0, recovered: false };
       },
     },
-    writeInitial: async () => { throw new Error("archive must not be overwritten"); },
+    writeInitial: async (id, received, schema) => {
+      if (!item.create) throw new Error("archive must not be overwritten");
+      expect([id, received, schema]).toEqual(["drawing", bytes, "schema"]);
+      record("write");
+      return { ok: true, revision: 1 };
+    },
     start: async schema => {
       expect(schema).toBe("schema"); record("start");
       return {
         load: async received => { expect(received).toEqual(bytes); record("load"); },
+        initializeNew: async () => { record("initialize"); },
         archive: async () => { record("archive"); return bytes; },
         identity: async () => { record("identity"); return "document"; },
         attach: async (identity, key) => { expect([identity, key]).toEqual(["document", "drawing"]); record("attach"); return item.attach; },
-        publish: async name => { expect(name).toBe("Plan"); record("publish"); return item.publish; },
+        publish: async name => { expect(name).toBe(item.create ? "" : "Plan"); record("publish"); return item.publish; },
         discard: async () => { record("discard"); },
       };
     },
   };
   try {
-    const opened = openBrowserDocumentV1(port, { id: "drawing", name: "Plan", schema: "schema" }, controller.signal);
+    const opened = item.create
+      ? createBrowserDocumentV1(port, {
+        create: async () => { record("create"); return "drawing"; },
+        remove: async () => { record("remove"); },
+        purge: async () => { record("purge"); },
+      }, "schema", controller.signal)
+      : openBrowserDocumentV1(port, { id: "drawing", name: "Plan", schema: "schema" }, controller.signal);
     if (item.error) await expect(opened).rejects.toThrow(item.error);
-    else await expect(opened).resolves.toBeUndefined();
+    else await expect(opened).resolves.toBe(item.create ? "drawing" : undefined);
     const rows = oracle.query("SELECT name FROM events ORDER BY seq").all() as { name: string }[];
     expect(rows.map(row => row.name)).toEqual(item.events);
   } finally { oracle.close(); }

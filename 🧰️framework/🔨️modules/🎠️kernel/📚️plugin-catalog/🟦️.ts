@@ -29,6 +29,9 @@ export type PluginCatalogTarget = {
    * `resolvePlaygroundBoot` maps each id to a versionless edge, which is enough for
    * {@link PluginGraph} to validate presence/cycles and compute load order. */
   readonly dependsOn?: readonly string[];
+  /** 🛂️ Runtime-admitted descriptor edges; absent until the selected package descriptor has been checked. */
+  readonly descriptorDependencies?: readonly import("../🗂️plugin-registry/🟦️.ts").PluginDependency[];
+  readonly descriptorVersion?: string;
   /** 🎬️ The declared activation events in `📓️design-abi.md` §2's dash-separated string form
    * (`on-artifact-kind:<kind>`, `on-command:<id>`, `on-file-type:<ext>`, …). Read by
    * {@link artifactKindActivationOwner}: the host resolves which plugin opens an artifact kind from

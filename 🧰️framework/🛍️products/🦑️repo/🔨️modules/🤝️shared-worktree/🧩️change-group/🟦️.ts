@@ -5,9 +5,13 @@ import {createHash} from "node:crypto";
 import {appendFileSync,chmodSync,closeSync,existsSync,fstatSync,fsyncSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {appendConflictEventsV1,compactConflictEventsV1,foreignConflictsV1,openConflictsV1,repairTornRowsV1} from "../🔁️replica/📣️conflicts/🔒️holds/🟦️.ts";
+import type {CompileStateV1} from "./🚦️gate/🚪️release/🟦️.ts";
 import type {ToolStateV1} from "./🧰️tool-gate/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json";
-import texts from "./📖️texts/🔣️.json";
+import own from "./📖️texts/🔣️.json";
+import gateTexts from "./🚦️gate/📖️texts/🔣️.json";
+
+const gate=gateTexts.messages,texts={...own,guardCompileHeld:gate.guardCompileHeld,changeCompile:gate.changeCompile,changeLockUnfit:gate.changeLockUnfit,guardLockUnfit:gate.guardLockUnfit,changeCompileOpen:gate.changeCompileOpen};
 
 export const CHANGE_GROUP_POLICY_V1=Object.freeze(schema.definitions.ChangeGroupPolicy.const);
 export const CHANGE_GROUP_REASON_V1="change-group";
@@ -19,7 +23,7 @@ export type GroupHeldReasonV1="missing"|"compile"|"types"|"base-moved"|"tool"|"c
 export type GroupHowV1="passed"|"unchecked"|"by-hand";
 export type GroupStateV1="open"|"checking"|"held"|"released"|"reverted";
 export type GroupEventV1=Readonly<{version:1;event:"group-opened"|"group-checking"|"group-checked"|"group-held"|"group-noticed"|"group-released"|"group-restored"|"group-absorbed"|"group-waiting";group:string;atMs:number;author?:string;pid?:number;deadlineMs?:number;members?:readonly GroupRowV1[];guard?:boolean;hold?:boolean;how?:GroupHowV1;held?:GroupHeldReasonV1;reason?:string;problems?:readonly GroupProblemV1[]}>;
-export type OpenGroupV1=Readonly<{group:string;openedMs:number;deadlineMs:number;pid:number;checked:boolean;guard:boolean;hold:boolean;author:string;state:GroupStateV1;held?:GroupHeldReasonV1;heldSinceMs?:number;noticed:boolean;missing:readonly GroupProblemV1[];stale:readonly GroupProblemV1[];problems:readonly GroupProblemV1[];tool?:readonly GroupProblemV1[];members:readonly GroupRowV1[]}>;
+export type OpenGroupV1=Readonly<{group:string;openedMs:number;deadlineMs:number;pid:number;checked:boolean;guard:boolean;hold:boolean;author:string;state:GroupStateV1;held?:GroupHeldReasonV1;heldSinceMs?:number;noticed:boolean;missing:readonly GroupProblemV1[];stale:readonly GroupProblemV1[];problems:readonly GroupProblemV1[];tool?:readonly GroupProblemV1[];broken?:readonly GroupProblemV1[];members:readonly GroupRowV1[]}>;
 export type GroupTextKeyV1=keyof typeof texts;
 
 /** 🗣️ One text of the change groups with its placeholders filled, in English and German. */
@@ -84,8 +88,8 @@ export function groupEventsV1(root:string):readonly GroupEventV1[]{
  return events;
 }
 
-/** 🔏️ Whether a set may leave this way: a set whose last closure result lacks something, that is written on a version that is not current, or that the tool check has not passed, leaves only by hand. An unchecked release frees from the compile gate, never from these. */
-export const releasableV1=(group:Readonly<{missing:readonly GroupProblemV1[];stale:readonly GroupProblemV1[];tool?:readonly GroupProblemV1[]}>,how:GroupHowV1|undefined):boolean=>how==="by-hand"||group.missing.length===0&&group.stale.length===0&&(group.tool?.length??0)===0;
+/** 🔏️ Whether a set may leave this way: a set whose last closure result lacks something, that is written on a version that is not current, that the tool check has not passed or that the compile gate found broken, leaves only by hand. An unchecked release frees from a compile gate without verdict, never from these. */
+export const releasableV1=(group:Readonly<{missing:readonly GroupProblemV1[];stale:readonly GroupProblemV1[];tool?:readonly GroupProblemV1[];broken?:readonly GroupProblemV1[]}>,how:GroupHowV1|undefined):boolean=>how==="by-hand"||group.missing.length===0&&group.stale.length===0&&(group.tool?.length??0)===0&&(group.broken?.length??0)===0;
 
 /** 🗂️ The fold of the group log; `left` hears of every release it applies. */
 function foldV1(events:readonly GroupEventV1[],left?:(event:GroupEventV1)=>void):readonly OpenGroupV1[]{
@@ -95,8 +99,8 @@ function foldV1(events:readonly GroupEventV1[],left?:(event:GroupEventV1)=>void)
   if(event.event==="group-opened")open.set(event.group,{openedMs:event.atMs,checked:false,noticed:false,state:"open",missing:[],stale:[],problems:[],...row,group:event.group,deadlineMs:event.deadlineMs!,pid:event.pid!,guard:event.guard===true,hold:event.guard===true||event.hold===true,author:event.author!,members:event.members!,...(row===undefined?{}:{checked:false,state:row.state==="held"?"held" as const:"open" as const})});
   else if(row===undefined||event.event==="group-waiting")continue;
   else if(event.event==="group-checking")open.set(event.group,{...row,checked:false,state:"checking"});
-  else if(event.event==="group-checked"){const{held:_,heldSinceMs:__,...rest}=row;open.set(event.group,{...rest,checked:true,noticed:false,state:"open",missing:[],stale:[],problems:[],tool:[]});}
-  else if(event.event==="group-held"){const problems=event.problems??[];open.set(event.group,{...row,checked:false,state:"held",held:event.held!,heldSinceMs:row.heldSinceMs??event.atMs,problems,...(event.held==="missing"?{missing:problems}:{}),...(event.held==="base-moved"?{stale:problems}:{}),...(event.held==="tool"||event.held==="check-unavailable"?{tool:problems}:{})});}
+  else if(event.event==="group-checked"){const{held:_,heldSinceMs:__,...rest}=row;open.set(event.group,{...rest,checked:true,noticed:false,state:"open",missing:[],stale:[],problems:[],tool:[],broken:[]});}
+  else if(event.event==="group-held"){const problems=event.problems??[];open.set(event.group,{...row,checked:false,state:"held",held:event.held!,heldSinceMs:row.heldSinceMs??event.atMs,problems,...(event.held==="missing"?{missing:problems}:{}),...(event.held==="base-moved"?{stale:problems}:{}),...(event.held==="tool"||event.held==="check-unavailable"?{tool:problems}:{}),...(event.held==="compile"||event.held==="types"?{broken:problems}:{})});}
   else if(event.event==="group-noticed")open.set(event.group,{...row,noticed:true});
   else if(event.event!=="group-released"||releasableV1(row,event.how)){open.delete(event.group);if(event.event==="group-released")left?.(event);}
  }
@@ -200,7 +204,8 @@ export function refuseGroupV1(root:string,paths:readonly string[],bytes:number,e
  for(const path of paths)if(conflicts.get(path)?.held===true&&conflicts.get(path)!.reason!==CHANGE_GROUP_REASON_V1)throw new GroupRefusalV1("inConflict",{path});
 }
 
-export type GroupClockV1=Readonly<{now?:()=>number;pid?:number;step?:(name:string)=>void}>;
+/** 🕰️ The clock and process of a group writer; `mayLeave` is the port every release of a held set passes (the compile gate), by hand excepted: `false` keeps the set, an object says how it is counted. */
+export type GroupClockV1=Readonly<{now?:()=>number;pid?:number;step?:(name:string)=>void;mayLeave?:(group:OpenGroupV1)=>boolean|Readonly<{how:GroupHowV1;reason:string}>}>;
 export type OpenOptionsV1=GroupClockV1&Readonly<{group?:string;author:string;holdMilliseconds?:number;guard?:boolean}>;
 export type ReleaseV1=Readonly<{how?:GroupHowV1;reason?:string}>;
 
@@ -234,21 +239,45 @@ export function saveGroupContentV1(root:string,group:string,path:string,bytes:Ui
 /** 🙅️ Takes a content out of what is kept as this machine's own version of a path: the journals say it was received. */
 export const forgetGroupContentV1=(root:string,group:string,path:string,sha256:string):void=>durableV1(join(folderOf(root),group,"content.jsonl"),`${JSON.stringify({path,sha256,received:true})}\n`,true);
 
-/** 🗂️ The kept content of a group: per path the own hash it was saved with last. */
-export function groupContentV1(root:string,group:string):ReadonlyMap<string,string>{
+/** 🧾️ Every own content a group keeps, per path and oldest first; a content the journals say was received is not this machine's own. */
+function ownContentsV1(root:string,group:string):ReadonlyMap<string,readonly string[]>{
  const file=join(folderOf(root),group,"content.jsonl"),saved=new Map<string,string[]>();
  if(existsSync(file))for(const line of readFileSync(file,"utf8").split("\n"))try{
   const row=JSON.parse(line) as {path:string;sha256:string;received?:boolean},others=(saved.get(row.path)??[]).filter(hash=>hash!==row.sha256);
   saved.set(row.path,row.received===true?others:[...others,row.sha256]);
  }catch{}
- return new Map([...saved].flatMap(([path,hashes])=>hashes.length===0?[]:[[path,hashes.at(-1)!] as const]));
+ return new Map([...saved].filter(([,hashes])=>hashes.length>0));
 }
 
-/** 🧺️ Removes the group folder; a member whose kept bytes are not what is in the tree now keeps them in `kept/<group>`. */
+/** 🗂️ The kept content of a group: per path the own hash it was saved with last. */
+export const groupContentV1=(root:string,group:string):ReadonlyMap<string,string>=>new Map([...ownContentsV1(root,group)].map(([path,hashes])=>[path,hashes.at(-1)!] as const));
+
+/** 🛟️ An own text that is not in the tree when its group ends: where it is, and whether a copy was made (else the group folder stays). */
+export type KeptTextV1=Readonly<{path:string;place:string;copied:boolean}>;
+
+/** 📍️ The own texts a finished group left outside the tree. */
+export function keptTextsV1(root:string,group:string):readonly KeptTextV1[]{
+ try{return JSON.parse(readFileSync(join(folderOf(root),"kept",group,"texts.json"),"utf8")) as KeptTextV1[];}catch{return [];}
+}
+
+/** 🧺️ Removes the group folder only when every own content is in the tree or copied to `kept/<group>` and read back: the newest one of a path as that path, an older one with its hash behind the name. What cannot be copied keeps the folder. */
 function dropFolderV1(root:string,group:OpenGroupV1):void{
- const folder=join(folderOf(root),group.group),kept=join(folderOf(root),"kept",group.group);
- for(const[path,hash]of groupContentV1(root,group.group))if(liveHashV1(root,path)!==hash){mkdirSync(join(kept,dirname(path)),{recursive:true});writeFileSync(join(kept,path),readFileSync(join(folder,"content",hash)));}
- rmSync(folder,{recursive:true,force:true});
+ const folder=join(folderOf(root),group.group),kept=join(folderOf(root),"kept",group.group),place=(path:string):string=>`.cache/f/groups/${path}`,away:KeptTextV1[]=[];
+ let safe=true;
+ for(const[path,hashes]of ownContentsV1(root,group.group))for(const[at,hash]of hashes.entries()){
+  if(liveHashV1(root,path)===hash)continue;
+  const newest=at===hashes.length-1,name=newest?path:`${path}.${hash.slice(0,12)}`;
+  let copied=false;
+  try{
+   mkdirSync(dirname(join(kept,name)),{recursive:true});
+   writeFileSync(join(kept,name),readFileSync(join(folder,"content",hash)));
+   copied=groupHashV1(readFileSync(join(kept,name)))===hash;
+  }catch{}
+  safe&&=copied;
+  if(newest||!copied)away.push({path,copied,place:place(copied?`kept/${group.group}/${name}`:`${group.group}/content/${hash}`)});
+ }
+ if(away.length>0)try{mkdirSync(kept,{recursive:true});writeFileSync(join(kept,"texts.json"),JSON.stringify(away));}catch{safe=false;}
+ if(safe)rmSync(folder,{recursive:true,force:true});
 }
 
 /** 🧹️ Frees the holds of groups that the log records as released or restored: nobody else ever resolves them, so their paths would never be published. Returns the freed paths and hints them. */
@@ -270,12 +299,19 @@ export function freeOrphanHoldsV1(root:string,atMs:number=Date.now()):readonly s
 }
 
 /** 🔓️ Releases every path, removes what the group deletes and hints all paths in one file. `restored` marks a group whose files are back to what they were.
- * A set that lacks something or stands on an old version is refused unless it leaves by hand. Members of another held set leave that set with a published group, and stay held by it after a restore. */
-export const releaseGroupV1=(root:string,group:OpenGroupV1,outcome:"group-released"|"group-restored",release:ReleaseV1={},clock:GroupClockV1={}):void=>lockedV1(root,()=>releaseLockedV1(root,group,outcome,release,clock),CHANGE_GROUP_POLICY_V1.holdMilliseconds);
-function releaseLockedV1(root:string,group:OpenGroupV1,outcome:"group-released"|"group-restored",release:ReleaseV1,clock:GroupClockV1):void{
+ * A set that lacks something or stands on an old version is refused unless it leaves by hand. Members of another held set leave that set with a published group, and stay held by it after a restore.
+ * A held set is asked for once more here, directly before its holds end, since somebody may have edited since it was judged: the answer `false` means it stays. */
+export const releaseGroupV1=(root:string,group:OpenGroupV1,outcome:"group-released"|"group-restored",release:ReleaseV1={},clock:GroupClockV1={}):boolean=>lockedV1(root,()=>releaseLockedV1(root,group,outcome,release,clock),CHANGE_GROUP_POLICY_V1.holdMilliseconds);
+function releaseLockedV1(root:string,group:OpenGroupV1,outcome:"group-released"|"group-restored",release:ReleaseV1,clock:GroupClockV1):boolean{
  const now=(clock.now??Date.now)(),step=clock.step??(()=>{});
  const state=openGroupsV1(groupEventsV1(root)).find(open=>open.group===group.group)??group;
  if(outcome==="group-released"&&!releasableV1(state,release.how))throw new GroupRefusalV1("incomplete",{group:group.group,missing:[...state.missing,...state.stale].map(row=>row.path).join(", ")});
+ let how=release;
+ if(outcome==="group-released"&&release.how!=="by-hand"&&group.hold&&clock.mayLeave!==undefined){
+  const may=clock.mayLeave(state);
+  if(may===false)return false;
+  if(may!==true)how=may;
+ }
  const paths=new Set(group.members.map(row=>row.path)),others=openGroupsV1(groupEventsV1(root)).filter(other=>other.group!==group.group&&other.hold&&other.members.some(row=>paths.has(row.path)));
  const stays=outcome==="group-restored"?others.filter(other=>!releasableV1(other,undefined)):[],staying=new Set(stays.flatMap(other=>other.members.map(row=>row.path)));
  repairTornRowsV1(root);
@@ -286,10 +322,11 @@ function releaseLockedV1(root:string,group:OpenGroupV1,outcome:"group-released"|
  if(outcome==="group-released"&&!group.hold)for(const row of group.members)if(row.after===null&&liveHashV1(root,row.path)===row.before){rmSync(join(root,row.path),{force:true});step(`deleted:${row.path}`);}
  hintV1(root,group.group,group.members.map(row=>row.path));
  step("hinted");
- appendGroupEventV1(root,{event:outcome,group:group.group,atMs:now,...release});
+ appendGroupEventV1(root,{event:outcome,group:group.group,atMs:now,...how});
  if(outcome==="group-released")for(const other of others)shrinkGroupV1(root,other,paths,group.group,now);
  compactConflictEventsV1(root,CHANGE_GROUP_REASON_V1,{quietMilliseconds:CHANGE_GROUP_POLICY_V1.compactQuietMilliseconds,minimumBytes:CHANGE_GROUP_POLICY_V1.compactMinimumBytes,now});
  dropFolderV1(root,group);
+ return true;
 }
 
 const openedV1=(group:OpenGroupV1,atMs:number):Omit<GroupEventV1,"version">=>({event:"group-opened",group:group.group,atMs,author:group.author,pid:group.pid,deadlineMs:group.deadlineMs,...(group.guard?{guard:true}:group.hold?{hold:true}:{}),members:group.members});
@@ -339,17 +376,17 @@ function holdLockedV1(root:string,sets:readonly Readonly<{group:string;paths:rea
  return held.map(row=>row.group);
 }
 
-/** 🧳️ Records what the closure of a set and the tool check say: complete, or held because it lacks something, stands on an old version or the tools refuse it or could not ask. A pending check takes an earlier pass back. One write, so no crash leaves a half judgement. */
-export function judgeGroupV1(root:string,group:OpenGroupV1,verdict:Readonly<{missing:readonly GroupProblemV1[];stale?:readonly GroupProblemV1[];tool?:ToolStateV1}>,atMs:number):void{
- const same=(left:readonly GroupProblemV1[],right:readonly GroupProblemV1[]):boolean=>JSON.stringify(left)===JSON.stringify(right),stale=verdict.stale??[],tool=verdict.tool?.problems??[],of={group:group.group,atMs};
- if(verdict.missing.length===0&&stale.length===0&&tool.length===0){
-  if(verdict.tool?.state==="pending"){if(group.checked)appendGroupEventV1(root,{event:"group-checking",...of});}
+/** 🧳️ Records what the closure of a set, the tool check and the compile gate say: complete, or held because it lacks something, stands on an old version, the tools refuse it or could not ask, or it breaks the build. A pending check takes an earlier pass back. One write, so no crash leaves a half judgement. */
+export function judgeGroupV1(root:string,group:OpenGroupV1,verdict:Readonly<{missing:readonly GroupProblemV1[];stale?:readonly GroupProblemV1[];tool?:ToolStateV1;compile?:CompileStateV1}>,atMs:number):void{
+ const same=(left:readonly GroupProblemV1[],right:readonly GroupProblemV1[]):boolean=>JSON.stringify(left)===JSON.stringify(right),stale=verdict.stale??[],tool=verdict.tool?.problems??[],broken=verdict.compile?.problems??[],of={group:group.group,atMs};
+ if(verdict.missing.length===0&&stale.length===0&&tool.length===0&&broken.length===0){
+  if(verdict.tool?.state==="pending"||verdict.compile?.state==="pending"){if(group.checked)appendGroupEventV1(root,{event:"group-checking",...of});}
   else if(!group.checked)appendGroupEventV1(root,{event:"group-checked",...of});
   return;
  }
- if(same(group.missing,verdict.missing)&&same(group.stale,stale)&&same(group.tool??[],tool)&&group.state==="held")return;
+ if(same(group.missing,verdict.missing)&&same(group.stale,stale)&&same(group.tool??[],tool)&&same(group.broken??[],broken)&&group.state==="held")return;
  const held=(reason:GroupHeldReasonV1,problems:readonly GroupProblemV1[]):Omit<GroupEventV1,"version">[]=>problems.length===0?[]:[{event:"group-held",...of,held:reason,problems}];
- appendGroupEventV1(root,...group.state==="held"?[{event:"group-checked" as const,...of}]:[],...held("base-moved",stale),...held(verdict.tool?.state==="unavailable"?"check-unavailable":"tool",tool),...held("missing",verdict.missing));
+ appendGroupEventV1(root,...group.state==="held"?[{event:"group-checked" as const,...of}]:[],...held("base-moved",stale),...held(verdict.tool?.state==="unavailable"?"check-unavailable":"tool",tool),...held("compile",broken),...held("missing",verdict.missing));
 }
 
 export type GateOutcomeV1=Readonly<{kind:"passed"|"unchecked"|"red"|"stale";reason:string;problems:readonly GroupProblemV1[]}>;
@@ -450,7 +487,7 @@ export function recoverGroupsV1(root:string,clock:GroupClockV1&Readonly<{alive?:
     if(!group.checked){done.push({group:group.group,action:"restored",left:restoreGroupV1(root,group,"interrupted",clock)});continue;}
     releaseGroupV1(root,group,"group-released",{how:"unchecked",reason:"recovered"},clock);done.push({group:group.group,action:"finished",left:[]});continue;
    }
-   if(clock.check!==undefined&&!group.checked&&group.stale.length===0){
+   if(clock.check!==undefined&&!group.checked&&group.stale.length===0&&!group.broken?.length){
     const members=group.members.map(row=>row.path),tool=clock.tool?.(members);
     if(tool!==undefined||(group.tool?.length??0)===0)judgeGroupV1(root,group,{missing:clock.check(members),tool},now);
     group=openGroupsV1(groupEventsV1(root)).find(open=>open.group===group.group)!;

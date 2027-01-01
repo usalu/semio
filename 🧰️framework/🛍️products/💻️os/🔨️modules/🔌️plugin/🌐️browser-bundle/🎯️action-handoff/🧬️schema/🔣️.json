@@ -1350,7 +1350,8 @@
         "started": {
           "$ref": "#/definitions/claimedDownloadOffer/allOf/1/properties/started"
         },
-        "fault": { "type": "string", "maxLength": 4096 }
+        "fault": { "type": "string", "maxLength": 4096 },
+        "artifactPublished": { "const": true }
       }
     },
     "claimedDownloadOffer": {

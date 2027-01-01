@@ -1,0 +1,33 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+      "before": "4ebe1ef289ef4515b721c7b3300ce7ca7a8a4eea4f20b2cb9c48fb9df82c295d",
+      "after": "b53d5f277726ffd07e1e146181db691210f3688f5d730fb2fc75b8e8c9b0c38d",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖇️underlays/🪟️windows/🦀️.rs",
+      "before": "cc7e08c8ad59fd4f4f852bd8ef9182e8ecd052d96a4c57bd1117f7bbfcf0d85a",
+      "after": "b8133503fe88db01c4b9832a005efd46230a8298f283672629de747506beb322",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs",
+      "before": "656e2c8d3b19b10564683f59d08616f51790ac755b4e8b13afe3c831a58048a0",
+      "after": "b4d274f1a943211caed35f295140ace5794528cdc62e901e8f72f5723e70b790",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "a3d699c6361f51622a46184c1098fba78d181a48d00bb7b3bc2fdb1b858242ea",
+      "after": "ca8b4bd886f83a398a3f9709d2ebb54a403c75b63f5e5cf3c1c2ece2f5b2e4bf",
+      "source": "object"
+    }
+  ]
+}

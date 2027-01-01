@@ -1,0 +1,4 @@
+ordinary=closed
+private=retained
+cancelled-private=poll
+fault-private=retained

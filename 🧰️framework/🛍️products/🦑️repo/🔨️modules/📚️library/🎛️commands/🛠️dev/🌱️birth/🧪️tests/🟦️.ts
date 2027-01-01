@@ -287,7 +287,7 @@ test("graph-free playground stages a missing selected-mode descriptor emitter", 
 });
 
 test("graph-free component preparation keeps exact selected Cargo passes", async () => {
-  const { componentOwnerPreparationArgumentsV1 } = await import("../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts");
+  const { componentOwnerPreparationArgumentsV1 } = await import("../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️capture/🟦️.ts");
   const database = new Database(":memory:");
   const query = database.query(`SELECT json_array('build', '--manifest-path', value ->> '$.manifest',
     '--profile', value ->> '$.profile', '--target', value ->> '$.target') AS prefix,

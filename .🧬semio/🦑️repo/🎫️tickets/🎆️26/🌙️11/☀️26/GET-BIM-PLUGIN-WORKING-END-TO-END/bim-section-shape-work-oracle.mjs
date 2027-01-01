@@ -1,0 +1,11 @@
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { strict as assert } from 'node:assert';
+const source=new URL('./🗑️generated/sheet-objects/3b71a2a00e9c0347327c091e88479d79e102199e71a9b3de3168eb315dc099ab',import.meta.url);
+const fixture=JSON.parse(readFileSync(source));
+const legacy=f=>{const hidden=new Set(f.hidden), shapes=f.regions.filter(id=>!hidden.has(id)).reverse();for(const x of f.openings){if(hidden.has(x.id))continue;const at=shapes.lastIndexOf(x.host);if(at>=0)shapes.splice(at+1,0,x.id)}return shapes};
+const staged=f=>{const hidden=new Set(f.hidden),groups=new Map(),ordered=[];for(const x of f.openings){if(hidden.has(x.id))continue;const list=groups.get(x.host)||[];list.push(x.id);groups.set(x.host,list)}for(const id of f.regions){if(hidden.has(id))continue;ordered.push(...(groups.get(id)||[]),id);groups.delete(id)}return ordered.reverse()};
+const db=new DatabaseSync(':memory:');const rows=db.prepare(`WITH f(document) AS (VALUES (json(?))), hidden AS (SELECT value AS id FROM f,json_each(document,'$.hidden')), visible AS (SELECT CAST(key AS INTEGER) AS position,value AS id FROM f,json_each(document,'$.regions') WHERE value NOT IN (SELECT id FROM hidden)), openings AS (SELECT CAST(key AS INTEGER) AS ordinal,json_extract(value,'$.id') AS id,json_extract(value,'$.host') AS host FROM f,json_each(document,'$.openings') WHERE json_extract(value,'$.id') NOT IN (SELECT id FROM hidden)), hosts AS (SELECT id,MIN(position) AS position FROM visible GROUP BY id), output AS (SELECT id,position,0 AS kind,0 AS ordinal FROM visible UNION ALL SELECT openings.id,hosts.position,1,openings.ordinal FROM openings JOIN hosts ON hosts.id=openings.host) SELECT id FROM output ORDER BY position DESC,kind,ordinal DESC`).all(JSON.stringify(fixture)).map(x=>x.id);
+assert.equal(JSON.stringify(rows),JSON.stringify(fixture.expected));assert.equal(JSON.stringify(staged(fixture)),JSON.stringify(rows));
+for(let count=1;count<=96;count++){const f={regions:Array.from({length:count},(_,i)=>'host-'+i%7),openings:Array.from({length:count},(_,i)=>({id:'opening-'+i,host:'host-'+((i*3+count)%9)})),hidden:['host-2','opening-5','opening-18']};assert.equal(JSON.stringify(staged(f)),JSON.stringify(legacy(f)))}
+db.close();console.log('Section shape order: SQLite fixture and 96 differential cases passed');

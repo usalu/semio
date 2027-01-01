@@ -1,0 +1,89 @@
+{
+  "schema": "semio.test.ifc-placed-mapped-solid/v1",
+  "origin": [
+    10,
+    20,
+    30
+  ],
+  "cases": [
+    {
+      "id": "translation",
+      "axis1": null,
+      "axis2": null,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "winding": 1,
+      "extents": [
+        4,
+        6,
+        8
+      ],
+      "sourceVolume": 32
+    },
+    {
+      "id": "quarter-turn-and-scale",
+      "axis1": [
+        0,
+        1,
+        0
+      ],
+      "axis2": [
+        -1,
+        0,
+        0
+      ],
+      "scale": [
+        2,
+        2,
+        2
+      ],
+      "winding": 1,
+      "extents": [
+        12,
+        8,
+        16
+      ],
+      "sourceVolume": 256
+    },
+    {
+      "id": "reflected-nonuniform",
+      "axis1": [
+        -1,
+        0,
+        0
+      ],
+      "axis2": [
+        0,
+        1,
+        0
+      ],
+      "scale": [
+        2,
+        3,
+        4
+      ],
+      "winding": -1,
+      "extents": [
+        8,
+        18,
+        32
+      ],
+      "sourceVolume": 768
+    }
+  ],
+  "invalid": {
+    "axis1": [
+      1,
+      0,
+      0
+    ],
+    "axis2": [
+      2,
+      0,
+      0
+    ]
+  }
+}

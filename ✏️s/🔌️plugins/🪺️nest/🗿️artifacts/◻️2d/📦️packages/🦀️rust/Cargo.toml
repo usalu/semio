@@ -32,6 +32,7 @@ semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-framework-job-publication = { workspace = true }
+semio-framework-hash = { workspace = true }
 semio-framework-pack-json = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-framework-tool-run = { workspace = true }

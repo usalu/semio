@@ -20,8 +20,7 @@ pub use semio_hub_admin_routes as admin;
 #[path = "../🌱️artifact-creation/📨️routes/🦀️.rs"]
 pub mod artifact_creation;
 
-#[path = "../💡️inference/🦀️.rs"]
-pub mod inference;
+pub use semio_hub_inference_routes as inference;
 
 #[path = "../📇️native-roster/🦀️.rs"]
 pub mod native_roster;

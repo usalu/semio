@@ -132,6 +132,7 @@ type TreeWindowBodyState = {
   viewportRows?: number;
   readonly open: Map<string, boolean>;
   readonly formPages: Map<string, number>;
+  pageGeneration: number;
   readonly windows: Map<string, { readonly offset: number; readonly rows: number }>;
   /** 🪟️ Every node key the observer has ever reported for this body. What it separates is "opened, not in
    * the body yet" — which asks for one viewport of rows so the chevron's promise is kept — from "was in the
@@ -154,10 +155,11 @@ export type TreeWindowSchedulerOptionsV1 = {
 
 export type TreeWindowSchedulerV1 = {
   readonly setFormPage: (bodyKey: string, windowId: string, page: number) => void;
+  readonly resolveFormPage: (bodyKey: string, windowId: string, requested: number, resolved: number, generation: number) => boolean;
   readonly setOpen: (bodyKey: string, nodeKey: string, open: boolean) => void;
   readonly reportWindows: (bodyKey: string, requests: readonly { readonly nodeKey: string; readonly offset: number; readonly rows: number }[], viewportRows: number) => void;
   readonly openStatesFor: (bodyKey: string) => Readonly<Record<string, boolean>>;
-  readonly viewStateFields: (bodyKey?: string) => { readonly treeWindows?: readonly ViewTreeWindowRequest[]; readonly treeViewportRows?: number };
+  readonly viewStateFields: (bodyKey?: string, pageOwner?: Readonly<{ hostId: string; guestId: string }>) => { readonly treeWindows?: readonly ViewTreeWindowRequest[]; readonly treeViewportRows?: number };
   readonly stamp: () => number;
   readonly markCovered: (bodyKeys: readonly string[], stamp: number) => void;
   readonly settled: (bodyKey: string) => void;
@@ -187,6 +189,7 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
   const pending = new Set<string>();
   const versions = new Map<string, number>();
   let version = 0;
+  let nextPageGeneration = 0;
   const changed = (bodyKey: string) => { versions.set(bodyKey, ++version); pending.add(bodyKey); };
   const inFlight = new Set<string>();
   const deferredResources = new Set<string>();
@@ -203,7 +206,7 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
   const bodyState = (bodyKey: string): TreeWindowBodyState => {
     const existing = bodies.get(bodyKey);
     if (existing) return existing;
-    const created: TreeWindowBodyState = { open: new Map(), formPages: new Map(), windows: new Map(), measured: new Set() };
+    const created: TreeWindowBodyState = { open: new Map(), formPages: new Map(), pageGeneration: 0, windows: new Map(), measured: new Set() };
     bodies.set(bodyKey, created);
     return created;
   };
@@ -260,11 +263,23 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       if (!Number.isInteger(page) || page < 0 || page > 0xffff_ffff || !treeWindowSendableIdentifierV1(bodyKey, windowId, unsendable)) return;
       const state = bodyState(bodyKey);
       if ((state.formPages.get(windowId) ?? 0) === page) return;
+      if (bodyKey === `window:${windowId}`) { if (nextPageGeneration >= 0xffff_ffff) return; state.pageGeneration = ++nextPageGeneration; }
       if (page === 0) state.formPages.delete(windowId);
       else state.formPages.set(windowId, page);
       changed(bodyKey);
       if (windowId.startsWith(WINDOW_RESOURCE.prefix)) deferResource(bodyKey, windowId);
       else { const timer = resourceTimers.get(bodyKey); if (timer !== undefined) clearTimer(timer); resourceTimers.delete(bodyKey); deferredResources.delete(bodyKey); flush(); }
+    },
+    resolveFormPage: (bodyKey, windowId, requested, resolved, generation) => {
+      if (bodyKey !== `window:${windowId}` || windowId.startsWith(WINDOW_RESOURCE.prefix) || !Number.isInteger(requested) || !Number.isInteger(resolved) || requested < 0 || requested > 0xffff_ffff || resolved < 0 || resolved >= requested) return false;
+      const state = bodies.get(bodyKey);
+      if (!state || state.pageGeneration !== generation || nextPageGeneration >= 0xffff_ffff || (state.formPages.get(windowId) ?? 0) !== requested) return false;
+      state.pageGeneration = ++nextPageGeneration;
+      if (resolved === 0) state.formPages.delete(windowId); else state.formPages.set(windowId, resolved);
+      changed(bodyKey);
+      const timer = resourceTimers.get(bodyKey); if (timer !== undefined) clearTimer(timer);
+      resourceTimers.delete(bodyKey); deferredResources.delete(bodyKey); flush();
+      return true;
     },
     setOpen: (bodyKey, nodeKey, open) => {
       const state = bodyState(bodyKey);
@@ -306,15 +321,25 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       arm();
     },
     openStatesFor: (bodyKey) => Object.fromEntries(bodies.get(bodyKey)?.open ?? []),
-    viewStateFields: (ownerKey) => {
+    viewStateFields: (ownerKey, pageOwner) => {
       const flattened: ViewTreeWindowRequest[] = [];
       const pages: ViewTreeWindowRequest[] = [];
       const selectedKeys = [...bodies.keys()].filter(key => ownerKey === undefined || key === ownerKey).sort();
       const viewportRows = Math.max(0, ...selectedKeys.map(key => bodies.get(key)?.viewportRows ?? 0)) || undefined;
       for (const bodyKey of selectedKeys) {
         const state = bodies.get(bodyKey)!;
+        const windowId = bodyKey.startsWith("window:") ? bodyKey.slice("window:".length) : undefined;
+        const windowPage = windowId === undefined ? undefined : state.formPages.get(windowId);
+        if (windowId !== undefined && state.pageGeneration > 0) {
+          if (windowPage !== undefined && pages.length <= 126) {
+            pages.push({ bodyKey, nodeKey: pageOwner?.hostId === windowId ? pageOwner.guestId : windowId, offset: windowPage, rows: 1 });
+            pages.push({ bodyKey, nodeKey: "framework.board-page-generation.v1", offset: state.pageGeneration, rows: 1 });
+          } else if (windowPage === undefined && pages.length < 128) {
+            pages.push({ bodyKey, nodeKey: "framework.board-page-generation.v1", offset: state.pageGeneration, rows: 1 });
+          }
+        }
         for (const [nodeKey, offset] of [...state.formPages].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
-          pages.push({ bodyKey, nodeKey, offset, rows: 1 });
+          if (nodeKey !== windowId) pages.push({ bodyKey, nodeKey, offset, rows: 1 });
         }
         const nodeKeys = [...new Set([...state.open.keys(), ...state.windows.keys()])].sort();
         const sendable = nodeKeys.filter((nodeKey) => !state.formPages.has(nodeKey) && treeWindowSendableIdentifierV1(bodyKey, nodeKey, unsendable));
@@ -414,6 +439,7 @@ function treeWindowSendableIdentifierV1(bodyKey: string, nodeKey: string, report
  * cache below keys on identity rather than on a closure rebuilt every render. */
 export type TreeWindowHostV1 = {
   readonly setFormPage?: (bodyKey: string, windowId: string, page: number) => void;
+  readonly resolveFormPage?: (bodyKey: string, windowId: string, requested: number, resolved: number) => boolean;
   readonly openStatesFor: (bodyKey: string) => Readonly<Record<string, boolean>>;
   readonly setOpen: (bodyKey: string, nodeKey: string, open: boolean) => void;
   readonly reportWindows: (bodyKey: string, requests: readonly TreeWindowReportV1[], viewportRows: number) => void;
@@ -429,6 +455,7 @@ export function createTreeWindowContextV1(bodyKey: string, host: TreeWindowHostV
     subscribe: (listener) => (listeners.add(listener), () => void listeners.delete(listener)),
     revision: () => revision,
     setFormPage: (windowId, page) => host.setFormPage?.(bodyKey, windowId, page),
+    resolveFormPage: (windowId, requested, resolved, generation) => host.resolveFormPage?.(bodyKey, windowId, requested, resolved, generation) ?? false,
     setOpen: (nodeKey, open) => {
       host.setOpen(bodyKey, nodeKey, open);
       revision += 1;

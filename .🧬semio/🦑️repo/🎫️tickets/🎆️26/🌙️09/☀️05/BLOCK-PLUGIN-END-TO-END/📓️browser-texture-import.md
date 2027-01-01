@@ -1,0 +1,11 @@
+# Browser texture import
+
+The normal Block model chooser can cancel an OBJ file-set import while the browser is still decoding a selected texture. The chooser observes the original abort reason, stops before publishing a preview, and closes a bitmap if it arrives after cancellation. For the image element fallback, it revokes the temporary object URL when the import settles. Decoder errors reported after cancellation stay handled. The same cancellation helper now also guards in-flight OBJ source digest work and is reused by the Blob read fallback.
+
+The actual modelSelectionV1 regression failed twice before the fix because the import kept waiting for the decoder after abort. After the fix, all 30 focused OBJ and ranged GLB tests passed, including a late bitmap, a late decoder error and a pending image element. Run 20270101T104355249Z-23741-pm666i captured the failed reproduction and run 20270101T104524923Z-25274-a3poly verified the fix. The adjacent OBJ fixture keeps its independent Three.js material and Khronos GLB validation.
+
+The glTF file-set importer now packs a texture URI used by several image records into one buffer view while retaining all original image, texture and material indices. It still validates each record and rejects conflicting media declarations. The bounded catalog case that previously refused now fits as a 10,760-byte GLB at the 12,575-byte limit, maps 48 image records to one view, preserves the exact texture bytes and loads all 48 meshes. Current-source Vitest run 20270101T104524923Z-25275-d4ieot passed four checks with Khronos validation and Three.js. The managed document-load suite also passed 59 tests for the snapshot containing the exact conversion source in run 20270101T104408704Z-23967-kx9i69.
+
+These are source tests. The installed Pages bundle predates these fixes. A fresh Pages candidate still needs capacity for its managed catalog stage before mounted browser verification.
+
+A mounted acceptance variant now exercises the real Block chooser and committed World representation for the shared-image case in the existing Pages mesh verifier. Its source-only oracle passed 20270101T104824287Z-28547-oasycs. Installed baseline run 20270101T105020095Z-30546-fvxgri was queued for memory, and current-source Pages acceptance remains pending.

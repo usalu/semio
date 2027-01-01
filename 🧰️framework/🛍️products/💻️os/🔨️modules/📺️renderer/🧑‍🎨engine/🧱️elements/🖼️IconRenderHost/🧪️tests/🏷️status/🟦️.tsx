@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/t
 import { configureHostPorts, uiI18n, type IconRenderRequest } from "@semio-tech/ui-react";
 import { afterEach, expect, it, vi } from "vitest";
 import { IconRenderHost } from "../../🟦️.tsx";
+import { drawnPictureV1 } from "../../🖨️drawn-picture/🟦️.ts";
 import fixture from "../🧫️fixtures/🏷️status/🔣️.json";
 import drawingFixture from "../🧫️fixtures/📤️svg-export/🔣️.json";
 import requestSchema from "../../🧬️schema/📤️export-request/🔣️.json";
@@ -327,4 +328,67 @@ it("reports native bore fallback only for the current preview", async () => {
       expect(view.container.textContent).not.toContain(label);
     } finally { cleanup(); restore(); }
   }
+});
+
+
+it("offers the refined current picture and rejects a superseded refinement", async () => {
+  await uiI18n.changeLanguage("en");
+  const { viewport, shot, previewWidth } = fixture.sharpen;
+  const coarse = "data:image/png;base64,AA==", sharp = "data:image/png;base64,AQ==", replacement = "data:image/png;base64,Ag==";
+  const pending = Promise.withResolvers<{ dataUrl: string }>();
+  const stages: AbortSignal[] = [];
+  vi.stubGlobal("devicePixelRatio", 1);
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(viewport[0]!);
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(viewport[1]!);
+  const restore = configureHostPorts({ iconRender: { render: (request, signal, _progress, options) => {
+    if (options?.rasterPreview) return Promise.resolve({ dataUrl: request.camera.zoom === 1 ? coarse : replacement });
+    stages.push(signal!);
+    return pending.promise;
+  } } });
+  const scene = (zoom: number) => <div data-surface-session-instance-id="preview-consumer"><IconRenderHost node={{ type: "componentScene", surfaceId: "preview", controllerId: "preview", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify({ assetUrl: "mesh://status", camera: { position: [0, -5, 0], target: [0, 0, 0], zoom }, width: shot[0], height: shot[1], format: "png" }) } }} onAction={() => {}} /></div>;
+  try {
+    const view = render(scene(1));
+    const image = () => view.getByRole("img", { name: "Icon shot" });
+    await waitFor(() => expect(image().getAttribute("src")).toBe(coarse));
+    expect(drawnPictureV1("preview-consumer")).toBe("later");
+    Object.defineProperty(image(), "naturalWidth", { configurable: true, value: previewWidth });
+    act(() => { image().dispatchEvent(new Event("load")); });
+    await waitFor(() => expect(stages).toHaveLength(1));
+    expect(drawnPictureV1("preview-consumer")).toBe("later");
+    view.rerender(scene(2));
+    expect(image().getAttribute("src")).toBe(coarse);
+    expect(drawnPictureV1("preview-consumer")).toBe("later");
+    expect(stages[0]?.aborted).toBe(true);
+    await act(async () => pending.resolve({ dataUrl: sharp }));
+    await waitFor(() => expect(image().getAttribute("src")).toBe(replacement));
+    Object.defineProperty(image(), "naturalWidth", { configurable: true, value: shot[0] });
+    act(() => { image().dispatchEvent(new Event("load")); });
+    await waitFor(() => expect([...drawnPictureV1("preview-consumer") as Uint8Array]).toEqual([2]));
+  } finally { cleanup(); restore(); vi.restoreAllMocks(); vi.unstubAllGlobals(); }
+});
+
+
+it("offers the displayed refined raster to the picture consumer", async () => {
+  await uiI18n.changeLanguage("en");
+  const { viewport, shot, previewWidth } = fixture.sharpen;
+  const coarse = "data:image/png;base64,AA==", sharp = "data:image/png;base64,AQ==";
+  const pending = Promise.withResolvers<{ dataUrl: string }>();
+  vi.stubGlobal("devicePixelRatio", 1);
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(viewport[0]!);
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(viewport[1]!);
+  const restore = configureHostPorts({ iconRender: { render: (_request, _signal, _progress, options) => options?.rasterPreview ? Promise.resolve({ dataUrl: coarse }) : pending.promise } });
+  try {
+    const request = { assetUrl: "mesh://status", camera: { position: [0, -5, 0], target: [0, 0, 0], zoom: 1 }, width: shot[0], height: shot[1], format: "png" };
+    const view = render(<div data-surface-session-instance-id="refined-consumer"><IconRenderHost node={{ type: "componentScene", surfaceId: "refined", controllerId: "refined", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request) } }} onAction={() => {}} /></div>);
+    const image = () => view.getByRole("img", { name: "Icon shot" });
+    await waitFor(() => expect(image().getAttribute("src")).toBe(coarse));
+    expect(drawnPictureV1("refined-consumer")).toBe("later");
+    Object.defineProperty(image(), "naturalWidth", { value: previewWidth });
+    act(() => { image().dispatchEvent(new Event("load")); });
+    await waitFor(() => expect(view.container.querySelector("progress")).not.toBeNull());
+    expect(drawnPictureV1("refined-consumer")).toBe("later");
+    await act(async () => pending.resolve({ dataUrl: sharp }));
+    await waitFor(() => expect(image().getAttribute("src")).toBe(sharp));
+    expect([...drawnPictureV1("refined-consumer") as Uint8Array]).toEqual([...new Uint8Array(await (await fetch(sharp)).arrayBuffer())]);
+  } finally { cleanup(); restore(); vi.restoreAllMocks(); vi.unstubAllGlobals(); }
 });

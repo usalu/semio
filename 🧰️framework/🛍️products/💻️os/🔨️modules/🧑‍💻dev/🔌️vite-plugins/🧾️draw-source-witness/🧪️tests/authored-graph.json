@@ -12,12 +12,21 @@
     "worker-dependency.ts",
     "presentation.css",
     "palette.css",
-    "clipboard-source.json"
+    "clipboard-source.json",
+    "queried.json",
+    "raw-drawing-note.txt",
+    "index.html"
   ],
   "worker": "worker.ts",
   "workerDependency": "worker-dependency.ts",
   "style": "presentation.css",
   "palette": "palette.css",
   "localization": "clipboard-source.json",
-  "queriedJson": "queried.json"
+  "queriedJson": "queried.json",
+  "queriedText": "raw-drawing-note.txt",
+  "canonicalHtml": "🌐️.html",
+  "htmlAliases": [
+    "index.html",
+    "404.html"
+  ]
 }

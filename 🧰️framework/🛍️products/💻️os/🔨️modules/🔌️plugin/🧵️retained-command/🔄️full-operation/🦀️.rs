@@ -1,4 +1,6 @@
 //! 🔄️ Mounted typed command full operations and their job.
+#[path = "🧾️child-receipt/🦀️.rs"]
+mod child_receipt;
 /// 🎟️ Lends the mounted caller’s work budget to an identity encoder across asynchronous publication steps.
 pub struct MountedIdentityWork<'w>(pub &'w mut semio_framework_job::NativeEncoderWork);
 impl semio_os_kernel::os_vcs::io::binary::entity_identity::control::IdentityWorkLender for MountedIdentityWork<'_> {
@@ -182,7 +184,7 @@ use semio_plugin_composition_publication::ChildPublicationResultV1;
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_plugin_decl_emission::ChildEmit;
 use semio_plugin_ownership::bounded_ownership::{plugin_grant_funds, plugin_retirement_fault, plugin_turn_admitted};
-use semio_plugin_decl_app::ArtifactApp;
+pub use semio_plugin_decl_app::{ArtifactApp, ArtifactInstanceOperationOwnerHandle, ChildPublicationFence, MountedChildPublishedReceipt};
 use semio_plugin_decl_emission::ActionMeta;
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_plugin_decl_views::child_view::ChildContentView;
@@ -390,6 +392,7 @@ pub struct MountedTypedCommandFullOperation<A: ArtifactApp> {
     pub picker_custody: bool,
     pub outbound_binding: Option<[u8; 32]>,
     pub committed_witness: Option<Box<semio_plugin_publication_mounted::provisional_witness::ProvisionalCommitWitness>>,
+    pub parent_run_authority: Option<semio_plugin_decl_app::ChildPublicationFence>,
     pub captured_child_content: Option<semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<ChildContentView>>,
     pub captured_child_content_generation: u64,
     pub page_publication:MountedPagePublication,
@@ -1021,6 +1024,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
     /// 🎟️ Returns each original mounted owner under the caller's unchanged grant.
     pub fn retirement_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep, semio_framework_job::OriginalTurnFailure> {
         self.validate_original_producer_source(cx)?;
+        if self.child_receipt_pending() { return Ok(PluginLifecycleStep::AwaitingInput { reason: "accepted child receipt awaits its owner" }); }
         let grant=cx.retained_grant();let demand=self.retirement_demands(grant.maximum_copy_bytes)?;
         semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|cx,grant|{
             let step=(||->Result<PluginLifecycleStep,semio_framework_job::OriginalTurnFailure>{

@@ -49,6 +49,33 @@ test("keeps opaque and transparent glTF primitives distinct in the SVG", async (
   expect(mesh.material).toBe(materials);
 });
 
+test("source transparency respects the original glTF blend mode", async () => {
+  const { parser } = await new GLTFLoader().parseAsync(JSON.stringify({
+    asset: { version: "2.0" },
+    materials: fixture.sourceOpacity.parts.map(({ mode, storedAlpha }) => ({
+      alphaMode: mode, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, storedAlpha] },
+    })),
+  }), "");
+  const scene = new Scene();
+  const geometry = new BoxGeometry(1, 1, 1);
+  const meshes = await Promise.all(fixture.sourceOpacity.parts.map(async (_, index) => {
+    const mesh = new Mesh(geometry, await parser.getDependency("material", index));
+    mesh.position.x = index ? 1 : -1;
+    scene.add(mesh);
+    return mesh;
+  }));
+  const originals = meshes.map(mesh => mesh.material);
+  expect(originals.map(material => material.transparent)).toEqual([false, true]);
+  expect(originals.map(material => material.opacity)).toEqual(fixture.sourceOpacity.parts.map(part => part.storedAlpha));
+  const dispose = applyIconMaterial(scene, undefined, fixture.sourceOpacity.opacity);
+  try {
+    expect(meshes.map(mesh => mesh.material.opacity)).toEqual(fixture.sourceOpacity.parts.map(part => part.expectedAlpha));
+    const svg = await drawIconSvg(scene, buildIconCamera(request), request, { stroke: "#000000" });
+    for (const { expectedAlpha } of fixture.sourceOpacity.parts) expect(svg).toContain(`fill-opacity="${expectedAlpha}"`);
+  } finally { dispose(); }
+  expect(meshes.map(mesh => mesh.material)).toEqual(originals);
+});
+
 test("section contours respect each material's visibility", async () => {
   const render = async (visible: boolean, hidden: boolean) => {
     const scene = new Scene();

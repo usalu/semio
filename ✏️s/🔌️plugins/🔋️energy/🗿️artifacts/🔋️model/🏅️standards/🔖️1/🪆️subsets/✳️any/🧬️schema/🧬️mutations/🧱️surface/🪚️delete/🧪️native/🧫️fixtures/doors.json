@@ -1,0 +1,289 @@
+{
+  "contract": "semio.energy.original-surface-door-restriction/v1",
+  "collection": "surfaces",
+  "existingRows": [
+    {
+      "id": 10,
+      "name": "host",
+      "zone_id": 1,
+      "class": "ExteriorWall",
+      "vertices_m": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "construction_id": 3,
+      "outside_boundary_condition": "OutdoorAir",
+      "sun_exposed": true,
+      "wind_exposed": true,
+      "multiplier": 1
+    },
+    {
+      "id": 11,
+      "name": "other",
+      "zone_id": 1,
+      "class": "ExteriorWall",
+      "vertices_m": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "construction_id": 3,
+      "outside_boundary_condition": "OutdoorAir",
+      "sun_exposed": true,
+      "wind_exposed": true,
+      "multiplier": 1
+    },
+    {
+      "id": 12,
+      "name": "partner",
+      "zone_id": 1,
+      "class": "ExteriorWall",
+      "vertices_m": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "construction_id": 3,
+      "outside_boundary_condition": {
+        "Interzone": 11
+      },
+      "sun_exposed": true,
+      "wind_exposed": true,
+      "multiplier": 1
+    },
+    {
+      "id": 20,
+      "name": "isolated",
+      "zone_id": 1,
+      "class": "ExteriorWall",
+      "vertices_m": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "construction_id": 3,
+      "outside_boundary_condition": "OutdoorAir",
+      "sun_exposed": true,
+      "wind_exposed": true,
+      "multiplier": 1
+    }
+  ],
+  "model": {
+    "zones": [
+      {
+        "id": 1,
+        "name": "zone",
+        "volume_m3": 100,
+        "multiplier": 1,
+        "conditioned": true,
+        "part_of_total_floor_area": true
+      }
+    ],
+    "constructions": [
+      {
+        "id": 3,
+        "name": "wall",
+        "layer_material_ids": []
+      }
+    ],
+    "fenestrations": [
+      {
+        "id": 7,
+        "name": "aperture",
+        "surface_id": 10,
+        "u_value_w_m2k": 1.6,
+        "shgc": 0.5,
+        "vlt": 0.7,
+        "area_m2": 2,
+        "height_m": 1,
+        "sill_height_m": 0.5,
+        "frame_conductance_w_k": 0,
+        "divider_conductance_w_k": 0,
+        "overhang_depth_m": 0,
+        "overhang_offset_m": 0,
+        "fin_depth_m": 0,
+        "fin_offset_m": 0,
+        "glazing_construction_id": null,
+        "vertices_m": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "id": 8,
+        "name": "empty",
+        "surface_id": 10,
+        "u_value_w_m2k": 1.6,
+        "shgc": 0.5,
+        "vlt": 0.7,
+        "area_m2": 2,
+        "height_m": 1,
+        "sill_height_m": 0.5,
+        "frame_conductance_w_k": 0,
+        "divider_conductance_w_k": 0,
+        "overhang_depth_m": 0,
+        "overhang_offset_m": 0,
+        "fin_depth_m": 0,
+        "fin_offset_m": 0,
+        "glazing_construction_id": null,
+        "vertices_m": []
+      },
+      {
+        "id": 9,
+        "name": "unaffected",
+        "surface_id": 11,
+        "u_value_w_m2k": 1.6,
+        "shgc": 0.5,
+        "vlt": 0.7,
+        "area_m2": 2,
+        "height_m": 1,
+        "sill_height_m": 0.5,
+        "frame_conductance_w_k": 0,
+        "divider_conductance_w_k": 0,
+        "overhang_depth_m": 0,
+        "overhang_offset_m": 0,
+        "fin_depth_m": 0,
+        "fin_offset_m": 0,
+        "glazing_construction_id": null,
+        "vertices_m": []
+      }
+    ],
+    "adjacency_pairs": [
+      {
+        "surface_a_id": 10,
+        "surface_b_id": 11
+      },
+      {
+        "surface_a_id": 11,
+        "surface_b_id": 12
+      }
+    ],
+    "doors": [
+      {
+        "id": 30,
+        "name": "door",
+        "surface_id": 10,
+        "construction_id": 1,
+        "area_m2": 0.4,
+        "height_m": 1.0,
+        "sill_height_m": 0.0,
+        "vertices_m": []
+      }
+    ]
+  },
+  "cases": [
+    {
+      "payload": {
+        "id": 10
+      },
+      "outcome": "referenced"
+    },
+    {
+      "payload": {
+        "id": 99
+      },
+      "outcome": "missing"
+    }
+  ],
+  "cancelAt": [
+    0,
+    1,
+    2,
+    3,
+    8,
+    16,
+    32,
+    64,
+    128,
+    256,
+    512,
+    1000,
+    2000,
+    4000
+  ],
+  "maximumTurns": 50000,
+  "targetCases": [
+    {
+      "kind": "Pair",
+      "payload": {
+        "surfaceAId": 4294967295,
+        "surfaceBId": 7
+      },
+      "segments": [
+        "4294967295",
+        "7"
+      ]
+    },
+    {
+      "kind": "Delete",
+      "payload": {
+        "id": 7
+      },
+      "segments": [
+        "7"
+      ]
+    }
+  ]
+}

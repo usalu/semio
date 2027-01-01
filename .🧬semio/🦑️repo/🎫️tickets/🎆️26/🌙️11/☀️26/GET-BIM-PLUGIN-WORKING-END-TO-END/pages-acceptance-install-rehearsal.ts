@@ -8,7 +8,8 @@ import { promisify } from "node:util";
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { installBimPages, recoverBimPagesCheckoutV1, sealBimPagesCandidateV1 } from "./pages-install.ts";
-import { promoteBimPagesWithVerifiedEvidenceV1 } from "./bim-pages-promotion.ts";
+import { bimPagesPromotionPortsV1, promoteReviewedBimPagesV1 } from "./bim-pages-promotion.ts";
+import { bimFinalSourceNamesV1 } from "./bim-final-source.ts";
 import { readPagesAcceptanceBundleV1 } from "./bim-pages-acceptance-bundle.mjs";
 import { writeCandidate } from "./site/compact-candidate.mjs";
 import { pagesBrowserProofV1, scenariosV1, optionalScenariosV1, houseExportPhasesV1 } from "./bim-acceptance-runner.mjs";
@@ -40,9 +41,9 @@ const git = async (root: string, ...args: string[]) => {
   return result.stdout.trim();
 };
 const put = async (root: string, path: string, bytes: string | Buffer) => { const name = join(root, path); await mkdir(dirname(name), { recursive: true }); await writeFile(name, bytes); };
-const witnesses = (name: string) => { const kind = name.endsWith("Plan") ? "canvas" : "camera"; const before = kind === "canvas" ? 1 : { position:[1,2,3], target:[0,0,0], zoom:1 }; const after = kind === "canvas" ? 2 : { position:[1,2,4], target:[0,0,0], zoom:1 }; return Array.from({length:name.startsWith("zoom") ? 2 : 1}, () => ({kind,before,after})); };
+const witnesses = (name: string) => { const kind = name.endsWith("Plan") ? "canvas" : "camera"; const before = kind === "canvas" ? 1 : { position:[1,2,3], target:[0,0,0], zoom:1 }; const after = kind === "canvas" ? 2 : { position:[1,2,4], target:[0,0,0], zoom:1 }; return Array.from({length:name.startsWith("zoom") ? 2 : 1}, () => ({kind,before,after,observationsMs:[16.7]})); };
 const row = (n: number, target: number) => ({ count: n, withoutVisibleChange: 0, blankFrames: 0, targetMs: target, p95Ms: target, met: true, observationsMs: Array(n).fill(target) });
-const speedReport = (model: string) => ({ model, renderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)", fixture: { id: bimSpeedFixtureIdsV1[model], before: 2, after: 3, fingerprint: bimSpeedModelsV1[model].fingerprint }, samples: 8, failures: [], skipped: [], open: { plan: 1, world: 1 }, actions: { ...Object.fromEntries(Object.entries(bimSpeedActionsV1).map(([k,[n,t]]) => [k,row(n,t)])), "openSchedule.schedule": { count: 1, p95Ms: 1, observationsMs: [1], withoutVisibleChange: 0, blankFrames: 0, targetMs: null, met: null } }, frames: Object.fromEntries(["panPlan", "zoomPlan", "zoomWorld", "orbitWorld"].map(k => [k,{...row(3,16.7),witnesses:witnesses(k)}])) });
+const speedReport = (model: string) => ({ model, renderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)", fixture: { id: bimSpeedFixtureIdsV1[model], before: 2, after: 3, fingerprint: bimSpeedModelsV1[model].fingerprint }, samples: 8, failures: [], skipped: [], open: { plan: 1, world: 1 }, actions: { ...Object.fromEntries(Object.entries(bimSpeedActionsV1).map(([k,[n,t]]) => [k,row(n,t)])), "openSchedule.schedule": { count: 1, p95Ms: 1, observationsMs: [1], withoutVisibleChange: 0, blankFrames: 0, targetMs: null, met: null } }, frames: Object.fromEntries(["panPlan", "zoomPlan", "zoomWorld", "orbitWorld"].map(k => [k,{...row(witnesses(k).length,16.7),witnesses:witnesses(k)}])) });
 const before = ["previous release asset cached", "the drawing changes a stored document", "wall on the first deployment", "the page is the second deployment", "previous asset range is available from the union host", "candidate worker retains both release cohorts", "previous asset remains in the release cache", "cached range did not reach the host", "cached previous asset range survives the update"];
 const after = ["drawing goes on", "and is kept over a reload", "no notice after the reload", "no refused request", "no error"];
 
@@ -80,8 +81,10 @@ export async function rehearsePagesAcceptanceV1() {
     const compilerIdentity = { componentSha256, componentReceiptSha256: hash(text(component)) };
     await assert.rejects(sealBimPagesCandidateV1(candidate,componentSha256,undefined,{...compilerIdentity,componentReceiptSha256:"f".repeat(64)}),/shipped BIM component receipt differs/i);
     const {receiptSha256:candidateSha256}=await sealBimPagesCandidateV1(candidate,componentSha256,undefined,compilerIdentity);
+    const finalSource = text({ schema: "synthetic-bim-source-fixture/v1", sourceCut });
+    await writeFile(join(work, bimFinalSourceNamesV1[0]), finalSource, { flag: "wx" });
     const guardedBuild = { schema:"semio.bim.quarantined-build/v1", task:"@semio-tech/framework-os-dev:build-bim-react-release",
-      candidateReceipt:"7".repeat(64), candidateDigest:sourceCut, laneDigest:"sha256:"+"8".repeat(64),
+      candidateReceipt:hash(finalSource), candidateDigest:sourceCut, laneDigest:"sha256:"+"8".repeat(64),
       laneRoot:work, workspace:work, state:work, raw:work, storeReceipt:join(work,"store.json"), storeReceiptSha256:"9".repeat(64),
       compiler:{sourceRoot:work, provenance:join(work,"compiler.json"), provenanceSha256, componentSha256, componentReceiptSha256:hash(text(component))} };
     const buildPath=join(work,"build.json"), buildBytes=text(guardedBuild); await writeFile(buildPath,buildBytes);
@@ -223,9 +226,10 @@ export async function rehearsePagesAcceptanceV1() {
     await writeFile(reviewPath,pendingReview,{flag:"wx"});
     const promotion={root:generated,checkout,baseline:baselinePath,baselinePin:baselineSha256,
       review:{path:reviewPath,pin:hash(pendingReview)},visual:pointer(records.visual),signal:new AbortController().signal};
-    const promotionCheck=await promoteBimPagesWithVerifiedEvidenceV1({...promotion,apply:false},verifyMountedFixture);
+    const ports=bimPagesPromotionPortsV1({root:work,signal:promotion.signal},verifyMountedFixture);
+    const promotionCheck=await promoteReviewedBimPagesV1({...promotion,apply:false},ports);
     try {assert.deepEqual(await snapshot(),original);} finally {await rm(promotionCheck.bundle.path);}
-    const promotionApply=await promoteBimPagesWithVerifiedEvidenceV1({...promotion,apply:true},verifyMountedFixture);
+    const promotionApply=await promoteReviewedBimPagesV1({...promotion,apply:true},ports);
     await rm(promotionApply.bundle.path);
     for(const [path,value] of incoming) assert.deepEqual(await readFile(join(checkout,path)),Buffer.from(value),path);
     for(const path of ["CNAME","README.md",oldAsset,currentAsset]) assert.deepEqual(await readFile(join(checkout,path)),Buffer.from(current[path]!));

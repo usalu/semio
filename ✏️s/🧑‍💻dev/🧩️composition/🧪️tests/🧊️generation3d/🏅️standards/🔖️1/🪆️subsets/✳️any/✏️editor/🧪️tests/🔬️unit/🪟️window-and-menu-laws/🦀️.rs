@@ -289,6 +289,7 @@ async fn window_measure_labels_are_localized() {
                     }
                 }
                 semio_plugin::WindowMeasure::Slider { id, label, .. } | semio_plugin::WindowMeasure::Number { id, label, .. } => out.push((id.clone(), label.clone().unwrap_or_default())),
+                semio_plugin::WindowMeasure::Action { id, label, .. } => out.push((id.clone(), label.clone())),
                 semio_plugin::WindowMeasure::Toggle { id, label, text, .. } => out.push((id.clone(), label.clone().or_else(|| text.clone()).unwrap_or_default())),
             }
         }

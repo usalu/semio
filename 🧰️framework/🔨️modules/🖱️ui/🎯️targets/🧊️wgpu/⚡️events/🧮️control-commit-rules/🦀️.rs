@@ -104,11 +104,25 @@ pub fn edit_commit_action(node: &Node, text: &str) -> Option<FiredAction> {
                 }
                 DslValue::String(typed)
             } else if let Some(mode) = input.icon_mode() { DslValue::String(semio_ui_declaration::ui::UiIconSelectNode::encode_for_mode(mode, text)) } else { DslValue::String(text.to_string()) };
+            let value = if input.commit.as_deref() == Some(ui_contract::UI_EXPECTED_VALUE_COMMIT) {
+                DslValue::Object(vec![(INTENT_VALUE_FIELD.to_string(), value), ("expectedValue".to_string(), DslValue::String(node.state.expected_edit_value.clone()?))])
+            } else { value };
             let trigger = if commits_on_blur(&node.spec.0) { Trigger::Commit } else { Trigger::Change };
             fired_action(&input.on_change, trigger, value)
         }
         UiNode::NumberStepper(stepper) => typed_number(text, stepper.display_factor, stepper.precision, std::iter::once(stepper.value).chain(stepper.snaps.iter().copied()), stepper.min, stepper.max, stepper.limits.as_ref()).ok().map(|value| constrain_stepper_value(value, stepper)).and_then(|value| fired_action(&stepper.on_absolute, Trigger::Change, DslValue::float(value))),
         _ => None,
+    }
+}
+
+/// 📌️ Captures a new opted-in draft's published base only once.
+pub fn capture_expected_edit_value(node: &mut Node) {
+    if node.state.expected_edit_value.is_none() {
+        if let UiNode::Input(input) = &node.spec.0 {
+            if input.commit.as_deref() == Some(ui_contract::UI_EXPECTED_VALUE_COMMIT) {
+                node.state.expected_edit_value = Some(input.value.clone());
+            }
+        }
     }
 }
 
@@ -484,7 +498,7 @@ const UI_DECIMAL_QUAD_COMMIT: &str = "blurDecimalQuad";
 
 /// 🫰 Reports whether an authored text input keeps a draft until Enter or blur.
 fn input_commits_on_blur(commit: Option<&str>) -> bool {
-    matches!(commit, Some("blur" | UI_DECIMAL_QUAD_COMMIT | "blurRetained" | "blurRetainedBody"))
+    ui_contract::input_commits_on_blur(commit)
 }
 
 /// 🧮 Returns a round-trippable decimal tuple. Signed zeros denote the same coordinate.

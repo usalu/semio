@@ -13,6 +13,8 @@ export const CANONICAL_CHECKPOINT_PAIR_HEADER_MAX_BYTES = 16 * 1024;
 export const CANONICAL_CHECKPOINT_PAIR_RECORD_BYTES = 4 * 1024;
 export const CANONICAL_CHECKPOINT_PAIR_MAX_RECORDS = 16_384;
 export const CANONICAL_CHECKPOINT_PAIR_MAX_PAIR_BYTES = 64 * 1024 * 1024;
+export const CANONICAL_CHECKPOINT_PAIR_MAX_WIRE_BYTES =
+  CANONICAL_CHECKPOINT_PAIR_MAX_PAIR_BYTES + 4 + CANONICAL_CHECKPOINT_PAIR_HEADER_MAX_BYTES + CANONICAL_CHECKPOINT_PAIR_MAX_RECORDS * 22 + 6;
 const CANONICAL_CHECKPOINT_PAIR_FORMAT_VERSION = 1;
 const CANONICAL_CHECKPOINT_PAIR_HEADER = 1;
 const CANONICAL_CHECKPOINT_PAIR_DATA = 2;
@@ -94,8 +96,7 @@ function canonicalCheckpointPairRecordCountV1(packLength: number, sprLength: num
  * data records at contiguous offsets, and whose last payload is the `Complete` terminal. Every
  * refusal is named; a partial, reordered, over-long or unterminated body is never half-accepted. */
 export function decodeCanonicalCheckpointPairV1(input: Uint8Array): CanonicalCheckpointPairV1 {
-  const maximumWire = CANONICAL_CHECKPOINT_PAIR_MAX_PAIR_BYTES + CANONICAL_CHECKPOINT_PAIR_HEADER_MAX_BYTES + CANONICAL_CHECKPOINT_PAIR_MAX_RECORDS * 22 + 6;
-  if (input.length > maximumWire) throw new Error("canonical-checkpoint-pair.oversized");
+  if (input.length > CANONICAL_CHECKPOINT_PAIR_MAX_WIRE_BYTES) throw new Error("canonical-checkpoint-pair.oversized");
   const stream = new CanonicalPairCursor(input);
   const header = stream.frame(CANONICAL_CHECKPOINT_PAIR_HEADER_MAX_BYTES);
   if (header.byte() !== CANONICAL_CHECKPOINT_PAIR_HEADER || header.u32() !== CANONICAL_CHECKPOINT_PAIR_FORMAT_VERSION) throw new Error("canonical-checkpoint-pair.header");

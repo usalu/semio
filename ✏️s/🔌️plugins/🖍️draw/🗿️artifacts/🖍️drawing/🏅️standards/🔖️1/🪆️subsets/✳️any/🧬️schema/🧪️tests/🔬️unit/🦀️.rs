@@ -479,6 +479,33 @@ fn duplicated_group_remaps_internal_boolean_references() {
 }
 
 #[test]
+fn subtree_clone_shared_reference_fixture() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../../🪪️identity/🧪️tests/🧫️fixtures/references.json")).unwrap();
+    let identity=|id:&str|semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(id.to_string().into()).unwrap();
+    let path=create_drawing_path_layer(identity("path"),"Path",Vec::new().into());
+    let mut children=vec![path];
+    for row in fixture["text"].as_array().unwrap() {
+        let id=row["id"].as_str().unwrap();let mut node=create_drawing_text_layer(identity(id),id);
+        let DrawingLayerNode::Text(text)=&mut node else {unreachable!()};
+        text.path=Some(semio_s_artifact_draw_drawing_model::text_path::DrawingTextPath {layer_id:row["reference"].as_str().unwrap().into(),..Default::default()});
+        children.push(node);
+    }
+    let operands=fixture["boolean"].as_array().unwrap().iter().map(|id|id.as_str().unwrap().into()).collect();
+    children.push(create_drawing_boolean_layer(identity("boolean"),"Boolean","union",operands));
+    let mut group=create_drawing_group_layer(identity("group"),"Group");
+    let DrawingLayerNode::Group(body)=&mut group else {unreachable!()};body.children=children.into();
+    body.base.attributes.compositing=Some(semio_s_artifact_draw_drawing_model::compositing::DrawingCompositing {mask:Some(semio_s_artifact_draw_drawing_model::compositing::DrawingMask {mode:Default::default(),source:Some(fixture["mask"].as_str().unwrap().into())}),..Default::default()});
+    let assignments=fixture["assignments"].as_array().unwrap().iter().map(|row|semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment {source:row["source"].as_str().unwrap().into(),target:row["target"].as_str().unwrap().into()}).collect();
+    let DrawingLayerNode::Group(copy)=clone_drawing_layer_node(&group," copy",&assignments).unwrap() else {unreachable!()};
+    for (index,row) in fixture["text"].as_array().unwrap().iter().enumerate() {
+        let DrawingLayerNode::Text(text)=&copy.children[index+1] else {unreachable!()};assert!(text.path.as_ref().unwrap().layer_id.eq_str(row["expected"].as_str().unwrap()));
+    }
+    let DrawingLayerNode::Boolean(boolean)=&copy.children[3] else {unreachable!()};
+    assert_eq!(boolean.children.iter().map(|id|id.to_string_owner()).collect::<Vec<_>>(),serde_json::from_value::<Vec<String>>(fixture["booleanExpected"].clone()).unwrap());
+    assert!(copy.base.attributes.compositing.as_ref().unwrap().mask.as_ref().unwrap().source.as_ref().unwrap().eq_str(fixture["maskExpected"].as_str().unwrap()));
+}
+
+#[test]
 fn text_line_layout_matches_the_shared_fixture() {
     let fixture: serde_json::Value = serde_json::from_str(repo_text!("🧰️framework/🔨️modules/◻️2d/📝️text/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap() {

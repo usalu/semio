@@ -625,6 +625,8 @@ fn encode_surfaces(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(E
 
 fn encode_gains(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(EntityId) -> Option<String>, diagnostics: &mut Vec<Notice>) {
     let mut infiltrations: Vec<(String, Value)> = Vec::new();
+    let wall_exchange = model.infiltrations.iter().any(|row| row.method == InfiltrationMethod::PerExteriorWallArea).then(|| WallInfiltrationExchange::from_document(document)).flatten();
+    let wall_zones = wall_exchange.as_ref().map(|exchange| exchange.model_zone_ids(model, |zone| zone_name_of(zone.id).unwrap_or_default(), |surface| entity_name("Surface", surface.id, &surface.name)));
     for infiltration in &model.infiltrations {
         let name = entity_name("Infiltration", infiltration.id, "");
         let Some(zone) = zone_name_of(infiltration.zone_id) else {
@@ -634,6 +636,15 @@ fn encode_gains(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(Enti
         let (method, magnitude) = match infiltration.method {
             InfiltrationMethod::ScheduledAch => ("AirChanges/Hour", field("air_changes_per_hour", infiltration.design_flow_ach)),
             InfiltrationMethod::PerExteriorArea => ("Flow/ExteriorArea", field("flow_rate_per_exterior_surface_area", infiltration.flow_per_exterior_area_m3_s_m2)),
+            InfiltrationMethod::PerExteriorWallArea => {
+                let exact = wall_exchange.as_ref().zip(wall_zones.as_ref()).is_some_and(|(exchange, zones)|
+                    exchange.supports_schedule(&schedule_name(infiltration.schedule_id)) && zones.get(&zone.trim().to_ascii_lowercase()) == Some(&infiltration.zone_id));
+                if !exact {
+                    diagnostics.push(notice("epjson.infiltration.wall-basis-unsupported", "ZoneInfiltration:DesignFlowRate", &name, "the exact outside-wall basis or constant fraction schedule could not be written", "die exakte Außenwandfläche oder der konstante Anteilszeitplan konnte nicht geschrieben werden"));
+                    continue;
+                }
+                ("Flow/ExteriorWallArea", field("flow_rate_per_exterior_surface_area", infiltration.flow_per_exterior_area_m3_s_m2))
+            }
             InfiltrationMethod::EffectiveLeakageArea | InfiltrationMethod::WindAndStack => {
                 diagnostics.push(notice("epjson.infiltration.method-unsupported", "ZoneInfiltration:DesignFlowRate", &name, "the leakage-area and wind-and-stack methods cannot be written", "die Methoden mit Leckagefläche und Wind und Auftrieb können nicht geschrieben werden"));
                 continue;
@@ -851,7 +862,7 @@ fn encode_outputs(model: &Model, document: &mut Object) {
         variables.push(entry(format!("Output:Variable {}", index + 1), [field("key_value", "*"), field("variable_name", *name), field("reporting_frequency", "Hourly")]));
     }
     for (index, requested) in model.output_variables.iter().enumerate() {
-        if CONTRACT_OUTPUT_VARIABLES.contains(&requested.name.as_str()) {
+        if is_contract_output(&requested.name, &requested.key, requested.reporting_frequency) {
             continue;
         }
         let frequency = match requested.reporting_frequency {

@@ -128,3 +128,9 @@ test("paged PDF xref rows preserve the complete free chain across work grants", 
     if (!expected) throw Error("PDF xref fixture has no work grants");
     expect([...(await renderNode(expected))]).toEqual(xrefRecords.pixels);
 }, 120_000);
+
+test("PDF pattern fill and stroke preserve independent opacity",async()=>{
+ const fixture=JSON.parse(await Bun.file(new URL("../../../../../../🧪️tests/🧫️fixtures/🧱️pattern-opacity/🔣️.json",import.meta.url)).text()),row=fixture.scene;
+ const assets=row.assets.map((a:any)=>({id:a.id,image:{width:a.width,height:a.height,pixels:Uint8Array.from(a.pixels)}})),nodes=row.nodes.map((n:any,index:number)=>({...n,sourcePath:[index],lockedAncestors:0}));const w=bank(),job=new PdfWriteJob({assets,nodes},{...limits,viewBox:row.viewBox,maxOutputBytes:1048576}),bytes=finish(job,4096,w),text=bytes.toString("latin1");
+ expect(text).toContain("/ca 0.25 /CA 1 /BM /Normal");expect(text).toContain("/ca 1 /CA 0.75 /BM /Normal");expect(text).toContain("/SMask");const actual=await renderNode(bytes,32,32),expected=await sharp(Buffer.from(fixture.source)).flatten({background:"white"}).ensureAlpha().raw().toBuffer();for(const point of Object.values(fixture.samples) as number[][]){const at=(point[1]!*32+point[0]!)*4;for(let channel=0;channel<3;channel++)expect(Math.abs(actual[at+channel]!-expected[at+channel]!)).toBeLessThanOrEqual(fixture.pdfChannelTolerance);}close(job,w);conserved(w);
+});

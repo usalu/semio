@@ -568,7 +568,7 @@ fn run_planar_preview(body:&Body,root:PlanarPreviewRoot)->Result<semio_framework
 fn run_planar_preview_roots(body:&Body,root:PlanarPreviewRoot,members:Option<&[SolidId]>)->Result<semio_framework_mesh_engine::MeshData,semio_framework_value::ValueError>{
     use semio_framework_value::RetainedCloneGrant;
     let mut job=TessellationJob::for_planar_shape(root,7,0.01);
-    for paid in 0..1000 {
+    for paid in 0..100_000 {
         let d=job.planar_preview_demand(body,members).unwrap();
         let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};
         let refused=RetainedCloneGrant{maximum_items:0,..grant};
@@ -1161,4 +1161,69 @@ fn reflected_analytic_sphere_pick_has_a_consistent_pole_normal(){
         .filter_map(|(point,normal)|(point==pole).then_some(normal)).collect();
     assert!(!normals.is_empty());
     assert!(normals.into_iter().all(|normal|normal==expected));
+}
+
+#[test]
+fn circular_rim_plan_matches_cap_and_wall_samples() {
+    use semio_framework_3d_brep_axial_face_preview::CircularRimPlan;
+    use std::f64::consts::TAU;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/circular-rim.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let radius = row["radius"].as_f64().unwrap();
+        let tolerance = row["deflection"].as_f64().unwrap();
+        let plan = CircularRimPlan::new(radius * 2.0_f64.sqrt(), TAU, tolerance, 12_000).unwrap();
+        assert_eq!(plan.segments(), row["segments"].as_u64().unwrap() as usize);
+        let curve = Curve3::Circle { frame: Frame3::WORLD, radius };
+        let wall = Surface::Cylinder { frame: Frame3::WORLD, radius };
+        for ordinal in 0..=plan.segments() {
+            let parameter = plan.parameter(0.0, TAU, ordinal).unwrap();
+            let cap = curve.eval(parameter);
+            let wall_point = wall.point_original(parameter, 0.0).unwrap();
+            assert!((cap - wall_point).norm() < 1e-12);
+            if ordinal < plan.segments() {
+                let next = plan.parameter(0.0, TAU, ordinal + 1).unwrap();
+                assert!(radius * (1.0 - ((next - parameter) * 0.5).cos()) <= tolerance);
+            }
+        }
+        assert!(plan.parameter(0.0, TAU, plan.segments() + 1).is_none());
+    }
+    assert!(CircularRimPlan::new(1.0, TAU, 0.0, 100).is_err());
+    assert!(CircularRimPlan::new(1.0, TAU, 0.000001, 3).is_err());
+}
+
+#[test]
+fn funded_cylinder_cap_and_wall_share_rim_samples() {
+    use semio_framework_value::RetainedCloneGrant;
+    for radius in [0.2, 1.0, 2.5] {
+        let mut body = Body::new();
+        let solid = make_cylinder(&mut body, radius, 2.0, &mut OpRecorder::new()).unwrap();
+        let faces = body.solid_faces(solid);
+        let wall = *faces.iter().find(|&&id| matches!(body.surfaces.get(body.faces.get(id).unwrap().surface), Some(Surface::Cylinder { .. }))).unwrap();
+        let cap = *faces.iter().find(|&&id| matches!(body.surfaces.get(body.faces.get(id).unwrap().surface), Some(Surface::Plane { .. }))).unwrap();
+        let cap_mesh = run_planar_preview(&body, PlanarPreviewRoot::Face(cap)).unwrap();
+        let mut job = TessellationJob::for_axial_face_preview(wall, 1, 0.01);
+        let mut wall_mesh = None;
+        for _ in 0..30_000 {
+            let d = job.axial_face_preview_demand(&body, wall, 1).unwrap();
+            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: d.copy_bytes, maximum_capacity_bytes: d.capacity_bytes, maximum_release_bytes: d.release_bytes, maximum_depth: d.depth };
+            if let Some(mesh) = job.step_axial_face_preview(&body, wall, 1, grant).unwrap().0 { wall_mesh = Some(mesh); break; }
+        }
+        let wall_mesh = wall_mesh.expect("funded cylinder wall");
+        let label = cap_mesh.component_references["edge"].iter().find(|label| wall_mesh.component_references["edge"].contains(label)).unwrap();
+        let segments = |mesh: &semio_framework_mesh_engine::MeshData| {
+            let id = mesh.component_references["edge"].iter().position(|value| value == label).unwrap() as u32;
+            mesh.edge_ids.iter().enumerate().filter(|(_, value)| **value == id)
+                .map(|(index, _)| <[f32; 6]>::try_from(&mesh.edge_positions[index * 6..index * 6 + 6]).unwrap()).collect::<Vec<_>>()
+        };
+        let cap_segments = segments(&cap_mesh);
+        let wall_segments = segments(&wall_mesh);
+        assert_eq!(cap_segments.len(), wall_segments.len());
+        for cap_segment in cap_segments {
+            assert!(wall_segments.iter().any(|wall_segment| {
+                let close = |a: &[f32], b: &[f32]| a.iter().zip(b).all(|(a,b)| (a-b).abs() < 1e-5);
+                (close(&cap_segment[..3], &wall_segment[..3]) && close(&cap_segment[3..], &wall_segment[3..])) ||
+                    (close(&cap_segment[..3], &wall_segment[3..]) && close(&cap_segment[3..], &wall_segment[..3]))
+            }));
+        }
+    }
 }

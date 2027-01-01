@@ -1,0 +1,7 @@
+# Explicit native Energy JSON envelopes
+
+Native Energy snapshots now require all five fields declared by the authored snapshot schema, and the schema value must be `energy.model`. Shared format dispatch honors an explicit schema tag before relying on the EnergyPlus `Building` discriminator, so a foreign envelope cannot be imported as an unrelated EnergyPlus building. A foreign tag produces the typed `energy.import.not-energy-json` notice with English and German wording. Untagged EnergyPlus objects retain their existing route.
+
+The mounted native-file law checks the direct JSON codec, auto-format decoder and editor ingress against the neutral cases. Independent Ajv validation of the actual authored schemas passed all seven cases in `20261231T181634054Z-93379-ve2e6h`. Import, snapshot and editor integration source limits passed in `20261231T181534222Z-85671-jr4xkr` and `20261231T181534222Z-85672-jdxjw0`; Rust and the changed browser source parsed in `20261231T181650440Z-95535-tmejv9`. The updated browser evidence includes a foreign native wrapper that contains a `Building` object, requires a localized typed refusal and checks that the current artifact tree is preserved. The 25 acceptance evidence tests passed in `20261231T181634054Z-93380-bv94z2`.
+
+Native execution and candidate browser verification remain pending. The separate paged JSON grammar and paid typed reconstruction work remain open. No paged file parsing capability is inferred from this correction.

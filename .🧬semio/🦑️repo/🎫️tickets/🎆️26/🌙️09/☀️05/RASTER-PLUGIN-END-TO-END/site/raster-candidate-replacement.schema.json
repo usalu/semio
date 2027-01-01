@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "sameFrontier",
+      "sameKey",
+      "sameImage",
+      "grant",
+      "cleanup",
+      "preserved"
+    ],
+    "properties": {
+      "sameFrontier": {
+        "type": "boolean"
+      },
+      "sameKey": {
+        "type": "boolean"
+      },
+      "sameImage": {
+        "type": "boolean"
+      },
+      "grant": {
+        "type": "boolean"
+      },
+      "cleanup": {
+        "type": "boolean"
+      },
+      "preserved": {
+        "type": "boolean"
+      }
+    },
+    "additionalProperties": false
+  }
+}

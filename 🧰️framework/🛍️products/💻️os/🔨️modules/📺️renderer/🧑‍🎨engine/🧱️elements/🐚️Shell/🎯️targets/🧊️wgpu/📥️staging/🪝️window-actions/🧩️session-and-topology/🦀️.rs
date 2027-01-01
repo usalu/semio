@@ -286,6 +286,10 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                             drop(admitted);
                             self.docs.drain_retained_document_arenas();
                             if let Some(workspace) = self.dock.hosted_workspace.as_mut() { workspace.pending = None; workspace.pending_mode = None; workspace.pending_authored_ids = None; }
+                            if !mode_transition {
+                                let name = kind.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale());
+                                self.chrome.show_window_focus_notice(shell_chrome_string("window.focus.refused", self.prefs.locale_id == "de").replace("{name}", name.as_ref()), false);
+                            }
                             return Err("shell: hosted window body failed to render".into());
                         }
                     }
@@ -301,6 +305,15 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 let _ = self.docs.replace_spawned_session(Some(next.clone()));
                 previous_spawned_session = Some(next);
                 if let Some(workspace) = self.dock.hosted_workspace.as_mut() { workspace.dock = candidate; workspace.pending = None; workspace.pending_mode = None; if let Some(authored) = workspace.pending_authored_ids.take() { workspace.authored_ids = authored; } workspace.revision += 1; }
+                if !mode_transition {
+                    if let Some((_, kind_id)) = roster.iter().find(|(id, _)| id == &focus) {
+                        if let Some(kind) = app.window_kinds.iter().find(|kind| &kind.id == kind_id) {
+                            let name = kind.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale());
+                            self.chrome.show_window_focus_notice(shell_chrome_string("window.focus.opened", self.prefs.locale_id == "de").replace("{name}", name.as_ref()), true);
+                        }
+                    }
+                    self.input.accessibility_focused_control_id = None;
+                }
                 self.windows.active_window_id = Some(focus);
                 let mut retirement_pending = false;
                 for id in removed {

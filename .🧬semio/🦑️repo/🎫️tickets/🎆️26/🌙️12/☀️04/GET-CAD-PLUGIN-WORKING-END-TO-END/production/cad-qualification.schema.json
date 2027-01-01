@@ -16,7 +16,7 @@
   ],
   "properties": {
     "version": {
-      "const": 4
+      "const": 5
     },
     "host": {
       "const": "cad.semio-tech.com"

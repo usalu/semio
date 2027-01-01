@@ -1,5 +1,5 @@
 import {shows, until, type Context, type Scenario} from "../lib.ts";
-import {annualFromWindow, choose, control, csv, download, fresh, node, options, results, resultsExample, section, table, type Table} from "../files.ts";
+import {annualFromWindow, choose, control, csv, download, fresh, language, node, options, results, resultsExample, section, table, type Table} from "../files.ts";
 import {control as inspected, deselect, families, listed, pick} from "../model.ts";
 
 const SECTIONS: [string, RegExp, "table" | "chart" | "inputs" | "findings"][] = [
@@ -31,8 +31,39 @@ export const scenario: Scenario = {id: "results", title: "Results window: sectio
   if (!context.check("600 loaded", await resultsExample(context, "600"))) return;
   if (!context.check("results tab", await results(context))) return;
   context.check("empty state", await shows(context, /No results yet: start the energy simulation/u));
+  if (context.check("variation preview available before running", await section(context, /^Variation plan$/u))) {
+    context.check("variation plan exposes three axes and no start button",
+      await context.page.locator(control("parametric.0.parameter.select")).count() > 0 &&
+      await context.page.locator(control("parametric.1.parameter.select")).count() > 0 &&
+      await context.page.locator(control("parametric.2.parameter.select")).count() > 0 &&
+      await shows(context, /Plan preview only. No simulations have been started\./u) &&
+      await context.page.getByRole("button", {name: /^Start (parametric )?runs$/iu}).count() === 0);
+    const selectAxis = async (index: number, label: RegExp) => {
+      const selected = await choose(context, control(`parametric.${index}.parameter.select`), label);
+      await context.page.waitForTimeout(800);
+      return selected;
+    };
+    const target = async (index: number) => {
+      const selected = await choose(context, control(`parametric.${index}.target.select`), /^Floor Insulation$/u);
+      await context.page.waitForTimeout(800);
+      return selected;
+    };
+    const entered = await selectAxis(0, /^Building rotation$/u) && await enter(context, "parametric.0.values", "0;90") &&
+      await selectAxis(1, /^Layer thickness$/u) && await target(1) && await enter(context, "parametric.1.values", "0.05;0.1") &&
+      await selectAxis(2, /^Conductivity$/u) && await target(2) && await enter(context, "parametric.2.values", "0.04;0.08");
+    context.check("three-axis known-material plan counts baseline", entered && await shows(context, /Runs in this plan, including baseline: 9/u));
+    context.check("variation input validation", await enter(context, "parametric.0.values", "east") && await shows(context, /Input 1: A value is not a number\./u));
+    await enter(context, "parametric.0.values", "0;90");
+    const german = await language(context, "de") && await results(context);
+    context.check("variation preview is German and retains the plan", german &&
+      await shows(context, /Nur Planvorschau\. Es wurden keine Simulationen gestartet\./u) &&
+      await shows(context, /Größe 1/u) && await shows(context, /Werte 1/u) &&
+      await shows(context, /Läufe in diesem Plan einschließlich Ausgangsvariante: 9/u));
+    if (!context.check("restore English after variation preview", await language(context, "en") && await results(context))) return;
+  }
   if (!context.check("annual run", await annualFromWindow(context))) return;
   await results(context);
+  await section(context, /^Annual summary$/u);
   context.check("banner names the weather", /Weather: /u.test(await node(context, "banner").innerText().catch(() => "")));
 
   for (const [id, label, kind] of SECTIONS) {
@@ -81,6 +112,19 @@ export const scenario: Scenario = {id: "results", title: "Results window: sectio
   const curve = (await table(context))?.rows ?? [];
   context.check("duration curve falls", curve.length === 9 && curve.every((cells, index) => !index || figure(cells[2]!) <= figure(curve[index - 1]![2]!)), curve.map(cells => cells[2]).join(" "));
 
+  await section(context, /^Energy prices$/u);
+  const priceRoundTrip = async (value: string): Promise<boolean> => {
+    if (!await enter(context, "electricityPerKwh", value) || !await section(context, /^Annual summary$/u)) return false;
+    if (!await until(async () => await context.page.locator(control("electricityPerKwh.input")).count() === 0, 10_000, 200)) return false;
+    if (!await section(context, /^Energy prices$/u)) return false;
+    return Boolean(await until(async () => {
+      const field = context.page.locator(control("electricityPerKwh.input")).first();
+      return await field.isVisible().catch(() => false) && await field.inputValue().catch(() => null) === value;
+    }, 10_000, 200));
+  };
+  context.check("entered zero survives price section remount", await priceRoundTrip("0"));
+  await section(context, /^Energy prices$/u);
+  context.check("cleared price survives price section remount", await priceRoundTrip(""));
   await section(context, /^Energy prices$/u);
   context.check("prices typed", await enter(context, "currency", "EUR") && await enter(context, "electricityPerMonth", "10") && await enter(context, "electricityPerKwh", "0,30"));
   await section(context, /^Annual summary$/u);
@@ -141,9 +185,17 @@ export const scenario: Scenario = {id: "results", title: "Results window: sectio
   };
   const firstKept = await keep("#1");
   context.check("first run kept", firstKept?.columns.join("|") === "Figure|Current run|#1|Current minus #1", firstKept?.columns.join("|"));
+  const matched = row(firstKept, /^Cost less export revenue/u);
+  const matchingDifference = matched?.[3]?.match(/-?\d+(?:[.,]\d+)?/u)?.[0];
+  context.check("matching tariff bases compare the same run at zero",
+    /\bEUR\b/u.test(matched?.[1] ?? "") && /\bEUR\b/u.test(matched?.[2] ?? "") &&
+    matchingDifference !== undefined && figure(matchingDifference) === 0, matched?.join(" | "));
   if (!context.check("900 loaded", await resultsExample(context, "900"))) return;
   if (!context.check("second annual run", await annualFromWindow(context))) return;
   await results(context);
+  if (!context.check("second run uses USD prices", await section(context, /^Energy prices$/u) &&
+    await enter(context, "currency", "USD") && await enter(context, "electricityPerMonth", "10") &&
+    await enter(context, "electricityPerKwh", "0,30"))) return;
   await section(context, /^Run comparison$/u);
   const secondPublished = await until(async () => {
     const shown = await table(context);
@@ -156,6 +208,11 @@ export const scenario: Scenario = {id: "results", title: "Results window: sectio
   context.check("two kept runs", at("#1") > 0 && at("#2") > 0 && compared!.total === 13, compared?.columns.join("|"));
   const heating = row(compared, /^Ideal loads \[kWh\]$/u);
   context.check("kept runs differ by the model", heating && at("#1") > 0 && at("#2") > 0 && figure(heating[at("#1")]!) !== figure(heating[at("#2")]!) && Math.abs(figure(heating[at("Current minus #1")]!) - (figure(heating[1]!) - figure(heating[at("#1")]!))) <= 0.2, heating?.join(" ; "));
+  const cost = row(compared, /^Cost less export revenue/u);
+  const costDifference = at("Current minus #1");
+  context.check("different currencies prevent a cost difference", costDifference > 0 &&
+    /\bUSD\b/u.test(cost?.[1] ?? "") && /\bEUR\b/u.test(cost?.[at("#1")] ?? "") &&
+    cost?.[costDifference] === "–", cost?.join(" | "));
   await context.shot("two-runs");
 
   await deselect(context);

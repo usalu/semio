@@ -1,4 +1,5 @@
 /** 🎯️ Strict private Shell-to-browser-actor action handoff. */
+import { APP_CHANNEL_VERSION } from "../../🧾️app-channel/🔢️request-sequence/🟦️.ts";
 import { admitSegmentedDownloadOperationId, SEGMENTED_DOWNLOAD_CONTRACT } from "../../🎭️actor/📮️shard-client/📤️segmented-download/🟦️.ts";
 import { decodeRetainedByteRangePlan } from "../🔍️document-query/retained-byte-range-plan.ts";
 import { decodePackValue } from "../../🎁️packs/🟦️.ts";
@@ -17,7 +18,7 @@ export const BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM = 4_096;
 export const BROWSER_ACTOR_ACTION_HOST_EFFECT_MAXIMUM = 1;
 export const BROWSER_ACTOR_ACTION_HISTORY_PATCH_MAXIMUM = 8;
 export const BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM = 4096;
-export const BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION = 29;
+export const BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION = APP_CHANNEL_VERSION;
 
 export type BrowserActorActionScopeV1 = { readonly spaceId: string; readonly documentId: string };
 

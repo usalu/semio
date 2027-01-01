@@ -11,7 +11,7 @@ from tempfile import NamedTemporaryFile
 import time
 
 TICKET = Path(__file__).resolve().parent
-ACCEPTANCE_ID = "20261230T190053546Z-19878-2b3yss"
+ACCEPTANCE_ID = "20270101T105407042Z-14615-tsio5o"
 ACCEPTANCE_SCRIPT = TICKET / "run-pinned-pages-acceptance-dec30.py"
 PUBLISHER = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📜️script.ts"
 
@@ -117,6 +117,7 @@ def promote(workspace: Path, acceptance, pin: tuple[str, str]) -> None:
             subprocess.run(promotion_command(candidate, destination, plan, previous_manifest_sha256=baseline[1]), cwd=workspace, check=True)
     if journal.exists() or journal.is_symlink():
         raise ValueError("The Pages publisher has an unfinished installation journal")
+    acceptance.verified_candidate(destination, workspace, installed=True)
     installed = checker.inspect(candidate, destination, True)
     if installed["protected"] != recorded["protected"] or installed["receiptSha256"] != recorded["receiptSha256"]:
         raise ValueError("The site receipt or a protected Pages file changed during Draw promotion")

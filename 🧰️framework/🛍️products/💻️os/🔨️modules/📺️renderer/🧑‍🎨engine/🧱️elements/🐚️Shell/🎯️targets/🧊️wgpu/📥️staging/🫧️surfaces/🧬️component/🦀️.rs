@@ -58,6 +58,7 @@ pub struct DeferredHostEffects {
     pub backbone_retry: Option<semio_framework::kernel::Effect>,
     pub session: Option<(String, u32)>,
     pub action_owner: Option<(String, u32)>,
+    pub dialog_origin: Option<semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin>,
     pub controller_id: String,
     pub effects: std::vec::IntoIter<semio_framework::kernel::Effect>,
     pub cause: Option<u64>,
@@ -168,27 +169,73 @@ pub enum DeferredDocumentLoad {
 
 /// 📮️ One queued action and the exact instance that emitted it, when it has a guest owner.
 #[derive(Clone, Debug)]
-pub struct DeferredAction { pub action: ActionDescriptor, pub owner: Option<(String, u32)>, pub cause: Option<u64> }
+pub struct DeferredAction { pub action: ActionDescriptor, pub owner: Option<(String, u32)>, pub cause: Option<u64>, pub world_nudge: Option<WorldNudgeWitness>, pub window_blur: Option<WindowBlurWitness>, pub dialog_origin: Option<semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin> }
+
+/// 🪟️ The exact mounted window and program that accepted focus.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WindowBlurWitness { pub window_id: String, pub mount: String, pub owner: (String, u32, String), pub controller: String }
+
+/// 🪪️ The retained scene and concrete control mount that accepted a keyboard move.
+#[derive(Clone, Debug)]
+pub struct WorldNudgeWitness { pub scene: semio_renderer_wgpu_contracts::ScenePointerTarget, pub window_id: String, pub mount: String }
+
+/// ⏱️ The trailing edge of one keyboard selection move.
+pub const WORLD_NUDGE_BURST_MS: f64 = 300.0;
+
+/// ⏱️ One selection-bound trailing-edge keyboard move.
+#[derive(Clone, Debug)]
+pub struct WorldNudgeBurst { pub witness: WorldNudgeWitness, pub owner: (String, u32), pub controller: String, pub mode: String, pub ids: Vec<String>, pub delta: [f64; 3], pub due_ms: f64 }
+
+impl WorldNudgeBurst {
+    pub fn same_target(&self, other: &Self) -> bool {
+        self.witness.scene.same_component_host(&other.witness.scene) && self.witness.window_id == other.witness.window_id && self.witness.mount == other.witness.mount && self.owner == other.owner && self.controller == other.controller && self.mode == other.mode && self.ids == other.ids
+    }
+    pub fn into_deferred(self) -> Option<DeferredAction> {
+        if self.delta.iter().all(|value| *value == 0.0) { return None; }
+        let action = ActionDescriptor { controller_id: self.controller, action: "translateSelection".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "surfaceId": self.witness.scene.surface_id.clone(), "windowId": self.witness.window_id.clone(), "mode": self.mode, "ids": self.ids, "dx": self.delta[0], "dy": self.delta[1], "dz": self.delta[2] }) };
+        Some(DeferredAction { action, owner: Some(self.owner), cause: None, world_nudge: Some(self.witness), window_blur: None, dialog_origin: None })
+    }
+}
 
 /// 📬️ Ordered shell actions, retaining guest ownership until dispatch; delayed ones wait apart until they are due.
 #[derive(Default)]
-pub struct DeferredActions(Vec<DeferredAction>, Vec<(f64, DeferredAction)>);
+pub struct DeferredActions(Vec<DeferredAction>, Vec<(f64, DeferredAction)>, Option<WorldNudgeBurst>);
 impl DeferredActions {
     pub fn push(&mut self, action: ActionDescriptor) { self.push_caused(action, None, None); }
     pub fn push_owned(&mut self, action: ActionDescriptor, owner: (String, u32)) { self.push_caused(action, Some(owner), None); }
-    pub fn push_caused(&mut self, action: ActionDescriptor, owner: Option<(String, u32)>, cause: Option<u64>) { self.0.push(DeferredAction { action, owner, cause }); }
+    pub fn push_window_blur(&mut self, action: ActionDescriptor, witness: WindowBlurWitness) {
+        let owner = Some((witness.owner.0.clone(), witness.owner.1));
+        self.0.push(DeferredAction { action, owner, cause: None, world_nudge: None, window_blur: Some(witness), dialog_origin: None });
+    }
+    pub fn push_dialog(&mut self, action: ActionDescriptor, origin: Option<semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin>) {
+        let owner = origin.as_ref().map(|origin| origin.owner.clone());
+        self.0.push(DeferredAction { action, owner, cause: None, world_nudge: None, window_blur: None, dialog_origin: origin });
+    }
+    pub fn push_caused(&mut self, action: ActionDescriptor, owner: Option<(String, u32)>, cause: Option<u64>) { self.0.push(DeferredAction { action, owner, cause, world_nudge: None, window_blur: None, dialog_origin: None }); }
     pub fn extend(&mut self, actions: impl IntoIterator<Item = ActionDescriptor>) { for action in actions { self.push(action); } }
     pub fn is_empty(&self) -> bool { self.0.is_empty() }
     pub fn len(&self) -> usize { self.0.len() }
-    pub fn clear(&mut self) { self.0.clear(); self.1.clear(); }
+    pub fn clear(&mut self) { self.0.clear(); self.1.clear(); self.2 = None; }
     /// ⏲️ Holds an action back until the wall clock reaches `due_ms`.
-    pub fn push_at(&mut self, due_ms: f64, action: ActionDescriptor, owner: Option<(String, u32)>, cause: Option<u64>) { self.1.push((due_ms, DeferredAction { action, owner, cause })); }
+    pub fn push_at(&mut self, due_ms: f64, action: ActionDescriptor, owner: Option<(String, u32)>, cause: Option<u64>) { self.1.push((due_ms, DeferredAction { action, owner, cause, world_nudge: None, window_blur: None, dialog_origin: None })); }
     /// 📤️ Takes the queued actions for dispatch; delayed ones stay.
     pub fn take_ready(&mut self) -> Vec<DeferredAction> { std::mem::take(&mut self.0) }
     /// ⏰️ When the earliest delayed action is due.
-    pub fn next_due_ms(&self) -> Option<f64> { self.1.iter().map(|(due, _)| *due).min_by(f64::total_cmp) }
+    pub fn next_due_ms(&self) -> Option<f64> { self.1.iter().map(|(due, _)| *due).chain(self.2.iter().map(|burst| burst.due_ms)).min_by(f64::total_cmp) }
+    pub fn push_world_nudge(&mut self, next: WorldNudgeBurst) -> bool {
+        let flushed = if self.2.as_ref().is_some_and(|current| !current.same_target(&next) || current.due_ms <= next.due_ms - WORLD_NUDGE_BURST_MS || current.delta.iter().zip(next.delta).any(|(value, delta)| !(value + delta).is_finite())) { self.flush_world_nudge() } else { false };
+        if let Some(current) = &mut self.2 {
+            for (value, delta) in current.delta.iter_mut().zip(next.delta) { *value += delta; }
+            current.due_ms = next.due_ms;
+        } else { self.2 = Some(next); }
+        flushed
+    }
+    pub fn flush_world_nudge(&mut self) -> bool {
+        if let Some(action) = self.2.take().and_then(WorldNudgeBurst::into_deferred) { self.0.push(action); true } else { false }
+    }
     /// 🛎️ Queues every delayed action that is due at `now_ms`, in the order they were raised.
     pub fn promote_due(&mut self, now_ms: f64) {
+        if self.2.as_ref().is_some_and(|burst| burst.due_ms <= now_ms) { self.flush_world_nudge(); }
         let (due, waiting): (Vec<_>, Vec<_>) = std::mem::take(&mut self.1).into_iter().partition(|(due, _)| *due <= now_ms);
         self.0.extend(due.into_iter().map(|(_, action)| action));
         self.1 = waiting;

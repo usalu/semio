@@ -29,5 +29,21 @@
       "cut": [0, 0, -1, -0.5],
       "hit": null
     }
-  ]
+  ],
+  "topologyCases": [
+    {"id": "default triangles", "bodyMode": null, "recordMode": null, "indices": [0, 1, 2], "hit": [0.25, 0.25, 1]},
+    {"id": "line pairs cannot create a triangular face", "bodyMode": "lines", "recordMode": null, "indices": [0, 1, 2, 0], "hit": null},
+    {"id": "points cannot create a triangular face", "bodyMode": "points", "recordMode": null, "indices": [0, 1, 2], "hit": null},
+    {"id": "record line topology wins over body triangles", "bodyMode": "triangles", "recordMode": "lines", "indices": [0, 1, 2, 0], "hit": null},
+    {"id": "record triangle topology wins over body lines", "bodyMode": "lines", "recordMode": "triangles", "indices": [0, 1, 2], "hit": [0.25, 0.25, 1]}
+  ],
+  "mixedTransforms": {
+    "origin": [0.25, 0.25, 4],
+    "instances": [
+      {"id": "reflected", "position": [-8, 0, 2], "rotation": [0, 0, 1, 0], "scale": [-2, 3, 1]},
+      {"id": "matrix", "matrix": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 6, 0, 2, 1]},
+      {"id": "plain", "x": 0, "z": 1}
+    ],
+    "hit": [0.25, 0.25, 1]
+  }
 }

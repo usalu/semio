@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Incremental certified thumbnail transfer",
+  "type": "object",
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "identity",
+          "events",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "identity": {
+            "$ref": "#/$defs/identity"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "step",
+                    "cancel",
+                    "close"
+                  ]
+                },
+                "budget": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "current": {
+                  "$ref": "#/$defs/identity"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "expected": {
+            "type": "object",
+            "required": [
+              "state",
+              "copied"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "active",
+                  "complete",
+                  "retired"
+                ]
+              },
+              "copied": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "required": [
+        "generation",
+        "revision",
+        "incarnation",
+        "key",
+        "image"
+      ],
+      "properties": {
+        "generation": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "incarnation": {
+          "type": "integer"
+        },
+        "key": {
+          "type": "string"
+        },
+        "image": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

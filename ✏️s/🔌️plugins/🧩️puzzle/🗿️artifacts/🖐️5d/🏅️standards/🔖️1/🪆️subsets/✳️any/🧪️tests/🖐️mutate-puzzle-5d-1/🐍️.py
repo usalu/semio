@@ -79,13 +79,13 @@ when a verb sets it to the other value, and the inverse scenario then requires i
 PART_2D_FIELDS = {"edit-part2d-text": "text", "change-part2d-icon": "iconKind", "change-part2d-hidden": "hidden", "change-part2d-locked": "locked"}
 """✏️ The four single-field setters that write inside a part's 2d facet."""
 
-PART_3D_FIELDS = {"move-part3d": "origin", "rotate-part3d": "orientation", "scale-part3d": "scale", "change-part3d-mesh": "meshUrl", "edit-part3d-label": "label"}
-"""🧊 The five single-field setters that write inside a part's 3d facet."""
+PART_3D_FIELDS = {"move-part3d": "origin", "rotate-part3d": "orientation", "scale-part3d": "scale", "change-part3d-mesh": "meshUrl", "select-part3d-representation": "representationId", "edit-part3d-label": "label"}
+"""🧊 The single-field setters that write inside a part's 3d facet."""
 
 PART_FIELDS = {"change-part-kind": "partKind", "change-part-anchor": "anchor"}
 """🧩 The two setters that write on the part itself rather than on one of its facets."""
 
-ARGUMENT_OF = {"edit-part2d-text": "newText", "change-part2d-icon": "newIconKind", "change-part2d-hidden": "newHidden", "change-part2d-locked": "newLocked", "move-part3d": "newOrigin", "rotate-part3d": "newOrientation", "scale-part3d": "newScale", "change-part3d-mesh": "newMeshUrl", "edit-part3d-label": "newLabel", "change-part-kind": "newPartKind", "change-part-anchor": "newAnchor"}
+ARGUMENT_OF = {"edit-part2d-text": "newText", "change-part2d-icon": "newIconKind", "change-part2d-hidden": "newHidden", "change-part2d-locked": "newLocked", "move-part3d": "newOrigin", "rotate-part3d": "newOrientation", "scale-part3d": "newScale", "change-part3d-mesh": "newMeshUrl", "select-part3d-representation": "newRepresentationId", "edit-part3d-label": "newLabel", "change-part-kind": "newPartKind", "change-part-anchor": "newAnchor"}
 """🔤️ What each single-field setter calls its argument."""
 
 PART_2D_GEOMETRY = (("shape", "newShape"), ("radius", "newRadius"), ("width", "newWidth"), ("height", "newHeight"))
@@ -117,6 +117,7 @@ KINDS = (
     "rotate-part3d",
     "scale-part3d",
     "change-part3d-mesh",
+    "select-part3d-representation",
     "edit-part3d-label",
     "change-part-kind",
     "change-part-anchor",

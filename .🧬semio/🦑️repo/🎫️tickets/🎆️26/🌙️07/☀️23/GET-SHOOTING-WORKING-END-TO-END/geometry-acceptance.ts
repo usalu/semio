@@ -54,6 +54,7 @@ async function instance(page: Page, id: string): Promise<Instance> {
 async function drag(page: Page, id: string, label: "Move" | "Rotate" | "Scale", field: "position" | "rotation" | "scale"): Promise<Instance> {
   const world = page.locator(worldSelector).first();
   const canvas = world.locator("canvas").first();
+  console.log(`Checking ${label} gumball`);
   const before = await instance(page, id);
   const tool = page.getByRole("button", { name: label, exact: true });
   if (!await tool.isVisible()) {
@@ -66,6 +67,7 @@ async function drag(page: Page, id: string, label: "Move" | "Rotate" | "Scale", 
     const selection = JSON.parse(element?.getAttribute("data-selection-json") ?? "{}");
     return selection.gumballActive && selection.transformMode === label.toLowerCase() && JSON.parse(element?.getAttribute("data-gumball-hits") ?? "[]").length > 0;
   }, { selector: worldSelector, label }, { timeout: 30000 });
+  console.log(`${label} gumball active`);
   const box = await canvas.boundingBox(); assert(box);
   const hits = JSON.parse((await world.getAttribute("data-gumball-hits"))!) as { kind: string; sx: number; sy: number }[];
   const origin = hits.find(hit => hit.kind === "origin"); assert(origin);
@@ -81,8 +83,10 @@ async function drag(page: Page, id: string, label: "Move" | "Rotate" | "Scale", 
   assert(point, `No ${label} gumball handle was hit`);
   const dx = point.x - origin.sx, dy = point.y - origin.sy, length = Math.hypot(dx, dy) || 1;
   const direction = label === "Rotate" ? [-dy / length, dx / length] : [dx / length, dy / length];
+  console.log(`${label} handle ${point.handle} hit`);
   await page.mouse.down();
   await page.waitForFunction(({ selector, handle }) => document.querySelector(selector)?.getAttribute("data-gumball-drag-handle") === handle, { selector: worldSelector, handle: point.handle }, { timeout: 5000 });
+  console.log(`${label} drag started`);
   await page.mouse.move(box.x + point.x + direction[0]! * 70, box.y + point.y + direction[1]! * 70, { steps: 12 });
   await page.mouse.up();
   await page.waitForFunction(({ selector, id, field, previous }) => {
@@ -90,6 +94,7 @@ async function drag(page: Page, id: string, label: "Move" | "Rotate" | "Scale", 
     const value = rows.find(row => row.id === id)?.[field];
     return Array.isArray(value) && JSON.stringify(value) !== previous;
   }, { selector: worldSelector, id, field, previous: JSON.stringify(before[field]) }, { timeout: 30000 });
+  console.log(`${label} instance changed`);
   return instance(page, id);
 }
 
@@ -111,6 +116,13 @@ page.on("pageerror", error => errors.push(error.message));
 try {
   const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 }); assert(response?.ok());
   await waitForDrawing(page);
+  console.log("Initial drawing ready");
+  await page.getByRole("button", { name: "Inspection", exact: true }).click();
+  const framing = page.getByRole("combobox", { name: "Framing", exact: true });
+  await framing.click(); await page.getByRole("option", { name: "Manual", exact: true }).click();
+  await framing.getByText("Manual", { exact: true }).waitFor({ timeout: 30000 });
+  console.log("Manual shot framing published");
+
   await page.getByRole("menuitem", { name: "File", exact: true }).click();
   const chooser = page.waitForEvent("filechooser", { timeout: 30000 });
   await page.getByText("Import 3D model…", { exact: true }).click();
@@ -119,34 +131,55 @@ try {
   await page.getByText(name, { exact: true }).waitFor({ timeout: 30000 });
   const world = page.locator(worldSelector).first();
   await page.waitForFunction(({ selector, name }) => (JSON.parse(document.querySelector(selector)?.getAttribute("data-instances-json") ?? "[]") as Instance[]).some(row => row.label === name), { selector: worldSelector, name }, { timeout: 30000 });
+  console.log("Imported instance published");
   const rows = JSON.parse((await world.getAttribute("data-instances-json"))!) as Instance[];
   const id = rows.find(row => row.label === name)?.id; assert(id);
   await page.getByText(name, { exact: true }).click();
+  const canvas = world.locator("canvas").first();
+  const box = await canvas.boundingBox(); assert(box);
+  let picked = false;
+  for (let y = 12; y < box.height - 12 && !picked; y += 24) for (let x = 12; x < box.width - 12 && !picked; x += 24) {
+    await page.mouse.move(box.x + x, box.y + y);
+    const selection = JSON.parse((await world.getAttribute("data-selection-json")) ?? "{}");
+    if (selection.hoverTarget?.id === id) {
+      await page.mouse.click(box.x + x, box.y + y);
+      try {
+        await page.waitForFunction(({ selector, id }) => JSON.parse(document.querySelector(selector)?.getAttribute("data-selection-json") ?? "{}").selectedIds?.includes(id), { selector: worldSelector, id }, { timeout: 1500 });
+        picked = true;
+      } catch { }
+    }
+  }
+  assert(picked, `Could not hit imported asset ${id} in the world`);
   await page.waitForFunction(({ selector, id }) => JSON.parse(document.querySelector(selector)?.getAttribute("data-selection-json") ?? "{}").selectedIds?.includes(id), { selector: worldSelector, id }, { timeout: 30000 });
+  console.log("Imported instance selected");
   let previous = await shot(page, "before.svg");
   for (const [label, field] of [["Move", "position"], ["Rotate", "rotation"], ["Scale", "scale"]] as const) {
     await drag(page, id, label, field);
     const current = await shot(page, `${label.toLowerCase()}.svg`);
+    console.log(`${label} SVG exported`);
     assert.notEqual(current, previous, `${label} changed the scene instance but not exported geometry`);
     previous = current;
   }
   const transformed = await instance(page, id);
-  await page.getByRole("button", { name: "Inspection", exact: true }).click();
   const cameraUp = page.getByRole("spinbutton", { name: "Camera up X", exact: true });
+  if (!await cameraUp.isVisible()) await page.getByRole("button", { name: "Inspection", exact: true }).click();
   await cameraUp.waitFor({ timeout: 30000 });
   const originalUp = await cameraUp.getAttribute("aria-valuenow");
   assert(originalUp !== null);
   for (const value of ["0.12500000000001", "0.12500000000002", "0.000244140625", "0", ...(Number(originalUp) === 0 ? [] : [originalUp])]) {
+    console.log(`Checking camera up ${value}`);
     await cameraUp.fill(value);
     await cameraUp.press("Tab");
-    await cameraUp.and(page.locator(`[aria-valuenow="${value}"]`)).waitFor({ timeout: 30000 });
+    try { await cameraUp.and(page.locator(`[aria-valuenow="${value}"]`)).waitFor({ timeout: 30000 }); } catch (error) { console.log("Camera value after edit", await cameraUp.evaluate(el => el.outerHTML)); throw error; }
   }
   const cut = page.getByRole("combobox", { name: "Cut plane", exact: true });
-  await cut.and(page.locator('[data-published-value="none"]')).waitFor({ timeout: 30000 });
+  await cut.getByText("Choose a cut", { exact: true }).waitFor({ timeout: 30000 });
   await cut.click(); await page.getByRole("option", { name: "Vertical cut along X", exact: true }).click();
-  await page.waitForFunction(() => document.querySelector('[aria-label="Cut plane"]')?.getAttribute("data-published-value") === "verticalX", undefined, { timeout: 30000 });
+  await cut.getByText("Vertical cut along X", { exact: true }).waitFor({ timeout: 30000 });
+  console.log("Vertical section published");
   await preciseSection(page, true);
-  await cut.and(page.locator('[data-published-value="custom"]')).waitFor({ timeout: 30000 });
+  console.log("Precise section published");
+  await cut.getByText("Custom", { exact: true }).waitFor({ timeout: 30000 });
   const cutGeometry = await shot(page, "section.svg");
   assert.notEqual(cutGeometry, previous, "Section did not change exported geometry");
   await page.getByRole("menuitem", { name: "File", exact: true }).click();
@@ -162,15 +195,17 @@ try {
     await restored.getByRole("menuitem", { name: "File", exact: true }).click();
     const picker = restored.waitForEvent("filechooser", { timeout: 30000 });
     await restored.getByText("Import Document…", { exact: true }).click(); await (await picker).setFiles(archivePath);
+    console.log("Archive imported");
     await restored.waitForFunction(({ selector, id, transformed }) => {
       const row = (JSON.parse(document.querySelector(selector)?.getAttribute("data-instances-json") ?? "[]") as Instance[]).find(item => item.id === id);
       return !!row && ["position", "rotation", "scale"].every(field => JSON.stringify(row[field as keyof Instance]) === JSON.stringify(transformed[field as keyof Instance]));
     }, { selector: worldSelector, id, transformed }, { timeout: 30000 });
+    console.log("Archive transforms restored");
     const cutPoint = restored.getByRole("spinbutton", { name: sectionCoordinates[0][0], exact: true });
     if (!await cutPoint.isVisible()) await restored.getByRole("button", { name: "Inspection", exact: true }).click();
     await preciseSection(restored, false);
     await restored.getByRole("combobox", { name: "Cut plane", exact: true })
-      .and(restored.locator('[data-published-value="custom"]')).waitFor({ timeout: 30000 });
+      .getByText("Custom", { exact: true }).waitFor({ timeout: 30000 });
     assert.equal(await shot(restored, "reopened-section.svg"), cutGeometry, "Reopened archive changed sectioned SVG geometry");
   } finally { await context.close(); }
   assert.deepEqual(errors, []);

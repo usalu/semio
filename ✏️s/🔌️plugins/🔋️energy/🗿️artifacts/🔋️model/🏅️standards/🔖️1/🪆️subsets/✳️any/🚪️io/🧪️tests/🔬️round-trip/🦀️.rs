@@ -33,6 +33,39 @@ fn native_json_zip_and_text_keep_the_model_exactly() {
 }
 
 #[test]
+fn native_json_retains_authored_doors_and_portable_weather() {
+    use semio_framework_value::DslValue;
+    use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
+    let corpus: DslValue = from_json_str(include_str!("../../🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json"), JsonMemberPolicy::Reject).unwrap();
+    let weather: DslValue = from_json_str(include_str!("../../../🧬️schema/📸️snapshot/🌧️portable-weather/🧪️.json"), JsonMemberPolicy::Reject).unwrap();
+    let link = weather.get("link").unwrap().clone();
+    let capture = DslValue::object([("link".into(), link.clone()), ("source".into(), weather.get("source").unwrap().clone())]);
+    let mut populated = corpus.get("completeModel").unwrap().clone();
+    let doors: DslValue = from_json_str(include_str!("🚪️doors.json"), JsonMemberPolicy::Reject).unwrap();
+    let DslValue::Object(fields) = &mut populated else { panic!("model fixture is not an object") };
+    fields.retain(|(key, _)| key != "doors");
+    fields.push(("doors".into(), doors.clone()));
+    let mut absent = populated.clone();
+    let DslValue::Object(fields) = &mut absent else { panic!("model fixture is not an object") };
+    fields.retain(|(key, _)| key != "doors");
+    let mut empty = populated.clone();
+    let DslValue::Object(fields) = &mut empty else { panic!("model fixture is not an object") };
+    fields.iter_mut().find(|(key, _)| key == "doors").unwrap().1 = DslValue::Array(vec![]);
+    for (model, expected) in [(absent, DslValue::Array(vec![])), (empty, DslValue::Array(vec![])), (populated, doors)] {
+        for portable in [DslValue::Null, capture.clone()] {
+            let document = DslValue::object([("schema".into(), DslValue::String("energy.model".into())), ("model".into(), model.clone()), ("referencedModel".into(), DslValue::Null), ("weatherLink".into(), link.clone()), ("portableWeather".into(), portable.clone())]);
+            let source = EnergyModelSnapshot::from_document(document).unwrap();
+            let bytes = native(&source);
+            let value: DslValue = from_json_str(std::str::from_utf8(&bytes).unwrap(), JsonMemberPolicy::Reject).unwrap();
+            assert_eq!(value.get("model").unwrap().get("doors"), Some(&expected));
+            assert_eq!(value.get("portableWeather"), Some(&portable));
+            let restored = json::deserialize_bytes(&bytes).unwrap();
+            assert_eq!(native(&restored), bytes);
+        }
+    }
+}
+
+#[test]
 fn epjson_reads_back_what_it_wrote() {
     for (id, snapshot) in shipped_examples() {
         let written = crate::export::epjson::serialize_bytes_noticed(&snapshot).expect(id);

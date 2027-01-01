@@ -1,0 +1,75 @@
+[
+  {
+    "named": "first current outline only",
+    "alternatives": [
+      [
+        48,
+        0,
+        320,
+        1
+      ]
+    ],
+    "quote": [
+      48,
+      0,
+      320,
+      1
+    ]
+  },
+  {
+    "named": "maintenance and teardown find different outlines",
+    "alternatives": [
+      [
+        48,
+        0,
+        640,
+        1
+      ],
+      [
+        48,
+        0,
+        320,
+        1
+      ]
+    ],
+    "quote": [
+      48,
+      0,
+      640,
+      1
+    ]
+  },
+  {
+    "named": "teardown may cancel a current unbound job",
+    "alternatives": [
+      [
+        256,
+        0,
+        0,
+        1
+      ],
+      [
+        48,
+        0,
+        320,
+        1
+      ]
+    ],
+    "quote": [
+      256,
+      0,
+      320,
+      1
+    ]
+  },
+  {
+    "named": "no source to transfer",
+    "alternatives": [],
+    "quote": [
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+]

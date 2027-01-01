@@ -1,0 +1,9 @@
+{
+  "first_byte": 1,
+  "second_word": 131072,
+  "view": "section-a",
+  "other_view": "section-b",
+  "hidden": "hidden-wall",
+  "first_value": 11,
+  "second_value": 22
+}

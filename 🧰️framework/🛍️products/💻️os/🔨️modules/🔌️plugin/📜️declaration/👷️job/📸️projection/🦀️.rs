@@ -23,3 +23,15 @@ pub use projection_payload::ProjectionPayloadTransfer;
 pub use projection_producer::ProjectionCaptureProducer;
 pub use projection_birth::{ProjectionCaptureBirth, ProjectionCaptureReady};
 pub use projection_mailbox::{ProjectionCaptureMailbox, ProjectionMailboxPageStep};
+
+#[path = "📖️json-payload.rs"]
+mod json_payload;
+pub use json_payload::{CapturedPayloadJsonSource, ToolRunPayloadJsonSource};
+
+#[path = "🧭️json-members.rs"]
+mod json_members;
+pub use json_members::JsonMemberProjection;
+
+#[path = "🎟️json-session.rs"]
+mod json_session;
+pub use json_session::{CapturedJsonSession, JsonError, JsonPaidSessionDemand, JsonPaidSessionStep, JsonReadLimits};

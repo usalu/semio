@@ -14,7 +14,7 @@ const source=await readFile(`${root}/📴️offline/🟨️.js`,"utf8");
 const hash=value=>createHash("sha256").update(value).digest("hex");
 const oldHash="0e7201787bfd3533da1bda232b30dcc3628cae22c2cb8b6ed6c4b9c8030ffd1d";
 const oldVersion="7ab3157cb4d5c4a35cec3f868c097baeac0799fe54b4ff452a0ce70caad09c20";
-const base="https://example.test/draw/", body="new verified bytes", sha256=hash(body), key=new URL(`__semio/${sha256}`,base).href;
+const base="https://example.test/draw/", body="new verified bytes", sha256=hash(body), key=new URL(`__semio/${sha256}/${Buffer.byteLength(body)}`,base).href;
 const file={path:"new.js",bytes:Buffer.byteLength(body),sha256,start:true};
 
 async function run(candidate) {

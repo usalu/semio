@@ -30,8 +30,13 @@ class Mirror:
         try:t=open(self.source(rel),encoding="utf8").read()
         except (OSError,UnicodeDecodeError):return [],[],[]
         a=sorted(set(PATHS.findall(t)+["/".join(PART.findall(m)) for m in JOIN.findall(t)]));b=sorted(set(NAME.findall(t)));c=sorted({p for _,p in JSONS.findall(t)});self.memo[rel]=[s[:3],a,b,c];return a,b,c
+    def starters(self):
+        """🏁️ The programs `bunfig.toml` runs before every test: behind a link they would load live's text beside the stage's."""
+        try:t=open(self.source("bunfig.toml"),encoding="utf8").read()
+        except OSError:return set()
+        return {n for row in re.findall(r"^preload\s*=\s*\[(.*?)\]",t,re.M|re.S) for n in map(os.path.normpath,re.findall(r'"([^"]+)"',row)) if os.path.isfile(self.source(n))}
     def needed(self,tests):
-        names=Names(self.L,self.source);found=set(tests)|self.mine;queue=collections.deque(sorted(found))
+        names=Names(self.L,self.source);found=set(tests)|self.mine|self.starters();queue=collections.deque(sorted(found))
         def follow():
             while queue:
                 rel=queue.popleft()

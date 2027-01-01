@@ -34,11 +34,19 @@ COMPONENT_CORE = re.compile(r"[.]core[0-9]*[.]wasm$")
 
 
 def verify_source_rows(root, rows, label):
+    """🔍 Report source drift across the receipt before refusing publication."""
+    sample = []
+    differences = 0
     for name, expected in rows:
         path = member(root, name)
         digest = checksum(path) if path.is_file() else None
         if digest != expected:
-            fail(f"{label} differs: {name}")
+            differences += 1
+            if len(sample) < 12:
+                sample.append(name)
+    if differences:
+        files = "\n".join(sample)
+        fail(f"{label} differs: {files}\n{differences} source row(s) differ")
 
 
 def check_output(root, plugin, owner, frozen, workspace=None):

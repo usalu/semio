@@ -143,7 +143,7 @@ mod tests {
                 },
             ].into(),
             handles: vec![
-                HandleDescriptor {
+                HandleDescriptor { label: None,
                     id: "a:h0".into(),
                     node_id: "a".into(),
                     angle: std::f64::consts::PI,
@@ -158,7 +158,7 @@ mod tests {
                     locked: None,
                     scale: None,
                 },
-                HandleDescriptor {
+                HandleDescriptor { label: None,
                     id: "b:h0".into(),
                     node_id: "b".into(),
                     angle: 0.0,
@@ -328,7 +328,7 @@ mod tests {
                 },
             ].into(),
             handles: vec![].into(),
-            edges: vec![EdgeDescriptor { id: "e1".into(), source: "a".into(), target: "b".into(), edge_kind: Some("wires.owns".into()), source_tip: None, target_tip: None, selected: None, style: None, user_data: None, visible: None, locked: None }].into(),
+            edges: vec![EdgeDescriptor { label: None, id: "e1".into(), source: "a".into(), target: "b".into(), edge_kind: Some("wires.owns".into()), source_tip: None, target_tip: None, selected: None, style: None, user_data: None, visible: None, locked: None }].into(),
             wires: vec![].into(),
             regions: vec![],
             selection_exit_highlight_ids: vec![],

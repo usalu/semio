@@ -65,6 +65,8 @@ impl DocumentOriginalReadAuthority {
         self.work_operation == cx.operation().0 && self.work_generation == cx.generation().0
     }
 
+    pub(super) fn current_range_coordinates(&self) -> (u64, u64, [u8; 32]) { (self.operation, self.generation, self.revision) }
+
     pub(super) fn wake(&self) -> Option<&DocumentOriginalReadWake> { self.wake.as_ref() }
 
     pub(super) fn host(&self) -> &RetainedOriginalHost { &self.host }

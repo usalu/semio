@@ -210,8 +210,7 @@ async function drainArchiveWrites(state: ArtifactState, binding: ArchiveBinding,
 }
 
 /** 🧾️ Names the edits a durable archive now holds, so the program's host stops keeping them for a successor. */
-function emitStoredEdits(state: ArtifactState, stored: readonly MutationEnvelope[]): void {
-  const ids = [...new Set(stored.map((envelope) => operationId(state, envelope)))];
+function emitStoredEdits(state: ArtifactState, ids: readonly string[]): void {
   for (let start = 0; start < ids.length; start += STORED_EDIT_IDS_MAXIMUM) emitEvent(state, { kind: "documentEditsStored", ids: ids.slice(start, start + STORED_EDIT_IDS_MAXIMUM) });
 }
 
@@ -219,12 +218,13 @@ function emitStoredEdits(state: ArtifactState, stored: readonly MutationEnvelope
 export function acknowledgeStoredFolderMutationsV1(state: ArtifactState, covered: readonly MutationEnvelope[]): void {
   const written = new Set(covered);
   const awaitingHub = new Set(hubBinding(state.config) === null ? [] : [...state.outbox, ...[...state.pendingBatches.values()].flat(), ...atomicHubRows(state)]);
-  for (const envelope of written) if (awaitingHub.has(envelope)) folderHeld.add(envelope);
-  emitStoredEdits(state, state.pendingMutations.filter((envelope) => written.has(envelope)));
+  const storedIds = [...new Set(state.pendingMutations.filter((envelope) => written.has(envelope)).map((envelope) => operationId(state, envelope)))];
   const released = state.pendingMutations.filter((envelope) => written.has(envelope) && !awaitingHub.has(envelope));
+  releaseDocumentBackboneOwnership(state, released);
+  for (const envelope of written) if (awaitingHub.has(envelope)) folderHeld.add(envelope);
+  emitStoredEdits(state, storedIds);
   const settled = new Set(released);
   state.pendingMutations = state.pendingMutations.filter((envelope) => !settled.has(envelope));
-  releaseDocumentBackboneOwnership(state, released);
   if (hubBinding(state.config) === null) {
     const ids = [...new Set(released.map(envelope => envelope.id))].filter(id => id.length > 0 && id.length <= 512);
     for (let at = 0; at < ids.length; at += 4096) emitEvent(state, { kind: "documentEditsStored", ids: ids.slice(at, at + 4096) });

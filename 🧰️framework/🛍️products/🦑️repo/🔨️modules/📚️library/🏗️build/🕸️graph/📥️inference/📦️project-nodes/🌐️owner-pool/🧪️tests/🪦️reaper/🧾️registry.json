@@ -1,0 +1,53 @@
+[
+ {
+  "id": "a process that is gone",
+  "alive": false,
+  "start": null,
+  "row": "A",
+  "left": false,
+  "ended": false
+ },
+ {
+  "id": "a number another program has",
+  "alive": true,
+  "start": "B",
+  "row": "A",
+  "left": false,
+  "ended": false
+ },
+ {
+  "id": "a start time that cannot be read",
+  "alive": true,
+  "start": null,
+  "row": "A",
+  "left": true,
+  "ended": false
+ },
+ {
+  "id": "a child of a living pool",
+  "alive": true,
+  "start": "A",
+  "row": "A",
+  "parent": true,
+  "left": true,
+  "ended": false
+ },
+ {
+  "id": "an orphan",
+  "alive": true,
+  "start": "A",
+  "row": "A",
+  "parent": false,
+  "left": false,
+  "ended": true
+ },
+ {
+  "id": "a child of this pool, before its start is read",
+  "alive": false,
+  "start": null,
+  "row": "A",
+  "own": true,
+  "left": true,
+  "ended": false
+ }
+]

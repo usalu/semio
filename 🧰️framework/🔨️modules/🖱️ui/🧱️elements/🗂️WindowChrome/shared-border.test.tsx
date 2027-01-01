@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
+import { act } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -9,6 +10,8 @@ import cases from "./compositor.cases.json";
 import schema from "./compositor.schema.json";
 import nestedScroll from "./nested-scroll.json";
 import scrollSeams from "./scroll-seams.json";
+import disclosures from "./disclosure-ownership.json";
+import focusMarker from "./focus-marker-invalidation.json";
 import { snapClippedCellEdges, BorderCompositor, isPaintOnlyStyleChange, isSharedBorderCell, retainSharedBorderRoot, sizeSharedBorderOverlay, useSharedBorderFrameRef, useSharedWindowBorder } from "./shared-border.ts";
 import { WindowChromeFrameBorder, measureWindowFrameMetrics } from "./🟦️.tsx";
 import { boxDrawnSides, type BorderSide, type OutlineBox } from "../../🔨️modules/📏️border-presentation/🟦️.ts";
@@ -51,13 +54,13 @@ describe("frame overlay sizing", () => {
     const reads = vi.spyOn(host, "getBoundingClientRect");
     const root = createRoot(host);
     const draw = (kind: "normal" | "active") => React.createElement(WindowChromeFrameBorder, { stack, geometry, borderKind: kind });
-    await React.act(async () => root.render(draw("normal")));
+    await act(async () => root.render(draw("normal")));
     expect(reads).toHaveBeenCalled();
     reads.mockClear();
-    await React.act(async () => root.render(draw("active")));
-    await React.act(async () => root.render(draw("normal")));
+    await act(async () => root.render(draw("active")));
+    await act(async () => root.render(draw("normal")));
     expect(reads).not.toHaveBeenCalled();
-    await React.act(async () => root.unmount());
+    await act(async () => root.unmount());
     host.remove();
   });
 });
@@ -79,11 +82,11 @@ describe("panning the frame layer", () => {
     const queue: FrameRequestCallback[] = [];
     const request = vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => { queue.push(callback); return queue.length; });
     const cancel = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
-    const flush = async () => { const callbacks = queue.splice(0); await React.act(async () => callbacks.forEach(callback => callback(0))); };
+    const flush = async () => { const callbacks = queue.splice(0); await act(async () => callbacks.forEach(callback => callback(0))); };
     const renders = vi.fn();
     const root = createRoot(scope.querySelector("#mount")!);
     try {
-      await React.act(async () => root.render(React.createElement(React.Profiler, { id: "frame", onRender: renders }, React.createElement(WindowChromeFrameBorder, { stack, geometry, borderKind: "normal" }))));
+      await act(async () => root.render(React.createElement(React.Profiler, { id: "frame", onRender: renders }, React.createElement(WindowChromeFrameBorder, { stack, geometry, borderKind: "normal" }))));
       await flush();
       await flush();
       const main = () => scope.querySelector("[data-shared-border-main]")?.getAttribute("d");
@@ -102,7 +105,7 @@ describe("panning the frame layer", () => {
       expect(renders.mock.calls.length).toBe(settled);
       expect(paths.size).toBeGreaterThan(1);
     } finally {
-      await React.act(async () => root.unmount());
+      await act(async () => root.unmount());
       request.mockRestore(); cancel.mockRestore(); scope.remove();
     }
   });
@@ -158,21 +161,21 @@ describe("root border compositor", () => {
     const lease = retainSharedBorderRoot(scope);
     const order = () => [...scope.querySelector("tr")!.children].map(child => child.hasAttribute("data-shared-border-overlay") ? "overlay" : child.textContent);
     try {
-      await React.act(async () => root.render(draw([])));
+      await act(async () => root.render(draw([])));
       scope.querySelector("tr")!.getBoundingClientRect = () => new DOMRect(0, 0, 300, 30);
       flush();
       expect(order()).toEqual(["overlay"]);
-      await React.act(async () => root.render(draw(["name", "type", "width"])));
+      await act(async () => root.render(draw(["name", "type", "width"])));
       lease.compositor.scheduleGeometry();
       flush();
       expect(order()).toEqual(["name", "type", "width", "overlay"]);
-      await React.act(async () => root.render(draw(["name", "type", "width", "height"])));
+      await act(async () => root.render(draw(["name", "type", "width", "height"])));
       lease.compositor.scheduleGeometry();
       flush();
       expect(order()).toEqual(["name", "type", "width", "height", "overlay"]);
     } finally {
       lease.release();
-      await React.act(async () => root.unmount());
+      await act(async () => root.unmount());
       request.mockRestore();
       scope.remove();
     }
@@ -189,13 +192,13 @@ describe("root border compositor", () => {
     const draw = (label: string) => React.createElement("button", { "data-shared-border-frame": "", "data-shared-border-state": "active" }, label);
     const lease = retainSharedBorderRoot(scope);
     try {
-      await React.act(async () => root.render(draw(fixture.initial)));
+      await act(async () => root.render(draw(fixture.initial)));
       const button = scope.querySelector("button")!;
       button.getBoundingClientRect = () => new DOMRect(0, 0, 100, 30);
       flush();
       const overlay = button.querySelector("svg[data-shared-border-overlay]")!;
       expect(overlay.querySelectorAll("path").length).toBeGreaterThan(0);
-      await React.act(async () => root.render(draw(fixture.updated)));
+      await act(async () => root.render(draw(fixture.updated)));
       expect(button.textContent).toBe(fixture.updated);
       expect(overlay.parentElement).toBeNull();
       lease.compositor.scheduleGeometry();
@@ -204,7 +207,7 @@ describe("root border compositor", () => {
       expect(overlay.parentElement).toBe(button);
     } finally {
       lease.release();
-      await React.act(async () => root.unmount());
+      await act(async () => root.unmount());
       request.mockRestore();
       scope.remove();
     }
@@ -359,7 +362,7 @@ describe("root border compositor", () => {
     }
     const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100 }) as DOMRect);
     const flush = async () => {
-      for (let count = 0; queue.size && count < 10; count++) await React.act(async () => {
+      for (let count = 0; queue.size && count < 10; count++) await act(async () => {
         const callbacks = [...queue.values()]; queue.clear(); callbacks.forEach(callback => callback(0));
       });
       expect(queue.size).toBe(0);
@@ -368,7 +371,7 @@ describe("root border compositor", () => {
       for (const order of cases.markerOnly.releaseOrders) {
         const root = createRoot(scope);
         const render = async (frame: boolean, window: boolean) => {
-          await React.act(async () => root.render(React.createElement(React.StrictMode, null,
+          await act(async () => root.render(React.createElement(React.StrictMode, null,
             frame ? React.createElement(Frame, { key: "frame" }) : null,
             window ? React.createElement(Window, { key: "window" }) : null)));
           await flush();
@@ -384,18 +387,18 @@ describe("root border compositor", () => {
         await render(false, false);
         expect(forwarded.current).toBeNull();
         expect(scope.querySelector("[data-shared-border-overlay]")).toBeNull();
-        await React.act(async () => {
+        await act(async () => {
           const probe = document.createElement("div"); scope.append(probe); probe.remove();
           scope.dispatchEvent(new Event("pointerover", { bubbles: true }));
           window.dispatchEvent(new Event("resize"));
         });
         expect(queue.size).toBe(0);
-        await React.act(async () => root.unmount());
+        await act(async () => root.unmount());
       }
       const root = createRoot(scope);
-      await React.act(async () => root.render(React.createElement(Frame, { callbackRef: true })));
+      await act(async () => root.render(React.createElement(Frame, { callbackRef: true })));
       expect(callback).toHaveBeenCalledWith(expect.any(HTMLElement));
-      await React.act(async () => root.unmount());
+      await act(async () => root.unmount());
       expect(cleanup).toHaveBeenCalledTimes(1);
       expect(queue.size).toBe(0);
       expect(cancel).toHaveBeenCalled();
@@ -1564,4 +1567,53 @@ test.each(scrollSeams)("merges only the clipped perimeter of a scrolling cell ($
   snapClippedCellEdges(rect, bounds, { ...bounds, [edge]: row.clip }, row.borderless ? [] : [edge]);
   expect(vertical ? [rect.top, rect.bottom] : [rect.left, rect.right]).toEqual(row.expected);
   expect(vertical ? [rect.left, rect.right] : [rect.top, rect.bottom]).toEqual([row.start, row.end]);
+});
+
+test("a closed disclosure never supplies hidden geometry to a shared border owner", async () => {
+  const scope = document.createElement("div");
+  scope.className = "semio-scope";
+  scope.innerHTML = '<div id="outer" data-shared-border-frame><details id="details"><summary id="summary" data-shared-border-frame>Details</summary><section id="content" data-shared-border-frame><details id="nestedDetails"><summary>Nested details</summary><div id="nested" data-shared-border-frame></div></details></section></details></div>';
+  document.body.append(scope);
+  const frame = (id: string) => scope.querySelector<HTMLElement>("#" + id)!;
+  for (const [id, [left, top, width, height]] of Object.entries(disclosures.rectangles)) {
+    frame(id).getBoundingClientRect = () => DOMRect.fromRect({ x: left, y: top, width, height });
+  }
+  const queue: FrameRequestCallback[] = [];
+  const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => { queue.push(callback); return queue.length; });
+  const flush = async () => { await act(async () => { await Promise.resolve(); for (const callback of queue.splice(0)) callback(0); }); };
+  const border = retainSharedBorderRoot(scope);
+  const painted = (id: string) => frame(id).querySelector(":scope > svg [data-shared-border-segment]") !== null;
+  try {
+    for (const state of disclosures.states) {
+      (frame("details") as HTMLDetailsElement).open = state.open;
+      (frame("nestedDetails") as HTMLDetailsElement).open = state.nestedOpen;
+      await flush();
+      expect(painted("summary")).toBe(true);
+      expect(painted("content")).toBe(state.contentPainted);
+      expect(painted("nested")).toBe(state.nestedPainted);
+    }
+  } finally { border.release(); raf.mockRestore(); scope.remove(); }
+});
+
+test("repeated focus marker writes do not queue shared-border geometry", async () => {
+  const scope = document.createElement("section");
+  scope.className = "semio-scope";
+  const pane = document.createElement("div");
+  pane.setAttribute("tabindex", focusMarker.initial);
+  scope.append(pane);
+  document.body.append(scope);
+  const queue: FrameRequestCallback[] = [];
+  const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => { queue.push(callback); return queue.length; });
+  const flush = async () => { await act(async () => { for (const callback of queue.splice(0)) callback(0); }); };
+  const border = retainSharedBorderRoot(scope);
+  try {
+    await flush();
+    for (const row of focusMarker.writes) {
+      if (row.tabIndex === null) pane.removeAttribute("tabindex");
+      else pane.setAttribute("tabindex", row.tabIndex);
+      await act(async () => {});
+      expect(scope.hasAttribute("data-shared-border-pending")).toBe(row.pending);
+      await flush();
+    }
+  } finally { border.release(); raf.mockRestore(); scope.remove(); }
 });

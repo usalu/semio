@@ -5,17 +5,22 @@ export class CurvePointerInconclusive extends Error {
   constructor(message, evidence) { super(message); this.name = "CurvePointerInconclusive"; this.evidence = evidence; }
 }
 
-export function vertexGripScreen(box, curve) {
+export function curvePointScreen(box, curve, [x, y]) {
   const xs = curve.map(([x]) => x), ys = curve.map(([, y]) => y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const extent = Math.max(x1 - x0, y1 - y0, 1);
   const frame = [x0 - extent * 0.06, y0 - extent * 0.76, Math.max(x1, x0 + extent * 0.9), y1 + extent * 0.06];
   const scale = 520 / Math.max(frame[2] - frame[0], frame[3] - frame[1]);
-  const world = [curve[0][0] * scale - (frame[0] + frame[2]) / 2 * scale, -curve[0][1] * scale + (frame[1] + frame[3]) / 2 * scale - 18];
+  const world = [x * scale - (frame[0] + frame[2]) / 2 * scale, -y * scale + (frame[1] + frame[3]) / 2 * scale];
   return { x: box.x + box.width / 2 + world[0], y: box.y + box.height / 2 + world[1], scale };
 }
 
-export async function inspectCurvePointer(page, { startupTimeout = 90000, awaitReady, startNest, moveWhole = false } = {}) {
+export function vertexGripScreen(box, curve) {
+  const point = curvePointScreen(box, curve, curve[0]);
+  return { ...point, y: point.y - 18 };
+}
+
+export async function inspectCurvePointer(page, { startupTimeout = 90000, awaitReady, startNest, moveWhole = false, changeOrder = false, removeGroup = false } = {}) {
   const expected = [[0, 0], [600, 0], [600, 400], [1000, 400]];
   const evidence = { assumption: "fresh default camera (0,0,1), no automatic framing" };
   const layout = page.getByRole("tab", { name: "Layout", exact: true }).first();
@@ -66,7 +71,43 @@ export async function inspectCurvePointer(page, { startupTimeout = 90000, awaitR
     await field.waitFor({ state: "visible" });
     evidence.run = await startNest(page, /^(Running|Complete, ready to finalize)\b/);
     status = page.locator(`[data-ui-node-key="${evidence.run}.status"]`);
-    await requireRunning("beforePointer");
+    await requireRunning(changeOrder ? "beforeOrderChange" : removeGroup ? "beforeGroupRemoval" : "beforePointer");
+  }
+
+  if (removeGroup) {
+    assert.ok(status, "The group removal probe requires a running solver");
+    const tree = page.getByRole("button", { name: "Artifact", exact: true });
+    const copy = id => page.locator(`[data-ui-node-key="linear:copy:${id}"]:visible`).first();
+    const removed = copy("long-rail#0"), retained = copy("short-rail#0");
+    if (!await retained.isVisible()) await tree.click();
+    await removed.locator('[data-slot="tree-label"]').first().click();
+    const removeAction = page.locator('[data-ui-node-key="nest-nest2d-inspector.linear-group-remove"]').getByText("Remove group", { exact: true });
+    if (!await removeAction.isVisible()) await showInspection();
+    await removeAction.click();
+    if (!await retained.isVisible()) await tree.click();
+    await retained.waitFor({ state: "visible", timeout: startupTimeout });
+    await removed.waitFor({ state: "hidden", timeout: startupTimeout });
+    await copy("long-rail#1").waitFor({ state: "hidden", timeout: startupTimeout });
+    await requireRunning("afterGroupRemoval");
+    return { ...evidence, outcome: "passed", removedGroup: "long-rail", retainedGroup: "short-rail" };
+  }
+
+  if (changeOrder) {
+    assert.ok(status, "The processing-order probe requires a running solver");
+    const selector = page.locator('[data-ui-node-key="nest-nest2d-inspector.linearPriority.control"]');
+    await selector.waitFor({ state: "visible", timeout: startupTimeout });
+    if (await selector.evaluate(node => node instanceof HTMLSelectElement)) await selector.selectOption("ShortestFirst");
+    else {
+      await selector.click();
+      await page.getByRole("option", { name: "Shortest first", exact: true }).click();
+    }
+    await requireRunning("afterOrderChange");
+    await page.waitForFunction(() => {
+      const node = document.querySelector('[data-ui-node-key="nest-nest2d-inspector.linearPriority.control"]');
+      return node instanceof HTMLSelectElement ? node.value === "ShortestFirst" : node?.textContent?.trim() === "Shortest first";
+    }, undefined, { timeout: startupTimeout });
+    assert.deepEqual(parseCurve(await field.inputValue()), expected, "Processing order must preserve the authored curve");
+    return { ...evidence, outcome: "passed", priority: "ShortestFirst" };
   }
 
   const initialText = await field.inputValue();

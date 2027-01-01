@@ -38,11 +38,14 @@ const animations=new Set(["animate","animateMotion","animateTransform","set"]);
 const shapes=new Set(["path","rect","circle","ellipse","line","polyline","polygon"]);
 type Report=(kind:SvgDroppedKind)=>void;
 const elements=(element:Element)=>Array.from(element.childNodes).filter(node=>node.nodeType===1) as Element[];
-const foreign=(element:Element)=>element.tagName.includes(":")&&!element.tagName.startsWith("svg:");
-const reference=(element:Element)=>(element.getAttribute("href")??element.getAttribute("xlink:href")??"").trim();
+const foreign=(element:Element)=>{const namespace=element.namespaceURI;if(namespace)return namespace!=="http://www.w3.org/2000/svg";if(element.ownerDocument?.documentElement?.namespaceURI==="http://www.w3.org/2000/svg")return true;return element.tagName.includes(":");};
+const svgTarget=(ids:ReadonlyMap<string,Element>,id:string)=>{const element=ids.get(id);return element&&!foreign(element)?element:undefined;};
+const reference=(element:Element)=>(element.getAttribute("href")??element.getAttributeNS("http://www.w3.org/1999/xlink","href")??"").trim();
 const drawable=(element:Element)=>elements(element).filter(child=>!foreign(child)&&!["title","desc","metadata"].includes(child.localName)&&!animations.has(child.localName));
 /** 🫥️ The style without its paint-server references, which `painted` resolves once the geometry is known. */
-const unreferenced=(style:SvgStyle):SvgStyle=>({...style,...(style.fill?.startsWith("url(")?{fill:"none"}:{}),...(style.stroke?.startsWith("url(")?{stroke:"none"}:{})});
+function tileState(style:SvgStyle,parent:readonly [boolean,boolean]):[boolean,boolean] {const visibility=style.visibility?.toLowerCase(),display=style.display?.toLowerCase();return [visibility==="hidden"||visibility==="collapse"?false:visibility==="visible"||visibility==="initial"?true:parent[0],display==="none"?false:display==="inherit"?parent[1]:true];}
+function tileParentState(element:Element,rules:readonly SvgRule[]):[boolean,boolean] {const ancestors:Element[]=[];for(let node=element.parentElement;node;node=node.parentElement)ancestors.push(node);let state:[boolean,boolean]=[true,true];for(const node of ancestors.reverse())state=tileState(svgDeclaredStyle(node,rules),state);return state;}
+const unreferenced=(style:SvgStyle):SvgStyle=>({...style,...(style.fill!==undefined&&/^url\(/i.test(style.fill)?{fill:"none"}:{}),...(style.stroke!==undefined&&/^url\(/i.test(style.stroke)?{stroke:"none"}:{})});
 const exactConic=(element:Element)=>element.localName==="pattern"&&element.hasAttribute("data-semio-conic");
 const words=(rgba:readonly [number,number,number,number]):DrawingColor=>[binary64(rgba[0]),binary64(rgba[1]),binary64(rgba[2]),binary64(rgba[3])];
 const solid=(rgba:readonly [number,number,number,number]):DrawingFill=>({kind:"solid",color:words(rgba)});
@@ -50,13 +53,15 @@ const solid=(rgba:readonly [number,number,number,number]):DrawingFill=>({kind:"s
 function computed(element:Element,parent:SvgStyle,rules:readonly SvgRule[],viewport:readonly[number,number],report:Report):SvgStyle {
   const style:SvgStyle={};for(const key of inherited)if(parent[key]!==undefined)style[key]=parent[key]!;
   for(const [key,value] of Object.entries(svgDeclaredStyle(element,rules))){
-    if(value!=="inherit")style[key]=value;else if(parent[key]!==undefined)style[key]=parent[key]!;else delete style[key];
+    const keyword=value.toLowerCase();if(key==="white-space"&&(keyword==="initial"||keyword==="inherit"||keyword==="unset"))style[key]=keyword==="initial"?"normal":"inherit";else if(key==="overflow"&&(keyword==="initial"||keyword==="unset"))style[key]="visible";else if(keyword==="initial"||keyword==="unset"&&!inherited.includes(key))delete style[key];else if(keyword==="inherit"||keyword==="unset"){if(parent[key]!==undefined)style[key]=parent[key]!;else delete style[key];}else style[key]=value;
   }
+  style.overflow??=element.localName==="svg"||element.localName==="symbol"?"hidden":"visible";
   const diagonal=Math.hypot(viewport[0],viewport[1])/Math.SQRT2;
   const size=Number(parent["font-size"]??16);
   const refuse=(key:string)=>{delete style[key];if(parent[key]!==undefined&&inherited.includes(key))style[key]=parent[key]!;report("style");};
   if(style["font-size"]!==undefined&&style["font-size"]!==parent["font-size"]){const value=svgLength(style["font-size"]!,size,size);if(value===undefined||value<0)refuse("font-size");else style["font-size"]=String(value);}
   const measure=(key:string,valid:(value:number)=>boolean)=>{if(style[key]===undefined)return;const value=svgLength(style[key]!,diagonal,Number(style["font-size"]??16));if(value===undefined||!valid(value))refuse(key);else style[key]=String(value);};
+  if(style["letter-spacing"]==="normal")style["letter-spacing"]="0";else measure("letter-spacing",()=>true);
   measure("stroke-width",value=>value>=0);
   measure("stroke-dashoffset",()=>true);
   measure("stroke-miterlimit",value=>value>=1&&value<=1000);
@@ -76,7 +81,7 @@ type Paint={color:[number,number,number,number]}|{url:string;fallback:[number,nu
 /** 🖌️ A paint value: nothing, a colour, or a local paint server with its optional fallback colour. */
 function paint(source:string,style:SvgStyle,alpha:number,report:Report):Paint {
   if(source==="none")return;
-  const url=/^url\(\s*(["']?)([^"')]*)\1\s*\)\s*([\s\S]*)$/.exec(source);
+  const url=/^url\(\s*(["']?)([^"')]*)\1\s*\)\s*([\s\S]*)$/i.exec(source);
   const plain=(value:string)=>{if(value==="none"||!value)return undefined;const color=svgColor(value.toLowerCase()==="currentcolor"?style.color??"black":value,alpha);if(!color)report("style");return color;};
   if(url){if(!url[2]!.startsWith("#")){report("external-reference");const color=plain(url[3]!);return color&&{color};}return {url:url[2]!.slice(1),fallback:plain(url[3]!)};}
   const color=plain(source);return {color:color??[0,0,0,alpha]};
@@ -103,7 +108,7 @@ function masks(style:SvgStyle,{ids,rules,report}:Definitions,uses:readonly Eleme
   const found:{element:Element;mode:DrawingMaskMode}[]=[];
   for(const [key,tag,units] of [["clip-path","clipPath","clipPathUnits"],["mask","mask","maskContentUnits"]] as const){
     const value=style[key];if(value===undefined||value==="none")continue;
-    const element=ids.get(localReference(value)??"");
+    const element=svgTarget(ids,localReference(value)??"");
     if(top||!element||element.localName!==tag||uses.includes(element)||element.getAttribute(units)==="objectBoundingBox"||tag==="clipPath"&&svgDeclaredStyle(element,rules)["clip-path"]!==undefined){report(key);continue;}
     found.push({element,mode:tag==="clipPath"?"clip":svgDeclaredStyle(element,rules)["mask-type"]==="alpha"?"alpha":"luminance"});
   }
@@ -111,7 +116,7 @@ function masks(style:SvgStyle,{ids,rules,report}:Definitions,uses:readonly Eleme
 }
 /** ✨️ The blur and drop shadow a filter states; a filter doing anything else is counted, never guessed. */
 function effects(value:string,definitions:Definitions):DrawingCompositing {
-  const element=definitions.ids.get(localReference(value)??""),chain=element?.localName==="filter"?filterChain(element,definitions):undefined;
+  const element=svgTarget(definitions.ids,localReference(value)??""),chain=element?.localName==="filter"?filterChain(element,definitions):undefined;
   if(!chain){definitions.report("filter");return {};}
   const bounded:DrawingCompositing={};
   if(chain.blur!==undefined)bounded.blur=Math.min(chain.blur,MAX_EFFECT_BLUR);
@@ -246,10 +251,22 @@ function viewport(root:Element):{width:number;height:number;inner:[number,number
   return {width,height,inner:box?[box[2],box[3]]:[width,height],matrix:box?fit(root.getAttribute("preserveAspectRatio"),box,width,height):[1,0,0,1,0,0]};
 }
 type Definitions={ids:Map<string,Element>;rules:readonly SvgRule[];report:Report};
+/** 🎨️ Resolves a definition ancestor color only when a stop needs currentColor. */
+function inheritedStopColor(start:Node|null,rules:readonly SvgRule[]):string{
+ for(let node=start;node;node=node.parentNode){if(node.nodeType!==1)continue;const value=svgDeclaredStyle(node as Element,rules).color;if(value===undefined||value==="inherit"||value==="unset"||value.toLowerCase()==="currentcolor")continue;return value==="initial"?"black":value;}
+ return "black";
+}
+function inheritedStopPaint(start:Node|null,key:string,rules:readonly SvgRule[]):string{
+ const fallback=key==="stop-color"?"black":"1";for(let node=start;node;node=node.parentNode){if(node.nodeType!==1)continue;const value=svgDeclaredStyle(node as Element,rules)[key],keyword=value?.toLowerCase();if(keyword==="inherit")continue;if(!value||keyword==="initial"||keyword==="unset")return fallback;if(key==="stop-color"&&keyword==="currentcolor")return inheritedStopColor(node,rules);return value;}return fallback;
+}
+function stopStyle(stop:Element,rules:readonly SvgRule[],parentColor:()=>string,parentPaint:(key:string)=>string):SvgStyle{
+ const result=svgDeclaredStyle(stop,rules);for(const key of ["stop-color","stop-opacity"]){const keyword=result[key]?.toLowerCase();if(keyword==="inherit")result[key]=parentPaint(key);else if(keyword==="initial"||keyword==="unset")delete result[key];}if(result["stop-color"]?.toLowerCase()!=="currentcolor")return result;
+ const own=result.color;result.color=own===undefined||own==="inherit"||own==="unset"||own.toLowerCase()==="currentcolor"?parentColor():own==="initial"?"black":own;return result;
+}
 /** 🌈️ A referenced paint server as a Draw fill; `null` asks for the fallback colour, `undefined` paints nothing. */
 function gradientFill(id:string,definitions:Definitions,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number],alpha:number):DrawingFill|null|undefined{
   const {ids,rules,report}=definitions;
-  let element=ids.get(id);if(!element){report("reference");return null;}
+  let element=svgTarget(ids,id);if(!element){report("reference");return null;}
   if(element.localName!=="linearGradient"&&element.localName!=="radialGradient"){report("reference");return null;}
   const radial=element.localName==="radialGradient",attrs:Record<string,string>={},seen=new Set<Element>();let sourceStops:Element[]=[],interpolated=true;
   while(element){
@@ -258,11 +275,11 @@ function gradientFill(id:string,definitions:Definitions,segments:PathGeometrySeg
     for(const attr of Array.from(element.attributes))if(attrs[attr.name]===undefined)attrs[attr.name]=attr.value;
     if(!sourceStops.length)sourceStops=elements(element).filter(child=>child.localName==="stop");
     const href=reference(element);if(!href)break;
-    element=href.startsWith("#")?ids.get(href.slice(1)):undefined;if(!element){report(href.startsWith("#")?"reference":"external-reference");break;}
+    element=href.startsWith("#")?svgTarget(ids,href.slice(1)):undefined;if(!element){report(href.startsWith("#")?"reference":"external-reference");break;}
   }
-  let last=0;
+  let last=0,parentColor:string|undefined;const parentPaint=new Map<string,string>();
   const stops=sourceStops.map(stop=>{
-    const style=svgDeclaredStyle(stop,rules),offset=svgFraction(stop.getAttribute("offset")||"0")??0;last=Math.max(last,offset);
+    const style=stopStyle(stop,rules,()=>parentColor??=inheritedStopColor(stop.parentNode,rules),key=>{let value=parentPaint.get(key);if(value===undefined){value=inheritedStopPaint(stop.parentNode,key,rules);parentPaint.set(key,value);}return value;}),offset=svgFraction(stop.getAttribute("offset")||"0")??0;last=Math.max(last,offset);
     const source=style["stop-color"]??"black",opacity=alpha*(svgFraction(style["stop-opacity"]??"1")??1);
     const color=svgColor(source.toLowerCase()==="currentcolor"?style.color??"black":source,opacity);if(!color)report("style");
     return {offset:last,color:color??[0,0,0,opacity] as [number,number,number,number]};
@@ -277,12 +294,12 @@ function gradientFill(id:string,definitions:Definitions,segments:PathGeometrySeg
   if(radial){
     const measure=(name:string,fallback:string,reference:number)=>{const source=attrs[name]??fallback;return (source.trim().endsWith("%")?svgLength(source,unit==="objectBoundingBox"?1:reference):unit==="objectBoundingBox"?svgNumber(source):svgLength(source,reference))??NaN;};
     const cx=measure("cx","50%",viewport[0]),cy=measure("cy","50%",viewport[1]),r=measure("r","50%",Math.hypot(viewport[0],viewport[1])/Math.SQRT2);
-    const fx=attrs.fx===undefined?cx:measure("fx","50%",viewport[0]),fy=attrs.fy===undefined?cy:measure("fy","50%",viewport[1]);
+    const fx=attrs.fx===undefined?cx:measure("fx","50%",viewport[0]),fy=attrs.fy===undefined?cy:measure("fy","50%",viewport[1]),fr=measure("fr","0%",Math.hypot(viewport[0],viewport[1])/Math.SQRT2);
     if(r===0)return solid(stops.at(-1)!.color);
     const [a,b,c,d,e,f]=matrix,scale=a*a+b*b,round=Math.abs(a*c+b*d)<=1e-9*scale&&Math.abs(scale-c*c-d*d)<=1e-9*scale;
     const x=a*cx+c*cy+e,y=b*cx+d*cy+f,radius=r*Math.sqrt(scale);
-    if(!round||fx!==cx||fy!==cy||!(radius>0)||![x,y,radius].every(Number.isFinite)){report("radial-gradient");return solid(stops[0]!.color);}
-    return {kind:"radialGradient",cx:binary64(x),cy:binary64(y),r:binary64(radius),stops:stops.map(stop=>({offset:binary64(stop.offset),color:words(stop.color)}))};
+    if(!round||fx!==cx||fy!==cy||!(radius>0)||!Number.isFinite(fr)||fr<0||fr>=r||![x,y,radius].every(Number.isFinite)){report("radial-gradient");return solid(stops[0]!.color);}
+    const inner=fr/r;return {kind:"radialGradient",cx:binary64(x),cy:binary64(y),r:binary64(radius),stops:stops.map(stop=>({offset:binary64(inner+stop.offset*(1-inner)),color:words(stop.color)}))};
   }
   const coordinate=(name:string,fallback:string,axis:0|1)=>{const source=attrs[name]??fallback;return (source.trim().endsWith("%")?svgLength(source,unit==="objectBoundingBox"?1:viewport[axis]):unit==="objectBoundingBox"?svgNumber(source):svgLength(source,viewport[axis]))??NaN;};
   const x=coordinate("x1","0%",0),y=coordinate("y1","0%",1),vx=coordinate("x2","100%",0)-x,vy=coordinate("y2","0%",1)-y;
@@ -295,11 +312,11 @@ function gradientFill(id:string,definitions:Definitions,segments:PathGeometrySeg
 /** 🛑️ The first stop colour of a gradient chain: what stands in where a paint server cannot be kept. */
 function stopColor({ids,rules}:Definitions,id:string,alpha:number):Rgba|undefined {
   const seen=new Set<Element>();
-  for(let element=ids.get(id);element&&!seen.has(element);){
+  for(let element=svgTarget(ids,id);element&&!seen.has(element);){
     seen.add(element);
     const stop=elements(element).find(child=>child.localName==="stop");
-    if(stop){const style=svgDeclaredStyle(stop,rules),source=style["stop-color"]??"black";return svgColor(source.toLowerCase()==="currentcolor"?style.color??"black":source,alpha*(svgFraction(style["stop-opacity"]??"1")??1));}
-    const href=reference(element);element=href.startsWith("#")?ids.get(href.slice(1)):undefined;
+    if(stop){const style=stopStyle(stop,rules,()=>inheritedStopColor(stop.parentNode,rules),key=>inheritedStopPaint(stop.parentNode,key,rules)),source=style["stop-color"]??"black";return svgColor(source.toLowerCase()==="currentcolor"?style.color??"black":source,alpha*(svgFraction(style["stop-opacity"]??"1")??1));}
+    const href=reference(element);element=href.startsWith("#")?svgTarget(ids,href.slice(1)):undefined;
   }
   return undefined;
 }
@@ -312,41 +329,45 @@ function embeddedPicture(data:string,remaining:number):DrawingImageAsset|undefin
     return width*height>Math.min(remaining,16_777_216)?undefined:admitPicture(file);
   }catch{return;}
 }
-type Run={x:number;y:number;style:SvgStyle;content:string;preserve:boolean};
+type Run={x:number;y:number;style:SvgStyle;content:string;preserve:boolean;chunks:[number,number,boolean][];absolute?:boolean};
 /** 📝️ Text and `tspan` content as positioned runs: a run starts wherever the source states a new position. */
+function preserveSpace(start:Node):boolean{for(let node:Node|null=start;node;node=node.parentNode){if(node.nodeType!==1)continue;const mode=(node as Element).getAttribute("xml:space");if(mode==="preserve"||mode==="default")return mode==="preserve";}return false;}
+function textSpace(element:Element,style:SvgStyle,inherited:number,report:Report):number{let mode=inherited;const xml=element.getAttribute("xml:space");if(xml==="preserve")mode=1;else if(xml==="default")mode=0;const css=style["white-space"]?.toLowerCase();if(css===undefined)return mode;if(css==="pre")return 2;if(css==="normal"||css==="nowrap")return 0;if(css==="inherit")return inherited;report("text-formatting");return mode;}
+function textStylesEqual(a:SvgStyle,b:SvgStyle):boolean{const left={...a},right={...b};delete left["white-space"];delete right["white-space"];return JSON.stringify(left)===JSON.stringify(right);}
 function runs(root:Element,style:SvgStyle,definitions:Definitions,viewport:readonly[number,number]):Run[] {
   const result:Run[]=[],report=definitions.report;
-  const first=(element:Element,key:string,axis:0|1)=>{const source=element.getAttribute(key)?.trim();if(!source)return;const parts=source.split(/[\s,]+/);if(parts.length>1)report("text-formatting");const value=svgLength(parts[0]!,viewport[axis],Number(style["font-size"]??16));if(value===undefined)throw new RangeError("drawing.import.invalid-svg-length");return value;};
-  let current:Run={x:first(root,"x",0)??0,y:first(root,"y",1)??0,style,content:"",preserve:root.getAttribute("xml:space")==="preserve"};
+  const first=(element:Element,key:string,axis:0|1,fontSize=Number(style["font-size"]??16))=>{const source=element.getAttribute(key)?.trim();if(!source)return;const parts=source.split(/[\s,]+/);if(parts.length>1)report("text-formatting");const value=svgLength(parts[0]!,viewport[axis],fontSize);if(value===undefined)throw new RangeError("drawing.import.invalid-svg-length");return value;};
+  const rootMode=textSpace(root,style,preserveSpace(root)?1:0,report);let current:Run={x:first(root,"x",0)??0,y:first(root,"y",1)??0,style,content:"",preserve:rootMode!==0,chunks:[]};
   if(root.getAttribute("dx")||root.getAttribute("dy")){current.x+=first(root,"dx",0)??0;current.y+=first(root,"dy",1)??0;}
-  const stack:{node:Node;style:SvgStyle;depth:number}[]=Array.from(root.childNodes).reverse().map(node=>({node,style,depth:1}));
+  const stack:{node:Node;style:SvgStyle;depth:number;mode:number}[]=Array.from(root.childNodes).reverse().map(node=>({node,style,depth:1,mode:rootMode}));
   while(stack.length){
-    const {node,style:inheritedStyle,depth}=stack.pop()!;
+    const {node,style:inheritedStyle,depth,mode:inheritedMode}=stack.pop()!;
     if(node.nodeType===3||node.nodeType===4){
-      const text=node.nodeValue??"";if(!text.trim()&&!current.content)continue;
-      if(!current.content)current.style=inheritedStyle;else if(text.trim()&&JSON.stringify(current.style)!==JSON.stringify(inheritedStyle))report("text-formatting");
-      current.content+=text;continue;
+      const text=node.nodeValue??"",preserve=inheritedMode!==0;if(inheritedMode===2&&/[\t\r\n]/.test(text))report("text-formatting");if(!text.trim()&&!current.content&&!preserve)continue;
+      if(!current.content)current.style=inheritedStyle;else if(text.trim()&&!textStylesEqual(current.style,inheritedStyle))report("text-formatting");
+      const start=current.content.length;current.content+=text;current.chunks.push([start,current.content.length,preserve]);continue;
     }
     if(node.nodeType!==1)continue;
     const element=node as Element;if(foreign(element)||["title","desc","metadata"].includes(element.localName))continue;
     if(!["tspan","a","textPath"].includes(element.localName)){report("element");continue;}
     if(element.localName==="textPath")report("element");
     if(depth>SVG_IMPORT_LIMITS.depth)throw new Error("drawing.import.svg-nesting-exceeds-the-depth-limit");
-    const own=computed(element,inheritedStyle,definitions.rules,viewport,report);
+    const own=computed(element,inheritedStyle,definitions.rules,viewport,report),mode=textSpace(element,own,inheritedMode,report);
     if(own.display==="none")continue;
-    const x=first(element,"x",0),y=first(element,"y",1),dx=first(element,"dx",0),dy=first(element,"dy",1);
+    const fontSize=Number(own["font-size"]??16),x=first(element,"x",0,fontSize),y=first(element,"y",1,fontSize),dx=first(element,"dx",0,fontSize),dy=first(element,"dy",1,fontSize);
     if(x!==undefined||y!==undefined||dy){
-      if(current.content.trim())result.push(current);
-      current={x:(x??current.x)+(dx??0),y:(y??current.y)+(dy??0),style:own,content:"",preserve:current.preserve};
-    }else if(dx){if(current.content.trim())report("text-formatting");else current.x+=dx;}
-    for(const child of Array.from(element.childNodes).reverse())stack.push({node:child,style:own,depth:depth+1});
+      if(current.content.trim()||current.preserve&&current.content.length)result.push(current);
+      current={x:(x??current.x)+(dx??0),y:(y??current.y)+(dy??0),style:own,content:"",preserve:mode!==0,chunks:[],absolute:x!==undefined};
+    }else{if(!current.content)current.preserve=mode!==0;if(dx){if(current.content.trim())report("text-formatting");else current.x+=dx;}}
+    for(const child of Array.from(element.childNodes).reverse())stack.push({node:child,style:own,depth:depth+1,mode});
   }
   result.push(current);
   for(const [index,run] of result.entries()){
-    run.content=run.content.replace(/[\t\r\n]/g," ");
-    if(!run.preserve){run.content=run.content.replace(/ {2,}/g," ");if(!index)run.content=run.content.replace(/^ /,"");if(index===result.length-1)run.content=run.content.replace(/ $/,"");}
+    const parts:string[]=[];let firstDefault=false,lastDefault=false;
+    for(const [start,end,preserve] of run.chunks){let piece=run.content.slice(start,end).replace(/[\t\r\n]/g," ");if(!preserve){piece=piece.replace(/ +/g," ");if(lastDefault&&piece.startsWith(" "))piece=piece.slice(1);}if(piece){if(!parts.length)firstDefault=!preserve&&piece.startsWith(" ");parts.push(piece);lastDefault=!preserve&&piece.endsWith(" ");}}
+    run.content=parts.join("");if((!index||run.absolute)&&firstDefault)run.content=run.content.slice(1);if((index===result.length-1||result[index+1]?.absolute)&&lastDefault)run.content=run.content.slice(0,-1);
   }
-  return result.length>1?result.filter(run=>run.content.trim()):result;
+  return result.length>1?result.filter(run=>run.content.length>0):result;
 }
 export class SvgImportJob {
   private definitions:Definitions;private rootId:string;private counts:SvgDropped={};private assets:[string,DrawingImageAsset][]=[];private images=new Map<string,string>();private pixels=0;
@@ -403,6 +424,10 @@ export class SvgImportJob {
     if(depth>SVG_IMPORT_LIMITS.depth)throw new Error("drawing.import.svg-nesting-exceeds-the-depth-limit");
     const style=computed(element,{},rules,work.viewport,report),placed=multiply(matrix,drawingTransformToMatrix(parseEditableSvgTransform(element.getAttribute("transform")??"")));
     const layer:Layer={kind:"group",id,name:element.getAttribute("id")||element.localName,visible:true,locked:false,opacity:binary64(1),blendMode:"normal",transform:drawingTransformToWords(drawingMatrixToTransform(placed)),attributes:this.attributesOf({}),isolation:false,children:[]};
+    if(mode!=="clip"&&element.getAttribute("maskUnits")==="userSpaceOnUse"){
+      const defaults=["-10%","-10%","120%","120%"],region=["x","y","width","height"].map((key,index)=>svgLength(element.getAttribute(key)??defaults[index]!,work.viewport[index%2]!));
+      if(region.some(value=>value===undefined)||region[2]!<0||region[3]!<0)report("mask");else{const [x,y,w,h]=region as [number,number,number,number];layer.attributes.compositing={mask:{mode:"clip"}};const segments=[{kind:"move",to:[x,y]},{kind:"line",to:[x+w,y]},{kind:"line",to:[x+w,y+h]},{kind:"line",to:[x,y+h]},{kind:"close"}] as PathGeometrySegment[];layer.children!.push({kind:"path",id:`${id}.region`,name:"mask region",visible:true,locked:false,opacity:binary64(1),blendMode:"normal",transform:drawingTransformToWords(drawingMatrixToTransform([1,0,0,1,0,0])),attributes:{fillRule:"nonzero",fill:solid([1,1,1,1])},segments:segments.map(drawingPathFromGeometry)} as Layer);}
+    }else if(mode!=="clip"&&["x","y","width","height"].some(key=>element.hasAttribute(key)))report("mask");
     const children=elements(element);
     for(let i=children.length-1;i>=0;i--)this.pending.push({element:children[i]!,id:`${id}.${i}`,style,parent:layer.children!,depth:depth+1,viewport:work.viewport,uses:work.uses,clip:mode==="clip"});
     parent.push(layer);
@@ -413,7 +438,7 @@ export class SvgImportJob {
     if(foreign(element))return;
     if(animations.has(tag)){report("animation");return;}
     if(skipped.has(tag)&&!(tag==="symbol"&&work.used))return;
-    const view=work.used?undefined:this.cropView(element,work.viewport,id);
+    const view=work.used?undefined:this.cropView(element,work.viewport,id,work.style);
     const group=tag==="g"||tag==="svg"||tag==="a"||tag==="symbol"||tag==="switch"||tag==="use";
     if(!group&&!shapes.has(tag)&&tag!=="text"&&tag!=="image"){report("element");return;}
     if(depth>SVG_IMPORT_LIMITS.depth)throw new Error("drawing.import.svg-nesting-exceeds-the-depth-limit");
@@ -426,12 +451,13 @@ export class SvgImportJob {
     if(depth===2&&(group||tag==="text")&&!element.getAttribute("inkscape:label")&&!element.getAttribute("id"))this.anonymous.add(id);
     let matrix=drawingTransformToMatrix(parseEditableSvgTransform(element.getAttribute("transform")??""));
     const n=extents(element,style,work.viewport);
-    let inner=work.viewport;
+    let inner=work.viewport,viewportClip:readonly[number,number,number,number]|undefined;
     if(top){const frame=viewport(element);matrix=multiply(matrix,frame.matrix);}
     else if(tag==="svg"||tag==="symbol"){
       const width=nonnegative(svgLength(work.used?.width??element.getAttribute("width")??"100%",work.viewport[0])??NaN),height=nonnegative(svgLength(work.used?.height??element.getAttribute("height")??"100%",work.viewport[1])??NaN),box=viewBox(element);
       if(!width||!height)return;
-      matrix=multiply(matrix,[1,0,0,1,n("x",0),n("y",1)]);if(box&&!view)matrix=multiply(matrix,fit(element.getAttribute("preserveAspectRatio"),box,width,height));
+      matrix=multiply(matrix,[1,0,0,1,n("x",0),n("y",1)]);const placement=box&&!view?fit(element.getAttribute("preserveAspectRatio"),box,width,height):[1,0,0,1,0,0] as Matrix;if(box&&!view)matrix=multiply(matrix,placement);
+      if(!view&&style.overflow!=="visible"){const [sx,,,sy,dx,dy]=placement;viewportClip=[-dx/sx+0,-dy/sy+0,width/sx,height/sy];if(!viewportClip.every(Number.isFinite))throw Error("drawing.import.invalid-svg-viewport");}
       inner=box?[box[2],box[3]]:[width,height];
     }else if(tag==="use")matrix=multiply(matrix,[1,0,0,1,n("x",0),n("y",1)]);
     const blend=blends[style["mix-blend-mode"]??"normal"],isolation=style.isolation??"auto";
@@ -456,9 +482,10 @@ export class SvgImportJob {
     }
     if(group){
       const layer:Layer={kind:"group",...base,isolation:isolation==="isolate",children:[]};
+      if(viewportClip){const [x,y,w,h]=viewportClip,attributes=layer.attributes as DrawingAttributes;attributes.compositing={...attributes.compositing,mask:{mode:"clip"}};const segments=[{kind:"move",to:[x,y]},{kind:"line",to:[x+w,y]},{kind:"line",to:[x+w,y+h]},{kind:"line",to:[x,y+h]},{kind:"close"}] as PathGeometrySegment[];layer.children!.push({kind:"path",id:`${id}.viewport`,name:"viewport",visible:true,locked:false,opacity:binary64(1),blendMode:"normal",transform:drawingTransformToWords(drawingMatrixToTransform([1,0,0,1,0,0])),attributes:{fillRule:"nonzero",fill:solid([1,1,1,1])},segments:segments.map(drawingPathFromGeometry)} as Layer);}
       const next={style,parent:layer.children!,depth:depth+1,viewport:inner,uses:work.uses,clip:work.clip};
       if(tag==="use"){
-        const href=reference(element),target=href.startsWith("#")?ids.get(href.slice(1)):undefined;
+        const href=reference(element),target=href.startsWith("#")?svgTarget(ids,href.slice(1)):undefined;
         if(!href.startsWith("#"))report("external-reference");
         else if(!target||work.uses.includes(target)||target===element)report("reference");
         else this.pending.push({...next,element:target,id:`${id}.0`,uses:[...work.uses,target],used:{width:element.getAttribute("width")??undefined,height:element.getAttribute("height")??undefined}});
@@ -487,14 +514,14 @@ export class SvgImportJob {
   }
   /** 🎨️ Resolves the referenced paint servers of one element; without `segments` there is no bounding box to resolve against. */
   private painted(result:DrawingAttributes,style:SvgStyle,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number]){
-    if(style.fill?.startsWith("url(")){
+    if(style.fill!==undefined&&/^url\(/i.test(style.fill)){
       const alpha=Number(style["fill-opacity"]??1),fill=paint(style.fill,style,alpha,this.definitions.report);
       if(fill){
         const resolved="url" in fill?this.server(fill.url,segments,viewport,alpha):solid(fill.color);
         if(resolved)result.fill=resolved;else if(resolved===null&&"url" in fill&&fill.fallback)result.fill=solid(fill.fallback);
       }
     }
-    const stroke=style.stroke?.startsWith("url(")?this.serverStroke(style,segments,viewport):undefined;
+    const stroke=style.stroke!==undefined&&/^url\(/i.test(style.stroke)?this.serverStroke(style,segments,viewport):undefined;
     if(stroke)result.stroke=stroke;
   }
   /** 🖍️ A stroke painted by a referenced server: a gradient or pattern stays paint, anything else becomes its stand-in colour. */
@@ -511,21 +538,20 @@ export class SvgImportJob {
   }
   /** 🌈️ A referenced paint server as a Draw paint; `null` asks for the fallback colour, `undefined` paints nothing. */
   private server(id:string,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number],alpha:number):DrawingFill|null|undefined {
-    const element=this.definitions.ids.get(id),report=this.definitions.report;
+    const element=svgTarget(this.definitions.ids,id),report=this.definitions.report;
     if(element?.localName!=="pattern")return gradientFill(id,this.definitions,segments,viewport,alpha);
-    const conic=exactConic(element),resolved=conic?conicFill(element.getAttribute("data-semio-conic")!,alpha):this.tile(element,segments,viewport);
+    const conic=exactConic(element),resolved=conic?conicFill(element.getAttribute("data-semio-conic")!,alpha):this.tile(element,segments,viewport,alpha);
     if(!resolved){report("pattern");return null;}
-    if(!conic&&alpha!==1)report("style");
     return resolved;
   }
   /** 🧩️ A `pattern` that covers its whole tile with exactly one embedded picture, directly or through one `use`; `undefined` for anything else. */
-  private tile(pattern:Element,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number]):DrawingFill|undefined {
+  private tile(pattern:Element,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number],alpha:number):DrawingFill|undefined {
     const {ids,rules}=this.definitions,attrs:Record<string,string>={},seen=new Set<Element>();let content:Element[]=[];
     for(let element:Element|undefined=pattern;element?.localName==="pattern"&&!seen.has(element);){
       seen.add(element);
       for(const attr of Array.from(element.attributes))if(attrs[attr.name]===undefined)attrs[attr.name]=attr.value;
       if(!content.length)content=drawable(element);
-      const href:string=reference(element);element=href.startsWith("#")?ids.get(href.slice(1)):undefined;
+      const href:string=reference(element);element=href.startsWith("#")?svgTarget(ids,href.slice(1)):undefined;
     }
     const units=attrs.patternUnits??"objectBoundingBox",contentUnits=attrs.patternContentUnits??"userSpaceOnUse";
     if(content.length!==1||![units,contentUnits].every(unit=>unit==="objectBoundingBox"||unit==="userSpaceOnUse"))return;
@@ -538,13 +564,18 @@ export class SvgImportJob {
     try{
       const transform=multiply(placement(attrs.patternTransform??""),[1,0,0,1,x,y]);
       if(!transform.every(Number.isFinite)||transform[0]*transform[3]-transform[1]*transform[2]===0)return;
-      let image=content[0]!,placed:Matrix=[1,0,0,1,0,0];
+      let image=content[0]!,placed:Matrix=[1,0,0,1,0,0],opacity=alpha,state=tileParentState(image,rules),useDisplayed=true;
       if(image.localName==="use"){
-        const href=reference(image),target=href.startsWith("#")?ids.get(href.slice(1)):undefined;if(!target)return;
+        const useStyle=svgDeclaredStyle(image,rules);state=tileState(useStyle,state);useDisplayed=state[1];const ownOpacity=useStyle.opacity??"1";if(ownOpacity.toLowerCase()==="inherit")return;
+        opacity*=svgFraction(ownOpacity)??1;
+        const href=reference(image),target=href.startsWith("#")?svgTarget(ids,href.slice(1)):undefined;if(!target)return;
         const at=extents(image,{},[width,height]);
         placed=multiply(placement(image.getAttribute("transform")??""),[1,0,0,1,at("x",0),at("y",1)]);image=target;
       }
-      if(image.localName!=="image"||foreign(image)||(svgFraction(svgDeclaredStyle(image,rules).opacity??"1")??1)!==1)return;
+      if(image.localName!=="image"||foreign(image))return;
+      const imageStyle=svgDeclaredStyle(image,rules);state=tileState(imageStyle,state);if(!state[0]||!state[1]||!useDisplayed)opacity=0;
+      const imageOpacity=imageStyle.opacity??"1";if(imageOpacity.toLowerCase()==="inherit")return;
+      opacity*=svgFraction(imageOpacity)??1;
       const inside:Matrix=attrs.viewBox!==undefined?fit(attrs.preserveAspectRatio??null,viewBoxOf(attrs.viewBox),width,height):scaled?[bounds[2],0,0,bounds[3],0,0]:[1,0,0,1,0,0];
       const matrix=multiply(inside,multiply(placed,placement(image.getAttribute("transform")??"")));
       if(Math.abs(matrix[1])>1e-9||Math.abs(matrix[2])>1e-9||!(matrix[0]>0&&matrix[3]>0))return;
@@ -557,7 +588,7 @@ export class SvgImportJob {
         const drawn=[matrix[0]*(n("x",0)+dx)+matrix[4],matrix[3]*(n("y",1)+dy)+matrix[5],matrix[0]*sx*asset.width,matrix[3]*sy*asset.height];
         return [0,0,width,height].every((value,index)=>Math.abs(drawn[index]!-value)<=1e-6*Math.max(width,height));
       });
-      return found&&{kind:"pattern",asset:found.key,width:binary64(width),height:binary64(height),transform:[binary64(transform[0]),binary64(transform[1]),binary64(transform[2]),binary64(transform[3]),binary64(transform[4]),binary64(transform[5])]};
+      return found&&{kind:"pattern",asset:found.key,width:binary64(width),height:binary64(height),...(opacity!==1?{opacity:binary64(opacity)}:{}),transform:[binary64(transform[0]),binary64(transform[1]),binary64(transform[2]),binary64(transform[3]),binary64(transform[4]),binary64(transform[5])]};
     }catch{return;}
   }
   private attributesOf(style:SvgStyle):DrawingAttributes {return attributes(style,this.definitions.report);}
@@ -570,12 +601,13 @@ export class SvgImportJob {
     const {key,asset}=found;
     let width=nonnegative(n("width",0,asset.width)),height=nonnegative(n("height",1,asset.height)),x=n("x",0),y=n("y",1);
     if(!width||!height)return;
-    const [sx,,,sy,dx,dy]=fit(element.getAttribute("preserveAspectRatio"),[0,0,asset.width,asset.height],width,height);
-    if((element.getAttribute("preserveAspectRatio")??"").includes("slice"))report("clip-path");
-    x+=dx;y+=dy;width=asset.width*sx;height=asset.height*sy;
+    const aspect=element.getAttribute("preserveAspectRatio"),[sx,,,sy,dx,dy]=fit(aspect,[0,0,asset.width,asset.height],width,height);
+    const sliced=(aspect??"").split(/\s+/).includes("slice")&&!/^(?:defer\s+)?none(?:\s|$)/.test((aspect??"").trim());
+    const crop=sliced?drawingWordsOf({x:Math.max(0,-dx/sx),y:Math.max(0,-dy/sy),width:Math.min(asset.width,width/sx),height:Math.min(asset.height,height/sy)}):undefined;
+    if(!sliced){x+=dx;y+=dy;width=asset.width*sx;height=asset.height*sy;}
     const transform=drawingTransformToWords(drawingMatrixToTransform(multiply(matrix,[1,0,0,1,x,y])));
     const {compositing}=base.attributes as DrawingAttributes;
-    parent.push({...base,kind:"image",transform,attributes:{fillRule:"nonzero",...(compositing?{compositing}:{})},imageKey:key,width:binary64(width),height:binary64(height)} as Layer);
+    parent.push({...base,kind:"image",transform,attributes:{fillRule:"nonzero",...(compositing?{compositing}:{})},imageKey:key,width:binary64(width),height:binary64(height),...(crop?{crop}:{})} as Layer);
   }
   /** 🗃️ The stored asset of one embedded picture, named by its content and kept only when `accept` takes it; every picture is charged against the pixel budget. */
   private asset(data:string,accept:(asset:DrawingImageAsset)=>boolean=()=>true):{key:string;asset:DrawingImageAsset}|undefined{
@@ -591,11 +623,12 @@ export class SvgImportJob {
     return {key,asset};
   }
   /** ✂️ A nested `svg` that only windows one stretched image is a cropped image, as the export writes it. */
-  private cropView(element:Element,outer:readonly[number,number],id:string):{key:string;width:number;height:number;crop?:{x:number;y:number;width:number;height:number}}|undefined{
+  private cropView(element:Element,outer:readonly[number,number],id:string,parent:SvgStyle):{key:string;width:number;height:number;crop?:{x:number;y:number;width:number;height:number}}|undefined{
     const stretched=(node:Element)=>node.getAttribute("preserveAspectRatio")?.trim()==="none";
-    if(element===element.ownerDocument.documentElement||element.localName!=="svg"||foreign(element)||!stretched(element))return;
+    if(element===element.ownerDocument.documentElement||element.localName!=="svg"||foreign(element)||!stretched(element)||["visible","initial","unset","inherit"].includes(svgDeclaredStyle(element,this.definitions.rules).overflow?.toLowerCase()??""))return;
+    const own=svgDeclaredStyle(element,this.definitions.rules);if(parent["font-size"]!==undefined||own["font-size"]!==undefined||parent.visibility!==undefined&&parent.visibility!=="visible"||own.visibility!==undefined&&own.visibility!=="visible")return;
     const [image,...rest]=elements(element);
-    if(!image||rest.length||foreign(image)||image.localName!=="image"||!stretched(image)||image.hasAttribute("transform"))return;
+    if(!image||rest.length||foreign(image)||image.localName!=="image"||!stretched(image)||Array.from(image.attributes).some(attr=>!["x","y","width","height","preserveAspectRatio","href","xlink:href"].includes(attr.name))||Object.keys(svgDeclaredStyle(image,this.definitions.rules)).length)return;
     const box=viewBox(element);if(!box)return;
     const frame=extents(element,{},outer),width=nonnegative(frame("width",0,outer[0])),height=nonnegative(frame("height",1,outer[1]));
     const inner=extents(image,{},[box[2],box[3]]),placed=[inner("x",0),inner("y",1)],spread=[inner("width",0),inner("height",1)];
@@ -618,7 +651,7 @@ export class SvgImportJob {
     };
     const bold=(value:SvgStyle)=>["bold","700"].includes(value["font-weight"]??"")&&drawingFontHasFace(family(value["font-family"]),700,false);
     const span=elements(element).find(child=>child.localName==="textPath");
-    const href=span?reference(span):"",target=href.startsWith("#")?this.definitions.ids.get(href.slice(1)):undefined;
+    const href=span?reference(span):"",target=href.startsWith("#")?svgTarget(this.definitions.ids,href.slice(1)):undefined;
     if(span&&target&&shapes.has(target.localName)){
       const own=computed(span,style,this.definitions.rules,viewport,report),shape=computed(target,{},this.definitions.rules,viewport,report);
       const segments=geometry(target,extents(target,shape,viewport),()=>report("invalid-geometry"));
@@ -633,9 +666,9 @@ export class SvgImportJob {
         const {compositing}=base.attributes as DrawingAttributes;if(compositing)attributes.compositing=compositing;
         const id=`${base.id}.path`,placed=multiply(matrix,drawingTransformToMatrix(parseEditableSvgTransform(target.getAttribute("transform")??"")));
         parent.push({kind:"path",id,name:"path",visible:true,locked:false,opacity:binary64(1),blendMode:"normal",transform:drawingTransformToWords(drawingMatrixToTransform(placed)),attributes:unpainted,segments:segments.map(drawingPathFromGeometry)} as Layer);
-        const content=Array.from(span.childNodes).filter(node=>node.nodeType===3||node.nodeType===4).map(node=>node.nodeValue??"").join("").replace(/[\t\r\n]/g," ");
+        let content=Array.from(span.childNodes).filter(node=>node.nodeType===3||node.nodeType===4).map(node=>node.nodeValue??"").join("");const mode=textSpace(span,own,textSpace(element,style,preserveSpace(element)?1:0,report),report);if(mode===2&&/[\t\r\n]/.test(content))report("text-formatting");content=content.replace(/[\t\r\n]/g," ");if(mode===0)content=content.replace(/ +/g," " ).replace(/^ | $/g,"");
         const path={layerId:id,startOffset:binary64(offset??0),side:span.getAttribute("side")?.trim()==="right"?"right" as const:"left" as const};
-        parent.push({...base,kind:"text",attributes,fontFamily:family(own["font-family"]),...(typography?{typography:drawingWordsOf(typography)}:{}),x:binary64(n("x",0)),y:binary64(n("y",1)-size),content,size:binary64(size),path} as unknown as Layer);
+        parent.push({...base,kind:"text",visible:style.display!=="none"&&own.display!=="none"&&!['hidden','collapse'].includes(own.visibility??"visible"),attributes,fontFamily:family(own["font-family"]),...(typography?{typography:drawingWordsOf(typography)}:{}),x:binary64(n("x",0)),y:binary64(n("y",1)-size),content,size:binary64(size),path} as unknown as Layer);
         if(fontMissing)report("font");
         return;
       }
@@ -651,7 +684,7 @@ export class SvgImportJob {
     const lines=own?elements(own).filter(child=>child.localName==="tspan"):[];
     if(lines.length){
       const content=lines.map((line,index)=>(line.textContent??"")+(index===lines.length-1?"":line.getAttribute("data-join")==="space"?" ":line.getAttribute("data-join")==="none"?"":"\n")).join("");
-      parts.splice(0,parts.length,{x:Number(lines[0]!.getAttribute("x")),y:Number(lines[0]!.getAttribute("y")),style:parts[0]?.style??style,content,preserve:true});
+      parts.splice(0,parts.length,{x:Number(lines[0]!.getAttribute("x")),y:Number(lines[0]!.getAttribute("y")),style:parts[0]?.style??style,content,preserve:true,chunks:[]});
     }
     const layer=(run:Run,id:string,name:string,shared:Record<string,any>):Layer=>{
       const typography=typographyOf(run),size=Number(run.style["font-size"]??16);
@@ -660,10 +693,10 @@ export class SvgImportJob {
       if(parts.length===1&&base.attributes.compositing)attributes.compositing=base.attributes.compositing;
       return {...shared,kind:"text",id,name,attributes,fontFamily:family(run.style["font-family"]),...(typography?{typography:drawingWordsOf(typography)}:{}),x:binary64(run.x-boxWidth*(typography?.align==="end"?1:typography?.align==="center"?0.5:0)),y:binary64(run.y-size),content:run.content,size:binary64(size)} as Layer;
     };
-    if(parts.length===1)parent.push(layer(parts[0]!,base.id,base.name,base));
+    if(parts.length===1)parent.push(layer(parts[0]!,base.id,base.name,{...base,visible:style.display!=="none"&&!['hidden','collapse'].includes(parts[0]!.style.visibility??"visible")}));
     else{
       const identity={x:0,y:0,scaleX:1,scaleY:1,rotation:0,shear:0};
-      parent.push({kind:"group",...base,isolation:false,children:parts.map((run,index)=>layer(run,`${base.id}.${index}`,run.content.trim().slice(0,64)||"text",{visible:!["hidden","collapse"].includes(run.style.visibility??"visible"),locked:false,opacity:binary64(1),blendMode:"normal",transform:drawingTransformToWords(identity)}))} as unknown as Layer);
+      parent.push({kind:"group",...base,visible:style.display!=="none",isolation:false,children:parts.map((run,index)=>layer(run,`${base.id}.${index}`,run.content.trim().slice(0,64)||"text",{visible:!["hidden","collapse"].includes(run.style.visibility??"visible"),locked:false,opacity:binary64(1),blendMode:"normal",transform:drawingTransformToWords(identity)}))} as unknown as Layer);
     }
     if(fontMissing)report("font");
   }

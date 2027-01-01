@@ -5,8 +5,8 @@
  * follow-up and no longer holds the next input. A committing input holds the order from before it is admitted until it
  * has ended, however it ended, and its follow-up is over, whether it came from the canvas, a panel, a menu or a key; what
  * a person does meanwhile waits behind it in the order it was given. A follow-up the program or the host sends itself is
- * held for by others but is not queued behind a person's input, which may be waiting for it. Releasing a hold counts as a
- * commit. */
+ * held for by others but is not queued behind a person's input, which may be waiting for it. A hold can order view-only
+ * work without starting a document follow-up when it is released. */
 
 export const COMMIT_FOLLOW_UP_POLLS_V1 = 64;
 export const COMMIT_CALM_TURNS_V1 = 3;
@@ -21,7 +21,7 @@ export type CommitOrderPortsV1 = Readonly<{
 export type CommitOrderV1 = Readonly<{
   committed(instanceId: number): void;
   settled(instanceId: number): Promise<void>;
-  hold(instanceId: number, queued: boolean): Promise<() => void>;
+  hold(instanceId: number, queued: boolean, followUp?: boolean): Promise<() => void>;
   turn(instanceId: number): Promise<void>;
 }>;
 
@@ -84,7 +84,7 @@ export function createCommitOrderV1(ports: CommitOrderPortsV1): CommitOrderV1 {
     committed,
     settled,
     turn,
-    hold(instanceId: number, queued: boolean): Promise<() => void> {
+    hold(instanceId: number, queued: boolean, followUp = true): Promise<() => void> {
       const before = turn(instanceId), admitted = queued ? before : settled(instanceId);
       let open!: () => void;
       const released = new Promise<void>((resolve) => { open = resolve; });
@@ -94,7 +94,7 @@ export function createCommitOrderV1(ports: CommitOrderPortsV1): CommitOrderV1 {
       return admitted.then(() => () => {
         if (done) return;
         done = true;
-        committed(instanceId);
+        if (followUp) committed(instanceId);
         open();
       }, (error: unknown) => {
         open();

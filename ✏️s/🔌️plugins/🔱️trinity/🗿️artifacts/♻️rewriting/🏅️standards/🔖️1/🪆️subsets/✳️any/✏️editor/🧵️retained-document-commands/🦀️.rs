@@ -15,6 +15,11 @@ pub const REWRITING_DOCUMENT_TOOL_IDS: &[&str] = &["resetRule", "setActiveExampl
 /// 🪆️ The verbs that edit the working graph child; proving the child takes several steps, so they run resumably.
 pub const REWRITING_CHILD_EDIT_TOOL_IDS: &[&str] = &["patchNodes", "applyBoardEvents", "addNode", "addWorkingNode", "applyRewrite"];
 
+/// ✂️ The working selection deletion has its own ordinal payload budget.
+pub const REWRITING_WORKING_SELECTION_TOOL_IDS: &[&str] = &["deleteWorkingSelection"];
+
+pub(super) const REWRITING_WORKING_SELECTION_RAW_BYTES: usize = 64 * 1024;
+
 /// 📣️ What a working-graph edit reports while its child is proven.
 const CHILD_EDIT_PREVIEW: &[u8] = r#"{"en":"Confirming the graph edit","de":"Graphänderung wird bestätigt"}"#.as_bytes();
 
@@ -52,6 +57,7 @@ pub(super) fn rewriting_child_edit_contract(raw_bytes: usize) -> semio_framework
 pub(super) fn rewriting_command_maximum_raw_bytes(command: &TrinityRewritingCommand) -> usize {
     match command {
         TrinityRewritingCommand::ImportGraph { .. } => REWRITING_IMPORT_RAW_BYTES,
+        TrinityRewritingCommand::DeleteWorkingSelection { .. } => REWRITING_WORKING_SELECTION_RAW_BYTES,
         _ => REWRITING_DOCUMENT_RAW_BYTES,
     }
 }
@@ -61,7 +67,7 @@ fn rewriting_document_extent(command: &TrinityRewritingCommand, _snapshot: &Rewr
         return (name.len() <= REWRITING_GRAPH_FILE_NAME_BYTES && payload.len() <= REWRITING_GRAPH_FILE_BYTES).then_some(1);
     }
     let bytes = <TrinityRewritingCommand as protocol::OpText>::print_op(command).len();
-    (bytes <= REWRITING_DOCUMENT_RAW_BYTES).then_some(1)
+    (bytes <= rewriting_command_maximum_raw_bytes(command)).then_some(1)
 }
 
 fn selection(interaction: &protocol::InteractionState, domain: &str) -> Vec<String> {
@@ -78,13 +84,33 @@ pub fn reduce(
     authoring_seed: &str,
     view: Option<&semio_plugin::ViewModel>,
 ) -> Result<Emit<RewriteRuleMutation, NoConfigMutation, NoDraftMutation>, Fault> {
+    reduce_with_window(command, state, interaction, children, owner, authoring_seed, view, None)
+}
+
+fn reduce_with_window(
+    command: &TrinityRewritingCommand,
+    state: &RewritingSnapshot,
+    interaction: &protocol::InteractionState,
+    children: Option<&semio_plugin::app::ChildContentView>,
+    owner: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>,
+    authoring_seed: &str,
+    view: Option<&semio_plugin::ViewModel>,
+    window_selection: Option<&[String]>,
+) -> Result<Emit<RewriteRuleMutation, NoConfigMutation, NoDraftMutation>, Fault> {
     use TrinityRewritingCommand as Command;
     let children = || children.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("trinity.rewriting.child-refused"), "the retained command carries no child view"));
     let instance = || owner.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("trinity.rewriting.child-refused"), "the preview verb carries no instance owner"));
     let rules = &selection(interaction, RULE_DOMAIN);
     let graph = &selection(interaction, GRAPH_DOMAIN);
     Ok(match command {
-        Command::ApplyBoardEvents { surface_id, events_json } => commands::apply_board_events::apply_board_events(state, children()?, surface_id, events_json, authoring_seed)?,
+        Command::ApplyBoardEvents { surface_id, events_json, .. } => {
+            let retained = match canvas_surface(surface_id) {
+                TRINITY_REWRITING_PLAY_SURFACE_LHS | TRINITY_REWRITING_PLAY_SURFACE_RHS => window_selection.unwrap_or(rules.as_slice()),
+                _ => graph.as_slice(),
+            };
+            commands::apply_board_events::apply_board_events_with_selection(state, children()?, surface_id, events_json, authoring_seed, retained)?
+        },
+        Command::DeleteWorkingSelection { revision, nodes, edges } => commands::apply_board_events::delete_working_selection(state, children()?, revision, nodes, edges)?,
         Command::ResetRule => commands::reset_rule::reset_rule(state),
         Command::SetActiveExample { example_id } => commands::set_active_example::set_active_example(example_id)?,
         Command::PatchNodes { node_ids, field, value } => commands::patch_nodes::patch_nodes(state, children()?, node_ids, graph, field, value)?,
@@ -112,6 +138,32 @@ pub fn reduce(
     })
 }
 
+fn rule_window_kind(surface_id: &str) -> Option<&'static str> {
+    match canvas_surface(surface_id) {
+        TRINITY_REWRITING_PLAY_SURFACE_LHS => Some(TRINITY_REWRITING_PLAY_WINDOW_LHS),
+        TRINITY_REWRITING_PLAY_SURFACE_RHS => Some(TRINITY_REWRITING_PLAY_WINDOW_RHS),
+        _ => None,
+    }
+}
+
+fn complete_board_selection(
+    input: &ArtifactCommandInputs<'_, EditorApp<TrinityRewritingPlayApp>>,
+    emit: semio_plugin::Emit<RewriteRuleMutation, NoConfigMutation>,
+) -> Result<ArtifactCommandWorkStep<EditorApp<TrinityRewritingPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+    let TrinityRewritingCommand::ApplyBoardEvents { surface_id, window_id, .. } = input.command else { return Ok(ArtifactCommandWorkStep::Complete(emit)); };
+    let Some(kind) = rule_window_kind(surface_id) else { return Ok(ArtifactCommandWorkStep::Complete(emit)); };
+    let Some(write) = emit.interaction_writes.last() else { return Ok(ArtifactCommandWorkStep::Complete(emit)); };
+    let window_id = window_id.as_ref().ok_or_else(|| Fault::from("Board selection requires a concrete window"))?;
+    let snapshot = input.context.and_then(|context| context.window_transient.as_ref()).ok_or_else(|| Fault::from("Board selection requires its captured window"))?;
+    if snapshot.window_id() != window_id.as_str() || snapshot.window_kind_id() != kind { return Err(Fault::from("Board selection window does not match its authority").into()); }
+    let ids = write.targets.iter().map(|target| target.id.clone()).collect();
+    let mutation = crate::editor::rewriting::window_selection::addressed(window_id, snapshot.window_kind_id(), ids)?;
+    Ok(ArtifactCommandWorkStep::CompleteWithEphemeral {
+        emit,
+        ephemeral: semio_plugin::EphemeralEmit { presence: Vec::new(), transient: Vec::new(), window_transient: vec![mutation] },
+    })
+}
+
 struct RewritingWork {
     tool_id: &'static str,
     consumed: bool,
@@ -121,7 +173,7 @@ struct RewritingWork {
 
 impl RewritingWork {
     fn new(tool_id: &'static str) -> Self {
-        let edits_child = REWRITING_CHILD_EDIT_TOOL_IDS.iter().chain(REWRITING_IMPORT_TOOL_IDS).any(|id| *id == tool_id);
+        let edits_child = REWRITING_CHILD_EDIT_TOOL_IDS.iter().chain(REWRITING_IMPORT_TOOL_IDS).chain(REWRITING_WORKING_SELECTION_TOOL_IDS).any(|id| *id == tool_id);
         Self { tool_id, consumed: false, asked: false, child_edit: edits_child.then(WorkingChildEdit::new) }
     }
 
@@ -161,7 +213,7 @@ impl ArtifactCommandWork<EditorApp<TrinityRewritingPlayApp>> for RewritingWork {
 
     fn receive_original_command(&mut self, _command: &mut TrinityRewritingCommand, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         let Some(edit) = self.child_edit.as_mut() else { return Ok(true) };
-        let position = REWRITING_CHILD_EDIT_TOOL_IDS.iter().chain(REWRITING_IMPORT_TOOL_IDS).position(|id| *id == self.tool_id).ok_or_else(|| semio_framework_value::ValueError::invariant("the rewriting command has no registered tool"))?;
+        let position = REWRITING_CHILD_EDIT_TOOL_IDS.iter().chain(REWRITING_IMPORT_TOOL_IDS).chain(REWRITING_WORKING_SELECTION_TOOL_IDS).position(|id| *id == self.tool_id).ok_or_else(|| semio_framework_value::ValueError::invariant("the rewriting command has no registered tool"))?;
         edit.receive_tool(position, cx)
     }
 
@@ -191,15 +243,19 @@ impl ArtifactCommandWork<EditorApp<TrinityRewritingPlayApp>> for RewritingWork {
             }
             let children = input.context.map(|context| context.children.as_ref());
             let view = input.context.and_then(|context| context.view_state.as_deref());
-            let emit = reduce(input.command, input.snapshot, input.interaction, children, owner, &input.operation.authoring_seed, view)?;
+            let window_selection = match input.command {
+                TrinityRewritingCommand::ApplyBoardEvents { surface_id, window_id: Some(window_id), .. } => input.context.and_then(|context| context.window_transient.as_ref()).filter(|snapshot| snapshot.window_id() == window_id.as_str() && rule_window_kind(surface_id) == Some(snapshot.window_kind_id())).and_then(|snapshot| crate::editor::rewriting::window_selection::read(Some(snapshot))).map(|selection| selection.ids.as_slice()),
+                _ => None,
+            };
+            let emit = reduce_with_window(input.command, input.snapshot, input.interaction, children, owner, &input.operation.authoring_seed, view, window_selection)?;
             match self.child_edit.as_mut().filter(|_| WorkingChildEdit::is_needed(&emit)) {
                 Some(edit) => edit.supply(emit)?,
-                None => return Ok(ArtifactCommandWorkStep::Complete(emit)),
+                None => return complete_board_selection(input, emit),
             }
         }
         let edit = self.child_edit.as_mut().ok_or_else(|| semio_framework_value::ValueError::invariant("the working-graph edit lost its owner"))?;
         Ok(match edit.advance(input, cx)? {
-            Some(emit) => ArtifactCommandWorkStep::Complete(emit),
+            Some(emit) => return complete_board_selection(input, emit),
             None => ArtifactCommandWorkStep::Pending { stage: edit.stage(), preview: CHILD_EDIT_PREVIEW },
         })
     }
@@ -271,7 +327,7 @@ const fn lanes(tool: &'static str, lanes: &'static [semio_plugin::ArtifactToolPu
 
 const RULE: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::Artifact];
 const CHILD: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::Child];
-const BOARD: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Child, semio_plugin::ArtifactToolPublicationLane::Interaction];
+const BOARD: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Child, semio_plugin::ArtifactToolPublicationLane::Interaction, semio_plugin::ArtifactToolPublicationLane::WindowTransient];
 const HOST: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::HostOnly];
 
 impl semio_plugin::ArtifactOwnedToolJobFactory for RewritingDocumentJobFactory {
@@ -388,6 +444,35 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for RewritingImportJobFactory {
     const TOOL_IDS: &'static [&'static str] = REWRITING_IMPORT_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = REWRITE_RULE_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = &[lanes("importGraph", CHILD)];
+}
+
+/// 🗑️ The retained factory for one revision-bound working selection deletion.
+pub(super) struct RewritingWorkingSelectionJobFactory {
+    keys: [semio_framework::ToolFactoryKey; 1],
+}
+
+impl RewritingWorkingSelectionJobFactory {
+    pub(super) fn new(controller: &str) -> Self {
+        Self { keys: [semio_framework::ToolFactoryKey::new(controller, REWRITING_WORKING_SELECTION_TOOL_IDS[0])] }
+    }
+}
+
+impl semio_framework::ToolJobFactory for RewritingWorkingSelectionJobFactory {
+    type Payload = semio_plugin::retained_command::ArtifactRetainedCommandPayload<EditorApp<TrinityRewritingPlayApp>>;
+    type Job = semio_plugin::retained_command::ArtifactRetainedCommandJob<EditorApp<TrinityRewritingPlayApp>>;
+
+    fn keys(&self) -> &[semio_framework::ToolFactoryKey] { &self.keys }
+    fn payload_schema_id(&self) -> &str { REWRITING_DOCUMENT_PAYLOAD_SCHEMA }
+    fn classification(&self) -> semio_framework::InteractiveJobClassification { semio_framework::InteractiveJobClassification::Migrated }
+    fn execution_contract(&self) -> semio_framework::ToolExecutionContract { rewriting_child_edit_contract(REWRITING_WORKING_SELECTION_RAW_BYTES) }
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: REWRITING_WORKING_SELECTION_RAW_BYTES, checkpoint_resume: false);
+}
+
+impl semio_plugin::ArtifactOwnedToolJobFactory for RewritingWorkingSelectionJobFactory {
+    type Owner = EditorApp<TrinityRewritingPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = REWRITING_WORKING_SELECTION_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = REWRITE_RULE_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = &[lanes("deleteWorkingSelection", CHILD)];
 }
 
 pub(super) fn rewriting_build_document_tool_job(request: &mut Option<semio_plugin::app::ArtifactOwnedToolJobRequest<EditorApp<TrinityRewritingPlayApp>>>, output: &mut Option<semio_plugin::ErasedToolJob>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {

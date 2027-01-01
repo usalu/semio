@@ -158,9 +158,9 @@ pub(crate) fn parse_misc(s: &str, pos: &mut usize, allow_doctype: bool) -> Resul
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn parse_node(s: &str, pos: &mut usize) -> Result<XmlNode, String> {
+pub(crate) fn parse_node(s: &str, pos: &mut usize, depth: usize, max_depth: Option<usize>) -> Result<XmlNode, String> {
     let head = parse_element_head(s, pos)?;
-    parse_element_body(s, pos, head)
+    parse_element_body(s, pos, head, depth, max_depth)
 }
 
 pub(crate) struct ElementHead {
@@ -188,7 +188,7 @@ pub(crate) fn parse_element_head(s: &str, pos: &mut usize) -> Result<ElementHead
     Ok(ElementHead { name, attrs, empty })
 }
 
-pub(crate) fn parse_element_body(s: &str, pos: &mut usize, head: ElementHead) -> Result<XmlNode, String> {
+pub(crate) fn parse_element_body(s: &str, pos: &mut usize, head: ElementHead, depth: usize, max_depth: Option<usize>) -> Result<XmlNode, String> {
     let ElementHead { name, attrs, empty } = head;
     if empty {
         return Ok(XmlNode::Element { name, attrs, children: Vec::new() });
@@ -238,7 +238,8 @@ pub(crate) fn parse_element_body(s: &str, pos: &mut usize, head: ElementHead) ->
             continue;
         }
         if s[*pos..].starts_with('<') {
-            children.push(parse_node(s, pos)?);
+            if max_depth.is_some_and(|limit| depth >= limit) { return Err("XML element depth exceeds limit".into()); }
+            children.push(parse_node(s, pos, depth + 1, max_depth)?);
             continue;
         }
         let start = *pos;
@@ -781,6 +782,15 @@ pub fn xml_document_from_text_if_root(
     text: &str,
     accept: impl FnOnce(&str, &[crate::schema::snapshot::XmlAttr]) -> bool,
 ) -> Result<Option<XmlDocument>, String> {
+    xml_document_from_text_if_root_with_max_depth(text, None, accept)
+}
+
+/// 📏️ Parses XML with an element-depth authority, counting the root as depth one.
+pub fn xml_document_from_text_with_max_depth(text: &str, max_depth: usize) -> Result<XmlDocument, String> {
+    xml_document_from_text_if_root_with_max_depth(text, Some(max_depth), |_, _| true).map(Option::unwrap_or_default)
+}
+
+fn xml_document_from_text_if_root_with_max_depth(text: &str, max_depth: Option<usize>, accept: impl FnOnce(&str, &[crate::schema::snapshot::XmlAttr]) -> bool) -> Result<Option<XmlDocument>, String> {
     use super::{parse_element_body, parse_element_head, parse_misc, parse_xml_declaration_prolog};
 
     let trimmed = text.trim();
@@ -794,7 +804,8 @@ pub fn xml_document_from_text_if_root(
     if !accept(&head.name, &head.attrs) {
         return Ok(None);
     }
-    let root = parse_element_body(trimmed, &mut pos, head)?;
+    if max_depth == Some(0) { return Err("XML element depth exceeds limit".into()); }
+    let root = parse_element_body(trimmed, &mut pos, head, 1, max_depth)?;
     let (_, epilog) = crate::standards::v1_0::subsets::base::io::text::snapshot::parse_misc(trimmed, &mut pos, false)?;
     if pos < trimmed.len() {
         return Err("trailing content after root element".into());

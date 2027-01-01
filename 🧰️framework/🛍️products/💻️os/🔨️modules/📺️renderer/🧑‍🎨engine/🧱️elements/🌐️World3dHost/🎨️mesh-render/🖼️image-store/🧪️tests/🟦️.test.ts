@@ -86,3 +86,33 @@ it("retires only the affected viewport's uploads and keeps the shared decoded pi
   expect(secondGpu).toHaveBeenCalledOnce();
   expect(close).toHaveBeenCalledOnce();
 });
+
+
+it("a failed shared picture can be retried without retiring another viewport's lease", async () => {
+  const close = vi.fn();
+  const decode = vi.fn().mockRejectedValueOnce(new Error("temporary")).mockResolvedValueOnce({ width: 1, height: 1, close });
+  const sweeps: (() => void)[] = [];
+  const store = createWorldImageStore(decode, sweep => sweeps.push(sweep));
+  const firstView = store.forViewport(), secondView = store.forViewport();
+  const variant = { srgb: true, channel: 0 };
+  const first = firstView.acquire(source, variant), other = secondView.acquire(source, variant);
+  expect(await new Promise(resolve => first.whenReady(resolve))).toBe("temporary");
+  const retired = vi.fn(), retained = vi.fn();
+  first.texture.addEventListener("dispose", retired);
+  other.texture.addEventListener("dispose", retained);
+  const retry = firstView.acquire(source, variant, true);
+  expect(await new Promise(resolve => retry.whenReady(resolve))).toBeUndefined();
+  expect(decode).toHaveBeenCalledTimes(2);
+  first.release();
+  sweeps.splice(0).forEach(sweep => sweep());
+  expect(retired).toHaveBeenCalledOnce();
+  expect(retained).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+  other.release();
+  sweeps.splice(0).forEach(sweep => sweep());
+  expect(retained).toHaveBeenCalledOnce();
+  expect(close).not.toHaveBeenCalled();
+  retry.release();
+  sweeps.splice(0).forEach(sweep => sweep());
+  expect(close).toHaveBeenCalledOnce();
+});

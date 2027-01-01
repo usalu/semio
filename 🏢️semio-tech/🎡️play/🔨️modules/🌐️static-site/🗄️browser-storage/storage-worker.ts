@@ -197,11 +197,17 @@ async function releaseRequest(event: any, key: string): Promise<Response> {
 /** 🌡️ Reports which boot assets the editor can read directly from the release cache. */
 async function startupAvailability(paths: readonly unknown[]): Promise<boolean[]> {
   const cache = await caches.open(releaseCache);
-  const stored = new Set((await cache.keys()).map(request => pathOf(request.url)));
-  return paths.map(path => {
-    const key = typeof path === "string" && releaseKey(path);
-    return typeof key === "string" && stored.has(key);
-  });
+  const lookups = new Map<string, Promise<boolean>>();
+  return Promise.all(paths.map(path => {
+    const key = typeof path === "string" ? releaseKey(path) : null;
+    if (key === null) return false;
+    let lookup = lookups.get(key);
+    if (!lookup) {
+      lookup = cache.keys(key).then(keys => keys.length > 0);
+      lookups.set(key, lookup);
+    }
+    return lookup;
+  }));
 }
 /** 🧹️ Drops what neither this deployment nor the one before it names. */
 async function evict(): Promise<void> {

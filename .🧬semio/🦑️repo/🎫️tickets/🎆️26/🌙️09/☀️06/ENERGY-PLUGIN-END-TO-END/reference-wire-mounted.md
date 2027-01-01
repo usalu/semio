@@ -1,0 +1,7 @@
+# Energy reference diff schemas
+
+The reference Protobuf schema declared three nested repeated fields with invalid syntax. The parser stopped at the first one in the surface patch in `20261231T182131599Z-34919-b0opow`. The reference GraphQL and Protobuf schemas also omitted door patches, air-system design replacement, and the portable weather delta exposed by the authored JSON schema.
+
+The geometry fields now use a typed three-coordinate vertex inside a presence-bearing ring. Surface, fenestration and shading fields keep their existing field numbers. The door fields match the authored sparse JSON patch. Portable weather supports attachment and detachment. The air-system design list uses a presence-bearing replacement in Protobuf so an empty list can clear the existing designs. GraphQL exposes the corresponding nullable lists and fields.
+
+The language-neutral fixture and the test interrogate the actual schema files. Independent protobufjs and GraphQL passed six combined reference and mutation tests with 94 assertions in `20261231T182231592Z-45794-0dgka9`. The test covers all current root and model patch fields, exact door scalars including zero sill height, all four ordered vertex families, omitted versus explicit empty rings, weather attach/detach, and empty design replacement. The checks exercise the reference wire declarations. Native Rust and actual browser round trips still need their own executable build and tests.

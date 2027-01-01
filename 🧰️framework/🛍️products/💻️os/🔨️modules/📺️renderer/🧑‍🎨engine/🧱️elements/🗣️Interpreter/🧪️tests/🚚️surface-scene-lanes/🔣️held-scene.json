@@ -106,6 +106,522 @@
           "busy": false
         }
       ]
+    },
+    {
+      "name": "keeps the verified scene and reports a corrupt replacement",
+      "steps": [
+        {
+          "scene": "first",
+          "publish": "inline",
+          "shows": "first",
+          "busy": false
+        },
+        {
+          "scene": "paged",
+          "publish": "markers",
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "corrupt": true,
+          "shows": "first",
+          "busy": false,
+          "failed": true
+        },
+        {
+          "scene": "second",
+          "publish": "inline",
+          "shows": "second",
+          "busy": false
+        }
+      ]
+    },
+    {
+      "name": "retry ignores stale pages and swaps only the verified new attempt",
+      "steps": [
+        {
+          "scene": "first",
+          "publish": "inline",
+          "shows": "first",
+          "busy": false
+        },
+        {
+          "scene": "paged",
+          "publish": "markers",
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "corrupt": true,
+          "shows": "first",
+          "busy": false,
+          "failed": true
+        },
+        {
+          "retry": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "fresh": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "fresh": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 1,
+          "page": 1,
+          "fresh": true,
+          "shows": "paged",
+          "busy": false
+        }
+      ]
+    },
+    {
+      "name": "superseding a retry withdraws its outstanding requests",
+      "steps": [
+        {
+          "scene": "first",
+          "publish": "inline",
+          "shows": "first",
+          "busy": false
+        },
+        {
+          "scene": "paged",
+          "publish": "markers",
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "corrupt": true,
+          "shows": "first",
+          "busy": false,
+          "failed": true
+        },
+        {
+          "retry": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "second",
+          "publish": "inline",
+          "shows": "second",
+          "busy": false
+        }
+      ]
+    },
+    {
+      "name": "sealed short page fails and a sealed retry succeeds",
+      "steps": [
+        {
+          "scene": "first",
+          "publish": "inline",
+          "shows": "first",
+          "busy": false
+        },
+        {
+          "scene": "paged",
+          "publish": "markers",
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "almost": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "seal": true,
+          "missing": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "seal": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "short": true,
+          "seal": true,
+          "shows": "first",
+          "busy": false,
+          "failed": true
+        },
+        {
+          "retry": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "fresh": true,
+          "seal": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "fresh": true,
+          "seal": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 1,
+          "page": 1,
+          "fresh": true,
+          "seal": true,
+          "shows": "paged",
+          "busy": false
+        }
+      ]
+    },
+    {
+      "name": "cancel and restart preserve the scene and reject late pages",
+      "steps": [
+        {
+          "scene": "first",
+          "publish": "inline",
+          "shows": "first",
+          "busy": false
+        },
+        {
+          "scene": "paged",
+          "publish": "markers",
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "cancel": true,
+          "shows": "first",
+          "busy": false,
+          "cancelled": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "shows": "first",
+          "busy": false,
+          "cancelled": true
+        },
+        {
+          "restart": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "fresh": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "fresh": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 1,
+          "page": 1,
+          "fresh": true,
+          "shows": "paged",
+          "busy": false
+        }
+      ]
+    },
+    {
+      "name": "cancelled scene is retired when a newer scene takes ownership",
+      "steps": [
+        {
+          "scene": "first",
+          "publish": "inline",
+          "shows": "first",
+          "busy": false
+        },
+        {
+          "scene": "paged",
+          "publish": "markers",
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "cancel": true,
+          "shows": "first",
+          "busy": false,
+          "cancelled": true
+        },
+        {
+          "scene": "second",
+          "publish": "inline",
+          "shows": "second",
+          "busy": false
+        }
+      ]
+    },
+    {
+      "name": "cancelling a retried generation withdraws it and restart rejects its late reply",
+      "steps": [
+        {
+          "scene": "first",
+          "publish": "inline",
+          "shows": "first",
+          "busy": false
+        },
+        {
+          "scene": "paged",
+          "publish": "markers",
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "short": true,
+          "shows": "first",
+          "busy": false,
+          "failed": true
+        },
+        {
+          "retry": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "cancel": true,
+          "shows": "first",
+          "busy": false,
+          "cancelled": true
+        },
+        {
+          "restart": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "old": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "fresh": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "fresh": true,
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 1,
+          "page": 1,
+          "fresh": true,
+          "shows": "paged",
+          "busy": false
+        }
+      ]
+    },
+    {
+      "name": "holds the visible scene and progress while retrying a stalled successor",
+      "steps": [
+        {
+          "scene": "first",
+          "publish": "inline",
+          "shows": "first",
+          "busy": false
+        },
+        {
+          "scene": "paged",
+          "publish": "markers",
+          "shows": "first",
+          "busy": true
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 1,
+          "shows": "first",
+          "busy": true,
+          "received": 131072
+        },
+        {
+          "advanceMilliseconds": 5000,
+          "stalled": true,
+          "shows": "first",
+          "busy": true,
+          "received": 131072
+        },
+        {
+          "retry": true,
+          "shows": "first",
+          "busy": true,
+          "received": 131072
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "shows": "first",
+          "busy": true,
+          "received": 131072
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 0,
+          "page": 2,
+          "fresh": true,
+          "shows": "first",
+          "busy": true,
+          "received": 131074
+        },
+        {
+          "scene": "paged",
+          "publish": "page",
+          "segment": 1,
+          "page": 1,
+          "fresh": true,
+          "shows": "paged",
+          "busy": false
+        }
+      ]
     }
   ]
 }

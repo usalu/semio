@@ -210,6 +210,7 @@ impl BrepSession {
         use semio_framework_3d_brep_tessellation::PlanarPreviewRoot;
         let entity=self.native.live.get(source).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original tessellation source handle is not live"))?;
         match entity{
+            Entity::Solid(id,Some(SolidProvenance::MultiBore { .. }))=>TessellationJob::for_composite_solid(*id,self.native.shape_mutation_revision,deflection).map(|job|(job,false)),
             Entity::Solid(id,provenance)=>Ok((TessellationJob::for_planar_shape(PlanarPreviewRoot::Solid(*id),self.native.shape_mutation_revision,deflection),!matches!(provenance,Some(SolidProvenance::PlanarBoundary(..) | SolidProvenance::Orthogonal(_) | SolidProvenance::PlacedOrthogonal(..) | SolidProvenance::ClippedBox(_))))),
             Entity::Shell(id)=>Ok((TessellationJob::for_planar_shape(PlanarPreviewRoot::Shell(*id),self.native.shape_mutation_revision,deflection),true)),
             Entity::Compound(_,label)=>Ok((TessellationJob::for_planar_shape(PlanarPreviewRoot::Compound(label.0),self.native.shape_mutation_revision,deflection),true)),
@@ -248,7 +249,12 @@ impl BrepSession {
     /// 📐️ Quotes the current funded preview and its unchanged borrowed native source.
     pub fn analytic_preview_demand(&self, handle: &str, job: &TessellationJob) -> Result<Option<semio_framework_value::RetirementDemand>, semio_framework_value::ValueError> {
         let body=&self.native.body;
-        let mut quote=if job.is_wire_preview(){
+        let mut quote=if job.is_composite_preview(){
+            let Some(Entity::Solid(id,Some(SolidProvenance::MultiBore { .. })))=self.native.live.get(handle) else {
+                return Err(semio_framework_value::ValueError::invariant("original composite solid preview source disappeared"));
+            };
+            Some(job.composite_preview_demand(body,*id,self.native.shape_mutation_revision)?)
+        }else if job.is_wire_preview(){
             let input=self.native.live.get(handle).and_then(Self::wire_preview_source)
                 .ok_or_else(||semio_framework_value::ValueError::invariant("original wire preview source disappeared"))?;
             Some(job.wire_preview_demand(body,input,self.native.shape_mutation_revision)?)
@@ -277,6 +283,8 @@ impl BrepSession {
         -> Result<(Option<semio_framework_mesh_engine::MeshData>, semio_framework_value::RetainedCloneProgress), semio_framework_value::ValueError> {
         use semio_framework_3d_brep_tessellation::PlanarPreviewRoot;
         match self.native.live.get(handle) {
+            Some(Entity::Solid(id,Some(SolidProvenance::MultiBore { .. }))) if job.is_composite_preview()=>
+                job.step_composite_preview(&self.native.body,*id,self.native.shape_mutation_revision,grant),
             Some(entity @ (Entity::Wire(..) | Entity::Edge(_) | Entity::Vertex(_))) if job.is_wire_preview() => {
                 let input = Self::wire_preview_source(entity).expect("admitted entity is native boundary topology");
                 job.step_wire_preview(&self.native.body, input, self.native.shape_mutation_revision, grant)

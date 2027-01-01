@@ -10,6 +10,7 @@ import {
   Fragment,
   memo,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -25,6 +26,7 @@ import {
   CATALOGUE_DRAG_MIME,
   borderNormalTopClass,
   catalogueTreeDragController,
+  SharedBorderRow,
   SharedBorderRowCell,
   cn,
   treeRowHeightPx,
@@ -49,7 +51,7 @@ import {
   type UiDocumentState
 } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { type Component, type UiNodeId, type UiNodeRecord, type UiValue } from "@semio-tech/framework";
-import { leftoverItemSelectedV1, leftoverSelectionOverlayV1, subscribeLeftoverSelectionV1, useInteractionSelectionV1 } from "../🗺️element-host-registry/🟦️.ts";
+import { leftoverItemSelectedV1, useInteractionSelectionV1, useLeftoverSelectionV1 } from "../🗺️element-host-registry/🟦️.ts";
 import { startsControlActivation } from "@semio-tech/ui/modules/dom-event-binding";
 import { isEditorControlTarget, isEditableEventTarget } from "../../⌨️editor-input/🟦️.ts";
 import { activeTableCellV1, tableCellPickV1 } from "../📊️table-window/table-cell-pick.ts";
@@ -102,6 +104,7 @@ import { SurfaceView } from "../🖼️surface-views/🟦️.tsx";
 import { useTreeRowContextMenu } from "../🖱️tree-menu/🟦️.tsx";
 import {
   TABLE_ROW_HEADER_WIDTH_PX,
+  tablePinnedBandsV1,
   tableWindowColumnTemplate,
   tableWindowNextColumnV1,
   tableWindowNextRowV1,
@@ -254,7 +257,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
       label: props.label,
       ariaLabel: record.accessibility.label ?? undefined,
       className: record.style.tone === undefined ? undefined : TREE_ROW_TONE_CLASSES[record.style.tone],
-      caption: controlRecords.length > 0 ? props.description : undefined,
+      caption: controlRecords.length > 0 ? props.description ?? undefined : undefined,
       description: [props.description, ...(presence.notes ?? [])].filter((line): line is string => typeof line === "string" && line !== "").join(" · ") || undefined,
       icon: props.icon ? resolveControlIconNode(props.icon, 12) : undefined,
       defaultOpen: props.defaultOpen ?? (contentRecords.length > 0 || undefined),
@@ -308,7 +311,7 @@ function TreeView({ store, record, context, detached = false }: { readonly store
   const revision = useUiDocumentRevision(store);
   const rowAdmission = useRowActionAdmissionV1(context);
   const overlay = useUiPresenceOverlay();
-  const leftover = useSyncExternalStore(subscribeLeftoverSelectionV1, leftoverSelectionOverlayV1, leftoverSelectionOverlayV1);
+  const leftover = useLeftoverSelectionV1();
   const leftoverIds = leftover?.ids;
   const pickDomain = (record.component as Extract<Component, { type: "tree" }>).interactionDomain ?? null;
   const domainIds = useInteractionSelectionV1(pickDomain);
@@ -466,7 +469,7 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
   const heldDrag = useRef<ReturnType<typeof heldQueueOfV1>["held"] | null>(null);
   const dragRef = useRef<{ last: string; readonly source: ReturnType<typeof store.getState> } | null>(null);
   const overlay = useUiPresenceOverlay();
-  const leftover = useSyncExternalStore(subscribeLeftoverSelectionV1, leftoverSelectionOverlayV1, leftoverSelectionOverlayV1);
+  const leftover = useLeftoverSelectionV1();
   const component = record.component as Extract<Component, { type: "table" }>;
   const windowId = useContext(GuestDocumentWindowContext);
   const selectedCells = useInteractionSelectionV1(component.interactionDomain);
@@ -494,9 +497,40 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
   const columnTrailing = Math.max(0, columnTotal - columnOffset - (component.columns.length - fixedColumns));
   const logicalColumnAt = (position: number) => position < fixedColumns ? position : columnOffset + position - fixedColumns;
   const rowPx = tableWindowRowPx(treeRowHeightPx, useMediaQuery("(pointer: coarse)"));
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const [dimensions, setDimensions] = useState({ width: 0, height: 0, frameHeight: 0 });
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    const scroller = scrollRef.current;
+    if (!frame || !scroller) return;
+    const measure = () => {
+      const next = { width: scroller.clientWidth, height: scroller.clientHeight, frameHeight: frame.clientHeight };
+      setDimensions(previous => previous.width === next.width && previous.height === next.height && previous.frameHeight === next.frameHeight ? previous : next);
+    };
+    measure();
+    const Observer = frame.ownerDocument.defaultView?.ResizeObserver;
+    if (!Observer) return;
+    const observer = new Observer(measure);
+    observer.observe(frame);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, []);
   const actionColumns = rows.reduce((widest, row) => Math.max(widest, ((row.component as Extract<Component, { type: "tableRow" }>).rowActions ?? []).length), 0);
   const hasActions = actionColumns > 0;
   const gutter = component.rowHeaders ? TABLE_ROW_HEADER_WIDTH_PX : 0;
+  const { pinnedRows, pinnedColumns } = tablePinnedBandsV1(dimensions.width, dimensions.height, rowPx, gutter, fixedRows, fixedColumns);
+  const compact = dimensions.frameHeight > 0 && dimensions.frameHeight < 3 * rowPx;
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current;
+    const focus = scroller?.ownerDocument.activeElement;
+    if (!scroller || !focus || !scroller.contains(focus)) return;
+    const row = focus.closest<HTMLElement>("[data-table-row-index]");
+    if (!row) return;
+    const index = Number(row.dataset.tableRowIndex);
+    const cell = focus.closest<HTMLElement>("[data-table-column-index]");
+    if (cell) scrollTableCellV1(scroller, index, Number(cell.dataset.tableColumnIndex), rowPx, pinnedRows, pinnedColumns, gutter);
+    else scroller.scrollTop = tableWindowScrollTopForRowV1(index, rowPx, scroller.scrollTop, scroller.clientHeight - rowPx, pinnedRows);
+  }, [dimensions, rowPx, pinnedRows, pinnedColumns, gutter]);
   const template = (gutter ? `${gutter}px ` : "") + tableWindowColumnTemplate(component.columns.length, actionColumns, columnLeading, columnTrailing, rowPx, fixedColumns);
   const [active, setActive] = useState(0);
   const activeRow = rows.some((_, position) => logicalRow(position) === active) ? active : logicalRow(0);
@@ -638,7 +672,7 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
       if (cancelled || revealedCell.current === id || !scroller.clientWidth || scroller.clientHeight <= rowPx) return;
       revealedCell.current = id;
       observer?.disconnect();
-      scrollTableCellV1(scroller, target.row, target.column, rowPx, fixedRows, fixedColumns, gutter);
+      scrollTableCellV1(scroller, target.row, target.column, rowPx, pinnedRows, pinnedColumns, gutter);
     };
     reveal();
     if (revealedCell.current !== id && typeof ResizeObserver !== "undefined") {
@@ -646,12 +680,12 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
       observer.observe(scroller);
     }
     return () => { cancelled = true; observer?.disconnect(); };
-  }, [selectedCells, windowId, record.key, total, columnTotal, rowPx, fixedRows, fixedColumns, gutter, rows, rowOffset, columnOffset, pickable]);
+  }, [selectedCells, windowId, record.key, total, columnTotal, rowPx, pinnedRows, pinnedColumns, gutter, rows, rowOffset, columnOffset, pickable]);
   const moveTo = (index: number) => {
     setActive(index);
     focusRowRef.current = index;
     const scroller = scrollRef.current;
-    if (scroller && index >= fixedRows) scroller.scrollTop = tableWindowScrollTopForRowV1(index, rowPx, scroller.scrollTop, scroller.clientHeight - rowPx, fixedRows);
+    if (scroller) scroller.scrollTop = tableWindowScrollTopForRowV1(index, rowPx, scroller.scrollTop, scroller.clientHeight - rowPx, pinnedRows);
     const element = rootRef.current?.querySelector<HTMLElement>(`[data-table-row-index="${index}"]`);
     if (element) {
       focusRowRef.current = null;
@@ -666,7 +700,7 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
   const moveCell = (row: number, column: number) => {
     focusCellRef.current = { row, column };
     const scroller = scrollRef.current;
-    if (scroller) scrollTableCellV1(scroller, row, column, rowPx, fixedRows, fixedColumns, gutter);
+    if (scroller) scrollTableCellV1(scroller, row, column, rowPx, pinnedRows, pinnedColumns, gutter);
     const cell = rootRef.current?.querySelector<HTMLElement>(`[data-table-row-index="${row}"] [data-table-column-index="${column}"]`);
     const target = cell?.querySelector<HTMLElement>("input, textarea, select, button, [contenteditable='true'], [tabindex]") ?? cell;
     if (target) {
@@ -743,7 +777,7 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
       }
       return;
     }
-    const page = Math.max(1, Math.floor(((scrollRef.current?.clientHeight ?? 2 * rowPx) - rowPx) / rowPx));
+    const page = Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? 2 * rowPx) / rowPx - 1 - pinnedRows));
     const next = tableWindowNextRowV1(event.key, index, total, page);
     if (next === null) return;
     event.preventDefault();
@@ -751,7 +785,7 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
   };
   const cellClass = "flex min-w-0 items-center truncate px-single";
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col [contain:inline-size]" style={layoutSpecStyle(record.layout)}>
+    <div ref={frameRef} className="relative flex min-h-0 min-w-0 flex-1 flex-col [contain:inline-size]" style={layoutSpecStyle(record.layout)}>
       <div
         ref={rootRef}
         id={nodeDomId(store, record, context.domScope)}
@@ -766,12 +800,12 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
         aria-busy={record.activity === "loading" || record.activity === "waiting" || undefined}
         className={cn("flex min-h-0 min-w-0 flex-1 flex-col", activityBorderClass(record))}
       >
-        <div ref={scrollRef} role="rowgroup" data-slot="table-window-scroll" data-table-row-header-px={gutter || undefined} data-table-row-px={rowPx} data-table-viewport-cap={viewportCapRows ?? undefined} className="min-h-0 min-w-0 flex-1 overflow-auto" style={{ scrollPaddingTop: (1 + fixedRows) * rowPx, scrollPaddingInlineStart: gutter + fixedColumns * TABLE_COLUMN_WINDOW_WIDTH_PX, maxHeight: viewportCapRows === null ? undefined : (viewportCapRows + 1) * rowPx }}>
+        <div ref={scrollRef} role="rowgroup" data-slot="table-window-scroll" data-table-row-header-px={gutter || undefined} data-table-row-px={rowPx} data-table-viewport-cap={viewportCapRows ?? undefined} className="min-h-0 min-w-0 flex-1 overflow-auto" style={{ scrollPaddingTop: (1 + pinnedRows) * rowPx, scrollPaddingInlineStart: gutter + pinnedColumns * TABLE_COLUMN_WINDOW_WIDTH_PX, maxHeight: viewportCapRows === null ? undefined : (viewportCapRows + 1) * rowPx }}>
           <div
             {...(treeWindowDomAttributes(columnWindow, component.columns.length - fixedColumns, `${record.key}.columns`, treeWindowPathOf(context.windowPath, `${record.key}.columns`)) ?? {})}
             data-tree-window-axis={columnWindow ? "column" : undefined}
             className="min-w-0"
-            style={{ width: columnWindow ? gutter + columnTotal * TABLE_COLUMN_WINDOW_WIDTH_PX + actionColumns * rowPx : undefined }}
+            style={{ width: `max(100%, ${gutter + columnTotal * TABLE_COLUMN_WINDOW_WIDTH_PX + actionColumns * rowPx}px)` }}
           >
             <div role="row" aria-rowindex={1} data-shared-border-frame="" data-shared-border-cells="" data-shared-border-edges="bottom" className="sticky top-0 z-10 grid min-w-0 ui-surface text-2xs font-semibold uppercase tracking-wide text-muted-foreground" style={{ gridTemplateColumns: template, height: rowPx }}>
               {gutter ? <div role="columnheader" aria-colindex={1} data-shared-border-cell="" className={cn(cellClass, "sticky start-0 z-30 ui-surface")}>{component.rowLabel ?? ""}</div> : null}
@@ -780,7 +814,7 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
                 return (
                   <Fragment key={logicalColumn}>
                     {columnLeading > 0 && position === fixedColumns ? <div aria-hidden="true" data-table-column-spacer="leading" /> : null}
-                    <div role="columnheader" data-shared-border-cell="" aria-colindex={logicalColumn + 1 + (gutter ? 1 : 0)} data-tree-window-column={logicalColumn} data-table-column-index={logicalColumn} className={cn(cellClass, position < fixedColumns && "ui-surface")} style={position < fixedColumns ? { position: "sticky", insetInlineStart: gutter + position * TABLE_COLUMN_WINDOW_WIDTH_PX, zIndex: 2 } : undefined}>
+                    <div role="columnheader" data-shared-border-cell="" aria-colindex={logicalColumn + 1 + (gutter ? 1 : 0)} data-tree-window-column={logicalColumn} data-table-column-index={logicalColumn} className={cn(cellClass, position < pinnedColumns && "ui-surface")} style={position < pinnedColumns ? { position: "sticky", insetInlineStart: gutter + position * TABLE_COLUMN_WINDOW_WIDTH_PX, zIndex: 2 } : undefined}>
                       {column}
                     </div>
                   </Fragment>
@@ -835,8 +869,8 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
                     }}
                     onKeyDown={(event) => onRowKeyDown(event, row, index)}
                     data-shared-border-frame="" data-shared-border-cells="" data-shared-border-edges="bottom"
-                    className={cn("grid min-w-0 cursor-default text-xs outline-none hover:bg-muted/40 focus-visible:bg-muted/60", position < fixedRows && "ui-surface")}
-                    style={{ gridTemplateColumns: template, minHeight: rowPx, height: cellNodes.length > 0 ? undefined : rowPx, ...(position < fixedRows ? { position: "sticky", top: (position + 1) * rowPx, zIndex: 5 } : {}) }}
+                    className={cn("grid min-w-0 cursor-default text-xs outline-none hover:bg-muted/40 focus-visible:bg-muted/60", position < pinnedRows && "ui-surface")}
+                    style={{ gridTemplateColumns: template, minHeight: rowPx, height: cellNodes.length > 0 ? undefined : rowPx, ...(position < pinnedRows ? { position: "sticky", top: (position + 1) * rowPx, zIndex: 5 } : {}) }}
                   >
                     {gutter ? <div role="rowheader" aria-colindex={1} data-shared-border-cell="" className={cn(cellClass, "sticky start-0 z-20 ui-surface")}>{props.header ?? ""}</div> : null}
                     {component.columns.map((column, cell) => {
@@ -915,9 +949,9 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
                             };
                             if (!heldDrag.current?.offer({ press: false, turns: true, deliver: extend }, false)) extend();
                           } : undefined}
-                          className={cn(cell < fixedColumns && "ui-surface", cellNodes[cell] !== undefined ? "flex min-w-0 items-stretch overflow-visible" : cellClass, pickCell && "cursor-cell select-none outline-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring focus:ring-2 focus:ring-inset focus:ring-ring", picked && "bg-primary/15 ring-1 ring-inset ring-primary")}
+                          className={cn(cell < pinnedColumns && "ui-surface", cellNodes[cell] !== undefined ? "flex min-w-0 items-stretch overflow-visible" : cellClass, pickCell && "cursor-cell select-none outline-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring focus:ring-2 focus:ring-inset focus:ring-ring", picked && "bg-primary/15 ring-1 ring-inset ring-primary")}
                           title={cellNodes[cell] !== undefined ? undefined : (props.cells[cell] ?? "")}
-                          style={cell < fixedColumns ? { position: "sticky", insetInlineStart: gutter + cell * TABLE_COLUMN_WINDOW_WIDTH_PX, zIndex: 1 } : undefined}
+                          style={cell < pinnedColumns ? { position: "sticky", insetInlineStart: gutter + cell * TABLE_COLUMN_WINDOW_WIDTH_PX, zIndex: 1 } : undefined}
                         >
                           {cellNodes[cell] !== undefined ? <UiNodeView store={store} id={cellNodes[cell]!} context={{ ...context, domScope: rowDomId, tableCellId: cellNodes[cell] }} /> : (props.cells[cell] ?? "")}
                         </div>
@@ -945,9 +979,9 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
           </div>
         </div>
       </div>
-      <div role="status" aria-live="polite" className="shrink-0 px-single text-2xs text-muted-foreground">
-        {rowRange} · {columnRange}
-      </div>
+      <SharedBorderRow role="status" aria-live="polite" framed={!compact} edges={["top"]} className={compact ? "sr-only" : "min-h-6 shrink-0 items-center"}>
+        <span data-shared-border-cell="" className="min-w-0 truncate px-single text-2xs text-muted-foreground">{rowRange} · {columnRange}</span>
+      </SharedBorderRow>
     </div>
   );
 }

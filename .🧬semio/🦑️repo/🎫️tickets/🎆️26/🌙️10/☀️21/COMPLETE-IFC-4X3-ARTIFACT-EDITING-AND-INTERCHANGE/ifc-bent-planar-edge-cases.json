@@ -1,0 +1,33 @@
+{
+  "schema": "semio.test.ifc-bent-planar-edge/v1",
+  "item": 2600,
+  "sharedEdge": 3410,
+  "first": [
+    0,
+    0,
+    0
+  ],
+  "elbow": [
+    0.3,
+    0.6,
+    0
+  ],
+  "last": [
+    1,
+    1,
+    0
+  ],
+  "offPlane": [
+    0.3,
+    0.6,
+    0.1
+  ],
+  "outside": [
+    -0.1,
+    0.6,
+    0
+  ],
+  "volume": 32,
+  "vertices": 6,
+  "triangles": 8
+}

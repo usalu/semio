@@ -107,7 +107,7 @@ const optionalGates = {
   "extension-inspector": ["production/native-extension-inspector-run.mjs", [cad], pins],
   startup: ["production/cad-startup-resources.mjs", [cad], pins],
   "startup-cache-pause": ["production/cad-startup-cache-pause-run.mjs", [cad], pins],
-  "action-inventory": ["production/actions-run.mjs", [cad], { ...pins, LIST: "1", PANEL: "1" }],
+  "action-inventory": ["production/actions-run.mjs", [cad], { ...pins, LIST: "1", PANEL: "1", CAD_ACTION_INTERACTION_WITNESS: "1" }],
   "tool-starts": ["production/cad-tool-starts-run.mjs", [cad], pins],
   "german-tool-starts": ["production/cad-tool-starts-run.mjs", [cad, "--german"], pins],
   "boolean-preview": ["production/cad-boolean-preview-run.mjs", [cad], pins],

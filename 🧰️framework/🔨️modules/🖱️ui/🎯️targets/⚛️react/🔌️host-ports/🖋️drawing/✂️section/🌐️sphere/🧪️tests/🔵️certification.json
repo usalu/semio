@@ -1,11 +1,55 @@
 {
-  "stock": { "center": [0, 0, 0], "radius": 4 },
-  "cavity": { "center": [1, 0, 0], "radius": 1 },
-  "crossing": { "center": [3.5, 0, 0], "radius": 1 },
-  "overlappingCavity": { "center": [1.5, 0, 0], "radius": 1 },
-  "outside": { "center": [4, 0, 0], "radius": 1 },
+  "stock": {
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "radius": 4
+  },
+  "cavity": {
+    "center": [
+      1,
+      0,
+      0
+    ],
+    "radius": 1
+  },
+  "crossing": {
+    "center": [
+      3.5,
+      0,
+      0
+    ],
+    "radius": 1
+  },
+  "overlappingCavity": {
+    "center": [
+      1.5,
+      0,
+      0
+    ],
+    "radius": 1
+  },
+  "outside": {
+    "center": [
+      4,
+      0,
+      0
+    ],
+    "radius": 1
+  },
   "maxAngle": 0.15,
   "plane": 0,
   "expectedArea": 47.12388980384689,
-  "areaTolerance": 0.15
+  "areaTolerance": 0.15,
+  "obliquePole": { "radius": 5, "origin": [2.9999999999999982, 4, 0], "normal": [3, 4, 0], "viewHalfWidth": 0.0000002, "tolerance": 5e-14 },
+  "axisPole": { "radius": 1, "height": 0.9999999999999991, "viewHalfWidth": 0.0000001, "tolerance": 1e-15 },
+  "nearPole": {
+    "height": 0.9999,
+    "widthSegments": 16,
+    "heightSegments": 12,
+    "rotation": 0.1,
+    "presentCavity": {"center": [-1, 0, 0.9999], "radius": 0.6}
+  }
 }

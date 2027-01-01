@@ -94,6 +94,17 @@ pub fn keep_held_nudge(instance: u32, window: Option<&str>, document: &str, held
     })
 }
 
+/// 🧹️ Removes only the exact held press observed by the failing command.
+pub fn clear_held_nudge_if_turn(instance:u32,window:Option<&str>,document:&str,turn:u64) {
+    let Some(window)=window else {return};
+    with_held_nudges(|store| {
+        if let Some(windows)=store.1.get_mut(&instance) {
+            if windows.get(window).is_some_and(|entry|entry.1==turn && entry.2==document) {windows.remove(window);}
+            if windows.is_empty() {store.1.remove(&instance);}
+        }
+    });
+}
+
 type OpenDrafts = std::collections::BTreeMap<u32, std::collections::BTreeMap<String, (String, String)>>;
 static OPEN_DRAFTS: std::sync::Mutex<Option<OpenDrafts>> = std::sync::Mutex::new(None);
 
@@ -148,8 +159,8 @@ pub struct DrawingGesturePreview {
     /// 👯️ The drag holds the duplicate modifier: the originals stay and the transformation places their copies.
     pub duplicate: bool,
     pub node_translation: Option<DrawingNodeTranslation>,
-    /// 🌈️ The layer whose fill a gradient handle drag is changing, with the fill it would commit.
-    pub gradient: Option<(String, FillStyle)>,
+    /// 🌈️ The layer, paint slot and gradient a handle drag would commit.
+    pub gradient: Option<(String, DrawingPaintSlot, FillStyle)>,
     /// 🧵️ The text whose start-offset handle is dragged, with the reference it would commit.
     pub text_path: Option<(String, semio_s_artifact_draw_drawing_model::text_path::DrawingTextPath)>,
     /// 🧲️ The snapping guide lines `[x1, y1, x2, y2]` of the current sample.
@@ -268,7 +279,7 @@ const TEXT_PATH_PRESS_STEP: usize = 2048;
 const FREEHAND_UTILITIES: [&str; 4] = ["pencil", "brush", "eraser", "pen"];
 
 /// 🌈️ The gradient handle a select press hits on the one selected, unlocked and visible layer with a gradient fill.
-fn gradient_grab(document: &DrawingSnapshot, ids: &[String], paths: &[TracePath], start: [f64; 2], tolerance: f64) -> Option<DrawingGrab> {
+pub(super) fn gradient_grab(document: &DrawingSnapshot, ids: &[String], paths: &[TracePath], start: [f64; 2], tolerance: f64, slot: DrawingPaintSlot) -> Option<DrawingGrab> {
     let [layer_id] = ids else { return None };
     let path = *paths.iter().find(|path| drawing_layer_at_path(&document.layers, path).is_some_and(|layer| trace_layer_base(layer).id.eq_str(layer_id)))?;
     let mut prefix = path;
@@ -277,10 +288,11 @@ fn gradient_grab(document: &DrawingSnapshot, ids: &[String], paths: &[TracePath]
         if base.locked || !base.visible { return None; }
         prefix.len -= 1;
     }
-    let source = trace_layer_base(drawing_layer_at_path(&document.layers, &path)?).attributes.fill.as_ref()?;
+    let attributes = &trace_layer_base(drawing_layer_at_path(&document.layers, &path)?).attributes;
+    let source = slot.paint(attributes)?;
     let matrix = trace_path_matrix(&document.layers, &path)?;
     let part = gradient_hit(&gradient_handles(source, matrix, tolerance)?, start, tolerance)?;
-    Some(DrawingGrab::Gradient { layer_id: layer_id.clone(), source: source.clone(), matrix, part, tolerance })
+    Some(DrawingGrab::Gradient { layer_id: layer_id.clone(), slot, path: path.indices().collect(), source: source.clone(), matrix, part, tolerance })
 }
 
 impl LayerGrabPreparation {
@@ -777,6 +789,10 @@ impl DrawingSession {
             let _ = self.step(canvas_tool::Event::Escape);
             self.notice = Some(self.labels.selection_unavailable.as_str().to_owned());
         }
+        if let Some(grab @ DrawingGrab::Gradient { .. }) = self.tool.context().grab.as_ref() {
+            if !gradient_grab_matches(grab,next) { self.cancel(); self.notice=Some(self.labels.selection_unavailable.as_str().to_owned()); }
+            return;
+        }
         if !self.tool.matches("dragging") { return; }
         let Some(grab) = self.tool.context().grab.clone() else { return };
         let (kept, lost) = match grab {
@@ -968,7 +984,7 @@ impl DrawingSession {
             }
         }
         if query.grab_preparation.is_none() {
-            if let Some(grab)=gradient_grab(document,ids,&query.cursor.selected_paths,query.drag_start.expect("a grab preparation starts at its press"),tolerance).filter(|_|!query.constrained) {
+            if let Some(grab)=gradient_grab(document,ids,&query.cursor.selected_paths,query.drag_start.expect("a grab preparation starts at its press"),tolerance,DrawingPaintSlot::from_options(&self.interaction.options)).filter(|_|!query.constrained) {
                 query.grab_prepared=true;
                 query.preserve_selection=true;
                 self.step(canvas_tool::Event::Grab(grab))?;
@@ -1086,8 +1102,8 @@ impl DrawingSession {
             Some(held) => (held.transformation.clone(), held.node_translation.clone()),
             None => (transformation, node_translation),
         };
-        let gradient = context.grab.as_ref().filter(|grab| dragging || matches!(grab, DrawingGrab::Gradient { part: GradientPart::Line, .. })).and_then(|grab| match (grab, drawing_grab_leaf(grab, context.start, context.cursor, context.constrained, context.centered)) {
-            (DrawingGrab::Gradient { layer_id, .. }, Some(DrawingMutation::ReplaceLayerFill(replacement))) => replacement.fill.map(|fill| (layer_id.clone(), fill)),
+        let gradient = context.grab.as_ref().filter(|grab| dragging || matches!(grab, DrawingGrab::Gradient { part: GradientPart::Line, .. })).and_then(|grab| match grab {
+            DrawingGrab::Gradient { layer_id, slot, source, matrix, part, tolerance, .. } => gradient_drag(source, *part, *matrix, context.start, context.cursor, *tolerance).map(|fill| (layer_id.clone(), *slot, fill)),
             _ => None,
         });
         let text_path = match context.grab.as_ref().filter(|_| dragging) {

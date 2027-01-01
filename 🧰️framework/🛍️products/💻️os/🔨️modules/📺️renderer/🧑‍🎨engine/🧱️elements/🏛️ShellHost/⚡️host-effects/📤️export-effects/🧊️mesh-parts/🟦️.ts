@@ -13,6 +13,7 @@ import { worldGltfMaterialUnauthoredV1 } from "../../../../🌐️World3dHost/�
 import { world3dLightRigV1 } from "../../../../🌐️World3dHost/☀️lighting/🟦️.ts";
 
 import { MeshPartFaultV1 } from "./📋️contract.ts";
+import { meshSurfaceTexturesV1, type MeshSurfaceTextureV1, type MeshTextureDecoderV1 } from "./🖼️texture-pixels.ts";
 
 export type MeshFormatV1 = "glb" | "gltf" | "obj" | "stl" | "ply" | "png";
 
@@ -47,16 +48,21 @@ export function decodeMeshPartsV1(text: string): MeshPartsV1 {
 type Control = Readonly<{ signal: AbortSignal; progress: (completed: number, total: number) => void }>;
 /** 🎨️ The theme's neutral surface and outline colours, as the viewport paints them. */
 export type MeshPaintV1 = Readonly<{ surface: string; edge: string }>;
-export type MeshPartsSourceV1 = Control & Readonly<{ read: (url: string, signal: AbortSignal) => Promise<Uint8Array>; paint?: MeshPaintV1 }>;
+export type MeshPartsSourceV1 = Control & Readonly<{
+  read: (url: string, signal: AbortSignal) => Promise<Uint8Array>;
+  paint?: MeshPaintV1;
+  readTexturePixels?: MeshTextureDecoderV1;
+}>;
 
 type Pace = (share: number) => Promise<void>;
 
 function pacing({ signal, progress }: Control): Pace {
-  let since = performance.now();
+  let since = performance.now(), reported = 0;
   return async (share) => {
     signal.throwIfAborted();
     if (performance.now() - since < SLICE_MILLISECONDS) return;
-    progress(Math.min(999, Math.round(share * 1_000)), 1_000);
+    reported = Math.max(reported, Math.min(999, Math.round(share * 1_000)));
+    progress(reported, 1_000);
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     signal.throwIfAborted();
     since = performance.now();
@@ -362,9 +368,17 @@ function authoredColor(material: Json | undefined, vertexColors: boolean): Vecto
 }
 
 /** 🔺️ The triangles of one part in the Y-up world. */
-type Surface = { name: string; positions: Float64Array; corners: Uint32Array; colors: (Vector | null)[]; tints: Uint16Array };
+type SurfaceTexture = Readonly<{ texture: MeshSurfaceTextureV1; uv: Float64Array; vertexOffset: number }>;
+type Surface = {
+  name: string; positions: Float64Array; corners: Uint32Array; colors: (Vector | null)[]; tints: Uint16Array;
+  textures?: ReadonlyMap<number, SurfaceTexture>;
+  opacities?: ReadonlyMap<number, number>;
+};
+type SurfaceTextureReader = ReturnType<ReturnType<typeof meshSurfaceTexturesV1>>;
 
-async function surface(part: MeshPartV1, source: Model, pace: Pace, share: number): Promise<Surface> {
+async function surface(part: MeshPartV1, source: Model, pace: Pace, share: number, readTexture?: SurfaceTextureReader): Promise<Surface> {
+  const textures = readTexture ? new Map<number, SurfaceTexture>() : undefined;
+  const opacities = readTexture ? new Map<number, number>() : undefined;
   const { document } = source;
   const positions: number[] = [], corners: number[] = [], tints: number[] = [], colors: (Vector | null)[] = [];
   const stack: [number, Matrix][] = roots(document).map((node) => [node, composed(posed(part))]);
@@ -391,7 +405,25 @@ async function surface(part: MeshPartV1, source: Model, pace: Pace, share: numbe
         for (let row = 0; row < 3; row++) positions.push(world[row]! * x + world[4 + row]! * y + world[8 + row]! * z + world[12 + row]!);
         if (at % (BATCH * 3) === 0) await pace(share);
       }
-      const tint = colors.push(authoredColor(document.materials?.[primitive.material], primitive.attributes.COLOR_0 !== undefined)) - 1;
+      const material = document.materials?.[primitive.material];
+      const tint = colors.push(authoredColor(material, primitive.attributes.COLOR_0 !== undefined)) - 1;
+      const texture = readTexture && await readTexture(material);
+      const alpha = material?.pbrMetallicRoughness?.baseColorFactor?.[3] ?? 1;
+      if (opacities && material?.alphaMode === "BLEND") opacities.set(tint, Math.min(1, Math.max(0, alpha)));
+      if (opacities && !texture && material?.alphaMode === "MASK" && alpha < (material.alphaCutoff ?? 0.5)) opacities.set(tint, 0);
+      if (texture) {
+        const channel = primitive.attributes["TEXCOORD_" + texture.channel];
+        if (channel === undefined) throw new Error("mesh-parts.texture-coordinates");
+        const uv = values(source, channel, 2);
+        if (uv.length / 2 !== points.length / 3) throw new Error("mesh-parts.texture-coordinates");
+        for (let at = 0; at < uv.length; at += 2) {
+          const [u, v] = texture.coordinate(uv[at]!, uv[at + 1]!);
+          uv[at] = u;
+          uv[at + 1] = v;
+          if (at % (BATCH * 2) === 0) await pace(share);
+        }
+        textures!.set(tint, { texture, uv, vertexOffset: base });
+      }
       const count = indices?.length ?? points.length / 3;
       const vertex = (at: number) => {
         const found = indices ? indices[at]! : at;
@@ -408,7 +440,7 @@ async function surface(part: MeshPartV1, source: Model, pace: Pace, share: numbe
     }
   }
   if (corners.length === 0) throw new Error("mesh-parts.no-triangles");
-  return { name: part.name, positions: Float64Array.from(positions), corners: Uint32Array.from(corners), colors, tints: Uint16Array.from(tints) };
+  return { name: part.name, positions: Float64Array.from(positions), corners: Uint32Array.from(corners), colors, tints: Uint16Array.from(tints), textures, opacities };
 }
 
 const zUp = (positions: Float64Array, at: number): Vector => [positions[at * 3]!, -positions[at * 3 + 2]!, positions[at * 3 + 1]!];
@@ -529,12 +561,83 @@ function featureEdges(entry: Surface): Float32Array | null {
   if (crease === null) return null;
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(Float32Array.from(entry.positions), 3));
-  geometry.setIndex(new BufferAttribute(entry.corners, 1));
+  const corners = entry.opacities?.size
+    ? entry.corners.filter((_, offset) => !entry.opacities!.has(entry.tints[Math.floor(offset / 3)]!))
+    : entry.corners;
+  geometry.setIndex(new BufferAttribute(corners, 1));
   const edges = new EdgesGeometry(geometry, crease);
   const points = Float32Array.from(edges.getAttribute("position").array);
   edges.dispose(), geometry.dispose();
   return points;
 }
+
+type RasterFace = Readonly<{ entry: Surface; corner: number; opacity?: number }>;
+type TransparentFace = RasterFace & Readonly<{ distance: number }>;
+
+function* opaqueFaces(surfaces: readonly Surface[]): Generator<RasterFace> {
+  for (const entry of surfaces) {
+    if (entry.opacities?.size === entry.colors.length) continue;
+    for (let corner = 0; corner < entry.corners.length; corner += 3) {
+      if (!entry.opacities?.has(entry.tints[corner / 3]!)) yield { entry, corner };
+    }
+  }
+}
+
+async function transparentFaces(surfaces: readonly Surface[], toward: Vector, pace: Pace): Promise<readonly TransparentFace[]> {
+  let faces: TransparentFace[] = [], scanned = 0;
+  for (const entry of surfaces) {
+    if (!entry.opacities?.size) continue;
+    for (let corner = 0; corner < entry.corners.length; corner += 3) {
+      const opacity = entry.opacities.get(entry.tints[corner / 3]!) ?? 0;
+      if (opacity > 0) {
+        const distance = (dot(toward, zUp(entry.positions, entry.corners[corner]!))
+          + dot(toward, zUp(entry.positions, entry.corners[corner + 1]!))
+          + dot(toward, zUp(entry.positions, entry.corners[corner + 2]!))) / 3;
+        faces.push({ entry, corner, opacity, distance });
+      }
+      if (++scanned % BATCH === 0) await pace(0.6);
+    }
+  }
+  for (let from = 0; from < faces.length; from += BATCH) {
+    const run = faces.slice(from, from + BATCH).sort((a, b) => a.distance - b.distance);
+    for (let at = 0; at < run.length; at++) faces[from + at] = run[at]!;
+    await pace(0.6);
+  }
+  if (faces.length <= BATCH) return faces;
+  let merged = new Array<TransparentFace>(faces.length);
+  for (let span = BATCH; span < faces.length; span *= 2) {
+    for (let from = 0; from < faces.length; from += 2 * span) {
+      const middle = Math.min(from + span, faces.length), end = Math.min(from + 2 * span, faces.length);
+      let left = from, right = middle;
+      for (let at = from; at < end; at++) {
+        const takeLeft = right === end || (left < middle && faces[left]!.distance <= faces[right]!.distance);
+        merged[at] = faces[takeLeft ? left++ : right++]!;
+        if (at % BATCH === 0) await pace(0.6);
+      }
+    }
+    [faces, merged] = [merged, faces];
+  }
+  return faces;
+}
+
+const linearByte = Float64Array.from({ length: 256 }, (_, byte) => {
+  const value = byte / 255;
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+});
+
+function compositeSample(samples: Uint8Array, at: number, red: number, green: number, blue: number, opacity: number): void {
+  if (opacity === 0) return;
+  const background = samples[at + 3]! * (1 - opacity) / 255;
+  const alpha = opacity + background;
+  const foregroundShare = opacity / alpha, backgroundShare = background / alpha;
+  samples[at] = encoded(linearByte[red]! * foregroundShare + linearByte[samples[at]!]! * backgroundShare);
+  samples[at + 1] = encoded(linearByte[green]! * foregroundShare + linearByte[samples[at + 1]!]! * backgroundShare);
+  samples[at + 2] = encoded(linearByte[blue]! * foregroundShare + linearByte[samples[at + 2]!]! * backgroundShare);
+  samples[at + 3] = Math.round(255 * alpha);
+}
+
+const sharedEdgeIncluded = (a: Vector, b: Vector, area: number): boolean =>
+  area > 0 ? a[1] < b[1] || (a[1] === b[1] && a[0] > b[0]) : b[1] < a[1] || (b[1] === a[1] && b[0] > a[0]);
 
 /** 🖼️ The surfaces as the viewport shows them from its start view: theme or authored colour under its light rig, its feature
  * outlines, supersampled, on a transparent ground. */
@@ -548,7 +651,7 @@ async function pngFile(surfaces: readonly Surface[], paint: MeshPaintV1, pace: P
     for (let at = 0; at < entry.positions.length / 3; at++) {
       const point = seen(zUp(entry.positions, at));
       for (let axis = 0; axis < 3; axis++) (low[axis] = Math.min(low[axis]!, point[axis]!)), (high[axis] = Math.max(high[axis]!, point[axis]!));
-      if (at % BATCH === 0) await pace(0.55);
+      if (at % BATCH === 0) await pace(0.6);
     }
   }
   const width = WIDTH * SAMPLES, height = HEIGHT * SAMPLES;
@@ -556,35 +659,79 @@ async function pngFile(surfaces: readonly Surface[], paint: MeshPaintV1, pace: P
   const screen = ([x, y, z]: Vector): Vector => [width / 2 + (x - (low[0]! + high[0]!) / 2) * scale, height / 2 - (y - (low[1]! + high[1]!) / 2) * scale, z];
   const samples = new Uint8Array(width * height * 4), depth = new Float32Array(width * height).fill(-Infinity);
   const lit = lighting(), neutral = linear(paint.surface), total = triangleCount(surfaces);
-  let done = 0;
-  for (const entry of surfaces) {
-    for (let corner = 0; corner < entry.corners.length; corner += 3) {
+  const texel = new Float32Array(4), transparent = await transparentFaces(surfaces, toward, pace);
+  const raster = async (faces: Iterable<RasterFace>, progressFrom: number, progressSpan: number, count: number) => {
+    let painted = 0;
+    for (const { entry, corner, opacity } of faces) {
       const world = [0, 1, 2].map((offset) => zUp(entry.positions, entry.corners[corner + offset]!)) as [Vector, Vector, Vector];
       const [a, b, c] = world.map((point) => screen(seen(point))) as [Vector, Vector, Vector];
       const area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
-      if (++done % 256 === 0) await pace(0.55 + 0.3 * (done / total));
+      const share = progressFrom + progressSpan * (painted++ / count);
+      if (painted % 256 === 0) await pace(share);
       if (area === 0) continue;
       const face = faceNormal(...world);
       const light = lit(dot(face, toward) < 0 ? [-face[0], -face[1], -face[2]] : face);
-      const base = entry.colors[entry.tints[corner / 3]!] ?? neutral;
-      const red = encoded(base[0] * light[0]), green = encoded(base[1] * light[1]), blue = encoded(base[2] * light[2]);
-      for (let y = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))); y <= Math.min(height - 1, Math.ceil(Math.max(a[1], b[1], c[1]))); y++) {
-        for (let x = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))); x <= Math.min(width - 1, Math.ceil(Math.max(a[0], b[0], c[0]))); x++) {
+      const tint = entry.tints[corner / 3]!;
+      const base = entry.colors[tint] ?? neutral;
+      const gainR = base[0] * light[0], gainG = base[1] * light[1], gainB = base[2] * light[2];
+      const red = encoded(gainR), green = encoded(gainG), blue = encoded(gainB);
+      const textured = entry.textures?.get(tint);
+      let au = 0, av = 0, bu = 0, bv = 0, cu = 0, cv = 0;
+      if (textured) {
+        const uvIndex = (index: number) => 2 * (entry.corners[corner + index]! - textured.vertexOffset);
+        const first = uvIndex(0), second = uvIndex(1), third = uvIndex(2);
+        au = textured.uv[first]!; av = textured.uv[first + 1]!;
+        bu = textured.uv[second]!; bv = textured.uv[second + 1]!;
+        cu = textured.uv[third]!; cv = textured.uv[third + 1]!;
+      }
+      const includeU = opacity === undefined || sharedEdgeIncluded(b, c, area);
+      const includeV = opacity === undefined || sharedEdgeIncluded(c, a, area);
+      const includeW = opacity === undefined || sharedEdgeIncluded(a, b, area);
+      const left = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))), right = Math.min(width - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+      const top = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))), bottom = Math.min(height - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+      if (left > right || top > bottom) continue;
+      const sliceRows = Math.max(1, Math.floor((BATCH * 8) / (right - left + 1)));
+      let nextSlice = top + sliceRows - 1;
+      for (let y = top; y <= bottom; y++) {
+        for (let x = left; x <= right; x++) {
           const u = ((b[0] - x) * (c[1] - y) - (c[0] - x) * (b[1] - y)) / area, v = ((c[0] - x) * (a[1] - y) - (a[0] - x) * (c[1] - y)) / area;
-          if (u < 0 || v < 0 || u + v > 1) continue;
-          const z = u * a[2] + v * b[2] + (1 - u - v) * c[2];
+          const w = opacity === undefined ? 1 - u - v : ((a[0] - x) * (b[1] - y) - (b[0] - x) * (a[1] - y)) / area;
+          if (u < 0 || v < 0 || w < 0 || (u === 0 && !includeU) || (v === 0 && !includeV) || (w === 0 && !includeW)) continue;
+          const z = u * a[2] + v * b[2] + w * c[2];
           const at = y * width + x;
           if (z <= depth[at]!) continue;
-          depth[at] = z;
-          samples[at * 4] = red, samples[at * 4 + 1] = green, samples[at * 4 + 2] = blue, samples[at * 4 + 3] = 255;
+          let r = red, g = green, bl = blue;
+          if (textured) {
+            if (!textured.texture.sample(u * au + v * bu + w * cu, u * av + v * bv + w * cv, texel)) continue;
+            r = encoded(gainR * texel[0]!);
+            g = encoded(gainG * texel[1]!);
+            bl = encoded(gainB * texel[2]!);
+          }
+          const pixel = at * 4;
+          if (opacity !== undefined) {
+            compositeSample(samples, pixel, r, g, bl, textured ? opacity * texel[3]! : opacity);
+          } else {
+            samples[pixel] = r;
+            samples[pixel + 1] = g;
+            samples[pixel + 2] = bl;
+            samples[pixel + 3] = 255;
+            depth[at] = z;
+          }
+        }
+        if (y === nextSlice) {
+          nextSlice += sliceRows;
+          const scanned = (y - top + 1) / (bottom - top + 1);
+          await pace(progressFrom + progressSpan * ((painted - 1 + scanned) / count));
         }
       }
     }
-  }
+  };
+  const edgeShare = transparent.length > 0 ? 0.76 : 0.85;
+  await raster(opaqueFaces(surfaces), 0.6, edgeShare - 0.6, total - transparent.length);
   const line = new Color(paint.edge).getHexString(), ink = [0, 2, 4].map((at) => Number.parseInt(line.slice(at, at + 2), 16));
   const lift = 0.004 * (high[2]! - low[2]! || 1);
   for (const entry of surfaces) {
-    await pace(0.85);
+    await pace(edgeShare);
     const points = featureEdges(entry);
     if (points === null) continue;
     const end = (at: number): Vector => screen(seen([points[at]!, -points[at + 2]!, points[at + 1]!]));
@@ -599,12 +746,14 @@ async function pngFile(surfaces: readonly Surface[], paint: MeshPaintV1, pace: P
             const column = x + dx, row = y + dy, pixel = row * width + column;
             if (column < 0 || row < 0 || column >= width || row >= height || z + lift < depth[pixel]!) continue;
             samples[pixel * 4] = ink[0]!, samples[pixel * 4 + 1] = ink[1]!, samples[pixel * 4 + 2] = ink[2]!, samples[pixel * 4 + 3] = 255;
+            if (transparent.length > 0) depth[pixel] = Math.max(depth[pixel]!, z);
           }
         }
       }
-      if (at % (BATCH * 6) === 0) await pace(0.88);
+      if (at % (BATCH * 6) === 0) await pace(edgeShare + 0.02);
     }
   }
+  if (transparent.length > 0) await raster(transparent, 0.78, 0.11, transparent.length);
   const pixels = new Uint8Array((WIDTH * 4 + 1) * HEIGHT);
   for (let y = 0; y < HEIGHT; y++) {
     for (let x = 0; x < WIDTH; x++) {
@@ -612,13 +761,14 @@ async function pngFile(surfaces: readonly Surface[], paint: MeshPaintV1, pace: P
       for (let dy = 0; dy < SAMPLES; dy++) {
         for (let dx = 0; dx < SAMPLES; dx++) {
           const at = ((y * SAMPLES + dy) * width + x * SAMPLES + dx) * 4;
-          if (samples[at + 3] === 0) continue;
-          red += samples[at]!, green += samples[at + 1]!, blue += samples[at + 2]!, covered++;
+          const alpha = samples[at + 3]!;
+          if (alpha === 0) continue;
+          red += samples[at]! * alpha, green += samples[at + 1]! * alpha, blue += samples[at + 2]! * alpha, covered += alpha;
         }
       }
       if (covered === 0) continue;
       const to = y * (WIDTH * 4 + 1) + 1 + x * 4;
-      pixels[to] = Math.round(red / covered), pixels[to + 1] = Math.round(green / covered), pixels[to + 2] = Math.round(blue / covered), pixels[to + 3] = Math.round((255 * covered) / (SAMPLES * SAMPLES));
+      pixels[to] = Math.round(red / covered), pixels[to + 1] = Math.round(green / covered), pixels[to + 2] = Math.round(blue / covered), pixels[to + 3] = Math.round(covered / (SAMPLES * SAMPLES));
     }
     if (y % 64 === 0) await pace(0.9 + 0.1 * (y / HEIGHT));
   }
@@ -631,7 +781,7 @@ async function pngFile(surfaces: readonly Surface[], paint: MeshPaintV1, pace: P
 //#endregion 🔖️Surfaces
 
 /** 📤️ The one file of the parts list. A single unposed GLB asked for as GLB is handed over byte for byte. */
-export async function writeMeshPartsV1({ format, parts }: MeshPartsV1, { read, signal, progress, paint }: MeshPartsSourceV1): Promise<Blob> {
+export async function writeMeshPartsV1({ format, parts }: MeshPartsV1, { read, signal, progress, paint, readTexturePixels }: MeshPartsSourceV1): Promise<Blob> {
   if (format === "png" && paint === undefined) throw new Error("mesh-parts.paint-missing");
   const pace = pacing({ signal, progress });
   const sources: Uint8Array[] = [];
@@ -673,7 +823,11 @@ export async function writeMeshPartsV1({ format, parts }: MeshPartsV1, { read, s
   } else {
     await normalizeMeshopt(models, parts, signal, pace);
     const surfaces: Surface[] = [];
-    for (const [index, part] of parts.entries()) surfaces.push(await readable(part, () => surface(part, models[index]!, pace, 0.4 + 0.2 * (index / parts.length))));
+    const textures = format === "png" ? meshSurfaceTexturesV1(signal, readTexturePixels) : undefined;
+    for (const [index, part] of parts.entries()) {
+      const model = models[index]!;
+      surfaces.push(await readable(part, () => surface(part, model, pace, 0.4 + 0.2 * (index / parts.length), textures?.(model))));
+    }
     file = format === "png" ? await pngFile(surfaces, paint!, pace) : await { obj: objFile, stl: stlFile, ply: plyFile }[format](surfaces, pace);
   }
   signal.throwIfAborted();

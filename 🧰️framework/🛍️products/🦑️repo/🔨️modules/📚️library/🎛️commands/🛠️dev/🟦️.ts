@@ -22,10 +22,10 @@ function requireRepoMcpBinary(root: string): string {
 }
 
 /** 🗂️ Binds the selected catalog for one build and restores the caller environment on every exit. */
-export async function withBrowserBuildCatalogV1<T>(environment:Record<string,string|undefined>,select:()=>Promise<string>,run:()=>Promise<T>,prepare:()=>Promise<void>=async()=>{}):Promise<T> {
+export async function withBrowserBuildCatalogV1<T>(environment:Record<string,string|undefined>,select:()=>Promise<string>,run:(recheck:()=>Promise<void>)=>Promise<T>,prepare:()=>Promise<void>=async()=>{},scope:(catalog:string,body:(recheck:()=>Promise<void>)=>Promise<T>)=>Promise<T>=async(_catalog,body)=>body(async()=>{})):Promise<T> {
   const previous=environment.SEMIO_PLUGIN_CATALOG;
   if(previous===undefined)environment.SEMIO_PLUGIN_CATALOG=await select();
-  try{await prepare();return await run();}finally{if(previous===undefined)delete environment.SEMIO_PLUGIN_CATALOG;else environment.SEMIO_PLUGIN_CATALOG=previous;}
+  try{return await scope(environment.SEMIO_PLUGIN_CATALOG!,async recheck=>{await prepare();await recheck();return run(recheck);});}finally{if(previous===undefined)delete environment.SEMIO_PLUGIN_CATALOG;else environment.SEMIO_PLUGIN_CATALOG=previous;}
 }
 
 //#region 🔖️DevScript
@@ -124,10 +124,26 @@ export class DevScript extends Script {
       return withBrowserBuildCatalogV1(process.env, async () => {
         const { ensurePlaygroundCatalogV1 } = await import("./🎮️playground/🗂️catalog/🔄️refresh/🟦️.ts");
         return ensurePlaygroundCatalogV1(this.repoRoot, this.invocation);
-      }, async () => {
-        const { BuildScript } = await import("../../../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts");
+      }, async recheck => {
+        const [{ BuildScript }, { playgroundSessionsRootV1 }, { retainedPlaygroundSessionProjectionV1 }, { readRequiredCatalogProjectionV1 }, { captureCatalogGuardV1, withObservedBrowserSessionV1 }, { isDeepStrictEqual }, { loadDevContribution, resolveDevContributionFile }] = await Promise.all([
+          import("../../../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts"),
+          import("../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts"),
+          import("../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts"),
+          import("../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts"),
+          import("./🎮️playground/🗂️catalog/🔒️guard/🟦️.ts"),
+          import("node:util"),
+          import("../../../../../💻️os/🔨️modules/🧑‍💻dev/🧩️contribution/📥️loading/🟦️.ts"),
+        ]);
+        const variant=segments[1]!, mode=readBuildMode(segments[2]), session=join(playgroundSessionsRootV1(this.repoRoot,mode),variant);
+        const row=readRequiredCatalogProjectionV1().playgrounds.find(value=>value.variant===variant);
+        if(!row)throw Error("Selected browser playground is missing");
+        const manifest=row.devContribution?resolveDevContributionFile(this.repoRoot,row.devContribution):undefined;
+        const checkManifest=manifest?captureCatalogGuardV1([manifest]):()=>{};
+        const contribution=loadDevContribution(this.repoRoot,row);
         const owner = join(this.repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution");
-        return new BuildScript(owner, this.repoRoot, this.invocation).run([segments[1]!, "react", segments[2]!]);
+        const paths=contribution?[resolveDevContributionFile(this.repoRoot,mode==="release"?contribution.releaseViteConfig??contribution.viteConfig:contribution.viteConfig,contribution.ownerRoot),resolveDevContributionFile(this.repoRoot,contribution.browserEntry,contribution.ownerRoot),...(contribution.site?[resolveDevContributionFile(this.repoRoot,contribution.site,contribution.ownerRoot)]:[])]:[join(owner,"..","🏗️builder/🌐️vite/🟦️.ts")];
+        const checkInputs=async()=>{checkManifest();await recheck();checkManifest();};
+        return withObservedBrowserSessionV1([session,...paths],checkInputs,async()=>isDeepStrictEqual(await retainedPlaygroundSessionProjectionV1(this.repoRoot,this.invocation,variant),readRequiredCatalogProjectionV1()),recheckAll=>new BuildScript(owner, this.repoRoot, this.invocation).run([variant, "react", mode], recheckAll));
       }, async () => {
         const { readNativeCallerAuthorityV1, sameCallerCheckoutV1 } = await import("../../📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
         const { distributionSelectionV1 } = await import("../../../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts");
@@ -142,6 +158,9 @@ export class DevScript extends Script {
         const manifest = join(playgroundSessionsRootV1(this.repoRoot, mode), variant, ".semio-artifact.json");
         const changed = await refreshPlaygroundSessionPublicationV1(projection, () => existsSync(manifest) ? retainedPlaygroundSessionProjectionV1(this.repoRoot, this.invocation, variant) : Promise.resolve(undefined), async current => { await stagePlaygroundSession(this.repoRoot, this.invocation, variant, current); });
         if (changed) console.log(`Playground session ${variant} staged`);
+      }, async (catalog, body) => {
+        const { withObservedBrowserCatalogV1 } = await import("./🎮️playground/🗂️catalog/🔒️guard/🟦️.ts");
+        return withObservedBrowserCatalogV1(this.repoRoot, catalog, body);
       });
     }
     if (segments[0] === "hub") {

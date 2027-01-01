@@ -5,6 +5,7 @@ resolver = "2"
 members = [
     "✏️editor/🪆️1-any/🎮️commands/✋️canvas-gesture/📦️packages/🦀️rust",
     "✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/📦️packages/🦀️rust",
+    "✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "✏️editor/🪆️1-any/🎮️commands/🖼️canvas-window/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/📦️packages/🦀️rust",
@@ -28,6 +29,8 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🎟️work/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📦️packages/🦀️rust",
@@ -39,6 +42,7 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️descriptor/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️image/🔎️thumbnail/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️raster-blob/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/📦️packages/🦀️rust",
@@ -442,3 +446,12 @@ debug = 0
 
 [profile.dev.package."semio-s-artifact-draw-drawing-editor-session"]
 debug = 0
+
+[workspace.dependencies.semio-s-artifact-draw-drawing-write-support]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🎟️work/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-draw-drawing-write-pdf]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-draw-drawing-thumbnail]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️image/🔎️thumbnail/📦️packages/🦀️rust"

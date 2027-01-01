@@ -2,7 +2,21 @@
  "layers": [
   { "id": "source", "locked": false, "opacity": 0.5, "blendMode": "multiply", "fill": { "kind": "solid", "color": [1, 0, 0, 1] } },
   { "id": "plain", "locked": false, "opacity": 1, "blendMode": "normal", "stroke": { "color": [0, 0, 0, 1], "width": 2, "cap": "butt", "join": "miter" } },
-  { "id": "locked", "locked": true, "opacity": 1, "blendMode": "normal" }
+  { "id": "locked", "locked": true, "opacity": 1, "blendMode": "normal" },
+  { "id": "locked-group", "locked": true, "opacity": 1, "blendMode": "normal", "children": [
+    { "id": "protected-child", "locked": false, "opacity": 1, "blendMode": "normal" }
+  ] },
+  { "id": "open-group", "locked": false, "opacity": 1, "blendMode": "normal", "children": [
+    { "id": "child-🖌", "locked": false, "opacity": 1, "blendMode": "normal" }
+  ] }
+ ],
+ "copyCases": [
+  { "name": "selection precedes tree order", "selection": ["plain", "source"], "source": "plain" },
+  { "name": "opposite selection order", "selection": ["source", "plain"], "source": "source" },
+  { "name": "missing first then nested layer", "selection": ["missing", "child-🖌", "source"], "source": "child-🖌" },
+  { "name": "all targets missing", "selection": ["missing"], "source": null },
+  { "name": "duplicate selection keeps first position", "selection": ["plain", "source", "plain"], "source": "plain" },
+  { "name": "empty selection", "selection": [], "source": null }
  ],
  "cases": [
   { "name": "paste replaces fill, removes stroke and sets compositing", "selection": ["plain"], "from": "source", "parts": "all", "changes": ["fill:plain", "stroke:plain", "opacity:plain", "blendMode:plain"] },
@@ -10,6 +24,8 @@
   { "name": "locked targets are skipped", "selection": ["plain", "locked"], "from": "source", "parts": "paint", "changes": ["fill:plain", "stroke:plain"] },
   { "name": "an identical style changes nothing", "selection": ["source"], "from": "source", "parts": "all", "changes": [] },
   { "name": "an empty selection changes nothing", "selection": [], "from": "source", "parts": "all", "changes": [] },
-  { "name": "a fully locked selection is refused", "selection": ["locked"], "from": "source", "parts": "all", "changes": null }
+  { "name": "a fully locked selection is refused", "selection": ["locked"], "from": "source", "parts": "all", "changes": null },
+  { "name": "an ancestor protects a selected child", "selection": ["protected-child", "unknown"], "from": "source", "parts": "all", "changes": null },
+  { "name": "target order follows the drawing tree and duplicate IDs do not duplicate edits", "selection": ["child-🖌", "unknown", "plain", "protected-child", "child-🖌"], "from": "source", "parts": "paint", "changes": ["fill:plain", "stroke:plain", "fill:child-🖌"] }
  ]
 }

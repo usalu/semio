@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import { EventEmitter } from "node:events";
 import { readFile } from "node:fs/promises";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { navigatePagesReleaseV1, preflightPagesPinV1, verifyPagesBootPinV1, verifyPagesEntryV1 } from "./pages-smoke-pin-dec30.mjs";
@@ -59,34 +60,35 @@ test("manifest identity agrees with independent SHA-256 on neutral vectors",asyn
  }
 });
 
-test("each pinned browser navigation verifies the entry response as well as the manifest", async () => {
+test("each pinned browser navigation verifies the manifest, document and entry responses", async () => {
  const good = Buffer.from("export default 42"), bad = Buffer.from("export default 41");
+ const html = Buffer.from("<title>Draw</title>");
+ const file = (path, body) => ({ path, bytes: body.length, sha256: createHash("sha256").update(body).digest("hex") });
  const body = Buffer.from(JSON.stringify({
-  ...manifest, files: [{ path: entry, bytes: good.length, sha256: createHash("sha256").update(good).digest("hex") }],
+  ...manifest, files: [file("index.html", html), file(entry, good)],
  }));
  const pin = { version, entry, manifestSha256: createHash("sha256").update(body).digest("hex") };
- const navigation = { status: () => 200 };
- const browserPage = (bytes, entryStatus = 200) => {
-  const waiters = [];
-  const response = (path, data, status = 200) => ({
-   url: () => new URL(path, origin).href, ok: () => status >= 200 && status < 300, status: () => status,
-   body: async () => data, request: () => ({ redirectedFrom: () => null }),
-  });
-  return {
-   waitForResponse(match) {
-    return new Promise(resolve => waiters.push({ match, resolve }));
-   },
-   async goto(url, options) {
-    assert.equal(url, origin);
-    assert.equal(options.waitUntil, "domcontentloaded");
-    assert.equal(waiters.length, 2, "both observers must be installed before navigation");
-    for (const received of [response("assets/other.js", bad), response(entry, bytes, entryStatus), response("semio-release.json", body)]) {
-     for (const waiter of waiters) if (waiter.match(received)) waiter.resolve(received);
-    }
-    return navigation;
-   },
-  };
- };
+ const frame = { url: () => origin };
+ const documentRequest = { isNavigationRequest: () => true, url: () => origin, frame: () => frame, redirectedFrom: () => null };
+ const navigation = { url: () => origin, ok: () => true, request: () => documentRequest, body: async () => html };
+ const browserPage = (bytes, entryStatus = 200) => Object.assign(new EventEmitter(), {
+  mainFrame: () => frame,
+  async goto(url, options) {
+   assert.equal(url, origin);
+   assert.equal(options.waitUntil, "domcontentloaded");
+   assert.equal(this.listenerCount("request"), 1, "the observer must be installed before navigation");
+   this.emit("request", documentRequest);
+   this.emit("response", navigation);
+   this.emit("framenavigated", frame);
+   for (const [path, data, status] of [["assets/other.js", bad, 200], [entry, bytes, entryStatus], ["semio-release.json", body, 200]]) {
+    const url = () => new URL(path, origin).href;
+    const request = { url, isNavigationRequest: () => false, frame: () => frame, redirectedFrom: () => null };
+    this.emit("request", request);
+    this.emit("response", { url, ok: () => status >= 200 && status < 300, status: () => status, body: async () => data, request: () => request });
+   }
+   return navigation;
+  },
+ });
  for (const phase of ["cold", "reload"]) {
   const launched = await navigatePagesReleaseV1(browserPage(good), origin, pin, phase);
   assert.equal(launched.navigation, navigation);
@@ -115,4 +117,33 @@ test("an explicitly pinned preview is admissible only as the loopback upgrade ba
   await assert.rejects(verifyPagesBootPinV1(response, origin, pin, "baseline"), /loopback/);
   await assert.rejects(verifyPagesBootPinV1(response, row.origin, { version, entry, manifestSha256: digest }, "candidate"), /production release/);
  }
+});
+
+
+test("a failed launch is reported even when no boot requests arrive", async () => {
+ const frame = { url: () => origin };
+ const request = { isNavigationRequest: () => true, frame: () => frame, url: () => origin };
+ const page = Object.assign(new EventEmitter(), {
+  mainFrame: () => frame,
+  async goto() {
+   this.emit("request", request);
+   this.emit("response", { request: () => request, ok: () => false, status: () => 503 });
+  },
+ });
+ await assert.rejects(navigatePagesReleaseV1(page, origin, { version, entry }, "failed launch"), /launch returned HTTP 503/u);
+ assert.equal(page.listenerCount("response"), 0);
+});
+
+test("an aborted launch request releases its listeners without waiting for boot traffic", async () => {
+ const frame = { url: () => origin };
+ const request = { isNavigationRequest: () => true, frame: () => frame, url: () => origin, failure: () => ({ errorText: "cancelled" }) };
+ const page = Object.assign(new EventEmitter(), {
+  mainFrame: () => frame,
+  async goto() {
+   this.emit("request", request);
+   this.emit("requestfailed", request);
+  },
+ });
+ await assert.rejects(navigatePagesReleaseV1(page, origin, { version, entry }, "aborted launch"), /launch request failed.*cancelled/u);
+ assert.equal(page.listenerCount("requestfailed"), 0);
 });

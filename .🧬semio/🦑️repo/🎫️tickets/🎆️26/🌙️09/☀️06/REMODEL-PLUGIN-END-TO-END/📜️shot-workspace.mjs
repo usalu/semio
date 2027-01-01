@@ -52,7 +52,7 @@ const byId = id => page.locator(`[id=${JSON.stringify(id)}]`);
 const frames = byId("framework.window.remodelingFrames");
 const model = byId("framework.window.remodelingMain");
 const gallery = frames.getByRole("region", { name: "All photos" });
-const cards = gallery.getByRole("list").getByRole("button");
+const cards = gallery.getByRole("list").locator("button[title]");
 const back = frames.getByRole("button", { name: "All photos", exact: true });
 const optionButton = byId("framework.window.remodelingMain.measures.unfold");
 const checkbox = layer => page.locator(`[id$="/remodeling-measure-layer-${layer}"]`).filter({ visible: true }).first();
@@ -184,7 +184,19 @@ async function verifyGalleryPagination() {
   await expect(gallery).toBeHidden();
   await back.click();
   await expect(cards).toHaveCount(2);
-  await expect(gallery.locator('button[aria-current="true"]')).toHaveText(name);
+  const chosen = gallery.locator('button[aria-current="true"]');
+  await expect(chosen).toHaveText(name);
+  const targetName = await cards.first().getAttribute("title");
+  assert.ok(targetName, "The quick action must name a different source photo");
+  const exclude = gallery.getByRole("button", { name: `Exclude ${targetName}`, exact: true });
+  const include = gallery.getByRole("button", { name: `Include ${targetName}`, exact: true });
+  await exclude.click();
+  await expect(include).toBeVisible();
+  await expect(chosen).toHaveText(name);
+  await include.click();
+  await expect(exclude).toBeVisible();
+  await expect(chosen).toHaveText(name);
+  report.steps.push("Excluded and included a gallery photo without changing the selected shot");
   await frames.getByRole("button", { name: "Previous photos", exact: true }).click();
   await expect(cards).toHaveCount(24);
   report.steps.push("Imported 26 shots and retained the selected photo on the second gallery page");
@@ -307,6 +319,21 @@ async function verifyViewerPhotos() {
     assert.equal(new Set(witnessed.map(item => item.frame)).size, witnessed.length);
     report.coldViewerCapturePixels = witnessed;
     report.steps.push("Selected Viewer camera images match labelled figure originals");
+
+    const nextCamera = panel.getByRole("button", { name: "Next camera", exact: true });
+    const previousCamera = panel.getByRole("button", { name: "Previous camera", exact: true });
+    for (const control of [nextCamera, previousCamera]) {
+      await expect(control).toBeVisible();
+      await expect(control).not.toHaveAttribute("aria-pressed", /.+/);
+    }
+    const beforeNavigation = await cameraLabel.innerText();
+    await previousCamera.focus();
+    await previousCamera.press("Space");
+    await expect(cameraLabel).not.toHaveText(beforeNavigation);
+    await nextCamera.focus();
+    await nextCamera.press("Enter");
+    await expect(cameraLabel).toHaveText(beforeNavigation);
+    report.steps.push("Viewer camera navigation uses momentary buttons with keyboard support");
 
   }
 }

@@ -72,7 +72,24 @@ type FillStyleRadialGradient {
   stops: [GradientStop!]!
 }
 
-union FillStyle = FillStyleSolid | FillStyleLinearGradient | FillStyleRadialGradient
+type FillStyleConicGradient {
+  kind: String!
+  cx: Float!
+  cy: Float!
+  angle: Float!
+  stops: [GradientStop!]!
+}
+
+type FillStylePattern {
+  kind: String!
+  asset: String!
+  width: Float!
+  height: Float!
+  transform: [Float!]!
+  opacity: Float
+}
+
+union FillStyle = FillStyleSolid | FillStyleLinearGradient | FillStyleRadialGradient | FillStyleConicGradient | FillStylePattern
 
 type ReplaceLayerFill {
   layerId: String!

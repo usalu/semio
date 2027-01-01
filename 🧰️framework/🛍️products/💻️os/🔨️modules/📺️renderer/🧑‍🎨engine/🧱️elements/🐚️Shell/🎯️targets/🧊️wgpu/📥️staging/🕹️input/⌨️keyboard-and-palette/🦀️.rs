@@ -143,10 +143,10 @@ impl ShellInputState {
     }
 
     /// ☑️ The pointed canvas layer or tree row a right-click selects alone before its menu opens, as `(domain, granularity, id)`; `None` when it is already selected or nothing picks.
-    pub fn context_menu_pick(&self, x: f32, y: f32, tree_item_id: Option<&str>) -> Option<(String, String, String)> {
+    pub fn context_menu_pick(&self, x: f32, y: f32, tree_item_id: Option<&str>, selection: &HashMap<String, semio_framework::DomainSelection>) -> Option<(String, String, String)> {
         if let Some(id) = tree_item_id {
             let (domain, granularity) = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_tree_row_pick(id)?;
-            let selected = self.interaction_selection.get(&domain).map(|selection| selection.ids.as_slice()).unwrap_or_default();
+            let selected = selection.get(&domain).map(|selection| selection.ids.as_slice()).unwrap_or_default();
             return semio_renderer_wgpu_scene_render::context_pick(Some(id), selected).map(|id| (domain, granularity, id.to_string()));
         }
         let (window_id, body) = self.retained_context_menu_window(x, y)?;

@@ -1,0 +1,9 @@
+# Compressed History dictionary identity field
+
+A completed compressed dictionary-identity plan can now resolve its index against the real retained source dictionary and open the existing UTF-8 field decoder bound to the original archive. Both the compressed payload and the archive are reauthenticated before transfer. A denied grant or busy dictionary retains the plan; a missing index or foreign dictionary source refuses; successful transfer consumes the plan once. No original archive bytes are substituted with payload identity.
+
+The language-neutral fixture contains a distinct original inline catalog followed by a raw-Deflate identity referring to catalog index five. The focused native law constructs the actual source dictionary, processes its real paid owner, opens and decodes the text field, refuses an attempt to decode it against the inflated payload, and retires dictionary storage. It remains uncompiled and unrun because capacity reported -1439 MB headroom and 13 waiters, and the root Cargo.lock is held by `stdio-runtime-root-lock` without the new package entry. This is a private production prerequisite, not a mounted semantic edit driver.
+
+Independent Python zlib plus SQLite decoded the two domains and agreed with the identity text in run 20261231T204207685Z-449-ihgp30. Rust grammar passed run 20261231T204207690Z-450-4xkvhy, and test-inclusive source admission passed run 20261231T204207689Z-451-zu771k. These do not prove native compilation, funded runtime integration, or archive reopen.
+
+The retained reader still refuses compressed semantic frames. Dictionary-plus-UUID needs a field owner bound simultaneously to original prefix and inflated UUID ranges, prior identity needs retained edit custody, and the semantic edit driver must own both sources and their cancellation/retirement. The existing inline and dictionary field transfers do not yet constitute a complete semantic driver.

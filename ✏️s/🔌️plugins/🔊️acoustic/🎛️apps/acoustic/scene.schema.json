@@ -1,5 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://acoustic.semio-tech.com/scene.schema.json",
   "title": "Rectangular acoustic scene",
   "type": "object",
   "additionalProperties": false,

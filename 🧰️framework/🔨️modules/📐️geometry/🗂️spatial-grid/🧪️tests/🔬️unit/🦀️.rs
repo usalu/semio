@@ -64,3 +64,30 @@ fn items_spanning_many_cells_are_found_by_every_window_that_overlaps_them() {
     assert_eq!(found(&grid, Rect::new(5.2, 0.0, 5.3, 6.0)).0, vec![0, 1]);
     assert_eq!(found(&grid, Rect::new(0.0, 1.0, 1.0, 2.0)).0, Vec::<u32>::new());
 }
+
+#[test]
+fn a_grid_can_be_measured_and_indexed_over_budgeted_turns() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("turns.json")).unwrap();
+    let rect = |value: &serde_json::Value| Rect::new(value[0].as_f64().unwrap(), value[1].as_f64().unwrap(), value[2].as_f64().unwrap(), value[3].as_f64().unwrap());
+    let bounds = fixture["bounds"].as_array().unwrap().iter().map(rect).collect::<Vec<_>>();
+    let budgets = fixture["budgets"].as_array().unwrap();
+    for cell in [None, Some(1.0), Some(f64::NAN)] {
+        let mut work = SpatialGridWork::new(bounds.clone(), cell);
+        assert_eq!(work.remaining(), bounds.len() * if cell.is_some_and(f64::is_finite) { 1 } else { 2 });
+        assert!(work.finish().is_none(), "a partial grid cannot be published");
+        for budget in budgets.iter().cycle() {
+            let budget = budget.as_u64().unwrap() as usize;
+            let before = work.remaining();
+            assert_eq!(work.advance(budget), budget.min(before));
+            assert_eq!(work.remaining(), before.saturating_sub(budget));
+            if work.remaining() == 0 { break; }
+        }
+        assert_eq!(work.advance(3), 0);
+        let grid = work.finish().expect("complete grid");
+        for window in fixture["windows"].as_array().unwrap() {
+            let bounds = rect(&window["box"]);
+            let expected = window["hits"].as_array().unwrap().iter().map(|id| id.as_u64().unwrap() as u32).collect::<Vec<_>>();
+            assert_eq!(found(&grid, bounds).0, expected);
+        }
+    }
+}

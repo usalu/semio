@@ -34,7 +34,7 @@ const recorded=(lanes:readonly PoolLaneV1[]):number=>lanes.reduce((sum,lane)=>su
 export function poolQuotaBytesV1(capacityBytes:number,machineStoreQuotaBytes:number|null):number{return Math.floor(Math.min(capacityBytes,machineStoreQuotaBytes??capacityBytes)*UNIT_CACHE_POLICY_V1.gc.laneShare);}
 
 /** 🌡️ What a trim knows about the build that is starting: the lanes it requests (never victims) and the image it runs on (`volume`, whose free space decides whether recent lanes may be shed). */
-export type PoolTrimContextV1=Readonly<{requested?:readonly string[];flavour?:string;workspaceCap?:number;volume?:()=>Readonly<{volumeBytes:number;freeBytes:number}>}>;
+export type PoolTrimContextV1=Readonly<{requested?:readonly string[];flavour?:string;workspaceCap?:number;volume?:()=>Readonly<{volumeBytes:number;freeBytes:number}>;remove?:(id:string)=>boolean}>;
 
 /** 📦️ The bytes the lanes of the largest declared build flavour need: the recorded bytes of the lanes of each flavour summed, the greatest sum. The pool's byte bound is never below it. Pure. */
 export function poolNeedBytesV1(lanes:readonly PoolLaneV1[]):number{
@@ -113,15 +113,15 @@ export function laneHoldersV1(root:string,ids:readonly string[],nowMs:number):st
  return named.length===0?"nobody readable":named.slice(0,rules.listedHolders).join("; ")+(named.length>rules.listedHolders?`; and ${named.length-rules.listedHolders} more`:"");
 }
 
-/** 🧹️ Removes the idle lanes the pool must shed, a lane the starting build requests never among them. The byte bound is raised to what the largest declared build flavour needs; when the image cannot hold that need below its high-water mark the pool says so and removes nothing; recent lanes of a declared flavour go only while the image is under free-space pressure. Every removal takes the lane's own claim first, so a lane that was taken since the plan survives, and publishes authenticated binding evidence and every owned receipt before the lane goes; unresolved custody keeps it; returns what was removed. */
+/** 🧹️ Removes the idle lanes the pool must shed (each through `remove` of the context when a caller measures or only plans, else `removeIdleLaneV1`), a lane the starting build requests never among them. The byte bound is raised to what the largest declared build flavour needs; when the image cannot hold that need below its high-water mark the pool says so and removes nothing; recent lanes of a declared flavour go only while the image is under free-space pressure. Every removal takes the lane's own claim first, so a lane that was taken since the plan survives, and publishes authenticated binding evidence and every owned receipt before the lane goes; unresolved custody keeps it; returns what was removed. */
 export function trimPoolV1(root:string,bounds:PoolBoundsV1,nowMs:number,report?:PoolReportV1,context:PoolTrimContextV1={}):Readonly<{removed:number;freedBytes:number}>{
  const lanes=boundedPoolV1(readPoolV1(root,nowMs)),size=new Map(lanes.map(lane=>[lane.id,lane.bytes??0])),need=poolNeedBytesV1(lanes),volume=context.volume?.(),high=volume===undefined?Infinity:Math.floor(volume.volumeBytes*UNIT_CACHE_POLICY_V1.gc.highWaterShare);let removed=0,freedBytes=0;
  if(need>high){report?.("poolCannotHold",{flavour:context.flavour??"",needMib:Math.round(need/1048576),imageMib:Math.round(high/1048576)});return Object.freeze({removed,freedBytes});}
  const pressure=volume!==undefined&&volume.volumeBytes-volume.freeBytes>high,requested=[...context.requested??[],...lanes.filter(lane=>context.flavour!==undefined&&lane.flavour===context.flavour&&lane.recent===true).map(lane=>lane.id)];
- const gone=new Set<string>();
- for(const id of planPoolTrimV1(lanes,{...bounds,quotaBytes:Math.max(bounds.quotaBytes,need)},{requested,pressure}))if(removeIdleLaneV1(root,id,nowMs,report)){removed++;freedBytes+=size.get(id)!;gone.add(id);}
+ const gone=new Set<string>(),remove=context.remove??((id:string)=>removeIdleLaneV1(root,id,nowMs,report));
+ for(const id of planPoolTrimV1(lanes,{...bounds,quotaBytes:Math.max(bounds.quotaBytes,need)},{requested,pressure}))if(remove(id)){removed++;freedBytes+=size.get(id)!;gone.add(id);}
  const maximum=context.workspaceCap??rules.maximumLanesPerWorkspace,capped=planWorkspaceCapV1(lanes.filter(lane=>!gone.has(lane.id)),maximum,requested),byWorkspace=new Map<string,{ids:string[];bytes:number}>();
- for(const id of capped)if(removeIdleLaneV1(root,id,nowMs,report)){const lane=lanes.find(row=>row.id===id)!,row=byWorkspace.get(lane.workspace!)??{ids:[],bytes:0};row.ids.push(id);row.bytes+=size.get(id)!;byWorkspace.set(lane.workspace!,row);removed++;freedBytes+=size.get(id)!;}
+ for(const id of capped)if(remove(id)){const lane=lanes.find(row=>row.id===id)!,row=byWorkspace.get(lane.workspace!)??{ids:[],bytes:0};row.ids.push(id);row.bytes+=size.get(id)!;byWorkspace.set(lane.workspace!,row);removed++;freedBytes+=size.get(id)!;}
  for(const[workspace,row]of byWorkspace)report?.("laneWorkspaceCapped",{workspace,maximum,count:row.ids.length,lanes:row.ids.join(", "),freedMib:Math.round(row.bytes/1048576)});
  return Object.freeze({removed,freedBytes});
 }
@@ -214,9 +214,9 @@ export function shedIdleLanesForHeadroomV1(root:string,gate:Readonly<{missingByt
  return evictIdleLanesForSpaceV1(root,{gateBytes:gate.freeBytes()+Math.max(0,gate.missingBytes),hostFreeBytes:gate.freeBytes,eligible:id=>samePoolFilesystemV1(device,poolDeviceV1(lanePathsV1(root,id).base)),retire:async id=>{gate.onShed?.(id,gate.freeBytes());},...gate.signal===undefined?{}:{signal:gate.signal}},nowMs,report);
 }
 
-/** 🗑️ Removes one idle lane the way every shedding does: under its own claim, never while a live marker exists, after its binding evidence and owned receipts are published (`retainRemovedLaneV1`); `false` when the lane is held, live or its custody is unresolved. */
-export function removeIdleLaneV1(root:string,id:string,nowMs:number,report?:PoolReportV1,onRetentionError?:(error:unknown)=>void):boolean{
- const retain=(paths:ReturnType<typeof lanePathsV1>):boolean=>{const conflicts=retainRemovedLaneV1(paths,onRetentionError);if(conflicts.length)report?.("retentionConflict",{lane:paths.id,count:conflicts.length,names:conflicts.slice(0,4).join(", ")});return conflicts.length===0;};
+/** 🗑️ Removes one idle lane the way every shedding does: under its own claim, never while a live marker exists, after its binding evidence and owned receipts are published (`retainRemovedLaneV1`); `false` when the lane is held, live or its custody is unresolved. `still` is asked under that claim, before any receipt is published: when it answers no the lane stays. */
+export function removeIdleLaneV1(root:string,id:string,nowMs:number,report?:PoolReportV1,onRetentionError?:(error:unknown)=>void,still:()=>boolean=()=>true):boolean{
+ const retain=(paths:ReturnType<typeof lanePathsV1>):boolean=>{if(!still())return false;const conflicts=retainRemovedLaneV1(paths,onRetentionError);if(conflicts.length)report?.("retentionConflict",{lane:paths.id,count:conflicts.length,names:conflicts.slice(0,4).join(", ")});return conflicts.length===0;};
  return removeLaneV1(root,id,"lane",nowMs,retain);
 }
 

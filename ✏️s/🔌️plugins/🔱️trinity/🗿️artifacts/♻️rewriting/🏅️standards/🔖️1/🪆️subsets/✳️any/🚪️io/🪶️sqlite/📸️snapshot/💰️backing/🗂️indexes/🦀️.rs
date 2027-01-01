@@ -2,7 +2,7 @@
 use semio_framework_value::{ValueError,ValueRefusalKind};
 use semio_os_kernel::sqlite_snapshot::{SqliteDatabase,SqliteRow,SqliteSnapshotControl,SqliteSnapshotPhase,transfer,validate_sqlite_database_schema_controlled};
 pub(super) const TABLES:[(&str,usize);19]=[
-("rewriting_document",2),("rewriting_layout",9),("rewriting_value",2),("rewriting_binding",4),("rewriting_boolean",3),("rewriting_number",5),("rewriting_string",3),("rewriting_array_element",4),("rewriting_object_member",5),("rewriting_rule",10),("rewriting_node",9),("rewriting_port",10),("rewriting_edge",14),("rewriting_assignment",6),("rewriting_parameter",6),("rewriting_group",5),("jack_document",6),("jack_camera",11),("jack_content_child",7)];
+("rewriting_document",2),("rewriting_layout",9),("rewriting_value",2),("rewriting_binding",4),("rewriting_boolean",3),("rewriting_number",5),("rewriting_scalar",3),("rewriting_array_element",4),("rewriting_object_member",5),("rewriting_rule",10),("rewriting_node",9),("rewriting_port",10),("rewriting_edge",14),("rewriting_assignment",6),("rewriting_parameter",6),("rewriting_group",5),("jack_document",6),("jack_camera",11),("jack_content_child",7)];
 pub(super) fn invalid(message:&str)->ValueError{ValueError::new(ValueRefusalKind::InvalidValue,message)}
 fn work(message:&str)->ValueError{ValueError::new(ValueRefusalKind::WorkLimit,message)}
 struct Entry<'a>{table:usize,row:&'a SqliteRow,used:bool}

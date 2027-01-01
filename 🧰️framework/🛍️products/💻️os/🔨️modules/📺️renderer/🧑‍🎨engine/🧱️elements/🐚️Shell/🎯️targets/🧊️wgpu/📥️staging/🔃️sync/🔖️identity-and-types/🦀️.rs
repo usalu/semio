@@ -54,6 +54,8 @@ pub struct ShellSyncChannel {
     #[cfg(not(target_arch = "wasm32"))]
     pub native_blob_registrations: Vec<semio_framework_blob_folder::NativeBlobRegistration>,
     #[cfg(not(target_arch = "wasm32"))]
+    pub native_blob_folders: std::sync::Arc<[semio_framework_blob_folder::BlobFolder]>,
+    #[cfg(not(target_arch = "wasm32"))]
     pub atomic_port: Option<std::sync::Arc<store_sync::sync::AtomicPortScope>>,
     pub cmd_tx: ArtifactMailboxSender,
     pub events: tokio::sync::broadcast::Receiver<ArtifactEvent>,
@@ -188,17 +190,120 @@ impl ShellSyncOwner {
     }
 }
 
+/// 📚️ Physical sources captured from one exact live document and actor binding.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct ShellNativeRangeSources {
+    owner: ShellSyncOwner,
+    actor_generation: u64,
+    private: semio_framework_blob_folder::NativeBlobReadScope,
+    durable: std::sync::Arc<[semio_framework_blob_folder::BlobFolder]>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl ShellNativeRangeSources {
+    /// 🔢️ Exact number of scoped private and durable source handles.
+    pub fn source_count(&self) -> usize { self.private.source_count() + self.durable.len() }
+
+    /// 📂️ Probes one source for an already actor-authorized link on the native I/O worker.
+    pub fn open_exact_source(&self, index: usize, address: &semio_framework_blob_folder::BlobAddress, length: usize)
+        -> Result<Option<semio_framework_blob_folder::ExactBlobFile>, semio_framework_blob_folder::BlobError>
+    {
+        let private = self.private.source_count();
+        if index < private {
+            return self.private.open_exact_source(index, address, length);
+        }
+        match self.durable.get(index - private) {
+            Some(folder) => folder.open_exact(address, length),
+            None => Ok(None),
+        }
+    }
+
+    /// 🪪️ Checks the original binding and actor generation against the current channel.
+    pub fn is_current(&self, channel: &ShellSyncChannel) -> bool {
+        channel.active_native_actor_generation() == Some(self.actor_generation)
+            && shell_sync_channel_owner(channel) == self.owner
+    }
+}
+
 impl ShellSyncChannel {
-    /// 🔐️ Caches the native actor and mounted port identities before any atomic frame can be sent.
+    /// 🗂️ Retains only the durable folders admitted by the new document's persistence bindings.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn with_atomic_port(mut self) -> Self {
-        self.atomic_port = self.cmd_tx.catalog_generation().map(|actor_generation| std::sync::Arc::new(store_sync::sync::AtomicPortScope {
-            document: self.document_key.document_id().to_owned(), actor_generation,
-            plugin: self.plugin_id.clone(), app: self.app_id.clone(), instance: self.instance_id,
-            binding_generation: self.binding_generation, actor_uri: self.actor_uri.clone(),
-            document_key: shell_hub_document_key(&self.document_key),
-        }));
-        self
+    pub fn native_durable_folders(bindings: &[PersistenceBinding]) -> std::sync::Arc<[semio_framework_blob_folder::BlobFolder]> {
+        bindings.iter().filter_map(|binding| match binding {
+            PersistenceBinding::Folder { path } => Some(semio_framework_blob_folder::BlobFolder::in_folder(path)),
+            PersistenceBinding::Hub { .. } => None,
+        }).collect::<Vec<_>>().into()
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn active_native_actor_generation(&self) -> Option<u64> {
+        if self.guest_backbone_retired { return None; }
+        let bound = self.atomic_port.as_ref()?.actor_generation;
+        (self.cmd_tx.live_catalog_generation() == Some(bound)).then_some(bound)
+    }
+
+    /// 🎒️ Captures the mounted destination used by a witnessed catalog transfer.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn native_catalog_document(&self) -> Option<semio_renderer_wgpu_shell_surfaces::NativeCatalogDocument> {
+        let actor_generation = self.active_native_actor_generation()?;
+        Some(semio_renderer_wgpu_shell_surfaces::NativeCatalogDocument {
+            document: self.document_key.document_id().to_owned(), binding_generation: self.binding_generation, actor_generation,
+        })
+    }
+
+    /// 🪪️ Captures the live document for the mounted picker, including buffered catalog reads.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn native_catalog_document_for(&self, owner: &(String, u32)) -> Option<semio_renderer_wgpu_shell_surfaces::NativeCatalogDocument> {
+        if owner.0 != self.plugin_id || owner.1 != self.instance_id { return None; }
+        self.native_catalog_document()
+    }
+
+    /// 🛬️ Captures a private staging destination only when the atomic receiver is live.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn native_catalog_picker_destination(&self, owner: &(String, u32)) -> Option<semio_renderer_wgpu_shell_surfaces::NativeCatalogDocument> {
+        if !self.cmd_tx.atomic_available() { return None; }
+        self.native_catalog_document_for(owner)
+    }
+
+    /// 🔗️ Names a catalog operation only on the exact document and actor that issued its pick.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn native_catalog_scope(
+        &self, destination: &semio_renderer_wgpu_shell_surfaces::NativeCatalogDocument,
+        owner: &(String, u32), pick: &str, operation: u64, operation_generation: u64,
+    ) -> Option<store_sync::sync::CatalogSourceScope> {
+        let current = self.native_catalog_document_for(owner)?;
+        if &current != destination || pick.is_empty() { return None; }
+        Some(store_sync::sync::CatalogSourceScope {
+            document: current.document, generation: current.actor_generation,
+            plugin: self.plugin_id.clone(), instance: self.instance_id, pick: pick.to_owned(),
+            operation, operation_generation,
+        })
+    }
+
+    /// 📨️ Sends a file terminal on the same actor mailbox as its earlier catalog mutations.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn send_native_catalog_outcome(&self, scope: store_sync::sync::CatalogSourceScope) -> bool {
+        use store_sync::sync::{CatalogFileOutcome, CatalogMailboxMessage};
+        self.cmd_tx.send_catalog(self.atomic_port.as_ref(), CatalogMailboxMessage::Outcome { scope, outcome: CatalogFileOutcome::Drained }).is_ok()
+    }
+
+    /// 🪪️ Returns the range query owner only for the open native actor mailbox.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn native_range_owner(&self) -> Option<ShellSyncOwner> {
+        self.active_native_actor_generation()?;
+        Some(shell_sync_channel_owner(self))
+    }
+
+    /// 📌️ Captures only the live actor's exact private sources and admitted durable folders.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn capture_native_range_sources(&self, expected: &ShellSyncOwner) -> Option<ShellNativeRangeSources> {
+        let owner = shell_sync_channel_owner(self);
+        if &owner != expected { return None; }
+        let actor_generation = self.active_native_actor_generation()?;
+        let private = semio_framework_blob_folder::capture_owned_blob_sources(&owner.native_blob_binding());
+        Some(ShellNativeRangeSources {
+            owner, actor_generation, private, durable: std::sync::Arc::clone(&self.native_blob_folders),
+        })
     }
 
     /// 📥️ Retains one actor-confirmed source for this exact still-live channel binding.
@@ -224,3 +329,24 @@ pub fn shell_sync_channel_owner(channel: &ShellSyncChannel) -> ShellSyncOwner {
 //#endregion 🔖️NativeSyncChannel
 //#endregion ShellTypes
 
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod native_durable_folder_tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    #[test]
+    fn native_range_durable_folders_follow_only_the_attached_document_bindings() {
+        let value: serde_json::Value = serde_json::from_str(include_str!("native-durable-folders.json")).unwrap();
+        let bindings: Vec<_> = value["bindings"].as_array().unwrap().iter().map(|row| match row["transport"].as_str().unwrap() {
+            "folder" => PersistenceBinding::Folder { path: PathBuf::from(row["path"].as_str().unwrap()) },
+            "hub" => PersistenceBinding::Hub { base_url: "http://localhost".into(), space_id: row["space"].as_str().unwrap().into(), surface: None },
+            transport => panic!("unexpected transport {transport}"),
+        }).collect();
+        let expected = value["expected"].as_array().unwrap().iter().map(|row| {
+            PathBuf::from(row.as_str().unwrap()).join(".semio").join("blobs").join("00").join("0".repeat(62))
+        }).collect::<Vec<_>>();
+        let folders = ShellSyncChannel::native_durable_folders(&bindings);
+        assert_eq!(folders.iter().map(|folder| folder.path(&[0; 32])).collect::<Vec<_>>(), expected);
+    }
+}

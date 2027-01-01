@@ -54,3 +54,47 @@ test("committed atomic frame reader binds source and admits one paid header byte
   expect(source).toContain("self.header[4]!=1");
   expect(source).toContain("extent.checked_add(9)!=Some(self.range.1-self.range.0)");
 });
+
+test("semantic fixture has one exact original edit", () => {
+  const data = Buffer.from(fixture.semantic.checkpointHex, "hex");
+  expect(data.subarray(0, 5).toString("hex")).toBe("8000470201");
+  expect(data.readUInt32LE(5)).toBe(data.length - 9);
+  let at = 9;
+  expect(data.subarray(at, at += 4).toString("hex")).toBe("80004700");
+  const str = () => { const n = data[at++]; const value = data.subarray(at, at + n); at += n; return value.toString(); };
+  expect(str()).toBe(fixture.semantic.editId);
+  expect(data[at++]).toBe(1);
+  expect(str()).toBe(fixture.semantic.mutationId);
+  expect(str()).toBe(fixture.semantic.document);
+  expect(str()).toBe(fixture.semantic.actor);
+  expect([...data.subarray(at, at += 3)]).toEqual([0, 0, 0]);
+  expect(str()).toBe(fixture.semantic.schema);
+  expect(Buffer.from(str()).toString("hex")).toBe(fixture.semantic.forwardHex);
+  expect(str()).toBe(fixture.semantic.schema);
+  expect(Buffer.from(str()).toString("hex")).toBe(fixture.semantic.inverseHex);
+  expect([...data.subarray(at, at += 4)]).toEqual([1, 2, 3, 1]);
+  expect(str()).toBe(fixture.semantic.transactionId);
+  expect(str()).toBe(fixture.semantic.tool);
+  expect(at).toBe(data.length);
+});
+
+test("prepared reader connects verified body to funded causal turns", async () => {
+  const source = await Bun.file(new URL("../../🛬️decode/🗂️file/📚️frames/🧩️prepared.rs", import.meta.url)).text();
+  expect(source).toContain("RetainedCausalBatchReceiver::new(&batch)");
+  expect(source).toContain("receiver.next_turn_demand(&batch,body_limit)");
+  expect(source).toContain("effect.performed(work)?");
+  expect(source).toContain("receiver.take_row(&batch,row,child,work)");
+  expect(source).toContain("self.source!=body.original_source_identity()");
+});
+
+test("prepared prefix requires canonical length, UTF-8 identity and a batch", () => {
+  for (const sample of fixture.preparedCases) {
+    const bytes = Buffer.from(sample.hex, "hex"); let position = 4;
+    let good = bytes.subarray(0, 4).equals(Buffer.from("80004700", "hex"));
+    const first = bytes[position++]; let length = first & 127;
+    if (first & 128) { const second = bytes[position++]; good &&= second > 0 && second < 128; length += second * 128; }
+    good &&= length > 0 && length <= 256 && position + length < bytes.length;
+    try { new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(position, position + length)); } catch { good = false; }
+    expect(good).toBe(sample.valid);
+  }
+});

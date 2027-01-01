@@ -308,7 +308,10 @@ with tempfile.TemporaryDirectory(dir=ticket / "🗑️generated") as directory:
         {
             "core": path.name,
             "observation": {
-                "key": {"inputs": {"core": wrong_core["transpile"]["files"][i]["sha256"]}},
+                "key": {
+                    "inputs": {"core": wrong_core["transpile"]["files"][i]["sha256"]},
+                    "tools": {"wasm-opt": "fixture binaryen", "binary": component_digest, "args": "-Oz"},
+                },
                 "files": [row("core.wasm", path.read_bytes())],
             },
         }

@@ -1,0 +1,62 @@
+{
+  "inlineBytes": 65536,
+  "byte": 97,
+  "cases": [
+    {
+      "bytes": 0,
+      "base64Bytes": 0,
+      "lane": "inline"
+    },
+    {
+      "bytes": 1,
+      "base64Bytes": 4,
+      "lane": "inline"
+    },
+    {
+      "bytes": 2,
+      "base64Bytes": 4,
+      "lane": "inline"
+    },
+    {
+      "bytes": 3,
+      "base64Bytes": 4,
+      "lane": "inline"
+    },
+    {
+      "bytes": 49149,
+      "base64Bytes": 65532,
+      "lane": "inline"
+    },
+    {
+      "bytes": 49150,
+      "base64Bytes": 65536,
+      "lane": "inline"
+    },
+    {
+      "bytes": 49151,
+      "base64Bytes": 65536,
+      "lane": "inline"
+    },
+    {
+      "bytes": 49152,
+      "base64Bytes": 65536,
+      "lane": "inline"
+    },
+    {
+      "bytes": 49153,
+      "base64Bytes": 65540,
+      "lane": "segmented"
+    },
+    {
+      "bytes": 65536,
+      "base64Bytes": 87384,
+      "lane": "segmented"
+    }
+  ],
+  "unit": "YWFh",
+  "tails": [
+    "",
+    "YQ==",
+    "YWE="
+  ]
+}

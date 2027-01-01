@@ -1,6 +1,7 @@
 {
   "name": "held.glb",
   "assetVersion": "2.0",
+  "trianglePositions": [0, 0, 0, 1, 0, 0, 0, 1, 0],
   "readChunkBytes": 262144,
   "paddingCharacters": 262400,
   "encodingPaddingCharacters": 3145856,

@@ -1,6 +1,7 @@
 /** 🚦️ The compile gate of a closed change set: the members are planned into checks that run on workers from the author's content, and the set is red only when it is to blame. Nothing is compiled here; every effect is behind `GatePortsV1`.
  * @see ./🧬️schema/🔣️.json */
 import type {GroupProblemV1} from "../🟦️.ts";
+import type {GateTaxonomyV1} from "./🏷️taxonomy/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import catalogue from "./📖️texts/🔣️.json" with {type:"json"};
 
@@ -14,7 +15,7 @@ export type GateVerdictV1=Readonly<{kind:"passed"|"unchecked"|"red"|"stale";reas
 /** ❓️ What the members ask to be looked up before a plan. */
 export type GateQueryV1=Readonly<{typescript:readonly string[];importersOf:readonly string[];rust:readonly string[]}>;
 /** 📦️ A crate with its Cargo workspace and direct dependents. */
-export type GateCrateV1=Readonly<{name:string;manifest:string;directory:string;workspace:string;dependents:readonly string[]}>;
+export type GateCrateV1=Readonly<{name:string;manifest:string;directory:string;workspace:string;dependents:readonly string[];roots?:readonly string[]}>;
 /** 🧾️ The looked-up facts a plan is made from. */
 export type GateFactsV1=Readonly<{importers:Readonly<Record<string,readonly string[]>>;owners:Readonly<Record<string,string>>;crates:readonly GateCrateV1[]}>;
 /** ☑️ One check on a worker; `scope` holds the crate directories of a `cargo` check. */
@@ -23,14 +24,16 @@ export type GateCheckV1=Readonly<{id:string;kind:"typecheck"|"cargo";paths:reado
 export type GateResultV1=Readonly<{errors:readonly GroupProblemV1[];blocked:readonly string[]}>;
 /** 🕳️ No verdict from a worker, with its cause. */
 export type GateNoneV1=Readonly<{kind:"none";cause:GateCauseV1;reason:string}>;
+/** ✋️ No check can say anything until something beside the set changes: the set stays, without blaming it. */
+export type GateHeldV1=Readonly<{kind:"held";reason:"lockUnfit";problems:readonly GroupProblemV1[]}>;
 /** 📨️ The answer of one check. */
-export type GateRunV1=Readonly<{kind:"done"}&GateResultV1>|GateNoneV1;
+export type GateRunV1=Readonly<{kind:"done"}&GateResultV1>|GateHeldV1|GateNoneV1;
 /** 🌿️ Which failing files were clean without the set. */
 export type GateGreenV1=Readonly<{kind:"done";green:readonly string[]}>|GateNoneV1;
 /** 🗃️ Everything known about a running gate, the input of the verdict. */
-export type GateStateV1=Readonly<{members:readonly string[];checks:readonly GateCheckV1[];results:Readonly<Record<string,GateResultV1>>;green:Readonly<Record<string,boolean>>;causes:Readonly<Record<string,GateCauseV1>>;changed:readonly string[];expired:boolean}>;
+export type GateStateV1=Readonly<{members:readonly string[];checks:readonly GateCheckV1[];results:Readonly<Record<string,GateResultV1>>;green:Readonly<Record<string,boolean>>;causes:Readonly<Record<string,GateCauseV1>>;changed:readonly string[];expired:boolean;local?:Omit<GateTaxonomyV1,"red">}>;
 /** 📶️ One progress event of a running gate. */
-export type GateProgressV1=Readonly<{stage:"names"|"planned"|"checking"|"baseline"|"retry"|"output"|"done";elapsedMs:number;check?:string;cause?:GateCauseV1;text?:string}>;
+export type GateProgressV1=Readonly<{stage:"names"|"taxonomy"|"frozen"|"planned"|"checking"|"baseline"|"retry"|"output"|"done";elapsedMs:number;check?:string;cause?:GateCauseV1;text?:string}>;
 
 /** 🔌️ Every effect of the gate: clock, content hash of a member, the names the set breaks, the facts to plan from, a check on a worker, whether failing files were green without the set, and progress. */
 export type GatePortsV1=Readonly<{
@@ -42,6 +45,8 @@ export type GatePortsV1=Readonly<{
  greenBefore(check:GateCheckV1,files:readonly string[],signal:AbortSignal):Promise<GateGreenV1>;
  progress?(event:GateProgressV1):void;
  names?(members:readonly string[],signal:AbortSignal):Promise<readonly GroupProblemV1[]>;
+ taxonomy?(members:readonly string[],signal:AbortSignal):Promise<GateTaxonomyV1|undefined>;
+ frozen?(members:readonly string[],signal:AbortSignal):Promise<GateTaxonomyV1|undefined>;
  policy?:GatePolicyV1;
 }>;
 
@@ -87,7 +92,7 @@ export function gatePlanV1(members:readonly string[],present:ReadonlySet<string>
  const crates=new Map(facts.crates.map(row=>[row.name,row])),owners=query.rust.flatMap(path=>facts.owners[path]??[]),wanted=sorted([...owners,...owners.flatMap(name=>crates.get(name)!.dependents)]).map(name=>crates.get(name)!);
  for(const workspace of sorted(wanted.map(row=>row.workspace))){
   const rows=wanted.filter(row=>row.workspace===workspace);
-  checks.push({id:"cargo:"+workspace,kind:"cargo",paths:sorted(rows.map(row=>row.manifest)),scope:sorted(rows.map(row=>row.directory))});
+  checks.push({id:"cargo:"+workspace,kind:"cargo",paths:sorted(rows.map(row=>row.manifest)),scope:sorted(rows.flatMap(row=>[row.directory,...row.roots??[]]))});
  }
  return checks;
 }
@@ -103,7 +108,7 @@ const UNCHECKED:Readonly<Record<GateCauseV1,GateTextKeyV1>>={"no-worker":"unchec
 /** 🧑‍⚖️ The verdict of what is known, `undefined` while it is open. A changed member drops everything; a red error never expires; a check without a result, with a referrer not yet judged or with a crate it never compiled stays open until the wait ends. */
 export function gateVerdictV1(state:GateStateV1):GateVerdictV1|undefined{
  if(state.changed.length)return {kind:"stale",reason:"stale",problems:[]};
- const members=new Set(state.members),red:GroupProblemV1[]=[],other:GroupProblemV1[]=[],open:string[]=[];
+ const members=new Set(state.members),red:GroupProblemV1[]=[],other:GroupProblemV1[]=[...state.local?.elsewhere??[]],open:string[]=[];
  for(const check of state.checks){
   const result=state.results[check.id];
   if(result===undefined){open.push(check.id);continue;}
@@ -116,7 +121,8 @@ export function gateVerdictV1(state:GateStateV1):GateVerdictV1|undefined{
   if(unknown||result.blocked.length>0)open.push(check.id);
  }
  if(red.length)return {kind:"red",reason:"red",problems:[...red,...other]};
- if(!open.length)return {kind:"passed",reason:other.length?"passedElsewhere":state.checks.length?"passed":"nothing",problems:other};
+ if(!open.length&&state.local?.unread!==undefined)return {kind:"unchecked",reason:"uncheckedTaxonomy",problems:other,cause:"refused"};
+ if(!open.length)return {kind:"passed",reason:other.length?"passedElsewhere":state.checks.length||state.local?"passed":"nothing",problems:other};
  if(!state.expired)return undefined;
  const cause=open.flatMap(id=>state.causes[id]??[])[0]??"timeout";
  return {kind:"unchecked",reason:UNCHECKED[cause],problems:other,cause};
@@ -128,7 +134,7 @@ export function runGateV1(set:Readonly<{group:string;members:readonly string[];m
  if(set.missing?.length)return Promise.reject(new GateRefusalV1(set.missing));
  const policy=ports.policy??GATE_POLICY_V1,started=ports.now(),deadline=started+policy.deadlineMs,members=sorted(set.members),before=new Map(members.map(path=>[path,ports.hash(path)])),present=new Set(members.filter(path=>before.get(path)!==null));
  const results:Record<string,GateResultV1>={},green:Record<string,boolean>={},causes:Record<string,GateCauseV1>={},details:Record<string,string>={},own=new AbortController(),all=AbortSignal.any([signal,own.signal]);
- let checks:readonly GateCheckV1[]|undefined;
+ let checks:readonly GateCheckV1[]|undefined,local:GateStateV1["local"];
  const report=(event:Omit<GateProgressV1,"elapsedMs">):void=>ports.progress?.({...event,elapsedMs:ports.now()-started});
  return new Promise((resolve,reject)=>{
   const end=():void=>{own.abort();signal.removeEventListener("abort",cancel);};
@@ -137,12 +143,12 @@ export function runGateV1(set:Readonly<{group:string;members:readonly string[];m
    if(all.aborted)return;
    const changed=members.filter(path=>ports.hash(path)!==before.get(path)),expired=ports.now()>=deadline;
    if(checks===undefined&&!changed.length&&!expired)return;
-   const open=checks??[{id:"plan",kind:"typecheck",paths:[],scope:[]} as const],verdict=gateVerdictV1({members,checks:open,results,green,causes,changed,expired});
+   const open=checks??[{id:"plan",kind:"typecheck",paths:[],scope:[]} as const],verdict=gateVerdictV1({members,checks:open,results,green,causes,changed,expired,...local?{local}:{}});
    if(verdict===undefined)return;
-   const detail=verdict.kind==="unchecked"?open.flatMap(check=>details[check.id]??[])[0]:undefined;
+   const detail=verdict.kind!=="unchecked"?undefined:verdict.reason==="uncheckedTaxonomy"?local?.unread:open.flatMap(check=>details[check.id]??[])[0];
    report({stage:"done"});end();resolve(detail===undefined?verdict:{...verdict,detail});
   };
-  const persist=async<T extends {kind:"done"}>(id:string,attempt:()=>Promise<T|GateNoneV1>):Promise<T>=>{
+  const persist=async<T extends {kind:"done"|"held"}>(id:string,attempt:()=>Promise<T|GateNoneV1>):Promise<T>=>{
    for(;;){
     all.throwIfAborted();
     let answer:T|GateNoneV1;
@@ -155,6 +161,10 @@ export function runGateV1(set:Readonly<{group:string;members:readonly string[];m
   };
   const judge=async(check:GateCheckV1):Promise<void>=>{
    const run=await persist(check.id,()=>{report({stage:"checking",check:check.id});return ports.run(check,all);});
+   if(run.kind==="held"){
+    if(members.some(path=>ports.hash(path)!==before.get(path))){settle();return;}
+    report({stage:"done"});end();resolve({kind:"red",reason:run.reason,problems:run.problems});return;
+   }
    results[check.id]={errors:run.errors,blocked:run.blocked};
    if(run.blocked.length){causes[check.id]="refused";details[check.id]="blocked";}
    settle();
@@ -173,6 +183,17 @@ export function runGateV1(set:Readonly<{group:string;members:readonly string[];m
      if(members.some(path=>ports.hash(path)!==before.get(path))){settle();return;}
      report({stage:"done"});end();resolve({kind:"red",reason:"names",problems:found});return;
     }
+   }
+   for(const stage of ["frozen","taxonomy"] as const){
+    if(!ports[stage])continue;
+    report({stage});
+    const found=await ports[stage](members,all).catch((error):GateTaxonomyV1=>{all.throwIfAborted();return {red:[],elsewhere:[],unread:String(error)};});
+    all.throwIfAborted();
+    if(found?.red.length){
+     if(members.some(path=>ports.hash(path)!==before.get(path))){settle();return;}
+     report({stage:"done"});end();resolve({kind:"red",reason:stage,problems:[...found.red,...local?.elsewhere??[],...found.elsewhere]});return;
+    }
+    if(found)local={elsewhere:[...local?.elsewhere??[],...found.elsewhere],...found.unread===undefined?local?.unread===undefined?{}:{unread:local.unread}:{unread:found.unread}};
    }
    const query=gateQueryV1(members,present,policy),asks=query.typescript.length+query.importersOf.length+query.rust.length;
    const facts=asks?(await persist("plan",async()=>({kind:"done" as const,facts:await ports.plan(query,all)}))).facts:{importers:{},owners:{},crates:[]};

@@ -4,7 +4,7 @@
 use super::{AudioFormat, AudioOutputError, AudioOutputPort, AudioOutputStats};
 use std::collections::VecDeque;
 use std::ffi::c_void;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard};
 
 type QueueRef = *mut c_void;
 
@@ -52,7 +52,10 @@ const BUFFER_COUNT: usize = 4;
 #[derive(Default)]
 struct Shared {
     ring: VecDeque<f32>,
+    frames_in_queue: [usize; BUFFER_COUNT],
+    refilling: bool,
     started: bool,
+    enqueue_error: Option<i32>,
     stats: AudioOutputStats,
 }
 
@@ -65,26 +68,61 @@ fn lock(context: &Context) -> MutexGuard<'_, Shared> {
     context.shared.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
+impl Shared {
+    fn queued(&self, channels: usize) -> usize {
+        self.ring.len() / channels + self.frames_in_queue.iter().sum::<usize>()
+    }
+
+    fn fill(&mut self, index: usize, channels: usize, output: &mut [f32]) {
+        self.stats.played_frames += self.frames_in_queue[index] as u64;
+        let take = output.len().min(self.ring.len());
+        for (sample, value) in output.iter_mut().zip(self.ring.drain(..take)) {
+            *sample = value;
+        }
+        output[take..].fill(0.0);
+        self.frames_in_queue[index] = take / channels;
+        if self.started && take < output.len() {
+            self.stats.underruns += 1;
+        }
+    }
+
+    fn reset_queue(&mut self) {
+        self.refilling = false;
+        self.started = false;
+        self.ring.clear();
+        self.frames_in_queue.fill(0);
+        self.enqueue_error = None;
+    }
+
+    fn check_enqueue(&self) -> Result<(), AudioOutputError> {
+        match self.enqueue_error {
+            Some(code) => Err(AudioOutputError::DeviceLost(format!("AudioQueueEnqueueBuffer answered {code}"))),
+            None => Ok(()),
+        }
+    }
+}
+
 extern "C" fn refill(user_data: *mut c_void, queue: QueueRef, buffer: *mut QueueBuffer) {
     let context = unsafe { &*(user_data as *const Context) };
     let buffer = unsafe { &mut *buffer };
-    let wanted = buffer.capacity as usize / 4;
-    let out = unsafe { std::slice::from_raw_parts_mut(buffer.data as *mut f32, wanted) };
+    let index = buffer.user_data.addr();
     let mut shared = lock(context);
-    let take = wanted.min(shared.ring.len());
-    for (slot, sample) in out.iter_mut().zip(shared.ring.drain(..take)) {
-        *slot = sample;
+    if !shared.refilling || index >= BUFFER_COUNT {
+        return;
     }
-    out[take..].fill(0.0);
-    if shared.started {
-        shared.stats.played_frames += (take / context.channels) as u64;
-        if take < wanted {
-            shared.stats.underruns += 1;
+    let wanted = (buffer.capacity as usize / 4 / context.channels) * context.channels;
+    let out = unsafe { std::slice::from_raw_parts_mut(buffer.data as *mut f32, wanted) };
+    shared.fill(index, context.channels, out);
+    drop(shared);
+    buffer.byte_size = (wanted * 4) as u32;
+    let code = unsafe { AudioQueueEnqueueBuffer(queue, buffer, 0, std::ptr::null()) };
+    if code != 0 {
+        let mut shared = lock(context);
+        if shared.refilling {
+            shared.frames_in_queue[index] = 0;
+            shared.enqueue_error = Some(code);
         }
     }
-    drop(shared);
-    buffer.byte_size = buffer.capacity;
-    unsafe { AudioQueueEnqueueBuffer(queue, buffer, 0, std::ptr::null()) };
 }
 
 /// 🍎️ An open `AudioQueue`.
@@ -92,6 +130,8 @@ pub struct AudioQueueOutput {
     format: AudioFormat,
     queue: QueueRef,
     context: *const Context,
+    buffers: [*mut QueueBuffer; BUFFER_COUNT],
+    primed: bool,
     closed_stats: AudioOutputStats,
 }
 
@@ -115,18 +155,17 @@ pub(super) fn open(format: AudioFormat) -> Result<AudioQueueOutput, AudioOutputE
         return Err(error);
     }
     let bytes = (format.sample_rate / 50).max(64) * bytes_per_frame;
-    for _ in 0..BUFFER_COUNT {
-        let mut buffer: *mut QueueBuffer = std::ptr::null_mut();
-        let allocated = status("AudioQueueAllocateBuffer", unsafe { AudioQueueAllocateBuffer(queue, bytes, &mut buffer) });
+    let mut buffers = [std::ptr::null_mut(); BUFFER_COUNT];
+    for (index, buffer) in buffers.iter_mut().enumerate() {
+        let allocated = status("AudioQueueAllocateBuffer", unsafe { AudioQueueAllocateBuffer(queue, bytes, buffer) });
         if let Err(error) = allocated {
             unsafe { AudioQueueDispose(queue, 1) };
             drop(unsafe { Box::from_raw(context) });
             return Err(error);
         }
-        unsafe { (*buffer).capacity = bytes };
-        refill(context as *mut c_void, queue, buffer);
+        unsafe { (**buffer).user_data = std::ptr::without_provenance_mut(index) };
     }
-    Ok(AudioQueueOutput { format, queue, context, closed_stats: AudioOutputStats::default() })
+    Ok(AudioQueueOutput { format, queue, context, buffers, primed: false, closed_stats: AudioOutputStats::default() })
 }
 
 impl AudioQueueOutput {
@@ -145,6 +184,7 @@ impl AudioOutputPort for AudioQueueOutput {
         }
         let channels = usize::from(self.format.channels);
         let mut shared = lock(self.context());
+        shared.check_enqueue()?;
         let room = (usize::from(self.format.channels) * self.format.sample_rate as usize / 2).saturating_sub(shared.ring.len()) / channels;
         let frames = (samples.len() / channels).min(room);
         shared.ring.extend(&samples[..frames * channels]);
@@ -153,13 +193,24 @@ impl AudioOutputPort for AudioQueueOutput {
     }
     fn queued_frames(&self) -> usize {
         if self.queue.is_null() { return 0 }
-        lock(self.context()).ring.len() / usize::from(self.format.channels)
+        lock(self.context()).queued(usize::from(self.format.channels))
     }
     fn start(&mut self) -> Result<(), AudioOutputError> {
         if self.queue.is_null() {
             return Err(AudioOutputError::Closed);
         }
-        lock(self.context()).started = true;
+        if !self.primed {
+            lock(self.context()).refilling = true;
+            for buffer in self.buffers {
+                refill(self.context.cast_mut().cast(), self.queue, buffer);
+            }
+            self.primed = true;
+        }
+        {
+            let mut shared = lock(self.context());
+            shared.check_enqueue()?;
+            shared.started = true;
+        }
         status("AudioQueueStart", unsafe { AudioQueueStart(self.queue, std::ptr::null()) }).map_err(|error| AudioOutputError::DeviceLost(error.to_string()))
     }
     fn pause(&mut self) -> Result<(), AudioOutputError> {
@@ -173,11 +224,8 @@ impl AudioOutputPort for AudioQueueOutput {
         if self.queue.is_null() {
             return Err(AudioOutputError::Closed);
         }
-        {
-            let mut shared = lock(self.context());
-            shared.ring.clear();
-            shared.started = false;
-        }
+        lock(self.context()).reset_queue();
+        self.primed = false;
         status("AudioQueueStop", unsafe { AudioQueueStop(self.queue, 1) }).map_err(|error| AudioOutputError::DeviceLost(error.to_string()))
     }
     fn stats(&self) -> AudioOutputStats {
@@ -188,6 +236,7 @@ impl AudioOutputPort for AudioQueueOutput {
         if self.queue.is_null() {
             return;
         }
+        lock(self.context()).reset_queue();
         unsafe { AudioQueueDispose(self.queue, 1) };
         let stats = lock(self.context()).stats;
         self.closed_stats = stats;
@@ -199,5 +248,31 @@ impl AudioOutputPort for AudioQueueOutput {
 impl Drop for AudioQueueOutput {
     fn drop(&mut self) {
         self.close();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn in_flight_stereo_frames_count_until_their_buffer_returns() {
+        let mut shared = Shared::default();
+        shared.ring.extend([0.25, -0.5, 0.125, -0.25, 0.375, -0.75]);
+        let mut output = [0.0; 4];
+        shared.fill(0, 2, &mut output);
+        assert_eq!(output, [0.25, -0.5, 0.125, -0.25]);
+        assert_eq!((shared.queued(2), shared.stats.played_frames), (3, 0));
+        shared.fill(1, 2, &mut output);
+        assert_eq!(output, [0.375, -0.75, 0.0, 0.0]);
+        assert_eq!((shared.queued(2), shared.stats.played_frames), (3, 0));
+        shared.fill(0, 2, &mut output);
+        assert_eq!((shared.queued(2), shared.stats.played_frames), (1, 2));
+        shared.fill(1, 2, &mut output);
+        assert_eq!((shared.queued(2), shared.stats.played_frames), (0, 3));
+        shared.ring.extend([0.5, -0.5]);
+        shared.fill(0, 2, &mut output);
+        shared.reset_queue();
+        assert_eq!((shared.queued(2), shared.stats.played_frames), (0, 3));
     }
 }

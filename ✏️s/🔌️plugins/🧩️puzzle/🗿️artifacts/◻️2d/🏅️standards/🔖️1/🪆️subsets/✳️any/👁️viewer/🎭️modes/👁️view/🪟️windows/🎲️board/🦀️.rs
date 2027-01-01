@@ -97,6 +97,59 @@ pub fn render(document: &Puzzle2dSnapshot, locale: semio_plugin::Locale) -> semi
 }
 //#endregion 🔖️Render
 
+/// 🎲️ The read-only flat graph window alongside the existing mesh view.
+pub const FLAT_WINDOW_KIND_ID: &str = "puzzle2d-view-flat";
+pub const FLAT_BODY_KEY: &str = "puzzle.2d.view.flat";
+
+/// 🧱️ Declares the Puzzle board renderer for the flat viewer.
+pub fn flat_definition() -> WindowKindDefinition {
+    WindowKindDefinition {
+        initial_utility_id: None, id: FLAT_WINDOW_KIND_ID.into(),
+        label: semio_ui_locale::LocalizedLabel::native("Board", "Board"), body_key: FLAT_BODY_KEY.into(),
+        surface_kind: semio_plugin::SurfaceKind::Board2d, icon_id: "layout-grid".into(),
+        options: semio_plugin::WindowOptions { measures: Vec::new(), engagement: semio_plugin::WindowEngagementSlot::None },
+        actions: Vec::new(), utilities: Vec::new(), interactions: Vec::new(), params_schema: None,
+        artifact_snapshot_schema: None, input_event_schema: None, output_schema: None, capabilities: Vec::new(),
+    }
+}
+
+/// 🖼️ Projects the authored graph through the same shared snapshot and catalog rules as the editor.
+pub fn flat_scene(document: &Puzzle2dSnapshot) -> semio_plugin::Board2dScene {
+    use semio_s_artifact_puzzle_2d_snapshot::standards::v1::subsets::any::schema::snapshot::board::{puzzle2d_board_snapshot_json,board_kind_catalogs_json_or_inferred};
+    let snapshot = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(document));
+    let camera = semio_framework_pack_json::json!({"x": document.camera.x, "y": document.camera.y, "zoom": document.camera.zoom}).to_string();
+    semio_plugin::Board2dScene {
+        snapshot_json: puzzle2d_board_snapshot_json(&snapshot), camera_json: camera,
+        glyph_catalogs_json: board_kind_catalogs_json_or_inferred(&snapshot).unwrap_or_else(|| "{}".into()),
+        selection_json: "[]".into(), highlighted_ids_json: "[]".into(), interactive: false, browse: true, page_resolution: None, hovered_id: None, active_utility: None,
+        selection_method: "rectangle".into(), grid_visible: true, grid_snap_enabled: false, grid_factor: 1.0,
+        selectable_nodes: false, selectable_edges: false, selectable_handles: false, suggestion_offset: 0.0,
+        brush_weights_json: "{}".into(), placement_compatibility_json: "[]".into(), lod_mode: "automatic".into(),
+        transform_flags: None, area_brush_size: None, domain_id: None, placement_naming: None, suggestion_menu_json: None,
+        tool_run_trace: None, lanes: Vec::new(),
+    }
+}
+
+/// 🚚️ Publishes addressed scene pages or a bounded inline board with a localized refusal.
+pub fn publish_flat(scene: semio_plugin::Board2dScene, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::plugin_app_close_prelude::BuiltNode> {
+    let name = semio_plugin::surface_name(view.locale, "Board", "Board");
+    let result = if let Some(requests) = semio_plugin::WindowResourceRequests::scene(view, FLAT_BODY_KEY) {
+        semio_plugin::scene_surface_with_resources(FLAT_BODY_KEY, semio_ui_contract::SurfaceKind::Board2d, scene, name, None, &requests).map(Some)
+    } else {
+        semio_plugin::scene_surface_within_credits(FLAT_BODY_KEY, semio_ui_contract::SurfaceKind::Board2d, &scene, name, None)
+    };
+    match result {
+        Ok(Some(surface)) => Ok(surface),
+        _ => semio_plugin::built_text_node(semio_ui_locale::Label::data(semio_plugin::surface_name(view.locale, "Board preview exceeds its available capacity.", "Die Brettvorschau überschreitet die verfügbare Kapazität.").to_owned()))
+            .map_err(|_| semio_plugin::PluginAssemblyError::new("puzzle2d.viewer.board-status", "Board status did not fit its UI text budget")),
+    }
+}
+
+/// 👁️ Renders the flat graph without accepting document mutations.
+pub fn render_flat(document: &Puzzle2dSnapshot, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::plugin_app_close_prelude::BuiltNode> {
+    publish_flat(flat_scene(document), view)
+}
+
 //#region 🧪️Tests
 
 //#endregion 🧪️Tests

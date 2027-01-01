@@ -2858,6 +2858,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-3d-brep-planar-preview"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-axial-face-preview",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-spline-trim",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-framework-3d-brep-polynomial"
 version = "0.1.0"
 
@@ -2928,6 +2942,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-axial-face-preview",
  "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-planar-preview",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-spline-trim",
  "semio-framework-3d-brep-surface",
@@ -4648,6 +4663,7 @@ dependencies = [
  "semio-framework-pack-json-canonical",
  "semio-framework-pack-json-float",
  "semio-framework-pack-json-member-index",
+ "semio-framework-pack-json-paid-source",
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-owned",
@@ -4692,6 +4708,15 @@ dependencies = [
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
+]
+
+[[package]]
+name = "semio-framework-pack-json-paid-source"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]
@@ -7108,6 +7133,7 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-os-history-codec",
+ "semio-os-history-deflate",
  "semio-os-history-record-decode",
  "semio-os-history-schema",
  "semio-os-pack",
@@ -7125,6 +7151,18 @@ dependencies = [
  "semio-framework-value",
  "semio-os-history-schema",
  "semio-os-pack",
+]
+
+[[package]]
+name = "semio-os-history-deflate"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+ "semio-os-history-record-decode",
 ]
 
 [[package]]

@@ -1,5 +1,6 @@
 {
   "channel": "semio.boot-progress",
+  "planEvent": "semio.boot-required-modules",
   "languages": {
     "en": {
       "loading": "Loading {title}",

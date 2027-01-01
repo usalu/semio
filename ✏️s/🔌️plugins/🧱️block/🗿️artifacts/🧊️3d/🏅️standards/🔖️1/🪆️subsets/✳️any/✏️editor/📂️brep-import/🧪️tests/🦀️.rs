@@ -118,6 +118,31 @@ fn picked_brep_preserves_exact_source_and_rejects_stale_or_cancelled_delivery() 
                 }
                 let input = input.as_mut().expect("preview recipient owns the original loan");
                 assert!(input.preview_requested());
+                if case["decline"] == true {
+                    for _ in 0..maximum_turns {
+                        caller.turn_with_decoder(grant, &mut decoder, |cx| receiver.publish_preview(input, loan, cx)).unwrap();
+                        if picker.preview_ready() { break; }
+                    }
+                    assert!(picker.preview_ready());
+                    let decline = Control::Complete { preview: false };
+                    let wrong = Transport { seq: transport.seq + 1, ..transport };
+                    assert_eq!(caller.turn(grant, |cx| Ok(picker.control(loan, loan, wrong, decline, cx)?.result)).unwrap(), ResultCode::Refused);
+                    caller.turn(grant, |cx| Ok(picker.control(loan, stale, transport, decline, cx)?.result)).unwrap();
+                    assert!(input.preview_requested());
+                    let mut denied = grant; denied.maximum_items = 1;
+                    for _ in 0..2 {
+                        assert_eq!(caller.bare_turn(denied, |cx| Ok(picker.control(loan, loan, transport, decline, cx)?.result)).unwrap(), ResultCode::Retry);
+                        assert_eq!(caller.receipt(), Default::default());
+                        assert!(input.preview_requested());
+                    }
+                    assert_eq!(caller.turn(grant, |cx| Ok(picker.control(loan, loan, transport, decline, cx)?.result)).unwrap(), ResultCode::Pending);
+                    assert!(!input.preview_requested());
+                    assert!(!caller.turn(grant, |cx| input.preview_page_pending(loan, cx)).unwrap());
+                    assert_eq!(caller.turn(grant, |cx| Ok(picker.control(loan, loan, transport, Control::Complete { preview: true }, cx)?.result)).unwrap(), ResultCode::Pending);
+                    assert!(!input.preview_requested());
+                    assert!(caller.turn_with_decoder(grant, &mut decoder, |cx| receiver.publish_preview(input, loan, cx)).unwrap());
+                    assert!(caller.turn(grant, |cx| picker.take_preview(loan, cx)).unwrap().is_none());
+                } else {
                 let mut preview = Vec::new();
                 let mut finished = false;
                 for _ in 0..maximum_turns {
@@ -133,6 +158,7 @@ fn picked_brep_preserves_exact_source_and_rejects_stale_or_cancelled_delivery() 
                 }
                 assert!(finished);
                 assert_eq!(preview, expected_glb);
+                }
                 for _ in 0..maximum_turns {
                     if input.close_demand(grant.maximum_copy_bytes).unwrap().is_none() { break; }
                     caller.turn_with_decoder(grant, &mut decoder, |cx| cx.with_original_retirement(|cx| input.close(cx).map(|_| ()))).unwrap();

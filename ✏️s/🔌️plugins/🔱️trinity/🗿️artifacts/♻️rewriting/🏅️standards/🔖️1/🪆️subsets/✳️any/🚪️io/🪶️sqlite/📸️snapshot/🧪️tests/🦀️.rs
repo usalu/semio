@@ -98,7 +98,8 @@ fn assert_property(a: &PropertyValue, b: &PropertyValue) {
         (PropertyValue::Null, PropertyValue::Null) => {}
         (PropertyValue::Bool(a), PropertyValue::Bool(b)) => assert_eq!(a, b),
         (PropertyValue::Number(a), PropertyValue::Number(b)) => assert_eq!(a.to_bits(), b.to_bits()),
-        (PropertyValue::String(a), PropertyValue::String(b)) => assert_eq!(a, b),
+        (PropertyValue::String(a), PropertyValue::String(b)) | (PropertyValue::Integer(a), PropertyValue::Integer(b)) | (PropertyValue::Ref(a), PropertyValue::Ref(b)) => assert_eq!(a, b),
+        (PropertyValue::Bytes(a), PropertyValue::Bytes(b)) => assert_eq!(a, b),
         (PropertyValue::Array(a), PropertyValue::Array(b)) => {
             assert_eq!(a.len(), b.len());
             for (a, b) in a.iter().zip(b) {
@@ -128,6 +129,28 @@ fn assert_full(a: &RewritingSnapshot, b: &RewritingSnapshot) {
         assert_eq!(ka, kb);
         assert_eq!(a.x.to_bits(), b.x.to_bits());
         assert_eq!(a.y.to_bits(), b.y.to_bits())
+    }
+}
+#[test]
+fn sqlite_snapshot_rewriting_exact_values_round_trip_as_owned_scalars() {
+    use store::sqlite_snapshot::SqliteDatabaseLimits;
+    let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️exact-values.json")).unwrap();
+    let mut snapshot=full(0);
+    snapshot.parameter_bindings.insert("integer".into(),PropertyValue::Integer(fixture["integer"].as_str().unwrap().into()));
+    snapshot.parameter_bindings.insert("reference".into(),PropertyValue::Ref(fixture["reference"].as_str().unwrap().into()));
+    snapshot.parameter_bindings.insert("bytes".into(),PropertyValue::Bytes(fixture["bytes"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap() as u8).collect()));
+    let expected=Owned::new(snapshot);
+    let mut control=SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits::default());
+    let database=expected.to_sqlite_database(&mut control).unwrap();
+    let mut control=SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits::default());
+    let actual=Owned::new(RewritingSnapshot::from_sqlite_database(&database,&mut control).unwrap());
+    assert_full(&actual,&expected);
+    let values=database.table("rewriting_value").unwrap();
+    let bodies=database.table("rewriting_scalar").unwrap();
+    for (variant,blob) in [("integer",false),("ref",false),("bytes",true)] {
+        let row=values.rows.iter().find(|row|row.text(1).unwrap()==variant).unwrap();
+        let body=bodies.rows.iter().find(|body|body.integer(1).unwrap()==row.rowid).unwrap();
+        if blob {assert_eq!(body.blob(2).unwrap(),&[0,1,127,128,255]);} else {assert!(body.text(2).is_ok());}
     }
 }
 #[test]
@@ -185,7 +208,7 @@ fn sqlite_snapshot_rewriting_independent_sqlite_interprets_all_nineteen_domain_t
     let script = r#"import{Database}from'bun:sqlite';const d=new Database(':memory:',{safeIntegers:true});d.exec(process.argv[1]);const l=JSON.parse(process.argv[2]),s=l.nativeCase,tables=d.query("SELECT name FROM sqlite_schema WHERE type='table'").all();if(tables.length!==19)throw Error('table count');for(const{name}of tables)if(d.query('PRAGMA table_info('+name+')').all().length!==l.tableWidths[name])throw Error(name);
 const seq=new Map(),put=(table,...cells)=>{const id=(seq.get(table)||0)+1;seq.set(table,id);d.query('INSERT INTO '+table+' VALUES('+[id,...cells].map(()=>'?').join(',')+')').run(id,...cells);return id;};
 const num=hex=>{const bits=BigInt('0x'+hex),dv=new DataView(new ArrayBuffer(8));dv.setBigUint64(0,bits);const value=dv.getFloat64(0),kind=Number.isNaN(value)?'nan':value===Infinity?'positiveInfinity':value===-Infinity?'negativeInfinity':'finite';return[Number.isFinite(value)?value:null,BigInt.asIntN(64,bits),kind];};
-const property=v=>{const family=v.variant||v.kind,id=put('rewriting_value',family);if(family==='bool')put('rewriting_boolean',id,v.value?1:0);if(family==='number')put('rewriting_number',id,...num(v.bits||v.value.bits));if(family==='string')put('rewriting_string',id,v.value);if(family==='array')(v.elements||v.values).forEach((child,n)=>put('rewriting_array_element',id,n,property(child)));if(family==='object'){const entries=v.members?.map(row=>[row.key,row.value])||Object.entries(v.values);entries.sort((a,b)=>Buffer.compare(Buffer.from(a[0]),Buffer.from(b[0])));entries.forEach(([key,child],n)=>put('rewriting_object_member',id,n,key,property(child)));}return id;};
+const property=v=>{const family=v.variant||v.kind,id=put('rewriting_value',family);if(family==='bool')put('rewriting_boolean',id,v.value?1:0);if(family==='number')put('rewriting_number',id,...num(v.bits||v.value.bits));if(family==='string')put('rewriting_scalar',id,v.value);if(family==='array')(v.elements||v.values).forEach((child,n)=>put('rewriting_array_element',id,n,property(child)));if(family==='object'){const entries=v.members?.map(row=>[row.key,row.value])||Object.entries(v.values);entries.sort((a,b)=>Buffer.compare(Buffer.from(a[0]),Buffer.from(b[0])));entries.forEach(([key,child],n)=>put('rewriting_object_member',id,n,key,property(child)));}return id;};
 const jack=s.workingGraph,jid=put('jack_document',jack.schema,jack.name,jack.manifestId??null,jack.rootNodeId??null,jack.query),cam=jack.camera,x=num(cam.x.bits),y=num(cam.y.bits),z=num(cam.zoom.bits);put('jack_camera',jid,x[0],y[0],z[0],...x.slice(1),...y.slice(1),...z.slice(1));const child=jack.content;put('jack_content_child',jid,child.childId,child.target.artifactId,child.target.dialect.artifactKind,child.target.dialect.standard,child.target.dialect.subset);
 const doc=put('rewriting_document',jid),r=s.rule,y_=r.strategy;const rid=put('rewriting_rule',doc,r.condition??null,y_.mode,y_.dangling,y_.injective?1:0,y_.limits.steps,y_.limits.elements,y_.limits.matches,y_.times??null);(r.groups??[]).forEach((group,n)=>put('rewriting_group',rid,n,group.name,group.condition??null));
 r.nodes.forEach((node,n)=>{const nid=put('rewriting_node',rid,n,node.var,node.kind??null,node.role,node.group??null,node.ensure?1:0,node.newKind??null);node.ports.forEach((port,m)=>put('rewriting_port',nid,m,port.id,port.kind??null,port.direction??null,port.newKind??null,port.role??null,port.any===undefined?null:port.any?1:0,port.free===undefined?null:port.free?1:0));});

@@ -199,7 +199,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 owned_child_group: None,
                 admission_generation:pending.admission_generation,picker_custody:pending.picker_custody,outbound_binding:pending.outbound_binding,committed_witness:None,owned_child_committed: false,
                 owned_child_result_pending: false,
-                captured_child_content:None,
+                parent_run_authority:None,captured_child_content:None,
                 captured_child_content_generation: 0,
                 page_publication:semio_plugin_retained_command_operation::typed_operation::MountedPagePublication::new(),result_page:None,
                 diagnostics: None,

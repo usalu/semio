@@ -43,6 +43,10 @@ export const scenario: Scenario = {id: "surface-freshness", title: "Surface prev
   if (!context.check("first annual run finalizes", await annualFromWindow(context))) return;
   const painted = await preview(context, true);
   if (!context.check("fresh result changes the mesh colours and shows its legend", painted && painted !== plain)) return;
+  const rankHelp = context.page.locator('[data-ui-node-key="energy.model.3d.legend.rank-help"], [id$="energy.model.3d.legend.rank-help"]').first();
+  const expectedHelp = "Colours rank the run’s surfaces; equal colour steps do not mean equal energy differences. The endpoints show the smallest and largest values.";
+  context.check("ranked scale explains that equal colours do not imply equal energy differences", await rankHelp.isVisible() && (await rankHelp.textContent())?.trim() === expectedHelp);
+
   const first = await surfaceRows(context);
   if (!context.check("first surface export contains numeric results", first)) return;
 

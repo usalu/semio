@@ -121,5 +121,160 @@
       }
     ],
     "pass": false
+  },
+  {
+    "a": [
+      {
+        "role": "editor",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "i",
+        "window": "w"
+      },
+      {
+        "role": "viewer",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "i",
+        "window": "stale"
+      }
+    ],
+    "b": [
+      {
+        "role": "viewer",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "i",
+        "window": "w"
+      }
+    ],
+    "pass": false
+  },
+  {
+    "a": [
+      {
+        "role": "editor",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "i",
+        "window": "w"
+      },
+      {
+        "role": "editor",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "",
+        "window": "incomplete"
+      }
+    ],
+    "b": [
+      {
+        "role": "viewer",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "i",
+        "window": "w"
+      }
+    ],
+    "pass": false
+  },
+  {
+    "a": [
+      {
+        "role": "editor",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "i",
+        "window": "w"
+      },
+      {
+        "role": "viewer",
+        "space": "s",
+        "document": "d",
+        "visible": false,
+        "instance": "i",
+        "window": "w"
+      }
+    ],
+    "b": [
+      {
+        "role": "viewer",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "i",
+        "window": "w"
+      }
+    ],
+    "pass": true
+  },
+  {
+    "a": [
+      {
+        "role": "editor",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "i",
+        "window": "w"
+      },
+      {
+        "role": "viewer",
+        "space": "s",
+        "document": "other",
+        "visible": true,
+        "instance": "i",
+        "window": "w"
+      }
+    ],
+    "b": [
+      {
+        "role": "viewer",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "i",
+        "window": "w"
+      }
+    ],
+    "pass": true
+  },
+  {
+    "a": [
+      {
+        "role": "editor",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "i",
+        "window": "w"
+      },
+      {
+        "role": "editor",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "i",
+        "window": "other-editor"
+      }
+    ],
+    "b": [
+      {
+        "role": "viewer",
+        "space": "s",
+        "document": "d",
+        "visible": true,
+        "instance": "i",
+        "window": "w"
+      }
+    ],
+    "pass": true
   }
 ]

@@ -42,8 +42,10 @@ impl<'ctx> PointerCtx<'ctx> {
         let source = self.input.context_window_instance_id(x, y);
         let window_instance_id = self.dock.menu_window(&self.docs, &self.windows, &self.plugins, source).map(|(id, _)| id.to_owned());
         if source.is_some() && window_instance_id.is_none() { return; }
-        let picked = if unpointed && tree_item_id.is_none() { None } else { self.input.context_menu_pick(x, y, tree_item_id.as_deref()) };
-        if let (Some((domain_id, granularity, id)), Some(session)) = (&picked, self.dock.input_session(self.docs, window_instance_id.as_deref(), &self.plugins)) {
+        let session = self.dock.input_session(self.docs, window_instance_id.as_deref(), &self.plugins);
+        let selection = self.docs.interaction_selection_for(session);
+        let picked = if unpointed && tree_item_id.is_none() { None } else { self.input.context_menu_pick(x, y, tree_item_id.as_deref(), selection) };
+        if let (Some((domain_id, granularity, id)), Some(session)) = (&picked, session) {
             let owner = (session.plugin_id.clone(), session.instance_id);
             let controller_id = session.app.controller_id.clone();
             let targets = serde_json::json!([{ "granularity": granularity, "id": id }]).to_string();

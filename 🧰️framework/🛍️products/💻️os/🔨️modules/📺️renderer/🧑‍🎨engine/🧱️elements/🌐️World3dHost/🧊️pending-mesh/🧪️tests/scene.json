@@ -36,5 +36,25 @@
       "committed",
       "pending"
     ]
-  ]
+  ],
+  "pendingRead": {
+    "name": "pending.glb",
+    "bytes": [
+      103,
+      108,
+      84,
+      70
+    ],
+    "deadlineMs": 25
+  },
+  "pendingDecode": {
+    "name": "decode.glb",
+    "bytes": [
+      103,
+      108,
+      84,
+      70
+    ],
+    "deadlineMs": 25
+  }
 }

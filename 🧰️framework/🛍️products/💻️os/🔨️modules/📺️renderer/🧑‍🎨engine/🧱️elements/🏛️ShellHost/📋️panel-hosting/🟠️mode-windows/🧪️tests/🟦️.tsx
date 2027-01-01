@@ -3,6 +3,7 @@
 import { fireEvent, render, renderHook, waitFor } from "@testing-library/react";
 import { Children, createElement, isValidElement, type ComponentProps, type ReactNode } from "react";
 import { expect, it, vi } from "vitest";
+import { createProgramInteractionStoresV1 } from "../../../../🐚️Shell/🕹️shell-store/🟦️.ts";
 import { InterpretedUiNode } from "../../../../🗣️Interpreter/🟦️.tsx";
 import { EMPTY_APP_LABELS_OVERLAY } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { createToolRegistersV1, createVersionedRegisterV1 } from "../../../🎯️input-ledger/🟦️.ts";
@@ -34,6 +35,7 @@ function harness() {
   const actorIntent = vi.fn();
   const shellIntent = vi.fn();
   const ports = {
+    programInteractions: createProgramInteractionStoresV1(),
     scope: { rootRef: { current: null } }, toolRegisters: createToolRegistersV1(), utilityRegisterCell: () => createVersionedRegisterV1(null),
     openDocumentSessionsRef: { current: new Map() }, loadedPlugins: [], localPrograms: [], hostMode: false,
     appLabelsOverlay: EMPTY_APP_LABELS_OVERLAY, uiTerminology: "native", uiLocale: "en",

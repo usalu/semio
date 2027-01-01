@@ -1,0 +1,10 @@
+[
+  {"key":"Enter","options":{},"clicks":1,"cancelled":true},
+  {"key":"Enter","options":{"repeat":true},"clicks":0,"cancelled":true},
+  {"key":"Enter","options":{"isComposing":true},"clicks":0,"cancelled":false},
+  {"key":"Enter","options":{"ctrlKey":true},"clicks":0,"cancelled":false},
+  {"key":"Enter","options":{"metaKey":true},"clicks":0,"cancelled":false},
+  {"key":"Enter","options":{"shiftKey":true},"clicks":0,"cancelled":false},
+  {"key":"Enter","options":{"altKey":true},"clicks":0,"cancelled":false},
+  {"key":" ","options":{},"clicks":0,"cancelled":false}
+]

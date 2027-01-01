@@ -126,7 +126,8 @@ impl BoardPropertyRetirement {
                 }
                 self.current = child;
             }
-            semio_framework_graph_manifest::PropertyValue::String(value) => drop(value),
+            semio_framework_graph_manifest::PropertyValue::String(value) | semio_framework_graph_manifest::PropertyValue::Integer(value) | semio_framework_graph_manifest::PropertyValue::Ref(value) => drop(value),
+            semio_framework_graph_manifest::PropertyValue::Bytes(value) => drop(value),
             semio_framework_graph_manifest::PropertyValue::Null | semio_framework_graph_manifest::PropertyValue::Bool(_) | semio_framework_graph_manifest::PropertyValue::Number(_) => {}
         }
         Ok(false)

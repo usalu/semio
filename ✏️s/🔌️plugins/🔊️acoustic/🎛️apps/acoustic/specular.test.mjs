@@ -9,7 +9,7 @@ import { createSpecularController, exportSpecularCsv, specularPairAvailable } fr
 const sceneSchema = JSON.parse(readFileSync(new URL("./scene.schema.json", import.meta.url), "utf8"));
 const schema = JSON.parse(readFileSync(new URL("./specular.schema.json", import.meta.url), "utf8"));
 
-const validate = new Ajv().addSchema(sceneSchema, "scene.schema.json").compile(schema);
+const validate = new Ajv().addSchema(sceneSchema).compile(schema);
 const benchmarkMetrics = {
   clarity50: 2.353410362516055,
   clarity80: 5.325239003688789,

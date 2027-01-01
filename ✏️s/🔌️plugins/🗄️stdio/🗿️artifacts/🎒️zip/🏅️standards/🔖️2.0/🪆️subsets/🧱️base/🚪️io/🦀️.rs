@@ -39,6 +39,7 @@ pub mod derived_composition {
     }
 }
 pub use derived_composition::*;
+pub use semio_framework_deflate::zip_archive::bundle::portable_catalog;
 //#endregion 🎹️DerivedComposition
 
 //#region 🦑️DissolvedEngineCodec

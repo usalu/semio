@@ -3,7 +3,7 @@ import {sampleGradientStops} from "./🎨️sampling/🟦️.ts";
 import type { Color, Stop, Fill } from "./🖌️paint-model/🟦️.ts";
 export type FillEdit = {kind:"type";value:"none"|Exclude<Fill["kind"],"pattern">} | {kind:"coordinate";axis:"x1"|"y1"|"x2"|"y2"|"cx"|"cy"|"r"|"angle"|"width"|"height";value:number} | {kind:"color";index?:number;value:Color} | {kind:"alpha";index?:number;value:number} | {kind:"offset";index:number;value:number} | {kind:"addStop";offset:number} | {kind:"removeStop";index:number} | {kind:"pattern";asset:string;width:number;height:number};
 const invalid = (message:string):never => { throw new Error(message); };
-const unit = (value:number):number => Number.isFinite(value) && value>=0 && value<=1 ? value : invalid("Value must be between zero and one");
+const unit = (value:number,message="Value must be between zero and one"):number => Number.isFinite(value) && value>=0 && value<=1 ? value : invalid(message);
 /** 📐️ Places the gradient a type change made: the previous gradient's geometry where it has a meaning, else across the layer's bounds `[x, y, width, height]`; without either the defaults stay. */
 export function placeGradient(previous:Fill|null, next:Fill, bounds:readonly [number,number,number,number]|null):Fill {
   const fitted=bounds&&{center:[bounds[0]+bounds[2]/2,bounds[1]+bounds[3]/2] as const,width:bounds[2],half:Math.max(bounds[2],bounds[3])/2};
@@ -27,7 +27,8 @@ export function editFill(source:Fill|null, edit:FillEdit):Fill|null {
   if (source && "stops" in source && (source.stops.length>64 || source.stops.some(stop => !Number.isFinite(stop.offset) || stop.offset<0 || stop.offset>1 || stop.color.some(value => !Number.isFinite(value) || value<0 || value>1)))) invalid("Invalid gradient stops");
   if (edit.kind==="pattern") {
     if (!edit.asset || ![edit.width,edit.height].every(value=>Number.isFinite(value)&&value>0)) invalid("drawing.fill.pattern-invalid");
-    return {kind:"pattern",asset:edit.asset,width:edit.width,height:edit.height,transform:source?.kind==="pattern"?[...source.transform]:[1,0,0,1,0,0]};
+    const unchanged = source?.kind === "pattern" ? source : undefined;
+    return {kind:"pattern",asset:edit.asset,width:edit.width,height:edit.height,transform:unchanged?[...unchanged.transform]:[1,0,0,1,0,0],...(unchanged?.opacity===undefined?{}:{opacity:unchanged.opacity})};
   }
   if (edit.kind==="type") {
     const color:Color = source?.kind==="solid" ? [...source.color] : source && "stops" in source && source.stops[0] ? [...source.stops[0].color] : [0,0,0,1];
@@ -52,7 +53,13 @@ export function editFill(source:Fill|null, edit:FillEdit):Fill|null {
       const target=color(edit.index);for(let index=0;index<4;index++){const value=edit.value[index];if(value===undefined)return invalid("drawing.fill.color-invalid");target[index]=value;}
       break;
     }
-    case "alpha": color(edit.index)[3]=unit(edit.value); break;
+    case "alpha": {
+      const opacity=unit(edit.value,"drawing.input.opacity");
+      if(fill.kind==="pattern" && edit.index===undefined) {
+        if(opacity===1) delete fill.opacity; else fill.opacity=opacity;
+      } else color(edit.index)[3]=opacity;
+      break;
+    }
     case "offset": stop(edit.index).offset=unit(edit.value); stops().sort((a,b)=>a.offset-b.offset); break;
     case "removeStop": if(stops().length<=2) invalid("drawing.fill.stops-two"); stop(edit.index); stops().splice(edit.index,1); break;
     case "addStop": {

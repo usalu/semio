@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Portable Block and Puzzle catalog admission",
+  "type": "object",
+  "const": {
+    "streamedArchiveBytes": 68157440,
+    "bufferedArchiveBytes": 3145728,
+    "meshBytes": 67108864,
+    "manifest3dBytes": 262144,
+    "manifest5dBytes": 16384,
+    "meshCount": 32
+  }
+}

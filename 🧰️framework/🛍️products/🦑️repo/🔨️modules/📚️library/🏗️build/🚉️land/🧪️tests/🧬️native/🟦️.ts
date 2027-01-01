@@ -48,14 +48,16 @@ test("repo land says it before the first gate runs",async()=>{
  const source=join(dirname(dirname(dirname(reinstall.closureManifest))),"🦀️.rs").split("\\").join("/");
  try{
   mkdirSync(join(root,"locks"),{recursive:true});
-  for(const [path,text] of Object.entries({"tsconfig.json":"{}","package.json":"{}","landings.md":"# landings\n",[reinstall.closureManifest]:"[package]\nname=\"cli\"\nversion=\"0.0.0\"\n[lib]\npath = \"../../🦀️.rs\"\n",[source]:"pub fn a(){}\n"}))write(join(root,path),text);
-  const limits={...policy,areas:[{prefix:"🧰️framework",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["🧰️framework"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:[],inputs:[],mirrors:{}},gates:{...policy.gates,affected:false}} as unknown as LandPolicyV1;
+  for(const [path,text] of Object.entries({"tsconfig.json":"{}","package.json":"{}","Cargo.toml":`[workspace]\nmembers = [${JSON.stringify(dirname(reinstall.closureManifest))}]\nresolver = "2"\n`,"landings.md":"# landings\n",[reinstall.closureManifest]:"[package]\nname=\"cli\"\nversion=\"0.0.0\"\n[lib]\npath = \"../../🦀️.rs\"\n",[source]:"pub fn a(){}\n"}))write(join(root,path),text);
+  const limits={...policy,areas:[{prefix:"🧰️framework",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["🧰️framework"],rustRoots:[],rootFiles:["tsconfig.json","package.json","Cargo.toml"],links:[],inputs:[],mirrors:{}},gates:{...policy.gates,affected:false}} as unknown as LandPolicyV1;
   landCheckoutV1(root,stage,[source],{lane:"T1",title:"Test landing"},root,limits);
   write(join(stage,"tree",source),"pub fn a(){let _=1;}\n");
-  const run={running:async()=>[],bench:async()=>({passed:true,lines:[]}),typecheck:async()=>({passed:true,lines:[]}),tests:async()=>({passed:true,lines:[]}),rust:async()=>{said.push("rust gate");return {passed:true,lines:[]};},cacheDirectory:join(scratch,"cache")};
-  await runLandCliV1(root,["check",stage,"--language","en","--lane","T1","--title","Test landing","--outage"],{},()=>{},{notice:line=>{said.push(line);},run,policy:limits,directory:scratch});
+  const run={running:async()=>[],bench:async()=>({passed:true,lines:[]}),typecheck:async()=>({passed:true,lines:[]}),tests:async()=>({passed:true,lines:[]}),rust:async()=>{said.push("rust gate");return {passed:true,lines:[]};},cacheDirectory:join(scratch,"cache"),claims:{directories:{write:join(scratch,"claims"),read:[join(scratch,"claims")]},agent:"T1"}};
+  const output:string[]=[];const status=await runLandCliV1(root,["check",stage,"--language","en","--lane","T1","--title","Test landing","--outage"],{[limits.overlay.variable]:join(scratch,"base")},line=>{output.push(line);},{notice:line=>{said.push(line);},run,policy:limits,directory:scratch});
+  if(!said.includes("rust gate"))throw Error(JSON.stringify({status,output,said}));
   const at=said.findIndex(line=>line.includes("built into the native repo program"));
   expect(said[at]).toContain(source);
+  const start=said.findIndex(line=>line.startsWith("Checking native source closure")),done=said.findIndex(line=>line.startsWith("Native source closure check finished"));expect(start).toBeGreaterThanOrEqual(0);expect(done).toBeGreaterThan(start);expect(at).toBeGreaterThan(done);
   expect(said.indexOf("rust gate")).toBeGreaterThan(at);
   expect(said.slice(0,at).filter(line=>/passed|FAILED|skipped/u.test(line))).toEqual([]);
  }finally{rmSync(scratch,{recursive:true,force:true});}

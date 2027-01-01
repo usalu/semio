@@ -2,12 +2,14 @@ import { readdir, lstat, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import assert from "node:assert/strict";
 
+export const IFC_PAGES_REQUIRED_MARKERS = ["index.html", "404.html", ".nojekyll"] as const;
+
 /** 📦 Checks the prepared site against its asset budget and GitHub's regular Git file limit. */
 export async function inspectIfcPagesCandidate(directory: string) {
   const root = resolve(directory);
-  const site = JSON.parse(await readFile("✏️s/🧑‍💻dev/🎭️variants/🏗️stdio-ifc/🌐️site/🔣️.json", "utf8"));
+  const site = JSON.parse(await readFile(new URL("../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🏗️stdio-ifc/🌐️site/🔣️.json", import.meta.url), "utf8"));
   assert.ok((await lstat(root)).isDirectory(), "Candidate must be a physical directory");
-  for (const marker of ["index.html", "404.html", ".nojekyll"]) {
+  for (const marker of IFC_PAGES_REQUIRED_MARKERS) {
     assert.ok((await lstat(join(root, marker))).isFile(), `Candidate lacks a regular ${marker}`);
   }
   const pending = [root];

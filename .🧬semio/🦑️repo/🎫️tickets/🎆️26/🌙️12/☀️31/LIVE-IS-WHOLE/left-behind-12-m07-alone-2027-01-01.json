@@ -1,0 +1,38 @@
+[
+{
+"path": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/📜️wire.rs",
+"machine": "g1-m07",
+"written": "2027-01-01 08:42:09",
+"sha256": "090d4e0dc7a702c862ca1547fc78495145fec971ad16018b02a97e59a3a2bd3e"
+},
+{
+"path": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/📤️projection.rs",
+"machine": "g1-m07",
+"written": "2027-01-01 08:55:17",
+"sha256": "93e31e94f7547c0515dba41f919ac1e6a5b649bfa9774ea57d214604be4a4dff"
+},
+{
+"path": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/📦️scalar.rs",
+"machine": "g1-m07",
+"written": "2027-01-01 08:48:47",
+"sha256": "49ad5b01a30fd976d60f576eada30f034079ef2a79cf3bf59dbf43e46de75618"
+},
+{
+"path": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/🛫️wire.rs",
+"machine": "g1-m07",
+"written": "2027-01-01 08:42:09",
+"sha256": "ed62804574f686cccf1872d62081e656ffb609819cde2c9f452c1feea262177b"
+},
+{
+"path": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/🦀️.rs",
+"machine": "g1-m07",
+"written": "2027-01-01 08:34:11",
+"sha256": "532ff71c1a519c8c03fea2d11ba49a089bfc00f8bfae45ecbb2a288ff1c40cbe"
+},
+{
+"path": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/🧪️tests/🦀️.rs",
+"machine": "g1-m07",
+"written": "2027-01-01 08:19:08",
+"sha256": "4613dcec782f9f17eb6f0f74e36defe5ea4d53beeeeeb38f0754d02fa1d42f7e"
+}
+]

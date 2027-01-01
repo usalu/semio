@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { captureFilePreviewWindowV1, createWindowMountRegistryV1 } from "../../../⌨️window-scope/mount.ts";
 import { NodeIO } from "@gltf-transform/core";
 import { writeGlbBlob } from "../../../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-blob.ts";
 import { ACTOR_BYTE_PAGE_BYTES } from "@semio-tech/framework/actor/page";
@@ -17,8 +18,12 @@ const loan = { operationId: "0000000000000001", generation: "0000000000000002", 
 
 for (const law of cases) test(law.name, async () => {
   const events: string[] = [];
+  const previewOffers: boolean[] = [];
+  let previewPages = 0;
   const progress: Array<[number, number | null]> = [];
   const task = new AbortController();
+  const pausedPreview = Promise.withResolvers<boolean>();
+  let previewTimer: ReturnType<typeof setTimeout> | undefined;
   const io = new NodeIO();
   const file = new File([model.obj], model.file, { type: "model/obj" });
   const normalized = await normalizedOriginalModelV1(file, 8192, { signal: task.signal, progress() {} });
@@ -40,12 +45,16 @@ for (const law of cases) test(law.name, async () => {
   if (law.mode === "out-of-order") pages.reverse();
   let current = true;
   let received: File | undefined;
-  const mesh = requestedMeshPreviewV1(offered => {
+  const windows = createWindowMountRegistryV1();
+  windows.reconcile(new Set(["preview"]));
+  const previewWindow = captureFilePreviewWindowV1(windows, "preview", null)!;
+  const mesh = requestedMeshPreviewV1(offered => previewWindow.retain(() => {
+    if (law.mode === "show-failed") { events.push("preview-failed"); throw new Error("renderer unavailable"); }
     received = offered;
     events.push("preview");
     if (law.mode === "cancel") queueMicrotask(() => task.abort());
     return () => { events.push("retire"); };
-  }, () => current);
+  }), () => current);
   const preview = signedOriginalMeshPreviewV1(mesh.offer, () => current);
   const issued = { loan, kind: 1, maximumFileBytes: 8192 };
   const child = {};
@@ -55,15 +64,34 @@ for (const law of cases) test(law.name, async () => {
   const exchange = createSignedOriginalMediaExchange(issued, {
     current: () => current,
     active: () => true,
-    preview: preview.offer,
+    preview(page, signal) {
+      if (law.mode === "receiver-stalled") {
+        events.push("preview-wait");
+        queueMicrotask(() => task.abort());
+        previewTimer = setTimeout(() => {
+          events.push("preview-fallback");
+          pausedPreview.resolve(false);
+        }, 500);
+        return pausedPreview.promise;
+      }
+      if (law.mode === "receiver-failed") {
+        events.push("preview-failed");
+        return Promise.reject(new Error("preview unavailable"));
+      }
+      if (law.mode === "closed-preview-window") windows.reconcile(new Set());
+      const offered = preview.offer(page, signal);
+      if (law.mode === "retire-during-validation" && page.offset + page.bytes.length === page.extent) preview.retire();
+      return offered;
+    },
     async dispatch(input) {
       const phase = input.frame.phase;
-      if (input.frame.phase === "complete") expect(input.frame.preview).toBe(true);
+      if (input.frame.phase === "complete") previewOffers.push(input.frame.preview === true);
       else expect(input.frame).not.toHaveProperty("preview");
       const transferred = await transfer.advance(input, async (crossing, observe) => {
         expect(crossing).toBeDefined();
         if (phase === "page") expect(crossing?.page?.bytes).toEqual(new Uint8Array(await file.arrayBuffer()));
-        const previewPage = phase === "complete" ? pages.shift() : undefined;
+        const previewPage = input.frame.phase === "complete" && input.frame.preview === true ? pages.shift() : undefined;
+        if (previewPage) ++previewPages;
         if (law.mode === "stale-owner" && previewPage) current = false;
         if (phase === "cancel") events.push("cancel");
         observe({ kind: 0, originalMediaAck: {
@@ -80,16 +108,29 @@ for (const law of cases) test(law.name, async () => {
     },
     async publish(result) { if (result.commit) events.push("commit"); return "applied"; },
   });
+  const pickerExchange = law.mode === "missing-preview-owner" ? {
+    ...exchange,
+    cross: (frame: Parameters<typeof exchange.cross>[0], bytes: Parameters<typeof exchange.cross>[1], owned: () => boolean) =>
+      exchange.cross(frame, bytes, owned),
+  } : exchange;
   try {
     await expect(pickOriginalMedia(
-      { loan, kind: 1, maximumFileBytes: 8192 }, exchange, async () => [file], () => current,
+      { loan, kind: 1, maximumFileBytes: 8192 }, pickerExchange, async () => [file], () => current,
       () => ({ signal: task.signal, progress: (done, total) => { progress.push([done, total]); }, finish: () => { events.push("finish"); } }),
-    )).resolves.toBe(law.mode === "cancel" || law.mode === "stale-owner" ? "cancelled" : "complete");
+    )).resolves.toBe(law.mode === "cancel" || law.mode === "stale-owner" || law.mode === "receiver-stalled" ? "cancelled" : "complete");
   } finally {
+    clearTimeout(previewTimer);
     preview.retire();
     mesh.retire();
   }
+  if (law.mode === "receiver-stalled") {
+    pausedPreview.resolve(true);
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    expect(progress.at(-1)).toEqual([0, null]);
+  }
   expect(events).toEqual(law.events);
+  if (law.previewOffers) expect(previewOffers).toEqual(law.previewOffers);
+  if (law.previewPages !== undefined) expect(previewPages).toBe(law.previewPages);
   if (law.mode === "accept") {
     expect(progress.slice(-3)).toEqual([[ACTOR_BYTE_PAGE_BYTES, glb.length], [glb.length, glb.length], [0, null]]);
   }

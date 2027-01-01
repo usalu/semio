@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { mkdir, mkdtemp, open, readFile, rm, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { wallAxisRoundTripV1, underlaySheetPlacementV1, sheetUnderlayDxfV1, importedUnderlayV1, CHECKS, OPTIONAL_CHECKS, GROUPS, ceilingSheetViewportV1, sheetViewportPreviewV1, roleRoundTripV1, dispatchNativeFileDropV1, languageRuns, parseGapOptions, runChecks, type Check } from "./bim-acceptance-gaps.ts";
+import { closeWindow, wallAxisRoundTripV1, underlaySheetPlacementV1, sheetUnderlayDxfV1, importedUnderlayV1, CHECKS, OPTIONAL_CHECKS, GROUPS, ceilingSheetViewportV1, sheetViewportPreviewV1, roleRoundTripV1, dispatchNativeFileDropV1, languageRuns, parseGapOptions, runChecks, type Check } from "./bim-acceptance-gaps.ts";
 import { createDriver, type Driver } from "./bim-editor-driver.ts";
 import { fakePage } from "./bim-fake-page.ts";
 import { ifcGuid, wallLines, writeLargeIfc } from "./bim-large-ifc.ts";
@@ -459,10 +459,19 @@ test("browser role gate uses the paired surface identities and preserves the doc
   let role = "editor", entries = 0, exposed = false, foreign = false, unindexed = false;
   const original = { walls: { a: { name: "wall" } } };
   let model: { walls: Record<string, { name: string }> } = structuredClone(original);
-  const page = { waitForFunction: async (predicate: (ids: string[]) => boolean, ids: string[]) => {
-    const scene = { querySelector: () => ({}), getAttribute: (key: string) => JSON.stringify(key === "data-instances-json" ? [{ id: foreign ? "other" : "a", meshId: foreign ? "other" : "a" }] : [{ id: "a", data: { indices: unindexed ? [] : [0, 1, 2] } }]) };
-    const invoke = new Function("document", "ids", "return (" + predicate.toString() + ")(ids)");
-    if (!invoke({ querySelector: () => scene }, ids)) throw Error("viewer rendered a different model");
+  const page = { waitForFunction: async (expression: string) => {
+    const prefix = /^\((\[[^)]*\])\)\.some\(/u.exec(expression);
+    if (!prefix) throw Error("expected wall IDs in viewer draw expression");
+    const ids: string[] = JSON.parse(prefix[1]!);
+    const canvas = { width: 100, height: 100, dataset: { worldGeometryVertices: "3", worldGeometryRevision: "1", worldGeometryDrawn: "a", worldGeometryMesh: "a" } };
+    const scene = {
+      matches: () => true,
+      querySelector: (selector: string) => selector === "canvas[data-world-geometry-drawn]" ? canvas : null,
+      getAttribute: (key: string) => key === "data-world-geometry-revision" ? "1" : JSON.stringify(key === "data-instances-json" ? [{ id: foreign ? "other" : "a", meshId: foreign ? "other" : "a" }] : [{ id: "a", data: { indices: unindexed ? [] : [0, 1, 2] } }]),
+    };
+    const document = { querySelectorAll: (selector: string) => { expect(selector).toContain("bim-view-world"); return [scene]; } };
+    const invoke = new Function("document", "return (" + expression + ")");
+    if (!invoke(document)) throw Error("viewer rendered a different model");
     calls.push("viewer-geometry:" + ids.join(","));
     return { dispose: async () => {} };
   }, locator: (selector: string) => ({
@@ -689,4 +698,21 @@ test("wall axis proof rejects wrong endpoints, collateral changes and a stale re
   let count=0;
   await expect(wallAxisRoundTripV1({read:async()=>[original,edited,reopened][count++]!,edit:async()=>{},reload:async()=>{}},"de")).rejects.toThrow(reason);
  }
+});
+
+test("closing a view requires its visible close control and detached tab and surface", async () => {
+  for (const failed of ["none", "close", "tab", "surface"]) {
+    const calls: string[] = [];
+    const close = { async waitFor({state}: {state: string}) { calls.push("close:" + state); if (failed === "close") throw Error("missing close"); } };
+    const tab = {
+      locator() { return { getByRole() { return { first() { return close; } }; } }; },
+      async waitFor({state}: {state: string}) { calls.push("tab:" + state); if (state === "detached" && failed === "tab") throw Error("tab retained"); },
+    };
+    const surface = { async waitFor({state}: {state: string}) { calls.push("surface:" + state); if (failed === "surface") throw Error("surface retained"); } };
+    const driver = { tab: () => tab, surface: () => surface, click: async () => { calls.push("click"); } } as unknown as Driver;
+    if (failed === "none") {
+      await closeWindow(driver, "section");
+      expect(calls).toEqual(["tab:visible", "close:visible", "click", "tab:detached", "surface:detached"]);
+    } else await expect(closeWindow(driver, "section")).rejects.toThrow();
+  }
 });

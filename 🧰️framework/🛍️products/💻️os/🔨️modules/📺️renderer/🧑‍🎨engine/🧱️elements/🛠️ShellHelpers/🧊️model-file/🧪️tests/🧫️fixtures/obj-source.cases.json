@@ -1,0 +1,1244 @@
+{
+  "cases": [
+    {
+      "name": "valid embedded source",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": true,
+      "accepted": true
+    },
+    {
+      "name": "wrong version",
+      "extension": {
+        "version": 2,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": false,
+      "accepted": false
+    },
+    {
+      "name": "path traversal",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/../a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": false,
+      "accepted": false
+    },
+    {
+      "name": "extra property",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0,
+            "unexpected": 1
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": false,
+      "accepted": false
+    },
+    {
+      "name": "missing texture media",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": false,
+      "accepted": false
+    },
+    {
+      "name": "unexpected OBJ media",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0,
+            "mediaType": "image/png"
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": false,
+      "accepted": false
+    },
+    {
+      "name": "duplicate role",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "obj",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": false,
+      "accepted": false
+    },
+    {
+      "name": "duplicate path",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.obj",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": true,
+      "accepted": false
+    },
+    {
+      "name": "unknown view",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 9
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": true,
+      "accepted": false
+    },
+    {
+      "name": "wrong source length",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 11,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": true,
+      "accepted": false
+    },
+    {
+      "name": "span exceeds binary",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 23,
+      "schemaValid": true,
+      "accepted": false
+    },
+    {
+      "name": "external buffer",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 1,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": true,
+      "accepted": false
+    },
+    {
+      "name": "compressed source",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": true
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": true,
+      "accepted": false
+    },
+    {
+      "name": "fallback source",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": true,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": true,
+      "accepted": false
+    },
+    {
+      "name": "strided source",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 4,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": true,
+      "accepted": false
+    },
+    {
+      "name": "invalid digest",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": false,
+      "accepted": false
+    },
+    {
+      "name": "maximum source bytes including UTF-8 paths",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 8388560,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 8388560,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 8388560,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 8388568,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 8388572,
+      "schemaValid": true,
+      "accepted": true
+    },
+    {
+      "name": "source exceeds limit",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 8388609,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 8388609,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 8388608,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 8388616,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 8388620,
+      "schemaValid": false,
+      "accepted": false
+    },
+    {
+      "name": "zero length source",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 0,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": false,
+      "accepted": false
+    },
+    {
+      "name": "fractional view index",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "models/a.obj",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0.5
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": false,
+      "accepted": false
+    },
+    {
+      "name": "oversized path",
+      "extension": {
+        "version": 1,
+        "files": [
+          {
+            "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "role": "obj",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteLength": 12,
+            "bufferView": 0
+          },
+          {
+            "path": "models/a.mtl",
+            "role": "mtl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteLength": 8,
+            "bufferView": 1
+          },
+          {
+            "path": "models/a.png",
+            "role": "texture",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteLength": 4,
+            "bufferView": 2,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      "views": [
+        {
+          "size": 12,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 0,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 8,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 12,
+          "fallback": false,
+          "compressed": false
+        },
+        {
+          "size": 4,
+          "stride": 0,
+          "buffer": 0,
+          "offset": 20,
+          "fallback": false,
+          "compressed": false
+        }
+      ],
+      "binary": 24,
+      "schemaValid": false,
+      "accepted": false
+    }
+  ]
+}

@@ -205,6 +205,11 @@ impl TableWindowKit {
     /// `base` constructor is now the E6 sync-by-decree shape (no suspension point) — the
     /// OUTER `build_table_scene` (unmoved, `ui_wgpu::wgpu`) stays a real `async fn`.
     pub fn render(view: &TableView, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+        Self::render_named(view, Self::KIND_ID, surface_name(locale, "Table", "Tabelle"))
+    }
+
+    /// 🏷️ Renders a table with a caller-provided stable key and accessible name.
+    pub fn render_named(view: &TableView, key: &str, name: &str) -> UiAssemblyResult<BuiltNode> {
         let columns: Vec<Value> = view.columns.iter().enumerate().map(|(index, label)| serde_json::json!({ "id": index.to_string(), "label": label })).collect();
         let rows: Vec<Value> = view
             .rows
@@ -222,7 +227,7 @@ impl TableWindowKit {
         let columns_json = serde_json::to_string(&columns).unwrap_or_else(|_| "[]".into());
         let rows_json = serde_json::to_string(&rows).unwrap_or_else(|_| "[]".into());
         let scene = semio_ui_scene::TableScene::base(columns_json, rows_json);
-        scene_surface(Self::KIND_ID, SurfaceKind::Table, &scene, surface_name(locale, "Table", "Tabelle"), None)
+        scene_surface(key, SurfaceKind::Table, &scene, name, None)
     }
 
     /// ✏️ Emits typed text-input cells that commit artifact-owned actions with stable row and column ordinals.

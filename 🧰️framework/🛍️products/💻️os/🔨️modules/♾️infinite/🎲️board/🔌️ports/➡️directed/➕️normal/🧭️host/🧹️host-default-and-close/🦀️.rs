@@ -8,6 +8,7 @@ impl Default for BoardHost {
         Self {
             scene: BoardSceneState {
                 camera: Camera::default(),
+                allow_multigraph_links: false,
                 nodes: BTreeMap::new(),
                 handles: BTreeMap::new(),
                 edges: BTreeMap::new(),

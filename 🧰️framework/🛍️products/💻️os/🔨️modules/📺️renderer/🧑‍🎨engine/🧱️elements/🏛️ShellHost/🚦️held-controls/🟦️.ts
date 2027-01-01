@@ -21,7 +21,8 @@ export function heldKeyV1(event: KeyboardEvent, target: EventTarget | null): boo
   return event.key.length === 1 || HELD_KEYS.has(event.key);
 }
 
-const ARROW_KEYS: ReadonlySet<string> = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]);
+const DIRECTION_KEYS: ReadonlySet<string> = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+const ARROW_KEYS: ReadonlySet<string> = new Set([...DIRECTION_KEYS, "Home", "End"]);
 const NAVIGATED_SELECTOR = '[role="application"],[role="tree"],[role="treegrid"],[role="grid"],[role="listbox"],[role="menu"],[role="menubar"],[role="tablist"]';
 
 /** 🧭️ Whether this key moves inside a widget that handles arrows itself. It may not overtake a held Enter, which acts on where the arrows are then. */
@@ -68,6 +69,8 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
     const ours = (target: EventTarget | null): target is Element => isEditorElement(target) && shellOwnsInputV1(rootRef.current, target);
     type HeldSpace = { target: Element; owns: (target: Element) => boolean; released: boolean; cancelled: boolean; pointers: Map<number, Element> };
     let space: HeldSpace | null = null;
+    const canvasArrows = new Map<string, { target: Element; current(): boolean }>();
+    let focusEpoch = 0;
     const replayed = new WeakSet<Event>();
     const hold = (event: Event, press: boolean, deliver: () => HeldDeliveryV1, hover = false): boolean => {
       if (!queue.held.offer({ press, turns: true, deliver }, hover)) return false;
@@ -90,7 +93,10 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
       const writes = writesV1(event);
       const typedBehind = writes && textFieldV1(target) !== null && queue.held.size() > 0;
       const movedBehind = queue.held.size() > 0 && navigatesV1(event, target);
-      if (!typedBehind && !movedBehind && !heldKeyV1(event, target)) return;
+      const canvasArrow = (queue.committing.now || barrier.busy() || queue.held.size() > 0)
+        && target === page.activeElement && target.matches("[data-drawing-surface]")
+        && !event.ctrlKey && !event.metaKey && DIRECTION_KEYS.has(event.key);
+      if (!canvasArrow && !typedBehind && !movedBehind && !heldKeyV1(event, target)) return;
       const activates = isPlainActivationKey(event);
       const chosen = activates ? menuActivationV1(target) : undefined;
       if (chosen) return choose(event, chosen);
@@ -98,12 +104,15 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
       const key = event.key;
       const button = activatesButtonV1(event) && target.tagName === "BUTTON" && page.activeElement === target && !target.matches(":disabled") ? target as HTMLButtonElement : null;
       const owns = captureEditorInputOwner(target);
+      const epoch = focusEpoch;
+      const canvasCurrent = () => focusEpoch === epoch && page.activeElement === target
+        && target.isConnected && ours(target) && owns(target);
       const control = activates && target.closest(CONTROL_SELECTOR);
       const available = control && captureControl(control);
       const original = writes ? textFieldV1(target) : null;
       let heldSpace: HeldSpace | null = null;
       const held = hold(event, true, () => {
-        if (heldSpace?.cancelled) return "gone";
+        if (heldSpace?.cancelled || (canvasArrow && !canvasCurrent())) return "gone";
         if (!target.isConnected || !ours(target) || !owns(target)) return "gone";
         if (available && !available()) return "off";
         const focused = writes && !original ? textFieldV1(page.activeElement) : null;
@@ -125,11 +134,27 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
         }
         return "used";
       });
+      if (held && canvasArrow) canvasArrows.set(event.code || event.key, { target, current: canvasCurrent });
       if (held && event.code === "Space" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && target.closest("[data-pixel-editing]")) {
         heldSpace = space = { target, owns, released: false, cancelled: false, pointers: new Map() };
       }
     };
     const gesture = (event: KeyboardEvent | PointerEvent) => {
+      if (event.type === "keyup" && "key" in event) {
+        const id = event.code || event.key;
+        const arrow = canvasArrows.get(id);
+        if (arrow) {
+          canvasArrows.delete(id);
+          if (event.target !== arrow.target || !arrow.current()) return;
+          const init = Object.fromEntries(KEY_FIELDS.map((field) => [field, event[field]]));
+          hold(event, false, () => {
+            if (!arrow.current()) return "gone";
+            arrow.target.dispatchEvent(new view.KeyboardEvent("keyup", init));
+            return "used";
+          });
+          return;
+        }
+      }
       const current = space;
       if (!current || replayed.has(event)) return;
       let target: Element | undefined;
@@ -179,7 +204,12 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
     const observePress = (event: MouseEvent) => {
       if (event.button === 0 && ours(event.target)) bindInputBarrierToEventV1(event, barrier);
     };
-    const blur = () => { if (space) space.cancelled = true; space = null; };
+    const blur = () => {
+      if (space) space.cancelled = true;
+      space = null;
+      canvasArrows.clear();
+      focusEpoch += 1;
+    };
     view.addEventListener("mousedown", observePress, true);
     view.addEventListener("blur", blur);
     view.addEventListener("keydown", key, true);

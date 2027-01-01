@@ -151,3 +151,20 @@ test("Block catalog file survives the picker data URL transport with exact geome
  expect(picked.presentation2d.width.bits).toBe("8000000000000000");
  expect(picked.representations.map((row: { url: string | null }) => row.url)).toEqual(fixture.wire.representations.map((row: { url: string | null }) => row.url));
 });
+
+
+test("editing a placed grip leaves the authored Block grip geometry intact", () => {
+ const edited = fixture.placement.editedGrip;
+ const source = fixture.source.grips.find((row: { id: string }) => row.id === fixture.placement.gripId);
+ expect(source).toBeDefined();
+ expect(edited.id).not.toBe(source.id);
+ expect(edited["2d"].angle).not.toBe(source.angle);
+ expect(edited["2d"].radius).not.toBe(source.radius2d);
+ expect(edited["3d"].position).not.toEqual(source.position);
+
+ const authored = admit(produce(fixture.source)).grips;
+ expect(authored).toEqual(fixture.wire.grips.map(({ id, gripKind, angle, radius2d, position, direction, radius3d }: {
+   id: string; gripKind: string; angle: unknown; radius2d: unknown; position: unknown; direction: unknown; radius3d: unknown;
+ }) => ({ id, gripKind, angle2d: angle, radius2d, point: position, direction, radius: radius3d })));
+ expect(authored.some((row: { id: string }) => row.id === edited.id)).toBe(false);
+});

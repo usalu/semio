@@ -1,6 +1,7 @@
 const RELEASE_CONTENT_TYPES_V1 = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json", wasm: "application/wasm", svg: "image/svg+xml", png: "image/png", mp4: "video/mp4", glb: "model/gltf-binary", ico: "image/x-icon", woff: "font/woff", woff2: "font/woff2", otf: "font/otf", webmanifest: "application/manifest+json", ttf: "font/ttf", txt: "text/plain; charset=utf-8" };
 const releaseContentTypeV1 = path => RELEASE_CONTENT_TYPES_V1[path.split(".").pop()] ?? "application/octet-stream";
 
+const RELEASE_ALIAS_HTTP_FAILURES_V1 = new Set([404, 408, 410, 500, 502, 503, 504]);
 class ReleaseAliasFailure extends Error {}
 
 /**
@@ -9,12 +10,21 @@ class ReleaseAliasFailure extends Error {}
  */
 /**
  * 🫧️ A new response body for each consumer.
- * @typedef {() => Response} FreshResponse
+ * @typedef {(path?: string) => Response} FreshResponse
  */
 /**
  * 🛫️ One transfer shared by its current subscribers.
- * @typedef {{ abort: AbortController, listeners: Set<{ progress(bytes: number): void, available(factory: FreshResponse): void }>, promise: Promise<FreshResponse | void> | null, available?: FreshResponse }} FillFlight
+ * @typedef {{ path: string, abort: AbortController, listeners: Set<{ progress(bytes: number): void, available(factory: FreshResponse): void }>, promise: Promise<FreshResponse | void> | null, available?: FreshResponse }} FillFlight
  */
+
+/** 📍️ Addresses the bytes actually verified, in the cache shared by release generations. */
+const releaseBodyKeyV1 = (base, representation) => new URL(`__semio/${representation.sha256}/${representation.bytes}`, base).href;
+
+/** 📚️ Finds only a cached representation explicitly admitted by this release file. */
+const matchReleaseBodyV1 = (store, base, file) => {
+  const primary = store.match(releaseBodyKeyV1(base, file));
+  return file.content ? primary.then(response => response ?? store.match(releaseBodyKeyV1(base, file.content))) : primary;
+};
 
 /**
  * 🪣️ Fills a release inventory with resumable, cancellable transfers and progress in inventory bytes.
@@ -30,7 +40,7 @@ class ReleaseAliasFailure extends Error {}
  *   lanes?: number,
  *   priority?: RequestInit["priority"],
  *   largestFirst?: boolean,
- *   flights?: Map<string, FillFlight>,
+ *   flights?: Map<string, Map<string, FillFlight>>,
  *   onAvailable?: (file: File, fresh: FreshResponse) => void,
  *   onVerified?: (file: File, fresh: FreshResponse) => void
  * }} options
@@ -39,8 +49,7 @@ export async function fillReleaseV1(release, { store, base, signal, progress, fe
   const total = release.files.reduce((sum, file) => sum + file.bytes, 0);
   let done = 0;
   const hex = async bytes => [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(byte => byte.toString(16).padStart(2, "0")).join("");
-  const key = file => new URL("__semio/" + file.sha256, base).href;
-  const identity = file => [key(file), file.bytes, file.content?.sha256 ?? null, file.content?.bytes ?? null];
+  const identity = file => [releaseBodyKeyV1(base, file), file.content ? releaseBodyKeyV1(base, file.content) : null];
   const aliases = new Map();
   for (const file of release.files) {
     const id = JSON.stringify(identity(file));
@@ -85,7 +94,7 @@ export async function fillReleaseV1(release, { store, base, signal, progress, fe
       const response = await waitForResponse(() => fetchFile(url, { cache: "no-cache", signal, priority }), signal);
       if (!response.ok || !response.body) {
         void response.body?.cancel().catch(() => undefined);
-        const Failure = response.status === 404 || response.status === 410 ? ReleaseAliasFailure : Error;
+        const Failure = RELEASE_ALIAS_HTTP_FAILURES_V1.has(response.status) ? ReleaseAliasFailure : Error;
         throw new Failure("release.fetch-failed " + response.status + " " + file.path);
       }
       touch();
@@ -132,18 +141,20 @@ export async function fillReleaseV1(release, { store, base, signal, progress, fe
   };
   const download = async (file, stop, report, available) => {
     checkAbort(stop);
-    const cached = await store.match(key(file));
+    const cached = await matchReleaseBodyV1(store, base, file);
     void cached?.body?.cancel().catch(() => undefined);
     checkAbort(stop);
     if (cached) return report(file, file.bytes);
     const bytes = await transferBytes(file, stop, report);
     const length = bytes.byteLength, digest = await hex(bytes);
-    if (!(length === file.bytes && digest === file.sha256) && !(length === file.content?.bytes && digest === file.content?.sha256)) throw new ReleaseAliasFailure("release.digest-mismatch " + file.path);
+    const representation = length === file.bytes && digest === file.sha256 ? file
+      : file.content && length === file.content.bytes && digest === file.content.sha256 ? file.content : undefined;
+    if (!representation) throw new ReleaseAliasFailure("release.digest-mismatch " + file.path);
     checkAbort(stop);
     const snapshot = new Blob([bytes]);
-    const verifiedResponse = () => new Response(snapshot, { headers: { "content-type": releaseContentTypeV1(file.path) } });
+    const verifiedResponse = (path = file.path) => new Response(snapshot, { headers: { "content-type": releaseContentTypeV1(path) } });
     available(verifiedResponse);
-    await store.put(key(file), verifiedResponse(), verifiedResponse);
+    await store.put(releaseBodyKeyV1(base, representation), verifiedResponse(), verifiedResponse);
     checkAbort(stop);
     report(file, file.bytes);
     return verifiedResponse;
@@ -152,33 +163,44 @@ export async function fillReleaseV1(release, { store, base, signal, progress, fe
     const available = factory => onAvailable?.(file, factory);
     if (!flights) return download(file, stop, report, available);
     checkAbort(stop);
-    const id = JSON.stringify([file.path, ...identity(file)]);
-    let entry = flights.get(id);
+    const id = JSON.stringify(identity(file));
+    let group = flights.get(id);
+    if (!group) flights.set(id, group = new Map());
+    const forget = owned => {
+      if (group.get(owned.path) === owned) group.delete(owned.path);
+      if (group.size === 0 && flights.get(id) === group) flights.delete(id);
+    };
+    let entry = group.get(file.path);
     if (!entry) {
-      entry = { abort: new AbortController(), listeners: new Set(), promise: null, available: undefined };
+      for (const candidate of group.values()) {
+        if (candidate.available) { entry = candidate; break; }
+      }
+    }
+    if (!entry) {
+      entry = { path: file.path, abort: new AbortController(), listeners: new Set(), promise: null, available: undefined };
       const owned = entry;
-      flights.set(id, owned);
+      group.set(file.path, owned);
       owned.promise = Promise.resolve().then(() => download(file, owned.abort.signal, (_file, bytes) => {
         for (const listener of [...owned.listeners]) listener.progress(bytes);
       }, factory => {
         owned.available = factory;
         for (const listener of [...owned.listeners]) listener.available(factory);
-      })).finally(() => { if (flights.get(id) === owned) flights.delete(id); });
+      })).finally(() => forget(owned));
     }
     const owned = entry;
     return new Promise((resolve, reject) => {
       let finished = false;
       const listener = {
         progress(bytes) { try { report(file, bytes); } catch (error) { finish(error); } },
-        available(factory) { try { available(factory); } catch (error) { finish(error); } },
+        available(factory) { try { available(() => factory(file.path)); } catch (error) { finish(error); } },
       };
       const finish = (error, verified) => {
         if (finished) return;
         finished = true;
         stop.removeEventListener("abort", cancel);
         owned.listeners.delete(listener);
-        if (!owned.listeners.size && flights.get(id) === owned) { flights.delete(id); owned.abort.abort(); }
-        if (error === undefined) resolve(verified); else reject(error);
+        if (!owned.listeners.size && group.get(owned.path) === owned) { forget(owned); owned.abort.abort(); }
+        if (error === undefined) resolve(verified && (() => verified(file.path))); else reject(error);
       };
       const cancel = () => finish(abortReason(stop));
       owned.listeners.add(listener);

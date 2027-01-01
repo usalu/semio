@@ -1,11 +1,15 @@
 /** 🩺️ Asks by feature, loading nothing, whether this browser runs the editor (`none`: no) and whether it also keeps drawings (`unsaved`: no). The release step prefixes this to the page boot. */
 export function browserSupportV1(view) {
   const wasm = view.WebAssembly;
+  if (typeof wasm?.Suspending !== "function" || typeof wasm.promising !== "function" || typeof wasm.compileStreaming !== "function" || typeof view.DecompressionStream !== "function") return "none";
   let moduleWorkers = false;
   try {
+    new view.DecompressionStream("gzip");
     new view.Worker("data:text/javascript,", { get type() { moduleWorkers = true; return "module"; } }).terminate();
-  } catch {}
-  if (!moduleWorkers || typeof wasm?.Suspending !== "function" || typeof wasm.promising !== "function" || typeof wasm.compileStreaming !== "function" || typeof view.DecompressionStream !== "function") return "none";
+  } catch {
+    return "none";
+  }
+  if (!moduleWorkers) return "none";
   return browserCanKeepV1(view) ? "full" : "unsaved";
 }
 

@@ -1155,3 +1155,326 @@ The exact replacement command request `t3TUz0sLWFg6NNuUd3X-BA` was advanced thro
 Replacement cut `f10d18cf4d11` contains the wheel change. Capture refreshed a stale hub Cargo.lock inside the snapshot, which was the only mismatch on both previous component receipt path sets. Scoped dependency locking converged the store but left the live lockfile unchanged, so the live lock was reconciled atomically to the exact canonical resolver output. The semantic delta is one local Draw crate and one dependency edge. A subsequent audit found zero mismatches across 3,592 selected snapshot rows. Prior component receipts were no longer in the ordinary output root after the store changed; the guarded pipeline still awaits the new receipts. See [hub lock reconciliation](frozen-hub-lock-reconciliation.md) and [same-cut browser audit](same-cut-browser-release-audit.md).
 
 The live 19:31 attempt selected cut `f10d18cf4d11` and reported that exactly one emitter source had changed: the shared wheel token. Its emitter rebuild remained live at 19:45 UTC with 542 Cargo compiler-artifact records and intermittent host memory admission waits. The guarded producer remained in session `33511`; its candidate directory was absent. The native source-pinned watch remained live separately.
+
+On reconnect the 19:31 descriptor run was terminal. The fresh emitter had published successfully, then component admission timed out after 921 seconds with zero units started and exit 1. Its local pass estimate was 9,082 MiB and the host did not grant growth. The native watcher also ended, recording a g1-m21 mesh row without the expected `sha256` field before its deadline. The previously queued Chromium WebGL check exited successfully. The production spotlight stage and the independent Three.js glTF loader both illuminated 901 pixels and retained all 901 unlit control pixels. This check is independent of the still-unrun Pages application journey. The current managed release receipts differ from live in 485 stdio-mesh paths and 386 stdio paths, so the existing caches are not a current release candidate. The Pages checkout still contains its metadata, CNAME and README.
+
+A fresh canonical producer was started at 04:50 UTC on January 1 after the previous run's terminal capacity failure. The seven descriptor preflight inputs passed, the command acquired admission and source capture was running. A separate current rig test exposed an actual skinned-instance placement error. The browser stage now retains the authored offset, and the expanded independent Three.js fixture passes at three animation times and validates posed bounds. The previous managed native receipts do not list this TypeScript stage path. The frontend source witness will verify the eventual Vite build. See [skinned instance regression](skinned-instance-placement-regression.md).
+
+Fixed the mesh watcher to handle refused or incomplete mesh rows and to verify the bytes before admitting a native test. Python passed 13 cases and independent Ajv and Node replay passed the 12 shared vectors. The restarted native observer was live at 04:53 UTC and reported no eligible runner. See [native watcher verification](native-worker-mesh-review.md). The component capacity audit established a misleading failure message but did not prove the actual grant request was incorrect. See [capacity audit](CAPACITY-AUDIT.md) and [component admission investigation](component-admission-investigation.md).
+
+The 04:50 attempt sealed cut `c16c6ded2650` and began the emitter check. A full comparison of the previous stdio-mesh (15,350 paths) and stdio (12,688 paths) receipt source sets found no live-to-frozen drift. The skinned rig stage also matches that cut. The current seven-input preflight passed. The 13 built-in Pages fixture checks, 14 picking/material tests and six startup/publication tests passed on January 1. See [preflight](RELEASE-PREREQUISITE-PREFLIGHT.md). Future staging invocations pin the same expected destination receipt through dry run and actual promotion. Its controller and installer regressions passed; the current producer remains live. See [destination receipt pin](release-retry-guard.md#destination-receipt-pin).
+
+Added a Pages browser scenario that loses and restores the active textured preview's WebGL device while checking the accessible graphics alert and byte-exact download before, during and after recovery. The instrumented context cases and the strict Pages smoke type check passed. See [packed context recovery](pages-context-loss.md). At 05:02 UTC the 04:50 release job remained live with 384 emitter Cargo artifacts observed. The isolated skinned GPU raster comparison also remained live, waiting for host memory; the focused native observer still had no eligible worker.
+
+### January 1 renderer regressions and release status
+
+Selection focus and automatic fit now include authored edges in edge-only and mixed meshes. The neutral fixtures exercise transformed mixed meshes above the scan budget and compare with Three.js Box3. The focused run passed 11 tests and 90 assertions. See [fit fix](focus-edge-only-fix.md).
+
+The shared NodeGraph tidy module was restored on the existing action-journal route. Nine focused Vitest tests passed. All 29 mounted World3d tests also passed when run on their own (run `20270101T051054424Z-99744-9a0m90`). The combined renderer run reaches a separate set of missing WebGPU action imports in the inbound-request suite. The workspace browser-entry import probe loaded 240 workspace sources with zero WebGPU or NodeGraph sources. It omits generated inputs and canonical Vite alias behavior, so the actual Pages bundle remains authoritative. See [tidy repair](flow-tidy-repair.md) and [WebGPU import audit](WGPU-ACTION-IMPORT-AUDIT.md).
+
+At 05:10 UTC the 04:50 release process remained active on cut `c16c6ded2650` and had produced 513 Cargo compiler-artifact records. No release candidate had reached staging; the Pages checkout contained only `.git`, CNAME and README. The isolated skin GPU check still waited for host capacity. The native validator still reported no eligible runner.
+
+The live release entry and React renderer passed the distribution's own workspace linker in run `20270101T051215809Z-68720-wx8jir`. It resolved 2,632 modules with zero missing files or exports, including the selected virtual renderer and authored worker entry points. This verifies the actual pre-Vite linkage step. The generated inputs and final transformed Vite output still need the end-to-end Pages build.
+
+### January 1 packed animation and focus gates
+
+The full Pages smoke now checks canvas pixels for a paused translation at its first and last keyframes and after returning to the first. It verifies the fixed camera and checks that playback did not edit authored node transforms. The neutral image comparison passed against Sharp-rendered input and the mounted transport/rig suites passed all 37 tests (run `20270101T051552598Z-51225-44lqlw`). See [animation preview](PACKED-ANIMATION-VISUAL-GAP.md).
+
+The textured point-and-line smoke focuses the selected node with Shift+2 after panning, waits for the Three.js-checked bounds center and confirms an unchanged export. The fixture and glTF validator passed. The glTF preview uses the normal position lane for lines. The independent edge-only lane regression is the earlier neutral focus test. See [keyboard focus](packed-strokes-focus.md). Strict TypeScript passed for the assembled smoke with both additions (run `20270101T051621896Z-76037-mvwoy2`).
+
+At 05:16 UTC the exact release process remained live and the descriptor emitter had produced 603 compiler-artifact records. The kernel compile was selected for solo admission after waiting for memory. The Pages checkout still had no candidate. The separate skin GPU run was live and still queued, and the full packed browser scenarios had not run.
+
+### January 1 mixed geometry and texture previews
+
+Projected picking and marquee selection now include authored edges alongside faces, even when a section plane clips the faces away. The mixed bounds and clipping fixture passed 14 cases and 35 assertions with a Three.js edge-visibility comparison. See [mixed geometry picking](mixed-edge-picking.md).
+
+The GLB preview now clones and binds the physical-extension material texture roles through the common UV-channel path. A clearcoat texture on TEXCOORD_4 failed before the change against a Three.js GLTFLoader comparison and passed afterward. The existing GLB material suite passed 22 checks. See [physical texture UVs](glb-extension-uv-repair.md).
+
+The external Basis Universal fixture now provides an independent glTF Transform roundtrip and Khronos Validator gate. Production file chooser and drop declarations still omit the external KTX2 companion; the native cut was left intact for the running release. See [external sidecar intake](basisu-sidecar-intake.md).
+
+At 05:23 UTC the descriptor emitter had compiled its `semio-plugin-describe` binary on cut `c16c6ded2650` and was settling provenance. No candidate had reached the Pages checkout. GPU evidence and the full packed smoke were pending.
+
+### January 1 external KTX2 intake and emitter handoff
+
+The native glTF chooser and drop port now share the file extension declaration and accept external KTX2 companions. The packed smoke opens a separately selected glTF root, BIN and KTX2, checks the chooser filter and verifies the preview and byte-preserving export. The neutral fixture, strict smoke TypeScript and 31 drop port tests passed. The React distribution linker rechecked 2,632 modules with no missing imports or exports (`20270101T052846650Z-55511-xxgbxr`). See [KTX2 intake](basisu-sidecar-intake.md).
+
+The exact old emitter attempt `4d56b710-ca49-4915-8503-6d6985882237` published its complete/built checkpoint at about 05:28 UTC. The handoff cancelled only the obsolete producer and confirmed its normal lease release and exit 130. The new normal release descriptor invocation began under supervisor session 83410 and log `release-browser-descriptors-jan01-0527.log`. At launch it was queued for its 768 MiB reservation. Its fresh snapshot and emitter freshness verdict were still pending. The controller checks the old attempt's exact terminal publication before cancellation; five neutral cases passed (`20270101T052739131Z-87692-lbrhpf`). It calls the existing canonical candidate and promotion chain, including source and destination receipt checks.
+
+By 05:29:58 UTC the replacement had been admitted with a 768 MiB reservation and was active in the descriptor route. New cut capture and the emitter freshness check had not completed. The separate remote-only request for both KTX2 native test source files remained active. The Pages checkout still contained only its README, CNAME and Git metadata.
+
+### January 1 new source cut and renderer checks
+
+The replacement release captured `4e6ec5fd20a2` and the canonical checker reported its emitter prerequisite complete/fresh on attempt `b2434e10-eea3-475a-8436-c47ded7bb11a`. All five native KTX2 source and fixture inputs matched the live bytes (run `20270101T053342471Z-59047-uplzrg`). The component receipts and candidate remain pending. The separate remote-only native test call returned a transport timeout without a test verdict or a returned remote handle, and no matching local test process was found. The isolated browser GPU run still waits for capacity.
+
+The mounted file intake now uses the browser size limit when only an aggregate document-set limit is declared. All 61 document-load tests passed, including byte comparison across the actual bounded reader. See [file limit regression](document-set-file-limit.md).
+
+The progressive material preview now uses the declared fallback while the preferred image is still arriving. The independent sharp fixture and related suites passed 11 tests. The accelerated viewport picker also distinguishes topologies that share a position buffer, and the focused fixture matched an independent Three.js ray/triangle comparison. See [texture fallback](progressive-texture-fallback.md) and [picking cache](shared-positions-picking.md).
+
+### January 1 native capacity and recovery keyboard
+
+The active replacement release on cut `4e6ec5fd20a2` passed source admission for all 843 units. Its first component was selected for compilation and requested another 1,956 MiB. At 05:38 UTC the exact producer and controller remained live during the wait, with no compiler units running and no staged component. The separate skin GPU comparison was also queued. Fleet telemetry named four free hosts, but the readiness checks reported a degraded native stage for g1-m21 and unverified readiness loops for g1-m08, g1-m12, and g1-m22. The GPU waiter was behind current native growth in the latest scheduler view and held no grant. No duplicate producer or test was started.
+
+The saved-picture overlay now passes the viewport's Alt+Arrow orbit and Alt+Shift+Arrow pan keys during recovery. The focused DOM-event fixture reproduced two refused camera gestures and passed all seven cases after the fix. See [recovery camera keys](recovery-camera-keys.md). The packed locator audit found no concrete stale selector in the new KTX2 or animation paths. The current sidecar, archive and malformed-file input fixtures passed again; the final installed UI remains unverified. See [locator audit](PACKED-SMOKE-LOCATOR-AUDIT.md).
+
+### January 1 controller accounting follow-up
+
+The active native build is still waiting for its initial component reservation. An independent OS sample identified a difference between the pinned controller baseline and its later measured footprint. The capacity port queues a fixed request, and the sample is insufficient to lower the reservation safely. The component timeout diagnostic now reports the actual minimum additional reservation and all 33 focused scheduler tests passed. The active release process retains the earlier admission code. See [capacity investigation](component-admission-investigation.md).
+
+The packaged glTF path gates its scene on complete content and normally carries stable camera lineage. Conditional findings in non-gated content and index-only camera handling did not justify adding a mesh rescanning dependency or guessing camera identity. No runtime edits from those experiments remain. See [late mesh content audit](late-mesh-content-audit.md).
+
+### January 1 one-slot release handoff
+
+The previous canonical run planned a single Cargo pass for two components with zero extra jobs, four local slots and zero remote slots. After around eleven minutes waiting to add 1,956 MiB it had started zero compiler units and staged zero components. The same attempt had already published its fresh emitter prerequisite. The handoff checked the producer identity, exact published checkpoint and idle component state, then cancelled it through the normal SIGINT lease release path (old supervisor exit 130). The handoff will refuse a reported started unit, staged component, or new admitted growth. Its six idle-component fixtures and five emitter publication cases passed (`20270101T054708884Z-53211-ulouyz`).
+
+The new canonical invocation started as session 91181 under `release-browser-descriptors-jan01-0546-serial.log`. It requests one local Cargo job and sets `SEMIO_OFFLOAD=finals`. The current release driver supports per-unit admission with these settings when the plan has one pass, no extra jobs or stage dependencies, zero remote slots and a verified parent allowance. The ordinary route still validates source selection, build/transpile product receipts and packed output before browser smoke and destination promotion. At 05:48 UTC the replacement remained in descriptor preparation before the fresh cut receipt. Selection and results of the unit-level route remain pending. See [release memory route audit](release-memory-route-audit.md).
+
+### January 1 one-slot cut and texture retry
+
+The replacement captured `3d90c618a7cd`. The two native KTX2 declaration files and three regression inputs match the working bytes (`20270101T055137052Z-21687-kwh4xd`). The canonical check found one changed emitter source, the shared SPR history module, and chose to rebuild it. At 05:53 UTC the emitter rebuild had obtained one compiler slot and logged 90 Cargo artifact records. The actual component pass and packed candidate are still pending. The separate skin GPU comparison remained queued.
+
+A failed texture decode now exposes the localized Retry button. The mounted single-viewport retry and shared-cache cases passed along with existing renderer tests. The packed smoke now fails a known PNG decode exactly once and verifies keyboard retry, rendered pixels and unchanged model bytes. Its fault-injection check, fixture validation and smoke typecheck passed. See [texture decode retry](texture-decode-retry.md).
+
+A fresh canonical React linkage probe resolved 2,632 modules and detected two new shared-source issues (`20270101T055226645Z-95873-v64k5f`). It reported a missing `EXPORT_PLAYBACK_FILE_ACTION_ID` export and a missing OBJ `texture-encoding.ts` module. Those source repairs are being traced independently while the emitter builds. The earlier linker pass is no longer the current result. The Pages checkout still contains only its README, CNAME and Git metadata.
+
+By 05:54 UTC the same emitter invocation was still active and had produced 211 compiler-artifact records. The sibling Pages checkout had no uncommitted changes.
+
+The missing OBJ texture-encoding module was restored using the pre-extraction PNG and JPEG checks. All seven existing OBJ resolver tests passed. A fresh canonical linkage run followed 2,633 modules and reported only the missing playback action export (run `20270101T055420785Z-63657-rfdjoi`). The OBJ import no longer appears in the release link report.
+
+### January 1 history and playback source recovery
+
+The 05:46 serial attempt stopped at the emitter with Rust E0432 on `RetainedAtomicHistoryPrepared` and `AtomicHistoryBatch` (exit 1). Its frozen history facade exported both names before the corresponding prepared module existed in that cut. The working tree now has the concrete prepared types and the mounted frame re-export. Both module files passed the syntax parser. Compilation of the corrected Rust source still needs the replacement. See [frozen emitter failure](SERIAL-EMITTER-HISTORY-FAILURE.md) and [live facade audit](history-prepared-facade-audit.md).
+
+The manifest now defines the same `exportPlaybackFile` wire ID on the Rust and TypeScript sides for the existing native playback control and browser consumer. The focused neutral check passed ten assertions, and the fresh 2,633-module browser link no longer reports the missing playback export or OBJ texture module. It now reports a different missing shared worker module, `checkpoint-observation/🟦️.ts`, from two store imports (`20270101T055813668Z-15188-tt9hp1`). Its existing authority contract is being traced before any repair. See [playback contract](PLAYBACK-ACTION-CONTRACT.md).
+
+The replacement canonical attempt started at 05:58 UTC with one local Cargo slot requested and finals-only offload. It is session 73996, descriptor log `release-browser-descriptors-jan01-0558-serial.log`. At 05:59 it remained live, waiting for the initial 768 MiB reservation. The separate skin GPU comparison's unadmitted 1,024 MiB request was ahead in the build's admission log. Its exact waiting process had no browser child and was cancelled to prioritize the actual release (run `20270101T045552421Z-90850-uxqd85`, exit 130). The GPU comparison has no raster verdict. The Pages checkout remains untouched.
+
+Texture Retry now preserves keyboard focus when a different texture is still loading. Its focused mounted suite passed 14 cases; this is separate from pending packed verification. See [retry focus](texture-retry-focus.md).
+
+The live replica still lacked the checkpoint-observation module at 06:02 UTC. Repository blocker `g1-m10-1124` was recorded and accepted at P1. The affected worker capability and action dispatcher need the real mounted checkpoint observation protocol. See [checkpoint link audit](checkpoint-observation-link-audit.md). At 06:02 UTC, exact session 73996 was still waiting for its initial memory reservation. No current frozen source receipt or staged build was produced by that session at this sample.
+
+By 06:04 UTC the live store worker contained the checkpoint module, including the `semio.document.checkpoint-observe.v1` capability and mounted observation implementation. The immediate canonical rerun exited on a duplicate playback export on the manifest instead (`20270101T060423667Z-32459-u24402`), so full linkage verification is still pending. The native replacement remained queued as sampled at 06:04:35 UTC.
+
+The live replica briefly contained both our playback manifest declaration and the matching peer declaration. The duplicate TypeScript definition was removed, leaving one matching declaration in each language. The canonical React linker then succeeded with 2,635 modules and zero problems (`20270101T060450986Z-65922-3xrjrs`). Resolved the checkpoint import blocker. This does not publish a candidate or supply browser evidence for the implementation.
+
+At 06:05 UTC session 73996 passed the initial memory admission and published the browser-support shims and shard worker. It entered release component description and was still active on the managed Bun runtime, with no component provenance receipt or packed candidate yet observed. The Pages checkout was verified clean and still contained only its README, CNAME, and Git metadata. The amended neutral playback check still passed, requiring one declaration per language. The separate focused native fleet watcher remained alive with no eligible runner or test verdict.
+
+### January 1 frozen release candidate inputs
+
+The active descriptor run synchronized Cargo and captured source `6d20c4ea3c8283ac65d97d8141f7c1a91e358176a2e06c3a69acd0ff48b1b169` by 06:09 UTC after three observations (212,423 files, 1,985 MiB). The producer refreshed the Hub lock inside the snapshot copy. The old failed history snapshot was collected by the snapshot owner. The new emitter attempt is `ca60fe10-84bc-4a53-b16b-e8c01d1006d5`. The current-cut glTF editor advisory source closure stayed within both source budgets at 18 files, 259,460 bytes and 3,941 lines (live run `20270101T060701521Z-1065-tfrxpj`, frozen run `20270101T060952959Z-83355-87hpig`). This does not substitute for the authoritative compiler graph.
+
+A byte comparison confirmed that the checkpoint observation worker and the manifest TypeScript module in the cut match the live files. The frozen manifest has exactly one playback action declaration (`20270101T061000913Z-91110-rq0lzl`). The products image had about 2.02 GiB physically free. No current storage failure was observed or cleanup run. See [process evidence](DESCRIPTOR-PROGRESS-0607.md) and [storage evidence](RELEASE-STORAGE-0608.md).
+
+The frozen cut matches the live bytes for the five native KTX2 inputs, the three history files involved in the earlier E0432, and the Rust playback declaration. Both history types and re-exports exist in frozen source. See [exact frozen comparison](CURRENT-CUT-HISTORY-CHECK.md). The emitter's initial `proc_macro2` growth request timed out but the normal one-unit fallback compiled it, and by 06:12:57 the run had output 180 compiler artifacts. The request represented whole-grant cost and the log did not measure that crate's standalone memory use. See [admission diagnosis](PROC-MACRO-ADMISSION-0611.md).
+
+The held large-deformation picking path previously selected triangles from the back regardless of material sidedness. The focused suite reproduced and fixed that mismatch against Three.js in both orientations, with mirrored transforms and mixed material groups. The fix is renderer TypeScript and predates the future live Vite stage, but postdates the native frozen cut. Packed browser verification is still pending. See [picking report](deformed-backface-picking-audit.md).
+
+The frozen `semio-os-history` crate emitted a newly compiled artifact by 06:15 UTC. The emitter had 423 compiler-artifact records and zero compiler-error records at that sample (`20270101T061513000Z-13175-ayjhk6`). The earlier unresolved history imports are past compilation for this crate. The emitter and component publication gates are still running.
+
+The material-aware picking change also covers large static meshes. Eight focused tests and 311 assertions passed against Three.js, including back faces, mixed groups, mirrored and translated transforms, near clipping, UV, normals and in-place draw-range changes (`20270101T061328126Z-4173-050gxk`). Exact first-hover indexing for very large surfaces remains a separate responsiveness gap. See [pick parity](deformed-backface-picking-audit.md) and [hover responsiveness](SURFACE-HOVER-RESPONSIVENESS.md).
+
+A fresh canonical link identified a missing `TEXTURE_SIGNATURE_BYTES` export used for bounded glTF and OBJ texture reads. Restoring the shared length from the PNG signature kept PNG/JPEG detection and bounded reads aligned; the focused suite passed 9 tests. The canonical linker then resolved 2,637 modules with zero problems (`20270101T061502589Z-3652-yk7p3t`).
+
+The existing ranged glTF validation suite also passed 18 tests and 72 assertions, including truncated and mismatched PNG inputs (`20270101T061511043Z-11465-zf8m4i`). At 06:16 UTC the live emitter had produced 446 compiler-artifact records. The candidate builder was still waiting for its descriptor report, and the GitHub Pages checkout remained clean.
+
+The next picking regression proved that published vertex edits could move a triangle out of a cached hierarchy's leaf bounds. The large static picker now refits published position edits and rebuilds on index or topology changes. Nine focused Three.js differential tests passed, including index identity with the same version. Direct timing at 115,200 triangles measured 15–26 ms for the first pick and at most 0.051 ms median once prepared. See [pick edit revisions](surface-pick-edit-revision.md) and [hover responsiveness](SURFACE-HOVER-RESPONSIVENESS.md). At 06:20 the live frozen emitter had 533 compiler-artifact records and the release still awaited component publication.
+
+Final edit revision verification covered packed and interleaved positions in all ten picking tests (353 assertions), and the current canonical React graph linked all 2,637 modules (`20270101T062135004Z-62462-p35s72`). The ticket-only worker proof built and restored the exact hierarchy from copied geometry, preserving Three.js group/UV/clipping behavior and rejecting stale or cancelled replies. Mounted hover and paint event gating remains in development. At 06:22 the live emitter was waiting to grow its existing grant by 284 MiB for a manifest compiler unit following 533 artifact records. See [exact long growth diagnosis](EMITTER-LONG-GROWTH-0619.md).
+
+The focused native fleet watcher completed its observation window without an eligible worker or a native test verdict. A fresh fleet report at 06:23 showed no idle runner with verified headroom; the two hosts listed as free, g1-m08 and g1-m22, both had readiness loops without current records. The local release producer remained live. See run `20270101T062330884Z-4800-2nbqz3`.
+
+The new neutral GLB fixtures and actual installed R3F ingress feasibility check are recorded in [hover responsiveness](SURFACE-HOVER-RESPONSIVENESS.md). Three Khronos-valid fixtures passed 21 assertions around the BVH size threshold. The separate R3F adapter test suppresses rear selection, missed-click clearing and late clicks with an injected pending condition. End-to-end discovery of pending surfaces and captured pointer handling remain unverified.
+
+The live release moved beyond the manifest unit: its grant grew after 229 seconds, it compiled after the subsequent overhead-only request timed out, and the emitter advanced to 546 compiler records. At 06:28 the current kernel unit had a separate 863 MiB growth request with a 15-minute limit. The Pages checkout was still clean (`20270101T062848681Z-77570-pdl7oj`; admission detail `20270101T062854008Z-84579-b7x3ag`).
+
+By 06:34 UTC the kernel unit acquired its initial growth after 283 seconds, compiled after the overhead-only growth request expired, and produced a current frozen kernel artifact. The emitter advanced to 548 compiler records, then requested memory for manifest actions. The separate packed viewport-picking command now type-checks and is ready to run against a published candidate. It exercises front/back camera hover and click and verifies the guest selection. See [hover verification](SURFACE-HOVER-RESPONSIVENESS.md).
+
+The live sliced-surface index now retires superseded revisions and stops unfinished work when its last gesture cancels. The same change corrected a parallel ray at an exact box boundary. The direct suite passed 10 tests and 805 assertions. See [retirement evidence](sliced-surface-retirement.md).
+
+At 06:39 the canonical link found four missing shared exports/imports. The document handover cover was restored as an extracted module using the exact frozen component and current imports (`20270101T064112004Z-41063-uhbd6a`), and the program interaction registry export appeared through the shared worktree. The rerun linked 2,639 modules and reported only the two missing solid-cut assembly proof exports (`20270101T064251359Z-67628-ff949x`). The repository blocker `g1-m10-1127` is accepted at P1. Same module prevents Bun from starting the affected mounted renderer suites. See [solid-cut audit](SOLID-CUT-PARTIAL-EXTRACTION.md).
+
+The active descriptor emitter reached 561 compiler artifacts. Its manifest app-surface unit was still waiting for a 333 MiB growth request at 06:42. No terminal component receipt or staged candidate had been observed.
+
+The shared solid-cut implementations restored canonical React linkage: 2,640 modules with zero problems. The previously blocked renderer suites passed in the 33-test batch, and blocker `g1-m10-1127` is resolved. Working-plane cold scans now use local ray arithmetic and marker placement uses the same affine conversion to preserve picks far from the origin. The exact test receipts and the direct performance probe are in [hover responsiveness](SURFACE-HOVER-RESPONSIVENESS.md). At 06:50 UTC the active emitter had produced 596 artifacts and awaited a 667 MiB growth request for the store-space unit.
+
+The live source still linked all 2,640 canonical React modules after the marker affine fix (`20270101T065145730Z-74695-4garch`). Pages remained clean and had no publication receipt (`20270101T065145728Z-74696-sfvjzf`). At 06:51 the same release process was live at 596 artifacts; the fresh fleet check still showed zero verified idle runners with headroom (`20270101T065104945Z-17951-2gjoft`).
+
+### 07:08 UTC browser release checkpoint
+
+The release descriptor emitter completed with result `built` (attempt `ca60fe10-84bc-4a53-b16b-e8c01d1006d5`). The same invocation then admitted the source closure and started `release-00-lean-b0`, the first of two browser component batches. No component is staged yet. The Pages checkout has no publication receipt.
+
+The latest live canonical React walk visited 2,643 modules and found two shared producer gaps (`20270101T070607553Z-54568-58psm5`): missing module `🛡️source-custody/🟦️.ts` and missing export `proveWholeAssemblyParts` from `🔪️solid-cut/🧩️placed/separation.ts`. Accepted repository blocker `g1-m10-1131` tracks both at P1. The source custody investigation has no verified owner or schedule. See [source custody audit](SOURCE-CUSTODY-IMPORT-AUDIT.md).
+
+The new static picking adapter and separately emitted worker passed focused renderer verification. The worker executes and matches real Three intersections. The editor continues to use its existing mesh path while mounted browser capture verification is pending. See [hover verification](SURFACE-HOVER-RESPONSIVENESS.md).
+
+At 07:13 the release was at 321 component units processed, 302 reused from fleet, and zero of two components staged. The peer implementation of `proveWholeAssemblyParts` then appeared. Canonical React linkage again walked 2,643 modules (`20270101T071350913Z-78464-qdqayc`) and now reports only the missing `source-custody` dependency. The component build continues on its frozen Rust source while the live frontend dependency is tracked under `g1-m10-1131`.
+
+The candidate script now runs the focused packed viewport-picking journey after the component verification and before the full smoke writes the promotion-authorizing receipt. Both must pass for the automated Pages path to continue. Shell syntax and step ordering passed (`20270101T071624634Z-1524-50f000`). A packed candidate is still pending.
+
+### 07:30 UTC frontend and native checkpoint
+
+Canonical glTF React linkage now resolves 2,644 modules with zero diagnostics (`20270101T072916169Z-19232-psp8q7`). The remaining full-file texture encoding export was added, with PNG chunk framing and a focused OBJ resolver proof. JPEG fixture and structural checks are being strengthened separately before staging. The direct store/replay closure preflight passed all seven current entries (`20270101T072950511Z-55336-oaxgap`).
+
+The actual mounted renderer passed 31 cases without shims. The repaired exact-worker runtime schema and restored neutral fixtures passed all 36 exact-worker tests / 183 assertions (`20270101T072750170Z-11358-si9gg7`). Scoped strict TypeScript for exact worker and source custody passed (`20270101T072908504Z-9655-rifjml`).
+
+The native release advanced through the kernel after using the serial fallback and then reported 478 units processed and 391 reused from fleet. The manifest app-surface unit received 189 MiB of grant growth. No terminal browser component receipt or Pages candidate has appeared. The real pointer-capture probe advanced into the host memory queue, with scoped actual viewport typechecking queued separately.
+
+### 07:37 UTC release and browser checkpoint
+
+The first native component batch ended after 580 units with exit 101 and no linked hub component. The generation's `cargo-release-00-lean-b0.log` records that the host broker refused `semio_framework_manifest_arg_schema` after 120 seconds while Cargo held unit locks. The unit never ran. This was a temporary capacity refusal, and the second component batch continues in the same live driver. See [native diagnostics](B0-RELEASE-FAILURE.md).
+
+Canonical frontend linkage resolved all 2,649 modules after the ordinary mesh callback integration and named worker entry (`20270101T073417428Z-1822-s05fl5`). Texture framing is repaired and passes OBJ plus embedded GLB checks. See [texture repair](TEXTURE-FILE-ENCODING-REPAIR.md).
+
+Before authorizing promotion, the packed browser journey now requires the large static glTF fixture to launch the specific surface worker and the small static and held-morph fixtures to preserve their separate paths. The actual Vite-bundled worker name and eight oracle rays passed (`20270101T073346732Z-65759-4a78yp` and `20270101T073417428Z-1823-9prirq`). The packed probe TypeScript closure passed (`20270101T073417429Z-1832-vom1dy`). The real capture browser probe has still not started, and the editor's viewport provider is temporarily withheld so the new registration cannot activate before that check.
+
+### 07:41 UTC retry checkpoint
+
+The second native batch also ended exit 101 without a linked component. The component driver classified the completed attempt as temporary compiler admission/memory failure and automatically retried after releasing the earlier Cargo unit locks. The retry has reused 387 units and is still waiting for the host to grow the manifest argument schema grant. The existing job remains the sole descriptor producer.
+
+The viewport journey now sends physical mouse input at the canvas bounds through the event-source wrapper, because the canvas itself has pointer events disabled by the R3F event source. The updated probe passed strict scoped TypeScript (`20270101T074059610Z-17826-qwhdyj`). The 32-case mounted suite passed after adding retirement for stale displayed geometry (`20270101T073929585Z-95550-01n2ma)). The 20-case static binding suite with the latest manager-point contract also passed (`20270101T074030417Z-77426-42welw`).
+
+The real Chrome capture process remains in host memory admission. The available local browser surface does not offer an already-running browser in this chat. The fleet readiness store could not be read, so no additional verified runner was selected. No Pages receipt has been published.
+
+### 07:45 UTC live picker activation
+
+The Chromium pointer-capture probe exited 0 (`20270101T070751772Z-94434-ec863s`). It used the real connected R3F manager and verified capture acquisition, capture retirement on pending movement, suppression of the cancelled up/click, and a fresh successful click with no page errors. The isolated harness used a Three port fixture and host-style capture cleanup.
+
+The live viewport provider is restored after rechecking both tested gate and event-adapter source hashes (`20270101T074321984Z-13042-5y7fay`). Canonical React linkage again resolved all 2,649 modules (`20270101T074410516Z-77380-kt1iki`), and the actual mounted renderer suite passed 32 cases (`20270101T074410519Z-77382-m201tl`). Scoped actual host/Canvas typechecking is in host memory admission. The packed release must still witness the correct worker and front/back selection paths.
+
+The descriptor driver has automatically started another attempt after temporary compiler admission failures and switched to the single component pass. Its first report processed 13 units and reused 25. No verified Pages candidate or installed publication receipt has appeared.
+
+At 07:51 UTC the current single native pass advanced beyond the previous manifest argument schema admission point. It recorded 458 units processed and 454 reused, and was requesting growth for the store engine owners unit (`20270101T075109905Z-33853-v89smg`). It has not yet published either browser component or produced a verified Pages candidate.
+
+### 07:59 UTC fresh native source capture
+
+The older immutable source cut failed with Rust E0521 in the window-kits media add-on. The live source already uses a fallible, owning action ID constructor. The ownership and diagnostic checks are in [WINDOW-KITS-LIFETIME-OWNERSHIP.md](WINDOW-KITS-LIFETIME-OWNERSHIP.md) and [WINDOW-KITS-RELEASE-DIAGNOSTIC.md](WINDOW-KITS-RELEASE-DIAGNOSTIC.md). That build cannot pick up the fix, so its watcher group was interrupted and returned 130. The replacement canonical descriptor-and-stage run `20270101T075859574Z-78591-6jgdnd` has passed the Store descriptor preflight and source admission. It is the only primary release driver.
+
+The candidate smoke runs the large static glTF picking journey in a fresh context of the same admitted Chromium process as the cold startup, edit, export and offline checks. The verified receipt comes after both journeys. Strict smoke TypeScript passed (`20270101T075531144Z-91016-tgpjx1`). The updated promotion contract also requires an admitted installed-checkout smoke for later watcher starts. The watcher lifecycle and all seven packed-component byte/custody fixtures passed (`20270101T075933138Z-23474-h7xln6`). The live watcher predates the installed-smoke command edit, so its installed verification must be checked separately if that step fails.
+
+The isolated production snapshot-to-submit comparison used an asset with 115,200 triangles and checked hit face and distance against Three. Packed submissions took 2.02, 6.35 and 1.88 ms, compared with 4.87, 3.88 and 5.13 ms for the generic path (`20270101T075436372Z-10644-3lm4bu`). These are submission timings. The packed browser journey measures visible hover and click responses independently.
+
+The first live host/Canvas typecheck was stopped by the memory watchdog at 1,047 MiB RSS on a 1,024 MiB reservation. The supported default `repo typecheck` retry is waiting for capacity with the actual renderer import closure. There is still no installed release receipt in the Pages checkout.
+
+### 08:05 UTC offline Cargo authority retry
+
+The fresh 07:59 attempt reached live-workspace Cargo synchronization before it emitted a new immutable cut. The lease registry showed `repo:compiler-writer:headroom`, with no stale holders from the earlier interrupted producer and no lock wait edges. The preparation child had `CARGO_NET_OFFLINE=false`. That mode requests a full compiler allocation for possible registry writes. The offline mode retains the same canonical source custody and needs only the configured lock-publication storage. An earlier build populated the Cargo dependencies used by these targets. No safe material disk reclaim was found in the repository cache audit. See [FRESH-DESCRIPTOR-RETIREMENT.md](FRESH-DESCRIPTOR-RETIREMENT.md) and [DISK-RECLAIM-AUDIT.md](DISK-RECLAIM-AUDIT.md).
+
+The online attempt was interrupted before descriptor production. The new primary controller is `release-stage-bound-jan01-0803-offline.log` with the matching fresh descriptor log, `CARGO_NET_OFFLINE=true`, one Cargo job, and the same attestation and promotion checks. The new controller also includes the admitted checkout smoke. It passed Store descriptor preflight and is waiting for host memory admission before taking the source cut. The Pages checkout still has no receipt. The fleet store answered status intermittently, with no eligible execution established for this release. The hidden inner progress reason was reported as `g1-m10-1141`.
+
+The typecheck has not acquired a compiler process. A sampled stack at 08:04:51 UTC shows its native CLI parked in `script_runtime::parking::door::park` before dispatch (`20270101T080451988Z-64676-rvglmw`). No typecheck verdict is available.
+
+### 08:09 UTC hub workspace membership repair
+
+The first offline retry passed memory admission and browser support generation. Before source capture, Cargo synchronization refused the absent manifest for `semio-hub-inference-routes`, which the live hub workspace, routing crate and lock file already declared. The replica reported convergence and the exact restore dry run found no prior deletion. The package manifest was supplied from the current lock, source and nearby workspace conventions. Offline locked Cargo metadata confirmed the package's existing Rust root and 12 dependencies (`20270101T080809987Z-37880-tkkp68`). See [HUB-INFERENCE-ROUTES-MANIFEST.md](HUB-INFERENCE-ROUTES-MANIFEST.md).
+
+The release preflight now invokes the same hub workspace-member arrival guard before descriptor admission. The guard passed against the repaired workspace (`20270101T080908199Z-14575-4pe1qe`). The updated release regression failed before adding the guard (`20270101T080853094Z-95135-kvhql8)) and passed afterward (`20270101T080908166Z-14588-m2cww7`). The absent-manifest blocker `g1-m10-1143` is resolved. Cargo compilation of this source is pending. The 08:08 offline descriptor-and-stage driver is the only primary release driver and is still in host memory admission. The checkout still has no publication receipt.
+
+At 08:14 UTC an isolated two-state fixture exercised the release preflight against a simulated unavailable replica. Both the preflight and independent offline Cargo metadata rejected the missing member and accepted the same workspace after the manifest appeared (`20270101T081447598Z-84122-drfedn`). An exploratory run without a replica or tracked-file history established the underlying guard's intentionally different no-replica behavior. The test did not alter the live hub workspace. The compiler-specific cache collection dry run found zero eligible stale bytes and retained the active compiler lane. See [DISK-RECLAIM-AUDIT.md](DISK-RECLAIM-AUDIT.md).
+
+### 08:15 UTC native preparation progress
+
+The Cargo launcher now forwards filtered stderr while the child runs and retains bounded diagnostics for result handling. The real-child contract suite passed 12 tests and 171 assertions, including a child held open until its progress reached the parent, delayed sink ordering, admission-record filtering, and cancellation. The normal repo test-file request stayed parked, so the suite ran through a focused registered Bun invocation. See [CARGO-WRITER-STREAMING.md](CARGO-WRITER-STREAMING.md). The progress blocker `g1-m10-1141` is resolved. The 08:08 descriptor driver has not yet been admitted to capture the release source. The Pages checkout remains clean and has no release receipt.
+
+### 08:21 UTC release preparation resumed
+
+The 08:08 controller (`20270101T080829238Z-63171-3oq07w`) received its 768 MiB initial grant. Its first hub workspace synchronization finished and the driver now runs the separate `semio-plugin-describe` emitter workspace synchronization. No new immutable source cut or linked component has been reported yet. The expanded live preflight passed all eight checks, including the browser facade import (`20270101T082122606Z-29001-0q93e4`). The broader viewport typecheck is still parked before dispatch, and the final packed browser smoke and checkout installation are pending.
+
+### 08:24 UTC immutable release input verified
+
+The canonical 08:08 driver captured the source cut `b71578e054d6f91d4574730a51d795063d40f6f0461fbec817bef9beeeeed733`. Capture reported 212,560 files and 1,986 MiB in 100 seconds. Both the repaired window-kits media source and the newly mounted inference package manifest match the live bytes in this cut (`20270101T082433509Z-79440-79mnb0)). The cut contains the owning `ActionId::try_v1` call. Compiler storage verification passed. The linked components, packed browser smoke and installed checkout receipt are pending.
+
+At 08:25 UTC Cargo was producing compiler artifacts for the captured source. The canonical descriptor invocation reports one Cargo job, offline Cargo and disabled incremental output. The release driver has not yet reported a terminal compiler result.
+
+### 08:38 UTC emitter and durable preflight regression
+
+The release regression now runs the absent/arrived hub member fixture directly and compares both outcomes with independent offline Cargo metadata. It passed together with the original packed core and promotion custody cases (`20270101T083747566Z-48353-llb8p3`). The canonical descriptor driver has emitted 283 compiler artifacts from the frozen source, with serial memory fallbacks. Its emitter cache receipt was stale against ten changed source observations, beginning with Cargo.lock. The active authenticated run continues. See [fresh-emitter-rebuild-reason.md](fresh-emitter-rebuild-reason.md).
+
+At 08:47 UTC the new emitter had produced 393 compiler artifacts. Its manifest argument schema unit was admitted after a supplemental memory grant and emitted a library artifact (`20270101T084752189Z-23609-bjsppm`). Earlier component runs had stalled at admission for that crate. The canonical build is still active with the verified source cut and the Pages checkout has no installed release receipt.
+
+### 09:30 UTC Store verifier lifetime and fresh retry
+
+The 08:08 controller ended with exit 1 during the descriptor emitter, after 598 compiler artifacts. The immutable cut lacked the `'static` verifier bound required by owned record snapshot open and erased retirement. Rust reported E0310 in the Store member-open crate. The live trait already contains the peer's owning bound. Its non-test drawing verifier and the unit-struct default and test verifiers own their inputs. See [MEMBER-VERIFIER-LIFETIME-AUDIT.md](MEMBER-VERIFIER-LIFETIME-AUDIT.md). The structural audit did not compile the crate. Blocker `g1-m10-1149` remains accepted until the exact fresh build passes it.
+
+The sole replacement controller started with the new `release-stage-bound-jan01-0930-offline.log` and matching descriptor log, offline Cargo, one compiler job, and the same exact core, smoke and installation gates. The 08:08 job is terminal. There is still no release installed in the Pages checkout.
+
+At 09:53 UTC the fresh 09:30 controller was still in initial host memory admission after passing the expanded preflight. The older requests in its queue belong to separate active work. A sampled 512 MiB request was recorded as waiting with zero reserved memory. There was no established stale claim or supported reclaim action. The fleet hosts report showed no confirmed eligible executor for this build. See [QUEUE-ADMISSION-AUDIT.md](QUEUE-ADMISSION-AUDIT.md). The full viewport typecheck remains parked, and the checkout has no installed release receipt.
+
+At 10:11 UTC the primary 09:30 release controller and the broader viewport typecheck were still live. The release remained in initial shared host memory admission after approximately 40 minutes in the command queue. It had not captured a source cut or started the emitter. The audit established no safe claim to reclaim and no verified fleet substitute. The dedicated Pages checkout was clean in the latest read-only check (`20270101T100702367Z-85361-bqrn6b`). Candidate smoke, checkout installation, and installed smoke still require successful descriptor production.
+
+At 10:14 UTC both live command handles answered without exiting. The release was still waiting for its initial memory grant and the typecheck still had no result. The fleet listed one free host, g1-m08, but its last setup attestation was 307 minutes old and its readiness loop was stopped. The latest Pages receipt check found no installed release. This was a verified wait.
+
+At 10:15 UTC both command handles were live. The release controller remained in initial host-memory admission and the full viewport typecheck had no terminal result. g1-m08 remained the only listed free fleet host and had no current verified readiness. The viewport event adapter and pick-gate hashes still match the Chromium capture receipt, and the production host retains the pick-gate provider. This repeats the same verified wait for the second consecutive goal turn after the 09:30 corrective work. There is still no installed release receipt.
+
+### 10:16 UTC blocked audit
+
+The same host-capacity dependency has persisted across three consecutive goal turns since the corrective release restart. Both the release controller and viewport typecheck answered their session polls without exiting. The release has not started the emitter. The local admission snapshot reports negative headroom, and the sole free fleet host g1-m08 still lacks current setup readiness. There is no established stale claim to recover. The Pages checkout has no installed release receipt. Both processes remain queued and undisturbed. Completion still requires successful descriptor output, exact candidate and installed browser verification, and staging in the Pages checkout.
+
+### 12:13 UTC resumed release and hub lock check
+
+The admitted 09:30 release controller is still live. It captured snapshot `b331755b1daf7352c4d2755cc72b336798a1fd0cc692c2b65edef1f3aaa2b256` after refreshing the hub Cargo lock inside the snapshot. Its Store verifier contains the owning lifetime bound and matches live bytes (`20270101T121217594Z-2717-pbhkky`). The native descriptor emitter is compiling. The viewport typecheck is still live and has no terminal result. g1-m22, the sole listed free fleet host, has no current setup attestation.
+
+The live hub lock and captured lock differ, and both prior stdio component source receipts name that lock. A managed offline Cargo metadata request was submitted for the live hub workspace to reconcile it under repository ownership. The final release guard still requires current source rows to match the frozen inputs before promotion. See [frozen-hub-lock-reconciliation.md](frozen-hub-lock-reconciliation.md). The Pages checkout has no staged release.
+
+### 12:20 UTC release source drift diagnostics
+
+A read-only comparison across the 16,119 distinct paths listed by the last two ordinary component receipts identified five frozen/live differences. Both historical receipts list the hub lock, two SPR module sources, the plugin host, and the renderer staging source (`20270101T121802556Z-36521-3rcd4y`). The currently compiling component receipts will determine the actual promotion inputs. A bounded independent sample of 150 glTF files matched. The managed live hub lock request is in host admission.
+
+The verifier still refuses any source mismatch and now reports a bounded file sample plus the full mismatch count for the failing receipt. Its simultaneous changed-required/new-optional regression failed before the change (`20270101T121836159Z-39349-yv8kth)) and passed afterward with the existing packed-core and promotion gates (`20270101T121858084Z-41797-4gtfny`).
+
+The current ordinary release produces the broader stdio components. The newer native browser-site route stages an invocation-bound local static candidate and emits exact native core observations, but it does not yet produce the Pages release manifest and offline shell expected by the full browser gate. See [GLTF-RELEASE-ROUTE-RECHECK.md](GLTF-RELEASE-ROUTE-RECHECK.md). The ordinary descriptor producer remains active.
+
+
+## Release custody and compiler checkpoint at 12:29 UTC
+
+The active b331755b1daf snapshot reached 615 native descriptor-emitter Cargo artifact records. The crate that failed with E0310 in the previous cut, semio_os_store_member_open_store, was freshly built successfully along with semio_os_store_space, semio_os_kernel and semio_framework_mesh_engine. Artifact check 20270101T122928574Z-152-uhpney and blocker g1-m10-1149 resolution record the recovery. The overall emitter, release components, packed run and install remain independently gated.
+
+The ordinary host and mesh components include the same glTF application identity and native editor/viewer creation functions as the narrow development alternates. The ordinary host's generated composition includes the glTF artifact contribution and its plugin consumes the prepared catalog. The supported production command therefore continues using the ordinary components. Final runtime verification uses the catalog and actual packed editing journey. The narrow alternate declaration is not treated as a production requirement.
+
+The additional native Pages candidate mode is reachable through the real dev entry. It retains source, catalog, licence and Vite generation custody, binds all browser core observations to encoded and decoded bytes, and packs with the canonical Pages loader, offline worker and receipt. The source cut has byte-identical glTF release registry, contribution, icon, social card and site declarations (20270101T122857156Z-97780-hih4wr). The command help and selection cover draw and stdio-gltf only. The broader ordinary native site selector continues accepting other registered sites without the Pages option. The neutral selector/entry and registered producer suite passed 4 tests and 95 assertions (20270101T122833642Z-96181-x131jq). The synthetic integration of the real Pages helpers passed 1 test and 7 assertions (20270101T122833643Z-96182-4h9erv). It does not issue the actual native stage capabilities. The observed ordinary browser core fields pass their real held group fixture, 7 tests and 121 assertions (20270101T122459105Z-77635-x8osj9).
+
+Two live app-channel barrels temporarily re-exported missing media-port-scope symbols. The module and callers were absent and the exports postdated the compiler cut. Both dangling exports were removed together. The formerly failing local browser bundle suite then loaded successfully. The Pages checkout still has only its original files.
+
+
+## Exact release handoff at 12:37 UTC
+
+The b331 native descriptor emitter published its completed prerequisite with result built and released the managed compiler lease. The later artifact test found that the glTF schema reader and Rust decoder defaulted missing opaque GLB omission provenance to false, while the authored JSON contract required a Boolean. Both readers and the schema now align, existing fixtures already supply the field, and the empty model constructor still explicitly sets false. The authoring and provenance checks passed 4 tests and 33 assertions (20270101T123646226Z-58693-g9n3pb). A precise Rust test for the snapshot root crate is scheduled separately.
+
+Because the Rust decoder changed, the completed emitter was preserved but the previous component cut was retired through its tracked process after the checkpoint, with exit 130 and released leases. The new managed native Pages route has its own completion log and will capture a fresh source cut. Its support, Vite, release pack and exact native core receipt are held in one invocation. The independent watcher validates its complete event, both glTF component observations, receipt identity, decoded native payload and full browser journey before invoking receipt-pinned Pages promotion.
+
+The native distribution receiver and release helper tests passed 6 tests and 38 assertions (20270101T123820044Z-69165-9qymfj). The existing receiver test now expects the current generation authority diagnostic and checks that a detached collector fails before opening storage. The superseded ordinary live-lock metadata query was cancelled after the handoff so the captured native release lock is the authoritative input. The local replica is healthy and shared services were left running.
+
+
+## Managed admission retry at 13:01 UTC
+
+The independent release guard and ordinary continuation regression passed 20270101T124028305Z-76690-br3mdl. The extra fixture rejects an incomplete native invocation, a receipt mismatch, missing glTF component observations, duplicate observations and an escaping module path. The destination remains untouched.
+
+The live source preflight passed all eight closure checks in 20270101T125928437Z-39876-9fk9mc. Scoped source-limit checks report zero violations. The process-level TypeScript/importer check did not run and was cancelled to remove the older queued request. Release-adjacent unit tests and the prior browser renderer harness provide their own separate evidence.
+
+The initial native Pages request waited before any script stages for over 23 minutes and was cancelled after confirming its exact waiting identity. The same canonical command was reissued with a 512 MB explicit initial reservation, one job, the earlier queue timestamp, and managed compiler growth available. Current process session 50404. The independent Rust provenance test remains scheduled as session 22791. The active release log is release-native-pages-jan01-1301-512mb.log.
+
+
+## Direct native release at 13:27 UTC
+
+The 512 MB request passed the capacity gate, then held its grant while waiting behind eight active compile jobs in a second scheduler. Its exact queued ticket was cancelled without interrupting those jobs. A direct managed release request then reached the live command after receiving exact request priority. It caught the native browser-site runner importing the component source-capture function from its old barrel. The import now points at the component capture owner and the entry test loads that exact module and checks its export (20270101T132615662Z-83902-17h19u, 3 tests and 12 assertions). The updated independent guard also accepts the managed run's successful terminal receipt and rejects a failed wrapper (20270101T131840815Z-35753-yitprd).
+
+The corrected direct job, session 44229 and log release-native-pages-jan01-1325-capture.log, passed memory admission and is preparing the exact component Cargo recipes under the source phase. No new cut or Pages candidate has been issued yet. The local process-collection dry run found zero reclaimable bytes (20270101T130615532Z-69669-4wy8s0) and the currently reporting fleet hosts had no eligible free worker.
+
+
+## Current captured release at 13:32 UTC
+
+Session 44229 captured the managed source image 85a88ac800a9d5544421688ec252ddf1e5f7e0a535e0c5b0ce8672eddf167c42 at /Users/ueli/.l/3f08/c/85a88ac800a9. It includes 212,981 files and 1,989 MiB. The native Rust snapshot root, authored schema and TypeScript reader are byte-identical to the strict provenance fix (20270101T133044307Z-3039-meriyl). Native describe reused the captured source identity. The emitter prerequisite has started and reserved compiler lane qafdfc6. No candidate or deployment receipt exists yet.
+
+
+## Shared Rust closure repair at 13:39 UTC
+
+Cut 85a88ac800a9 failed before Cargo compilation because os-spr channel declared and re-exported a nonexistent media-port scope module. Current WGPU save and the reactor already use those exports. The missing Rust implementation was added against the existing authored contract and mounted Rust test. The TypeScript reader and shared boundary corpus passed 2 tests and 24 assertions (20270101T133552942Z-16926-4xmw9e), including the exact Unicode and canonical generation limits. Scoped limits reported no violations on the changed channel source and module. The Rust production module still needs the actual native compiler. Blocker g1-m10-1156 is tracked.
+
+The focused glTF Rust provenance test started but stopped before compilation because its local nested Cargo registry lacked the pinned json 0.12.4 dependency in offline mode (20270101T123601821Z-52187-6v9r6e). A targeted managed fetch for that locked Cargo workspace remains queued as session 60434. The broad dry-run planner was cancelled so it does not draw capacity from the release.
+
+The current native production attempt is session 26841, log release-native-pages-jan01-1335-media.log. It was admitted and is capturing a new frozen cut with the media module. No release candidate or checkout change has occurred.
+
+
+## Current compiler run at 13:55 UTC
+
+Native Pages session 26841 captured cut 0ca8da3fe4b7d816ad9a5a5bd4d593271e3b8a74503d90f8a70978b267fccd42 at /Users/ueli/.l/3f08/c/0ca8da3fe4b7. Its media-port module and strict glTF snapshot decoder match the intended source byte for byte (20270101T134039898Z-61579-p5ewz8). Browser vendor support was published. The emitter has produced 483 Cargo artifact records with no hard error. semio_os_channel compiled freshly in this cut, so blocker g1-m10-1156 was resolved based on native compiler evidence.
+
+The targeted dependency fetch was converted from the generic 2,112 MB Cargo request to a 512 MB online locked metadata request for the same glTF workspace. The latter is session 95231, gltf-cargo-metadata-jan01-1343.log and its generated JSON result. It remains in the queue. No candidate has reached end-to-end Pages smoke or promotion yet.

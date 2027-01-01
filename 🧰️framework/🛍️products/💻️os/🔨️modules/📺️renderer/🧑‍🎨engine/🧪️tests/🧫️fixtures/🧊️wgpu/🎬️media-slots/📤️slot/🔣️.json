@@ -59,6 +59,54 @@
         null
       ],
       "token": "8f1fcedf756af72b24aa35556282393ea9036647d7a678f482ee4fa90e388718"
+    },
+    {
+      "name": "window-config-0",
+      "identity": [
+        "media.video.viewer",
+        "1",
+        "media-slot🎬",
+        "media",
+        "video.viewer",
+        17,
+        "document-7",
+        [
+          "artifact-media-export",
+          "video.viewer",
+          17,
+          "document-7",
+          "playback:out",
+          "7",
+          "3",
+          0,
+          "0"
+        ]
+      ],
+      "token": "6e81e3b141914016de0122482dbf668ea9152a5c9986d478e67a157282cbfc70"
+    },
+    {
+      "name": "window-config-18446744073709551615",
+      "identity": [
+        "media.video.viewer",
+        "1",
+        "media-slot🎬",
+        "media",
+        "video.viewer",
+        17,
+        "document-7",
+        [
+          "artifact-media-export",
+          "video.viewer",
+          17,
+          "document-7",
+          "playback:out",
+          "7",
+          "3",
+          0,
+          "18446744073709551615"
+        ]
+      ],
+      "token": "8c1de1a6c84e75613660f14b1980f3133cc4bcbbdb306bb4ba0a5d91393c3a8e"
     }
   ]
 }

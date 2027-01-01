@@ -26,6 +26,24 @@ const project=(input:unknown,options:Record<string,unknown>={})=>owner.rewriting
 const restore=(database:SqliteDatabase,options:Record<string,unknown>={})=>owner.rewritingSnapshotFromSqliteDatabase(database,options);
 async function oracle(input:unknown):Promise<Database>{return Database.deserialize(Buffer.from(await exportSqliteDatabase(await project(input))));}
 async function edited(db:Database):Promise<SqliteDatabase>{return importSqliteDatabase(db.serialize());}
+test("Rewriting exact scalar values survive independent SQLite storage and edits",async()=>{
+ const vector=JSON.parse(readFileSync(new URL("./🧫️fixtures/🔣️exact-values.json",import.meta.url),"utf8"));
+ const input=owner.parseRewritingArtifact(specimen());
+ input.parameterBindings.exact={kind:"object",values:{integer:{kind:"integer",value:vector.integer},reference:{kind:"ref",value:vector.reference},bytes:{kind:"bytes",value:Uint8Array.from(vector.bytes)},reserved:{kind:"object",values:{"~semio.property/v1~i:1":{kind:"string",value:"~semio.property/v1~b:AA=="}}}}};
+ const projected=await project(input),db=Database.deserialize(await exportSqliteDatabase(projected));
+ try{
+  const rows=db.query("SELECT v.variant,typeof(s.value) AS storage,s.value FROM rewriting_value v JOIN rewriting_scalar s ON s.value_id=v.id WHERE v.variant IN ('integer','ref','bytes') ORDER BY v.variant").all() as {variant:string;storage:string;value:string|Uint8Array}[];
+  expect(rows.map(row=>[row.variant,row.storage])).toEqual([["bytes","blob"],["integer","text"],["ref","text"]]);
+  expect(Array.from(rows[0]!.value as Uint8Array)).toEqual(vector.bytes);expect(rows[1]!.value).toBe(vector.integer);expect(rows[2]!.value).toBe(vector.reference);
+  expect(await restore(await edited(db))).toEqual(input);
+  await expect(project(input,{maxRows:projected.tables.reduce((sum,table)=>sum+table.rows.length,0)-1})).rejects.toThrow();
+  db.query("UPDATE rewriting_scalar SET value=? WHERE value_id=(SELECT id FROM rewriting_value WHERE variant='bytes')").run("not a blob");
+  await expect(restore(await edited(db))).rejects.toThrow();
+  db.query("UPDATE rewriting_scalar SET value=? WHERE value_id=(SELECT id FROM rewriting_value WHERE variant='bytes')").run(Uint8Array.from(vector.bytes));
+  db.query("UPDATE rewriting_scalar SET value='12x' WHERE value_id=(SELECT id FROM rewriting_value WHERE variant='integer')").run();
+  await expect(restore(await edited(db))).rejects.toThrow();
+ }finally{db.close();}
+});
 for(const word of fixture.binary64Bits)test("Rewriting independently reserialized complete IEEE word "+word,async()=>{const input=specimen(word),db=await oracle(input);try{expect(db.query("PRAGMA integrity_check").get()).toEqual({integrity_check:"ok"});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);const row=(db.query("SELECT x_ieee754_bits,x_numeric_class,x FROM rewriting_layout LIMIT 1") as unknown as {safeIntegers(on:boolean):{get():{x_ieee754_bits:bigint;x_numeric_class:string;x:number|null}}}).safeIntegers(true).get();expect(BigInt.asUintN(64,row.x_ieee754_bits)).toBe(BigInt("0x"+word));const view=new DataView(new ArrayBuffer(8));view.setBigUint64(0,BigInt("0x"+word));const number=view.getFloat64(0);if(Number.isNaN(number))expect(row.x).toBeNull();else if(Object.is(number,-0))expect(row.x_numeric_class).toBe("finite");db.exec("UPDATE jack_document SET name='independently edited literal'");const expected=owner.parseRewritingArtifact(input);expected.workingGraph.name="independently edited literal";expect(await restore(await edited(db))).toEqual(expected);}finally{db.close();}});
 test("Rewriting complete independent SQL entity census",async()=>{const db=await oracle(specimen());try{for(const [table,count]of Object.entries(fixture.tableRowCounts))expect((db.query("SELECT COUNT(*) AS count FROM "+table).get() as {count:number}).count).toBe(Number(count));}finally{db.close();}});
 const malformed=[

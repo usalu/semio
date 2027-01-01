@@ -1,4 +1,6 @@
 [
   { "name": "tab preferences are blocked but drawing storage is present", "indexedDB": true, "unsaved": false },
-  { "name": "the drawing database is unavailable", "indexedDB": false, "unsaved": true }
+  { "name": "the drawing database is unavailable", "indexedDB": false, "unsaved": true },
+  { "name": "the worker rejects module startup", "indexedDB": true, "unsaved": false, "refusal": "worker" },
+  { "name": "the decoder rejects gzip", "indexedDB": true, "unsaved": false, "refusal": "gzip" }
 ]

@@ -114,7 +114,7 @@ test("leave follows queued hover and precedes re-entry without ending a gesture"
     session.pointerMove(20, 20, none);
     release();
     for (let turn = 0; turn < 20; turn++) await Promise.resolve();
-    const expected = db.query("SELECT CASE WHEN ? THEN json_array(canvasPointerMove,canvasPointerLeave,canvasPointerMove) ELSE json_array() END AS value").get(row.hover ? 1 : 0) as { value: string };
+    const expected = db.query("SELECT CASE WHEN ? THEN json_array(?, ?, ?) ELSE json_array() END AS value").get(row.hover ? 1 : 0, "canvasPointerMove", "canvasPointerLeave", "canvasPointerMove") as { value: string };
     expect(JSON.parse(expected.value)).toEqual(row.expected);
     expect(sent).toEqual(row.expected);
   }
@@ -130,4 +130,56 @@ test("hover leave does not release an active gesture", async () => {
   session.pointerUp(30, 30, none);
   expect(sent).not.toContain("canvasPointerLeave");
   expect(sent).toContain("canvasPointerUp");
+});
+
+
+test("stationary local hover follows moving layer frames and stays cleared after leave", async () => {
+  const cases = (await import("../🧫️fixtures/hover-moving.json")).default;
+  const db = new Database(":memory:");
+  const previous = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = () => 0;
+  try {
+    for (const row of cases) {
+      let frame = row.frames[0]!;
+      const session = new JsonLayersCanvasSession(() => JSON.stringify([{ role: "meta", utility: "select", hover: false }, { id: "wall", kind: "line", ...frame, y0: 0, y1: 0 }]), { x: 0, y: 0, zoom: 1 }, () => {});
+      session.setSize(640, 480, 1);
+      session.pointerMove(row.pointer[0]!, row.pointer[1]!, none);
+      for (frame of row.frames) {
+        session.syncLayersJson();
+        const oracle = db.query("SELECT CASE WHEN ? BETWEEN ? AND ? THEN ? ELSE NULL END AS hit").get(0, frame.x0, frame.x1, "wall") as { hit: string | null };
+        expect(oracle.hit).toBe(frame.expected);
+        expect(session.localHoverId()).toBe(frame.expected);
+      }
+      session.pointerHoverLeave();
+      session.syncLayersJson();
+      expect(session.localHoverId()).toBeNull();
+    }
+  } finally {
+    globalThis.requestAnimationFrame = previous;
+    db.close();
+  }
+});
+
+
+test("layer sync never invents hover without an idle pointer or during a press", () => {
+  const previous = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = () => 0;
+  try {
+    const picture = JSON.stringify([{ role: "meta", utility: "select", hover: false }, { id: "wall", kind: "line", x0: -50, y0: 0, x1: 50, y1: 0 }]);
+    const session = new JsonLayersCanvasSession(() => picture, { x: 0, y: 0, zoom: 1 }, () => {});
+    session.setSize(640, 480, 1);
+    session.syncLayersJson();
+    expect(session.localHoverId()).toBeNull();
+    session.pointerMove(320, 240, none);
+    expect(session.localHoverId()).toBe("wall");
+    session.pointerDown(320, 240, 0, false, none);
+    session.pointerMove(330, 240, none);
+    session.syncLayersJson();
+    expect(session.localHoverId()).toBeNull();
+    session.pointerCancel();
+    session.syncLayersJson();
+    expect(session.localHoverId()).toBeNull();
+  } finally {
+    globalThis.requestAnimationFrame = previous;
+  }
 });

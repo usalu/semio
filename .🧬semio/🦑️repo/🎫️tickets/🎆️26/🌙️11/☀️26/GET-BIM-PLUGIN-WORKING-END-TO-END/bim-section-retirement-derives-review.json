@@ -1,0 +1,68 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs",
+      "before": "bd71db99beb4b8f6d06298fc8baebb8a4b82d52a8b91a384d6ed3e0f0de8a2e9",
+      "after": "bc151ac7722c24d1a273140c2a6afb844f94d8aa3a5613d0f54ff749587c258c",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "6d84d5ddf469ff7a2a0d53b7529813a5c9f56a74ffffbb48576e4a1fda40779f",
+      "after": "2d41975dc84b631516609d9c30b83feefa1b68d0bf186ace3e882f44cb9c5538",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🧫️outline.json",
+      "before": null,
+      "after": "7e2526ee0d40e4392ffcbd1d0f4d3f2877752c8ec37fc1556837b58d4eb8bc16",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🧫️retention.json",
+      "before": null,
+      "after": "b1d1408dcbe9cb5c24f0096eb79908e48103564b1dae7397688f1a1330c28d7f",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🧫️visibility.json",
+      "before": null,
+      "after": "f887ea7fcaef0e914d65f15857c42c7d38a5a1aadfdc11acbe7815fc768d3923",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs",
+      "before": "f25f3d60d2e81b6a20e172ca5086fc322bad5d9d5a9d406d8f15faec01f9406c",
+      "after": "5fd481697a266651b0801728ec4f9252a6a4f24da34264d86b4e23aaf11f5c85",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "64745c08b6fbeeb62cdb4b58e907c5face089998ee43419a465ced017233996e",
+      "after": "2566b5d6cc32558527e664302d1f701774cf199964471f4c97488eeb9c71a87d",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/📐️geometry/⚙️engine/🔲️rect-shapes/🦀️.rs",
+      "before": "d218f3fb548a9632f0997b248fdbd51887de19444dd09f534a5d807431e3f702",
+      "after": "b7200835aa925e7d104c8a9b9f4df8363531f720462b89959dfe219d9da10606",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/📐️geometry/🗂️spatial-grid/🦀️.rs",
+      "before": "0725ff8fd1ddfb651bf73b3174c0f838daa582eacf2417a0560e48186d1ac4f8",
+      "after": "4693bb463086ae4a856bf3c0aabb4b668c465d67cc4012bb227542f1dbd97f75",
+      "source": "object"
+    }
+  ]
+}

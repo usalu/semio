@@ -1,0 +1,98 @@
+{
+  "rows": [
+    {
+      "id": "start",
+      "label": "Atrium",
+      "selected": true
+    },
+    {
+      "id": "east",
+      "label": "Élévation est",
+      "selected": false
+    },
+    {
+      "id": "ground",
+      "label": "Erdgeschoss",
+      "selected": false
+    },
+    {
+      "id": "west",
+      "label": "Élévation ouest",
+      "selected": false
+    },
+    {
+      "id": "south",
+      "label": "Südflügel",
+      "selected": false
+    }
+  ],
+  "keys": [
+    {
+      "key": "e",
+      "ms": 100,
+      "active": "east",
+      "handled": true
+    },
+    {
+      "key": "e",
+      "ms": 200,
+      "active": "ground",
+      "handled": true
+    },
+    {
+      "key": "l",
+      "ms": 250,
+      "active": "west",
+      "handled": true
+    },
+    {
+      "key": "e",
+      "ms": 1000,
+      "active": "east",
+      "handled": true
+    },
+    {
+      "key": "l",
+      "ms": 1100,
+      "active": "east",
+      "handled": true
+    },
+    {
+      "key": "f",
+      "ms": 1200,
+      "ctrlKey": true,
+      "active": "east",
+      "handled": false
+    },
+    {
+      "key": "Enter",
+      "ms": 1250,
+      "isComposing": true,
+      "active": "east",
+      "handled": false
+    },
+    {
+      "key": "s",
+      "ms": 1900,
+      "active": "south",
+      "handled": true
+    },
+    {
+      "key": "u",
+      "ms": 2050,
+      "active": "south",
+      "handled": true
+    }
+  ],
+  "locale": "de",
+  "prefixes": [
+    [
+      "Él",
+      "el"
+    ],
+    [
+      "Sü",
+      "su"
+    ]
+  ]
+}

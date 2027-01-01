@@ -99,7 +99,7 @@ fn the_catalogue_stamps_every_section_and_never_pages() {
     drain_retired_ui_owners();
     let scene = scaled_scene(SCALE_KINDS);
     let windows = TreeWindows::unhosted();
-    let tree = render(&scene, labels(), &windows).expect("an oversized catalogue must be admitted");
+    let tree = render_snapshot(&scene.board_snapshot, labels(), &windows).expect("an oversized catalogue must be admitted");
     let nodes = child_of(&tree, NODES_SECTION);
     assert_eq!(window_of(nodes).expect("the nodes section must stamp its window").total as usize, SCALE_KINDS);
     assert!(!nodes.children.is_empty(), "the open nodes section must materialise its first window");
@@ -132,7 +132,7 @@ fn a_catalogue_window_materialises_its_slice_with_row_activations_intact() {
     let (offset, rows) = (40u32, 9u32);
     let view = semio_plugin::ViewModel { tree_windows: vec![request(NODES_SECTION, Some(true), offset, rows)], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     let windows = TreeWindows::for_body(&view, PUZZLE2D_PLAY_BODY_CATALOGUE);
-    let tree = render(&scene, labels(), &windows).expect("a windowed catalogue must be admitted");
+    let tree = render_snapshot(&scene.board_snapshot, labels(), &windows).expect("a windowed catalogue must be admitted");
     let nodes = child_of(&tree, NODES_SECTION);
     assert_eq!(window_of(nodes).expect("stamped window").offset, offset);
     assert_eq!(nodes.children.len(), rows as usize);
@@ -158,7 +158,7 @@ fn handle_and_edge_catalogue_rows_do_not_activate_node_placement() {
         ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
     };
     let windows = TreeWindows::for_body(&view, PUZZLE2D_PLAY_BODY_CATALOGUE);
-    let tree = render(&scene, labels(), &windows).expect("catalogue sections");
+    let tree = render_snapshot(&scene.board_snapshot, labels(), &windows).expect("catalogue sections");
     assert_eq!(activation_of(child_of(child_of(&tree, NODES_SECTION), &format!("{NODES_SECTION}.kind-0"))).as_deref(), Some("addNode"));
     for (section, id) in [(HANDLES_SECTION, "joint"), (EDGES_SECTION, "link")] {
         let row = child_of(child_of(&tree, section), &format!("{section}.{id}"));

@@ -1,0 +1,62 @@
+[
+  {
+    "name": "funded same source",
+    "owner": 1,
+    "pendingOwner": 1,
+    "grant": true,
+    "snapshot": 2,
+    "lease": 2,
+    "retireGrant": true,
+    "alias": true,
+    "accept": true,
+    "retired": true
+  },
+  {
+    "name": "short birth grant",
+    "owner": 1,
+    "pendingOwner": 1,
+    "grant": false,
+    "snapshot": 2,
+    "lease": 2,
+    "retireGrant": true,
+    "alias": false,
+    "accept": false,
+    "retired": true
+  },
+  {
+    "name": "foreign owner",
+    "owner": 1,
+    "pendingOwner": 3,
+    "grant": true,
+    "snapshot": 2,
+    "lease": 2,
+    "retireGrant": true,
+    "alias": true,
+    "accept": false,
+    "retired": true
+  },
+  {
+    "name": "different leased source",
+    "owner": 1,
+    "pendingOwner": 1,
+    "grant": true,
+    "snapshot": 2,
+    "lease": 3,
+    "retireGrant": true,
+    "alias": true,
+    "accept": false,
+    "retired": true
+  },
+  {
+    "name": "short retirement grant",
+    "owner": 1,
+    "pendingOwner": 1,
+    "grant": true,
+    "snapshot": 2,
+    "lease": 2,
+    "retireGrant": false,
+    "alias": true,
+    "accept": true,
+    "retired": false
+  }
+]

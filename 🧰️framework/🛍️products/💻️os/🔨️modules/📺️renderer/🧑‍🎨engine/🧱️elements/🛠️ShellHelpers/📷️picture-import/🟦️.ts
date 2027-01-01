@@ -6,7 +6,7 @@
 import type { AppDefinition } from "@semio-tech/framework";
 import { MEDIA_SNIFF_BYTES_V1, mediaContentTypeV1, PICTURE_ORIGINAL_BYTES_ARG, PICTURE_MEDIA_TYPES_V1 } from "../🖼️media-clipboard/🧭️route/🟦️.ts";
 import type { DocumentOriginalKeeper } from "../🗄️document-originals/🟦️.ts";
-import { drawPictureOrientationV1, readWebpOrientationV1 } from "./🧭️webp-orientation/🟦️.ts";
+import { drawPictureOrientationV1, prepareWebpDecodeV1, readWebpOrientationV1 } from "./🧭️webp-orientation/🟦️.ts";
 
 export { PICTURE_ORIGINAL_BYTES_ARG };
 
@@ -192,8 +192,8 @@ async function inspectBrowserPictureExtentV1(file: Blob, { width, height }: Pict
 /** 🌐️ Decodes with the browser and draws an upright preview, including WebP orientation across browser engines. */
 export const browserPictureCodec: PictureCodecV1 = Object.assign(async (file: Blob): Promise<PictureRasterV1> => {
   const webp = file.type === "image/webp";
-  const orientation = webp ? await readWebpOrientationV1(file) : 1;
-  const bitmap = await createImageBitmap(file, { imageOrientation: webp ? "none" : "from-image" });
+  const { source, orientation } = webp ? await prepareWebpDecodeV1(file) : { source: file, orientation: 1 };
+  const bitmap = await createImageBitmap(source, { imageOrientation: webp ? "none" : "from-image" });
   const width = orientation >= 5 ? bitmap.height : bitmap.width;
   const height = orientation >= 5 ? bitmap.width : bitmap.height;
   const draw = (width: number, height: number) => {

@@ -16,6 +16,7 @@ fn context_menu_groups_follow_the_neutral_cases() {
             arrangement_count: selection["arrangementCount"].as_u64().unwrap() as usize,
             arrangeable: flag("arrangeable"),
             geometric: flag("geometric"),
+            boolean_combinable: selection["booleanCombinable"].as_bool().unwrap_or(false),
             paths: flag("paths"),
             outlinable: selection["outlinable"].as_bool().unwrap_or(false),
             booleans: selection["booleans"].as_bool().unwrap_or(false),

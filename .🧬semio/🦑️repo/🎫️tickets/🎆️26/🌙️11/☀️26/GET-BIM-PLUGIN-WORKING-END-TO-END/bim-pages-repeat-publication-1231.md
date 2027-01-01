@@ -1,0 +1,19 @@
+# BIM Pages repeat publication
+
+The Pages installer previously rejected a reviewed checkout containing `.semio-site.json`, the receipt produced by its own successful publication. The existing receipt is now accepted when its bytes and mode match the pinned checkout inventory. It is included in the replacement plan and the new receipt is verified in the final tree. Baseline validation still rejects changes to the prior receipt.
+
+The existing isolated acceptance rehearsal now begins with a valid prior publication receipt. Red run `20261231T192816317Z-51563-qjc6kj` failed at the inventory guard before reaching acceptance. Green run `20261231T192832128Z-54981-jx8vbs` passed 18 tests with 96 assertions across the installation rehearsal, promotion and browser-suite capture. The rehearsal demonstrated refusal of a changed receipt, explicit recovery of an interrupted synthetic publication, and replacement with the exact next receipt while preserving both retained asset cohorts and the fixture Git index and HEAD. It did not write the actual Pages checkout.
+
+The current native continuation remains at tile-cover, position 249 of 254. Read-only inspection verified the six remaining Cargo manifests and their directly declared local dependency manifests and sources against the frozen input and active pool. Registry resolution and lockfile generation remain the actual native gate.
+
+## World draw evidence
+
+The World acceptance witness now checks that the renderer actually drew the requested mesh. It uses the paired mesh and instance in the last draw or an unambiguous interaction ID in the full draw receipt. Mixed-mesh interaction groups cannot satisfy the witness. The matching pass is linear in instances and drawn IDs. Tests include painted meshes that are not the last draw, because large scenes cannot rely on render order. The exact visual-check fixture also covers the four existing English and German outline checks. Run `20261231T193101588Z-86532-ntopll` passed 17 tests with 56 assertions. The 89-file browser-suite identity at that point was `21f1a526b1f770afd9eaee9884bdc47c519875f64b4f01f2e0b52e765d38210f`. Mounted execution against the actual candidate remains pending.
+
+## r07 focus recovery and native progress
+
+The Plan and Section outline now restores focus to its owning drawing surface if the focused outline disappears. It preserves intentional movement to other controls and whole-component teardown. The exact r06 fixture demonstrated focus falling to the document body in run `20261231T193023640Z-78246-7szja1`. Run `20261231T193423030Z-23502-s2bd72` passed 131 assertions against the staged change in English and German, including StrictMode. See [the outline focus report](bim-outline-disappearance-focus-1231.md). Real browser and assistive-technology execution remain pending.
+
+The r07 review is `a2ff6304b80b3abf2077ea013ff586c4bca0a17047c31ea0583880dd0d44a199` and the selection is `49989fe846bc4376b1f3ed5c2423105df539b326d71b3dfa96b30803c72ec0b3`. Run `20261231T193426203Z-24130-ntp0s6` checked all 98 release preimages. Continuation `20261231T193445735Z-27010-ab9iv4` took over the release handoff while the original resolver and verifier continued running. The installed browser-suite identity readback is still `21f1a526b1f770afd9eaee9884bdc47c519875f64b4f01f2e0b52e765d38210f` for the authored tests that will verify the eventual candidate. The combined fixture, visual proof, promotion and capsule suite passed 24 tests in `20261231T193135413Z-93792-z0xtny`.
+
+Tile-cover exited successfully after locking 84 packages. The native resolver reached 250 of 254 workspaces and its pixels-pattern child `20261231T193443042Z-26546-6i1uih` is live and waiting for capacity. The native stage and canonical source artifacts have yet to be issued. No build was installed in the Pages checkout.

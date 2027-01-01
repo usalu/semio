@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "interactive": true,
+      "toolOwns": false,
+      "allowed": true
+    },
+    {
+      "interactive": false,
+      "toolOwns": false,
+      "allowed": false
+    },
+    {
+      "interactive": true,
+      "toolOwns": true,
+      "allowed": false
+    },
+    {
+      "interactive": false,
+      "toolOwns": true,
+      "allowed": false
+    }
+  ]
+}

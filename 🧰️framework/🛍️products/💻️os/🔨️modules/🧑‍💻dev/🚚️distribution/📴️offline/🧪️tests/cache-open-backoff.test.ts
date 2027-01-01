@@ -37,7 +37,7 @@ for (const failure of fixture.probeFailures) for (const offline of [false, true]
         await stranded.promise;
       }
       return { match: async (key: string) => {
-        const path = files.find(file => key.endsWith("/" + file.sha256))!.path;
+        const path = files.find(file => key.endsWith(`/__semio/${file.sha256}/${file.bytes}`))!.path;
         return new Response(fixture.files[path as keyof typeof fixture.files]);
       } };
     } },

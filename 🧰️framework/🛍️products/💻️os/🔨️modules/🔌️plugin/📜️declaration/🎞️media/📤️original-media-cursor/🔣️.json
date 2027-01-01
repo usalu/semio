@@ -1,0 +1,48 @@
+[
+  {
+    "pages": [],
+    "bytes": [],
+    "donation": {
+      "denied": "retained",
+      "funded": "moved",
+      "replay": "refused"
+    },
+    "media": {
+      "mode": "intrinsicBytes",
+      "schema": "block5d.catalog.geometry.bundle.v1"
+    }
+  },
+  {
+    "pages": [
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        4
+      ],
+      [
+        5,
+        6
+      ]
+    ],
+    "bytes": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "donation": {
+      "denied": "retained",
+      "funded": "moved",
+      "replay": "refused"
+    },
+    "media": {
+      "mode": "intrinsicBytes",
+      "schema": "block5d.catalog.geometry.bundle.v1"
+    }
+  }
+]

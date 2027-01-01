@@ -126,11 +126,10 @@ pub fn create_nest3d_editor() -> semio_plugin::AppDefinition {
     let example = ActionArgDef::select(
         "exampleId",
         LocalizedLabel::native("Example", "Beispiel"),
-        vec![
-            ActionArgOption::new(crate::examples::mixed_carton_pallet::ID, crate::examples::mixed_carton_pallet::label()),
-            ActionArgOption::new(crate::examples::loaded_container::ID, crate::examples::loaded_container::label()),
-            ActionArgOption::new(crate::examples::additive_build_volume::ID, crate::examples::additive_build_volume::label()),
-        ],
+        crate::examples::example_source_slice()
+            .iter()
+            .map(|source| ActionArgOption::new(source.id(), source.label().clone()))
+            .collect::<Vec<_>>(),
     );
     let size = |width: f64, depth: f64, height: f64| vec![text_arg("id", "Id (blank: next free)", "Id (leer: nächste freie)"), text_arg("label", "Label", "Bezeichnung"), number_arg("width", "Width (mm)", "Breite (mm)", width), number_arg("depth", "Depth (mm)", "Tiefe (mm)", depth), number_arg("height", "Height (mm)", "Höhe (mm)", height), number_arg("quantity", "Quantity", "Anzahl", 1.0)];
     let keys = || text_arg("keys", "Copies (blank: selected)", "Stücke (leer: gewählte)");

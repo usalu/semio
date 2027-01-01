@@ -4,6 +4,33 @@
       "repo",
       "dev",
       "browser-site",
+      "stdio-ifc-4x3",
+      "release",
+      "--pages-release"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "stdio-ifc-4x3",
+      "placement": "registered",
+      "pagesRelease": true
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "stdio-ifc-2x3",
+      "release",
+      "--pages-release"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
       "draw",
       "release"
     ],
@@ -290,6 +317,196 @@
       "release",
       "--compiler-placement=repository",
       "--dependency-metadata=framework"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "stdio-gltf",
+      "release",
+      "--pages-release"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "stdio-gltf",
+      "placement": "registered",
+      "pagesRelease": true
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "stdio-gltf",
+      "release",
+      "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--pages-release"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "stdio-gltf",
+      "placement": "registered",
+      "pagesRelease": true,
+      "componentSource": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "stdio-gltf",
+      "release",
+      "--pages-release",
+      "--pages-release"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "stdio-gltf",
+      "release",
+      "--pages-release",
+      "--dependency-metadata=workspace"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "stdio-gltf",
+      "release",
+      "--pages-release=preview"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "raster",
+      "release"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "raster",
+      "placement": "registered"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "raster",
+      "release",
+      "--pages-release"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--pages-release"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "draw",
+      "placement": "registered",
+      "pagesRelease": true
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "raster",
+      "release",
+      "--frontend-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--component-source=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "raster",
+      "placement": "registered",
+      "componentSource": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "frontendSource": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "raster",
+      "release",
+      "--frontend-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "raster",
+      "release",
+      "--component-source=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "--frontend-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--frontend-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "raster",
+      "release",
+      "--component-source=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "--frontend-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--dependency-metadata=hub"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--component-source=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "--frontend-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--pages-release"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "raster",
+      "release",
+      "--component-source=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "--frontend-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     ],
     "expected": null
   }

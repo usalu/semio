@@ -17,12 +17,12 @@
 //!   `objects` (`o` blocks), when present, DO map — one `SemioMesh` per `ObjObject`, using its
 //!   `faces` index membership to select which triangulated faces belong to it; when `objects` is
 //!   empty, every face lands in one `SemioMesh` named `"mesh-0"`.
-//! - OBJ has no material/texture/color model beyond the name-only `usemtl`/`mtllib` strings (no
+//! - OBJ has no material/texture model beyond the name-only `usemtl`/`mtllib` strings (no
 //!   embedded PBR values or texture bytes to map) — `materials`/`textures` stay empty,
 //!   `material_id` stays `None`.
 
 use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
+use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint3, SemioRgba};
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioUv;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology, STDIO_SEMIOMESH_DOCUMENT_SCHEMA};
 use {semio_plugin::ArtifactDeserializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
@@ -38,11 +38,11 @@ const INTO_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.semio", standard
 /// already resolved to absolute 0-based indices by the OBJ codec upstream (per `ObjFaceVertex`'s
 /// own doc comment) -- this only does the corner lookup + fan expansion.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn append_triangulated_face(from: &ObjSnapshot, face: &ObjFace, positions: &mut Vec<SemioPoint3>, normals: &mut Vec<SemioPoint3>, uvs: &mut Vec<SemioUv>) -> Result<(), String> {
+fn append_triangulated_face(from: &ObjSnapshot, face: &ObjFace, positions: &mut Vec<SemioPoint3>, normals: &mut Vec<SemioPoint3>, uvs: &mut Vec<SemioUv>, colors: &mut Vec<Option<SemioRgba>>) -> Result<(), String> {
     if face.vertices.len() < 3 {
         return Err(format!("obj face has {} corners, need at least 3", face.vertices.len()));
     }
-    let corner = |idx: usize| -> Result<(SemioPoint3, Option<SemioPoint3>, Option<SemioUv>), String> {
+    let corner = |idx: usize| -> Result<(SemioPoint3, Option<SemioPoint3>, Option<SemioUv>, Option<SemioRgba>), String> {
         let fv = &face.vertices[idx];
         let v = from.vertices.get(fv.vertex as usize).ok_or_else(|| format!("obj face references out-of-range vertex {}", fv.vertex))?;
         let position = SemioPoint3 { x: v.x, y: v.y, z: v.z };
@@ -54,7 +54,12 @@ fn append_triangulated_face(from: &ObjSnapshot, face: &ObjFace, positions: &mut 
             Some(ti) => Some(from.texcoords.get(ti as usize).map(|t| SemioUv { u: t.u, v: t.v }).ok_or_else(|| format!("obj face references out-of-range texcoord {ti}"))?),
             None => None,
         };
-        Ok((position, normal, uv))
+        let color = v.color.map(|rgb| {
+            if rgb.iter().any(|value| !value.is_finite() || !(0.0..=1.0).contains(value)) { return Err("invalid OBJ vertex color".to_string()); }
+            let linear = |value: f64| if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) };
+            Ok(SemioRgba { r: linear(rgb[0]) as f32, g: linear(rgb[1]) as f32, b: linear(rgb[2]) as f32, a: 1.0 })
+        }).transpose()?;
+        Ok((position, normal, uv, color))
     };
 
     let has_normals = face.vertices.iter().all(|fv| fv.normal.is_some());
@@ -62,8 +67,9 @@ fn append_triangulated_face(from: &ObjSnapshot, face: &ObjFace, positions: &mut 
 
     for i in 1..face.vertices.len() - 1 {
         for &corner_idx in &[0usize, i, i + 1] {
-            let (position, normal, uv) = corner(corner_idx)?;
+            let (position, normal, uv, color) = corner(corner_idx)?;
             positions.push(position);
+            colors.push(color);
             if has_normals {
                 normals.push(normal.expect("checked has_normals"));
             }
@@ -102,12 +108,14 @@ impl ArtifactDeserializer for SemioMeshFromObj {
             let mut positions = Vec::new();
             let mut normals = Vec::new();
             let mut uvs = Vec::new();
+            let mut colors = Vec::new();
             for &fi in &face_indices {
                 let index = usize::try_from(fi).map_err(|_| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("SemioMeshFromObj: face index {fi} out of range"))))?;
                 let face = from.faces.get(index).ok_or_else(|| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("SemioMeshFromObj: face index {fi} out of range"))))?;
-                append_triangulated_face(from, face, &mut positions, &mut normals, &mut uvs).map_err(|e| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("SemioMeshFromObj: {e}"))))?;
+                append_triangulated_face(from, face, &mut positions, &mut normals, &mut uvs, &mut colors).map_err(|e| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("SemioMeshFromObj: {e}"))))?;
             }
-            Ok(SemioPrimitive { id, topology: SemioTopology::Triangles, positions, normals, uvs, colors: Vec::new(), indices: Vec::new(), material_id: None })
+            let colors = if colors.iter().any(Option::is_some) { colors.into_iter().map(|color| color.unwrap_or(SemioRgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 })).collect() } else { Vec::new() };
+            Ok(SemioPrimitive { id, topology: SemioTopology::Triangles, positions, normals, uvs, colors, indices: Vec::new(), material_id: None })
         };
 
         let meshes = if from.objects.is_empty() {

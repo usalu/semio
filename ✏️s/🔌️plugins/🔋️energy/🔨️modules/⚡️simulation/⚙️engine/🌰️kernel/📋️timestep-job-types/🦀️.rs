@@ -416,8 +416,24 @@ impl TimestepBuilder {
     }
 }
 
+/// 🚫️ Timestep work reports the source of a numerical or solar geometry failure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TimestepFault {
+    Dense(DenseSolveFault),
+    Solar { entity: u32, error: crate::solar::ShadowError },
+}
+
+impl TimestepFault {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Dense(fault) => fault.name(),
+            Self::Solar { .. } => "solarGeometry",
+        }
+    }
+}
+
 /// 🧾️ The numerical consumer receives the funded original work receipt even on a typed fault.
-pub struct TimestepStep {pub progress:RetainedCloneProgress,pub fault:Option<DenseSolveFault>}
+pub struct TimestepStep {pub progress:RetainedCloneProgress,pub fault:Option<TimestepFault>}
 
 impl TimestepWork {
     pub fn retained_wire_signature(&self) -> [u64; 32] {

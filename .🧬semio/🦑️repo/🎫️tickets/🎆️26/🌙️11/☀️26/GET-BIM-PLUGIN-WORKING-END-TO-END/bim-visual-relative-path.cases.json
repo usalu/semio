@@ -1,0 +1,34 @@
+[
+  {
+    "path": "gaps-views/1-outliner-open-view.png",
+    "valid": true
+  },
+  {
+    "path": "../1-outliner-open-view.png",
+    "valid": false
+  },
+  {
+    "path": "/gaps-views/1-outliner-open-view.png",
+    "valid": false
+  },
+  {
+    "path": "gaps-views//1-outliner-open-view.png",
+    "valid": false
+  },
+  {
+    "path": "gaps-views/../1-outliner-open-view.png",
+    "valid": false
+  },
+  {
+    "path": "gaps-views\\1-outliner-open-view.png",
+    "valid": false
+  },
+  {
+    "path": "C:/gaps-views/1-outliner-open-view.png",
+    "valid": false
+  },
+  {
+    "path": "gaps-views/1-outliner-open-view.png/extra",
+    "valid": false
+  }
+]

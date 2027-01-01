@@ -9,9 +9,33 @@
   },
   {
    "name": "observe",
-   "source": "{\"mode\":\"observe\",\"machines\":[]}",
+   "source": "{\"mode\":\"observe\",\"machines\":[\"g1-m18\"]}",
    "machine": "g1-m18",
    "mode": "observe"
+  },
+  {
+   "name": "observe elsewhere",
+   "source": "{\"mode\":\"observe\",\"machines\":[\"g1-m21\"]}",
+   "machine": "g1-m18",
+   "mode": "off"
+  },
+  {
+   "name": "asked on this machine",
+   "source": "{\"mode\":\"asked\",\"machines\":[\"g1-m18\"]}",
+   "machine": "g1-m18",
+   "mode": "asked"
+  },
+  {
+   "name": "asked elsewhere",
+   "source": "{\"mode\":\"asked\",\"machines\":[\"g1-m21\"]}",
+   "machine": "g1-m18",
+   "mode": "off"
+  },
+  {
+   "name": "asked without machines",
+   "source": "{\"mode\":\"asked\"}",
+   "machine": "g1-m18",
+   "mode": "off"
   },
   {
    "name": "hold on this machine",
@@ -29,7 +53,7 @@
    "name": "hold elsewhere",
    "source": "{\"mode\":\"hold\",\"machines\":[\"g1-m21\"]}",
    "machine": "g1-m18",
-   "mode": "observe"
+   "mode": "off"
   },
   {
    "name": "hold without machines",

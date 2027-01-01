@@ -6,6 +6,9 @@ use semio_plugin_guest_contract::original_actor_context::{OriginalActorEntryFail
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,ValueError,ValueRefusalKind};
 use semio_framework_trace::allocate_operation_id;
 
+#[path = "🛰️range-pump.rs"]
+pub mod range_pump;
+
 /// 📋️ The program authors one event's immutable work, deadline duration and physical currencies.
 #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]

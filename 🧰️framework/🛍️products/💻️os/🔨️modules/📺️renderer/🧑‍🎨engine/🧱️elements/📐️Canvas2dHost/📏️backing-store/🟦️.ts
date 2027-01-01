@@ -14,4 +14,3 @@ export function resizeCanvasBackingStore(canvas: HTMLCanvasElement | null | unde
   canvas.style.height = `${Math.max(1, Math.round(logicalH))}px`;
   return widthChanged || heightChanged;
 }
-

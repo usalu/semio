@@ -83,10 +83,33 @@ fn render_drawing_body(
     let active_utility = drawing_active_utility(view_state);
     let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
     let root = match body_key {
-        DRAWING_PLAY_BODY_COMPOSITE => semio_s_artifact_draw_drawing_scene_mounted::with_visual_raster(doc.render_operation(),|plan,revision,fresh,raster,frame|{let idle=DrawingGesturePreview{instance:preview.instance,peers:preview.peers.clone(),text_edit:preview.text_edit.clone(),..Default::default()};canvas_window::render(plan,revision,document,config,if fresh{preview}else{&idle},active_utility,if fresh{selection}else{&[]},if fresh{point_selection}else{&[]},options,raster.map(|lane|(lane.lane,lane.digest,lane.segments)),frame.map(|frame|(frame.dimensions,frame.bounds)),view_state)}),
+        DRAWING_PLAY_BODY_COMPOSITE => {
+            use semio_s_artifact_draw_drawing_scene_mounted::{excess::visible_excess, preparation_excess, with_visual_raster};
+            let render = doc.render_operation();
+            let notice = preparation_excess(render);
+            with_visual_raster(render, |plan, revision, fresh, raster, frame| {
+                if let Some(limit) = visible_excess(document, fresh && plan.is_some(), notice) {
+                    return canvas_window::render_excess(limit, config, view_state);
+                }
+                let idle = DrawingGesturePreview {
+                    instance: preview.instance,
+                    peers: preview.peers.clone(),
+                    text_edit: preview.text_edit.clone(),
+                    ..Default::default()
+                };
+                canvas_window::render(
+                    plan, revision, document, config, if fresh { preview } else { &idle },
+                    active_utility, if fresh { selection } else { &[] },
+                    if fresh { point_selection } else { &[] }, options,
+                    raster.map(|lane| (lane.lane, lane.digest, lane.segments)),
+                    frame.map(|frame| (frame.dimensions, frame.bounds)), view_state,
+                    render.map(|operation| (semio_s_artifact_draw_drawing_scene_mounted::identity(operation), fresh)),
+                )
+            })
+        },
         DRAWING_PLAY_BODY_LAYERS => layers_panel::render(document, labels, &windows, ""),
         DRAWING_PLAY_BODY_CATALOGUE => catalogue_panel::render(document, labels, &windows),
-        DRAWING_PLAY_BODY_PROPERTIES => properties_panel::render_with_preview(document, &[], &[], &[], None, &panel_texts(document, doc.render_operation()), labels, &windows),
+        DRAWING_PLAY_BODY_PROPERTIES => properties_panel::render_with_preview(document, &[], &[], &[], None, &panel_texts(document, doc.render_operation()), None, labels, &windows),
         _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("drawing.body.label", "the fixed Drawing unknown-body label exceeds its UI bound")),
     }?;
     Ok(semio_plugin::built_to_component_tree(root))
@@ -256,14 +279,38 @@ impl ArtifactEditor for DrawingPlayApp {
         };
         semio_plugin::MountedSnapshotReadPreparation { ready, progress: Default::default() }
     }
-    fn mounted_deferred_retirement_pending(instance: u32) -> bool { semio_s_artifact_draw_drawing_scene_mounted::raster_preparation_retry_ready(instance) }
-    fn take_mounted_pending_effects_retry(instance: u32) -> bool { semio_s_artifact_draw_drawing_scene_mounted::take_raster_preparation_retry(instance) }
-    fn mounted_job_maintenance_phase(instance: u32) -> Option<semio_plugin::MountedOwnerPhaseV1> { semio_s_artifact_draw_drawing_scene_mounted::maintenance_pending(instance).then_some(semio_plugin::MountedOwnerPhaseV1::Maintenance) }
-    fn mounted_job_maintenance_demands(instance:u32,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_s_artifact_draw_drawing_scene_mounted::maintenance_demands(instance,body)}
-    fn mounted_job_maintenance_step(instance:u32,cx:&mut semio_framework_job::StepContext<'_>,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure>{semio_s_artifact_draw_drawing_scene_mounted::maintenance(instance,cx,grant)}
-    fn mounted_job_close_demands(instance:u32,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_s_artifact_draw_drawing_scene_mounted::close_demands(instance,body)}
-    fn mounted_job_close_step(instance:u32,cx:&mut semio_framework_job::StepContext<'_>,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure>{semio_s_artifact_draw_drawing_scene_mounted::close(instance,cx,grant)}
-    fn mounted_jobs_terminal_is_empty(instance:u32)->bool{semio_s_artifact_draw_drawing_scene_mounted::terminal_is_empty(instance)}
+    fn mounted_ui_refresh_panel(_owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, instance: u32) -> Option<&'static str> {
+        semio_s_artifact_draw_drawing_scene_mounted::properties_refresh_pending(instance).then_some(DRAWING_PLAY_BODY_PROPERTIES)
+    }
+    fn take_mounted_ui_refresh_panel(_owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, instance: u32, panel: &'static str) -> bool {
+        panel == DRAWING_PLAY_BODY_PROPERTIES && semio_s_artifact_draw_drawing_scene_mounted::take_properties_refresh(instance)
+    }
+    fn mounted_deferred_retirement_pending(instance: u32) -> bool { canvas_window::picture_cache_maintenance_pending(instance) || semio_s_artifact_draw_drawing_scene_mounted::raster_preparation_retry_ready(instance) }
+    fn take_mounted_pending_effects_retry(instance: u32) -> bool {
+        let raster = semio_s_artifact_draw_drawing_scene_mounted::take_raster_preparation_retry(instance);
+        let picker = semio_s_artifact_draw_drawing_scene_mounted::take_picker_retry(instance);
+        raster || picker
+    }
+    fn mounted_job_maintenance_phase(instance: u32) -> Option<semio_plugin::MountedOwnerPhaseV1> { (canvas_window::picture_cache_maintenance_pending(instance)||semio_s_artifact_draw_drawing_scene_mounted::maintenance_pending(instance)).then_some(semio_plugin::MountedOwnerPhaseV1::Maintenance) }
+    fn mounted_job_maintenance_demands(instance:u32,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+        if let Some(demand)=canvas_window::picture_cache_maintenance_demand(instance,body)? { return Ok(demand); }
+        semio_s_artifact_draw_drawing_scene_mounted::maintenance_demands(instance,body)
+    }
+    fn mounted_job_maintenance_step(instance:u32,cx:&mut semio_framework_job::StepContext<'_>,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure>{
+        if let Some(step)=canvas_window::maintain_picture_cache(instance,cx,grant)? { return Ok(step); }
+        semio_s_artifact_draw_drawing_scene_mounted::maintenance(instance,cx,grant)
+    }
+    fn mounted_job_close_demands(instance:u32,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+        if let Some(demand)=canvas_window::picture_cache_close_demand(instance,body)? { return Ok(demand); }
+        semio_s_artifact_draw_drawing_scene_mounted::close_demands(instance,body)
+    }
+    fn mounted_job_close_step(instance:u32,cx:&mut semio_framework_job::StepContext<'_>,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure>{
+        if let Some(step)=canvas_window::close_picture_cache(instance,cx,grant,||semio_s_artifact_draw_drawing_scene_mounted::GeometryOwner::new(instance).begin_close())? { return Ok(step); }
+        semio_s_artifact_draw_drawing_scene_mounted::close(instance,cx,grant)
+    }
+    fn mounted_jobs_terminal_is_empty(instance:u32)->bool{
+        canvas_window::picture_cache_is_empty(instance)&&semio_s_artifact_draw_drawing_scene_mounted::terminal_is_empty(instance)
+    }
     fn pending_effects(_owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, doc: &semio_plugin::ArtifactPendingView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _view: Option<&semio_plugin::ViewModel>) -> Vec<semio_framework::kernel::Effect> {
         semio_s_artifact_draw_drawing_scene_mounted::reconcile(Some(doc.render_operation()), || doc.take_snapshot_read())
     }
@@ -451,7 +498,25 @@ impl ArtifactEditor for DrawingPlayApp {
         if body_key == DRAWING_PLAY_BODY_PROPERTIES {
             let previewed=doc.render_operation().and_then(|operation|semio_s_artifact_draw_drawing_editor_tool::region_preview::request(operation.app_instance_id,operation.canonical_base_revision)).filter(|preview|preview.ids.iter().collect::<std::collections::BTreeSet<_>>()==interaction.selection(DRAWING_INTERACTION_DOMAIN).ids.iter().collect());
             let preview=previewed.as_ref().map(|preview|properties_panel::PathPreview {operation:&preview.operation,distance:preview.distance,join:&preview.join});
-            return properties_panel::render_with_preview(doc.snapshot, &interaction.selection(DRAWING_INTERACTION_DOMAIN).ids, &interaction.selection(DRAWING_POINT_DOMAIN).ids, &interaction.selection(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_OPTION_DOMAIN).ids, preview.as_ref(), &panel_texts(doc.snapshot, doc.render_operation()), semio_plugin::resolve_labels::<DrawingPlayLabels>(view_state), &semio_plugin::TreeWindows::for_body(view_state, body_key)).map(semio_plugin::built_to_component_tree);
+            let texts = panel_texts(doc.snapshot, doc.render_operation());
+            let render = doc.render_operation();
+            use semio_s_artifact_draw_drawing_scene_mounted::{PickerInterest, PickerPreview, set_picker_interest, with_picker_preview};
+            let interest = PickerInterest::default();
+            let pattern_preview = |index: usize, asset: &semio_framework_value::paged::PagedUtf8<{ usize::MAX }>, id: &str, alt| {
+                use properties_panel::PatternPreviewPresentation as Presentation;
+                interest.see(index);
+                with_picker_preview(render.filter(|_| !cx.is_cancelled()), index, |id| asset.eq_str(id), |preview| match preview {
+                    PickerPreview::Pending => { interest.insert(index); Ok(Presentation::Pending) }
+                    PickerPreview::Unavailable => Ok(Presentation::Unavailable),
+                    PickerPreview::Ready { build, source } => {
+                        let source_key = format!("framework.ui.image.source.draw.{build}.{index}");
+                        semio_plugin::image_with_paged_source(id, &source_key, source, alt).map(Presentation::Ready)
+                    }
+                })
+            };
+            let projection = properties_panel::render_with_preview(doc.snapshot, &interaction.selection(DRAWING_INTERACTION_DOMAIN).ids, &interaction.selection(DRAWING_POINT_DOMAIN).ids, &interaction.selection(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_OPTION_DOMAIN).ids, preview.as_ref(), &texts, Some(&pattern_preview), semio_plugin::resolve_labels::<DrawingPlayLabels>(view_state), &semio_plugin::TreeWindows::for_body(view_state, body_key))?;
+            if let Some(render) = render.filter(|_| !cx.is_cancelled()) { set_picker_interest(render, interest); }
+            return Ok(semio_plugin::built_to_component_tree(projection));
         }
         render_canvas_body(owner, body_key, doc, cfg, view_state, transient, interaction, Vec::new())
 

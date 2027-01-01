@@ -257,6 +257,10 @@ async fn scene_field_mutations_round_trip() {
     assert_eq!(next.scene.ambient.intensity, 0.5);
     let next = round_trip(&next, &ShootingMutation::ChangeSceneShadowEnabled(crate::standards::v1::subsets::any::schema::mutations::change_scene_shadow_enabled::ChangeSceneShadowEnabled { new_enabled: false }));
     assert!(!next.scene.shadow.enabled);
+    let next = round_trip(&next, &ShootingMutation::ChangeSceneShadowSoftness(crate::standards::v1::subsets::any::schema::mutations::change_scene_shadow_softness::ChangeSceneShadowSoftness { new_softness: 0.6 }));
+    assert_eq!(next.scene.shadow.softness, 0.6);
+    let next = round_trip(&next, &ShootingMutation::ChangeSceneShadowOpacity(crate::standards::v1::subsets::any::schema::mutations::change_scene_shadow_opacity::ChangeSceneShadowOpacity { new_opacity: 0.6 }));
+    assert_eq!(next.scene.shadow.opacity, 0.6);
     let next = round_trip(&next, &ShootingMutation::ChangeSceneMaterialRoughness(crate::standards::v1::subsets::any::schema::mutations::change_scene_material_roughness::ChangeSceneMaterialRoughness { new_roughness: 0.4 }));
     assert_eq!(next.scene.material.roughness, 0.4);
 }
@@ -307,6 +311,8 @@ async fn shooting_op_text_round_trips_every_variant() {
     semio_os_store_test_support::assert_op_line_round_trip(&ShootingMutation::ChangeSceneSunIntensity(crate::standards::v1::subsets::any::schema::mutations::change_scene_sun_intensity::ChangeSceneSunIntensity { new_intensity: 5.0 }));
     semio_os_store_test_support::assert_op_line_round_trip(&ShootingMutation::ChangeSceneAmbientIntensity(crate::standards::v1::subsets::any::schema::mutations::change_scene_ambient_intensity::ChangeSceneAmbientIntensity { new_intensity: 0.5 }));
     semio_os_store_test_support::assert_op_line_round_trip(&ShootingMutation::ChangeSceneShadowEnabled(crate::standards::v1::subsets::any::schema::mutations::change_scene_shadow_enabled::ChangeSceneShadowEnabled { new_enabled: false }));
+    semio_os_store_test_support::assert_op_line_round_trip(&ShootingMutation::ChangeSceneShadowSoftness(crate::standards::v1::subsets::any::schema::mutations::change_scene_shadow_softness::ChangeSceneShadowSoftness { new_softness: 0.6 }));
+    semio_os_store_test_support::assert_op_line_round_trip(&ShootingMutation::ChangeSceneShadowOpacity(crate::standards::v1::subsets::any::schema::mutations::change_scene_shadow_opacity::ChangeSceneShadowOpacity { new_opacity: 0.6 }));
     semio_os_store_test_support::assert_op_line_round_trip(&ShootingMutation::ChangeSceneMaterialRoughness(crate::standards::v1::subsets::any::schema::mutations::change_scene_material_roughness::ChangeSceneMaterialRoughness { new_roughness: 0.4 }));
 }
 //#endregion 🗣️OpText
@@ -615,4 +621,21 @@ fn absolute_asset_axes_preserve_values_and_undo(){
  base.assets[0].scale=None;assert_eq!(round_trip(&base,&make("scaleX",0.5)).assets[0].scale,Some([0.5,1.0,1.0]));
  assert!(store::apply_mutation(&base,&make("scaleX",0.0)).is_err());assert!(store::apply_mutation(&base,&make("positionX",f64::INFINITY)).is_err());
  let op=make("scaleX",0.5);let inverse=op.inverse(&base).unwrap();let mut changed=store::apply_mutation(&base,&op).unwrap().0;changed.assets[0].scale=Some([0.5,2.0,1.0]);assert_eq!(store::apply_mutation(&changed,&inverse[0]).unwrap().0.assets[0].scale,Some([1.0,2.0,1.0]));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn shadow_settings_undo_preserves_existing_unbounded_values() {
+    use protocol::{OpBinary, OpText};
+    for operation in [
+        ShootingMutation::ChangeSceneShadowOpacity(crate::standards::v1::subsets::any::schema::mutations::change_scene_shadow_opacity::ChangeSceneShadowOpacity { new_opacity: 0.6 }),
+        ShootingMutation::ChangeSceneShadowSoftness(crate::standards::v1::subsets::any::schema::mutations::change_scene_shadow_softness::ChangeSceneShadowSoftness { new_softness: 0.4 }),
+    ] {
+        assert_eq!(ShootingMutation::parse_op(&operation.print_op()).unwrap(), operation);
+        assert_eq!(ShootingMutation::decode_op(&operation.encode_op().unwrap()).unwrap(), operation);
+    }
+    let mut snapshot = representative_snapshot();
+    snapshot.scene.shadow.opacity = 2.0;
+    snapshot.scene.shadow.softness = -1.0;
+    let next = round_trip(&snapshot, &ShootingMutation::ChangeSceneShadowOpacity(crate::standards::v1::subsets::any::schema::mutations::change_scene_shadow_opacity::ChangeSceneShadowOpacity { new_opacity: 0.6 }));
+    round_trip(&next, &ShootingMutation::ChangeSceneShadowSoftness(crate::standards::v1::subsets::any::schema::mutations::change_scene_shadow_softness::ChangeSceneShadowSoftness { new_softness: 0.4 }));
 }

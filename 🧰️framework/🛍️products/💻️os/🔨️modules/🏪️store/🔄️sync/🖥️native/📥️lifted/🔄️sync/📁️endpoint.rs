@@ -22,7 +22,7 @@ impl FolderEndpoint {
                     Some(files) => Some((files.pack, files.spr)),
                     None => match storage.read(document_id, extension).await.map_err(|error| error.to_string())? {
                         Some(files) => {
-                            let codec = semio_os_store_codec_registry::document_codec(schema).await.map_err(|error| error.to_string())?.ok_or_else(|| format!("no document codec registered for schema {schema:?} — cannot compile the DSL-only source"))?;
+                            let codec = semio_os_store_sync::document_codec(schema).await.map_err(|error| error.to_string())?.ok_or_else(|| format!("no document codec registered for schema {schema:?} — cannot compile the DSL-only source"))?;
                             let (pack, _) = (codec.reference().map_err(|error|error.to_string())?.compile_dsl)(&files.dsl, &files.ops).await.map_err(|error| error.to_string())?;
                             Some((pack.pack, pack.spr))
                         }
@@ -44,7 +44,7 @@ impl FolderEndpoint {
         match self {
             FolderEndpoint::EventLog { storage, document_id, schema } => storage.append_archive_history(document_id, schema, archive_bytes).await.map_err(|error| error.to_string()),
             FolderEndpoint::Pack { storage, document_id, extension, schema } => {
-                let codec = semio_os_store_codec_registry::document_kind_codec(schema).await.map_err(|error| error.to_string())?.ok_or_else(|| format!("no document codec resolves schema {schema:?} — cannot persist synchronized archive mirrors"))?;
+                let codec = semio_os_store_sync::document_kind_codec(schema).await.map_err(|error| error.to_string())?.ok_or_else(|| format!("no document codec resolves schema {schema:?} — cannot persist synchronized archive mirrors"))?;
                 let mirror = codec.print_mirror(&archive.parent_pack, &archive.parent_spr).await.map_err(|error| error.to_string())?;
                 let pack_files = ArtifactPackFiles { pack: archive.parent_pack, spr: archive.parent_spr, ops: mirror.ops };
                 storage.write_archive(document_id, extension, archive_bytes, &pack_files, &mirror.dsl).await.map_err(|error| error.to_string())?;

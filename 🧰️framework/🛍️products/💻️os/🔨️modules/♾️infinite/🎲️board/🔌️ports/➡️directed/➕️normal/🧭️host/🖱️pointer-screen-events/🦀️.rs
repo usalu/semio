@@ -115,7 +115,7 @@ impl BoardHost {
             }
         }
         if let Some(ref hid) = hit {
-            if button == 0 && self.scene.handles.contains_key(hid) && !self.scene.handle_has_incident_edge(hid.as_str()) {
+            if button == 0 && self.scene.handle_selectable(hid) && self.scene.link_handle_available(hid) {
                 let next = merge_pick_into_selection(&self.focus.selection, hid, pick_mode.as_str());
                 let ids: Vec<_> = next.iter().cloned().collect();
                 let gesture = merge_from_modifiers.then_some(pick_mode.as_str());

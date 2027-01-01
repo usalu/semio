@@ -84,6 +84,26 @@ pub mod standards {
                             pub mod inverse;
                         }
                         #[path = "."]
+                        pub mod change_scene_shadow_softness {
+                            #[path = "../../../../🌘️change-scene-shadow-softness/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🌘️change-scene-shadow-softness/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🌘️change-scene-shadow-softness/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod change_scene_shadow_opacity {
+                            #[path = "../../../../🌒️change-scene-shadow-opacity/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🌒️change-scene-shadow-opacity/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🌒️change-scene-shadow-opacity/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod change_scene_material_roughness {
                             #[path = "../../../../🪨️change-scene-material-roughness/🦀️.rs"]
                             mod component;

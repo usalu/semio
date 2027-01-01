@@ -100,6 +100,8 @@ VECTORS = {
     "change-scene-sun-intensity": ("💡️change-scene-sun-intensity", "💡️dims", "changeSceneSunIntensity"),
     "change-scene-ambient-intensity": ("🔅️change-scene-ambient-intensity", "🔅️dims", "changeSceneAmbientIntensity"),
     "change-scene-shadow-enabled": ("🌑️change-scene-shadow-enabled", "🌑️switches", "changeSceneShadowEnabled"),
+    "change-scene-shadow-softness": ("🌘️change-scene-shadow-softness", "🌘️sets", "changeSceneShadowSoftness"),
+    "change-scene-shadow-opacity": ("🌒️change-scene-shadow-opacity", "🌒️sets", "changeSceneShadowOpacity"),
     "set-shot-drawing": ("✒️set-shot-drawing", "🖌️assigns", "setShotDrawing"),
     "patch-shot-camera": ("🎛️patch-shot-camera", "📐️frames", "patchShotCamera"),
     "set-shot-auto-fit": ("🎯️set-shot-auto-fit", "📐️sets", "setShotAutoFit"),
@@ -391,6 +393,18 @@ def apply_change_scene_shadow_enabled(doc, p):
     return after
 
 
+def apply_change_scene_shadow_opacity(doc, p):
+    after = copy.deepcopy(doc)
+    after["scene"]["shadow"]["opacity"] = p["newOpacity"]
+    return after
+
+
+def apply_change_scene_shadow_softness(doc, p):
+    after = copy.deepcopy(doc)
+    after["scene"]["shadow"]["softness"] = p["newSoftness"]
+    return after
+
+
 _DRAWING_DEFAULTS = {
     "background": True,
     "fill": True,
@@ -560,6 +574,8 @@ APPLIERS = {
     "change-scene-sun-intensity": apply_change_scene_sun_intensity,
     "change-scene-ambient-intensity": apply_change_scene_ambient_intensity,
     "change-scene-shadow-enabled": apply_change_scene_shadow_enabled,
+    "change-scene-shadow-softness": apply_change_scene_shadow_softness,
+    "change-scene-shadow-opacity": apply_change_scene_shadow_opacity,
     "change-scene-material-roughness": apply_change_scene_material_roughness,
     "set-shot-drawing": apply_set_shot_drawing,
     "patch-shot-camera": apply_patch_shot_camera,
@@ -652,6 +668,10 @@ def inverse_mutation(kind, base, payload):
         return "changeSceneAmbientIntensity", {"newIntensity": base["scene"]["ambient"]["intensity"]}
     if kind == "change-scene-shadow-enabled":
         return "changeSceneShadowEnabled", {"newEnabled": base["scene"]["shadow"]["enabled"]}
+    if kind == "change-scene-shadow-softness":
+        return "changeSceneShadowSoftness", {"newSoftness": base["scene"]["shadow"]["softness"]}
+    if kind == "change-scene-shadow-opacity":
+        return "changeSceneShadowOpacity", {"newOpacity": base["scene"]["shadow"]["opacity"]}
     if kind == "change-scene-material-roughness":
         return "changeSceneMaterialRoughness", {"newRoughness": base["scene"]["material"]["roughness"]}
     if kind == "patch-shot-camera":

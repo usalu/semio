@@ -27,7 +27,12 @@ impl<T> Drop for ArtifactSnapshotCloseLease<T>{fn drop(&mut self){assert!(std::t
 pub struct ArtifactSnapshotCloseRetention{source:ManuallyDrop<Option<OriginalCallerSourceLoan>>,inner:ManuallyDrop<Option<Box<dyn ErasedSnapshotRetirement>>>,runtime_retained:ManuallyDrop<Option<Arc<AtomicBool>>>,reply:ReplyStash<OriginalRetirementFailure>}
 impl ArtifactSnapshotCloseRetention{
  pub fn terminal_is_empty(&self)->bool{self.inner.is_none()&&self.runtime_retained.is_none()&&self.source.is_none()}
- pub fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{self.source.as_ref().ok_or_else(||refused("published snapshot retention lacks its actual original source"))?.validate_context(cx).map_err(OriginalTurnFailure::from)}
+ fn original_source(&self,cx:&StepContext<'_>)->Result<&OriginalCallerSourceLoan,OriginalTurnFailure>{let source=self.source.as_ref().ok_or_else(||refused("published snapshot retention lacks its actual original source"))?;source.validate_context(cx)?;Ok(source)}
+ /// 🧷️ Borrows the retained actual Source only within a validated synchronous operation.
+ pub fn with_original_source<R>(&self,cx:&mut StepContext<'_>,read:impl FnOnce(&OriginalCallerSourceLoan,&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{let source=self.original_source(cx)?;read(source,cx)}
+ /// 🧹️ Borrows the same retained Source for a synchronous paid close, including cancellation.
+ pub fn with_original_source_retirement<R>(&self,cx:&mut StepContext<'_>,close:impl FnOnce(&OriginalCallerSourceLoan,&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{let source=self.source.as_ref().ok_or_else(||refused("published snapshot retirement lacks its actual original source"))?;source.validate_retirement_context(cx)?;close(source,cx)}
+ pub fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{self.original_source(cx).map(|_|())}
  pub fn validate_retirement(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{{let source=self.source.as_ref().ok_or_else(||refused("published snapshot retirement lacks its actual original source"))?;if source.terminal_is_empty(){Ok(())}else{source.validate_retirement_context(cx).map_err(OriginalTurnFailure::from)}}}
  pub fn retirement_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
   let one=RetirementDemand{depth:1,..Default::default()};if self.inner.is_none()&&self.runtime_retained.is_none(){return Ok(self.source.as_ref().map_or(RetirementDemand::default(),|source|if source.terminal_is_empty(){one}else{source.retirement_demands()}))}let Some(flag)=self.runtime_retained.as_ref()else{return if self.inner.is_none(){Ok(Default::default())}else{Err(refused("snapshot retention lost its paired original flag"))}};

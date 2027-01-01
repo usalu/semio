@@ -533,6 +533,7 @@ dependencies = [
  "semio-framework-pack-json-canonical",
  "semio-framework-pack-json-float",
  "semio-framework-pack-json-member-index",
+ "semio-framework-pack-json-paid-source",
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-owned",
@@ -547,6 +548,15 @@ version = "0.1.0"
 
 [[package]]
 name = "semio-framework-pack-json-member-index"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pack-json-paid-source"
 version = "0.1.0"
 dependencies = [
  "semio-framework-value",
@@ -596,12 +606,26 @@ name = "semio-framework-replication-causal"
 version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
+ "semio-framework-replication-causal-core",
  "semio-framework-replication-codec",
  "semio-framework-replication-edit",
  "semio-framework-replication-error",
  "semio-framework-replication-ids",
  "semio-framework-replication-mutation",
  "semio-framework-replication-wire-core",
+ "semio-framework-value",
+ "serde",
+]
+
+[[package]]
+name = "semio-framework-replication-causal-core"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-replication-codec",
+ "semio-framework-replication-edit",
+ "semio-framework-replication-error",
+ "semio-framework-replication-ids",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "serde",
 ]

@@ -1,0 +1,153 @@
+{
+  "nodes": [
+    {
+      "kind": "mesh",
+      "drawn": true
+    },
+    {
+      "kind": "line",
+      "drawn": true
+    },
+    {
+      "kind": "points",
+      "drawn": true
+    },
+    {
+      "kind": "group",
+      "drawn": false
+    }
+  ],
+  "maxSources": 1024,
+  "maxSourceBytes": 1048576,
+  "revisionExpression": "geometryRevisionRef.current.revision",
+  "position": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    1,
+    0,
+    2,
+    0,
+    0,
+    2,
+    1,
+    0
+  ],
+  "submission": [
+    {
+      "name": "triangles inside both draw bounds",
+      "range": [
+        0,
+        6
+      ],
+      "group": [
+        3,
+        3
+      ],
+      "observed": true
+    },
+    {
+      "name": "empty range",
+      "range": [
+        0,
+        0
+      ],
+      "observed": false
+    },
+    {
+      "name": "range and material group do not intersect",
+      "range": [
+        0,
+        3
+      ],
+      "group": [
+        3,
+        3
+      ],
+      "observed": false
+    },
+    {
+      "name": "range starts outside its index",
+      "range": [
+        3,
+        3
+      ],
+      "index": [
+        0,
+        1,
+        2
+      ],
+      "observed": false
+    },
+    {
+      "name": "empty material group",
+      "range": [
+        0,
+        6
+      ],
+      "group": [
+        0,
+        0
+      ],
+      "observed": false
+    },
+    {
+      "name": "incomplete triangle",
+      "range": [
+        0,
+        2
+      ],
+      "observed": false
+    },
+    {
+      "name": "color writes disabled",
+      "range": [
+        0,
+        6
+      ],
+      "colorWrite": false,
+      "observed": false
+    },
+    {
+      "name": "invisible material",
+      "range": [
+        0,
+        6
+      ],
+      "visible": false,
+      "observed": false
+    },
+    {
+      "name": "zero instances",
+      "range": [
+        0,
+        6
+      ],
+      "instanceCount": 0,
+      "observed": false
+    },
+    {
+      "name": "one instance",
+      "range": [
+        0,
+        6
+      ],
+      "instanceCount": 1,
+      "observed": true
+    }
+  ],
+  "surfaceOwnership": {
+    "revision": "7",
+    "stale": "stale.glb",
+    "current": "current.glb",
+    "instance": "solid",
+    "mesh": "main"
+  }
+}

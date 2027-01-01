@@ -5,7 +5,7 @@ use crate::STDIO_OBJ_DOCUMENT_SCHEMA;
 
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
 fn vertex(x: f64, y: f64, z: f64) -> ObjVertex {
-    ObjVertex { x, y, z, w: None }
+    ObjVertex { x, y, z, w: None , color: None }
 }
 
 #[semio_framework_async_macros::async_test]

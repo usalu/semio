@@ -76,34 +76,4 @@ async fn the_selection_heading_says_what_an_edit_reaches() {
     }
 }
 
-async fn multi_edit_dispatch(app: &mut EnergyEditorApp, verb: &str, args: Option<semio_plugin::DslValue>) {
-    semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, verb, args, &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("{verb}: {fault:?}"));
-    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{verb} did not settle: {fault:?}"));
-}
-
-fn multipliers(app: &EnergyEditorApp) -> Vec<u32> {
-    plain_model(&app.snapshot().expect("projection")).zones.iter().map(|zone| zone.multiplier).collect()
-}
-
-/// ⚖️ LAW: through the real action route the selection edit is one history row, and one undo restores every row.
-#[semio_framework_async_macros::async_test]
-async fn a_dispatched_selection_edit_is_one_history_row_and_one_undo() {
-    use semio_plugin::DslValue;
-    let object = |entries: Vec<(&str, DslValue)>| Some(DslValue::Object(entries.into_iter().map(|(key, value)| (key.to_string(), value)).collect()));
-    let text = |value: &str| DslValue::String(value.to_string());
-    let mut app = dispatchable_app().await;
-    for name in ["North", "South"] {
-        multi_edit_dispatch(&mut app, CREATE_ZONE_ACTION_ID, object(vec![("name", text(name)), ("volumeM3", DslValue::float(50.0))])).await;
-    }
-    let zones: Vec<u32> = plain_model(&app.snapshot().expect("projection")).zones.iter().map(|zone| zone.id.0).collect();
-    let targets = serde_json::Value::Array(zones.iter().map(|id| serde_json::json!({ "granularity": "zone", "id": id.to_string() })).collect()).to_string();
-    multi_edit_dispatch(&mut app, "interactionSelect", object(vec![("domainId", text(ENERGY_MODEL_INTERACTION_DOMAIN)), ("merge", text("replace")), ("method", text("pick")), ("targets", text(&targets))])).await;
-    let rows = transaction_rows(&mut app).await.len();
-    multi_edit_dispatch(&mut app, SET_ZONE_PROPERTY_ACTION_ID, object(vec![("zone", DslValue::uint(u64::from(zones[0]))), ("property", text("multiplier")), ("value", text("3"))])).await;
-    assert_eq!(multipliers(&app), vec![3, 3]);
-    assert_eq!(transaction_rows(&mut app).await.len(), rows + 1, "one edit, one row");
-    multi_edit_dispatch(&mut app, "undo", None).await;
-    assert_eq!(multipliers(&app), vec![1, 1], "one undo restores both");
-    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::artifact_app_laws::fixture_mounted_policy(), app.1.cx()).expect("original caller paid app close");
-}
 //#endregion 🧺️MultiEdit

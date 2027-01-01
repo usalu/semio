@@ -1,10 +1,11 @@
-//! 📏️ Atomic compare-and-swap of the linear plan.
+//! 📏️ Guarded Curve edits and atomic replacement of broader linear plans.
 use crate::diff::Nest2dDiff;
-use crate::schema::snapshot::{validate_snapshot, Nest2dLinearSnapshot, Nest2dRefusal, Nest2dSnapshot};
+use crate::schema::snapshot::{validate_linear, validate_snapshot, Nest2dLinearSnapshot, Nest2dRefusal, Nest2dSnapshot};
 use protocol::{MutationKind, SemanticDescriptor};
 use semio_framework_value_derive::{FromValue, ToValue};
+use std::borrow::Cow;
 
-/// 📏️ Replaces a linear plan only while it matches the expected plan.
+/// 📏️ Replaces a linear plan or updates one unchanged vertex against the current plan.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[mutation_leaf(contract = ::protocol)]
@@ -14,13 +15,30 @@ pub struct ChangeLinear {
     pub replacement: Nest2dLinearSnapshot,
 }
 
+impl ChangeLinear {
+    /// 📍️ Projects the edit against the current plan, preserving compatible changes to other vertices.
+    pub fn plan_after<'a>(&'a self, current: &Nest2dLinearSnapshot) -> Option<Cow<'a, Nest2dLinearSnapshot>> {
+        let expected = &self.expected;
+        let replacement = &self.replacement;
+        if current == expected { return Some(Cow::Borrowed(replacement)); }
+        if expected.priority != replacement.priority || expected.gap != replacement.gap || expected.elements != replacement.elements
+            || expected.curve.len() != replacement.curve.len() || current.curve.len() != expected.curve.len() { return None; }
+        let mut changes = expected.curve.iter().zip(&replacement.curve).enumerate().filter(|(_, (before, after))| before != after);
+        let (index, (before, after)) = changes.next()?;
+        if changes.next().is_some() || current.curve[index] != *before { return None; }
+        let mut next = current.clone();
+        next.curve[index] = *after;
+        validate_linear(&next).ok()?;
+        Some(Cow::Owned(next))
+    }
+}
+
 /// 🔮️ Applies the guard and preserves all other document fields.
 pub fn successor(payload: &ChangeLinear, base: &Nest2dSnapshot) -> Result<Nest2dSnapshot, Nest2dRefusal> {
-    if base.rules.linear.as_ref() != Some(&payload.expected) {
-        return Err(Nest2dRefusal::new("mutation.conflict", "linear plan changed", "linearer Plan wurde geändert", "rules.linear"));
-    }
+    let plan = base.rules.linear.as_ref().and_then(|current| payload.plan_after(current))
+        .ok_or_else(|| Nest2dRefusal::new("mutation.conflict", "linear plan changed", "linearer Plan wurde geändert", "rules.linear"))?;
     let mut next = base.clone();
-    next.rules.linear = Some(payload.replacement.clone());
+    next.rules.linear = Some(plan.into_owned());
     validate_snapshot(&next)?;
     Ok(next)
 }
@@ -40,7 +58,8 @@ where Op: protocol::ColdMutation<Nest2dSnapshot, ReferenceDiff = Nest2dDiff> + F
         crate::schema::mutations::support::outcome(base, successor(self, base))
     }
     fn inverse(&self, base: &Nest2dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        if successor(self, base).map_or(true, |next| next == *base) { return Ok(Vec::new()); }
-        Ok(vec![ChangeLinear { expected: self.replacement.clone(), replacement: self.expected.clone() }.into()])
+        let Ok(next) = successor(self, base) else { return Ok(Vec::new()); };
+        if next == *base { return Ok(Vec::new()); }
+        Ok(vec![ChangeLinear { expected: next.rules.linear.unwrap(), replacement: base.rules.linear.clone().unwrap() }.into()])
     }
 }

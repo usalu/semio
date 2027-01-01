@@ -5,14 +5,14 @@ import {resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {chromium} from "playwright";
 import {wallDimensionsSeed} from "./ifc-wall-dimensions-seed.ts";
-import {inspectStandaloneIfcPages} from "./ifc-standalone-inventory.ts";
+import {readPinnedStandaloneIfcSite} from "./ifc-pinned-standalone-site.ts";
 
 const directory=resolve(process.env.IFC_POC_TEST_DIR??".");
 const host=resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts");
 const {serveStaticSite,closeStaticSite}=await import(pathToFileURL(host).href);
 
 test("equivalent rectangular and placement spellings leave no navigation draft or IFC history",async()=>{
-  expect((await inspectStandaloneIfcPages(directory)).sha256).toBe(process.env.IFC_POC_TEST_MANIFEST);
+  await readPinnedStandaloneIfcSite(directory,process.env.IFC_POC_TEST_MANIFEST!);
   const input=await wallDimensionsSeed();
   const {server,origin}=await serveStaticSite(directory);
   const browser=await chromium.launch();

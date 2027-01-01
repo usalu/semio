@@ -219,7 +219,7 @@ fn failed_files_wait_for_scoped_abort_and_missing_receipts_quarantine_the_owner(
     let pick = schedule.allocate(&owner, true).unwrap();
     assert!(schedule.admit(&owner, &pick));
     assert!(schedule.track(&owner, 14, 3, &pick, PickOperationStage::File));
-    assert_eq!(schedule.pending(&owner), Some((14, 3, PickOperationStage::File)));
+    assert_eq!(schedule.pending(&owner, &pick), Some((14, 3, PickOperationStage::File)));
     assert!(schedule.complete(&other, 14, 3, true).is_none());
     assert_eq!(schedule.complete(&owner, 14, 3, false), Some(PickCompletion { sequence: pick.clone(), stage: PickOperationStage::File, active: true }));
     assert!(!schedule.accepts(&owner, &pick));

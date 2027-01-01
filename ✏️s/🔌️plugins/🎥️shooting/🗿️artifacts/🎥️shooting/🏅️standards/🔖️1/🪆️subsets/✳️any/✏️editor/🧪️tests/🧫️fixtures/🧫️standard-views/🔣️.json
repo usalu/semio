@@ -1,4 +1,5 @@
 {
+  "importBrepLabel": { "en": "Import BRep…", "de": "BRep importieren …" },
   "worldUp": [0, 0, 1],
   "perspective": { "view": "perspective", "keys": "8", "label": { "en": "Perspective", "de": "Perspektive" } },
   "actionLabel": { "en": "Set Standard View", "de": "Standardansicht festlegen" },

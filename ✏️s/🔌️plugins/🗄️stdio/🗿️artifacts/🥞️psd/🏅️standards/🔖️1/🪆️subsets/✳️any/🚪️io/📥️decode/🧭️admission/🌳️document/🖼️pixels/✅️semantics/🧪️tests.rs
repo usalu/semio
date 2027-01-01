@@ -171,16 +171,23 @@ fn closed_and_open_folders_keep_visibility_and_hierarchy() {
 #[test]
 fn pixel_blend_modes_are_preserved_and_groups_remain_normal() {
     let source=standard_group_document();
-    let record_keys:Vec<_>=source.windows(8).enumerate().filter_map(|(i,w)|(w==b"8BIMnorm").then_some(i+4)).collect();
-    let framed=plan(source.clone());
-    let pixel_key=framed.layer(1).unwrap().record.blend_key;
-    assert_eq!(pixel_key,*b"norm");retire(framed);
-    let mut unsupported=source.clone();unsupported[record_keys[1]..record_keys[1]+4].copy_from_slice(b"over");assert!(!validate_group_document(unsupported));
-    for (key,expected) in [(*b"mul ",PsdPixelBlend::Multiply),(*b"scrn",PsdPixelBlend::Screen)] {
+    let framed = plan(source.clone());
+    let record_keys = [0, 1].map(|index| {
+        let record = framed.layer(index).unwrap().record;
+        let key = record.channels.end + 4;
+        assert_eq!(&source[key - 4..key + 4], b"8BIMnorm");
+        key
+    });
+    retire(framed);
+    let mut unsupported=source.clone();unsupported[record_keys[1]..record_keys[1]+4].copy_from_slice(b"diss");assert!(!validate_group_document(unsupported));
+    for row in include_str!("editable-blends.tsv").lines() {
+        let [name, raw, _]: [&str; 3] = row.split('\t').collect::<Vec<_>>().try_into().unwrap();
+        let key: [u8; 4] = raw.as_bytes().try_into().unwrap();
+        let expected = PsdBlend::from_name(name).unwrap();
         let mut bytes=source.clone();bytes[record_keys[1]..record_keys[1]+4].copy_from_slice(&key);
         let mut cursor=PsdSemanticCursor::new(plan(bytes),32,256).unwrap_or_else(|_|panic!("semantic source refused"));let mut found=false;
         for _ in 0..10000 {if cursor.progress().done {break}if cursor.progress().ready {let (event,_)=original_effect::with_effect(grant(),1,&mut None,|effect|cursor.take_layer(effect)).unwrap().unwrap();if event.kind()==PsdLayerKind::Pixel {assert_eq!(event.blend(),expected);found=true}retire(event)}else{original_effect::with_effect(grant(),4096,&mut None,|effect|cursor.advance(effect)).unwrap();}}
         assert!(found&&cursor.progress().done);retire(cursor);
-        let mut group=source.clone();group[record_keys[0]..record_keys[0]+4].copy_from_slice(&key);assert!(!validate_group_document(group));
+        let mut group=source.clone();group[record_keys[0]..record_keys[0]+4].copy_from_slice(&key);assert_eq!(validate_group_document(group), expected == PsdBlend::Normal);
     }
 }

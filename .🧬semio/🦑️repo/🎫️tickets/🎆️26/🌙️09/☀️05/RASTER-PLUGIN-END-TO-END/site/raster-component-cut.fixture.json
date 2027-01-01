@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "id": "fresh-emitter-output",
+      "held": [
+        "{}",
+        "before"
+      ],
+      "live": [
+        "{\"psd\":true}",
+        "after"
+      ],
+      "model": [
+        "{\"psd\":true}",
+        "after"
+      ],
+      "expected": "accepted"
+    },
+    {
+      "id": "stale-model",
+      "held": [
+        "{}",
+        "before"
+      ],
+      "live": [
+        "{\"psd\":true}",
+        "after"
+      ],
+      "model": [
+        "{}",
+        "before"
+      ],
+      "expected": "Published Raster descriptor differs: 🔣️.json"
+    },
+    {
+      "id": "mixed-emission",
+      "held": [
+        "{}",
+        "before"
+      ],
+      "live": [
+        "{\"psd\":true}",
+        "before"
+      ],
+      "model": [
+        "{\"psd\":true}",
+        "after"
+      ],
+      "expected": "Published Raster descriptor differs: 🛂️.descriptor.semio"
+    },
+    {
+      "id": "bad-receipt",
+      "held": [
+        "{}",
+        "before"
+      ],
+      "live": [
+        "{\"psd\":true}",
+        "after"
+      ],
+      "model": [
+        "{\"psd\":true}",
+        "after"
+      ],
+      "receiptBinary": "before",
+      "expected": "Raster model descriptor digest differs"
+    },
+    {
+      "id": "foreign-component-source",
+      "held": [
+        "{}",
+        "before"
+      ],
+      "live": [
+        "{\"psd\":true}",
+        "after"
+      ],
+      "model": [
+        "{\"psd\":true}",
+        "after"
+      ],
+      "source": "another",
+      "expected": "1 source rows differ: ['source.rs']"
+    },
+    {
+      "id": "compiled-descriptor-would-need-pin",
+      "held": [
+        "{}",
+        "before"
+      ],
+      "live": [
+        "{\"psd\":true}",
+        "after"
+      ],
+      "model": [
+        "{\"psd\":true}",
+        "after"
+      ],
+      "descriptorAsInput": true,
+      "expected": "A generated Raster descriptor is a compiler input: 🔣️.json"
+    }
+  ]
+}

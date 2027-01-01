@@ -12,7 +12,7 @@ extern crate semio_framework_value_derive as value_derive;
 pub use semio_s_artifact_stdio_exchange_table::Language;
 pub use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
 pub use semio_s_artifact_stdio_semio_graph_snapshot::schema::snapshot::{GraphEdgeId, GraphNodeId, SemioGraphEdge, SemioGraphNode, SemioGraphPort, SemioGraphPortKind, SemioGraphSnapshot};
-pub use semio_s_artifact_stdio_semio_value_model::schema::snapshot::{SemioValue, SemioValueEntry};
+pub use semio_s_artifact_stdio_semio_value_model::schema::snapshot::{SemioValue, SemioValueEntry, ValueId};
 
 use semio_framework_pack_json::{from_json_str, to_json_string, JsonMemberPolicy};
 use semio_framework_value::{DslValue, Number};

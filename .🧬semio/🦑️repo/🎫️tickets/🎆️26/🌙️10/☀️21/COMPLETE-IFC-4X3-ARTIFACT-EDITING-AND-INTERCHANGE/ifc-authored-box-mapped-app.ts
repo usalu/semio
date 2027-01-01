@@ -1,0 +1,21 @@
+/** 🖼️ Composes the owned planar-face panel over authenticated R370 source. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {dirname,relative,resolve,sep} from "node:path";
+import {appPath} from "./ifc-keyboard-snapshot-overlay.ts";
+import {captureR372Predecessor,readR372Ordinary} from "./ifc-r372-source-cut.ts";
+const candidateUpdates=captureR372Predecessor(readR372Ordinary);assert.ok(candidateUpdates,"Exact installed R370 source required");
+import {worldPath,planarWorldSource} from "./ifc-authored-planar-world-overlay.ts";
+import {rectanglePath,signedRectangleSource} from "./ifc-authored-signed-overlay.ts";
+import {standaloneReleaseCommand} from "./ifc-standalone-release-command.ts";
+const directory=dirname(appPath),rel=(p:string)=>{const s=relative(directory,p).split(sep).join("/");return s.startsWith(".")?s:"./"+s};
+const once=(s:string,a:string,b:string)=>{assert.equal(s.split(a).length,2,a);return s.replace(a,()=>b)};
+const base=candidateUpdates.get(appPath)??readFileSync(appPath,"utf8");
+assert.equal(createHash("sha256").update(base).digest("hex"),"07269104ac48a12272cecf4afb197ef034ed012eea7c6df392dc75a768826c23");
+let app=once(base,'import {inspectCapPanel} from "./ifc-cap-panel-source.ts";','import {resolveAuthoredPanel} from '+JSON.stringify(rel(resolve(import.meta.dirname,"ifc-authored-panel-dispatch.ts")))+';\nimport {readIfcAuthoredCapWorld as readPlanarCapWorld} from '+JSON.stringify(rel(worldPath))+';');
+app=once(app,'const local=await inspectCapPanel(snapshot,owner.original,BigInt(selected),controller.signal);current();let positions:readonly (readonly number[])[]=local.positions,axis=local.axis,space:"local"|"world"="local";try{','const local=await resolveAuthoredPanel(snapshot,owner.original,BigInt(selected),{signal:controller.signal,current,planar:readPlanarCapWorld,progress:()=>current()});current();let positions:readonly (readonly number[])[]=local.positions,axis=local.axis,space:"local"|"world"=local.kind==="planar-world"?"world":"local";if(local.kind==="existing")try{');
+app=once(app,'if(!(span>0)||![span,scale,cx,cy].every(Number.isFinite))throw Error("cap.bounds");current();context.clearRect','if(!(span>0)||![span,scale,cx,cy].every(Number.isFinite))throw Error("cap.bounds");current();if(local.kind==="planar-world")local.current();context.clearRect');
+export const updates=new Map(candidateUpdates);updates.set(appPath,app);updates.set(worldPath,planarWorldSource());updates.set(rectanglePath,signedRectangleSource());
+export const appSha256=createHash("sha256").update(app).digest("hex");
+if(import.meta.main)await standaloneReleaseCommand({app:appPath,html:resolve(directory,"index.html"),build:resolve(directory,"build.ts"),scope:"ifc-authored-mapped-box-panel-virtual",updates,plan:[],planFile:"ifc-standalone-r998-plan.json"});

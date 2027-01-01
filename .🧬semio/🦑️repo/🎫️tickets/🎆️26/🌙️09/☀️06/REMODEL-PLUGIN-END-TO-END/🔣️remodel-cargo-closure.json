@@ -93,6 +93,12 @@
     "semio-s-artifact-remodel-remodeling-viewer": [
       "semio-framework-pixels",
       "semio-s-artifact-remodel-remodeling-thumbnail-staging"
+    ],
+    "semio-framework-pack-json-core": [
+      "semio-framework-pack-json-paid-source"
+    ],
+    "semio-os-history": [
+      "semio-os-history-deflate"
     ]
   }
 }

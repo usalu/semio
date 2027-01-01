@@ -16,6 +16,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-energy-model-session-capture = { workspace = true }
+semio-s-artifact-energy-model-simulation-plan = { workspace = true }
 pack = { workspace = true }
 semio-plugin = { workspace = true }
 semio-framework-value-derive = { workspace = true }

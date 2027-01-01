@@ -753,7 +753,7 @@ pub fn create_gltf_any_editor() -> semio_plugin::AppDefinition {
         .command_args("gltfExportCopy", vec![choice("format", "Format", "Format", &[("glb", "Binary (.glb)", "Binär (.glb)"), ("gltf", "Text (.gltf)", "Text (.gltf)")])])
         .command_args(commands::SPLICE_SOURCE_ID, vec![semio_plugin::ActionArgDef::text("splices", LocalizedLabel::native("Source changes", "Quelltextänderungen")).required()])
         .command_args("gltfOpenFiles", vec![choice("mode", "Action", "Aktion", &[("open", "Open", "Öffnen"), ("add", "Import into scene", "In Szene importieren")])])
-        .command_args(GLTF_ANY_IMPORT_TOOL_ID, semio_plugin::ActionArgDef::file_drop_set(&[".glb", ".gltf", ".zip", ".bin", ".png", ".jpg", ".jpeg", ".webp"], &[".glb", ".gltf"], commands::import::MAXIMUM_FILE_BYTES as u32, 4 * commands::import::MAXIMUM_FILE_BYTES as u32));
+        .command_args(GLTF_ANY_IMPORT_TOOL_ID, semio_plugin::ActionArgDef::file_drop_set(commands::import::DOCUMENT_EXTENSIONS, &[".glb", ".gltf"], commands::import::MAXIMUM_FILE_BYTES as u32, 4 * commands::import::MAXIMUM_FILE_BYTES as u32));
     let mut definition = editing::snapshot_edit_commands_with(builder).build_definition();
     semio_plugin::declare_natural_open_extensions(&mut definition, GLTF_ANY_NATURAL_FILE, &[".gltf"]);
     definition

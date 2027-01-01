@@ -64,6 +64,11 @@ describe("documents of a page with the browser library", () => {
     expect(boundOpenRefusedV1(true, false, "en")).toBeNull();
     expect(boundOpenRefusedV1(true, true, "en")).toMatch(/cannot be linked/u);
     expect(boundOpenRefusedV1(true, true, "de")).toMatch(/nicht verknüpft/u);
-    expect(source("📤️document-transfer-tabs", "🔶️scope", "🟦️.tsx")).toContain("boundOpenRefusedV1(documentLibraryModeV1(core.localDataDir), bind !== null, uiLocaleRef.current)");
+    const scope = source("📤️document-transfer-tabs", "🔶️scope", "🟦️.tsx");
+    const start = scope.indexOf("const openNaturalFile =");
+    const picker = scope.indexOf("requestFileSelectionV1(", start);
+    expect(start >= 0 && picker > start).toBe(true);
+    expect(scope.slice(start, picker)).toContain("boundOpenRefusedV1(library, bind !== null && bind.captureAction === undefined, uiLocaleRef.current)");
+    expect(scope.slice(start, picker)).toContain("if (refused !== null) return");
   });
 });

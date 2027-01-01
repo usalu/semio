@@ -27,6 +27,7 @@ macro_rules! collections{($( $kind:ident:$row:ident => $($path:ident).+ ),*$(,)?
 collections!(
  Zones:StateZone=>geometry.zones,
  Surfaces:StateSurface=>geometry.surfaces,
+ Fenestrations:StateFenestration=>geometry.fenestrations,
  Spaces:StateSpace=>geometry.spaces,
  Constructions:StateConstruction=>materials.constructions,
  Materials:StateMaterial=>materials.materials,

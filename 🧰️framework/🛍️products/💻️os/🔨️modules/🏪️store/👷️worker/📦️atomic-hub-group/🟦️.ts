@@ -12,7 +12,7 @@ import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
 import { requestDocumentActorRecoveryV1 } from "../📥️execution-target-read/🟦️.ts";
 import { decodeServerAtomicDocumentPart } from "./📡️wire.ts";
 import { documentAwaitsBrowserActor, retainBackboneBeforeBrowserActor, setStatus } from "../🚦️document-status/🟦️.ts";
-import { type AtomicEdit, outgoing, takeCommittedAtomicHubRows, type Outgoing, type Row } from "./🚿️queue/🟦️.ts";
+import { type AtomicEdit, outgoing, selectCommittedAtomicHubRows, type Outgoing, type Row } from "./🚿️queue/🟦️.ts";
 import { forgetHeldImages, refusedForMissingBlobs } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
 import { finishCatchupIfReady } from "../🏁️catch-up/🟦️.ts";
 
@@ -142,15 +142,17 @@ export function acknowledgeAtomicHubGroup(state: ArtifactState, id: number, stag
   if (applied === undefined || typeof applied === "string" || !("Applied" in applied)) return true;
   const report = applied.Applied.outcome;
   const rejected = typeof report === "object" && "Rejected" in report ? report.Rejected : null;
-  slot.flight = null;
   const lacksBlobs = rejected !== null && refusedForMissingBlobs(rejected.messages);
   if (lacksBlobs) forgetHeldImages(state, slot.queue[0]!.rows);
   if (rejected && (lacksBlobs || hubTransientApplyRefusalV1(rejected.messages))) {
+    slot.flight = null;
     slot.retry = setTimeout(() => { slot.retry = null; flushMutationsToHubIfReady(state); }, 500);
     return true;
   }
-  const settled = new Set(slot.queue.shift()!.rows);
+  const settled = new Set(slot.queue[0]!.rows);
   releaseDocumentBackboneOwnership(state, [...settled]);
+  slot.flight = null;
+  slot.queue.shift();
   state.pendingMutations = state.pendingMutations.filter(row => !settled.has(row));
   setStatus(state, { pendingMutations: state.pendingMutations.length });
   if (report !== "Accepted") {
@@ -188,10 +190,11 @@ export async function deliverAtomicHubPacket(state: ArtifactState, socket: WebSo
     const frontier = slot.frontier;
     if (frontier?.head_edit_id !== sealed.editId) throw new Error("atomic Hub group: edit frontier");
     incoming.delete(socket);
-    const committed = takeCommittedAtomicHubRows(state, new Set(sealed.envelopes.map(row => row.mutation_id)));
-    if (committed.length > 0) {
-      releaseDocumentBackboneOwnership(state, committed);
-      state.pendingMutations = state.pendingMutations.filter(row => !committed.includes(row));
+    const committed = selectCommittedAtomicHubRows(state, new Set(sealed.envelopes.map(row => row.mutation_id)));
+    if (committed.rows.length > 0) {
+      releaseDocumentBackboneOwnership(state, committed.rows);
+      committed.take();
+      state.pendingMutations = state.pendingMutations.filter(row => !committed.rows.includes(row));
       setStatus(state, { pendingMutations: state.pendingMutations.length });
     }
     const reservation = state.browserActorReservation;

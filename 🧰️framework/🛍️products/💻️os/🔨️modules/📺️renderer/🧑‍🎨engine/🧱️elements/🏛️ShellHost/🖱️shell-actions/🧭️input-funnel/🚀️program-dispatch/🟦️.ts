@@ -77,6 +77,8 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
     return refuse("dispatch-failed", faultRefusalDetailV1(notice.code, notice.text), true);
   }
   if (directBrowserActor !== null) {
+    const gesture = (action.args as Readonly<{ [GESTURE_WATCH_V1]?: GestureWatchV1 }> | null | undefined)?.[GESTURE_WATCH_V1];
+    const observeGesture = gesture !== undefined && operationLifecycle !== undefined;
     for (let attempt = 0; ; attempt += 1) try {
       const result = await dispatchDirectBrowserActorCommand(
         directBrowserActor,
@@ -85,7 +87,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
           : windowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision),
         dispatchViewState,
         inputSeq,
-        operationLifecycle?.lifecycle?.taskTitle !== undefined || operationLifecycle?.lifecycle?.awaitCompletion === true,
+        observeGesture || operationLifecycle?.lifecycle?.taskTitle !== undefined || operationLifecycle?.lifecycle?.awaitCompletion === true,
       );
       const guestRefusal = result.outcome === "rejected" ? guestRefusalFaultV1(result.reason) : null;
       if (guestRefusal !== null) {
@@ -120,6 +122,17 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
           terminal = new Promise(resolve => {
             stopSilent = directBrowserActor.retained.actions.watchOperationCompletion(result, resolve);
           });
+        } else if (gesture !== undefined) {
+          const lane = `actor:${targetSession.instanceId}`;
+          let unsubscribe: (() => void) | undefined;
+          const stop = watchOperationStallV1(lane, started.operation, () => unsubscribe?.());
+          unsubscribe = directBrowserActor.retained.actions.watchOperationCompletion(result, completion => {
+            stop();
+            operationProgressedV1(lane, started.operation);
+            if (!operationLifecycle.current()) return;
+            if (completion.fault === undefined && completion.artifactPublished) gesture.kept();
+            else gesture.lost();
+          });
         }
         try {
           operationLifecycle.lifecycle?.started({ operationId: started.operationId, generation: started.generation, cancel });
@@ -135,11 +148,14 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
             if (!operationLifecycle.current()) return refuse("owner-mismatch", "typed operation owner is no longer current");
             if (completion === null) return refuse("completion-unconfirmed");
             if (completion.fault !== undefined) {
+              gesture?.lost();
               const fault = typedOperationFaultError(completion.fault);
               const notice = settledFaultNoticeV1(fault.fault, targetSession.app, uiTerminologyRef.current);
               if (inputActionNotifiesV1(inputOrigin, action.action)) core.showTransientNotice(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
               return refuse("dispatch-failed", fault.fault.code, true, inputDiagnosticV1(fault.fault));
             }
+            if (completion.artifactPublished) gesture?.kept();
+            else gesture?.lost();
           }
         } finally { stopSilent?.(); }
       }
@@ -230,12 +246,10 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
     ? subscribeWorkspaceClipboardWrites(`${targetSession.pluginId}#${targetSession.instanceId}`, fragment => {
       if (!isCurrentEffectOwner(actionOwner)) return false;
       core.clipboardFragmentRef.current = fragment;
-      void writeSystemClipboardText(fragment, (notice) => core.showTransientNoticeRef.current(mediaClipboardNoticeTextV1(notice, core.uiLocaleRef.current), "warning", mediaClipboardNoticeCodeV1(notice)));
+      void writeSystemClipboardText(fragment, (notice) => core.showTransientNoticeRef.current(mediaClipboardNoticeTextV1(notice, core.uiLocaleRef.current), "warning", mediaClipboardNoticeCodeV1(notice)), () => isCurrentEffectOwner(actionOwner));
       return true;
     }) : undefined;
   const gesture = (action.args as Readonly<{ [GESTURE_WATCH_V1]?: GestureWatchV1 }> | null | undefined)?.[GESTURE_WATCH_V1];
-  const entries = () => programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount;
-  const enteredBefore = gesture === undefined ? 0 : entries();
   const release = (action.args as Readonly<{ [RELEASE_MARK_V1]?: number }> | null | undefined)?.[RELEASE_MARK_V1];
   if (release !== undefined) toolChoiceForShellV1(core.activeWindowIdRef).delivers(entry.provenance.inputSeq, release);
   const historyRows = () => programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).entries;
@@ -254,7 +268,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
     const origin = entry.provenance.origin, person = origin !== "guest" && origin !== "replay" && origin !== "tick";
     const commits = action.action !== "canvasPointerMove" && action.action !== "setCamera" && lifecycle?.taskTitle === undefined && !/^(export|import)/.test(action.action);
     if (operationDocumentCancellationTargetV1(action, targetSession.instanceId) === undefined) {
-      if (commits) held = await plugin.commitHold?.(targetSession.instanceId, person);
+      if (commits) held = await plugin.commitHold?.(targetSession.instanceId, person, action.commandAddress !== undefined);
       else if (person) await plugin.commitTurn?.(targetSession.instanceId);
       else await plugin.commitSettled?.(targetSession.instanceId);
     }
@@ -325,9 +339,10 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       }
       held?.();
       if (completion?.fault?.fault.code === STALE_FAULT_CODE) return programInputResultV1(overtaken(), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
-      if (completion?.fault !== undefined) gesture?.lost();
-      else if (response.historyPatch?.upserts?.length || completion?.historyPatch?.upserts?.length) gesture?.kept();
-      else gesture?.answered(() => entries() > enteredBefore);
+      if (completion !== null) {
+        if (completion.fault === undefined && completion.artifactPublished) gesture?.kept();
+        else gesture?.lost();
+      }
       if (completion?.fault !== undefined) {
         const declared = completion.fault.fault.code !== "interactive-job.worker-stalled" ? undefined : [...targetSession.app.commands, ...targetSession.app.windowKinds.flatMap((kind) => kind.actions)].find((candidate) => candidate.id === action.action);
         const interrupted = loadInterruptionTextV1(completion.fault.fault.code, entry.provenance.origin, core.uiLocaleRef.current, declared?.label ? resolveManifestLabel(declared.label, core.uiTerminologyRef.current, core.uiLocaleRef.current) : "");
@@ -340,7 +355,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       const loadRefusal = documentLoadRefusalDetailV1(actionOwner);
       if (loadRefusal !== undefined) return programInputResultV1(refuse("not-applied", loadRefusal, true), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
       return programInputResultV1(applied(completion === null ? undefined : inputCommitReceiptV1(completion.operation, completion.revision)), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
-    
+
       } finally {
         if (!taskAdmitted) task?.end();
         atWork?.();

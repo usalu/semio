@@ -1,5 +1,5 @@
 {
-  "schemaBytes": 6231,
+  "schemaBytes": 7758,
   "tableWidths": {
     "obj_document": 3,
     "obj_face": 3,
@@ -14,7 +14,7 @@
     "obj_smoothing_range": 7,
     "obj_texcoord": 12,
     "obj_unknown_statement": 6,
-    "obj_vertex": 15
+    "obj_vertex": 24
   },
   "cases": [
     {

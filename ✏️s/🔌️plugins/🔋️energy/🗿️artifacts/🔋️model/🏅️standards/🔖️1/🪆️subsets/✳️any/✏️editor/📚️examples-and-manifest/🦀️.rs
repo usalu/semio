@@ -124,6 +124,11 @@ pub fn create_energy_model_editor() -> semio_plugin::AppDefinition {
     for (keys, action) in model_window::view::KEYBINDINGS {
         builder = builder.keybinding(*keys, *action);
     }
+    builder = builder.command(semio_plugin::plugin_app_close_prelude::media_file_export_command_definition(
+        semio_plugin::plugin_app_close_prelude::EXPORT_MEDIA_FILE_ACTION_ID,
+        LocalizedLabel::native("Download embedded EPW", "Eingebettete EPW-Datei herunterladen"),
+        crate::file_transfer::weather::PORT, "weather.epw", crate::file_transfer::weather::MIME, crate::file_transfer::weather::SCHEMA,
+    ).with_in_palette(false));
     for command in app_level_command_definitions() {
         builder = builder.command(command);
     }

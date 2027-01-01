@@ -1,6 +1,8 @@
 //! 🚚️ Exact text resources delivered through window-scoped page requests.
 
 pub const WINDOW_RESOURCE_PAGE_BYTES: usize = 128 * 1024;
+/// ✅️ Key prefix for the last packed text leaf of a complete scene page.
+pub const WINDOW_RESOURCE_SCENE_PAGE_SEAL_PREFIX: &str = "framework.resource.complete.";
 pub const WINDOW_RESOURCE_MAX_BYTES: usize = 4 * 1024 * 1024;
 pub const WINDOW_RESOURCE_SCENE_SUPPORT_KEY: &str = "framework.resource.scene.v1";
 pub const WINDOW_RESOURCE_REQUEST_ACTION_ID: &str = "setWindowResourcePage";
@@ -14,6 +16,7 @@ pub const WINDOW_RESOURCE_CONTENT_BATCH_RESOURCES: usize = 96;
 /// 🤝️ The `offset` of a scene support marker whose host also receives content.
 pub const WINDOW_RESOURCE_CONTENT_SUPPORT_OFFSET: u32 = 1;
 const PREFIX: &str = "framework.resource.v1.";
+const ATTEMPT_SEPARATOR: &str = ".g";
 const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 
 fn positive_decimal(text: &str) -> Option<u32> {
@@ -77,6 +80,40 @@ impl WindowResource {
     }
 }
 
+/// 📨️ Addresses one attempt of an exact owned resource without changing its content identity.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct WindowResourceAttempt {
+    pub resource: WindowResource,
+    pub generation: u32,
+}
+
+impl WindowResourceAttempt {
+    pub fn request_key(self) -> String {
+        let base = self.resource.request_key();
+        if self.generation == 0 { base } else { format!("{base}{ATTEMPT_SEPARATOR}{}", self.generation) }
+    }
+
+    pub fn parse_request_key(key: &str) -> Option<Self> {
+        let (base, generation) = match key.rsplit_once(ATTEMPT_SEPARATOR) {
+            Some((base, generation)) => (base, positive_decimal(generation)?),
+            None => (key, 0),
+        };
+        Some(Self { resource: WindowResource::parse_request_key(base)?, generation })
+    }
+
+    pub fn page_key(self, index: u32) -> String {
+        format!("{}.{index}", self.request_key())
+    }
+
+    pub fn parse_page_key(key: &str) -> Option<(Self, WindowResourcePage)> {
+        let (request, index) = key.rsplit_once('.')?;
+        let attempt = Self::parse_request_key(request)?;
+        let index = positive_decimal(index)?;
+        let page = WindowResourcePage { resource: attempt.resource, index };
+        (index <= attempt.resource.pages()).then_some((attempt, page))
+    }
+}
+
 /// 📄️ Identifies one one-based page of an owned resource.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct WindowResourcePage {
@@ -86,14 +123,12 @@ pub struct WindowResourcePage {
 
 impl WindowResourcePage {
     pub fn key(self) -> String {
-        format!("{}.{}", self.resource.request_key(), self.index)
+        WindowResourceAttempt { resource: self.resource, generation: 0 }.page_key(self.index)
     }
 
     pub fn parse(key: &str) -> Option<Self> {
-        let (key, index) = key.rsplit_once('.')?;
-        let resource = WindowResource::parse_request_key(key)?;
-        let index = positive_decimal(index)?;
-        (index <= resource.pages()).then_some(Self { resource, index })
+        let (attempt, page) = WindowResourceAttempt::parse_page_key(key)?;
+        (attempt.generation == 0).then_some(page)
     }
 
     /// ✂️ Selects an exact bounded page without splitting a UTF-8 scalar.

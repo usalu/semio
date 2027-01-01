@@ -8,6 +8,7 @@ use semio_s_artifact_draw_drawing_editor_interaction::panels::properties::transf
 use semio_s_artifact_draw_drawing_editor_tool::{interaction_select_effect, layer_chain, option_selection_effect, DrawingSession};
 use semio_s_artifact_draw_drawing_geometry::arrangement::{arrange_within, space};
 use semio_s_artifact_draw_drawing_geometry::pick_depth::step;
+use semio_s_artifact_draw_drawing_geometry::handles::gradient::DrawingPaintSlot;
 use semio_s_artifact_draw_drawing_geometry::transform_panel::{evaluate, option_ids, panel_matrix, panel_options, reference_point, PanelOptions};
 use semio_s_artifact_draw_drawing_geometry::{inverse, multiply};
 use semio_s_artifact_draw_drawing_model::affine::{drawing_matrix_to_transform, drawing_transform_to_matrix};
@@ -115,12 +116,17 @@ pub fn remembering(settings: &[String], matrix: [f64; 6]) -> Vec<String> {
 
 /// ⚙️ `settings` with the one setting `id` (`name:value`) replaced; an unknown or out of range one is refused.
 pub fn choosing(settings: &[String], id: &str) -> Result<Vec<String>, Fault> {
+    if DrawingPaintSlot::from_option_id(id).is_some() {
+        let mut next = settings.iter().filter(|previous| DrawingPaintSlot::from_option_id(previous).is_none()).cloned().collect::<Vec<_>>();
+        next.push(id.to_owned());
+        return Ok(next);
+    }
     let mut chosen = settings.iter().map(String::as_str).collect::<Vec<_>>();
     chosen.push(id);
     let options = option_ids(&panel_options(chosen.iter().copied()));
     if !options.iter().any(|known| known == id) { return Err(Fault::from("drawing.operation.unknown-panel-setting")); }
     let mut next = options.to_vec();
-    next.extend(settings.iter().filter(|id| id.starts_with(AGAIN) || id.starts_with(FIND)).cloned());
+    next.extend(settings.iter().filter(|id| id.starts_with(AGAIN) || id.starts_with(FIND) || DrawingPaintSlot::from_option_id(id).is_some()).cloned());
     Ok(next)
 }
 
@@ -201,10 +207,19 @@ fn members(document: &DrawingSnapshot, group: Option<&str>) -> Vec<String> {
 /// 🔁️ The layer Tab (`backwards`: Shift+Tab) reaches among the siblings of the first selected one.
 pub fn stepped(document: &DrawingSnapshot, ids: &[String], backwards: bool) -> Option<String> {
     let chain = ids.first().map(|id| layer_chain(document, id)).unwrap_or_default();
-    let parent = chain.len().checked_sub(2).map(|at| chain[at].as_str());
+    let mut ancestors = &document.layers;
+    let mut reachable = true;
+    for id in chain.iter().take(chain.len().saturating_sub(1)) {
+        match ancestors.iter().find(|layer| layer_base(layer).id.eq_str(id)) {
+            Some(DrawingLayerNode::Group(group)) if group.base.visible && !group.base.locked => ancestors = &group.children,
+            _ => { reachable = false; break; }
+        }
+    }
+    let parent = reachable.then(|| chain.len().checked_sub(2).map(|at| chain[at].as_str())).flatten();
     let siblings = members(document, parent);
     let siblings = siblings.iter().map(String::as_str).collect::<Vec<_>>();
-    step(&siblings, chain.last().map(String::as_str), backwards).map(str::to_string)
+    let current = reachable.then(|| chain.last().map(String::as_str)).flatten();
+    step(&siblings, current, backwards).map(str::to_string)
 }
 
 /// 🔎️ Every layer whose shown name contains `query`, ignoring case, in document order.

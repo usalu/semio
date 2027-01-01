@@ -14,6 +14,7 @@ export type BootProgressConfig = {
   readonly requirements: readonly BootRequirement[];
   readonly ready: string;
   readonly channel: string;
+  readonly planEvent: string;
   readonly languages: Record<string, Record<string, unknown>>;
 };
 
@@ -40,6 +41,11 @@ export const BOOT_READY_SHELL = ["[data-ui-node-id]", "[data-semio-window-fault]
 
 export const BOOT_PROGRESS_CHANNEL: string = texts.channel;
 export const BOOT_PROGRESS_LANGUAGES = texts.languages;
+
+/** 📍 Updates the current page’s byte total once its required plugin modules are known. */
+export function announceBootProgressModulesV1(moduleUrls: readonly string[]): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(texts.planEvent, { detail: moduleUrls }));
+}
 
 /** 🌍️ The offered languages to speak: the first preferred one that is offered, else every offered one. */
 export function bootLanguages(preferred: readonly string[], offered: readonly string[]): string[] {
@@ -158,9 +164,14 @@ export function bootProgressRuntime(config: BootProgressConfig, scope: any, spea
   bar.setAttribute("aria-label", heading.textContent);
   const detail = element("p", "margin:8px 0 0;font-variant-numeric:tabular-nums", card);
   const loaded: Record<string, number> = {};
+  let files = config.files;
   const render = () => {
-    const state = totals(config.files, loaded);
-    if (state.percent === null) return;
+    const state = totals(files, loaded);
+    if (state.percent === null) {
+      bar.removeAttribute("value");
+      detail.textContent = "";
+      return;
+    }
     bar.value = state.percent;
     const megabytes = (bytes: number) => (language: string) => (bytes / 1e6).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     detail.textContent = state.percent + " % · " + text("amount", { loaded: megabytes(state.loaded), total: megabytes(state.total) });
@@ -170,6 +181,28 @@ export function bootProgressRuntime(config: BootProgressConfig, scope: any, spea
     for (const [file, size] of config.files) if (path.endsWith("/" + file)) loaded[file] = Math.max(loaded[file] || 0, bytes === null ? size : bytes);
     render();
   };
+  const moduleRoot = "🔌️plugin-modules/";
+  const updateModulePlan = ({ detail: urls }: CustomEvent<unknown>) => {
+    if (!Array.isArray(urls) || !urls.every((url) => typeof url === "string")) return;
+    const required = new Set<string>();
+    for (const url of urls) {
+      try {
+        const absolute = new scope.URL(url, page.baseURI);
+        if (absolute.origin !== scope.location.origin) continue;
+        const path = decodeURIComponent(absolute.pathname);
+        const start = path.lastIndexOf("/" + moduleRoot);
+        if (start < 0) continue;
+        const plugin = path.slice(start + moduleRoot.length + 1).split("/")[0];
+        if (plugin) required.add(plugin);
+      } catch {
+        continue;
+      }
+    }
+    if (urls.length && !required.size) return;
+    files = config.files.filter(([file]) => !file.startsWith(moduleRoot) || required.has(file.slice(moduleRoot.length).split("/")[0]!));
+    render();
+  };
+  scope.addEventListener(config.planEvent, updateModulePlan);
   render();
   const resources = typeof scope.PerformanceObserver === "function" ? new scope.PerformanceObserver((list: any) => {
     for (const entry of list.getEntries()) if (entry.initiatorType !== "fetch") count(entry.name, null);
@@ -213,6 +246,7 @@ export function bootProgressRuntime(config: BootProgressConfig, scope: any, spea
     resources?.disconnect();
     port?.close();
     scope.removeEventListener("error", failedAsset, true);
+    scope.removeEventListener(config.planEvent, updateModulePlan);
   }
 }
 
@@ -261,6 +295,6 @@ export function replaceRefusedStorage(scope: any): boolean {
 
 /** 🧬️ The inline page script of one host; `files` is the literal the build replaces once it knows the sizes. */
 export function bootProgressScript(requirements: readonly BootRequirement[], ready: string, files: string): string {
-  const config = `{files:${files},requirements:${JSON.stringify(requirements)},ready:${JSON.stringify(ready)},channel:${JSON.stringify(texts.channel)},languages:${JSON.stringify(texts.languages)}}`;
+  const config = `{files:${files},requirements:${JSON.stringify(requirements)},ready:${JSON.stringify(ready)},channel:${JSON.stringify(texts.channel)},planEvent:${JSON.stringify(texts.planEvent)},languages:${JSON.stringify(texts.languages)}}`;
   return `(${replaceRefusedStorage.toString()})(window);(${bootProgressRuntime.toString()})(${config},window,${bootLanguages.toString()},${bootProgressTotals.toString()},${missingBootRequirements.toString()});`;
 }

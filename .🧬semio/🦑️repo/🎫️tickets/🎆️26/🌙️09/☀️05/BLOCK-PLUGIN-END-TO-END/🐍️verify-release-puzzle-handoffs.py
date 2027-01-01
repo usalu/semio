@@ -77,12 +77,15 @@ CARRIERS = (
 
 def promote_after_handoff(block_run, handoff_run, destination, environment, expected=None):
     """🌐️ Install only after the actual mounted handoff and full release gate have passed."""
+    workspace = Path.cwd()
+    protocol = release_verifier["verify_signed_protocol"](workspace)
     receipt_path = destination / ".semio-site.json"
     baseline = receipt_path.read_bytes()
     if expected is not None and sha256(baseline).hexdigest() != expected:
         raise RuntimeError("The Pages folder received a different publication before the handoff watch")
     print(f"Waiting for mounted handoff {handoff_run} before full Pages verification", flush=True)
     release_verifier["wait_for_builds"]([run_receipt(block_run), run_receipt(handoff_run)], 21600)
+    release_verifier["verify_signed_protocol"](workspace, protocol)
     handoff = release_result(handoff_run, "block", {"block", "blockReceiptSha256", "puzzleReleaseWasm", "puzzleConsumers"})
     candidate = staged_block_candidate(block_run)
     if Path(handoff["block"]).resolve(strict=True) != candidate or sha256((candidate / ".semio-site.json").read_bytes()).hexdigest() != handoff["blockReceiptSha256"]:
@@ -112,6 +115,7 @@ def promote_after_handoff(block_run, handoff_run, destination, environment, expe
         if sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError(f"The pinned release carrier changed: {name}")
         command.extend((option, str(path)))
+    release_verifier["verify_signed_protocol"](workspace, protocol)
     subprocess.run(command, env=environment, check=True)
 
 
@@ -144,6 +148,8 @@ def main():
         return
     if args.promote_to or not (args.block_site or args.verification_run or args.block_candidate_from_run):
         parser.error("Choose a Block candidate, or provide --promote-after-handoff-run with --promote-to")
+    workspace = Path.cwd()
+    protocol = release_verifier["verify_signed_protocol"](workspace) if args.build_puzzle_after_block else None
     block_verification_run = args.verification_run or args.block_run
     prerequisite_runs = [run_receipt(block_verification_run)]
     if args.puzzle_run:
@@ -160,6 +166,7 @@ def main():
     generations = None
     variants = ("puzzle2d", "puzzle3d", "puzzle5d")
     if args.build_puzzle_after_block:
+        release_verifier["verify_signed_protocol"](workspace, protocol)
         print("Block candidate passed its release prerequisite; starting the funded Puzzle consumers", flush=True)
         command = ["repo", "capacity", "run", "--memory=1792", "--cpu=1", "--",
                    "repo", "tools", "exec", "--light", "python", "--", "-B", str(ticket / "🐍️build-puzzle-consumers.py")]
@@ -213,6 +220,8 @@ def main():
         raise RuntimeError("The Block or Puzzle receipt changed during the retained mesh round trip")
     if release_verifier["verify_puzzle_receipts"](consumers, expected, generations) != digests:
         raise RuntimeError("A Puzzle browser artifact changed during mounted verification")
+    if protocol is not None:
+        release_verifier["verify_signed_protocol"](workspace, protocol)
     claims = {variant: {"path": str(path.resolve(strict=True)), "digest": digests[variant]} for variant, path in consumers.items()}
     print(json.dumps({"block": str(block), "blockReceiptSha256": digest, "puzzleReleaseWasm": receipt["wasmSha256"], "puzzleConsumers": claims}), flush=True)
 

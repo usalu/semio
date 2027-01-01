@@ -188,7 +188,8 @@ impl EnergyJobAuthority {
         remove_validation_entry!(self.validation.zone_ids);
         remove_validation_entry!(self.validation.material_ids);
         remove_validation_entry!(self.validation.construction_ids);
-        remove_validation_entry!(self.validation.surface_ids);
+        remove_validation_entry!(self.validation.surface_areas);
+        remove_validation_entry!(self.validation.window_areas);
         if let Some((released_items, released_bytes)) = close_string_step(&mut self.finalization.row_unit, maximum_bytes) {
             return Ok(energy_rung((released_items, released_bytes)));
         }
@@ -273,11 +274,15 @@ impl EnergyJobAuthority {
 
 impl EnergyJob {
     pub(crate) fn step_owned<'a>(&'a mut self, context: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, OriginalTurnFailure> {
-        let authority = &mut **self;
-        let run = match authority.pending_outcome.take() {
-            Some(run) => run,
-            None => authority.run(context),
-        };
+        let Some(authority) = self.authority.as_deref_mut() else { return Ok(None) };
+        if authority.closing {
+            return match authority.run(context) {
+                EnergyRun::Cancelled => JobOutcomeBorrow::admit_cancelled(context),
+                EnergyRun::Fault => JobOutcomeBorrow::admit_fault(context, &authority.markers.fault),
+                _ => Ok(None),
+            }.map_err(Into::into);
+        }
+        let run = authority.pending_outcome.take().unwrap_or_else(|| authority.run(context));
         let admitted = match run {
             EnergyRun::Yield => return Ok(None),
             EnergyRun::Cancelled => JobOutcomeBorrow::admit_cancelled(context)?,
@@ -324,9 +329,10 @@ impl InteractiveJob for EnergyJob {
         if self.authority.is_none(){return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})}
         let demand=self.original_close_demands()?;
         let step=crate::retirement::energy_effect_step(context,demand,|effect|{
-            if self.authority.as_deref().is_some_and(authority_is_terminal_empty){
+            if let Some(authority) = self.authority.as_deref().filter(|authority| authority_is_terminal_empty(authority)) {
+                let slot = authority.abandonment_slot;
                 drop(self.authority.take());
-                release_energy_abandonment_slot(self.abandonment_slot);
+                release_energy_abandonment_slot(slot);
                 return Ok(semio_framework_value::retained_clone::RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,released_bytes:demand.release_bytes,..Default::default()}));
             }
             let step=self.authority.as_deref_mut().expect("original Energy authority remains retained").close_step(effect)?;
@@ -502,7 +508,8 @@ fn authority_inputs_are_retired(authority: &EnergyJobAuthority) -> bool {
         && authority.validation.zone_ids.is_empty()
         && authority.validation.material_ids.is_empty()
         && authority.validation.construction_ids.is_empty()
-        && authority.validation.surface_ids.is_empty()
+        && authority.validation.surface_areas.is_empty()
+        && authority.validation.window_areas.is_empty()
         && authority.finalization.row_key.is_empty()
         && authority.finalization.row_unit.is_empty()
         && authority.result_build.model_name.is_empty()

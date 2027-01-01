@@ -1,0 +1,72 @@
+[
+  {
+    "name": "owned current draw",
+    "slot": "window",
+    "owner": "target",
+    "current": "r2",
+    "drawn": "r2",
+    "vertices": "18",
+    "visible": true,
+    "pass": true
+  },
+  {
+    "name": "stale draw",
+    "slot": "window",
+    "owner": "target",
+    "current": "r2",
+    "drawn": "r1",
+    "vertices": "18",
+    "visible": true,
+    "pass": false
+  },
+  {
+    "name": "foreign window",
+    "slot": "window",
+    "owner": "other",
+    "current": "r2",
+    "drawn": "r2",
+    "vertices": "18",
+    "visible": true,
+    "pass": false
+  },
+  {
+    "name": "undrawn surface",
+    "slot": "window",
+    "owner": "target",
+    "current": "r2",
+    "drawn": "",
+    "vertices": "18",
+    "visible": true,
+    "pass": false
+  },
+  {
+    "name": "empty geometry",
+    "slot": "window",
+    "owner": "target",
+    "current": "r2",
+    "drawn": "r2",
+    "vertices": "0",
+    "visible": true,
+    "pass": false
+  },
+  {
+    "name": "hidden draw",
+    "slot": "window",
+    "owner": "target",
+    "current": "r2",
+    "drawn": "r2",
+    "vertices": "18",
+    "visible": false,
+    "pass": false
+  },
+  {
+    "name": "incorrect shell slot",
+    "slot": "panel",
+    "owner": "target",
+    "current": "r2",
+    "drawn": "r2",
+    "vertices": "18",
+    "visible": true,
+    "pass": false
+  }
+]

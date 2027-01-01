@@ -109,7 +109,7 @@ pub async fn assert_space_administration_read_surface_v1<D: DocumentDirectory + 
 
     let mut clock = HubClock::new();
     let actor = DirectoryActor { kind: DirectoryActorKind::User, id: format!("user:{}", author.id) };
-    directory
+    let created = directory
         .append_events(&[
             NewDirectoryEvent {
                 hlc: clock.tick(),
@@ -143,6 +143,8 @@ pub async fn assert_space_administration_read_surface_v1<D: DocumentDirectory + 
         .expect("create the surface space");
 
     let issued = directory.issue_invite(&space_id, SpaceRole::Spectator, 3600, "backend-corpus-surface").await.expect("issue the surface invite");
+    assert_eq!(directory.membership_generation(&space_id, &author.id).await.expect("read the durable membership generation"), Some(created[1].seq));
+    assert!(directory.head_seq().await.expect("read the directory head") > created[1].seq);
 
     let summaries = directory.list_admin_space_summaries_page(Some(&space_id), 0, 1).await.expect("the space summary page must answer on every backend");
     let summary = summaries.into_iter().next().expect("the space the corpus just created must be summarised");

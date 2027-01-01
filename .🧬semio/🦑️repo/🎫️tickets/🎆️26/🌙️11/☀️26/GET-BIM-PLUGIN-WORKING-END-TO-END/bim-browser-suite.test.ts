@@ -103,3 +103,22 @@ test("capsule holds a distinct authenticated runtime throughout its lifetime",as
   await expect(captureBrowserSuiteV1({folder,sourceRoot:candidate,runtime:{...runtime,sourceRoot:runtimeRoot}})).rejects.toThrow("runtime source");
  } finally {await suite?.close();await rm(folder,{recursive:true,force:true});}
 });
+
+test("schedule profile preserves reviewed placement and shared active-import check", async () => {
+  await mkdir(generated, { recursive: true });
+  const folder = await mkdtemp(join(generated, "bt-"));
+  let suite;
+  try {
+    const identity = await browserSuiteIdentityV1({ profile: "schedule-outline" });
+    suite = await captureBrowserSuiteV1({ folder, sourceRoot: resolve("."), profile: "schedule-outline" });
+    expect(suite.digest).toBe(identity.digest);
+    const gaps = await readFile(join(suite.root, "bim-acceptance-gaps.ts"), "utf8");
+    expect(gaps).toContain("sheet-first-schedule-place");
+    expect(gaps).toContain('await activeImportWorkbenchV1(driver.page, taskId, context.waits * 5000)');
+    expect(await readFile(join(suite.root, "bim-import-active-workbench.ts"))).toEqual(await readFile(join(ticket, "bim-import-active-workbench.ts")));
+    const runner = await import(suite.root + "/bim-acceptance-runner.mjs");
+    const checks = await runner.expectedGapChecksV1("gaps-views", undefined, "schedule-outline");
+    expect(checks.filter(row => row.check.startsWith("sheet-first-schedule-place")).map(row => row.check)).toEqual(["sheet-first-schedule-place", "sheet-first-schedule-place-de"]);
+    expect(await suite.verify()).toBe(true);
+  } finally { await suite?.close(); await rm(folder, { recursive: true, force: true }); }
+});

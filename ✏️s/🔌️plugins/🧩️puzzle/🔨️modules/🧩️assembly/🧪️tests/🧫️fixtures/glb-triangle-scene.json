@@ -1,0 +1,188 @@
+{
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "scene": 1,
+    "scenes": [
+      {
+        "nodes": [
+          3
+        ]
+      },
+      {
+        "nodes": [
+          0
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "translation": [
+          2,
+          0,
+          1
+        ],
+        "children": [
+          1,
+          2
+        ]
+      },
+      {
+        "translation": [
+          0,
+          5,
+          0
+        ],
+        "mesh": 0
+      },
+      {
+        "translation": [
+          0,
+          0,
+          3
+        ],
+        "mesh": 0
+      },
+      {
+        "translation": [
+          -20,
+          0,
+          0
+        ],
+        "mesh": 0
+      }
+    ],
+    "buffers": [
+      {
+        "byteLength": 44
+      }
+    ],
+    "bufferViews": [
+      {
+        "buffer": 0,
+        "byteOffset": 0,
+        "byteLength": 36
+      },
+      {
+        "buffer": 0,
+        "byteOffset": 36,
+        "byteLength": 6
+      }
+    ],
+    "accessors": [
+      {
+        "bufferView": 0,
+        "componentType": 5126,
+        "count": 3,
+        "type": "VEC3",
+        "min": [
+          0,
+          0,
+          0
+        ],
+        "max": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "bufferView": 1,
+        "componentType": 5123,
+        "count": 3,
+        "type": "SCALAR"
+      }
+    ],
+    "materials": [
+      {}
+    ],
+    "meshes": [
+      {
+        "primitives": [
+          {
+            "attributes": {
+              "POSITION": 0
+            },
+            "indices": 1,
+            "material": 0
+          },
+          {
+            "attributes": {
+              "POSITION": 0
+            },
+            "mode": 3
+          }
+        ]
+      }
+    ]
+  },
+  "positions": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0
+    ]
+  ],
+  "indices": [
+    0,
+    1,
+    2
+  ],
+  "translation": [
+    1,
+    2,
+    3
+  ],
+  "summary": {
+    "faces": 2,
+    "non_surface_primitives": 2,
+    "has_materials": true
+  },
+  "faces": [
+    [
+      [
+        3,
+        1,
+        8
+      ],
+      [
+        4,
+        1,
+        8
+      ],
+      [
+        3,
+        1,
+        9
+      ]
+    ],
+    [
+      [
+        3,
+        -2,
+        3
+      ],
+      [
+        4,
+        -2,
+        3
+      ],
+      [
+        3,
+        -2,
+        4
+      ]
+    ]
+  ]
+}

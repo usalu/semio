@@ -6,13 +6,12 @@ pub use semio_os_history_codec::*;
 pub use semio_os_history_record_decode::*;
 #[path="🛬️decode/🗂️file/📚️frames/🦀️.rs"]
 mod retained_history_source_frames;
-pub use retained_history_source_frames::{RetainedHistorySourceFrames,RetainedHistorySourceFrame,RetainedHistorySourceFramesStep,RetainedAtomicHistoryFrame,AtomicHistoryBody};
+pub use retained_history_source_frames::{RetainedHistorySourceFrames,RetainedHistorySourceFrame,RetainedHistorySourceFramesStep,RetainedAtomicHistoryFrame,AtomicHistoryBody,RetainedAtomicHistoryPrepared,AtomicHistoryBatch};
 #[path="🛬️decode/🗂️file/🦀️.rs"]
 mod retained_history_source;
 pub use retained_history_source::{RetainedHistorySourceBirth,RetainedHistorySourceDecode,RetainedHistorySourcePartial,RetainedHistorySourceStep};
-#[path="🛬️decode/🗂️file/🗜️deflate/🦀️.rs"]
-mod retained_history_deflate;
-pub use retained_history_deflate::{RetainedHistoryDeflateDecode,RetainedHistoryDeflatePayload,RetainedHistoryDeflateStep};
+#[cfg(feature="deflate")]
+pub use semio_os_history_deflate::{RetainedHistoryDeflateDecode,RetainedHistoryDeflatePayload,RetainedHistoryDeflateStep};
 
 use semio_os_pack::{ByteReader, ByteWriter, CodecId};
 use semio_framework_pack_source::{PackSink};

@@ -6,6 +6,12 @@ import { analyzeBinauralCorrelation } from "../../../../../../../✏️s/🔌️
 const root = resolve("✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust");
 const fixture = await Bun.file(resolve("✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/binaural-correlation.fixture.json")).json();
 const number = (n) => Number.isInteger(n) && Math.abs(n) < 1e21 ? n + ".0" : String(n);
+const exportFixture = await Bun.file(resolve("✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/binaural-correlation-export.fixture.json")).json();
+const outputBands = exportFixture.result.bands.map((band) => {
+  const peak = (value) => value ? "Some(correlation::CorrelationPeak { coefficient: " + number(value.coefficient) + ", lag_seconds: " + number(value.lagSeconds) + " })" : "None";
+  return "correlation::CorrelationBand { frequency_hz: " + (band.frequencyHz === null ? "None" : "Some(" + band.frequencyHz + ")") +
+    ", early: " + peak(band.early) + ", late: " + peak(band.late) + ", full: " + peak(band.full) + " }";
+});
 const expectation = (peak) => peak ? "Some((" + number(peak.coefficient) + "," + number(peak.lagSeconds) + "))" : "None";
 const cases = fixture.cases.map((input, index) => {
   const values = [input.left, input.right].map((pulses) => {
@@ -27,7 +33,29 @@ fn shared_${index}() {
     let mut right = vec![0.0; ${input.frames}];
 ${assignments("left",input.left)}
 ${assignments("right",input.right)}
-    let result = correlation::analyze(&left, &right, ${number(input.sampleRate)}, ${number(input.onsetSeconds)}).unwrap();
+    let mut cursor = correlation::CorrelationCursor::new(left, right, ${number(input.sampleRate)}, ${number(input.onsetSeconds)}).unwrap();
+    assert!(cursor.advance_admitted(0).is_err());
+    let mut admitted = 0;
+    let mut previous = 0;
+    let mut turn = 0;
+    loop {
+        let quote = cursor.next_allocation_bytes();
+        assert_eq!(cursor.allocate_next(quote.saturating_sub(1)), 0);
+        admitted += cursor.allocate_next(quote);
+        let budget = [1, 23, 997, 4096][turn % 4];
+        let complete = cursor.advance_admitted(budget).unwrap();
+        let (current, total) = cursor.progress();
+        assert!(current - previous <= budget.min(correlation::MAX_CORRELATION_WORK_PER_ADVANCE));
+        assert!(current <= total);
+        previous = current;
+        if complete {
+            assert_eq!(current, total);
+            break;
+        }
+        assert!(cursor.result().is_none());
+        turn += 1;
+    }
+    let result = cursor.result().unwrap();
     assert_eq!(result.onset_seconds, ${number(result.onsetSeconds)});
     assert_eq!(result.duration_seconds, ${number(result.durationSeconds)});
     let expected = [${bands.join(",\n")}];
@@ -38,6 +66,19 @@ ${assignments("right",input.right)}
         close(band.late.as_ref(), late);
         close(band.full.as_ref(), full);
     }
+    let wire = correlation_result::encode(cursor.result().unwrap()).unwrap();
+    assert_eq!(correlation_result::decode(&wire).unwrap().bands, result.bands);
+    let mut invalid = wire;
+    invalid[32] |= 0x80;
+    assert!(correlation_result::decode(&invalid).is_err());
+    let mut invalid = wire;
+    invalid[8..16].copy_from_slice(&f64::NAN.to_le_bytes());
+    assert!(correlation_result::decode(&invalid).is_err());
+    cursor.begin_retirement();
+    assert!(cursor.advance_admitted(1).is_err());
+    let mut released = 0;
+    while cursor.next_release_bytes() > 0 { released += cursor.release_next(cursor.next_release_bytes()); }
+    assert_eq!(admitted, released);
 }
 `;
 }).join("\n");
@@ -50,6 +91,9 @@ try {
   const runner = join(folder, process.platform === "win32" ? "iacc.exe" : "iacc");
   await writeFile(source,`#[path=${JSON.stringify(join(root,"src","lib.rs"))}] mod acoustic;
 pub use acoustic::*;
+extern crate self as semio_acoustic_simulation;
+#[path=${JSON.stringify(resolve("✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/csv_number.rs"))}] mod csv_number;
+#[path=${JSON.stringify(resolve("✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🪞️specular/📦️packages/🦀️rust/src/correlation_result.rs"))}] mod correlation_result;
 use acoustic::binaural_correlation as correlation;
 fn close(actual: Option<&correlation::CorrelationPeak>, expected: Option<(f64, f64)>) {
     match (actual, expected) {
@@ -60,6 +104,16 @@ fn close(actual: Option<&correlation::CorrelationPeak>, expected: Option<(f64, f
         (None, None) => {}
         other => panic!("{other:?}"),
     }
+}
+#[test]
+fn shared_correlation_csv() {
+    let result = correlation::BinauralCorrelation {
+        sample_rate: ${number(exportFixture.result.sampleRate)},
+        onset_seconds: ${number(exportFixture.result.onsetSeconds)},
+        duration_seconds: ${number(exportFixture.result.durationSeconds)},
+        bands: vec![${outputBands.join(",")}],
+    };
+    assert_eq!(correlation_result::csv(result.view()).unwrap(), ${JSON.stringify(exportFixture.csv)});
 }
 ${cases}`);
   const compile = Bun.spawn(["rustup","run","nightly-2026-07-20","rustc","--edition=2021","--test",source,"-o",runner],{stdout:"inherit",stderr:"inherit"});

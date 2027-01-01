@@ -434,6 +434,258 @@ pub mod examples {
         pub use semio_s_artifact_puzzle_5d_diff_2::examples::puzzle5d::nakagin_capsule_tower;
 
     }
+    pub mod select_part_3d_representation {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any::standards::v1::subsets::any::schema::mutations::select_part_3d_representation::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any::standards::v1::subsets::any::schema::mutations::select_part_3d_representation::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any::standards::v1::subsets::any::schema::mutations::select_part_3d_representation::*;
+
+                                }
+                                #[path = "."]
+                                pub mod edit_part_3d_label {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::edit_part_3d_label::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::edit_part_3d_label::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::edit_part_3d_label::*;
+
+                                }
+                                #[path = "."]
+                                pub mod change_part_kind {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::change_part_kind::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::change_part_kind::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::change_part_kind::*;
+
+                                }
+                                #[path = "."]
+                                pub mod change_part_anchor {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::change_part_anchor::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::change_part_anchor::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::change_part_anchor::*;
+
+                                }
+                                #[path = "."]
+                                pub mod add_part_grip {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_4::standards::v1::subsets::any::schema::mutations::add_part_grip::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_4::standards::v1::subsets::any::schema::mutations::add_part_grip::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_4::standards::v1::subsets::any::schema::mutations::add_part_grip::*;
+
+                                }
+                                #[path = "."]
+                                pub mod remove_part_grip {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_4::standards::v1::subsets::any::schema::mutations::remove_part_grip::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_4::standards::v1::subsets::any::schema::mutations::remove_part_grip::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_4::standards::v1::subsets::any::schema::mutations::remove_part_grip::*;
+
+                                }
+                                #[path = "."]
+                                pub mod replace_part_grip {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::replace_part_grip::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::replace_part_grip::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::replace_part_grip::*;
+
+                                }
+                                #[path = "."]
+                                pub mod connect_grips {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::connect_grips::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::connect_grips::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::connect_grips::*;
+
+                                }
+                                #[path = "."]
+                                pub mod disconnect_grips {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::disconnect_grips::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::disconnect_grips::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::disconnect_grips::*;
+
+                                }
+                                #[path = "."]
+                                pub mod replace_fastener_geometry {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::replace_fastener_geometry::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::replace_fastener_geometry::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::replace_fastener_geometry::*;
+
+                                }
+                                #[path = "."]
+                                pub mod change_fastener_kind {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::change_fastener_kind::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::change_fastener_kind::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::change_fastener_kind::*;
+
+                                }
+                                #[path = "."]
+                                pub mod rename_puzzle5d {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::rename_puzzle5d::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::rename_puzzle5d::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::rename_puzzle5d::*;
+
+                                }
+                                #[path = "."]
+                                pub mod change_domain {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::change_domain::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::change_domain::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::change_domain::*;
+
+                                }
+                                #[path = "."]
+                                pub mod change_description {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::change_description::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::change_description::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::change_description::*;
+
+                                }
+                                #[path = "."]
+                                pub mod connect_kind_compatibility {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::connect_kind_compatibility::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::connect_kind_compatibility::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::connect_kind_compatibility::*;
+
+                                }
+                                #[path = "."]
+                                pub mod disconnect_kind_compatibility {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::disconnect_kind_compatibility::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::disconnect_kind_compatibility::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::disconnect_kind_compatibility::*;
+
+                                }
+                                #[path = "."]
+                                pub mod replace_kind_catalogs {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::replace_kind_catalogs::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::replace_kind_catalogs::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::replace_kind_catalogs::*;
+
+                                }
+                                #[path = "."]
+                                pub mod create_target_volume {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::create_target_volume::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::create_target_volume::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::create_target_volume::*;
+
+                                }
+                                #[path = "."]
+                                pub mod delete_target_volume {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::delete_target_volume::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::delete_target_volume::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::delete_target_volume::*;
+
+                                }
+                                #[path = "."]
+                                pub mod move_target_volume {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::move_target_volume::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::move_target_volume::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::move_target_volume::*;
+
+                                }
+                                #[path = "."]
+                                pub mod rotate_target_volume {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::rotate_target_volume::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::rotate_target_volume::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::rotate_target_volume::*;
+
+                                }
+                                #[path = "."]
+                                pub mod scale_target_volume {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::scale_target_volume::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::scale_target_volume::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_3::standards::v1::subsets::any::schema::mutations::scale_target_volume::*;
+
+                                }
+                                #[path = "."]
+                                pub mod change_target_volume_hidden {
+                                    pub use semio_s_artifact_puzzle_5d_diff_2::standards::v1::subsets::any::schema::mutations::change_target_volume_hidden::diff;
+                                    pub use semio_s_artifact_puzzle_5d_diff_2::standards::v1::subsets::any::schema::mutations::change_target_volume_hidden::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_diff_2::standards::v1::subsets::any::schema::mutations::change_target_volume_hidden::*;
+
+                                }
+                                #[path = "."]
+                                pub mod change_target_volume_locked {
+                                    pub use semio_s_artifact_puzzle_5d_diff_2::standards::v1::subsets::any::schema::mutations::change_target_volume_locked::diff;
+                                    pub use semio_s_artifact_puzzle_5d_diff_2::standards::v1::subsets::any::schema::mutations::change_target_volume_locked::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_diff_2::standards::v1::subsets::any::schema::mutations::change_target_volume_locked::*;
+
+                                }
+                                #[path = "."]
+                                pub mod drag_selection_2d {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::drag_selection_2d::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::drag_selection_2d::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::drag_selection_2d::*;
+
+                                }
+                                #[path = "."]
+                                pub mod drag_selection_3d {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::drag_selection_3d::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::drag_selection_3d::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::drag_selection_3d::*;
+
+                                }
+                                #[path = "."]
+                                pub mod rotate_selection_3d {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::rotate_selection_3d::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::rotate_selection_3d::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::rotate_selection_3d::*;
+
+                                }
+                                #[path = "."]
+                                pub mod scale_selection_3d {
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::scale_selection_3d::diff;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::scale_selection_3d::inverse;
+                                    pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schema::mutations::scale_selection_3d::*;
+
+                                }
+                            }
+                            pub use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::schema::transfer;
+                        }
+                        #[path = "."]
+                        pub mod io {
+                            pub use semio_s_artifact_puzzle_5d_tests::standards::v1::subsets::any::io::*;
+pub mod sqlite {
+    pub use semio_s_artifact_puzzle_5d_document_records::standards::v1::subsets::any::io::sqlite::*;
+    pub use semio_s_artifact_puzzle_5d_snapshot::standards::v1::subsets::any::io::sqlite::snapshot;
+}
+
+                            #[path = "."]
+                            pub mod import {
+                                #[path = "."]
+                                pub mod deserializers {
+                                    #[path = "."]
+                                    pub mod artifacts {
+                                        pub use semio_s_artifact_puzzle_5d_snapshot::standards::v1::subsets::any::io::import::deserializers::artifacts::zip;
+                                        pub use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
+                                        pub use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
+                                    }
+                                }
+                            }
+                            #[path = "."]
+                            pub mod export {
+                                #[path = "."]
+                                pub mod serializers {
+                                    #[path = "."]
+                                    pub mod artifacts {
+                                        pub use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::io::export::serializers::artifacts::zip;
+                                        pub use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
+                                        pub use semio_s_artifact_puzzle_5d_tests::standards::v1::subsets::any::io::export::serializers::artifacts::png;
+                                        pub use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+                pub use crate::standards::v1::subsets::any::schema::diff::Puzzle5dDiff;
+        pub use crate::standards::v1::subsets::any::schema::mutations::Puzzle5dMutation;
+
+pub use semio_s_artifact_puzzle_5d_mut_any_5::{apply_puzzle5d_mutation};
+        pub use crate::standards::v1::subsets::any::schema::snapshot::Puzzle5dSnapshot;
+
+#[path = "."]
+pub mod examples {
+    #[path = "."]
+    pub mod puzzle5d {
+        pub use semio_s_artifact_puzzle_5d_diff_2::examples::puzzle5d::capsule_dream;
+        pub use semio_s_artifact_puzzle_5d_diff_2::examples::puzzle5d::concrete_forest;
+        pub use semio_s_artifact_puzzle_5d_diff_2::examples::puzzle5d::nakagin_capsule_tower;
+
+    }
 }
 
 #[path = "."]

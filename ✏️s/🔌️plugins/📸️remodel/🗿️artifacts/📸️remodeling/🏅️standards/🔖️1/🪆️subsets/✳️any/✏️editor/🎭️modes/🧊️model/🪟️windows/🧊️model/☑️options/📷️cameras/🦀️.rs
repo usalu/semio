@@ -31,8 +31,8 @@ pub fn measure(view: &RemodelingModelView, labels: &RemodelingLabels) -> WindowM
         waiting: None,
         on_change: None,
         children: vec![
-            toggle("previous", "chevron-left", labels.camera_previous, false, "previousCamera"),
-            toggle("next", "chevron-right", labels.camera_next, false, "nextCamera"),
+            WindowMeasure::Action { id: "remodeling-measure-camera-previous".into(), icon_id: "chevron-left".into(), label: labels.camera_previous.into(), on_activate: remodeling_window_action("previousCamera", None) },
+            WindowMeasure::Action { id: "remodeling-measure-camera-next".into(), icon_id: "chevron-right".into(), label: labels.camera_next.into(), on_activate: remodeling_window_action("nextCamera", None) },
             toggle("view", "eye", labels.camera_view, view.viewing, "viewCamera"),
         ],
     }

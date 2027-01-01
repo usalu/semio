@@ -1,0 +1,9 @@
+# Concave aperture export
+
+EnergyPlus 25.2 fenestration records support three or four vertices. The encoder uses the shared Energy geometry triangulator for concave quadrilaterals and rings with more vertices, writing one three-vertex record per triangle with the original host and construction. Names are deterministic and avoid collisions with existing fenestration names. Triangles and convex quadrilaterals retain their original names. Invalid projected-shading dimensions and invalid or nonplanar geometry produce strict unsupported diagnostics; the epJSON and IDF bridges and chooser reject these exports.
+
+Native tests consume the language-neutral concave-opening fixture, check six triangles and the exact area, host, glazing, and IDF round trip; they also cover triangles, concave quadrilaterals, explicit shaded polygon geometry, and nonplanar refusal. Focused `repo test-rust` was submitted but remained queued for host capacity. The coordinator independently ran the pinned EnergyPlus engine against the corresponding six triangles with no warning or severe diagnostics and 24 hourly temperature rows; that oracle does not compile or exercise the Rust encoder.
+
+For rectangular projected shading, overhang depth is divided by the measured opening height, and fin depth by the measured opening width. A focused native regression uses a 3 × 2 m authored rectangle and an inconsistent stored height to assert both fractions.
+
+Nonrectangular and rotated rectangular openings now use the shared Energy `ApertureProjection` envelope to write explicit overhang and fin quads as `Shading:Building:Detailed`, with no duplicate compact projection objects. Host-aligned rectangles retain compact projection records. The native regression checks triangle and concave openings, exact overhang and fin coordinates, and both export bridges; focused native test admission remains blocked by capacity.

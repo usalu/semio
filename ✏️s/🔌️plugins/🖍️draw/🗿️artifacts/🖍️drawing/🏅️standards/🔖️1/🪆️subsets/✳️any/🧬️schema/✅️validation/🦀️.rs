@@ -4,6 +4,12 @@ use semio_framework_value::{RetainedAllocationEffect,RetirementDemand,ValueError
 use semio_framework_io_ports::{ChildAdmissionSource,ChildAdmissionAdvance,EmbeddedChildAdmission,EmbeddedChildAdmissionCursorV1,EmbeddedChildAdmitterV1,VectorCanvas};
 use std::{future::Future,pin::Pin,task::{Context,Poll,Waker},mem::size_of_val};
 type Text=semio_framework_value::paged::PagedUtf8<{usize::MAX}>;
+#[path="⏱️graph-program/🦀️.rs"]
+mod graph_program;
+#[path="📇️graph-index/🦀️.rs"]
+mod graph_index;
+#[path="🔗️graph-sources/🦀️.rs"]
+mod graph_sources;
 mod source {
 //! 🧵️ Borrowed ancestry and paged text cursors never copy a Drawing key, node or path.
 use super::*;
@@ -87,14 +93,18 @@ fn unit(v:f64)->bool{v.is_finite()&&(0.0..=1.0).contains(&v)}
 fn color(v:&[f64;4])->bool{v.iter().copied().all(unit)}
 async fn same<A:Utf8Text+Sync+?Sized,B:Utf8Text+Sync+?Sized>(a:&A,b:&B)->bool{let mut cursor=PagedCompare::default();loop{tick().await;if let Some(equal)=cursor.step(a,b){return equal}}}
 async fn member(text:&Text,values:&[&str])->bool{for value in values{if same(text,*value).await{return true}}false}
-async fn lookup<'a>(slots:Slots<'a>,kind:u8,key:&Text)->Option<(usize,&'a index::Entry)>{if slots.len()==0{tick().await;return None}let mut hash=PagedHash::default();loop{tick().await;if hash.step(key){break}}let mut at=start(kind,hash.hash,slots.len());for _ in 0..slots.len(){tick().await;let Some((held,entry))=slots.get(at)else{return None};if *held==(kind,hash.hash)&&same(key,entry.key).await{return Some((at,entry))}at=(at+1)&(slots.len()-1);}None}
+async fn asset_integrity(asset:&crate::DrawingImageAsset)->bool {
+ let mut integrity=crate::picture_pixels::AssetIntegrityCursor::default();
+ loop { tick().await; if let Some(valid)=integrity.step(asset){return valid} }
+}
+async fn lookup<'a>(slots:Slots<'a>,kind:u8,key:&(impl Utf8Text+Sync+?Sized))->Option<(usize,&'a index::Entry)>{if slots.len()==0{tick().await;return None}let mut hash=PagedHash::default();loop{tick().await;if hash.step(key){break}}let mut at=start(kind,hash.hash,slots.len());for _ in 0..slots.len(){tick().await;let Some((held,entry))=slots.get(at)else{return None};if *held==(kind,hash.hash)&&same(key,entry.key).await{return Some((at,entry))}at=(at+1)&(slots.len()-1);}None}
 async fn paint(paint:&crate::FillStyle,slots:Slots<'_>)->Result<(),&'static str>{
  tick().await;let stops=match paint{
  crate::FillStyle::Solid{color:c}=>{require(color(c),"drawing.document.paint-channels-must-be-finite-unit-values")?;None},
  crate::FillStyle::LinearGradient{x1,y1,x2,y2,stops}=>{require([x1,y1,x2,y2].iter().all(|v|v.is_finite())&&!stops.is_empty(),"drawing.document.gradients-need-finite-geometry-and-non-empty-stops")?;Some(stops)},
  crate::FillStyle::RadialGradient{cx,cy,r,stops}=>{require(cx.is_finite()&&cy.is_finite()&&positive(*r)&&!stops.is_empty(),"drawing.document.radial-gradients-need-finite-geometry-positive-radius-and-non-empty-stops")?;Some(stops)},
  crate::FillStyle::ConicGradient{cx,cy,angle,stops}=>{require(cx.is_finite()&&cy.is_finite()&&angle.is_finite()&&!stops.is_empty(),"drawing.document.conic-gradients-need-finite-geometry-and-non-empty-stops")?;Some(stops)},
- crate::FillStyle::Pattern{asset,width,height,transform:m}=>{require(positive(*width)&&positive(*height)&&m.iter().all(|v|v.is_finite())&&m[0]*m[3]-m[1]*m[2]!=0.0,"drawing.document.patterns-need-a-positive-tile-and-an-invertible-finite-transform")?;require(lookup(slots,1,asset).await.is_some(),"drawing.document.patterns-must-reference-an-existing-asset")?;None}};
+ crate::FillStyle::Pattern{asset,width,height,transform:m,opacity}=>{require(opacity.is_none_or(unit),"drawing.input.opacity")?;require(positive(*width)&&positive(*height)&&m.iter().all(|v|v.is_finite())&&m[0]*m[3]-m[1]*m[2]!=0.0,"drawing.document.patterns-need-a-positive-tile-and-an-invertible-finite-transform")?;require(lookup(slots,1,asset).await.is_some(),"drawing.document.patterns-must-reference-an-existing-asset")?;None}};
  if let Some(stops)=stops{for stop in stops.iter(){tick().await;require(unit(stop.offset)&&color(&stop.color),"drawing.document.gradient-stops-must-have-unit-offsets-and-paint-channels")?}}Ok(())
 }
 async fn attributes(attributes:&crate::DrawingAttributes,group:bool,slots:Slots<'_>)->Result<(),&'static str>{
@@ -112,10 +122,19 @@ async fn shape(shape:&crate::DrawingShapeBody)->Result<(),&'static str>{tick().a
  else if same(&shape.shape_kind,"polygon").await{let p=shape.polygon.as_ref().ok_or("drawing.document.shape-kind-must-match-exactly-one-geometry")?;for point in p.points.iter(){tick().await;require(point.iter().all(|v|v.is_finite()),"drawing.document.polygon-coordinates-must-be-finite")?}}
  else{return Err("drawing.document.shape-kind-must-name-an-authored-primitive")}Ok(())
 }
+pub(super) async fn graph_for_source(slots:Slots<'_>,target:&(impl Utf8Text+Sync+?Sized),operands:&semio_framework_value_persistent::list::PagedList<Text,{usize::MAX}>)->Result<(),&'static str>{
+ let(at,_)=lookup(slots,0,target).await.ok_or("drawing.document.boolean-overlay-target-missing")?;
+ graph(slots,Some((at,operands))).await
+}
+async fn graph(slots:Slots<'_>,overlay:Option<(usize,&semio_framework_value_persistent::list::PagedList<Text,{usize::MAX}>)>)->Result<(),&'static str>{
+ if let Some((at,_))=overlay{let(_,entry)=slots.get(at).ok_or("drawing.document.boolean-overlay-target-missing")?;require(matches!(entry.target,Target::Layer(crate::DrawingLayerNode::Boolean(_))),"drawing.document.boolean-overlay-target-mismatch")?;}
+ for root in 0..slots.len(){tick().await;let Some((_,entry))=slots.get(root)else{continue};if !matches!(entry.target,Target::Layer(_))||entry.mark.load(Ordering::Relaxed)==2{continue}entry.mark.store(1,Ordering::Relaxed);let mut at=root;while at!=usize::MAX{tick().await;let(_,current)=slots.get(at).expect("original active Draw layer slot");let Target::Layer(node)=current.target else{unreachable!()};let edge=current.edge.fetch_add(1,Ordering::Relaxed);let key=match node{crate::DrawingLayerNode::Group(group)=>group.children.get(edge).map(|node|&crate::layer_base(node).id),crate::DrawingLayerNode::Boolean(value)=>overlay.map_or(value.children.get(edge),|(owner,operands)|if owner==at{operands.get(edge)}else{value.children.get(edge)}),_=>None};if let Some(key)=key{let(next,target)=lookup(slots,0,key).await.ok_or("drawing.document.operands-must-reference-existing-layers")?;match target.mark.load(Ordering::Relaxed){1=>return Err("drawing.document.group-and-boolean-dependencies-must-not-contain-cycles"),0=>{target.parent.store(at,Ordering::Relaxed);target.mark.store(1,Ordering::Relaxed);at=next},_=>{}}}else{current.mark.store(2,Ordering::Relaxed);at=current.parent.load(Ordering::Relaxed);}}}
+ Ok(())
+}
 pub(super) async fn check(source:&DrawingSnapshot,slots:Slots<'_>)->Result<(),&'static str>{
  tick().await;require(same(&source.schema,crate::DRAWING_DOCUMENT_SCHEMA).await&&!source.id.is_empty(),"drawing.document.documents-need-their-exact-schema-and-non-empty-identity")?;
  for at in 0..slots.len(){tick().await;let Some((_,entry))=slots.get(at)else{continue};match entry.target{
- Target::Asset(asset)=>require((1..=16_384).contains(&asset.width)&&(1..=16_384).contains(&asset.height)&&u64::from(asset.width)*u64::from(asset.height)<=50_331_648&&asset.hash().len()==64&&!asset.bytes().is_empty()&&asset.bytes().len()<=26_214_400&&matches!(asset.media_type.to_string_owner().as_str(),"image/png"|"image/jpeg"),"drawing.document.assets-need-an-admitted-extent-and-an-original-picture-file")?,
+ Target::Asset(asset)=>{require((1..=16_384).contains(&asset.width)&&(1..=16_384).contains(&asset.height)&&u64::from(asset.width)*u64::from(asset.height)<=50_331_648&&asset.hash().len()==64&&!asset.bytes().is_empty()&&asset.bytes().len()<=26_214_400&&matches!(asset.media_type.to_string_owner().as_str(),"image/png"|"image/jpeg"),"drawing.document.assets-need-an-admitted-extent-and-an-original-picture-file")?;require(asset_integrity(asset).await,"drawing.document.asset-content-hash-must-match-original-file")?},
  Target::Layer(node)=>{let base=crate::layer_base(node);let t=&base.transform;require([t.x,t.y,t.scale_x,t.scale_y,t.shear,t.rotation].iter().all(|v|v.is_finite())&&unit(base.opacity)&&member(&base.blend_mode,crate::DRAWING_BLEND_MODES).await,"drawing.document.layers-need-finite-transforms-unit-opacity-and-an-authored-blend-mode")?;attributes(&base.attributes,matches!(node,crate::DrawingLayerNode::Group(_)),slots).await?;match node{
  crate::DrawingLayerNode::Path(path)=>for segment in path.segments.iter(){tick().await;require(crate::valid_path_segment(segment),"drawing.document.path-geometry-must-be-finite-with-non-negative-arc-radii")?},
  crate::DrawingLayerNode::Shape(value)=>shape(value).await?,
@@ -125,8 +144,35 @@ pub(super) async fn check(source:&DrawingSnapshot,slots:Slots<'_>)->Result<(),&'
  crate::DrawingLayerNode::Trace(value)=>{require(unit(value.params.threshold)&&nonnegative(value.params.simplify_epsilon),"drawing.document.trace")?;require(lookup(slots,1,&value.source_key).await.is_some(),"drawing.document.trace-layers-must-reference-an-existing-asset")?},
  crate::DrawingLayerNode::Group(_)=>{}}}}
  }
- for root in 0..slots.len(){tick().await;let Some((_,entry))=slots.get(root)else{continue};if !matches!(entry.target,Target::Layer(_))||entry.mark.load(Ordering::Relaxed)==2{continue}entry.mark.store(1,Ordering::Relaxed);let mut at=root;while at!=usize::MAX{tick().await;let(_,current)=slots.get(at).expect("original active Draw layer slot");let Target::Layer(node)=current.target else{unreachable!()};let edge=current.edge.fetch_add(1,Ordering::Relaxed);let key=match node{crate::DrawingLayerNode::Group(group)=>group.children.get(edge).map(|node|&crate::layer_base(node).id),crate::DrawingLayerNode::Boolean(value)=>value.children.get(edge),_=>None};if let Some(key)=key{let(next,target)=lookup(slots,0,key).await.ok_or("drawing.document.operands-must-reference-existing-layers")?;match target.mark.load(Ordering::Relaxed){1=>return Err("drawing.document.group-and-boolean-dependencies-must-not-contain-cycles"),0=>{target.parent.store(at,Ordering::Relaxed);target.mark.store(1,Ordering::Relaxed);at=next},_=>{}}}else{current.mark.store(2,Ordering::Relaxed);at=current.parent.load(Ordering::Relaxed);}}}
+ graph(slots,None).await?;
  Ok(())
+}
+
+
+#[cfg(test)]
+mod graph_tests {
+ use super::*;
+ use std::sync::{OnceLock,atomic::{AtomicU8,AtomicUsize}};
+ use semio_framework_value::scratch_hash::ScratchHashMap;
+ static DOCUMENT:OnceLock<DrawingSnapshot>=OnceLock::new();
+ fn document()->&'static DrawingSnapshot {DOCUMENT.get_or_init(||serde_json::from_str(include_str!("../../../🔀️transform/🧪️tests/🧫️fixtures/🧬️mutations/🔀set-layer-boolean/➖️union/📸️snapshot/⬅️before/🔣️.json")).unwrap())}
+ fn check(operands:&[&str],wrong_target:bool)->Result<(),&'static str>{
+  let document=document();let mut map=ScratchHashMap::<(u8,u64),index::Entry>::try_reserve_uninitialized(document.layers.len()).unwrap();
+  while map.initialized_slots()<map.required_slots().unwrap(){map.initialize_one().unwrap();}
+  for node in &document.layers {let key=&crate::layer_base(node).id;let mut hash=PagedHash::default();while !hash.step(key){}let mut at=start(0,hash.hash,map.slots().len());while !map.slots().is_vacant(at){at=(at+1)&(map.slots().len()-1)}
+   map.insert_vacant(at,(0,hash.hash),index::Entry{key,target:Target::Layer(node),mark:AtomicU8::new(0),parent:AtomicUsize::new(usize::MAX),edge:AtomicUsize::new(0)}).unwrap_or_else(|_|panic!("index slot"));
+  }
+  let overlay:semio_framework_value_persistent::list::PagedList<Text,{usize::MAX}>=operands.iter().map(|value|(*value).into()).collect();
+  let result={let mut future=Box::pin(graph_for_source(map.slots(),if wrong_target{"shape-a"}else{"boolean-a"},&overlay));let mut cx=Context::from_waker(std::task::Waker::noop());loop{if let Poll::Ready(value)=future.as_mut().poll(&mut cx){break value}}};
+  while map.pop_last_slot().is_some(){}map.release_empty_backing().unwrap();result
+ }
+ #[test]
+ fn overlay_graph_admission_checks_missing_cycles_and_target(){
+  assert_eq!(check(&[],false),Ok(()));assert_eq!(check(&["shape-a"],false),Ok(()));
+  assert_eq!(check(&["missing"],false),Err("drawing.document.operands-must-reference-existing-layers"));
+  assert_eq!(check(&["boolean-a"],false),Err("drawing.document.group-and-boolean-dependencies-must-not-contain-cycles"));
+  assert_eq!(check(&[],true),Err("drawing.document.boolean-overlay-target-mismatch"));
+ }
 }
 
 }

@@ -1,7 +1,26 @@
 {
   "entries": [
-    { "name": "Front.svg", "text": "<svg/>" },
-    { "name": "Grundriss Ost.png", "text": "png bytes" },
-    { "name": "Ansicht Süd.pdf", "text": "" }
-  ]
+    {
+      "name": "Front.svg",
+      "text": "<svg/>"
+    },
+    {
+      "name": "Grundriss Ost.png",
+      "text": "png bytes"
+    },
+    {
+      "name": "Ansicht Süd.pdf",
+      "text": ""
+    }
+  ],
+  "cooperative": {
+    "bytes": 4194305,
+    "pattern": [
+      0,
+      17,
+      255,
+      42
+    ],
+    "cancelAtYield": 2
+  }
 }

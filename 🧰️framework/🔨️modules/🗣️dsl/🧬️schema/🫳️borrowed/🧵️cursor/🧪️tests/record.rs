@@ -418,3 +418,56 @@
   assert!(oracle.status.success(),"{}",String::from_utf8_lossy(&oracle.stderr));assert_eq!(oracle.stdout,expected.as_bytes());
   let source=NodeListSource{nodes};assert!(matches!(source.projection_view(&[0]).unwrap(),V::List(2)));for index in 0..2{assert!(matches!(source.projection_view(&[0,index]).unwrap(),V::Record(ids)if ids==[0,1]));let V::Text(text)=source.projection_view(&[0,index,0]).unwrap()else{panic!("node text")};assert_eq!(text.as_ptr(),source.nodes[index].0.as_ptr());}
  }
+
+struct IndexedScalarSource<'a>(semio_framework_dsl_record_emission::native_encoding::IndexedText<'a>);
+impl FieldProjectionSource for IndexedScalarSource<'_> {
+    fn projection_view(&self, path: &[usize]) -> Result<V<'_>, ValueError> {
+        use semio_framework_dsl_record_emission::native_encoding::TextReadView;
+        match path {
+            [] => Ok(V::Record(&[0])),
+            [0] => Ok(V::IntrinsicTextSource(TextReadView::from_indexed(self.0))),
+            _ => Err(ValueError::literal(ValueRefusalKind::InvalidValue, "unexpected indexed test projection path")),
+        }
+    }
+}
+
+#[test]
+fn indexed_scalar_text_uses_funded_reads_and_matches_canonical_wire() {
+    use crate::BorrowedFieldSpec as F;
+    use semio_framework_dsl_record_emission::native_encoding::IndexedText;
+    const FIELDS: &[F] = &[F::new(0, "scalar", H::Value)];
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🫳️borrowed-text/🔮️indexed.json")).unwrap();
+    let schema = R { keyword: None, layout: RecordLayout::Inline, fields: FIELDS };
+    let mut issuer = OriginalWorkAuthority::new(LoanDriver);
+    for case in fixture["cases"].as_array().unwrap() {
+        let bytes: Vec<u8> = case["value"].as_array().into_iter().flatten().map(|value| value.as_u64().unwrap() as u8).collect();
+        let text = case["value"].as_str().unwrap_or_default();
+        let source = IndexedScalarSource(match case["kind"].as_str().unwrap() {
+            "integer" => IndexedText::decimal("~semio.property/v1~i:", text, 1024),
+            "reference" => IndexedText::prefixed("~semio.property/v1~r:", text, 1024),
+            "bytes" => IndexedText::base64("~semio.property/v1~b:", &bytes, 1024),
+            "string" => IndexedText::prefixed("~semio.property/v1~s:", text, 1024),
+            _ => unreachable!(),
+        }.unwrap());
+        let mut cursor = BorrowedScalarRecordCursor::default();
+        let mut output = Vec::new();
+        let mut storage = [0; 1];
+        let mut accept = |_| true;
+        let mut control = NativeEncodeControl::new(0, &mut accept);
+        let mut loan = Loan(10_000);
+        with_work(&mut control, &mut issuer, &mut loan, |control| {
+            for _ in 0..10_000 {
+                let demand = cursor.next_output_byte_demand();
+                let turn = cursor.advance(&source, schema, &mut storage[..demand], control).map_err(|failure| failure.reason)?;
+                assert_eq!(turn.written_bytes, demand);
+                output.extend_from_slice(&storage[..turn.written_bytes]);
+                if turn.complete { break; }
+            }
+            assert!(cursor.is_complete());
+            assert_eq!(output, case["document"].as_str().unwrap().as_bytes());
+            for _ in 0..10_000 { if cursor.close(control)? { break; } }
+            assert!(cursor.terminal_is_empty());
+            Ok::<_, ValueError>(())
+        }).unwrap();
+    }
+}

@@ -235,12 +235,19 @@ fn icon_render_maps_the_shared_lighting_fixture_to_the_world_environment() {
     for field in ["azimuth", "elevation", "intensity"] {
         assert_eq!(environment["sun"][field].as_f64(), fixture["worldEnvironment"]["sun"][field].as_f64(), "sun.{field} carries the fixture's numeric value");
     }
-    assert_eq!(environment["shadow"], serde_json::json!({ "enabled": true }));
+    assert_eq!(environment["shadow"], serde_json::json!({ "enabled": true, "opacity": 0.65, "softness": 0.2 }));
     for (field, value) in fixture["worldEnvironment"]["material"].as_object().expect("the lit material") {
         assert_eq!(&environment["material"][field], value, "material.{field} carries the fixture's lighting value");
     }
     let outline: serde_json::Value = serde_json::from_str(include_str!("../../../🖼️IconRenderHost/🧪️tests/🧫️fixtures/📤️svg-export/🔣️.json")).unwrap();
     assert_eq!(environment["material"]["stroke"], outline["material"]["stroke"], "an icon outline defaults to React's own stroke");
+}
+
+#[test]
+fn icon_render_keeps_missing_shadow_settings_absent() {
+    let request: IconRenderRequestFields = serde_json::from_str(r#"{"assetUrl":"mesh://x","format":"png","camera":{"position":[0,0,5],"target":[0,0,0]},"width":64,"height":64,"shadowEnabled":true}"#).unwrap();
+    let environment: serde_json::Value = serde_json::from_str(&icon_render_environment_json(&request)).unwrap();
+    assert_eq!(environment["shadow"], serde_json::json!({ "enabled": true }));
 }
 
 #[test]

@@ -18,7 +18,9 @@ pub const MAXIMUM_FILE_BYTES: usize = 64 * 1024 * 1024;
 const MAXIMUM_PICK_BYTES: usize = 4 * MAXIMUM_FILE_BYTES;
 const REQUEST: u64 = 0x676c_7466;
 const IMAGES: &str = "image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp";
-const DOCUMENTS: &str = ".glb,.gltf,.zip,.bin,.png,.jpg,.jpeg,.webp,model/gltf-binary,model/gltf+json,application/zip";
+/// 📎️ Primary document and companion extensions admitted by the chooser and the file-drop port.
+pub(crate) const DOCUMENT_EXTENSIONS: &[&str] = &[".glb", ".gltf", ".zip", ".bin", ".png", ".jpg", ".jpeg", ".webp", ".ktx2"];
+const DOCUMENT_MEDIA_TYPES: &str = "model/gltf-binary,model/gltf+json,application/zip,image/ktx2";
 
 type Files = Vec<(String, Vec<u8>)>;
 
@@ -78,7 +80,8 @@ pub fn request(args: &DslValue, operation: Option<&AppOperationContext>) -> Effe
         kept.push(("imageDocument".into(), DslValue::String(operation.parent_document_id.clone())));
         kept.push(("imageRevision".into(), DslValue::String(base64_standard_encode(&operation.canonical_base_revision))));
     }
-    Effect::RequestFileOpen { max_file_bytes: Some(MAXIMUM_FILE_BYTES as u32), req: RequestId(REQUEST), accept: if image { IMAGES } else { DOCUMENTS }.into(), read_as: Some("dataUrl".into()), import_action: "gltfImportFiles".into(), multiple: !image, args: Some(DslValue::object(kept)) }
+    let accept = if image { IMAGES.into() } else { format!("{},{DOCUMENT_MEDIA_TYPES}", DOCUMENT_EXTENSIONS.join(",")) };
+    Effect::RequestFileOpen { max_file_bytes: Some(MAXIMUM_FILE_BYTES as u32), req: RequestId(REQUEST), accept, read_as: Some("dataUrl".into()), import_action: "gltfImportFiles".into(), multiple: !image, args: Some(DslValue::object(kept)) }
 }
 
 /// 🔐️ Verifies the picture destination at the operation that will plan the edit, before decoding the file.

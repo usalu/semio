@@ -1,0 +1,13 @@
+{
+  "active": "drawing-runtime-a",
+  "other": "drawing-runtime-b",
+  "painted": "shared-artifact-id",
+  "nextPainted": "next-artifact-id",
+  "owner": {
+    "plugin": "draw",
+    "app": "draw.editor",
+    "instance": 42,
+    "window": "drawing-composite"
+  },
+  "filename": "waiting.png"
+}

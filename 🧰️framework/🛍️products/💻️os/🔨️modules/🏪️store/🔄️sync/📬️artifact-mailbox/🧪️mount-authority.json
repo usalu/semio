@@ -1,0 +1,6 @@
+{
+  "document": "a",
+  "otherDocument": "b",
+  "actorGeneration": 9,
+  "refusals": ["unmounted", "copied-port", "other-mailbox", "closed", "wrong-document"]
+}

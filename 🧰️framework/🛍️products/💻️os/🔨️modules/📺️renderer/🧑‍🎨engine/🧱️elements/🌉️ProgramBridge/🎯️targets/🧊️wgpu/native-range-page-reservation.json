@@ -1,0 +1,1 @@
+{"cases":[{"current":true,"funded":true,"cancelled":false,"enter":true},{"current":false,"funded":true,"cancelled":false,"enter":false},{"current":true,"funded":false,"cancelled":false,"enter":false},{"current":true,"funded":true,"cancelled":true,"enter":false}]}

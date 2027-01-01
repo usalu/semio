@@ -198,6 +198,12 @@ pub fn import_obj_selected(files: &[ObjSelectedFile<'_>], maximum_bytes: usize, 
         if !primitive.positions.is_empty() && (primitive.uvs.is_empty() == all_uv || primitive.normals.is_empty() == all_normal) { return Err("malformed:attributes".into()); }
         for triangle in triangles { for vertex in triangle {
             let corner = &face.vertices[vertex]; let p = points[vertex];
+            let color = snapshot.vertices[corner.vertex as usize].color;
+            let white = SemioRgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 };
+            if color.is_some() && primitive.colors.is_empty() { primitive.colors.resize(primitive.positions.len(), white); }
+            if !primitive.colors.is_empty() || color.is_some() {
+                primitive.colors.push(color.map(|rgb| SemioRgba { r: srgb(rgb[0] as f32), g: srgb(rgb[1] as f32), b: srgb(rgb[2] as f32), a: 1.0 }).unwrap_or(white));
+            }
             primitive.positions.push(SemioPoint3 { x: p[0], y: p[1], z: p[2] });
             if let Some(i) = corner.texcoord { let uv = snapshot.texcoords.get(i as usize).ok_or("malformed:uv")?; if !uv.u.is_finite() || !uv.v.is_finite() || !(uv.u as f32).is_finite() || !(uv.v as f32).is_finite() { return Err("malformed:uv".into()); } primitive.uvs.push(SemioUv { u: uv.u, v: if textured { 1.0 - uv.v } else { uv.v } }); }
             if let Some(i) = corner.normal { let n = snapshot.normals.get(i as usize).ok_or("malformed:normal")?; if ![n.x,n.y,n.z].iter().all(|v| v.is_finite()) { return Err("malformed:normal".into()); } let length = (n.x*n.x + n.y*n.y + n.z*n.z).sqrt(); if !length.is_finite() || length == 0.0 { return Err("malformed:normal".into()); } primitive.normals.push(SemioPoint3 { x:n.x/length, y:n.y/length, z:n.z/length }); }

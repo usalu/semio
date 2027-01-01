@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {"id":"exportMediaFile","action":true,"port":null},
+    {"id":"exportMediaFile:geometry:out","action":true,"port":"geometry:out"},
+    {"id":"exportMediaFile:geometry.obj_1-out","action":true,"port":"geometry.obj_1-out"},
+    {"id":"exportMediaFile:","action":false,"port":null},
+    {"id":"exportMediaFile:geometry out","action":false,"port":null},
+    {"id":"exportMediaFile:geometry/out","action":false,"port":null},
+    {"id":"exportMediaFile:a\n","action":false,"port":null},
+    {"id":"exportMediaFile:Küche","action":false,"port":null},
+    {"id":"exportMediaFile:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","action":true,"port":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    {"id":"exportMediaFile:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","action":false,"port":null},
+    {"id":"exportPlaybackFile","action":false,"port":null},
+    {"id":"exportSnapshotFile","action":false,"port":null},
+    {"id":"exportMediaFileOther:geometry:out","action":false,"port":null}
+  ]
+}

@@ -1,5 +1,5 @@
 import {resolve,relative,join,sep,isAbsolute} from "node:path";
-import {spawnedIdOfWindowInstanceV1} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️spawned-program/🟦️.ts";
+import {spawnedIdOfWindowInstanceV1,spawnedWindowInstanceIdV1} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️spawned-program/🟦️.ts";
 /** 🚪️ Explicit entry paths and witnessed locales prevent natural imports from standing in for authored examples. */
 import type {AcceptanceRow} from "../../📇️matrix/🟦️.ts";
 export type EntryMode="natural-file"|"authored-example";
@@ -11,9 +11,27 @@ export function selectJourneyRows(rows:readonly AcceptanceRow[],entry:EntryMode,
  return rows.filter(row=>(only.length===0||only.includes(row.artifact))&&(entry==="natural-file"||row.authoredExample!==undefined));
 }
 /** 🪟️ Resolves actual shell ownership through the same first-party namespace protocol as the host. */
-export function assertOwnedProgram(ids:readonly string[],programs:readonly {id:string;pluginId:string;appId:string}[],expected:{pluginId:string;appId:string}):void{
+export function assertOwnedProgram(ids:readonly string[],programs:readonly {id:string;pluginId:string;appId:string}[],expected:{pluginId:string;appId:string}):string{
  if(ids.length===0)throw new Error("document has no owned windows");
- for(const id of ids){const owner=spawnedIdOfWindowInstanceV1(id,programs.map(program=>program.id));const program=programs.find(program=>program.id===owner);if(program?.pluginId!==expected.pluginId||program.appId!==expected.appId)throw new Error(`document window ${id} does not belong to ${expected.pluginId}/${expected.appId}`);}
+ const candidates=programs.map(program=>program.id);
+ let ownerId:string|undefined;
+ for(const id of ids){
+  const owner=spawnedIdOfWindowInstanceV1(id,candidates);
+  const program=programs.find(candidate=>candidate.id===owner);
+  if(program?.pluginId!==expected.pluginId||program.appId!==expected.appId)throw new Error(`document window ${id} does not belong to ${expected.pluginId}/${expected.appId}`);
+  if(ownerId!==undefined&&ownerId!==program.id)throw new Error("document windows belong to multiple mounted programs");
+  ownerId=program.id;
+ }
+ return ownerId!;
+}
+
+/** 🧷 Resolves exactly one opened instance of the declared window kind. */
+export function ownedJourneyWindow(ids:readonly string[],programs:readonly {id:string;pluginId:string;appId:string}[],expected:{pluginId:string;appId:string},kind:string):string {
+ const matches=programs.filter(program=>program.pluginId===expected.pluginId&&program.appId===expected.appId)
+  .map(program=>spawnedWindowInstanceIdV1(program.id,kind)).filter(id=>ids.includes(id));
+ if(matches.length!==1)throw Error('Expected exactly one opened window of kind '+kind);
+ assertOwnedProgram(matches,programs,expected);
+ return matches[0]!;
 }
 
 /** 🎛️ Both languages require a successful real Settings control interaction. */

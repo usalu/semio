@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { strToU8, zipSync } from "three/addons/libs/fflate.module.js";
+import { strToU8, unzipSync, zipSync } from "three/addons/libs/fflate.module.js";
+import cooperative from "./🔣️cooperative.json";
 import descriptor from "./🔣️stored.json";
-import { readStoredZip, readStoredZipRanges, writeZip } from "./🟦️.ts";
+import { readStoredZip, readStoredZipRanges, writeZip, writeZipCooperatively } from "./🟦️.ts";
 
 test("reads exact portable members written by an independent ZIP implementation", () => {
   const members = { "catalog.json": strToU8('{"x":-0.0}'), "meshes/0.glb": Uint8Array.of(0, 3, 5, 255) };
@@ -71,4 +72,22 @@ test("ranged ZIP verification stops before another payload window after cancella
   await expect(cancelled).rejects.toHaveProperty("name", "AbortError");
   expect(updates).toEqual([65536]);
   expect(afterCancel).toBe(0);
+});
+
+test("cooperative ZIP matches the portable writer and can cancel between chunks", async () => {
+  const entries = [{ name: cooperative.member, bytes: new Uint8Array(cooperative.memberBytes).fill(cooperative.fillByte) }];
+  let yields = 0;
+  const signal = new AbortController().signal;
+  const result = await writeZipCooperatively(entries, { signal, yieldToHost: async () => { yields++; } }, cooperative.comment);
+  expect(result).toEqual(writeZip(entries, cooperative.comment));
+  expect(readStoredZip(result, 1)[0]!.bytes).toEqual(entries[0]!.bytes);
+  expect(unzipSync(result)[cooperative.member]).toEqual(entries[0]!.bytes);
+  expect(yields).toBeGreaterThanOrEqual(cooperative.cancelAfterHostYield);
+  const cancel = new AbortController();
+  let cancelYields = 0;
+  await expect(writeZipCooperatively(entries, {
+    signal: cancel.signal,
+    yieldToHost: async () => { if (++cancelYields === cooperative.cancelAfterHostYield) cancel.abort(); },
+  })).rejects.toHaveProperty("name", "AbortError");
+  expect(cancelYields).toBe(cooperative.cancelAfterHostYield);
 });

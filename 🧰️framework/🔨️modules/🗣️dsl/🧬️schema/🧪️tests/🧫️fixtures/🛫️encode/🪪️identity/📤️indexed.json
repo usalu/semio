@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "text": "é🧩",
+      "bytes": [],
+      "mode": 0,
+      "expected": "ref:é🧩"
+    },
+    {
+      "text": "-9223372036854775808",
+      "bytes": [],
+      "mode": 1,
+      "expected": "int:-9223372036854775808"
+    },
+    {
+      "text": "",
+      "bytes": [],
+      "mode": 2,
+      "expected": "bytes:"
+    },
+    {
+      "text": "",
+      "bytes": [
+        1
+      ],
+      "mode": 2,
+      "expected": "bytes:AQ=="
+    },
+    {
+      "text": "",
+      "bytes": [
+        1,
+        2
+      ],
+      "mode": 2,
+      "expected": "bytes:AQI="
+    },
+    {
+      "text": "",
+      "bytes": [
+        1,
+        2,
+        3,
+        255
+      ],
+      "mode": 2,
+      "expected": "bytes:AQID/w=="
+    }
+  ]
+}

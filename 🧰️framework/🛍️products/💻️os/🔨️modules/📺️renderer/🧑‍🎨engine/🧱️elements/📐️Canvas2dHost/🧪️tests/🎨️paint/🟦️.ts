@@ -6,7 +6,9 @@ import { drawSceneNode } from "../../🎨️paint/🟦️.ts";
 import Ajv2020 from "ajv";
 import {JSDOM} from "jsdom";
 import { wgpuTextCatalogFixture as catalogFixture, wgpuTextCatalogSchema as catalogSchema } from "@semio-tech/ui/testing/fixtures";
+import patternOpacity from "../../../🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🧱️pattern-paint/🧪️tests/opacity.json";
 import fixture from "../🧫️fixtures/🎨️paint/🔣️.json";
+import pendingOpacity from "../🧫️fixtures/🎨️paint/🧱️pending-opacity.json";
 import pdfOrientedFormFixture from "../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️oriented-form-clip.json";
 import pdfPathClipFixture from "../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️path-clips.json";
 import pdfTextFixture from "../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️text-paint.json";
@@ -207,4 +209,27 @@ it("repeats a pattern asset in layer space, unsmoothed and at the layer opacity,
   expect(seen).toEqual([["fill", 0.5, false]]);
   expect([ctx.globalAlpha, ctx.imageSmoothingEnabled]).toEqual([1, true]);
   expect(ctx.strokeStyle).toBe("rgba(255, 0, 0, 0.5)");
+});
+
+it("applies each pattern opacity independently to fill and stroke", () => {
+  const image = { complete: true, naturalWidth: 2, naturalHeight: 2 } as HTMLImageElement;
+  vi.stubGlobal("DOMMatrix", class { scaleSelf() { return this; } });
+  for (const row of patternOpacity) {
+    const seen: number[] = [];
+    const ctx = { ...context(), globalAlpha: 1, imageSmoothingEnabled: true, createPattern: () => ({ setTransform() {} }), fill: () => seen.push(ctx.globalAlpha), stroke: () => seen.push(ctx.globalAlpha) };
+    const pattern = { kind: "pattern", asset: "tile", width: 2, height: 2, ...row.pattern };
+    drawSceneNode(ctx as unknown as CanvasRenderingContext2D, { segments: fixture.segments as Parameters<typeof drawSceneNode>[1]["segments"], opacity: 0.5, fill: pattern, stroke: { width: 1, paint: { ...pattern, opacity: 0.75 } } }, new Map([["tile-src", image]]), 1, new Map([["tile", "tile-src"]]));
+    expect(seen).toEqual([row.expected, 0.375]);
+    expect(ctx.globalAlpha).toBe(1);
+  }
+});
+
+it("applies patterned stroke opacity to its loading fallback",()=>{
+ for(const row of pendingOpacity.cases){
+  const ctx={...context(),strokeStyle:"" as unknown};
+  const layer={segments:fixture.segments,opacity:pendingOpacity.layerOpacity,stroke:{width:1,color:pendingOpacity.strokeColor,paint:{kind:"pattern",asset:"tile",width:2,height:2,opacity:row.opacity}}} as Parameters<typeof drawSceneNode>[1];
+  drawSceneNode(ctx as unknown as CanvasRenderingContext2D,layer,new Map(),1,new Map([["tile","pending"]]));
+  expect(ctx.stroke).toHaveBeenCalledTimes(1);
+  expect(ctx.strokeStyle, row.name).toBe(`rgba(255, 0, 0, ${row.alpha})`);
+ }
 });

@@ -172,7 +172,7 @@ const exposed = new Set(["lawn", "gravel", "asphalt", "paving", "roof-gravel", "
 
 /** 🌨️ Resolve the material treatment once per weather band, before rebuilding a house. */
 export function houseFinish(weather?: HouseWeather): Finish {
-  if ((weather?.snowM ?? 0) > snowCoverM) return "snow";
+  if ((weather?.snowM ?? 0) > 0) return "snow";
   const damp = weather?.rainMm === undefined ? (weather?.rainShare ?? 1) > 1.2 : weather.rainMm >= 2.5;
   return damp ? "damp" : "clear";
 }
@@ -297,7 +297,7 @@ function snowLayers(solids: readonly VolumeSolid[], snowM: number, ground?: Open
 const compressedSnowHeight = (depthM: number) => depthM - Math.min(0.03, depthM / 4);
 
 /** 🧺️ Outdoor use responds to daylight, weather and season. */
-export function outdoorActivity(month: number, hour: number, weather?: HouseWeather, daylight = true): OutdoorActivity {
+export function outdoorActivity(month: number, hour: number, weather?: Partial<HouseWeather>, daylight = true): OutdoorActivity {
   return houseStaffageAt(month, hour, { weather, daylight }).activity;
 }
 

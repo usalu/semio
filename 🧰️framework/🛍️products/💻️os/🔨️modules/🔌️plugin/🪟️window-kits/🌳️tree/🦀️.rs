@@ -417,7 +417,7 @@ impl<'a> TreeWindows<'a> {
             if let Some(address) = WindowTableProjection::parse(&request.node_key) {
                 if Some(address.window) == view.window_id.as_deref() { scoped.push((address.path, request)); }
             } else if request.open.is_some() || request.rows != 1
-                || ui::window_resource::WindowResourcePage::parse(&format!("{}.1", request.node_key)).is_none() {
+                || ui::window_resource::WindowResourceAttempt::parse_request_key(&request.node_key).is_none() {
                 shared.push((request.node_key.as_str(), request));
             }
         }

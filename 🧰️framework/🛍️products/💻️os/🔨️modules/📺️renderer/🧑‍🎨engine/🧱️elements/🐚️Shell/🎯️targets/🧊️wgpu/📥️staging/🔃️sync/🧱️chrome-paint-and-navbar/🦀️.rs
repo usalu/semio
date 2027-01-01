@@ -75,10 +75,7 @@ pub fn shell_hub_connection_summary_v1(projection: &ShellHubProjectionV1) -> She
 }
 
 pub fn shell_hub_document_key(document_key: &ArtifactDocumentKey) -> String {
-    match document_key {
-        ArtifactDocumentKey::Local { document_id } => format!("local:{document_id}"),
-        ArtifactDocumentKey::Hub { space_id, document_id } => format!("hub:{space_id}/{document_id}"),
-    }
+    document_key.binding_key()
 }
 
 /// 📶️ The footer hub badge's text for one fold state, en + de, term for term with React's

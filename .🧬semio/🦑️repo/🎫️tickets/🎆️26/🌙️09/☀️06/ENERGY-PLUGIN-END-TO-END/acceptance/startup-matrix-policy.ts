@@ -9,7 +9,9 @@ export function missingBrowserExecutable(error: unknown): boolean {
   return /^(?:browserType\.launch:\s*)?Executable doesn't exist at [^\r\n]+/u.test(message);
 }
 
-/** 🧬️ Requires both JSPI functions in the worker's own global. */
-export function workerSupportsJspi(value: unknown): boolean {
-  return typeof value === "object" && value !== null && (value as {suspending?: unknown}).suspending === true && (value as {promising?: unknown}).promising === true;
+/** 🧬️ Requires JSPI and an actual raw-Deflate decode in the worker. */
+export function workerSupportsStartup(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  const {suspending, promising, deflate} = value as {suspending?: unknown; promising?: unknown; deflate?: unknown};
+  return suspending === true && promising === true && deflate === true;
 }

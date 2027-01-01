@@ -1,5 +1,17 @@
 import { expect, test } from "bun:test";
-import { stageHeldViteInputV1 } from "../🟦️.ts";
+import { runNativeBrowserPackV1, stageHeldViteInputV1 } from "../🟦️.ts";
+
+test("IFC direct release pack refuses without native component custody", async () => {
+  const args = ["stdio-ifc-4x3", "source", "candidate"];
+  const before = process.env.SEMIO_RELEASE_KIND;
+  process.env.SEMIO_RELEASE_KIND = "release";
+  try {
+    await expect(runNativeBrowserPackV1(process.cwd(), { capabilities: { arguments: ["repo", "dev", "browser-pack", ...args] } } as never, args)).rejects.toThrow("IFC direct release requires native component custody");
+  } finally {
+    if (before === undefined) delete process.env.SEMIO_RELEASE_KIND;
+    else process.env.SEMIO_RELEASE_KIND = before;
+  }
+});
 
 test("the release consumes only its admitted Vite output throughout staging", async () => {
   const events: string[] = [];

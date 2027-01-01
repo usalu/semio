@@ -1,0 +1,15 @@
+{
+  "inlineComment": "mtllib surface.mtl\no sample\nv 0 0 0 1 0 0# red\nv 1 0 0 0 0.5 0\nv 0 1 0 0 0 1\nv 1 1 0 1 1 1\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n",
+  "colored": "mtllib surface.mtl\no sample\nv 0 0 0 1 0 0\nv 1 0 0 0 0.5 0\nv 0 1 0 0 0 1\nv 1 1 0 1 1 1\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n",
+  "partial": "mtllib surface.mtl\no sample\nv 0 0 0 1 0 0\nv 1 0 0\nv 0 1 0 0 0 1\nv 1 1 0 1 1 1\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n",
+  "invalid": "mtllib surface.mtl\no sample\nv 0 0 0 1.5 0 0\nv 1 0 0 0 0.5 0\nv 0 1 0 0 0 1\nv 1 1 0 1 1 1\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n",
+  "uncolored": "mtllib surface.mtl\no sample\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 1 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n",
+  "leadingMissing": "mtllib surface.mtl\no sample\nv 0 0 0\nv 1 0 0 0 0.5 0\nv 0 1 0 0 0 1\nv 1 1 0 1 1 1\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n",
+  "weighted": "mtllib surface.mtl\no sample\nv 0 0 0 1\nv 1 0 0\nv 0 1 0\nv 1 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n",
+  "invalids": [
+    "mtllib surface.mtl\no sample\nv 0 0 0 1.5 0 0\nv 1 0 0 0 0.5 0\nv 0 1 0 0 0 1\nv 1 1 0 1 1 1\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n",
+    "mtllib surface.mtl\no sample\nv 0 0 0 1 0\nv 1 0 0 0 0.5 0\nv 0 1 0 0 0 1\nv 1 1 0 1 1 1\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n",
+    "mtllib surface.mtl\no sample\nv 0 0 0 1 0 0 0.5\nv 1 0 0 0 0.5 0\nv 0 1 0 0 0 1\nv 1 1 0 1 1 1\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n",
+    "mtllib surface.mtl\no sample\nv 0 0 0 NaN 0 0\nv 1 0 0 0 0.5 0\nv 0 1 0 0 0 1\nv 1 1 0 1 1 1\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n"
+  ]
+}

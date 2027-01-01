@@ -3,7 +3,7 @@ import { editorMenuKey } from "../../⌨️editor-input/menu.ts";
 import { SharedBorderRow, useTranslation, windowChromeScrollClearanceVar } from "@semio-tech/ui-react";
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { canvas2dLayerRecords } from "@semio-tech/framework";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "../../⚛️react-port/🟦️.ts";
 
 export type CanvasOutlineRowV1 = { readonly id: string; readonly label: string; readonly selected: boolean };
 export type CanvasMixedOutlineRowV1 = CanvasOutlineRowV1 & { readonly granularity: string };
@@ -129,13 +129,17 @@ export function selectionOutlinePageActionV1(outline: CanvasOutlineV1, offset: n
   return { action: "interactionSelect", args: { domainId: page.domainId, targets: JSON.stringify(targets), merge: "replace", method: "pick" } };
 }
 
-type OutlineSearch = { readonly query: string; readonly time: number; readonly anchor: string; readonly offset: number };
+type OutlineSearch = { readonly query: string; readonly time: number; readonly scope: string; readonly offset: number };
 
-type OutlinePageFocus = { readonly anchor: string; readonly offset: number; readonly id: string; readonly pending: boolean };
+type OutlinePageLocation = { readonly scope: string; readonly offset: number };
+type OutlinePageFocus = OutlinePageLocation & { readonly id: string };
+type OutlinePageRequest = { readonly from: number; readonly target: OutlinePageFocus; accepted: boolean; timer?: ReturnType<typeof setTimeout> };
 
 const OUTLINE_SEARCH_PAUSE_MS = 700;
+const OUTLINE_PAGE_PUBLICATION_GRACE_MS = 3_000;
 
-function outlineSearchText(text: string, locale: string): string {
+/** 🔤️ Normalizes authored names and type-ahead text consistently for the current locale. */
+export function outlineSearchTextV1(text: string, locale: string): string {
   const lower = locale ? text.toLocaleLowerCase(locale) : text.toLowerCase();
   return lower.normalize("NFD").replace(/\p{M}/gu, "");
 }
@@ -146,19 +150,42 @@ function outlineSearchTarget(outline: CanvasOutlineV1, active: string | null, qu
   const start = current < 0 ? 0 : current + (includeActive ? 0 : 1);
   for (let distance = 0; distance < rows.length; distance++) {
     const row = rows[(start + distance) % rows.length]!;
-    if (outlineSearchText(row.label.trimStart(), locale).startsWith(query)) return row.id;
+    if (outlineSearchTextV1(row.label.trimStart(), locale).startsWith(query)) return row.id;
   }
   return null;
 }
 
-type SelectionOutlineActionsV1 = Readonly<{ onAction(action: string, args: Record<string, unknown>): void | Promise<unknown>; onLeave(): void }>;
+type OutlineMatch = Readonly<{ id: string; offset: number }>;
+/** 🔎️ Finds an unselected navigation target from an absolute option position in the retained outline. */
+export type SelectionOutlineSearchV1 = (query: string, start: number, locale: string, signal: AbortSignal) => Promise<OutlineMatch | null>;
+
+type SelectionOutlineActionsV1 = Readonly<{
+  onAction(action: string, args: Record<string, unknown>): void | Promise<unknown>;
+  onLeave(): void;
+  findTarget?: SelectionOutlineSearchV1;
+  readOnly?: boolean;
+}>;
 
 /** ♿️ The common selection outline with a visible focus panel and a live announcement. */
-export function SelectionOutlineV1({ outline, onAction, onLeave }: SelectionOutlineActionsV1 & { readonly outline: CanvasOutlineV1 | null }) {
-  return outline?.rows.length ? <SelectionOutlinePanelV1 outline={outline} onAction={onAction} onLeave={onLeave} /> : null;
+export function SelectionOutlineV1({ outline, onAction, onLeave, findTarget, readOnly = false }: SelectionOutlineActionsV1 & { readonly outline: CanvasOutlineV1 | null }) {
+  const shown = outline != null && outline.rows.length > 0;
+  const panel = useRef<HTMLElement | null>(null);
+  const displacedFocus = useRef<Document | null>(null);
+  const attachPanel = useCallback((element: HTMLElement | null) => {
+    const old = panel.current;
+    displacedFocus.current = !element && old?.contains(old.ownerDocument.activeElement) ? old.ownerDocument : null;
+    panel.current = element;
+  }, []);
+  useLayoutEffect(() => {
+    if (shown) return;
+    const document = displacedFocus.current;
+    displacedFocus.current = null;
+    if (document && document.activeElement === document.body) onLeave();
+  }, [shown, onLeave]);
+  return shown ? <SelectionOutlinePanelV1 outline={outline} onAction={onAction} onLeave={onLeave} findTarget={findTarget} readOnly={readOnly} attachPanel={attachPanel} /> : null;
 }
 
-function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlineActionsV1 & { readonly outline: CanvasOutlineV1 }) {
+function SelectionOutlinePanelV1({ outline, onAction, onLeave, findTarget, readOnly = false, attachPanel }: SelectionOutlineActionsV1 & { readonly outline: CanvasOutlineV1; readonly attachPanel: (element: HTMLElement | null) => void }) {
   const [held, setHeld] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const [multiple, setMultiple] = useState(false);
@@ -168,10 +195,47 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
   const trigger = useRef<HTMLButtonElement>(null);
   const menuFor = useRef<string | null>(null);
   const search = useRef<OutlineSearch | null>(null);
-  const activePaging = useRef<OutlinePageFocus | null>(null);
+  const scope = JSON.stringify([outline.domainId, outline.mode, outline.granularity, outline.page.anchor, outline.page.action, outline.page.domainId, outline.page.granularity]);
+  const searchRequest = useRef<AbortController | null>(null);
+  const [searching, setSearching] = useState(false);
+  const abortSearch = useCallback(() => {
+    const request = searchRequest.current;
+    if (!request) return;
+    searchRequest.current = null;
+    request.abort();
+    setSearching(false);
+  }, []);
+  useLayoutEffect(() => {
+    search.current = null;
+    abortSearch();
+    return () => searchRequest.current?.abort();
+  }, [scope, locale, findTarget, abortSearch]);
+  const location = useRef<OutlinePageLocation>({ scope, offset: outline.offset });
+  const activePaging = useRef<OutlinePageRequest | null>(null);
   const [pageFocus, setPageFocus] = useState<OutlinePageFocus | null>(null);
-  const paging = pageFocus?.pending === true;
-  const pageTarget = pageFocus && pageFocus.anchor === outline.page.anchor && pageFocus.offset === outline.offset ? pageFocus.id : held;
+  const paging = pageFocus !== null;
+  const pageTarget = pageFocus && pageFocus.scope === scope && pageFocus.offset === outline.offset ? pageFocus.id : held;
+  const completePage = useCallback((request: OutlinePageRequest, reached: boolean) => {
+    if (activePaging.current !== request) return;
+    clearTimeout(request.timer);
+    activePaging.current = null;
+    setPageFocus(null);
+    if (reached) setHeld(request.target.id);
+  }, []);
+  const reconcilePage = useCallback((request: OutlinePageRequest) => {
+    const { scope, offset } = location.current;
+    const { target, from, accepted } = request;
+    if (scope !== target.scope || (offset !== from && offset !== target.offset)) completePage(request, false);
+    else if (accepted && offset === target.offset) completePage(request, true);
+  }, [completePage]);
+  useLayoutEffect(() => {
+    location.current = { scope, offset: outline.offset };
+    if (activePaging.current) reconcilePage(activePaging.current);
+  }, [scope, outline.offset, reconcilePage]);
+  useEffect(() => () => {
+    clearTimeout(activePaging.current?.timer);
+    activePaging.current = null;
+  }, []);
   const active = canvasOutlineActiveV1(outline, pageTarget);
   const activeIndex = outline.rows.findIndex((row) => row.id === active);
   const activeElementId = activeIndex >= 0 ? `${id}-${outline.offset + activeIndex}` : undefined;
@@ -190,28 +254,38 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
   const canOpen = outline.mode === "mixed" || hasPager || outline.rows.length > 1;
   const panelPosition = "absolute left-0 z-40 max-w-[min(100%,24rem)] bg-background text-xs";
   const closedClass = canOpen ? panelPosition : "sr-only";
-  const applyStep = (step: CanvasOutlineStepV1) => {
-    search.current = null;
+  const applyStep = (step: CanvasOutlineStepV1, preserveSearch = false) => {
+    if (!preserveSearch) {
+      search.current = null;
+      abortSearch();
+    }
     if (activePaging.current) {
-      if (step.leave && !step.select) onLeave();
+      if (step.leave && !step.select) {
+        completePage(activePaging.current, false);
+        onLeave();
+      }
       return;
     }
     if (step.page !== null) {
       const { action, args } = selectionOutlinePageActionV1(outline, step.page);
-      const target = { anchor: outline.page.anchor, offset: step.page, id: step.activeId, pending: true };
-      const request = onAction(action, args);
-      if (!request || typeof request.then !== "function") {
-        setPageFocus({ ...target, pending: false });
-        return;
-      }
-      activePaging.current = target;
+      const target = { scope, offset: step.page, id: step.activeId };
+      const pending: OutlinePageRequest = { from: outline.offset, target, accepted: false };
+      activePaging.current = pending;
       setPageFocus(target);
-      const finish = (accepted: boolean) => {
-        if (activePaging.current !== target) return;
-        activePaging.current = null;
-        setPageFocus(accepted ? { ...target, pending: false } : null);
+      const accept = () => {
+        if (activePaging.current !== pending) return;
+        pending.accepted = true;
+        reconcilePage(pending);
+        if (activePaging.current === pending) pending.timer = setTimeout(() => completePage(pending, false), OUTLINE_PAGE_PUBLICATION_GRACE_MS);
       };
-      void request.then(() => finish(true), () => finish(false));
+      const refuse = () => completePage(pending, false);
+      try {
+        const reply = onAction(action, args);
+        if (reply) void reply.then(accept, refuse);
+        else accept();
+      } catch {
+        refuse();
+      }
       return;
     }
     setPageFocus(null);
@@ -231,6 +305,7 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.nativeEvent.isComposing || event.key === "Process") return;
     const menu = editorMenuKey(event);
+    if (readOnly && (menu || event.key === " " || event.key === "Enter")) { event.preventDefault(); event.stopPropagation(); return; }
     if (!menu && editorMenuKey({ key: event.key, shiftKey: event.shiftKey })) return;
     const step = canvasOutlineStepV1(outline, active, event.key, event.shiftKey);
     if (!step) {
@@ -239,20 +314,38 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
       event.preventDefault();
       event.stopPropagation();
       if (activePaging.current) return;
-      const key = outlineSearchText(event.key, locale);
+      const key = outlineSearchTextV1(event.key, locale);
       if (!key) return;
       const previous = search.current;
-      const recent = previous && previous.anchor === outline.page.anchor && previous.offset === outline.offset
+      const recent = previous && previous.scope === scope && (findTarget || previous.offset === outline.offset)
         && event.timeStamp - previous.time < OUTLINE_SEARCH_PAUSE_MS ? previous.query : "";
       const extend = recent.length > 0 && recent !== key;
       const query = extend ? recent + key : key;
-      search.current = { query, time: event.timeStamp, anchor: outline.page.anchor, offset: outline.offset };
-      const target = outlineSearchTarget(outline, active, query, extend, locale);
-      if (target !== null) {
-        setPageFocus(null);
-        setHeld(target);
-      }
+      search.current = { query, time: event.timeStamp, scope, offset: outline.offset };
       menuFor.current = null;
+      if (findTarget) {
+        searchRequest.current?.abort();
+        const request = new AbortController();
+        searchRequest.current = request;
+        setSearching(true);
+        const start = activeIndex < 0 ? 0 : outline.offset + activeIndex + Number(!extend);
+        const finish = (match: OutlineMatch | null) => {
+          if (request.signal.aborted || searchRequest.current !== request) return;
+          searchRequest.current = null;
+          setSearching(false);
+          const element = list.current;
+          if (!match || !element || element.ownerDocument.activeElement !== element) return;
+          if (!Number.isInteger(match.offset) || match.offset < 0 || match.offset >= outline.total) return;
+          applyStep({ activeId: match.id, select: null, page: match.offset === outline.offset ? null : match.offset, leave: false, handled: true }, true);
+        };
+        void findTarget(query, start, locale, request.signal).then(finish, () => finish(null));
+      } else {
+        const target = outlineSearchTarget(outline, active, query, extend, locale);
+        if (target !== null) {
+          setPageFocus(null);
+          setHeld(target);
+        }
+      }
       return;
     }
     if (step.handled || activePaging.current) {
@@ -264,6 +357,7 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
   };
   return (
     <SharedBorderRow
+      ref={attachPanel}
       data-canvas-outline=""
       orientation={focused ? "vertical" : "horizontal"}
       framed={focused || canOpen}
@@ -274,6 +368,7 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
         if (event.nativeEvent.target === list.current) {
           menuFor.current = null;
           search.current = null;
+          abortSearch();
         }
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
@@ -282,6 +377,8 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
       onPointerUp={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       onWheel={(event) => event.stopPropagation()}
+      onContextMenu={readOnly ? (event) => { event.preventDefault(); event.stopPropagation(); } : undefined}
+      onKeyDown={readOnly ? (event) => { if (editorMenuKey(event)) { event.preventDefault(); event.stopPropagation(); } } : undefined}
     >
       <SharedBorderRow
         as="ul"
@@ -291,8 +388,9 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
         ref={list}
         id={id}
         role="listbox"
-        aria-multiselectable="true"
-        aria-busy={paging || undefined}
+        aria-multiselectable={readOnly ? undefined : "true"}
+        aria-readonly={readOnly || undefined}
+        aria-busy={paging || searching || undefined}
         aria-label={outline.label}
         aria-describedby={`${id}-hint`}
         aria-keyshortcuts={earlier || later ? "PageUp PageDown" : undefined}
@@ -308,7 +406,7 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
             role="option"
             data-outline-target={row.id}
             data-shared-border-cell=""
-            aria-selected={row.selected}
+            aria-selected={readOnly ? undefined : row.selected}
             aria-posinset={outline.offset + index + 1}
             aria-setsize={outline.total}
             data-active={row.id === active || undefined}
@@ -318,10 +416,13 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
               list.current?.focus({ preventScroll: true });
               if (activePaging.current) return;
               search.current = null;
+              abortSearch();
               setPageFocus(null);
               setHeld(row.id);
-              const args = canvasOutlineSelectArgsV1(outline, { id: row.id, merge: multiple ? "invertive" : "replace" });
-              if (args) void onAction("interactionSelect", args);
+              if (!readOnly) {
+                const args = canvasOutlineSelectArgsV1(outline, { id: row.id, merge: multiple ? "invertive" : "replace" });
+                if (args) void onAction("interactionSelect", args);
+              }
             }}
           >
             {row.selected ? "✓ " : ""}
@@ -329,9 +430,9 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
           </li>
         ))}
       </SharedBorderRow>
-      {focused && canOpen ? (
+      {focused && canOpen && (!readOnly || hasPager) ? (
         <SharedBorderRow framed={false} data-shared-border-cell="" wrap className="shrink-0">
-          <button type="button" aria-controls={id} aria-pressed={multiple} onClick={() => setMultiple(value => !value)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted aria-pressed:bg-muted pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{localizedLabelTextV1({ en: "Select multiple", de: "Mehrere auswählen" }, locale)}</button>
+          {!readOnly ? <button type="button" aria-controls={id} aria-pressed={multiple} onClick={() => setMultiple(value => !value)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted aria-pressed:bg-muted pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{localizedLabelTextV1({ en: "Select multiple", de: "Mehrere auswählen" }, locale)}</button> : null}
           {hasPager ? <><button type="button" aria-controls={id} disabled={paging || !earlier} onClick={() => takePage(earlier)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{outline.page.earlier}</button>
           <button type="button" aria-controls={id} disabled={paging || !later} onClick={() => takePage(later)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{outline.page.later}</button></> : null}
         </SharedBorderRow>
@@ -343,8 +444,8 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
           </SharedBorderRow>
         </div>
       ) : <p id={`${id}-hint`} className="sr-only">{outline.hint}</p>}
-      <span role="status" aria-live="polite" className="sr-only">
-        {outline.summary}
+      <span role="status" aria-live="polite" className={searching ? "px-single py-1 text-muted-foreground" : "sr-only"}>
+        {searching ? localizedLabelTextV1({ en: "Searching…", de: "Suche läuft…" }, locale) : outline.summary}
       </span>
       {!focused && canOpen ? (
         <button ref={trigger} type="button" aria-controls={id} aria-expanded={false} onClick={() => list.current?.focus({ preventScroll: true })} data-shared-border-cell="" className="min-h-medium px-single py-single pointer-coarse:min-h-11 [overflow-wrap:anywhere]">

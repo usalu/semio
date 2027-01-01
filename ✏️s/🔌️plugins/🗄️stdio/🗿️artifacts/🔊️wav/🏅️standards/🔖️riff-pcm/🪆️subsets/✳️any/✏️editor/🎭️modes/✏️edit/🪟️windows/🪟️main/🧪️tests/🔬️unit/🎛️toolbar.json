@@ -1,0 +1,11 @@
+{
+  "wrap": true,
+  "en": {
+    "previous": "Append frame",
+    "next": "Append channel"
+  },
+  "de": {
+    "previous": "Frame anhängen",
+    "next": "Kanal anhängen"
+  }
+}

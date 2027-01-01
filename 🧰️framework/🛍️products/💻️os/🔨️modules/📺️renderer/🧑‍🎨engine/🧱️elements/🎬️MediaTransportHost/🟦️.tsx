@@ -109,6 +109,7 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
           revision,
           generation,
           variant: resource.variant,
+          ...(resource.windowConfigGeneration === undefined ? {} : { windowId: owner.windowId, windowConfigGeneration: BigInt(resource.windowConfigGeneration) }),
           mediaType: props.mediaType,
           port: owner.port,
           cancelled: () => run.cancelRequested || !active,
@@ -226,6 +227,7 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
           <label data-shared-border-cell="" className="min-w-0 max-w-full px-single py-1 text-sm">{props.labels.selectionStart}<input className="block min-h-6 min-w-0 w-full accent-accent pointer-coarse:min-h-[44px]" type="range" min={0} max={Math.max(0, currentSelection[1] - 1)} value={currentSelection[0]} aria-label={props.labels.selectionStart} aria-valuetext={mediaTimeValueText(currentSelection[0], props.locale, props.labels)} onChange={(event) => setSelection([Number(event.currentTarget.value), currentSelection[1]])} /></label>
           <label data-shared-border-cell="" className="min-w-0 max-w-full px-single py-1 text-sm">{props.labels.selectionEnd}<input className="block min-h-6 min-w-0 w-full accent-accent pointer-coarse:min-h-[44px]" type="range" min={Math.min(maximum, currentSelection[0] + 1)} max={maximum} value={currentSelection[1]} aria-label={props.labels.selectionEnd} aria-valuetext={mediaTimeValueText(currentSelection[1], props.locale, props.labels)} onChange={(event) => setSelection([currentSelection[0], Number(event.currentTarget.value)])} /></label>
         </SharedBorderRow> : null}
+        {props.keepArtifact && props.resource && owner?.canKeepArtifact && owner.apply ? <button data-shared-border-cell="" className="min-h-6 px-single py-1 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:min-h-[44px]" type="button" onClick={() => { const resource = props.resource!; owner.apply?.("keepPlaybackArtifact", { windowId: owner.windowId, parentDocumentId: resource.parentDocumentId, revision: resource.revision, generation: resource.generation, variant: resource.variant, ...(resource.windowConfigGeneration === undefined ? {} : { windowConfigGeneration: resource.windowConfigGeneration }) }); }}>{props.keepArtifact}</button> : null}
         {props.trim && owner?.apply && knownDuration !== null ? <button data-shared-border-cell="" className="min-h-6 px-single py-1 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:min-h-[44px]" type="button" aria-label={props.labels.cutSelection} disabled={cutValue === null} onClick={() => { if (cutValue !== null) owner.apply?.(props.trim!.actionId, { revision: props.trim!.revision, value: cutValue }); }}>{props.labels.cutSelection}</button> : null}
       </SharedBorderRow>
     </div>

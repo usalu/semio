@@ -102,6 +102,7 @@ fn action_bridge_matches_edit_input_fixture() {
         match command {
             DrawingCommand::EditPath(payload) => assert_eq!(*payload.edit, serde_json::from_value::<semio_s_artifact_draw_drawing_geometry::editing::PathEdit>(expected).expect("path edit")),
             DrawingCommand::EditFill(payload) => assert_eq!(*payload.edit, serde_json::from_value::<semio_s_artifact_draw_drawing_model::fill::FillEdit>(expected).expect("fill edit")),
+            DrawingCommand::EditStrokePaint(payload) => assert_eq!(*payload.edit, serde_json::from_value::<semio_s_artifact_draw_drawing_model::fill::FillEdit>(expected).expect("stroke paint edit")),
             command => panic!("unexpected fixture action {command:?}"),
         }
     }

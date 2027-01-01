@@ -2,7 +2,7 @@
 
 use super::{
     bridge::OriginalMediaCommandBinding,
-    guest::{OriginalGuestMediaInput, OriginalMediaGuest, OriginalMediaPickerIntent, PreviewSlot, PreviewPage, run},
+    guest::{OriginalGuestMediaInput, OriginalMediaGuest, OriginalMediaPickerIntent, PreviewSlot, PreviewState, PreviewPage, run},
     ingress::{OriginalMediaLoan, ORIGINAL_MEDIA_PAGE_BYTES, media_type_valid},
 };
 use semio_framework_job::{InteractiveJobCloseStep, OriginalSourceBinding, OriginalTurnFailure, StepContext, close_original_effect_step};
@@ -91,7 +91,7 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
 
     /// 📄️ Whether an opted-in picker has a complete page ready for a pure turn.
     pub fn preview_ready(&self) -> bool {
-        self.preview_requested() && self.preview_slot.as_ref().is_some_and(|slot| slot.0.try_lock().is_ok_and(|page| page.as_ref().is_some_and(|page| page.complete)))
+        self.preview_requested() && self.preview_slot.as_ref().is_some_and(|slot| slot.0.page.try_lock().is_ok_and(|page| page.as_ref().is_some_and(|page| page.complete)))
     }
 
     pub fn empty() -> Self {
@@ -160,18 +160,23 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
     }
 
     fn pay_route(cx: &mut StepContext<'_>, retirement: bool) -> Result<bool, OriginalTurnFailure> {
+        Self::pay_route_with_preview_decline(cx, retirement, false)
+    }
+
+    fn pay_route_with_preview_decline(cx: &mut StepContext<'_>, retirement: bool, decline: bool) -> Result<bool, OriginalTurnFailure> {
         let progress = RetainedCloneProgress {
-            copied_items: 1,
+            copied_items: 1 + usize::from(decline),
             copied_bytes: size_of::<Option<Route>>() + size_of::<Option<Phase>>() + size_of::<Option<Transport>>()
                 + size_of::<Option<OriginalSourceBinding>>() + size_of::<usize>() + size_of::<u32>() + size_of::<u8>()
-                + 3 * size_of::<bool>() + size_of::<Option<FormatResult>>(),
+                + 3 * size_of::<bool>() + size_of::<Option<FormatResult>>() + usize::from(decline) * size_of::<std::sync::atomic::AtomicU64>(),
             ..Default::default()
         };
         let ready = if retirement { !cx.retirement_should_yield() } else { !cx.should_yield() && !cx.is_cancelled() };
         let grant = cx.retained_grant();
-        if !ready || grant.maximum_depth == 0 || cx.fuel_remaining() == 0 || !progress.fits(grant) { return Ok(false); }
+        let work = 1 + u64::from(decline);
+        if !ready || grant.maximum_depth == 0 || cx.fuel_remaining() < work || !progress.fits(grant) { return Ok(false); }
         cx.consume_retained(progress)?;
-        cx.consume_fuel(1);
+        cx.consume_fuel(work);
         Ok(true)
     }
 
@@ -208,6 +213,17 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
             return Ok(reject(ResultCode::Refused));
         }
         let replay = self.replay(transport, phase);
+        if matches!(control, Control::Complete { preview: false }) && replay == Some(ResultCode::Pending)
+            && self.preview && self.waiting == Some(Phase::Complete) && !self.invalidated && self.format_result.is_none()
+            && self.issued_loan() == Some(current) && self.active == Some(transport)
+        {
+            if !Self::pay_route_with_preview_decline(cx, false, self.preview_slot.is_some())? { return Ok(reject(ResultCode::Retry)); }
+            if let Some(slot) = self.preview_slot.as_ref() {
+                slot.0.decline();
+            }
+            self.preview = false;
+            return Ok(self.observe(transport, phase, ResultCode::Pending));
+        }
         if phase == Phase::Cancel && self.format_result == Some(FormatResult::Published) {
             return Ok(reject(ResultCode::Stale));
         }
@@ -345,7 +361,7 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
         if !self.preview_requested() || self.issued_loan() != Some(current) || cx.is_cancelled() || cx.should_yield() { return Ok(None); }
         let Some(transport) = self.active else { return Ok(None); };
         let Some(slot) = self.preview_slot.as_ref() else { return Ok(None); };
-        let mut page = match slot.0.try_lock() {
+        let mut page = match slot.0.page.try_lock() {
             Ok(page) => page,
             Err(std::sync::TryLockError::WouldBlock) => return Ok(None),
             Err(std::sync::TryLockError::Poisoned(_)) => return Err(ValueError::invariant("Original preview slot poisoned").into()),
@@ -377,14 +393,14 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
         let preview = self.preview_requested();
         let grant = cx.retained_grant();
         if preview && self.preview_slot.is_none() {
-            type Slot = std::sync::Mutex<Option<PreviewPage>>;
+            type Slot = PreviewState;
             run(cx, |effect| {
                 use semio_framework_value::retirement::arc_custody::{admit_shared_allocation, shared_allocation_value_demand, shared_allocation_work_demand};
                 let mut demand = shared_allocation_value_demand::<Slot>()?;
                 demand.copy_bytes = demand.copy_bytes.checked_add(size_of::<Option<PreviewSlot>>()).ok_or_else(|| ValueError::invariant("Original preview slot quote overflow"))?;
                 let work = shared_allocation_work_demand();
                 if effect.grant().maximum_items == 0 || !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < work || !effect.performed(work)? { return Ok((false, Default::default())); }
-                let turn = admit_shared_allocation(Slot::new(None), effect.grant(), effect.actual());
+                let turn = admit_shared_allocation(Slot::new(), effect.grant(), effect.actual());
                 let (owner, mut progress) = turn.result.map_err(|(error, _)| error)?;
                 progress.copied_bytes = demand.copy_bytes;
                 *self.preview_slot = Some(PreviewSlot(owner));

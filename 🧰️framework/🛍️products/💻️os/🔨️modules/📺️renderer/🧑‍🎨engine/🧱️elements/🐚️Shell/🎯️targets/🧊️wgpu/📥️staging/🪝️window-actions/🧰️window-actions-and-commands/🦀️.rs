@@ -541,7 +541,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     format!("action.category.{category}.form.issues"), &action.args, &unresolved, terminology, locale,
                 ).into_iter().collect();
                 items.extend(action.args.iter().filter(|arg| !matches!(arg.presentation, Some(semio_framework::ArgPresentation::Hidden))).map(|arg| {
-                    staged_action_arg_row((window_id, window_mount), &action.id, arg, effective.get(&arg.id), &self.input.interaction_selection, terminology, locale)
+                    staged_action_arg_row((window_id, window_mount), &action.id, arg, effective.get(&arg.id), self.docs.interaction_selection_for(Some(session)), terminology, locale)
                 }));
                 let control = |verb, name| (
                     semio_framework::child_element_id(WINDOW_PANE_CHIP_PARENT, &[window_id, "action", action.id.as_str(), name]),
@@ -716,7 +716,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     /// gumball that streamed or an open paint stroke aborts with zero trace), and `hostEvent{windowId, kind: blur}` is armed for
     /// the pane holding the activation, so its program ends an open gesture there. `true` when one was pending.
     pub fn arm_host_window_blur(&mut self) -> bool {
-        if !std::mem::take(&mut *HOST_WINDOW_BLUR_PENDING.borrow_mut()) {
+        if !take_host_window_blur() {
             return false;
         }
         for state in self.surfaces.world3d_states.values_mut() {

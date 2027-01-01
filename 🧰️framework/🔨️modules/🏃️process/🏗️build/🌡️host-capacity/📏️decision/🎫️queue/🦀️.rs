@@ -466,10 +466,11 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
                 .or_else(||backfill_allowed(wait,margin,expected,head_waited).then_some(Number::INFINITY))
         };
         let line=line.filter(|line|!state.decisions.iter().any(|row|row.text("id")==line.id&&row.text("verdict")=="admit"));
-        let line_easy=line.filter(|line|line.priority!="top"&&!std::ptr::eq(line.row,waiter.row)&&booked.is_none()&&!elastic&&waiter.priority!="lent")
+        let top_quiet_ahead=quiet&&state.quiet_left>0&&waiter.priority=="top"&&line.is_some_and(|line|line.priority!="top");
+        let line_easy=line.filter(|line|!top_quiet_ahead&&line.priority!="top"&&!std::ptr::eq(line.row,waiter.row)&&booked.is_none()&&!elastic&&waiter.priority!="lent")
             .and_then(|line|easy(&state,head_need,now-line.queued()));
         let mut easy_cap=line_easy.unwrap_or(Number::INFINITY);
-        if line.is_some_and(|line|line_easy.is_none()&&!line.occupied_by_other(&state.occupied)&&!std::ptr::eq(line.row,waiter.row)&&(waiter.queued()>line.queued()||line.priority=="top")
+        if line.is_some_and(|line|line_easy.is_none()&&!top_quiet_ahead&&!line.occupied_by_other(&state.occupied)&&!std::ptr::eq(line.row,waiter.row)&&(waiter.queued()>line.queued()||line.priority=="top")
             &&waiter.priority!="lent"&&!service(waiter)&&!light(waiter)&&!class_flag(waiter.priority,"outranksLine")&&!(wait.yes("interactiveAhead")&&waiter.interactive()&&line.priority=="batch")&&!(plan&&line.request.text("operation")!="graph-plan")
             &&booked.is_none()&&!waiter.growth&&!(line.priority!="top"&&turn.observed_cost(jobs)+head_need<=free_observed&&turn.budget_cost(jobs)+head_need<=free_budget)
             &&!(line.priority!="top"&&now-line.queued()>=wait.optional(if matches!(line.priority,"batch"|"background"|"speculative"){"deadlineBatchMilliseconds"}else{"deadlineInteractiveMilliseconds"}).unwrap_or(Number::INFINITY)

@@ -1,0 +1,9 @@
+# Reusing native IFC source admission across occurrences
+
+R387 shares the parsed source, geometry graph and complete local shell certificate across placed occurrences of the same original IFC item. Each occurrence still resolves its own native placement, mapping transform, orientation and world geometry. The cache exists for one cancellable preview request and is used only after the current STEP bytes match the caller's full snapshot.
+
+The two-occurrence IFC fixture originally made 11 passes through source preparation. The new test limits that work to five passes while verifying valid triangulation, shared face colors, independent mapping offsets and stale revision rejection. WebIFC independently verified the authored map identity and distinct translations. The regression test first reproduced the extra passes in `20270101T065057518Z-7992-9qig06` and passed three cases and 25 assertions in `20270101T065149091Z-28467-tcq29o`.
+
+The exact 14-path source plan `4424a1224c79a41880bdc30e005667b71abd888dc1cf57a2aa088de6cf3605a4` passed strict TypeScript in `20270101T065149091Z-28468-anyv4j`. Two ordinary builds produced identical ten-asset packages totaling 7,070,405 bytes. Authenticated package `5779bac266746a3afa544128662346917a5983f76c2c77f51404e247624ba185` (receipt `20270101T065202076Z-33094-kep0ie`). The immutable source cut receipt is `13c92d19fb63776ebcc060d6b85368eb47670a99dc989898d6039e69763012b7` and the eight-path R379-based release delta is `8c217535cee686f1d69026b40c8dd358792532b6f6b4155b933f356fe790ec80` (managed receipt `20270101T065219006Z-40313-cagx63`).
+
+The candidate Chromium journey passed in `20270101T070827097Z-7108-udu1w5`. The physical Pages journey passed after publication in `20270101T071348758Z-54270-yk29wk`. [R387 local release](ifc-r387-physical-release.md)

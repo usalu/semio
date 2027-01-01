@@ -1,0 +1,5 @@
+{
+  "mutation": "selectPart3dRepresentation",
+  "id": "part-a",
+  "newRepresentationId": "detailed"
+}

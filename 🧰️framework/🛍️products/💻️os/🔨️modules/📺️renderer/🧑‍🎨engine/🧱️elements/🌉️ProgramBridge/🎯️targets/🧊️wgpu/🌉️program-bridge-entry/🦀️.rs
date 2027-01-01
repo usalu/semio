@@ -2,10 +2,11 @@
 
 use super::*;
 
+/// 🪪️ Whether this exact mounted command may acquire a native operation and window witness.
 #[cfg(not(target_arch = "wasm32"))]
-fn mounted_export_command(owner: &semio_framework::manifest::CommandOwnerAddress, command: &str, plugin: &str, app: &str) -> bool {
+pub fn native_command_needs_custody(owner: &semio_framework::manifest::CommandOwnerAddress, command: &str, plugin: &str, app: &str) -> bool {
     use semio_framework::manifest::CommandOwnerAddress;
-    (command == "exportBrepSource" || command == "openImportBrep" && plugin == "block" && app == "s.block.block3d@1/*#editor") && match owner {
+    (command == "exportBrepSource" || command == "openImportBrep" && plugin == "block" && app == "s.block.block3d@1/*#editor" || command == "exportSnapshot" && plugin == "puzzle" && app == "s.puzzle.puzzle5d@1/*#editor") && match owner {
         CommandOwnerAddress::App { plugin_id, app_id } | CommandOwnerAddress::Mode { plugin_id, app_id, .. } => plugin_id == plugin && app_id == app,
         _ => false,
     }
@@ -94,6 +95,11 @@ impl NativeOperationWitness {
     /// 🔎️ Rechecks the component generation and the original operation custody.
     pub fn is_live(&self) -> bool { self.program.native_generation_is_active() && self.operation.is_live() }
 
+    /// 📄️ Rechecks the original mounted document as well as the component activation.
+    pub fn matches_document(&self, document: crate::native_query_replies::NativeQueryDocument<'_>) -> bool {
+        self.program.native_generation_is_active() && document.matches(&self.operation)
+    }
+
     pub(crate) fn into_custody(self) -> semio_renderer_wgpu_kernel_pool::OperationWitness { self.operation }
 }
 
@@ -130,6 +136,46 @@ pub struct ProgramFixtureDocument {
     pub folder_exchange: Option<for<'a> fn(protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadRequest<'a>) -> Result<protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadReply, String>>,
     #[cfg(not(target_arch = "wasm32"))]
     pub folder_finish: Option<fn(u32, u64, bool) -> Result<protocol::DocumentArchiveLoadOutcome, String>>,
+}
+
+/// 🧷️ A complete paid body observed before the actor membership query begins.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Copy)]
+pub struct NativeRangeBodyChallenge {
+    lease: semio_renderer_wgpu_kernel_pool::NativeRangeLeaseIdentity,
+    body: semio_renderer_wgpu_native_archive::range_recipient::NativeRangeBodyIdentity,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl NativeRangeBodyChallenge {
+    /// 📥️ Captures only the actual complete body of the exact live packet.
+    pub fn capture(range: &crate::NativeRangeLease, body: &semio_renderer_wgpu_native_archive::range_recipient::NativeRangeCompletedBody<'_>) -> Option<Self> {
+        let packet = range.packet();
+        let to = packet.offset().checked_add(u64::from(packet.length()))?;
+        if !range.actor_returned() || !range.fence().ready_for(packet.instance())
+            || !body.matches_url(packet.url(), packet.offset(), to) || usize::try_from(packet.length()).ok() != Some(body.len()) { return None; }
+        Some(Self { lease: range.identity(), body: body.identity() })
+    }
+}
+
+/// 🧾 Actor membership observed through the bound query for one live lease.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct NativeRangeMembershipReceipt {
+    lease: semio_renderer_wgpu_kernel_pool::NativeRangeLeaseIdentity,
+    identity: crate::NativeCurrentByteIdentity,
+    body: Option<semio_renderer_wgpu_native_archive::range_recipient::NativeRangeBodyIdentity>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl NativeRangeMembershipReceipt {
+    /// 🪪️ Returns the actor-observed byte identity.
+    pub fn identity(&self) -> crate::NativeCurrentByteIdentity { self.identity }
+    /// 🧷️ Requires the same body captured before this actor query.
+    pub fn matches_body(&self, body: &semio_renderer_wgpu_native_archive::range_recipient::NativeRangeCompletedBody<'_>) -> bool { self.body == Some(body.identity()) }
+    /// 🔒️ Requires the same still-live positive lease and returned checkout.
+    pub fn matches(&self, range: &crate::NativeRangeLease) -> bool {
+        self.lease == range.identity() && range.actor_returned() && range.fence().ready_for(range.packet().instance())
+    }
 }
 
 impl ProgramBridgeEntry {
@@ -456,6 +502,29 @@ impl ProgramBridgeEntry {
         wasm_program_exchange::deliver_extension_completion(client, instance, req, result).await
     }
 
+    /// 🧷️ Checks that this bridge generation still owns the mounted actor.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn owns_native_app_instance(&self, instance: u32) -> bool {
+        self.native_generation_is_active() && semio_renderer_wgpu_kernel_pool::owns_operation_activation(instance, &self.native_identity)
+    }
+
+    /// 🔗️ Delivers a linked-artifact answer to its still-mounted requester.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn complete_linked_artifact_request(&self, instance: u32, req: u64, reply: Result<Vec<u8>, &'static str>) -> Result<semio_framework::kernel::InvocationResult, ProgramFault> {
+        use semio_framework::{Fault, FaultCode, FaultOrigin, kernel::RequestOutcome};
+        if !self.owns_native_app_instance(instance) {
+            return Err(ProgramFault::from("linked-artifact requester was retired".to_owned()));
+        }
+        let result = match reply {
+            Ok(pack) => RequestOutcome::Ok(pack),
+            Err(reason) => {
+                let fault = Fault::new(FaultOrigin::Framework, FaultCode::new("artifact.link.resolve"), reason);
+                RequestOutcome::Err(wasm_program_exchange::fault_to_pack(&fault))
+            }
+        };
+        self.complete_extension_request(instance, req, result).await
+    }
+
     #[cfg(target_arch = "wasm32")]
     pub async fn push_scoped_contributions(&self, instance_id: u32, app_id: &str, view_state_json: &str) -> Result<semio_framework::kernel::InvocationResult, ProgramFault> {
         match &self.backend {
@@ -494,7 +563,7 @@ impl ProgramBridgeEntry {
     /// 🌱️ Records an export birth only from the Shell's exact mounted command route.
     #[cfg(not(target_arch = "wasm32"))]
     pub async fn handle_mounted_command(&self, instance_id: u32, app_id: &str, invocation: &semio_framework::manifest::CommandInvocation, view_state: &ViewModel, window: Option<crate::NativeWindowWitness>) -> Result<semio_framework::kernel::InvocationResult, ProgramFault> {
-        let eligible = self.native_generation_is_active() && mounted_export_command(&invocation.address.owner, &invocation.address.command_id, &self.plugin_id, app_id);
+        let eligible = self.native_generation_is_active() && native_command_needs_custody(&invocation.address.owner, &invocation.address.command_id, &self.plugin_id, app_id);
         let result = self.handle_command_invocation(instance_id, invocation, view_state).await?;
         if eligible && self.native_generation_is_active() {
             let decimal = |key| {
@@ -601,7 +670,18 @@ impl ProgramBridgeEntry {
         cancelled: impl Fn() -> bool, progress: impl FnMut(u64),
     ) -> Result<NativeSaveOutcome, String> {
         let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
-        native_save::save_media(client, owner, declaration, destination, cancelled, progress).await
+        native_save::save_media(client, owner, declaration, None, destination, cancelled, progress).await
+    }
+
+    /// 🎧️ Streams the exact revision and variant published by a mounted playback surface.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn save_selected_native_media(
+        &self, owner: &protocol::AppDocumentIdentity, declaration: &NativeMediaDeclaration,
+        selection: &ProgramMediaPlaybackResource, destination: &std::path::Path,
+        cancelled: impl Fn() -> bool, progress: impl FnMut(u64),
+    ) -> Result<NativeSaveOutcome, String> {
+        let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+        native_save::save_media(client, owner, declaration, Some(selection), destination, cancelled, progress).await
     }
 
     /// 📏 The largest natural file the format's import command admits, as the browser bridge reports it.
@@ -994,6 +1074,77 @@ impl ProgramBridgeEntry {
         }
     }
 
+    /// 🪪️ Queries only the current actor of an admitted range after its background drain returns.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn begin_native_operation_byte_query(&self, range: &semio_renderer_wgpu_kernel_pool::NativeRangeLease, payload: &str,
+        document: crate::native_query_replies::NativeQueryDocument<'_>,
+    ) -> Result<Option<(crate::native_query_replies::NativeQueryWait, ExchangeOutcome)>, ProgramFault> {
+        let packet = range.packet();
+        let (instance_id, operation, generation) = (packet.instance(), packet.operation(), packet.generation());
+        if !range.actor_returned() { return Err("native-query.original-actor-pending".into()); }
+        if !range.fence().ready_for(instance_id) { return Err("native-query.background-checkout-pending".into()); }
+        if !crate::native_query_replies::operation_query_payload(packet.url(), payload) {
+            return Err("native-query.invalid-effect-or-payload".into());
+        }
+        if !self.owns_native_custody_witness(packet.witness(), instance_id, operation, generation) || !document.matches(packet.witness()) {
+            return Err("native-query.document-changed".into());
+        }
+        let witness = self.capture_native_operation(instance_id, document.app_id, operation, generation)
+            .ok_or_else(|| ProgramFault::from("native-query.invalid-owner"))?;
+        let (req, wait) = match crate::native_query_replies::reserve(&self.plugin_id, instance_id) {
+            Ok(held) => held,
+            Err("native-query.owner-busy") => return Ok(None),
+            Err(error) => return Err(ProgramFault::from(error)),
+        };
+        if !crate::native_query_replies::bind_operation_scope(&self.plugin_id, instance_id, req, &wait, self, witness, operation, generation) {
+            crate::native_query_replies::discard_declined(&self.plugin_id, instance_id, req, &wait);
+            return Err("native-query.invalid-owner".into());
+        }
+        let event = semio_framework::kernel::Event::Request { req, from: semio_framework::kernel::MessageEndpoint::Shell { instance: semio_framework::kernel::PluginInstanceId(instance_id.to_string()) }, capability: "current-byte-reference-v1".into(), payload: payload.as_bytes().to_vec() };
+        let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+        match client.exchange_current_byte_query_published(instance_id, event).await? {
+            Some(outcome) => Ok(Some((wait, outcome))),
+            None => {
+                crate::native_query_replies::discard_declined(&self.plugin_id, instance_id, req, &wait);
+                Ok(None)
+            }
+        }
+    }
+
+    /// 🧾 Awaits an actor-issued membership receipt for the exact live lease.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn read_native_range_membership_receipt(&self, range: &crate::NativeRangeLease, document: crate::native_query_replies::NativeQueryDocument<'_>, expected: Option<crate::NativeCurrentByteIdentity>) -> Result<Option<NativeRangeMembershipReceipt>, ProgramFault> {
+        let identity = self.read_native_range_membership(range, document, expected).await?;
+        Ok(identity.filter(|_| range.actor_returned() && range.fence().ready_for(range.packet().instance())).map(|identity| NativeRangeMembershipReceipt { lease: range.identity(), identity, body: None }))
+    }
+
+    /// 🧾 Revalidates the actor after a complete-body challenge for this exact lease.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn read_native_range_body_membership_receipt(&self, range: &crate::NativeRangeLease, document: crate::native_query_replies::NativeQueryDocument<'_>, expected: crate::NativeCurrentByteIdentity, challenge: NativeRangeBodyChallenge) -> Result<Option<NativeRangeMembershipReceipt>, ProgramFault> {
+        if challenge.lease != range.identity() || !range.actor_returned() || !range.fence().ready_for(range.packet().instance()) { return Ok(None); }
+        let identity = self.read_native_range_membership(range, document, Some(expected)).await?;
+        Ok(identity.filter(|_| challenge.lease == range.identity() && range.actor_returned() && range.fence().ready_for(range.packet().instance()))
+            .map(|identity| NativeRangeMembershipReceipt { lease: challenge.lease, identity, body: Some(challenge.body) }))
+    }
+
+    /// 🔗️ Awaits the actor's exact membership reply through ordinary Shell publication.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn read_native_range_membership(&self, range: &crate::NativeRangeLease, document: crate::native_query_replies::NativeQueryDocument<'_>,
+        expected: Option<crate::NativeCurrentByteIdentity>,
+    ) -> Result<Option<crate::NativeCurrentByteIdentity>, ProgramFault> {
+        let packet = range.packet();
+        let Some((wait, _)) = self.begin_native_operation_byte_query(range, packet.url(), document).await? else { return Ok(None); };
+        let answer = match wait.await.map_err(ProgramFault::from)? {
+            semio_framework::kernel::RequestOutcome::Ok(bytes) => bytes,
+            semio_framework::kernel::RequestOutcome::Err(_) => return Err("native-query.range-membership-refused".into()),
+        };
+        let (identity, _) = crate::NativeCurrentByteIdentity::capture_owned(packet.url(), packet.revision(), &answer).map_err(ProgramFault::from)?;
+        if expected.is_some_and(|expected| identity != expected) {
+            return Err("native-query.document-changed".into());
+        }
+        Ok(Some(identity))
+    }
+
     /// 📥️ Submits a current-byte query only after binding its reserved request to the exact retained terminal.
     #[cfg(not(target_arch = "wasm32"))]
     pub async fn begin_native_retained_byte_query(&self, instance_id: u32, payload: &str, handoff: &std::sync::Arc<semio_renderer_wgpu_kernel_pool::RetainedTerminalPage>) -> Result<(crate::native_query_replies::NativeQueryWait, ExchangeOutcome), ProgramFault> {
@@ -1037,8 +1188,10 @@ impl ProgramBridgeEntry {
 
     /// 🎫️ Returns an intact query lease only when its answer belongs to the bound live operation.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn authenticate_native_query_publication(&self, mut lease: crate::NativeQueryPublication, instance: u32, operation: u64, generation: u64) -> Result<crate::NativeQueryPublication, crate::NativeQueryPublication> {
-        let allowed = lease.owns_instance(instance) && self.native_generation_is_active() && lease.outcome_mut().is_some_and(|result| result.as_ref().is_ok_and(|outcome| outcome.frames.is_empty() && outcome.surfaces.is_empty() && matches!(outcome.command_ingress, semio_framework::kernel::CommandIngressStatus::Idle) && self.accepts_native_query_typed(instance, outcome) && crate::native_query_replies::exact_owned_response(&self.plugin_id, instance, &outcome.effects, self, operation, generation)));
+    pub fn authenticate_native_query_publication(&self, mut lease: crate::NativeQueryPublication, range: &semio_renderer_wgpu_kernel_pool::NativeRangeLease, document: crate::native_query_replies::NativeQueryDocument<'_>) -> Result<crate::NativeQueryPublication, crate::NativeQueryPublication> {
+        let packet = range.packet();
+        let (instance, operation, generation) = (packet.instance(), packet.operation(), packet.generation());
+        let allowed = range.actor_returned() && range.fence().ready_for(instance) && lease.owns_instance(instance) && self.owns_native_custody_witness(packet.witness(), instance, operation, generation) && document.matches(packet.witness()) && lease.outcome_mut().is_some_and(|result| result.as_ref().is_ok_and(|outcome| outcome.frames.is_empty() && outcome.surfaces.is_empty() && matches!(outcome.command_ingress, semio_framework::kernel::CommandIngressStatus::Idle) && self.accepts_native_query_typed(instance, outcome) && crate::native_query_replies::exact_owned_response(&self.plugin_id, instance, &outcome.effects, self, operation, generation, document)));
         if allowed { Ok(lease) } else { Err(lease) }
     }
 

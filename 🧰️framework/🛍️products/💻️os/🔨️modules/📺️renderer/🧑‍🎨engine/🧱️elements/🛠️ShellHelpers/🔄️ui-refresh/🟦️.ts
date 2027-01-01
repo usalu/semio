@@ -587,6 +587,19 @@ export function treeRefreshRequestsForOwnersV1(
   return requests;
 }
 
+/** 🪟️ Holds a superseded window page while retaining the other refresh results. */
+export function filterSupersededWindowPagesV1(request: PluginUiRefreshRequest, response: PluginUiRefreshResponse, current: (windowId: string) => Pick<PluginViewState, "treeWindows" | "treeViewportRows">): PluginUiRefreshResponse {
+  const page = (fields: Pick<PluginViewState, "treeWindows" | "treeViewportRows">, id: string): number => fields.treeWindows?.find(row => row.nodeKey === id && row.open === undefined && row.rows === 1)?.offset ?? 0;
+  const generation = (fields: Pick<PluginViewState, "treeWindows" | "treeViewportRows">): number => fields.treeWindows?.find(row => row.nodeKey === "framework.board-page-generation.v1" && row.open === undefined && row.rows === 1)?.offset ?? 0;
+  const superseded = new Set((request.windows ?? []).filter(target => {
+    const latest = current(target.key), before = page(request.viewState, target.key), after = page(latest, target.key);
+    const captured = before > 0 || request.windows?.length === 1 ? generation(request.viewState) : 0;
+    return before !== after || captured !== generation(latest) || (before > 0 && captured === 0);
+  }).map(target => target.key));
+  if (!superseded.size || !response.windows?.some(entry => superseded.has(entry.key))) return response;
+  return { ...response, windows: response.windows.filter(entry => !superseded.has(entry.key)) };
+}
+
 /** 📬️ Collects independent surface replies without dropping effects or section results. */
 export async function refreshTreeOwnersV1(requests: readonly PluginUiRefreshRequest[], refresh: (request: PluginUiRefreshRequest) => Promise<PluginUiRefreshResponse>): Promise<PluginUiRefreshResponse> {
   let result: PluginUiRefreshResponse = {};

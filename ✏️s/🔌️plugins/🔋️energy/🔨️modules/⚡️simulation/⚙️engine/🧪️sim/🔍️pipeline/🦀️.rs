@@ -42,7 +42,7 @@ impl EnergyJobAuthority {
                 advance_validation(work, ValidationStage::ReserveSurfaces);
             }
             ValidationStage::ReserveSurfaces => {
-                if work.surface_ids.admit(self.model.surfaces.len()).is_err() {
+                if work.surface_areas.admit(self.model.surfaces.len()).is_err() {
                     work.refuse(model::ModelRule::CapacityExceeded, 0);
                 }
                 advance_validation(work, ValidationStage::IndexZones);
@@ -91,7 +91,7 @@ impl EnergyJobAuthority {
             }
             ValidationStage::IndexSurfaces => {
                 if let Some(surface) = self.model.surfaces.get(work.cursor) {
-                    match work.surface_ids.insert(surface.id, ()) {
+                    match work.surface_areas.insert(surface.id, 0.0) {
                         Ok(None) => {}
                         Ok(Some(_)) => work.refuse(model::ModelRule::DuplicateSurface, surface.id.0),
                         Err(_) => work.refuse(model::ModelRule::CapacityExceeded, 0),
@@ -166,28 +166,95 @@ impl EnergyJobAuthority {
             }
             ValidationStage::CheckSurfaces => {
                 if let Some(surface) = self.model.surfaces.get(work.cursor) {
-                    if !work.zone_ids.contains_key(&surface.zone_id) || !work.construction_ids.contains_key(&surface.construction_id) || !surface.encloses_area() {
+                    if !work.zone_ids.contains_key(&surface.zone_id) || !work.construction_ids.contains_key(&surface.construction_id) {
                         work.refuse(model::ModelRule::SurfaceInvalid, surface.id.0);
-                    } else if let model::OutsideBoundary::Interzone(other) = surface.outside_boundary_condition {
-                        if !work.surface_ids.contains_key(&other) {
+                        return false;
+                    }
+                    let area = match work.surface_ring.step(&surface.vertices_m) {
+                        SurfaceRingStep::Pending => return false,
+                        SurfaceRingStep::Refused => {
+                            work.refuse(model::ModelRule::SurfaceInvalid, surface.id.0);
+                            return false;
+                        }
+                        SurfaceRingStep::Measured(area) => area,
+                    };
+                    work.surface_ring = SurfaceRingCheck::default();
+                    let Some(measured) = work.surface_areas.get_mut(&surface.id) else {
+                        work.refuse(model::ModelRule::SurfaceInvalid, surface.id.0);
+                        return false;
+                    };
+                    *measured = area;
+                    if let model::OutsideBoundary::Interzone(other) = surface.outside_boundary_condition {
+                        if !work.surface_areas.contains_key(&other) {
                             work.refuse(model::ModelRule::InterzoneMissing, surface.id.0);
                         }
                     }
                     work.cursor += 1;
                 } else {
-                    advance_validation(work, ValidationStage::CheckFenestrations);
+                    advance_validation(work, ValidationStage::ReserveFenestrations);
                 }
+            }
+            ValidationStage::ReserveFenestrations => {
+                if work.window_areas.admit(self.model.fenestrations.len()).is_err() {
+                    work.refuse(model::ModelRule::CapacityExceeded, 0);
+                }
+                advance_validation(work, ValidationStage::CheckFenestrations);
             }
             ValidationStage::CheckFenestrations => {
                 if let Some(window) = self.model.fenestrations.get(work.cursor) {
-                    if !work.surface_ids.contains_key(&window.surface_id) {
-                        work.refuse(model::ModelRule::FenestrationHost, window.id.0);
-                    } else if window.glazing_construction_id.is_some_and(|glazing| !work.construction_ids.contains_key(&glazing)) {
-                        work.refuse(model::ModelRule::FenestrationGlazing, window.id.0);
-                    } else if !window.has_valid_properties() {
-                        work.refuse(model::ModelRule::FenestrationProperties, window.id.0);
-                    } else if self.model.surfaces.iter().find(|surface| surface.id == window.surface_id).is_some_and(|host| !window.polygon_fits(host)) {
-                        work.refuse(model::ModelRule::FenestrationPolygon, window.id.0);
+                    if work.surface_ring.turns == 0 {
+                        let refusal = if !work.surface_areas.contains_key(&window.surface_id) {
+                            Some(model::ModelRule::FenestrationHost)
+                        } else if window.glazing_construction_id.is_some_and(|glazing| !work.construction_ids.contains_key(&glazing)) {
+                            Some(model::ModelRule::FenestrationGlazing)
+                        } else if !window.has_valid_properties() {
+                            Some(model::ModelRule::FenestrationProperties)
+                        } else if !window.vertices_m.is_empty() && self.model.surfaces.iter().find(|host| host.id == window.surface_id).is_none_or(|host| !window.polygon_fits(host)) {
+                            Some(model::ModelRule::FenestrationPolygon)
+                        } else {
+                            None
+                        };
+                        if let Some(rule) = refusal {
+                            work.refuse(rule, window.id.0);
+                            return false;
+                        }
+                    }
+                    let area = if window.vertices_m.is_empty() {
+                        window.area_m2
+                    } else {
+                        match work.surface_ring.step(&window.vertices_m) {
+                            SurfaceRingStep::Pending => return false,
+                            SurfaceRingStep::Measured(area) => area,
+                            SurfaceRingStep::Refused => {
+                                work.refuse(model::ModelRule::FenestrationPolygon, window.id.0);
+                                return false;
+                            }
+                        }
+                    };
+                    if !window.vertices_m.is_empty() {
+                        let Some(host) = self.model.surfaces.get(work.child_cursor) else {
+                            work.refuse(model::ModelRule::FenestrationHost, window.id.0);
+                            return false;
+                        };
+                        if host.id != window.surface_id {
+                            work.child_cursor += 1;
+                            return false;
+                        }
+                        match work.surface_ring.contains(&host.vertices_m, &window.vertices_m) {
+                            None => return false,
+                            Some(false) => {
+                                work.refuse(model::ModelRule::FenestrationOutsideHost, window.id.0);
+                                return false;
+                            }
+                            Some(true) => {}
+                        }
+                    }
+                    work.surface_ring = SurfaceRingCheck::default();
+                    work.child_cursor = 0;
+                    match work.window_areas.insert(window.id, area) {
+                        Ok(None) => {}
+                        Ok(Some(_)) => work.refuse(model::ModelRule::FenestrationProperties, window.id.0),
+                        Err(_) => work.refuse(model::ModelRule::CapacityExceeded, window.id.0),
                     }
                     work.cursor += 1;
                 } else {

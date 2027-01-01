@@ -19,7 +19,7 @@ fn linear_compare_and_swap_preserves_unrelated_rules_and_guards_inverse() {
     use crate::mutations::change_linear::{ChangeLinear, successor};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../✏️editor/🧪️tests/🧫️fixtures/linear-cas.json")).unwrap();
     let number = |key| fixture[key].as_f64().unwrap();
-    let expected = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [20.0, 0.0]], elements: Vec::new(), gap: number("expectedGap") };
+    let expected = Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [20.0, 0.0]], elements: Vec::new(), gap: number("expectedGap") };
     let mut replacement = expected.clone();
     replacement.gap = number("replacementGap");
     let op = ChangeLinear { expected: expected.clone(), replacement: replacement.clone() };
@@ -48,6 +48,27 @@ fn linear_compare_and_swap_preserves_unrelated_rules_and_guards_inverse() {
 
 
 #[test]
+fn one_curve_vertex_merges_and_undo_preserves_later_peer_changes() {
+    use crate::mutations::change_linear::{ChangeLinear, successor};
+    use crate::schema::snapshot::{Nest2dLinearSnapshot, Nest2dSnapshot};
+    let expected = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [20.0, 0.0], [40.0, 0.0]], ..Default::default() };
+    let mut replacement = expected.clone();
+    replacement.curve[1][1] = 5.0;
+    let edit = ChangeLinear { expected: expected.clone(), replacement };
+    let mut peer = Nest2dSnapshot::default();
+    peer.rules.linear = Some(expected);
+    peer.rules.linear.as_mut().unwrap().curve[2][1] = 10.0;
+    let mut next = successor(&edit, &peer).unwrap();
+    assert_eq!(next.rules.linear.as_ref().unwrap().curve, [[0.0, 0.0], [20.0, 5.0], [40.0, 10.0]]);
+    let undo = super::inverse_nest2d_mutation(&peer, &Nest2dMutation::ChangeLinear(edit.clone())).unwrap();
+    let [Nest2dMutation::ChangeLinear(undo)] = undo.as_slice() else { panic!("guarded inverse") };
+    next.rules.linear.as_mut().unwrap().curve[0][1] = 2.0;
+    assert_eq!(successor(undo, &next).unwrap().rules.linear.unwrap().curve, [[0.0, 2.0], [20.0, 0.0], [40.0, 10.0]]);
+    peer.rules.linear.as_mut().unwrap().curve[1][1] = 4.0;
+    assert!(successor(&edit, &peer).is_err());
+}
+
+#[test]
 fn resize_stock_preserves_metadata_and_guards_undo() {
     use crate::schema::mutations::resize_stock::{successor, ResizeStock};
     use crate::schema::snapshot::{Nest2dRectangle, Nest2dStock, Nest2dStockOutline};
@@ -73,6 +94,19 @@ fn resize_stock_preserves_metadata_and_guards_undo() {
     assert!(successor(&ResizeStock { rectangle: rectangle("invalid"), ..resize.clone() }, &document).is_err());
     document.stock[0].outline = Nest2dStockOutline::Rectangle(rectangle("concurrent"));
     assert!(successor(&resize, &document).is_err());
+
+    let width = ResizeStock { rectangle: rectangle("widthOnly"), ..resize.clone() };
+    assert!(successor(&width, &document).is_err());
+    document.stock[0].outline = Nest2dStockOutline::Rectangle(rectangle("heightOnly"));
+    let merged = successor(&width, &document).unwrap();
+    assert_eq!(merged.stock[0].outline, Nest2dStockOutline::Rectangle(rectangle("combined")));
+    let inverse = inverse_nest2d_mutation(&document, &Nest2dMutation::ResizeStock(width)).unwrap();
+    let [Nest2dMutation::ResizeStock(undo)] = inverse.as_slice() else { panic!("expected axis inverse") };
+    assert_eq!(undo.expected, rectangle("combined"));
+    assert_eq!(undo.rectangle, rectangle("heightOnly"));
+    let mut later = merged;
+    later.stock[0].outline = Nest2dStockOutline::Rectangle(rectangle("laterHeight"));
+    assert_eq!(successor(undo, &later).unwrap().stock[0].outline, Nest2dStockOutline::Rectangle(rectangle("undoAfterLaterHeight")));
 }
 
 #[test]
@@ -466,7 +500,7 @@ fn guarded_rules_compose_with_linear_and_preserve_peer_edits() {
     let mut base = Nest2dSnapshot::default();
     base.rules.seed = number("seed");
     base.rules.work_limit = Some(number("workLimit"));
-    base.rules.linear = Some(Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [100.0, 0.0]], elements: Vec::new(), gap: fixture["pin"].as_f64().unwrap() });
+    base.rules.linear = Some(Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [100.0, 0.0]], elements: Vec::new(), gap: fixture["pin"].as_f64().unwrap() });
     let seed = Nest2dMutation::ChangeRules(ChangeRules { edit: RuleFieldEdit::Seed { expected: base.rules.seed, replacement: number("nextSeed") } });
     let mut replacement = base.rules.linear.clone().unwrap();
     replacement.gap = fixture["nextPin"].as_f64().unwrap();

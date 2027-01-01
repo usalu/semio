@@ -3,7 +3,7 @@
 use crate::config::Nest2dConfig;
 use crate::scene::paint::{layers, Marks};
 use crate::Nest2dSnapshot;
-use semio_plugin::{scene_surface, BuiltNode, SurfaceKind, UiAssemblyResult, WindowKindDefinition, WindowOptions};
+use semio_plugin::{BuiltNode, SurfaceKind, UiAssemblyResult, WindowKindDefinition, WindowOptions};
 use semio_ui_locale::{Locale, LocalizedLabel};
 
 /// 🪪️ The window kind id.
@@ -35,7 +35,7 @@ pub fn definition() -> WindowKindDefinition {
 /// 🖼️ Paints the document with this client's marks under its camera.
 pub fn render(document: &Nest2dSnapshot, config: &Nest2dConfig, marks: &Marks<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let scene = semio_plugin::Canvas2dScene::base(config.camera_x, config.camera_y, config.camera_zoom, layers(document, marks, locale));
-    scene_surface(WINDOW, semio_ui_contract::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Nesting layout", "Verschachtelung"), None)
+    crate::scene::paint::canvas_surface(WINDOW, &scene, semio_plugin::surface_name(locale, "Nesting layout", "Verschachtelung"))
 }
 
 #[cfg(test)]

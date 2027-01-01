@@ -1,0 +1,1 @@
+{"$id":"ifc-fresh-selection-owner/v1","type":"object","additionalProperties":false,"required":["schema","version","expiresAtUnixMs","target"],"properties":{"schema":{"const":"semio.hub.checkpoint-observation/v1"},"version":{"const":1},"expiresAtUnixMs":{"type":"integer","minimum":1},"target":{"type":"object"}}}

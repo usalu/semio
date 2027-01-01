@@ -3,9 +3,12 @@
 pub mod selection_actions;
 #[path="🎚️transform/🦀️.rs"]
 pub mod transform_section;
+#[path="🧱️pattern/🦀️.rs"]
+mod pattern;
 use crate::terminology::DrawingPlayLabels;
 use crate::{drawing_play_action, ui_value_list, ui_value_map, ui_value_text, ui_value_number};
 use semio_s_artifact_draw_drawing_model::{selected_drawing_layers, layer_base};
+use semio_s_artifact_draw_drawing_geometry::handles::gradient::DrawingPaintSlot;
 fn color_text(color:[f64;4])->UiAssemblyResult<String>{let mut accepted=|_|true;let mut control=semio_framework_value::NativeEncodeControl::new(7,&mut accepted);semio_s_artifact_draw_drawing_io::text::color::encode_color_text(color,&mut control).map_err(|_|error())}
 fn dash_text(samples:Option<&semio_framework_value_persistent::list::PagedList<f64,{usize::MAX}>>)->UiAssemblyResult<String>{let mut values=[0.0;64];let length=samples.map_or(0,|samples|samples.len());if length>64{return Err(error());}if let Some(samples)=samples{for(index,sample)in samples.iter().enumerate(){values[index]=*sample;}}let mut accepted=|_|true;let mut control=semio_framework_value::NativeEncodeControl::new(128,&mut accepted);semio_s_artifact_draw_drawing_io::text::dash::encode_dash_text(Some(&values[..length]),&mut control).map_err(|_|error())}
 use semio_s_artifact_draw_drawing_model::{DrawingLayerNode, FillStyle, PathSegment};
@@ -62,6 +65,7 @@ struct Field {
 fn fields(document: &DrawingSnapshot, layer: &DrawingLayerNode, labels: &DrawingPlayLabels) -> UiAssemblyResult<Vec<Field>> {
     let base = layer_base(layer);
     let fill = match &base.attributes.fill { Some(FillStyle::Solid { color }) => color_text(*color)?, _ => String::new() };
+    let stroke_color = base.attributes.stroke.as_ref().map(|stroke| color_text(stroke.color)).transpose()?.unwrap_or_else(|| "#000000".into());
     let mut rows = Vec::new();
     for (key, label, value, kind, toggle, min, max) in [
         ("name", labels.name, base.name.to_string_owner(), InputKind::Text, false, None, None),
@@ -72,7 +76,7 @@ fn fields(document: &DrawingSnapshot, layer: &DrawingLayerNode, labels: &Drawing
         ("fillRule", labels.fill_rule, base.attributes.fill_rule.as_str().into(), InputKind::Text, false, None, None),
         ("fillEnabled", labels.fill_enabled, base.attributes.fill.is_some().to_string().into(), InputKind::Text, true, None, None),
         ("strokeEnabled", labels.stroke_enabled, base.attributes.stroke.is_some().to_string().into(), InputKind::Text, true, None, None),
-        ("strokeColor", labels.stroke_color, base.attributes.stroke.as_ref().map(|stroke|color_text(stroke.color)).transpose()?.unwrap_or_else(||"#000000".into()), InputKind::Color, false, None, None),
+        ("strokeColor", labels.stroke_color, stroke_color, InputKind::Color, false, None, None),
         ("fillColor", labels.fill, fill.into(), InputKind::Color, false, None, None),
         ("strokeWidth", labels.stroke_width, base.attributes.stroke.as_ref().map_or(0.0, |stroke| stroke.width).to_string().into(), InputKind::Number, false, Some(0.0), None),
         ("strokeCap", labels.stroke_cap, base.attributes.stroke.as_ref().map_or("butt", |stroke| stroke.cap.as_str()).into(), InputKind::Text, false, None, None),
@@ -295,23 +299,41 @@ fn polygon_row(layer_id:&(impl std::fmt::Display+?Sized),index:usize,point:[f64;
     row.try_build().map_err(|_|error())
 }
 
-fn fill_input(layer_id: &(impl std::fmt::Display + ?Sized), id: &str, label: LabelText, kind: InputKind, value: &str, edit: semio_plugin::UiValue, disabled: bool) -> UiAssemblyResult<BuiltNode> {
+/// 🎨️ The authored paint edited by a set of inspector controls.
+#[derive(Clone,Copy,PartialEq,Eq)]
+pub enum PaintSlot { Fill, Stroke }
+
+impl PaintSlot {
+    fn section(self) -> &'static str {
+        match self { Self::Fill => "drawing-inspector.fill", Self::Stroke => "drawing-inspector.stroke.paint" }
+    }
+    fn command(self) -> &'static str {
+        match self { Self::Fill => "editFill", Self::Stroke => "editStrokePaint" }
+    }
+    fn type_label(self, labels: &DrawingPlayLabels) -> LabelText {
+        match self { Self::Fill => labels.fill_type, Self::Stroke => labels.stroke_paint_type }
+    }
+}
+
+fn paint_input(slot: PaintSlot, layer_id: &(impl std::fmt::Display + ?Sized), id: &str, label: &str, kind: InputKind, value: &str, edit: semio_plugin::UiValue, disabled: bool) -> UiAssemblyResult<BuiltNode> {
     let args = ui_value_map([("layerId",ui_value_text(layer_id)?),("edit",edit)])?;
-    let (action,args) = drawing_play_action("editFill",Some(args))?;
+    let (action,args) = drawing_play_action(slot.command(),Some(args))?;
     let mut input = ui::input(kind).value(text(value)?).disabled(disabled).commit(text("blur")?)
-        .try_id(id).map_err(|_| error())?.try_label(label.as_str()).map_err(|_| error())?;
+        .try_id(id).map_err(|_| error())?.try_label(label).map_err(|_| error())?;
     if kind == InputKind::Number { input = input.step(0.01); }
     input.try_on_with(Trigger::Commit,action,args.ok_or_else(error)?).map_err(|_| error())?.try_build().map_err(|_| error())
 }
 
-pub fn fill_controls(layer_id: &(impl std::fmt::Display + ?Sized), fill: Option<&FillStyle>, disabled: bool, labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {
+pub fn paint_controls(slot: PaintSlot, layer_id: &(impl std::fmt::Display + ?Sized), fill: Option<&FillStyle>, disabled: bool, labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {
+    let section = slot.section();
+    let type_label = slot.type_label(labels);
     let kind = match fill { None => "none",Some(FillStyle::Solid { .. }) => "solid",Some(FillStyle::LinearGradient { .. }) => "linearGradient",Some(FillStyle::RadialGradient { .. }) => "radialGradient",Some(FillStyle::ConicGradient { .. }) => "conicGradient",Some(FillStyle::Pattern { .. }) => "pattern" };
     let args = ui_value_map([("layerId",ui_value_text(layer_id)?),("edit",ui_value_map([("kind",ui_value_text("type")?),("value",ui_value_text(kind)?)])?)])?;
-    let (action,args) = drawing_play_action("editFill",Some(args))?;
-    let mut select = ui::select(text(kind)?).disabled(disabled).try_id("drawing-inspector.fill.type").map_err(|_| error())?.try_label(labels.fill_type.as_str()).map_err(|_| error())?;
-    for (value,label) in [("none",labels.fill_none),("solid",labels.fill_solid),("linearGradient",labels.fill_linear),("radialGradient",labels.fill_radial),("conicGradient",labels.fill_conic)].into_iter().chain((kind=="pattern").then_some(("pattern",labels.fill_pattern))) { select = select.try_item(text(value)?,ui::Label(text(label.as_str())?)).map_err(|_| error())?; }
+    let (action,args) = drawing_play_action(slot.command(),Some(args))?;
+    let mut select = ui::select(text(kind)?).disabled(disabled).try_id(format!("{section}.type")).map_err(|_| error())?.try_label(type_label.as_str()).map_err(|_| error())?;
+    for (value,label) in (slot == PaintSlot::Fill).then_some(("none",labels.fill_none)).into_iter().chain([("solid",labels.fill_solid),("linearGradient",labels.fill_linear),("radialGradient",labels.fill_radial),("conicGradient",labels.fill_conic)]).chain((kind=="pattern").then_some(("pattern",labels.fill_pattern))) { select = select.try_item(text(value)?,ui::Label(text(label.as_str())?)).map_err(|_| error())?; }
     let select = select.try_on_with(Trigger::Change,action,args.ok_or_else(error)?).map_err(|_| error())?.try_build().map_err(|_| error())?;
-    let mut row = ui::tree_item(ui::Label(text(labels.fill_type.as_str())?)).default_open(true).try_id("drawing-inspector.fill.controls").map_err(|_| error())?.try_child(select).map_err(|_| error())?;
+    let mut row = ui::tree_item(ui::Label(text(type_label.as_str())?)).default_open(true).try_id(format!("{section}.controls")).map_err(|_| error())?.try_child(select).map_err(|_| error())?;
     let coordinates = match fill {
         Some(FillStyle::LinearGradient { x1,y1,x2,y2,.. }) => vec![("x1",*x1,labels.gradient_start_x),("y1",*y1,labels.gradient_start_y),("x2",*x2,labels.gradient_end_x),("y2",*y2,labels.gradient_end_y)],
         Some(FillStyle::RadialGradient { cx,cy,r,.. }) => vec![("cx",*cx,labels.gradient_center_x),("cy",*cy,labels.gradient_center_y),("r",*r,labels.gradient_radius)],
@@ -321,33 +343,45 @@ pub fn fill_controls(layer_id: &(impl std::fmt::Display + ?Sized), fill: Option<
     };
     for (axis,value,label) in coordinates {
         let edit = ui_value_map([("kind",ui_value_text("coordinate")?),("axis",ui_value_text(axis)?),("value",ui_value_number(value))])?;
-        let field = ui::tree_item(ui::Label(text(label.as_str())?)).try_id(format!("{ROOT}.fill.{axis}.row")).map_err(|_| error())?
-            .try_child(fill_input(layer_id,&format!("{ROOT}.fill.{axis}"),label,InputKind::Number,&value.to_string(),edit,disabled)?).map_err(|_| error())?
+        let field = ui::tree_item(ui::Label(text(label.as_str())?)).try_id(format!("{section}.{axis}.row")).map_err(|_| error())?
+            .try_child(paint_input(slot,layer_id,&format!("{section}.{axis}"),label.as_str(),InputKind::Number,&value.to_string(),edit,disabled)?).map_err(|_| error())?
             .try_build().map_err(|_| error())?;
         row = row.try_child(field).map_err(|_| error())?;
     }
-    if let Some(FillStyle::Solid { color }) = fill {
-        let edit = ui_value_map([("kind",ui_value_text("alpha")?),("value",ui_value_number(color[3]))])?;
-        row = row.try_child(fill_input(layer_id,"drawing-inspector.fill.alpha",labels.opacity,InputKind::Number,&color[3].to_string(),edit,disabled)?).map_err(|_| error())?;
+    let opacity_control = match fill {
+        Some(FillStyle::Solid { color }) => Some((color[3], labels.opacity.as_str().to_owned())),
+        Some(FillStyle::Pattern { opacity, .. }) => {
+            let paint = match slot { PaintSlot::Fill => labels.fill_pattern, PaintSlot::Stroke => labels.stroke_pattern };
+            Some((opacity.unwrap_or(1.0), format!("{}, {}", paint.as_str(), labels.opacity.as_str())))
+        }
+        _ => None,
+    };
+    if let Some((opacity, label)) = opacity_control {
+        let edit = ui_value_map([("kind",ui_value_text("alpha")?),("value",ui_value_number(opacity))])?;
+        row = row.try_child(paint_input(slot,layer_id,&format!("{section}.alpha"),&label,InputKind::Number,&opacity.to_string(),edit,disabled)?).map_err(|_| error())?;
     }
     if let Some(fill) = fill {
         let stops = semio_s_artifact_draw_drawing_model::fill::stops(fill);
         if !disabled && !stops.is_empty() && stops.len() < 64 {
             let offset = (1..stops.len()).max_by(|a,b| (stops[*a].offset-stops[*a-1].offset).total_cmp(&(stops[*b].offset-stops[*b-1].offset))).map_or(0.5,|index| (stops[index-1].offset+stops[index].offset)/2.0);
             let args = ui_value_map([("layerId",ui_value_text(layer_id)?),("edit",ui_value_map([("kind",ui_value_text("addStop")?),("offset",ui_value_number(offset))])?)])?;
-            row = row.try_child(semio_plugin::tree_item_with_action("drawing-inspector.fill.add",ui::Label(text(labels.add_stop.as_str())?),None,drawing_play_action("editFill",Some(args))?)?).map_err(|_| error())?;
+            row = row.try_child(semio_plugin::tree_item_with_action(format!("{section}.add"),ui::Label(text(labels.add_stop.as_str())?),None,drawing_play_action(slot.command(),Some(args))?)?).map_err(|_| error())?;
         }
     }
     row.try_build().map_err(|_| error())
 }
 
-pub fn stop_row(layer_id: &(impl std::fmt::Display + ?Sized), index: usize, stop: &semio_s_artifact_draw_drawing_model::GradientStop, removable: bool, disabled: bool, labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {
-    let id = format!("{ROOT}.fill.stop.{index}");
+pub fn stop_row(slot: PaintSlot, layer_id: &(impl std::fmt::Display + ?Sized), index: usize, stop: &semio_s_artifact_draw_drawing_model::GradientStop, removable: bool, disabled: bool, labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {
+    let id = format!("{}.stop.{index}", slot.section());
+    let color_label = match slot { PaintSlot::Fill => labels.fill, PaintSlot::Stroke => labels.stroke_color };
+    let group = match slot { PaintSlot::Fill => labels.gradient_stops, PaintSlot::Stroke => labels.stroke_gradient_stops };
+    let stop_label = format!("{}, {} {}", group.as_str(), labels.gradient_stop.as_str(), index + 1);
     let mut row = ui::tree_item(ui::Label(text(&format!("{} {}",labels.gradient_stop.as_str(),index+1))?)).default_open(true).try_id(&id).map_err(|_| error())?;
-    for (kind,label,input,value) in [("color",labels.fill,InputKind::Color,color_text(stop.color)?),("alpha",labels.opacity,InputKind::Number,stop.color[3].to_string()),("offset",labels.stop_position,InputKind::Number,stop.offset.to_string())] {
+    for (kind,label,input,value) in [("color",color_label,InputKind::Color,color_text(stop.color)?),("alpha",labels.opacity,InputKind::Number,stop.color[3].to_string()),("offset",labels.stop_position,InputKind::Number,stop.offset.to_string())] {
         let value_arg = if input == InputKind::Color { ui_value_list(stop.color.into_iter().map(ui_value_number))? } else { ui_value_number(if kind == "alpha" { stop.color[3] } else { stop.offset }) };
         let edit = ui_value_map([("kind",ui_value_text(kind)?),("index",ui_value_number(index as f64)),("value",value_arg)])?;
-        let control = fill_input(layer_id,&format!("{id}.{kind}"),label,input,&value,edit,disabled)?;
+        let name = format!("{stop_label}, {}", label.as_str());
+        let control = paint_input(slot,layer_id,&format!("{id}.{kind}"),&name,input,&value,edit,disabled)?;
         if kind == "color" {
             row = row.try_child(control).map_err(|_| error())?;
         } else {
@@ -358,7 +392,7 @@ pub fn stop_row(layer_id: &(impl std::fmt::Display + ?Sized), index: usize, stop
     }
     if removable && !disabled {
         let args = ui_value_map([("layerId",ui_value_text(layer_id)?),("edit",ui_value_map([("kind",ui_value_text("removeStop")?),("index",ui_value_number(index as f64))])?)])?;
-        row = row.try_child(semio_plugin::tree_item_with_action(format!("{id}.remove"),ui::Label(text(labels.remove_stop.as_str())?),None,drawing_play_action("editFill",Some(args))?)?).map_err(|_| error())?;
+        row = row.try_child(semio_plugin::tree_item_with_action(format!("{id}.remove"),ui::Label(text(&format!("{stop_label}, {}", labels.remove_stop.as_str()))?),None,drawing_play_action(slot.command(),Some(args))?)?).map_err(|_| error())?;
     }
     row.try_build().map_err(|_| error())
 }
@@ -390,7 +424,7 @@ pub fn render(document: &DrawingSnapshot, ids: &[String], labels: &DrawingPlayLa
 
 /// 📍️ The inspector for a layer selection whose selected path anchors add the scissors.
 pub fn render_with_points(document: &DrawingSnapshot, ids: &[String], point_ids: &[String], labels: &DrawingPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    render_with_preview(document, ids, point_ids, &[], None, &Default::default(), labels, windows)
+    render_with_preview(document, ids, point_ids, &[], None, &Default::default(), None, labels, windows)
 }
 
 /// 👻️ The path-operation preview the inspector currently shows the parameters of.
@@ -468,7 +502,7 @@ fn boolean_items(preview: Option<&PathPreview<'_>>, labels: &DrawingPlayLabels) 
 }
 
 /// 🧱️ The windowed sections this selection shows, top to bottom, each with the records one of its rows costs.
-fn section_floors(selected: &[&DrawingLayerNode]) -> Vec<(&'static str, usize)> {
+fn section_floors(selected: &[&DrawingLayerNode], pattern_available: bool, gradient_target_available: bool) -> Vec<(&'static str, usize)> {
     let mut floors = vec![(ROOT, 2), (transform_section::SECTION, 2)];
     let only = match selected { [only] => Some(*only), _ => None };
     match only {
@@ -477,8 +511,18 @@ fn section_floors(selected: &[&DrawingLayerNode]) -> Vec<(&'static str, usize)> 
         _ => {}
     }
     floors.push(("drawing-inspector.fill", 3));
+    if pattern_available { floors.push((pattern::FILL_SECTION, 3)); }
     if only.is_some_and(|only| layer_base(only).attributes.fill.as_ref().is_some_and(|fill| !semio_s_artifact_draw_drawing_model::fill::stops(fill).is_empty())) { floors.push(("drawing-inspector.fill.stops", 6)); }
-    floors.extend([("drawing-inspector.stroke", 2), ("drawing-inspector.effects", 2), ("drawing-inspector.geometry", 2)]);
+    floors.push(("drawing-inspector.stroke", 2));
+    if let Some(stroke) = only.and_then(|only| layer_base(only).attributes.stroke.as_ref()) {
+        floors.push((PaintSlot::Stroke.section(), 3));
+        if stroke.paint.as_ref().is_some_and(|paint| !semio_s_artifact_draw_drawing_model::fill::stops(paint).is_empty()) {
+            floors.push(("drawing-inspector.stroke.paint.stops", 6));
+        }
+        if pattern_available { floors.push((pattern::STROKE_SECTION, 3)); }
+    }
+    if gradient_target_available { floors.push(("drawing-inspector.gradient-target", 2)); }
+    floors.extend([("drawing-inspector.effects", 2), ("drawing-inspector.geometry", 2)]);
     match only {
         Some(DrawingLayerNode::Image(_)) => floors.push(("drawing-inspector.image", 1)),
         Some(DrawingLayerNode::Shape(shape)) if shape.shape_kind.eq_str("polygon") => floors.push(("drawing-inspector.polygon", 3)),
@@ -509,8 +553,18 @@ enum FillRow<'a> {
     Controls,
 }
 
+/// 🖼️ Projects a thumbnail supplied by the exact published scene.
+pub enum PatternPreviewPresentation {
+    Pending,
+    Unavailable,
+    Ready(BuiltNode),
+}
+
+/// 🔎️ Supplies the image or its lifecycle status for a visible picker row.
+pub type PatternPreview<'a> = dyn Fn(usize, &semio_framework_value::paged::PagedUtf8<{ usize::MAX }>, &str, ui::Label) -> UiAssemblyResult<PatternPreviewPresentation> + 'a;
+
 /// 👻️ [`render_with_points`] while a path-operation preview is on the canvas.
-pub fn render_with_preview(document: &DrawingSnapshot, ids: &[String], point_ids: &[String], settings: &[String], preview: Option<&PathPreview<'_>>, texts: &std::collections::BTreeMap<String,[f64;4]>, labels: &DrawingPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn render_with_preview(document: &DrawingSnapshot, ids: &[String], point_ids: &[String], settings: &[String], preview: Option<&PathPreview<'_>>, texts: &std::collections::BTreeMap<String,[f64;4]>, pattern_preview: Option<&PatternPreview<'_>>, labels: &DrawingPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let selected = selected_drawing_layers(document, ids);
     let Some(first) = selected.first() else { return artboard_section(document, texts, labels, windows) };
     let all_fields = selected.iter().map(|layer|fields(document,layer,labels)).collect::<UiAssemblyResult<Vec<_>>>()?;
@@ -524,7 +578,11 @@ pub fn render_with_preview(document: &DrawingSnapshot, ids: &[String], point_ids
     if point_ids.iter().any(|id|crate::points::parse_point_id(id).is_some_and(|point|point.point==semio_s_artifact_draw_drawing_geometry::editing::PathPoint::Anchor)) {actions.push(("cutPath",labels.cut_path));}
     actions.extend([("attachTextToPath",labels.attach_text_to_path),("detachTextFromPath",labels.detach_text_from_path)]);
     actions.retain(|(operation,_)|eligibility.allows(operation));
-    windows.hold_first_rows(&section_floors(&selected));
+    let pattern_available = selected.len() == 1 && !document.assets.is_empty()
+        && !semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document, &layer_base(first).id);
+    let gradient_target_available = selected.len() == 1
+        && [DrawingPaintSlot::Fill, DrawingPaintSlot::Stroke].into_iter().any(|slot| slot.paint(&layer_base(first).attributes).is_some_and(|paint| !semio_s_artifact_draw_drawing_model::fill::stops(paint).is_empty()));
+    windows.hold_first_rows(&section_floors(&selected, pattern_available, gradient_target_available));
     let panel = transform_section::panel(document, ids, &selected, &eligibility, settings, texts, labels);
     let mut tree = PanelTreeBuilder::new(ROOT)?;
     let shown = |section: &str| rows.iter().filter(|field| field_section(field.key) == section).collect::<Vec<_>>();
@@ -565,7 +623,7 @@ pub fn render_with_preview(document: &DrawingSnapshot, ids: &[String], point_ids
         let disabled = semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document,&base.id);
         tree = tree.window_section(windows,"drawing-inspector.fill",Some(ui::Label(text(labels.fill.as_str())?)),true,&fills,|row| match row {
             FillRow::Field(entry) => field(entry),
-            FillRow::Controls => fill_controls(&base.id,base.attributes.fill.as_ref(),disabled,labels),
+            FillRow::Controls => paint_controls(PaintSlot::Fill,&base.id,base.attributes.fill.as_ref(),disabled,labels),
         })?;
     }
     if selected.len() == 1 {
@@ -574,12 +632,59 @@ pub fn render_with_preview(document: &DrawingSnapshot, ids: &[String], point_ids
         if let Some(fill) = base.attributes.fill.as_ref() {
             let stops = semio_s_artifact_draw_drawing_model::fill::stops(fill);
             let rows = stops.iter().enumerate().collect::<Vec<_>>();
-            if !rows.is_empty() { tree = tree.window_section(windows,"drawing-inspector.fill.stops",Some(ui::Label(text(labels.gradient_stops.as_str())?)),true,&rows,|(index,stop)| stop_row(&base.id,*index,stop,stops.len()>2,disabled,labels))?; }
+            if !rows.is_empty() { tree = tree.window_section(windows,"drawing-inspector.fill.stops",Some(ui::Label(text(labels.gradient_stops.as_str())?)),true,&rows,|(index,stop)| stop_row(PaintSlot::Fill,&base.id,*index,stop,stops.len()>2,disabled,labels))?; }
         }
     }
+    if pattern_available {
+        let base = layer_base(first);
+        tree = pattern::pattern_section(tree, PaintSlot::Fill, document, &base.id, base.attributes.fill.as_ref(), pattern_preview, labels, windows)?;
+    }
     let mut stroked = shown("drawing-inspector.stroke");
-    stroked.sort_by_key(|field| STROKE_ORDER.iter().position(|key| *key == field.key));
-    for (section, label, entries) in [("drawing-inspector.stroke", labels.stroke_section, stroked), ("drawing-inspector.effects", labels.appearance, shown("drawing-inspector.effects")), ("drawing-inspector.geometry", labels.geometry_section, shown("drawing-inspector.geometry"))] {
+    let stroke = if let [only] = selected.as_slice() { layer_base(only).attributes.stroke.as_ref() } else { None };
+    let enable_first = selected.len() == 1 && stroke.is_none();
+    stroked.sort_by_key(|field| (enable_first && field.key != "strokeEnabled", STROKE_ORDER.iter().position(|key| *key == field.key)));
+    if stroke.is_some_and(|stroke| stroke.paint.is_some()) {
+        stroked.retain(|field| field.key != "strokeColor");
+    }
+    if !stroked.is_empty() {
+        tree = tree.window_section(windows, "drawing-inspector.stroke", Some(ui::Label(text(labels.stroke_section.as_str())?)), true, &stroked, field)?;
+    }
+    if let Some(stroke) = stroke {
+        let base = layer_base(first);
+        let disabled = semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document, &base.id);
+        let solid = FillStyle::Solid { color: stroke.color };
+        let paint = stroke.paint.as_ref().unwrap_or(&solid);
+        let slot = PaintSlot::Stroke;
+        tree = tree.window_section(windows, slot.section(), Some(ui::Label(text(labels.stroke_paint.as_str())?)), true, &[paint], |paint| paint_controls(slot, &base.id, Some(*paint), disabled, labels))?;
+        let stops = semio_s_artifact_draw_drawing_model::fill::stops(paint);
+        if !stops.is_empty() {
+            tree = tree.window_indexed_section(windows, "drawing-inspector.stroke.paint.stops", Some(ui::Label(text(labels.stroke_gradient_stops.as_str())?)), true, stops.len(), |index| {
+                stop_row(slot, &base.id, index, stops.get(index).ok_or_else(error)?, stops.len() > 2, disabled, labels)
+            })?;
+        }
+        if pattern_available {
+            tree = pattern::pattern_section(tree, slot, document, &base.id, Some(paint), pattern_preview, labels, windows)?;
+        }
+    }
+    if gradient_target_available {
+        let slot = DrawingPaintSlot::from_options(settings);
+        tree = tree.window_section(windows, "drawing-inspector.gradient-target", None, true, &[slot], |slot| {
+            let args = ui_value_map([("operation", ui_value_text("option")?)])?;
+            let (action, args) = drawing_play_action("editSelection", Some(args))?;
+            let disabled = semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document, &layer_base(first).id);
+            let name = labels.canvas_gradient_handles.as_str();
+            let input = ui::select(text(slot.option_id())?)
+                .try_id("drawing-inspector.gradient-target.input").map_err(|_| error())?
+                .try_label(name).map_err(|_| error())?.disabled(disabled)
+                .try_item(text(DrawingPaintSlot::Fill.option_id())?, ui::Label(text(labels.fill.as_str())?)).map_err(|_| error())?
+                .try_item(text(DrawingPaintSlot::Stroke.option_id())?, ui::Label(text(labels.stroke_section.as_str())?)).map_err(|_| error())?
+                .try_on_with(Trigger::Change, action, args.ok_or_else(error)?).map_err(|_| error())?
+                .try_build().map_err(|_| error())?;
+            ui::tree_item(ui::Label(text(name)?)).try_id("drawing-inspector.gradient-target.row").map_err(|_| error())?
+                .try_child(input).map_err(|_| error())?.try_build().map_err(|_| error())
+        })?;
+    }
+    for (section, label, entries) in [("drawing-inspector.effects", labels.appearance, shown("drawing-inspector.effects")), ("drawing-inspector.geometry", labels.geometry_section, shown("drawing-inspector.geometry"))] {
         let repeated = section == "drawing-inspector.geometry" && selected.iter().all(|layer| matches!(layer, DrawingLayerNode::Shape(shape) if !shape.shape_kind.eq_str("line")));
         if !entries.is_empty() { tree = tree.window_section(windows, section, Some(ui::Label(text(label.as_str())?)), !repeated, &entries, field)?; }
     }

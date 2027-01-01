@@ -143,15 +143,27 @@ export function csv(text: string): string[][] {
   return records;
 }
 
+/** 🔍️ Reads the run identity and live status within one browser turn. */
+export async function observeSimulationRun({page}: Pick<Context, "page">): Promise<{id: string; state: string}> {
+  return page.locator('[id$="energy-run"]').first().evaluate((identity: HTMLElement) => {
+    const text = (node: HTMLElement | null) => (node?.innerText ?? node?.textContent ?? "").trim();
+    const region = identity.ownerDocument.querySelector<HTMLElement>('[id$="energy-simulation-live-region"]');
+    return {id: text(identity), state: text(region)};
+  }, undefined, {timeout: 500}).catch(() => ({id: "", state: ""}));
+}
+
 /** 🏃️ Runs the annual simulation of the open document to completion. */
 export async function annual(context: Context, startRun: (context: Context) => Promise<boolean | void> = start): Promise<boolean> {
-  const identity = context.page.locator('[id$="energy-run"]').first();
-  const region = context.page.locator('[id$="energy-simulation-live-region"]').first();
-  const read = () => identity.innerText({timeout: 500}).catch(() => "");
-  const previous = await read();
+  const previous = (await observeSimulationRun(context)).id;
   if (await startRun(context) === false) return false;
-  const began = await until(async () => {const current = await read(); return current && current !== previous ? current : null;}, 30_000, 100);
-  const complete = Boolean(began) && Boolean(await until(async () => await read() === began!.value && COMPLETE.test(await region.innerText({timeout: 500}).catch(() => "")), 90_000, 100));
+  const began = await until(async () => {
+    const {id} = await observeSimulationRun(context);
+    return id && id !== previous ? id : null;
+  }, 30_000, 100);
+  const complete = began !== null && Boolean(await until(async () => {
+    const {id, state} = await observeSimulationRun(context);
+    return id === began.value && COMPLETE.test(state);
+  }, 90_000, 100));
   if (!complete) {await context.shot("annual-run-failed"); console.log("[annual]", (await context.page.locator("body").innerText()).replace(/\s+/gu, " ").slice(-700));}
   return complete;
 }

@@ -22,7 +22,13 @@ workspace = true
 path = "../../🦀️.rs"
 doctest = false
 
+[features]
+testkit = ["semio-plugin-host-shard/testkit", "semio-plugin-host-guest-runtime/testkit", "dep:semio-framework-value", "dep:semio-framework-job", "dep:serde_json"]
+
 [dependencies]
+semio-framework-job = { workspace = true, optional = true }
+semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust", optional = true }
+serde_json = { version = "1.0.140", optional = true }
 semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
 semio-plugin-guest-contract = { workspace = true }
 # 🎭️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (B1-host-native): `GuestRuntime`'s `RuntimeActorId`/

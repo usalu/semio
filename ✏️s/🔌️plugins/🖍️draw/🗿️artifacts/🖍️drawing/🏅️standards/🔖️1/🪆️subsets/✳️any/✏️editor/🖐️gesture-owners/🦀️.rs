@@ -550,6 +550,7 @@ impl semio_plugin::ArtifactInstanceOperationOwner for DrawingInstanceOperationOw
     }
 
     fn retire_window(&mut self, instance: u32, window: &str) {
+        semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::mark_picture_window(instance, window);
         if let Some(slot) = self.windows.find(Some(window), &self.operations) {
             if let Some((key, identity)) = self.windows.slots[slot].active {
                 if identity.instance == instance { self.abandon(key); }

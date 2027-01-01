@@ -1,6 +1,7 @@
 /** 🗝️ Only genuinely funded scene cells can issue a consuming plan owner. */
-import {RetainedWorkBuffer,RetainedWorkBytes,RetainedWorkLedger,RetainedWorkRetirement,type RetainedWorkInputSequence,type RetainedWorkRetirementCursor,type RetainedWorkTurn,type RetainedWorkDemand} from "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
+import {RetainedWorkBuffer,RetainedWorkBytes,RetainedWorkLedger,RetainedWorkRetirement,assertRetainedWorkTurn,type RetainedWorkInputSequence,type RetainedWorkRetirementCursor,type RetainedWorkTurn,type RetainedWorkDemand} from "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
 import {RetainedWorkProducerRuntime,type RetainedWorkProducerStep} from "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📈️producer/🟦️.ts";
+import {Base64DecodeCursor} from "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/🟦️.ts";
 import type {DocumentSceneNode,DocumentSceneContent} from "../🟦️.ts";
 import type {RasterSceneAsset,RasterSceneGroup} from "../../📷️raster/🟦️.ts";
 import type {PathSegment} from "@semio-tech/framework/2d";
@@ -9,7 +10,7 @@ type Sequence<T>=RetainedWorkInputSequence<T>;
 type Matrix=readonly[number,number,number,number,number,number];
 type Color=readonly[number,number,number,number];
 type Stop={readonly offset:number;readonly color:Color};
-type Fill={readonly kind:"solid";readonly color:Color}|{readonly kind:"linearGradient";readonly x1:number;readonly y1:number;readonly x2:number;readonly y2:number;readonly stops:Sequence<Stop>}|{readonly kind:"radialGradient";readonly cx:number;readonly cy:number;readonly r:number;readonly stops:Sequence<Stop>}|{readonly kind:"conicGradient";readonly cx:number;readonly cy:number;readonly angle:number;readonly stops:Sequence<Stop>}|{readonly kind:"pattern";readonly asset:string;readonly width:number;readonly height:number;readonly transform:Matrix};
+type Fill={readonly kind:"solid";readonly color:Color}|{readonly kind:"linearGradient";readonly x1:number;readonly y1:number;readonly x2:number;readonly y2:number;readonly stops:Sequence<Stop>}|{readonly kind:"radialGradient";readonly cx:number;readonly cy:number;readonly r:number;readonly stops:Sequence<Stop>}|{readonly kind:"conicGradient";readonly cx:number;readonly cy:number;readonly angle:number;readonly stops:Sequence<Stop>}|{readonly kind:"pattern";readonly asset:string;readonly width:number;readonly height:number;readonly transform:Matrix;readonly opacity?:number};
 type OriginalPaint=Extract<DocumentSceneContent,{kind:"path"}>;
 type Stroke=Omit<NonNullable<OriginalPaint["stroke"]>,"color"|"dash"|"paint">&{readonly color:Color;readonly dash?:Sequence<number>|null;readonly paint?:Fill|null};
 type Paint={readonly fillRule:"nonzero"|"evenodd";readonly fill:Fill|null;readonly stroke:Stroke|null};
@@ -17,6 +18,24 @@ type TextFields=Pick<Extract<DocumentSceneContent,{kind:"text"}>,"content"|"x"|"
 export type ScenePlanContent=({readonly kind:"path";readonly segments:Sequence<PathSegment>}&Paint)|({readonly kind:"glyphs";readonly segments:Sequence<PathSegment>;readonly lines?:readonly(readonly[number,number])[]}&TextFields&Paint)|({readonly kind:"text"}&TextFields&Paint)|Extract<DocumentSceneContent,{kind:"image"}>|{readonly kind:"group";readonly children:Sequence<string>;readonly isolation:boolean}|({readonly kind:"boolean";readonly operation:"union"|"difference"|"intersection"|"xor";readonly children:Sequence<string>;readonly referenceTransform:Matrix}&Paint)|({readonly kind:"trace";readonly source:string;readonly threshold:number;readonly simplifyEpsilon:number}&Paint);
 export type ScenePlanNode=Omit<DocumentSceneNode,"sourcePath"|"groups"|"content"|"transform">&{readonly sourcePath:Sequence<number>;readonly transform:Matrix;readonly groups:Sequence<RasterSceneGroup>;readonly content:ScenePlanContent};
 export interface ScenePlanRead{readonly assets:Sequence<RasterSceneAsset>;readonly nodes:Sequence<ScenePlanNode>}
+const originalIssuer=Symbol();
+let issueOriginal:(bytes:Uint8Array)=>SceneOriginalOwner;let transferOriginal:(owner:SceneOriginalOwner)=>SceneOriginalOwner;
+/** 🖼️ A single funded original buffer, transferable only once. */
+export class SceneOriginalOwner{
+ #bytes:Uint8Array|null;
+ private constructor(bytes:Uint8Array,issuer:symbol){if(issuer!==originalIssuer)throw Error("Original picture owner is not funded");this.#bytes=bytes;}
+ static{issueOriginal=bytes=>new SceneOriginalOwner(bytes,originalIssuer);transferOriginal=owner=>{if(!(owner instanceof SceneOriginalOwner)||owner.#bytes===null)throw Error("Original picture owner unavailable");const bytes=owner.#bytes;owner.#bytes=null;return issueOriginal(bytes);};}
+ borrow():Uint8Array{if(this.#bytes===null)throw Error("Original picture owner unavailable");return this.#bytes;}
+ retire(work:RetainedWorkLedger,turn:RetainedWorkTurn):boolean{assertRetainedWorkTurn(turn);if(this.#bytes===null)return true;if(!work.releaseBytes(this.#bytes.byteLength))return false;this.#bytes=null;work.notePhysicalEffect();turn.commitActualWork();return false;}
+}
+/** 📥️ Decodes a source into a grant-funded transferable original. */
+export class SceneOriginalDecode{
+ #cursor:Base64DecodeCursor|null;#output:SceneOriginalOwner|null=null;
+ constructor(text:string,private readonly maximumBytes:number){this.#cursor=new Base64DecodeCursor(text);}
+ advance(c:RetainedWorkProducerStep):boolean{assertRetainedWorkTurn(c.retainedTurn);const job=this.#cursor;if(job===null)return this.#output!==null;const units=job.nextWorkDemand(),capacity=job.nextCapacityByteDemand(),demand={copyBytes:units,capacityBytes:capacity,releaseBytes:0,depth:1};if(!c.work.admitsAbsolute(demand)){c.work.requireAbsolute(demand);return false;}c.requireSemanticWork();const before=job.outputCapacity();let done=false;try{done=job.step(units,{maximumOutputBytes:this.maximumBytes,progress:()=>true})==="complete";}finally{c.work.consumeChild({copiedItems:1,copiedBytes:units,retainedCapacityBytes:job.outputCapacity()-before,releasedBytes:0});c.commitSemanticWork();}if(done){const bytes=job.takeOutput();if(bytes===null)throw Error("Picture decode returned no original");this.#output=issueOriginal(bytes);this.#cursor=null;return true;}c.work.requireAbsolute({copyBytes:job.nextWorkDemand(),capacityBytes:job.nextCapacityByteDemand(),releaseBytes:0,depth:1});return false;}
+ take():SceneOriginalOwner{if(this.#output===null)throw Error("Original decode incomplete");const owner=this.#output;this.#output=null;return owner;}
+ retire(work:RetainedWorkLedger,turn:RetainedWorkTurn):boolean{assertRetainedWorkTurn(turn);if(this.#cursor!==null){const size=this.#cursor.outputCapacity();if(size&&!work.releaseBytes(size))return false;this.#cursor.intoParts();this.#cursor=null;turn.commitActualWork();return false;}if(this.#output!==null){if(!this.#output.retire(work,turn))return false;this.#output=null;turn.commitActualWork();return false;}return true;}
+}
 type Resource=({readonly buffer:RetainedWorkBuffer<unknown>}|{readonly bytes:RetainedWorkBytes})&{rowOwners:number;finalOwners:number};
 const emptyDemand=():RetainedWorkDemand=>({copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1});
 /** 🖼️ One plan asset. The imported file rides beside the pixels as a handle: it is shared by reference and is no part of the asset's serialized form. */
@@ -35,27 +54,39 @@ class Borrow<T> implements Sequence<T>{
  at(index:number):T|undefined{this.#body.check();return this.#rows.at(index);}
  static matches(body:PlanStorage,value:unknown,buffer:RetainedWorkBuffer<unknown>):boolean{return value!==null&&typeof value==="object"&&#body in value&&value.#body===body&&value.#rows===buffer;}
 }
+const leaseIssuer=Symbol();
 class PlanStorage{
- readonly nodes=new RetainedWorkBuffer<ScenePlanNode>(112);readonly assets=new RetainedWorkBuffer<RasterSceneAsset>(32);readonly resources=new RetainedWorkBuffer<Resource>(24);readonly rewrite=new RetainedWorkBuffer<ScenePlanNode>(112);
- readonly view:ScenePlanRead;#closing=false;#closed=false;
+ readonly nodes=new RetainedWorkBuffer<ScenePlanNode>(112);readonly assets=new RetainedWorkBuffer<RasterSceneAsset>(32);readonly resources=new RetainedWorkBuffer<Resource>(24);readonly originals=new RetainedWorkBuffer<SceneOriginalOwner>(8);readonly rewrite=new RetainedWorkBuffer<ScenePlanNode>(112);
+ readonly view:ScenePlanRead;#closing=false;#closed=false;#leases=0;
  static authentic(value:unknown):value is PlanStorage{return value!==null&&typeof value==="object"&&#closing in value;}
  constructor(){this.view=Object.freeze({assets:new Borrow(this,this.assets),nodes:new Borrow(this,this.nodes)});}
- check():void{if(this.#closing||this.#closed)throw Error("Scene plan borrow expired");}
+ check():void{if(this.#closed||this.#closing&&this.#leases===0)throw Error("Scene plan borrow expired");}
+ lease():ScenePlanLease{if(this.#closing||this.#closed)throw Error("Scene plan closing");this.#leases++;return new ScenePlanLease(this,leaseIssuer);}
+ releaseLease():void{if(this.#leases===0)throw Error("Scene plan lease unavailable");this.#leases--;}
  borrow<T>(values:RetainedWorkBuffer<T>):Sequence<T>{return new Borrow(this,values);}
- close():RetainedWorkRetirementCursor&{owners():number}{
+ close():RetainedWorkRetirementCursor&{owners():number;pinned():boolean}{
   if(this.#closing||this.#closed)throw Error("Scene plan storage already closing");this.#closing=true;
   let owners=0,active:Resource|null=null,activeFinished=false,root=0,finished=false;
   const closeBuffer=(resource:Resource,work:RetainedWorkLedger,turn:RetainedWorkTurn):boolean=>{const before="buffer"in resource?resource.buffer.length:0,used=turn.actualWork(),done="buffer"in resource?resource.buffer.retireOne(work,turn):resource.bytes.retire(work,turn);owners+=(before-("buffer"in resource?resource.buffer.length:0))*resource.rowOwners;if(done){owners+=resource.finalOwners;activeFinished=true;}return done&&turn.actualWork()===used;};
   const driver=new RetainedWorkRetirement((work,turn)=>{
+   if(this.#leases>0)return false;
    if(active){if(!activeFinished){if(!closeBuffer(active,work,turn))return false;}if(!work.pop(this.resources,turn))return false;active=null;activeFinished=false;return false;}
    if(this.resources.length){active=this.resources.at(-1)!;if(!closeBuffer(active,work,turn))return false;if(!work.pop(this.resources,turn))return false;active=null;activeFinished=false;return false;}
    if(!this.resources.retireOne(work,turn))return false;if(turn.actualWork()>0)return false;
    while(root<3){const values=root===0?this.nodes:root===1?this.assets:this.rewrite,before=values.length,used=turn.actualWork(),done=values.retireOne(work,turn);owners+=(before-values.length)*(root<2?3:0);if(done){if(root<2)owners++;root++;}if(!done||turn.actualWork()>used)return false;}
+   if(this.originals.length){const original=this.originals.at(-1)!;if(!original.retire(work,turn))return false;if(!work.pop(this.originals,turn))return false;return false;}
+   if(!this.originals.retireOne(work,turn))return false;if(turn.actualWork()>0)return false;
    if(!finished){if(!work.canStep())return false;this.#closed=true;finished=true;owners++;turn.commitActualWork();return false;}
    return true;
   });
-  return{advance:(items,work)=>driver.advance(items,work),lastTurnWork:()=>driver.lastTurnWork(),nextDemand:()=>driver.nextDemand(),terminalIsEmpty:()=>driver.terminalIsEmpty(),owners:()=>owners};
+  return{advance:(items,work)=>driver.advance(items,work),lastTurnWork:()=>driver.lastTurnWork(),nextDemand:()=>driver.nextDemand(),terminalIsEmpty:()=>driver.terminalIsEmpty(),owners:()=>owners,pinned:()=>this.#leases>0};
  }
+}
+/** 📌️ Pins a funded plan until its borrower releases the lease. */
+export class ScenePlanLease{
+ #body:PlanStorage|null;constructor(body:PlanStorage,issuer:symbol){if(issuer!==leaseIssuer)throw Error("Scene plan lease is not authentic");this.#body=body;}
+ borrow():ScenePlanRead{if(this.#body===null)throw Error("Scene plan lease released");this.#body.check();return this.#body.view;}
+ release():void{if(this.#body===null)throw Error("Scene plan lease released");this.#body.releaseLease();this.#body=null;}
 }
 let issue:(body:PlanStorage)=>ScenePlanOwner;let inspectOwner:(value:ScenePlanOwner)=>PlanStorage;let takeOwner:(value:ScenePlanOwner)=>PlanStorage;
 /** 🔐️ A unique private body is transferred once; borrowed rows never grant retirement authority. */
@@ -64,8 +95,9 @@ export class ScenePlanOwner{
  private constructor(body:PlanStorage){if(!PlanStorage.authentic(body))throw Error("Authentic scene storage required");this.#body=body;}
  static{issue=body=>new ScenePlanOwner(body);inspectOwner=value=>{if(value===null||typeof value!=="object"||!(#body in value)||value.#taken)throw Error("Authentic unconsumed scene owner required");value.#body.check();return value.#body;};takeOwner=value=>{const body=inspectOwner(value);value.#taken=true;return body;};}
  borrow():ScenePlanRead{return inspectOwner(this).view;}
+ lease():ScenePlanLease{return inspectOwner(this).lease();}
  static transfer(value:ScenePlanOwner):ScenePlanOwner{return issue(takeOwner(value));}
- static consume(value:ScenePlanOwner):RetainedWorkRetirementCursor&{owners():number}{return takeOwner(value).close();}
+ static consume(value:ScenePlanOwner):RetainedWorkRetirementCursor&{owners():number;pinned():boolean}{return takeOwner(value).close();}
 }
 function resourceBuffer<T>(body:PlanStorage,bytes:number,rowOwners:number,finalOwners:number,context:RetainedWorkProducerStep):RetainedWorkBuffer<T>|null{
  if(!context.slot(body.resources))return null;const values=new RetainedWorkBuffer<T>(bytes);context.push(body.resources,{buffer:values,rowOwners,finalOwners});return values;
@@ -74,7 +106,7 @@ function resourceBuffer<T>(body:PlanStorage,bytes:number,rowOwners:number,finalO
 class SceneFillCopy{
  rows:RetainedWorkBuffer<Fill>|null=null;stops:RetainedWorkBuffer<Stop>|null=null;#index=0;
  step(body:PlanStorage,fill:Fill,c:RetainedWorkProducerStep):boolean{
-  if(!this.rows){this.rows=resourceBuffer<Fill>(body,fill.kind==="linearGradient"||fill.kind==="pattern"?48:40,fill.kind==="pattern"?2:1,0,c);return false;}
+  if(!this.rows){this.rows=resourceBuffer<Fill>(body,fill.kind==="pattern"&&fill.opacity!==undefined?56:fill.kind==="linearGradient"||fill.kind==="pattern"?48:40,fill.kind==="pattern"?2:1,0,c);return false;}
   if(fill.kind!=="solid"&&fill.kind!=="pattern"){if(!this.stops){this.stops=resourceBuffer<Stop>(body,40,0,1,c);return false;}if(this.#index<fill.stops.length){if(!c.slot(this.stops))return false;const input=row(fill.stops,this.#index);c.push(this.stops,Object.freeze({offset:input.offset,color:color(input.color)}));this.#index++;c.postSemanticWork();return false;}}
   if(this.rows.length>0)return true;if(!c.slot(this.rows))return false;let copied:Fill;
   switch(fill.kind){
@@ -82,7 +114,7 @@ class SceneFillCopy{
    case"linearGradient":copied={kind:fill.kind,x1:fill.x1,y1:fill.y1,x2:fill.x2,y2:fill.y2,stops:body.borrow(this.stops!)};break;
    case"radialGradient":copied={kind:fill.kind,cx:fill.cx,cy:fill.cy,r:fill.r,stops:body.borrow(this.stops!)};break;
    case"conicGradient":copied={kind:fill.kind,cx:fill.cx,cy:fill.cy,angle:fill.angle,stops:body.borrow(this.stops!)};break;
-   case"pattern":copied={kind:fill.kind,asset:fill.asset,width:fill.width,height:fill.height,transform:matrix(fill.transform)};break;
+   case"pattern":copied={kind:fill.kind,asset:fill.asset,width:fill.width,height:fill.height,transform:matrix(fill.transform),...(fill.opacity===undefined?{}:{opacity:fill.opacity})};break;
   }c.push(this.rows,Object.freeze(copied));c.postSemanticWork();return false;
  }
 }
@@ -189,7 +221,7 @@ export class ScenePlanCopyJob{
  }
 }
 
-export type ScenePlanAssetSamples={readonly id:string;readonly width:number;readonly height:number;readonly samples:Sequence<readonly[number,number,number,number]>;readonly picture?:RasterSceneAsset["picture"]};
+export type ScenePlanAssetSamples={readonly id:string;readonly width:number;readonly height:number;readonly samples:Sequence<readonly[number,number,number,number]>;readonly picture?:RasterSceneAsset["picture"];readonly takeOriginal?:()=>SceneOriginalOwner};
 /** 🏗️ Authored producers append borrowed records into one genuine private scene body. */
 export class ScenePlanBuildJob{
  #body=new PlanStorage();#runtime=new RetainedWorkProducerRuntime();#phase="waiting";#work=0;#assets=0;#nodes=0;#pixel=0;#sourceBytes=0;#sealed=false;#ready=false;#cancelled=false;#moved=false;#failed=false;#failure:unknown;#quote=emptyDemand();
@@ -209,7 +241,8 @@ export class ScenePlanBuildJob{
  advance(items:number,work:RetainedWorkLedger){return this.#runtime.advance(items,work,{maximumWork:this.maximumWork,workLimitMessage:"Scene builder work limit",validate:()=>{if(this.#moved)throw Error("Scene builder transferred");if(this.#cancelled)throw new DOMException("Scene builder cancelled","AbortError");if(this.#failed)throw this.#failure;if(!this.#ready&&!work.admitsAbsolute(this.#quote))work.requireAbsolute(this.#quote);},stopped:()=>this.#ready||this.waiting(),semanticWork:()=>this.#work,recordSemanticWork:units=>{this.#work+=units;},settlementPending:()=>this.settlementPending(),failurePending:()=>this.failurePending(),step:c=>{try{this.#step(c);}catch(error){this.#failed=true;this.#failure=error;throw error;}finally{this.#quote=work.nextDemand;}},progress:()=>this.progress()});}
  #step(c:RetainedWorkProducerStep):void{
   switch(this.#phase){
-   case"assetSource":{const source=this.#asset!;if(typeof source.id!=="string"||source.id.length===0||!Number.isSafeInteger(source.width)||!Number.isSafeInteger(source.height)||!source.picture&&(source.width<1||source.height<1)||!Number.isSafeInteger(source.width*source.height)||source.samples.length!==source.width*source.height)throw Error("Invalid produced scene asset");this.#pixel=0;this.#phase="assetOwner";c.commitSemanticWork();return;}
+   case"assetSource":{const source=this.#asset!;if(typeof source.id!=="string"||source.id.length===0||!Number.isSafeInteger(source.width)||!Number.isSafeInteger(source.height)||!source.picture&&(source.width<1||source.height<1)||!Number.isSafeInteger(source.width*source.height)||source.samples.length!==source.width*source.height)throw Error("Invalid produced scene asset");this.#pixel=0;this.#phase=source.takeOriginal?"assetOriginal":"assetOwner";c.commitSemanticWork();return;}
+   case"assetOriginal":if(!c.slot(this.#body.originals))return;c.push(this.#body.originals,transferOriginal(this.#asset!.takeOriginal!()));this.#phase="assetOwner";return;
    case"assetOwner":if(!c.slot(this.#body.resources))return;this.#bytes=new RetainedWorkBytes();c.push(this.#body.resources,{bytes:this.#bytes,rowOwners:0,finalOwners:0});this.#phase="assetCapacity";return;
    case"assetCapacity":if(!this.#bytes!.admit(this.#asset!.width*this.#asset!.height*4,c.work,c.retainedTurn))return;this.#phase="assetPixels";return;
    case"assetPixels":{const source=this.#asset!;if(this.#pixel===source.width*source.height*4){this.#phase="assetPublication";c.commitControlWork();return;}c.requireSemanticWork();const sample=row(source.samples,Math.floor(this.#pixel/4)),value=sample[this.#pixel%4];if(value===undefined||!Number.isInteger(value)||value<0||value>255)throw Error("Invalid produced scene RGBA sample");if(!this.#bytes!.set(this.#pixel,value,c.work,c.retainedTurn))return;this.#pixel++;if(this.#pixel%4===0){this.#sourceBytes+=4;c.postSemanticWork();}return;}

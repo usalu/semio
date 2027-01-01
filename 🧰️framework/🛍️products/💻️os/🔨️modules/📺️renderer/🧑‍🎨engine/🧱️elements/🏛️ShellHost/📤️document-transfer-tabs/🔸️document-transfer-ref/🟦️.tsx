@@ -179,7 +179,14 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
   };
   const droppedDocumentSignals = (): DroppedDocumentSignalsV1 => {
     const focused = core.sessionRef.current;
-    return { opening: documentOpeningV1.get()?.kind ?? null, ...core.browserOpeningRef.current, loading: focused !== null && core.documentLoadGateRef.current.loading(focused.pluginId, focused.instanceId) };
+    const opening = documentOpeningV1.get();
+    return {
+      opening: opening?.kind ?? null,
+      openingId: opening?.documentId ?? null,
+      choice: core.documents.documentSwitchesV1.choiceMark().made,
+      ...core.browserOpeningRef.current,
+      loading: focused !== null && core.documentLoadGateRef.current.loading(focused.pluginId, focused.instanceId),
+    };
   };
   const holdDroppedRef = useRef<NaturalFileHoldV1>(() => undefined);
   holdDroppedRef.current = (files, client) => {

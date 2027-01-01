@@ -5,17 +5,24 @@ import {loadPlaywrightV1} from "../../../../../../../../🧰️framework/🔨️
 import {pageScript} from "../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🗄️browser-storage/page-start.js";
 import fixture from "../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🧪️tests/🧫️fixtures/🔣️.json";
 
+import {browserHome} from "./browser-home.ts";
+
 const scenario = fixture.startupRecovery;
-const {chromium} = await loadPlaywrightV1(resolve(import.meta.dirname, "../../../../../../../.."));
+const engine = process.argv[2] ?? "chromium";
+assert(engine === "chromium" || engine === "firefox" || engine === "webkit", "Expected a managed browser engine");
+const playwright = await loadPlaywrightV1(resolve(import.meta.dirname, "../../../../../../../.."));
+const home = browserHome(engine, resolve(import.meta.dirname, "..", "🗑️generated"));
 let entries = 0;
 let preloads = 0;
 let visits = 0;
 let shortPreloads = 0;
-let slowPreloads = 0;
+let completedPreloads = 0;
+const finishResumedDownload = Promise.withResolvers<void>();
+const slowRequests: Array<{id: string | null; range: string | null}> = [];
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
-  fetch(request) {
+  async fetch(request) {
     const path = new URL(request.url).pathname;
     if (path === scenario.entry) {
       entries += 1;
@@ -29,21 +36,31 @@ const server = Bun.serve({
       shortPreloads += 1;
       return new Response(new Uint8Array(shortPreloads === 1 ? scenario.shortPreload.firstSize : scenario.shortPreload.size));
     }
+    if (path === scenario.completedPreload.path) {
+      completedPreloads += 1;
+      return new Response(new Uint8Array(scenario.completedPreload.size));
+    }
     if (path === scenario.slowPreload.path) {
-      slowPreloads += 1;
-      return slowPreloads === 1
-        ? new Response(new ReadableStream({start: controller => controller.enqueue(new Uint8Array(scenario.slowPreload.firstSize))}))
-        : new Response(new Uint8Array(scenario.slowPreload.size));
+      slowRequests.push({id: request.headers.get("x-semio-startup"), range: request.headers.get("range")});
+      if (slowRequests.at(-1)?.id === slowRequests[0].id) {
+        return new Response(new ReadableStream({start: controller => controller.enqueue(new Uint8Array(scenario.slowPreload.firstSize))}));
+      }
+      await finishResumedDownload.promise;
+      return new Response(new Uint8Array(scenario.slowPreload.size));
     }
     if (path === "/storage-worker.js") return new Response("self.addEventListener('install', event => event.waitUntil(self.skipWaiting())); self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));", {headers: {"content-type": "text/javascript"}});
     if (path === "/preload") visits += 1;
-    const startup = new Map([["/", []], ["/preload", [scenario.preload]], ["/short-preload", [scenario.shortPreload]], ["/slow-preload", [scenario.slowPreload]]]);
+    const startup = new Map([["/", []], ["/preload", [scenario.preload]], ["/short-preload", [scenario.shortPreload]], ["/slow-preload", [scenario.completedPreload, scenario.slowPreload]]]);
     const files = startup.get(path);
     if (!files) return new Response(null, {status: 404});
-    return new Response(`<!doctype html><html><body>${pageScript(scenario.entry, files)}</body></html>`, {headers: {"content-type": "text/html"}});
+    return new Response(`<!doctype html><html><body>${pageScript(scenario.entry, files)}</body></html>`, {headers: {"content-type": "text/html; charset=utf-8"}});
   },
 });
-const browser = await chromium.launch({headless: true});
+const browser = await playwright[engine].launch({headless: true, ...(home ? {env: home.env} : {})}).catch(async error => {
+  server.stop(true);
+  await home?.close();
+  throw error;
+});
 try {
   const page = await browser.newPage({locale: scenario.locale, serviceWorkers: "block"});
   page.on("pageerror", error => console.error(error));
@@ -87,20 +104,71 @@ try {
   await short.context().close();
 
   const slow = await browser.newPage({locale: scenario.locale});
+  await slow.addInitScript(path => {
+    const attempts: Array<string | null> = [];
+    Object.defineProperty(window, "startupAttempts", {value: attempts});
+    const fetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (input === path) attempts.push(new Headers(init?.headers).get("x-semio-startup"));
+      return fetch(input, init);
+    };
+  }, scenario.slowPreload.path);
+  const started = () => slow.evaluate(() => (window as Window & {startupAttempts?: readonly (string | null)[]}).startupAttempts);
   const beforeSlow = entries;
   await slow.goto(new URL("/slow-preload", server.url).href);
-  await slow.locator('[role="progressbar"][aria-valuenow="50"]').waitFor({timeout: 7000});
+  const progress = (percent: number) => slow.locator(`[role="progressbar"][aria-valuenow="${percent}"]`);
+  await progress(scenario.cancelledProgress).waitFor({timeout: 7000});
   await slow.getByRole("button", {name: scenario.cancelButton}).click({timeout: 7000});
   const resume = slow.getByRole("status").filter({hasText: scenario.cancelledText}).getByRole("button", {name: scenario.resumeButton});
   await resume.waitFor({timeout: 7000});
   assert.equal(await resume.evaluate(element => element === document.activeElement), true);
   assert.equal(entries, beforeSlow);
+  const first = slowRequests[0].id;
+  assert.ok(first);
+  assert.deepEqual(await started(), [first]);
+  assert.ok(slowRequests.every(({id}) => id === first), JSON.stringify(slowRequests));
   await slow.keyboard.press("Enter");
+  await progress(scenario.resumedProgress).waitFor({timeout: 7000});
+  assert.equal(entries, beforeSlow);
+  finishResumedDownload.resolve();
   await slow.locator("[data-semio-os-ready]").waitFor({state: "attached", timeout: 7000});
-  assert.equal(slowPreloads, 2);
+  const resumed = slowRequests.at(-1)?.id;
+  assert.ok(resumed && resumed !== first, JSON.stringify(slowRequests));
+  assert.deepEqual(await started(), [first, resumed]);
+  const resumedIndex = slowRequests.findIndex(({id}) => id === resumed);
+  assert.ok(slowRequests.every(({id, range}, index) => range === null && id === (index < resumedIndex ? first : resumed)), JSON.stringify(slowRequests));
+  assert.equal(completedPreloads, 1);
   assert.equal(entries, beforeSlow + 1);
   console.log("PASS cancel an active download and resume from the keyboard before startup");
   await slow.context().close();
+
+  for (const mode of ["missing", "throwing"] as const) {
+    const temporary = await browser.newPage({locale: scenario.locale});
+    const unexpected: Error[] = [];
+    temporary.on("pageerror", error => unexpected.push(error));
+    await temporary.addInitScript(mode => {
+      Object.defineProperty(navigator, "serviceWorker", {
+        value: mode === "missing" ? undefined : {
+          register() { throw new DOMException("Test registration refusal", "SecurityError"); },
+        },
+      });
+    }, mode);
+    const before = entries;
+    await temporary.goto(new URL("/preload", server.url).href);
+    const notice = temporary.getByRole("alert").filter({hasText: scenario.temporarySessionText});
+    await notice.waitFor({timeout: 7000}).catch(async error => {
+      console.error(mode, await temporary.locator("body").innerText(), unexpected.map(String));
+      throw error;
+    });
+    await temporary.locator("[data-semio-os-ready]").waitFor({state: "attached", timeout: 7000});
+    assert.equal(await notice.locator("p").getAttribute("lang"), scenario.languageTag);
+    assert.equal(await notice.locator("a").count(), 0);
+    assert.equal(entries, before + 1);
+    assert.equal(preloads, 2);
+    assert.deepEqual(unexpected, []);
+    console.log(`PASS temporary editor startup with ${mode} service worker registration`);
+    await temporary.context().close();
+  }
 
   const unsupported = await browser.newPage({locale: scenario.locale});
   await unsupported.addInitScript(() => Object.defineProperty(WebAssembly, "Suspending", {value: undefined}));
@@ -122,6 +190,8 @@ try {
   assert.equal(preloads, 2);
   console.log("PASS an unlisted browser language receives both marked translations without a document default");
 } finally {
+  finishResumedDownload.resolve();
   await browser.close();
-  await server.stop(true);
+  server.stop(true);
+  await home?.close();
 }

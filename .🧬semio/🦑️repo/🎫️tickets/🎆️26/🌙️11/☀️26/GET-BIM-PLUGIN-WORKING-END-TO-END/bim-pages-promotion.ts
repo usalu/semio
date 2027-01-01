@@ -4,6 +4,9 @@ import { dirname,isAbsolute,join,relative,resolve,sep } from "node:path";
 import { readBimReleaseEvidenceFileV1 } from "./bim-candidate-evidence.ts";
 import { assemblePagesAcceptanceBundleV1,readPagesAcceptanceBundleV1 } from "./bim-pages-acceptance-bundle.mjs";
 import { installBimPages } from "./pages-install.ts";
+import { bimIfcGeometryFinalSourceNameV1, bimCombinedScheduleIntentV1, bimCombinedScheduleReviewPinV1, selectBimFinalSourceV1, type BimCombinedScheduleIntentV1 } from "./bim-final-source.ts";
+import { verifyPagesSuiteEvidenceV1 } from "./bim-pages-visual-verdict.mjs";
+import type { IfcScopeRuntimeV1 } from "./bim-ifc-scope-evidence.ts";
 
 import { bimPagesDestinationV1 } from "./bim-pages-destination.ts";
 
@@ -17,12 +20,18 @@ type Pending=Readonly<{
   schema:string;candidate:string;candidatePin:string;build:Pointer;baseline:string;baselinePin:string;checkout:string;
   browser:Pointer;speed:Pointer;upgrade:Pointer;sourcePin:string;mountedDxf:Pointer;
 }>;
-type Request=Readonly<{root:string;checkout:string;baseline:string;baselinePin:string;review:Pointer;visual:Pointer;apply:boolean;signal:AbortSignal}>;
+type Request=Readonly<{root:string;checkout:string;baseline:string;baselinePin:string;review:Pointer;visual:Pointer;apply:boolean;signal:AbortSignal;sourceIntent?:BimCombinedScheduleIntentV1}>;
 type VerifyMountedDxf=(sourcePin:string,pointer:Pointer,signal:AbortSignal)=>Promise<unknown>;
+type ScopeInput=Readonly<{root:string;sourcePin:string;candidatePin:string;buildPin:string;browser:Pointer;signal:AbortSignal}>;
+type EvidenceRead=(path:string)=>Promise<Buffer|undefined>;
+type IfcScopeVerifier=(input:ScopeInput,read:EvidenceRead,options:{expectedRuntime:IfcScopeRuntimeV1})=>Promise<unknown>;
+export type ScopedRouteVerifierV1=(input:ScopeInput,read:EvidenceRead,options:{expectedRuntime:IfcScopeRuntimeV1})=>Promise<unknown>;
 type Ports<Report>=Readonly<{
   read(path:string):Promise<Buffer|undefined>;
   verifyMountedDxf:VerifyMountedDxf;
-  assemble(inputs:Readonly<Record<Kind,Pointer>>):Promise<Bundle>;
+  verifySourceScope?:(input:Omit<ScopeInput,"root">)=>Promise<unknown>;
+  verifyScopedRoute?:ScopedRouteVerifierV1;
+  assemble(inputs:Readonly<Record<Kind,Pointer>>,sourcePin:string):Promise<Bundle>;
   verifyBundle(bundle:Bundle):Promise<Readonly<Record<Kind,{path:string;sha256:string}>>>;
   install(input:Readonly<Omit<Pending,"schema"|"browser"|"speed"|"upgrade"|"sourcePin"|"mountedDxf">&{bundle:Bundle;apply:boolean}>):Promise<Report>;
 }>;
@@ -36,7 +45,9 @@ function exactPath(root:string,path:string){
 
 /** 🏁 Checks all independently pinned proof records before allowing a Pages checkout write. */
 export async function promoteReviewedBimPagesV1<Report>(request:Request,ports:Ports<Report>){
-  const {root,review,visual,checkout,baseline,baselinePin,signal}=request;
+  const {root,review,visual,checkout,baseline,baselinePin,signal,sourceIntent}=request;
+  assert.ok(sourceIntent===undefined||sourceIntent===bimCombinedScheduleIntentV1,"Invalid BIM promotion source intent");
+  if(sourceIntent)assert.ok(ports.verifySourceScope&&ports.verifyScopedRoute,"Combined BIM promotion requires source and scoped route verifiers");
   assert.ok(digest.test(baselinePin)&&isAbsolute(checkout)&&exactPath(root,baseline),"Expected the reviewed Pages destination");
   const readPinned=async(pointer:Pointer)=>{
     signal.throwIfAborted();
@@ -57,12 +68,21 @@ export async function promoteReviewedBimPagesV1<Report>(request:Request,ports:Po
       "Mounted DXF test must use the guarded build source");
     await readPinned(reviewed.mountedDxf);
     await ports.verifyMountedDxf(reviewed.sourcePin,reviewed.mountedDxf,signal);
+    const scope={root,sourcePin:reviewed.sourcePin,candidatePin:reviewed.candidatePin,buildPin:reviewed.build.pin,browser:reviewed.browser,signal};
+    await ports.verifySourceScope?.({sourcePin:scope.sourcePin,candidatePin:scope.candidatePin,buildPin:scope.buildPin,browser:scope.browser,signal});
+    if(sourceIntent){
+      const browser=parse(await readPinned(reviewed.browser));
+      assert.ok(browser?.schema==="semio.bim.pages-browser-proof/v1"&&browser.candidateSha256===scope.candidatePin,"Combined browser evidence differs from its candidate");
+      const {sourceCut,componentSha256,releaseSha256}=browser;
+      assert.ok([sourceCut,componentSha256,releaseSha256].every(value=>typeof value==="string"&&digest.test(value)),"Invalid combined browser runtime");
+      await ports.verifyScopedRoute!(scope,ports.read,{expectedRuntime:{sourceCut,componentSha256,releaseSha256}});
+    }
   };
   await verifyNative();
   const records={browser:reviewed.browser,visual,speed:reviewed.speed,upgrade:reviewed.upgrade};
   for(const kind of kinds)await readPinned(records[kind]);
   signal.throwIfAborted();
-  const bundle=await ports.assemble(records);
+  const bundle=await ports.assemble(records,reviewed.sourcePin);
   assert.ok(exactPath(root,bundle.path)&&digest.test(bundle.sha256),"Invalid assembled Pages evidence bundle");
   const indexed=await ports.verifyBundle(bundle);
   for(const kind of kinds)assert.ok(indexed[kind]?.path===records[kind].path&&indexed[kind].sha256===records[kind].pin,
@@ -77,12 +97,44 @@ export async function promoteReviewedBimPagesV1<Report>(request:Request,ports:Po
   return {bundle,report:await ports.install({...install,apply:true})};
 }
 
+/** 🧱 Requires independent geometry evidence only for the exact IFC source receipt. */
+export async function verifySelectedBimSourceScopeV1(input:ScopeInput,read:EvidenceRead,verifyIfc?:IfcScopeVerifier,sourceIntent?:BimCombinedScheduleIntentV1):Promise<void>{
+  const selected=await selectBimFinalSourceV1(input.root,input.sourcePin,input.signal,read,sourceIntent?{intent:sourceIntent}:undefined),ifcPath=join(input.root,bimIfcGeometryFinalSourceNameV1);
+  if(!sourceIntent&&selected.path!==ifcPath){
+    const ifc=await read(ifcPath);input.signal.throwIfAborted();
+    assert.ok(!ifc||sha(ifc)!==input.sourcePin,"Ambiguous IFC and other BIM source receipts");
+    return;
+  }
+  const verify=verifyIfc??(await import("./bim-ifc-scope-evidence.ts")).readVerifiedIfcScopeEvidenceV1;
+  const browser=input.browser;
+  assert.ok(browser&&exactPath(input.root,browser.path)&&digest.test(browser.pin),"Expected pinned full IFC browser evidence");
+  const bytes=await read(browser.path);input.signal.throwIfAborted();
+  assert.ok(bytes&&sha(bytes)===browser.pin,"Full IFC browser evidence differs from its pin");
+  const proof=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+  assert.ok(proof?.schema==="semio.bim.pages-browser-proof/v1"&&proof.candidateSha256===input.candidatePin,"Full IFC browser evidence belongs to a different candidate");
+  const {sourceCut,componentSha256,releaseSha256}=proof;
+  assert.ok([sourceCut,componentSha256,releaseSha256].every(value=>typeof value==="string"&&digest.test(value)),"Invalid full IFC browser runtime");
+  const runtime={sourceCut,componentSha256,releaseSha256};
+  await verify(input,read,{expectedRuntime:runtime});
+  if(sourceIntent){
+    const {readExtendedIfcScopeEvidenceV1}=await import("./bim-ifc-extended-scope-evidence.ts");
+    await readExtendedIfcScopeEvidenceV1({...input,reviewPin:bimCombinedScheduleReviewPinV1,runtime},read);
+  }
+  input.signal.throwIfAborted();
+}
+
 /** 🛂 Uses the same bundle and transactional installer for rehearsal and actual staged publication. */
-export function promoteBimPagesWithVerifiedEvidenceV1(request:Request,verifyMountedDxf:VerifyMountedDxf){
-  const {root,signal}=request;
-  return promoteReviewedBimPagesV1(request,{
-    read:path=>readBimReleaseEvidenceFileV1(path,signal),verifyMountedDxf,
-    async assemble(inputs){
+export function bimPagesPromotionPortsV1({root,signal,sourceIntent}:Pick<Request,"root"|"signal"|"sourceIntent">,verifyMountedDxf:VerifyMountedDxf,verifyScopedRoute?:ScopedRouteVerifierV1):Ports<Awaited<ReturnType<typeof installBimPages>>>{
+  return {
+    read:path=>readBimReleaseEvidenceFileV1(path,signal),verifyMountedDxf,verifyScopedRoute,
+    verifySourceScope:input=>verifySelectedBimSourceScopeV1({root,...input},path=>readBimReleaseEvidenceFileV1(path,signal),undefined,sourceIntent),
+    async assemble(inputs,sourcePin){
+      const {profile}=await selectBimFinalSourceV1(root,sourcePin,signal,path=>readBimReleaseEvidenceFileV1(path,signal),sourceIntent?{intent:sourceIntent}:undefined);
+      const browser=await readBimReleaseEvidenceFileV1(inputs.browser.path,signal);
+      assert.ok(browser&&sha(browser)===inputs.browser.pin,"Browser evidence changed before bundle assembly");
+      const proof=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(browser));
+      assert.equal(await verifyPagesSuiteEvidenceV1(dirname(inputs.browser.path),proof.suiteSha256,signal),profile,
+        "Browser suite profile differs from the guarded BIM source");
       const bundle=await assemblePagesAcceptanceBundleV1(join(root,"bim-acceptance-"+randomBytes(8).toString("hex")+".json"),{
         browser:inputs.browser.path,visual:inputs.visual.path,speed:inputs.speed.path,upgrade:inputs.upgrade.path,
       },signal);
@@ -91,7 +143,12 @@ export function promoteBimPagesWithVerifiedEvidenceV1(request:Request,verifyMoun
     async verifyBundle(bundle){return (await readPagesAcceptanceBundleV1(bundle.path,bundle.sha256,signal)).records;},
     install:input=>installBimPages(input.candidate,input.checkout,input.baseline,input.baselinePin,input.candidatePin,input.apply,signal,
       {path:input.bundle.path,sha256:input.bundle.sha256,build:{path:input.build.path,sha256:input.build.pin}}),
-  });
+  };
+}
+
+/** 🏁 Verifies the pinned release evidence with the guarded Pages installer. */
+export function promoteBimPagesWithVerifiedEvidenceV1(request:Request,verifyMountedDxf:VerifyMountedDxf,verifyScopedRoute?:ScopedRouteVerifierV1){
+  return promoteReviewedBimPagesV1(request,bimPagesPromotionPortsV1(request,verifyMountedDxf,verifyScopedRoute));
 }
 
 async function main(args:string[]){

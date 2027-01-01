@@ -1,0 +1,41 @@
+[
+  {
+    "id": "current",
+    "expected": true
+  },
+  {
+    "id": "retired-worker",
+    "workerCurrent": false,
+    "expected": false
+  },
+  {
+    "id": "retired-view",
+    "retained": "missing",
+    "expected": false
+  },
+  {
+    "id": "foreign-client",
+    "entry": "foreign",
+    "expected": false
+  },
+  {
+    "id": "reopened-session",
+    "retained": "replacement",
+    "expected": false
+  },
+  {
+    "id": "rebound-surface",
+    "retained": "surface",
+    "expected": false
+  },
+  {
+    "id": "new-activation",
+    "retained": "generation",
+    "expected": false
+  },
+  {
+    "id": "closed-document",
+    "entry": "missing",
+    "expected": false
+  }
+]

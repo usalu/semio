@@ -1,0 +1,83 @@
+{
+  "cases": [
+    {
+      "name": "one bounded answer",
+      "responses": 1,
+      "bytes": 2048,
+      "expected": true
+    },
+    {
+      "name": "one excess answer",
+      "responses": 1,
+      "bytes": 2049,
+      "expected": false
+    },
+    {
+      "name": "no answer",
+      "responses": 0,
+      "bytes": 0,
+      "expected": false
+    },
+    {
+      "name": "unrelated effect",
+      "responses": 1,
+      "bytes": 1,
+      "foreign": true,
+      "expected": false
+    },
+    {
+      "name": "duplicate answers",
+      "responses": 2,
+      "bytes": 1,
+      "expected": false
+    }
+  ],
+  "queries": [
+    {
+      "name": "exact identity",
+      "payload": "identity",
+      "expected": true
+    },
+    {
+      "name": "exact requested URL",
+      "payload": "exact",
+      "expected": true
+    },
+    {
+      "name": "different root",
+      "payload": "other",
+      "expected": false
+    },
+    {
+      "name": "oversized URL",
+      "payload": "long",
+      "expected": false
+    },
+    {
+      "name": "unrelated effect",
+      "payload": "identity",
+      "foreign": true,
+      "expected": false
+    }
+  ],
+  "operationSettlement": [
+    {
+      "name": "same operation and document",
+      "cancelled": false,
+      "current": true,
+      "result": "delivered"
+    },
+    {
+      "name": "owner revoked before committed reply",
+      "cancelled": false,
+      "current": false,
+      "result": "refused"
+    },
+    {
+      "name": "waiter cancelled before committed reply",
+      "cancelled": true,
+      "current": true,
+      "result": "retired"
+    }
+  ]
+}

@@ -7,11 +7,11 @@ import { useCatalogueDragEnterState } from "./🟠️catalogue-drag-enter/🟦�
 /** 👆️ Wires the pointer handlers and the catalogue drag and drop. */
 export function useWorldPointerAndDrop(core: WorldCore6) {
   const active = useActiveUtilityState({ core });
-  const { holdTouchPress, handlePointerDown, handlePointerMove } = active;
+  const { holdTouchPress, handlePointerCaptureLost, handlePointerDown, handlePointerMove } = active;
   const release = useHandlePointerUpState(active);
   const { celebrations, handleEmptyClick, handleInstanceClick, handlePointerUp } = release;
   const { onCatalogueDragEnter, onCatalogueDragLeave, onCatalogueDragOver, onCatalogueDrop } = useCatalogueDragEnterState({ ...active, ...release });
-  return { celebrations, holdTouchPress, handleEmptyClick, handleInstanceClick, handlePointerDown, handlePointerMove, handlePointerUp, onCatalogueDragEnter, onCatalogueDragLeave, onCatalogueDragOver, onCatalogueDrop };
+  return { celebrations, cancelPreview: active.cancelPreview, holdTouchPress, handleEmptyClick, handleInstanceClick, handlePointerCaptureLost, handlePointerDown, handlePointerMove, handlePointerUp, onCatalogueDragEnter, onCatalogueDragLeave, onCatalogueDragOver, onCatalogueDrop };
 }
 
 export type WorldCore7 = WorldCore6 & ReturnType<typeof useWorldPointerAndDrop>;

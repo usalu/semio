@@ -11,6 +11,15 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
+#[path = "📂️regular-file.rs"]
+mod regular_file;
+pub use regular_file::open_regular_read;
+
+#[path = "📏️exact-blob.rs"]
+mod exact_blob;
+pub use exact_blob::{ExactBlobFile, ExactBlobRead, EXACT_BLOB_FRAGMENT_MAX_BYTES};
+
+
 /// 🔏️ The BLAKE3 digest of a blob's bytes.
 pub type BlobAddress = [u8; 32];
 
@@ -121,9 +130,14 @@ impl BlobFolder {
         Self::verify_read(address, fs::read(self.path(address)))
     }
 
+    /// 📂️ Opens one exact-sized regular blob under this explicitly selected folder.
+    pub fn open_exact(&self, address: &BlobAddress, length: usize) -> Result<Option<ExactBlobFile>, BlobError> {
+        ExactBlobFile::open(&self.path(address), *address, length)
+    }
+
     fn read_bounded(&self, address: &BlobAddress) -> Result<BlobRead, BlobError> {
         let read = || -> io::Result<Vec<u8>> {
-            let file = File::open(self.path(address))?;
+            let file = open_regular_read(&self.path(address))?;
             let mut bytes = Vec::new();
             file.take(GUEST_BLOB_MAXIMUM_BYTES as u64 + 1).read_to_end(&mut bytes)?;
             Ok(bytes)
@@ -304,6 +318,9 @@ impl Drop for OwnedBlobDirectory {
 }
 
 impl OwnedBlobSource {
+    /// 🪪️ Compares the actual private source owner without reading its files.
+    pub fn same_source(&self, other: &Self) -> bool { Arc::ptr_eq(&self.0, &other.0) }
+
     /// 🧭️ The application-owned parent of private picker namespaces.
     pub fn picker_parent() -> Option<PathBuf> {
         guest_data_root().map(|root| root.join("picker-blobs"))
@@ -381,6 +398,13 @@ static PRIVATE_SOURCES: Mutex<BTreeMap<u64, (NativeBlobBinding, OwnedBlobSource)
 #[derive(Debug)]
 pub struct NativeBlobRegistration(u64);
 
+impl NativeBlobRegistration {
+    /// 🧷️ Verifies this live guard against the exact binding and private source owner.
+    pub fn matches(&self, binding: &NativeBlobBinding, source: &OwnedBlobSource) -> bool {
+        PRIVATE_SOURCES.lock().unwrap_or_else(PoisonError::into_inner).get(&self.0).is_some_and(|(actual, owner)| actual == binding && owner.same_source(source))
+    }
+}
+
 impl Drop for NativeBlobRegistration {
     fn drop(&mut self) {
         let removed = PRIVATE_SOURCES.lock().unwrap_or_else(PoisonError::into_inner).remove(&self.0);
@@ -406,11 +430,27 @@ impl NativeBlobReadScope {
     /// 🔎️ Whether this binding currently has private sources.
     pub fn is_empty(&self) -> bool { self.0.is_empty() }
 
-    /// 📥️ Reads a verified blob from the captured binding's private sources.
+    /// 🔢️ The number of captured private sources to probe individually.
+    pub fn source_count(&self) -> usize { self.0.len() }
+
+    /// 📂️ Probes one captured source without a global search or an eager body read.
+    pub fn open_exact_source(&self, source: usize, address: &BlobAddress, length: usize) -> Result<Option<ExactBlobFile>, BlobError> {
+        match self.0.get(source) {
+            Some(source) => source.0.folder.open_exact(address, length),
+            None => Ok(None),
+        }
+    }
+
+    /// 📥️ Reads a bounded verified blob from the captured binding's private sources.
     pub fn read(&self, address: &BlobAddress) -> Result<BlobRead, BlobError> {
+        self.read_with_folders(address, &[])
+    }
+
+    /// 📂️ Reads private sources followed by the durable folders of the same captured binding.
+    pub fn read_with_folders(&self, address: &BlobAddress, durable: &[BlobFolder]) -> Result<BlobRead, BlobError> {
         let mut failure = None;
-        for source in &self.0 {
-            match source.read(address) {
+        for folder in self.0.iter().map(|source| &source.0.folder).chain(durable) {
+            match folder.read_bounded(address) {
                 Ok(BlobRead::Present(bytes)) => return Ok(BlobRead::Present(bytes)),
                 Ok(BlobRead::Pending) => {},
                 Err(error) => failure = Some(error),

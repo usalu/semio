@@ -54,6 +54,30 @@ mod staged_sync__chrome_frame_and_main_window;
 mod staged_sync__chrome_paint_and_navbar;
 pub use staged_sync__chrome_paint_and_navbar::*;
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/📥️native-range-membership.rs"]
+mod native_range_membership;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native_range_membership::*;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🛰️native-range-io.rs"]
+mod native_range_io;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native_range_io::ShellNativeRangeIo;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🔔️native-range-worker.rs"]
+mod native_range_worker;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native_range_worker::{ShellNativeRangeWorker, ShellNativeRangeWorkerStart, ShellNativeRangeWorkerStatus};
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🔄️native-range-transfer.rs"]
+mod native_range_transfer;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native_range_transfer::ShellNativeRangeTransfer;
+
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;

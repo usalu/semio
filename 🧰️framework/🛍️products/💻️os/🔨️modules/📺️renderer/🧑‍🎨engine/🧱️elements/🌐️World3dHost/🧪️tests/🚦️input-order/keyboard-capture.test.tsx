@@ -24,6 +24,7 @@ vi.mock("../../../🗺️WorldTerrainLayer/🟦️.tsx", async (importOriginal) 
 
 import { World3dHost } from "../../🟦️.tsx";
 import { AppArgumentKeybindingsContext } from "../../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import rebind from "./nudge-rebind.json";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -44,4 +45,19 @@ it("lets bound arrows reach the editor and does not nudge passive selections", (
   view.rerender(tree(false));
   act(() => { surface().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true })); vi.advanceTimersByTime(400); });
   expect(actions).not.toContain("translateSelection");
+});
+
+it("does not carry a pending nudge into a rebound viewport", () => {
+  vi.useFakeTimers();
+  const actions: { action: string; controllerId: string }[] = [];
+  const tree = (owner: typeof rebind.before) => createElement(World3dHost as never, { node: { type: "componentScene", surfaceId: owner.surface, controllerId: owner.controller, componentKind: "world-3d", world3d: { cameraJson: JSON.stringify({ position: [10, -10, 10], target: [0, 0, 0], zoom: 1, fov: 45 }), meshesJson: "{}", instancesJson: "[]", selectionJson: JSON.stringify({ ids: [rebind.selection], interactive: true }), vorticesJson: "[]", lodJson: "{}", sectionJson: "{}" } }, onAction: (action: { action: string; controllerId: string }) => void actions.push(action) });
+  const view = render(tree(rebind.before));
+  const surface = () => view.container.querySelector("[data-surface-id]")!;
+  const key = () => surface().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+  act(() => { key(); });
+  view.rerender(tree(rebind.after));
+  act(() => { vi.advanceTimersByTime(400); });
+  expect(actions.filter(action => action.action === "translateSelection")).toEqual([]);
+  act(() => { key(); vi.advanceTimersByTime(400); });
+  expect(actions.filter(action => action.action === "translateSelection")).toMatchObject([{ controllerId: rebind.expectedController }]);
 });

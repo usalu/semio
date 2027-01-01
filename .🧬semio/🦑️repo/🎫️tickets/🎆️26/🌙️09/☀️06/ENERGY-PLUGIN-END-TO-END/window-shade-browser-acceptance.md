@@ -1,0 +1,11 @@
+# Window shade browser acceptance
+
+The focused candidate scenario `acceptance/window-shade-preview.ts` opens the Energy editor, loads BESTEST 600 and selects an existing unshaded window, edits its overhang and fin depths in the inspector, and observes the existing World3dHost meshes and instances. It requires one overhang and two fin meshes with the entered depth and disabled instances, captures visible canvas frames before, after, and after undo, and verifies that two undo steps restore the original scene. It makes no claim that canvas contrast alone proves the shades are visible; the host observations provide the shade-specific evidence. It requires a freshly built exported candidate and a ticket `🗑️generated` work folder.
+
+The language-neutral `acceptance/window-shade-scene.json` exercises empty, valid, pickable, and incomplete host observations. Three.js independently checks the sample polygon edges and area. Run `20261231T174041805Z-51455-fflu3s` passed five tests and ten assertions, including paired parallel projection-edge checks. The BESTEST 600 fixture has two unshaded south windows; the inspector rows define the referenced overhang and fin depth IDs. `ready` alone only waits for the shell, so the scenario explicitly selects and waits for BESTEST 600. The candidate browser scenario has not been run: the candidate build is blocked by available memory. Its workflow, selectors, viewport framing, and actual rendered output remain unverified until a candidate is built and the scenario runs. This result is not browser acceptance.
+
+The repository typecheck request for the scenario and observation helper did not return after more than two minutes and was cancelled; no typecheck result is claimed.
+
+## Strict release gate
+
+The standalone scenario is now required in the version 19 browser receipt. The independent scheduling test verifies that strict acceptance stops when the projection check fails. The staging smoke test exercises the rejection of a receipt missing the shade check. The current fixture and release-contract batch passed 29 tests and 472 assertions in `20261231T174141292Z-53779-nqwmts`. The staging smoke passed in `20261231T174030242Z-50852-tjstvy`. TypeScript syntax passed in `20261231T174141291Z-53778-tg8hiz`; repository typecheck and candidate execution remain pending.

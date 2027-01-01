@@ -50,9 +50,20 @@ export async function beginCurrentByteFileReadV1(
     control.signal.throwIfAborted();
     if (!control.active()) throw new Error("current-byte-references.retired");
   };
-  const capture = async (url: string) => {
+  const waitForRead = <T>(start: () => Promise<T>): Promise<T> => {
     assertActive();
-    const value = await query(url, control.signal);
+    const { signal } = control;
+    const cancellation = Promise.withResolvers<never>();
+    const onAbort = () => cancellation.reject(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+    const read = Promise.resolve().then(() => {
+      assertActive();
+      return start();
+    });
+    return Promise.race([read, cancellation.promise]).finally(() => signal.removeEventListener("abort", onAbort));
+  };
+  const capture = async (url: string) => {
+    const value = await waitForRead(() => query(url, control.signal));
     assertActive();
     if (value === undefined || value.length > 2048) throw new Error("current-byte-references.unowned");
     const result = decodeCurrentByteReferencesV1(JSON.parse(value));
@@ -85,7 +96,7 @@ export async function beginCurrentByteFileReadV1(
       throw new Error("current-byte-references.extent");
     }
     await assertCurrent(url);
-    const bytes = await readRange(file, from, to, { signal: control.signal, progress });
+    const bytes = await waitForRead(() => readRange(file, from, to, { signal: control.signal, progress }));
     await assertCurrent(url);
     return bytes;
   };

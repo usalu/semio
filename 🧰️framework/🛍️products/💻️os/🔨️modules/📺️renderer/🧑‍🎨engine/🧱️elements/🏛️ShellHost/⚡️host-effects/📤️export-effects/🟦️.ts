@@ -3,7 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
 import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { hostContinuations } from "@semio-tech/framework/async/continuation";
-import { deliverIconExport, writeDrawingToClipboard } from "../../../🖼️IconRenderHost/📤️export/📬️delivery/🟦️.ts";
+import { publishClipboardOutcomeV1 } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { deliverIconExport } from "../../../🖼️IconRenderHost/📤️export/📬️delivery/🟦️.ts";
 import { renderIconRequest } from "../../../🖼️IconRenderHost/🚚️request/🟦️.ts";
 import { type Effect } from "@semio-tech/framework";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -17,7 +18,7 @@ import type { ShellEffectOwnerForward } from "../../🧩️shell-core-state/🟦
 import { beginCurrentByteFileReadV1, CURRENT_BYTE_REFERENCE_CAPABILITY, RETAINED_BYTE_RANGE_ENCODING, type CurrentByteReferenceQuery } from "@semio-tech/framework/browser-bundle/document-query";
 import { guestBlobStore } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
 import { fetchWantedBlobBytes } from "../../../../../../🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts";
-import { deliverRetainedZipPlan, RETAINED_ZIP_ENCODING, RetainedZipArchiveSizeRefusal } from "./🗜️retained-zip/🟦️.ts";
+import { deliverRetainedZipPlan, deliverSegmentedRetainedZipPlan, RETAINED_ZIP_ENCODING, RETAINED_ZIP_PLAN_MEDIA_TYPE, RetainedZipArchiveSizeRefusal } from "./🗜️retained-zip/🟦️.ts";
 import { deliverRetainedByteRangeV1 } from "./🪣️retained-range/🟦️.ts";
 import { deliverByteFileDownloadV1 } from "./🫙️byte-file/🟦️.ts";
 import { DOCUMENT_ORIGINAL_MAXIMUM_BYTES } from "../../../🛠️ShellHelpers/🗄️document-originals/🟦️.ts";
@@ -163,7 +164,7 @@ async function deliverDownloadMediaExport({ segmentedDownloadAbortRef, isCurrent
         sinkFactory: shellSegmentedDownloadSinkFactory,
       });
     } finally { task.finish(); }
-  } else if (encodingText === RETAINED_ZIP_ENCODING) {
+  } else if (encodingText === RETAINED_ZIP_ENCODING || mimeType === RETAINED_ZIP_PLAN_MEDIA_TYPE) {
     const signed = effectOwner.browserActor;
     const plugin = effectOwner.plugin;
     const active = () => isCurrentEffectOwner(effectOwner);
@@ -177,11 +178,19 @@ async function deliverDownloadMediaExport({ segmentedDownloadAbortRef, isCurrent
     const task = documentTransferRef.current.trackDocumentTransfer(filename, baseSession.pluginId, "documentExport");
     const signal = AbortSignal.any([task.signal, segmentedDownloadAbortRef.current.signal]);
     try {
-      written = await deliverRetainedZipPlan(filename, mimeType, data, {
+      const delivery: Parameters<typeof deliverRetainedZipPlan>[3] = {
         signal, active, progress: task.progress,
         beginRead: revision => beginCurrentByteFileReadV1(query, loadRetainedDownloadBlob, { signal, active }, revision),
         sinkFactory: shellSegmentedDownloadSinkFactory,
-      });
+      };
+      if (mimeType === RETAINED_ZIP_PLAN_MEDIA_TYPE) {
+        const takeChunk = signed?.takeSegmentedDownloadChunk
+          ?? (plugin === null ? undefined : (operation: bigint) => plugin.takeSegmentedDownloadChunk(baseSession.instanceId, operation));
+        if (!takeChunk) throw Error("retained-zip.owner-missing");
+        written = await deliverSegmentedRetainedZipPlan(filename, data, encodingText, takeChunk, delivery);
+      } else {
+        written = await deliverRetainedZipPlan(filename, mimeType, data, delivery);
+      }
     } finally { task.finish(); }
   } else if (encodingText?.startsWith(CLAIMED_DOWNLOAD_MARKER_PREFIX)) {
     const { source, maximumBytes } = claimedDownloadHandle(data, encodingText);
@@ -269,9 +278,10 @@ export function applyVideoRenderExportEffect({ catalog, uiLocaleRef, showTransie
 }
 
 /** 🖼️ Runs image downloads as a visible cancellable host task. */
-export async function applyIconRenderExportEffect({ effect, baseSession, notices, uiLocaleRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiLocaleRef" | "showTransientNoticeRef"> & {
+export async function applyIconRenderExportEffect({ effect, baseSession, notices, uiLocaleRef, showTransientNoticeRef, current }: Pick<ShellCoreAfterSpawnedSession, "uiLocaleRef" | "showTransientNoticeRef"> & {
   readonly notices: readonly string[];
   readonly effect: Extract<Effect, Readonly<Record<"iconRenderExport", unknown>>>;
+  readonly current: () => boolean;
   readonly baseSession: ActiveSession;
 }) {
   await deliverIconExport(effect.iconRenderExport.items, {
@@ -279,7 +289,10 @@ export async function applyIconRenderExportEffect({ effect, baseSession, notices
     locale:()=>uiLocaleRef.current,
     render:(request,signal)=>renderIconRequest(request as unknown as Parameters<typeof renderIconRequest>[0],signal),
     download:(file)=>downloadMediaExportBytes(file.filename,file.mimeType,file.bytes),
-    copy:writeDrawingToClipboard,
+    current,
+    copy: (png, svg) => publishClipboardOutcomeV1({ label: "PNG", png: png.slice(), dslText: svg }, uiLocaleRef.current, current, (message, succeeded) => {
+      if (!succeeded) throw new Error(message);
+    }),
     yieldToHost:()=>hostContinuations.yieldContinuation(),
     announce:(text,outcome,warning)=>showTransientNoticeRef.current(outcome==="done"?[text,...notices].join(" "):text,outcome==="failed"||(outcome==="done"&&(warning||notices.length>0))?"warning":"info",`icon-render-export.${outcome??"started"}`),
   });

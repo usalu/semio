@@ -285,7 +285,7 @@ async fn export_document_downloads_a_real_pdf_of_the_document() {
     for format in ["svg", "png"] {
         let (result, receipt) = settled(&mut app, DrawingCommand::ExportDocument(export_document::ExportDocument { format: format.into(), clipboard: Some(true), ..Default::default() }), &meta).await;
         assert!(result.mutations.is_empty() && receipt.downloads.is_empty(), "copying neither edits the document nor downloads a file");
-        let [semio_plugin::Effect::ClipboardWrite { fragment }, semio_plugin::Effect::Notify { .. }] = receipt.effects.as_slice() else { panic!("one {format} clipboard write required") };
+        let [semio_plugin::Effect::ClipboardWrite { fragment }] = receipt.effects.as_slice() else { panic!("one {format} clipboard write required") };
         if format == "svg" { assert!(fragment.dsl_text.starts_with("<svg") && fragment.pack_bytes.is_none()); } else { assert!(fragment.dsl_text.is_empty() && fragment.pack_bytes.as_deref().is_some_and(|bytes| bytes.starts_with(b"\x89PNG\r\n\x1a\n"))); }
     }
     artifact_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");

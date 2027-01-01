@@ -60,6 +60,23 @@ impl AtomicBackboneInbox {
         Ok(progress(demand))
     }
 
+    /// 📦️ Moves one exact paid physical frame to an empty receiver without decoding or publishing its group.
+    pub fn advance_retained_frame(&mut self, output: &mut Option<CausalPayload>, effect: &mut RetainedAllocationEffect<'_>) -> Result<(bool, RetainedCloneProgress), VcsError> {
+        if output.is_some() || self.receiver.is_some() || self.ready.is_some() || self.retiring_frame.is_some() {
+            return Err(VcsError::InverseRefused(invalid()));
+        }
+        if self.hot.is_some() { return self.advance_hot(effect).map(|receipt| (false, receipt)); }
+        let Some(frame) = self.frame.as_ref() else { return Ok((false, Default::default())); };
+        let demand = RetirementDemand { copy_bytes: 2 * size_of::<Option<CausalPayload>>(), depth: 1, ..Default::default() };
+        let work = 1 + semio_os_spr::atomic_group::ATOMIC_BACKBONE_HEADER_BYTES as u64;
+        if !retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units().map_err(VcsError::InverseRefused)? < work || !effect.performed(work).map_err(VcsError::InverseRefused)? {
+            return Ok((false, Default::default()));
+        }
+        AtomicBackbonePart::parse_paged(frame).map_err(VcsError::InverseRefused)?;
+        *output = self.frame.take();
+        Ok((true, progress(demand)))
+    }
+
     /// 🕰️ Arms another funded actor turn only when a real receive or close frontier remains.
     pub fn runnable(&self) -> bool {
         self.hot.is_some() || self.frame.is_some() || self.retiring_frame.is_some() || self.ready.is_some() ||
@@ -85,12 +102,8 @@ impl AtomicBackboneInbox {
         }
         let demand = body.byte_backing_demand().map_err(VcsError::InverseRefused)?;
         if demand != Default::default() {
-            if !retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1).map_err(VcsError::InverseRefused)? {
-                return Ok(Default::default());
-            }
-            let mut receipt = body.reserve_byte_backing(effect.grant()).map_err(VcsError::InverseRefused)?;
-            receipt.copied_bytes += demand.copy_bytes;
-            return Ok(receipt);
+            if !retained_clone_grant_admits(effect.grant(), demand) { return Ok(Default::default()); }
+            return body.reserve_byte_backing_funded(effect).map_err(VcsError::InverseRefused);
         }
         let window = wire.len().saturating_sub(from).min(effect.grant().maximum_copy_bytes).min(4096);
         if effect.grant().maximum_items == 0 || effect.grant().maximum_depth == 0 { return Ok(Default::default()); }
@@ -223,6 +236,60 @@ fn parse_atomic_hot(wire: &[u8]) -> Result<usize, VcsError> {
 #[cfg(test)]
 mod replay_frame_tests {
     use super::*;
+    #[test]
+    fn retained_hot_frame_moves_to_paid_pages_or_closes_without_publication() {
+        use semio_framework_value::{AuthoringWallet,RetainedCloneGrant,retirement::controlled::ControlledRetirement};
+        use crate::OpBinary;
+        let law:serde_json::Value=serde_json::from_str(include_str!("atomic-frame-bridge.json")).unwrap();
+        let logical:Vec<u8>=law["logical"].as_array().unwrap().iter().map(|n|n.as_u64().unwrap() as u8).collect();
+        let grant=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128};
+        fn run<R>(grant:RetainedCloneGrant,f:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{AuthoringWallet::new(grant,1<<20).run_invoked(grant,1<<20,|outer|{let mut effect=outer.reborrow(grant,1<<20).unwrap();f(&mut effect)}).unwrap().unwrap().output}
+        let mut sender=AtomicBackboneSender::begin(&logical).unwrap();
+        let mut physical=None;
+        for _ in 0..10000{if physical.is_some(){break}run(grant,|effect|sender.advance(&logical,&mut physical,effect)).unwrap();}
+        let physical=physical.unwrap();assert!(sender.terminal_is_empty());
+        let (part,_)=AtomicBackbonePart::parse(&physical).unwrap();
+        let digest=part.key.digest.iter().map(|byte|format!("{byte:02x}")).collect::<String>();
+        assert_eq!(digest,law["sha256"].as_str().unwrap());
+        let mut malformed=AtomicBackboneInbox::default();
+        let mut input=Some(CausalPayload::try_from_slice(b"not-an-atomic-frame").unwrap());
+        run(grant,|effect|malformed.advance(&mut input,[0;32],"document",effect)).unwrap();
+        assert!(input.is_none());
+        let mut refused=None;
+        assert!(run(grant,|effect|malformed.advance_retained_frame(&mut refused,effect)).is_err());
+        assert!(refused.is_none());assert_eq!(law["invalid"],"refused");
+        for _ in 0..10000{if malformed.original_frames_terminal(){break}match run(grant,|effect|malformed.close(effect)){semio_framework_value::RetainedWorkPoll::Complete(turn)=>{turn.result.unwrap();},_=>{}}}
+        assert!(malformed.original_frames_terminal());
+        for cancel in [false,true]{
+            let wire=crate::BackboneMessage::Mutations{envelopes:crate::original_outbox::OriginalBackboneMessageBytes::try_from_slice(&physical).unwrap()}.encode_op().unwrap();
+            let mut original=Some(wire);let pointer=original.as_ref().unwrap().as_ptr();
+            let mut inbox=AtomicBackboneInbox::default();
+            let denied=RetainedCloneGrant{maximum_items:0,maximum_copy_bytes:0,maximum_capacity_bytes:0,..grant};
+            assert_eq!(run(denied,|effect|inbox.take_hot(&mut original,effect)).unwrap(),RetainedCloneProgress::default());
+            assert_eq!(original.as_ref().unwrap().as_ptr(),pointer);
+            assert_eq!(law["denied"],"retained");
+            run(grant,|effect|inbox.take_hot(&mut original,effect)).unwrap();assert!(original.is_none());
+            let mut occupied=Some(CausalPayload::default());
+            assert!(run(grant,|effect|inbox.advance_retained_frame(&mut occupied,effect)).is_err());
+            assert!(occupied.is_some());occupied.take();
+            let mut output=None;
+            assert_eq!(run(denied,|effect|inbox.advance_retained_frame(&mut output,effect)).unwrap().1,RetainedCloneProgress::default());
+            assert!(output.is_none());
+            if cancel {
+                run(grant,|effect|inbox.advance_retained_frame(&mut output,effect)).unwrap();
+                for _ in 0..10000{if inbox.original_frames_terminal(){break}match run(grant,|effect|inbox.close(effect)){semio_framework_value::RetainedWorkPoll::Complete(turn)=>{turn.result.unwrap();},_=>{}}}
+                assert!(inbox.original_frames_terminal());assert!(output.is_none());assert_eq!(law["cancel"],"retired");
+            } else {
+                for _ in 0..10000{if output.is_some(){break}run(grant,|effect|inbox.advance_retained_frame(&mut output,effect)).unwrap();}
+                let body=output.take().expect("paid frame");assert_eq!(body.iter().collect::<Vec<_>>(),physical);assert_eq!(law["completed"],"exact");
+                assert!(inbox.original_frames_terminal());
+                let mut close=ControlledRetirement::new(body).unwrap_or_else(|_|panic!("frame retirement"));
+                for _ in 0..10000{if close.terminal_is_empty(){break}match run(grant,|effect|close.step(4096,effect)){semio_framework_value::RetainedWorkPoll::Complete(turn)=>{turn.result.unwrap();},_=>{}}}
+                assert!(close.terminal_is_empty());
+            }
+        }
+    }
+
     #[test]
     fn original_hot_mutation_frame_requires_exact_canonical_extent() {
         let law: serde_json::Value = serde_json::from_str(include_str!("replay-frame.json")).unwrap();

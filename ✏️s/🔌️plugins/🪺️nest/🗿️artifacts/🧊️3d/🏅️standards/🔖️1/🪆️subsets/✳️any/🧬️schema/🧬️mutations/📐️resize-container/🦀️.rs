@@ -5,7 +5,7 @@ use crate::schema::mutations::{invalid, missing, no_op, outcome};
 use protocol::{MutationKind, SemanticDescriptor};
 use semio_framework_value_derive::{FromValue, ToValue};
 
-/// 📐️ Replaces a target shape only if it still matches the grabbed shape.
+/// 📐️ Resizes a target when every changed axis still matches the grabbed shape.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
@@ -27,17 +27,18 @@ where Op: protocol::ColdMutation<Nest3dSnapshot, ReferenceDiff = Nest3dDiff> + F
     fn diff(&self, base: &Nest3dSnapshot) -> protocol::MutationOutcome<Nest3dDiff> {
         let Some(old) = base.container(&self.id) else { return missing("container", &self.id) };
         if !primitive_resize(&self.expected, &self.shape) { return invalid("resize requires the same primitive shape".into(), &self.id); }
-        if old.shape != self.expected { return invalid("container shape changed".into(), &self.id); }
-        if let Err(reason) = old.validate_with_shape(&self.shape) { return invalid(reason, &self.id); }
-        if old.shape == self.shape { return no_op(format!("Container \"{}\" already has this shape.", self.id)); }
+        let Some(merged) = ContainerShape3d::merge_primitive_resize(&self.expected, &self.shape, &old.shape) else { return invalid("container shape changed".into(), &self.id) };
+        if let Err(reason) = old.validate_with_shape(&merged) { return invalid(reason, &self.id); }
+        if old.shape == merged { return no_op(format!("Container \"{}\" already has this shape.", self.id)); }
         let mut diff = Nest3dDiff::default();
-        diff.containers.modified.push(Nest3dContainersModification { id: self.id.clone(), patch: Nest3dContainerPatch { shape: Some(self.shape.clone()), ..Default::default() } });
+        diff.containers.modified.push(Nest3dContainersModification { id: self.id.clone(), patch: Nest3dContainerPatch { shape: Some(merged), ..Default::default() } });
         outcome(diff)
     }
     fn inverse(&self, base: &Nest3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
         if !primitive_resize(&self.expected, &self.shape) { return Ok(Vec::new()); }
-        let Some(old) = base.container(&self.id).filter(|old| old.shape == self.expected && old.shape != self.shape) else { return Ok(Vec::new()) };
-        if old.validate_with_shape(&self.shape).is_err() { return Ok(Vec::new()); }
-        Ok(vec![ResizeContainer { id: self.id.clone(), expected: self.shape.clone(), shape: old.shape.clone() }.into()])
+        let Some(old) = base.container(&self.id) else { return Ok(Vec::new()) };
+        let Some(merged) = ContainerShape3d::merge_primitive_resize(&self.expected, &self.shape, &old.shape) else { return Ok(Vec::new()) };
+        if old.shape == merged || old.validate_with_shape(&merged).is_err() { return Ok(Vec::new()); }
+        Ok(vec![ResizeContainer { id: self.id.clone(), expected: merged, shape: old.shape.clone() }.into()])
     }
 }

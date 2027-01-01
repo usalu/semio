@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Private checkpoint observation result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "owner",
+    "sequence",
+    "outcome",
+    "evidence"
+  ],
+  "properties": {
+    "kind": {
+      "const": "checkpoint-result"
+    },
+    "owner": {
+      "$ref": "./ifc-checkpoint-owner-wire.schema.json#/$defs/owner"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "outcome": {
+      "const": "answered"
+    },
+    "evidence": {
+      "$ref": "./ifc-checkpoint-full-frontier.schema.json"
+    }
+  }
+}

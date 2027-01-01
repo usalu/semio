@@ -7,6 +7,7 @@
     "action": "openArtifactFile",
     "args": {
       "bindAction": "select-weather-file",
+      "captureAction": "capture-portable-weather",
       "extensions": ".epw"
     }
   },

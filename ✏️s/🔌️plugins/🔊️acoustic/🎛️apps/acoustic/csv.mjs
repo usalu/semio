@@ -1,3 +1,3 @@
 export function csvIdentifier(value) {
-  return /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
+  return value.startsWith("'") || /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
 }

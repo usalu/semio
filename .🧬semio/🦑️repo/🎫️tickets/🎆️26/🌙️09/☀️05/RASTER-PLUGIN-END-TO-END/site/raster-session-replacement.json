@@ -1,0 +1,59 @@
+{
+  "sealed": {
+    "generation": 4,
+    "revision": "r5",
+    "incarnation": 7
+  },
+  "cases": [
+    {
+      "name": "same frontier retains source",
+      "current": {
+        "generation": 4,
+        "revision": "r5",
+        "incarnation": 7
+      },
+      "grant": true,
+      "state": "sealed"
+    },
+    {
+      "name": "short replacement preserves sealed result",
+      "current": {
+        "generation": 4,
+        "revision": "r5",
+        "incarnation": 8
+      },
+      "grant": false,
+      "state": "sealed"
+    },
+    {
+      "name": "changed generation begins retirement",
+      "current": {
+        "generation": 5,
+        "revision": "r5",
+        "incarnation": 7
+      },
+      "grant": true,
+      "state": "retiring"
+    },
+    {
+      "name": "changed revision begins retirement",
+      "current": {
+        "generation": 4,
+        "revision": "r6",
+        "incarnation": 7
+      },
+      "grant": true,
+      "state": "retiring"
+    },
+    {
+      "name": "changed incarnation begins retirement",
+      "current": {
+        "generation": 4,
+        "revision": "r5",
+        "incarnation": 8
+      },
+      "grant": true,
+      "state": "retiring"
+    }
+  ]
+}

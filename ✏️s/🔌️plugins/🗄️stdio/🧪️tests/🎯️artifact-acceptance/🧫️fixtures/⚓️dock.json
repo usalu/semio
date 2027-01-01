@@ -1,0 +1,27 @@
+{
+  "windows": [
+    "ifc/details",
+    "ifc/mesh",
+    "foreign/details"
+  ],
+  "steps": [
+    {
+      "window": "ifc/mesh",
+      "control": "activate",
+      "target": "button",
+      "indication": "ifc/mesh:activate"
+    },
+    {
+      "window": "ifc/details",
+      "control": "close",
+      "target": "button",
+      "indication": "ifc/details:close"
+    },
+    {
+      "window": "missing",
+      "control": "close",
+      "target": null,
+      "indication": null
+    }
+  ]
+}

@@ -1110,5 +1110,341 @@
       "g"
     ],
     "error": true
+  },
+  {
+    "name": "group-mask-needs-compositing",
+    "before": [
+      {
+        "id": "g",
+        "kind": "group",
+        "name": "g",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "shear": 0
+        },
+        "attributes": {
+          "fillRule": "evenodd",
+          "fill": null,
+          "stroke": null,
+          "compositing": {
+            "mask": {
+              "mode": "alpha",
+              "source": "a"
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "a",
+            "kind": "shape",
+            "name": "a",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "rotation": 0,
+              "shear": 0
+            },
+            "attributes": {
+              "fillRule": "evenodd",
+              "fill": null,
+              "stroke": null
+            },
+            "shapeKind": "rect",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 5,
+              "height": 10
+            }
+          },
+          {
+            "id": "b",
+            "kind": "shape",
+            "name": "b",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "rotation": 0,
+              "shear": 0
+            },
+            "attributes": {
+              "fillRule": "evenodd",
+              "fill": null,
+              "stroke": null
+            },
+            "shapeKind": "rect",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 10,
+              "height": 10
+            }
+          }
+        ]
+      }
+    ],
+    "ids": [
+      "g"
+    ],
+    "error": true
+  },
+  {
+    "name": "group-blur-needs-compositing",
+    "before": [
+      {
+        "id": "g",
+        "kind": "group",
+        "name": "g",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "shear": 0
+        },
+        "attributes": {
+          "fillRule": "evenodd",
+          "fill": null,
+          "stroke": null,
+          "compositing": {
+            "blur": 2
+          }
+        },
+        "children": [
+          {
+            "id": "a",
+            "kind": "shape",
+            "name": "a",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "rotation": 0,
+              "shear": 0
+            },
+            "attributes": {
+              "fillRule": "evenodd",
+              "fill": null,
+              "stroke": null
+            },
+            "shapeKind": "rect",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 10,
+              "height": 10
+            }
+          }
+        ]
+      }
+    ],
+    "ids": [
+      "g"
+    ],
+    "error": true
+  },
+  {
+    "name": "group-shadow-needs-compositing",
+    "before": [
+      {
+        "id": "g",
+        "kind": "group",
+        "name": "g",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "shear": 0
+        },
+        "attributes": {
+          "fillRule": "evenodd",
+          "fill": null,
+          "stroke": null,
+          "compositing": {
+            "shadow": {
+              "dx": 2,
+              "dy": 1,
+              "blur": 1,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "a",
+            "kind": "shape",
+            "name": "a",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "rotation": 0,
+              "shear": 0
+            },
+            "attributes": {
+              "fillRule": "evenodd",
+              "fill": null,
+              "stroke": null
+            },
+            "shapeKind": "rect",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 10,
+              "height": 10
+            }
+          }
+        ]
+      }
+    ],
+    "ids": [
+      "g"
+    ],
+    "error": true
+  },
+  {
+    "name": "empty-compositing-is-neutral",
+    "before": [
+      {
+        "id": "back",
+        "kind": "shape",
+        "name": "back",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "shear": 0
+        },
+        "attributes": {
+          "fillRule": "evenodd",
+          "fill": null,
+          "stroke": null
+        },
+        "shapeKind": "rect",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 10,
+          "height": 10
+        }
+      },
+      {
+        "id": "g",
+        "kind": "group",
+        "name": "g",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "shear": 0
+        },
+        "attributes": {
+          "fillRule": "evenodd",
+          "fill": null,
+          "stroke": null,
+          "compositing": {
+            "blur": 0
+          }
+        },
+        "children": []
+      },
+      {
+        "id": "front",
+        "kind": "shape",
+        "name": "front",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "shear": 0
+        },
+        "attributes": {
+          "fillRule": "evenodd",
+          "fill": null,
+          "stroke": null
+        },
+        "shapeKind": "rect",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 10,
+          "height": 10
+        }
+      }
+    ],
+    "ids": [
+      "g"
+    ],
+    "order": [
+      "back",
+      "front"
+    ],
+    "selection": [],
+    "matrices": {},
+    "hidden": []
   }
 ]

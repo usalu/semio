@@ -68,6 +68,38 @@ test.each(fixture.cases as Row[])("$name", async (row) => {
   expect(documents.has(2)).toBe(false);
 });
 
+test("duplicate mounted documents are refused before export", async () => {
+  const row = fixture.cases[0] as Row;
+  const { port, documents } = world(row);
+  documents.set(2, { documentId: row.target, pack: text(fixture.packs.open) });
+  const first = port.openPrograms()[0]!;
+  let exports = 0;
+  const plugin = port.plugin("stdio")!;
+  const handle = { ...plugin.handle, submitMediaExport: async (...args: Parameters<typeof plugin.handle.submitMediaExport>) => { exports++; return plugin.handle.submitMediaExport(...args); } };
+  const source = createLinkedArtifactSourceV1({ ...port, plugin: () => ({ ...plugin, handle }), openPrograms: () => [first, { ...first, instanceId: 2 }] });
+  expect(faultOf(await answerLinkedRead(source, wire(linkOf(row)), new AbortController().signal))?.message).toBe("link-read.target-unavailable");
+  expect(exports).toBe(0);
+});
+
+test("the link wire limit includes exactly 16384 bytes", async () => {
+  const row = fixture.cases[0] as Row;
+  const json = JSON.stringify(linkOf(row));
+  const padded = json + " ".repeat(16384 - text(json).length);
+  const source = createLinkedArtifactSourceV1(world(row).port);
+  expect("ok" in await answerLinkedRead(source, text(padded), new AbortController().signal)).toBe(true);
+  expect(faultOf(await answerLinkedRead(source, text(padded + " "), new AbortController().signal))?.message).toBe("link-read.link-capacity");
+});
+
+test("a mounted target retired during export is refused", async () => {
+  const row = fixture.cases[0] as Row;
+  const { port } = world(row);
+  const plugin = port.plugin("stdio")!;
+  let mounted = true;
+  const handle = { ...plugin.handle, takeMediaExportChunk: async (...args: Parameters<typeof plugin.handle.takeMediaExportChunk>) => { const result = await plugin.handle.takeMediaExportChunk(...args); mounted = false; return result; } };
+  const source = createLinkedArtifactSourceV1({ ...port, plugin: () => ({ ...plugin, handle }), openPrograms: () => mounted ? port.openPrograms() : [] });
+  expect(faultOf(await answerLinkedRead(source, wire(linkOf(row)), new AbortController().signal))?.message).toBe("link-read.stale-target");
+});
+
 test("linked-read refusal carries the host fault wire shape", async () => {
   const row = fixture.cases[0] as Row;
   const outcome = await answerLinkedRead(undefined, wire(linkOf(row)), new AbortController().signal);

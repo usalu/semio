@@ -118,15 +118,21 @@ pub(crate) fn decode_option<T>(s: &str, dec: impl Fn(&str) -> Result<T, String>)
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn enc_color(v: &[f64; 3]) -> String { format!("[{},{},{}]", fmt_f64(v[0]), fmt_f64(v[1]), fmt_f64(v[2])) }
+fn dec_color(s: &str) -> Result<[f64; 3], String> {
+    let parts = split_top_level(strip_brackets(s)?, ',');
+    let [r, g, b] = parts.as_slice() else { return Err("color needs three components".into()) };
+    Ok([parse_f64(r)?, parse_f64(g)?, parse_f64(b)?])
+}
 pub(crate) fn enc_vertex(v: &ObjVertex) -> String {
-    format!("[{},{},{},{}]", fmt_f64(v.x), fmt_f64(v.y), fmt_f64(v.z), encode_option(&v.w, |w| fmt_f64(*w)))
+    format!("[{},{},{},{},{}]", fmt_f64(v.x), fmt_f64(v.y), fmt_f64(v.z), encode_option(&v.w, |w| fmt_f64(*w)), encode_option(&v.color, enc_color))
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn dec_vertex(s: &str) -> Result<ObjVertex, String> {
     let parts = split_top_level(strip_brackets(s)?, ',');
-    let [x, y, z, w] = parts.as_slice() else { return Err(format!("vertex: expected 4 fields, got {}", parts.len())) };
-    Ok(ObjVertex { x: parse_f64(x)?, y: parse_f64(y)?, z: parse_f64(z)?, w: decode_option(w, parse_f64)? })
+    let [x, y, z, w, color] = parts.as_slice() else { return Err(format!("vertex: expected 5 fields, got {}", parts.len())) };
+    Ok(ObjVertex { x: parse_f64(x)?, y: parse_f64(y)?, z: parse_f64(z)?, w: decode_option(w, parse_f64)?, color: decode_option(color, dec_color)? })
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -261,6 +267,7 @@ pub(crate) fn enc_vertex_diff(d: &ObjVertexDiff) -> String {
     if let Some(v) = d.w {
         parts.push(format!("W:{}", encode_option(&v, |w| fmt_f64(*w))));
     }
+    if let Some(v) = d.color { parts.push(format!("C:{}", encode_option(&v, enc_color))); }
     format!("[{}]", parts.join(","))
 }
 
@@ -278,6 +285,7 @@ pub(crate) fn dec_vertex_diff(s: &str) -> Result<ObjVertexDiff, String> {
             "Y" => d.y = Some(parse_f64(val)?),
             "Z" => d.z = Some(parse_f64(val)?),
             "W" => d.w = Some(decode_option(val, parse_f64)?),
+            "C" => d.color = Some(decode_option(val, dec_color)?),
             other => return Err(format!("vertex diff: unknown tag {other:?}")),
         }
     }
@@ -642,4 +650,15 @@ fn parse_diff(line: &str) -> Result<Self, semio_framework_diagnostic::TextError>
     parse_obj_diff(line).map_err(|e| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, e, semio_framework_diagnostic::TextSpan::at(1, 1)))
 }
 }
+}
+
+#[cfg(test)]
+#[test]
+fn vertex_color_text_roundtrip() {
+    let vertex = ObjVertex { x: 0.0, y: 1.0, z: 2.0, w: None, color: Some([1.0, 0.5, 0.0]) };
+    assert_eq!(dec_vertex(&enc_vertex(&vertex)).unwrap(), vertex);
+    for color in [None, Some(None), Some(Some([1.0, 0.5, 0.0]))] {
+        let diff = ObjVertexDiff { color, ..ObjVertexDiff::default() };
+        assert_eq!(dec_vertex_diff(&enc_vertex_diff(&diff)).unwrap(), diff);
+    }
 }

@@ -35,17 +35,18 @@ pub use handle_geometry::{effective_handle_radius, handle_cap_attachment, handle
 #[path = "🔗️link-compatibility-and-curves/🦀️.rs"]
 mod link_compatibility_and_curves;
 pub use link_compatibility_and_curves::{
-    board_edge_curve, board_lod_uses_bounded_drag, handle_eligible_link_target_ring, link_compatible_handle_count_on_node, link_compatible_handle_ids_on_node, link_drag_compatible_target_node_ids, link_drag_ring_target_node_id,
+    board_edge_curve, routed_board_edge_curve, board_lod_uses_bounded_drag, handle_eligible_link_target_ring, link_compatible_handle_count_on_node, link_compatible_handle_ids_on_node, link_drag_compatible_target_node_ids, link_drag_ring_target_node_id,
     link_drag_wire_curve_world, lod_disables_discrete_pick, node_has_any_free_link_compatible_handle, node_sole_free_link_compatible_handle, resolve_node_hit_world, wire_curve,
 };
 
 #[path = "🔍️draw-lod-and-style-impl/🦀️.rs"]
 mod draw_lod_and_style_impl;
-pub use draw_lod_and_style_impl::{board_draw_lod_for_frame, overlay_paint_state_json};
+pub use draw_lod_and_style_impl::{annotation_paint_state_json, board_draw_lod_for_frame, overlay_paint_state_json};
 
 #[path = "🧲️grid-snap-and-brush-candidates/🦀️.rs"]
 mod grid_snap_and_brush_candidates;
 pub(crate) use grid_snap_and_brush_candidates::board_snap_world_pair;
+pub use link_compatibility_and_curves::BoardEdgeRoutes;
 pub use grid_snap_and_brush_candidates::{board_set_grid_visible, brush_compatible_candidates, brush_handle_anchor_world, current_draw_lod, handles_link_compatible_for_drag, region_snap_step, snap_region_point};
 
 #[path = "🧬️scene-types-and-delete-records/🦀️.rs"]
@@ -68,7 +69,7 @@ mod scene_state_impl;
 #[path = "✂️culling-markers-and-snap/🦀️.rs"]
 mod culling_markers_and_snap;
 pub use culling_markers_and_snap::{
-    append_handle_marker, board_set_wheel_zoom_active, edge_effectively_visible, edge_selectable, edge_world_bounds_for_cull, handle_world_bounds_cull, indirect_handle_world_bounds_cull, link_snap_commit_proximity_ok, nearest_link_snap_handle_world,
+    append_handle_marker, board_set_wheel_zoom_active, edge_curve_world_bounds, edge_effectively_visible, edge_selectable, edge_world_bounds_for_cull, handle_world_bounds_cull, indirect_handle_world_bounds_cull, link_snap_commit_proximity_ok, nearest_link_snap_handle_world,
     node_drag_proximity_handle_pair, paint_node_icon, planned_link_edge_id,
 };
 

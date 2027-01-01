@@ -14,7 +14,8 @@ export function ungroup(source:readonly UngroupLayer[],ids:readonly string[]):{l
       if(wanted.has(layer.id)) {
         if(layer.kind!=="group" || !layer.children) throw new Error("drawing.group.ungroup");
         if(locked || layer.locked) throw new Error("drawing.group.unlock");
-        if(layer.isolation===true || layer.opacity!==1 || layer.blendMode!=="normal") throw new Error("drawing.group.compositing");
+        const compositing=(layer.attributes as {compositing?:{mask?:unknown;blur?:number;shadow?:unknown}} | undefined)?.compositing;
+        if(layer.isolation===true || layer.opacity!==1 || layer.blendMode!=="normal" || compositing?.mask!=null || (compositing?.blur!=null && compositing.blur!==0) || compositing?.shadow!=null) throw new Error("drawing.group.compositing");
         groups.push(layer);
       }
       if(layer.children) inspect(layer.children,locked||layer.locked);

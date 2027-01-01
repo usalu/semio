@@ -38,6 +38,26 @@ const renderField: UIDialogProps["renderField"] = (def, value, change, field) =>
   : <input id={field?.id} aria-labelledby={field?.labelledBy} required={field?.required} value={String(value ?? "")} onChange={event => change(event.target.value)} />;
 
 describe("UIDialog accessibility", () => {
+  it("shows one modal and restores the staged form when the underlying dialog resumes", async () => {
+    await uiI18n.changeLanguage("en");
+    const submit = vi.fn(), cancel = vi.fn();
+    const stack = (top: "first" | "second") => <>
+      <UIDialog active={top === "first"} dialog={definition} renderField={renderField} onSubmit={submit} onChoose={vi.fn()} onCancel={cancel} />
+      <UIDialog active={top === "second"} dialog={{ ...definition, title: { native: { en: "Second dialog" } } }} renderField={renderField} onSubmit={vi.fn()} onChoose={vi.fn()} onCancel={vi.fn()} />
+    </>;
+    const view = render(stack("first"));
+    try {
+      fireEvent.change(view.getByRole("textbox"), { target: { value: "Ground floor" } });
+      view.rerender(stack("second"));
+      expect(computeAccessibleName(view.getByRole("dialog"))).toBe("Second dialog");
+      expect((view.getByRole("textbox") as HTMLInputElement).value).toBe("");
+      view.rerender(stack("first"));
+      expect((view.getByRole("textbox") as HTMLInputElement).value).toBe("Ground floor");
+      fireEvent.click(view.getByRole("button", { name: fixture.cases.find(row => row.locale === "en")!.submit }));
+      expect(submit).toHaveBeenCalledWith({ name: "Ground floor", kindChoice: "map" });
+      expect(cancel).not.toHaveBeenCalled();
+    } finally { view.unmount(); }
+  });
   for (const row of fixture.cases) {
     it(`presents a repeated ${row.locale} heading once`, async () => {
       await uiI18n.changeLanguage(uiLocaleOf(row.locale));

@@ -1,6 +1,6 @@
 /** 🧾 Derives the sealed checkout identity from an authenticated baseline and native net changes. */
 import { createHash } from "node:crypto";
-import { link,lstat,mkdtemp,readlink,rm,symlink,unlink,writeFile } from "node:fs/promises";
+import { link,lstat,mkdtemp,readlink,rename,rm,rmdir,symlink,unlink,writeFile } from "node:fs/promises";
 import { dirname,join,resolve } from "node:path";
 import { setImmediate as yieldTurn } from "node:timers/promises";
 import { CheckoutRowTableV1, compareUtf8PathsV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/📦️row-table/🟦️.ts";
@@ -59,19 +59,85 @@ export async function publishBimCandidateReceiptV1(path:string,result:unknown,si
  }finally{await rm(work,{recursive:true,force:true});}
 }
 
-/** 🔗 Restores captured dependency link text in a private overlay without resolving providers. */
-export async function restoreCandidateDependencyLinksV1(overlay:string,baseline:CheckoutRowTableV1,signal?:AbortSignal):Promise<void>{
- const root=resolve(overlay);
- for(const chunk of baseline.textChunks())for(const line of chunk.split("\n")){
+type DependencyLink = Readonly<{ location: string; target: string }>;
+
+async function* candidateDependencyLinks(overlay: string, baseline: CheckoutRowTableV1, signal?: AbortSignal): AsyncGenerator<DependencyLink> {
+ const root = resolve(overlay);
+ for (const chunk of baseline.textChunks()) for (const line of chunk.split("\n")) {
   signal?.throwIfAborted();
-  const [kind,path,target]=line.split("\t");
-  if(kind!=="l"||!path||path.split("/").at(-1)!=="node_modules")continue;
-  if(!baselinePathOK(path)||!target)throw Error("Invalid captured dependency link");
-  const parts=path.split("/");let parent=root;
-  for(const part of parts.slice(0,-1)){parent=join(parent,part);const stat=await lstat(parent);if(!stat.isDirectory()||stat.isSymbolicLink())throw Error("Unsafe dependency link parent: "+path);}
-  const location=join(parent,"node_modules");let held;
-  try{held=await lstat(location);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
-  if(held){if(!held.isSymbolicLink())throw Error("Dependency link would replace an entry: "+path);if(await readlink(location)===target)continue;await unlink(location);}
-  await symlink(target,location,"dir");
+  const [kind, path, target] = line.split("\t");
+  if (kind !== "l" || !path || path.split("/").at(-1) !== "node_modules") continue;
+  if (!baselinePathOK(path) || !target) throw Error("Invalid captured dependency link");
+  let parent = root;
+  for (const part of path.split("/").slice(0, -1)) {
+   parent = join(parent, part);
+   if (!(await lstat(parent)).isDirectory()) throw Error("Unsafe dependency link parent: " + path);
+  }
+  yield { location: join(parent, "node_modules"), target };
+ }
+}
+
+async function entryAt(location: string) {
+ try { return await lstat(location); }
+ catch (error) {
+  if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+ }
+}
+
+/** 🔗 Restores captured dependency link text in a private overlay without resolving providers. */
+export async function restoreCandidateDependencyLinksV1(overlay: string, baseline: CheckoutRowTableV1, signal?: AbortSignal): Promise<void> {
+ for await (const { location, target } of candidateDependencyLinks(overlay, baseline, signal)) {
+  const held = await entryAt(location);
+  if (held) {
+   if (!held.isSymbolicLink()) throw Error("Dependency link would replace an entry: " + location);
+   if (await readlink(location) === target) continue;
+   await unlink(location);
+  }
+  await symlink(target, location, "dir");
+ }
+}
+
+/** 📦 Exposes the frozen dependency links during capture and restores the owned overlay afterward. */
+export async function withCandidateDependencyLinksV1<T>(
+ overlay: string, baseline: CheckoutRowTableV1, signal: AbortSignal | undefined, capture: () => Promise<T>,
+): Promise<T> {
+ const root = resolve(overlay);
+ if (!(await lstat(root)).isDirectory()) throw Error("Expected a physical dependency overlay");
+ let holding: string | undefined;
+ const changed: { link: DependencyLink; backup?: string; installed: boolean }[] = [];
+ try {
+  for await (const link of candidateDependencyLinks(root, baseline, signal)) {
+   const previous = await entryAt(link.location);
+   if (previous?.isSymbolicLink() && await readlink(link.location) === link.target) continue;
+   if (previous && !previous.isSymbolicLink() && !previous.isDirectory()) throw Error("Unsafe dependency overlay entry: " + link.location);
+   const change: (typeof changed)[number] = { link, installed: false };
+   if (previous) {
+    holding ??= await mkdtemp(join(root, ".bd-"));
+    const backup = join(holding, String(changed.length));
+    await rename(link.location, backup);
+    change.backup = backup;
+   }
+   changed.push(change);
+   await symlink(link.target, link.location, "dir");
+   change.installed = true;
+  }
+  signal?.throwIfAborted();
+  return await capture();
+ } finally {
+  const errors: unknown[] = [];
+  for (const { link, backup, installed } of changed.reverse()) {
+   try {
+    const current = await entryAt(link.location);
+    if (current) {
+     if (!installed || !current.isSymbolicLink() || await readlink(link.location) !== link.target) {
+      throw Error("Dependency overlay changed during capture: " + link.location);
+     }
+     await unlink(link.location);
+    }
+    if (backup) await rename(backup, link.location);
+   } catch (error) { errors.push(error); }
+  }
+  if (errors.length) throw new AggregateError(errors, "Could not restore dependency overlay" + (holding ? ": " + holding : ""));
+  if (holding) await rmdir(holding);
  }
 }

@@ -1,0 +1,42 @@
+[
+  {
+    "sameFrontier": true,
+    "sameKey": true,
+    "sameImage": true,
+    "grant": true,
+    "cleanup": false,
+    "preserved": true
+  },
+  {
+    "sameFrontier": true,
+    "sameKey": false,
+    "sameImage": true,
+    "grant": true,
+    "cleanup": true,
+    "preserved": false
+  },
+  {
+    "sameFrontier": true,
+    "sameKey": true,
+    "sameImage": false,
+    "grant": true,
+    "cleanup": true,
+    "preserved": false
+  },
+  {
+    "sameFrontier": false,
+    "sameKey": true,
+    "sameImage": true,
+    "grant": false,
+    "cleanup": false,
+    "preserved": true
+  },
+  {
+    "sameFrontier": true,
+    "sameKey": false,
+    "sameImage": true,
+    "grant": false,
+    "cleanup": false,
+    "preserved": true
+  }
+]

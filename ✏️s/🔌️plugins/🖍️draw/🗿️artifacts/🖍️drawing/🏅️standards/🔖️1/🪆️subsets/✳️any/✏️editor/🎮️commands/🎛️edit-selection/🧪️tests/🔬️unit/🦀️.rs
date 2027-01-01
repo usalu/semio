@@ -308,3 +308,51 @@ fn text_attaches_to_the_selected_shape_and_detaches_again() {
     for mutation in admitted_plan(&document,&["t".into()],"detachTextFromPath").unwrap(){semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut document,&mutation).unwrap();}
     assert!(path(&document).is_none());
 }
+
+#[test]
+fn duplicate_selection_uses_root_identity_assignments() {
+    let rows:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🎛️edit-selection/📋️duplicate/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mutations:Vec<DrawingMutation>=serde_json::from_value(row["mutations"].clone()).unwrap();
+        let ids:Vec<String>=serde_json::from_value(row["ids"].clone()).unwrap();
+        let selected=duplicate_selection(&mutations,&ids);
+        if row["selection"].is_null(){assert!(selected.is_err(),"{}",row["name"]);}else{assert_eq!(selected.unwrap(),serde_json::from_value::<Vec<String>>(row["selection"].clone()).unwrap(),"{}",row["name"]);}
+    }
+}
+
+#[test]
+fn duplicate_cross_root_text_repairs_replay_and_undo() {
+    fn node(row:&serde_json::Value)->DrawingLayerNode {
+        let id=row["id"].as_str().unwrap();let identity=semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(id.to_string().into()).unwrap();
+        let mut result=match row["kind"].as_str().unwrap() {
+            "path"=>semio_s_artifact_draw_drawing_model::create_drawing_path_layer(identity,id,Vec::new().into()),
+            "shape"=>semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(identity,id),
+            "text"=>{let mut result=semio_s_artifact_draw_drawing_model::create_drawing_text_layer(identity,id);let DrawingLayerNode::Text(text)=&mut result else {unreachable!()};text.path=Some(serde_json::from_value(row["path"].clone()).unwrap());result},
+            "group"=>{let mut result=semio_s_artifact_draw_drawing_model::create_drawing_group_layer(identity,id);let DrawingLayerNode::Group(group)=&mut result else {unreachable!()};group.children=row["children"].as_array().unwrap().iter().map(node).collect();result},
+            _=>unreachable!(),
+        };
+        layer_base_mut(&mut result).id=id.into();result
+    }
+    let rows:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🎛️edit-selection/📋️duplicate/🧪️tests/🧫️fixtures/cross-root.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let before=DrawingSnapshot {layers:row["roots"].as_array().unwrap().iter().map(node).collect(),..Default::default()};
+        let ids:Vec<String>=row["roots"].as_array().unwrap().iter().map(|root|root["id"].as_str().unwrap().to_string()).collect();
+        let mutations=admitted_plan(&before,&ids,"duplicate").unwrap();
+        let mut actual=std::collections::BTreeMap::new();let mut repairs=Vec::new();let mut saw_repair=false;
+        for mutation in &mutations {match mutation {
+            DrawingMutation::DuplicateLayer(copy)=>{assert!(!saw_repair);for assignment in &copy.identities {actual.insert(assignment.source.to_string_owner(),assignment.target.to_string_owner());}},
+            DrawingMutation::ReplaceTextPath(repair)=>{saw_repair=true;repairs.push(repair);},_=>panic!("unexpected duplicate mutation"),
+        }}
+        let expected=row["repairs"].as_array().unwrap();assert_eq!(repairs.len(),expected.len(),"{}",row["name"]);
+        for (repair,wanted) in repairs.iter().zip(expected) {
+            let source=|target:&str|row["copies"].as_array().unwrap().iter().flat_map(|copy|copy["identities"].as_array().unwrap()).find(|id|id["target"]==target).unwrap()["source"].as_str().unwrap().to_string();
+            let text=source(wanted["layerId"].as_str().unwrap());let guide=source(wanted["path"]["layerId"].as_str().unwrap());
+            assert!(repair.layer_id.eq_str(&actual[&text]));let path=repair.path.as_ref().unwrap();assert!(path.layer_id.eq_str(&actual[&guide]));
+            assert_eq!(path.start_offset,wanted["path"]["startOffset"].as_f64().unwrap());assert_eq!(path.side.as_str(),wanted["path"]["side"].as_str().unwrap());
+        }
+        let mut after=before.clone();let mut inverses=Vec::new();
+        for mutation in &mutations {inverses.push(semio_s_artifact_draw_drawing_mutations::inverse_drawing_mutation(&after,mutation).unwrap());semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,mutation).unwrap();}
+        let saved=after.clone();for batch in inverses.into_iter().rev(){for mutation in batch {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap();}}
+        assert_eq!(after,before,"{} undo",row["name"]);for mutation in &mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,mutation).unwrap();}assert_eq!(after,saved,"{} replay",row["name"]);
+    }
+}

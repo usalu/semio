@@ -30,7 +30,7 @@ pub(super) fn push_canvas_pattern(draw: &mut semio_ui_draw_contract::DrawList, k
     let ((from_x, to_x), (from_y, to_y)) = (span(0, width), span(1, height));
     let (across, down) = ((to_x - from_x) as f64, (to_y - from_y) as f64);
     let rect = [(from_x as f64 * width) as f32, (from_y as f64 * height) as f32, (across * width) as f32, (down * height) as f32];
-    draw.push_raster_pattern_affine(key, rect, [0.0, 0.0, across as f32, down as f32], opacity, tile_map.0.map(|value| value as f32));
+    draw.push_raster_pattern_affine(key, rect, [0.0, 0.0, across as f32, down as f32], opacity * paint.opacity.unwrap_or(1.0) as f32, tile_map.0.map(|value| value as f32));
     draw.end_clip();
 }
 

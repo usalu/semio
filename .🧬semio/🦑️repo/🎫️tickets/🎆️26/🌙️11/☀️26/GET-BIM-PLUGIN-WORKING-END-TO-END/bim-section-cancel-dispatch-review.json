@@ -1,0 +1,26 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs",
+      "before": "ac7ea413e26e80b0353b40b39671b042b546acb67d679da3705f0990246e8fa7",
+      "after": "737f0e8961723e4de3381f81acbe29d6e263f82240d6ddfbaefabfe177c4ee63",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "8e0b9ce87701025559ad402243582da5c0c178b703404884e29d2a33d0c15195",
+      "after": "7399403f261e616c04fc780eb61e82712590e0ed2ae180a56ce2a748fa24364f",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🧫️cancel-dispatch.json",
+      "before": null,
+      "after": "bd2b667779df20380fd10fd6f90046115328e23bf90704e53eed55e7d538364a",
+      "source": "object"
+    }
+  ]
+}

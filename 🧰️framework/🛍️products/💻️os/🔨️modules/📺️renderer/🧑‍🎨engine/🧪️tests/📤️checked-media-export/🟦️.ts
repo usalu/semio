@@ -5,17 +5,40 @@ import { createActor, createMachine } from "xstate";
 import fixture from "./🔣️.json";
 import schema from "./🧬️schema/🔣️.json";
 import declarations from "./📜️declarations.json";
+import exportMediaFixture from "../../../../../../../🔨️modules/🛂️manifest/🕹️actions/🗃️utility-tool-and-document-actions/export-media.fixture.json";
 import cancellation from "./🩺️cancellation.json";
+import scopeFixture from "../../../../🔌️plugin/🪟️window-kits/🎬️media/🧬️contract/window-scope.fixture.json";
 import declarationSchema from "./🧬️schema/📜️declarations.json";
 import operationPolicySchema from "../../🎬️media/🚚️lifecycle/🧬️schema/🔣️.json";
 import agentRouteSchema from "../../🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧬️schema/🔣️.json";
-import { EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, type AppDefinition } from "@semio-tech/framework";
-import { declaredMediaFileExportV1, downloadDeclaredMediaFileV1, mediaFileDescriptorMatchesV1 } from "../../🎬️media/📤️file/🟦️.ts";
+import { EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID, type AppDefinition } from "@semio-tech/framework";
+import { matchesGeneratedMediaImportV1 } from "../../🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import generatedImport from "./generated-import.fixture.json";
+import { declaredMediaFileExportV1, selectedMediaFileVariantV1, downloadDeclaredMediaFileV1, mediaFileDescriptorMatchesV1, playbackFileSelectionV1 } from "../../🎬️media/📤️file/🟦️.ts";
 import { encodePackValue } from "@semio-tech/framework/packs";
+import { MEDIA_PLAYBACK_OUTPUT_PORT } from "../../../../🔌️plugin/🪟️window-kits/🎬️media/🟦️.ts";
 import { collectMediaExportBytes, receiveMediaExportBytes, MEDIA_EXPORT_OPERATION_POLICY, type MediaExportBytes, type MediaTransportPort } from "../../🎬️media/🚚️lifecycle/🟦️.ts";
 import type { MediaExportHandle, MediaExportStatus } from "@semio-tech/framework-os";
 
 describe("checked media export lifecycle", () => {
+  it("only imports generated media into an exact binary editor declaration", () => {
+    for (const row of generatedImport.cases) {
+      const format = {
+        ...generatedImport.format,
+        formatKind: row.formatKind ?? generatedImport.format.formatKind,
+        mediaType: row.mediaType ?? generatedImport.format.mediaType,
+        binary: row.binary ?? generatedImport.format.binary,
+      };
+      const command = (id: string, mediaType: string) => ({ id, args: Object.entries({ ...format, mediaType }).map(([id, value]) => ({ id, default: value })) });
+      const app = {
+        role: row.role ?? "editor", windowKinds: [],
+        commands: [command(OPEN_ARTIFACT_FILE_ACTION_ID, row.openMediaType ?? format.mediaType), command(SAVE_ARTIFACT_FILE_ACTION_ID, format.mediaType)],
+        io: { importFormats: row.importable === false ? [] : [format.formatKind], exportFormats: [format.formatKind] },
+      } as unknown as AppDefinition;
+      expect(matchesGeneratedMediaImportV1(app, generatedImport.format), row.id).toBe(row.expected);
+    }
+  });
+
   it("validates neutral vectors independently", () => {
     expect(new Ajv2020({ strict: true }).compile(schema)(fixture)).toBe(true);
     expect(new Ajv2020({ strict: true }).compile(declarationSchema)(declarations)).toBe(true);
@@ -41,6 +64,46 @@ describe("checked media export lifecycle", () => {
     expect(declaredMediaFileExportV1({ ...app, io: { ...app.io!, ports: [{ ...app.io!.ports[0]!, direction: "in" }] } }, EXPORT_MEDIA_FILE_ACTION_ID)).toBeNull();
     expect(declaredMediaFileExportV1({ ...app, io: { ...app.io!, ports: [] } }, EXPORT_MEDIA_FILE_ACTION_ID)).toBeNull();
   });
+  it("binds qualified media commands to their declared output port", () => {
+    for (const row of exportMediaFixture.cases) {
+      if (row.id === "exportPlaybackFile" || row.id === "exportSnapshotFile") continue;
+      const port = { ...declarations.port, id: row.port ?? "geometry:out" };
+      const args = Object.entries({ ...declarations.defaults, outputPort: port.id }).map(([id, value]) => ({ id, default: value }));
+      const app = { commands: [{ id: row.id, args }], io: { ports: [port] } } as unknown as AppDefinition;
+      expect(declaredMediaFileExportV1(app, row.id as any) !== null, row.id).toBe(row.action);
+    }
+    const port = { ...declarations.port, id: "geometry:obj" };
+    const args = Object.entries({ ...declarations.defaults, outputPort: port.id }).map(([id, value]) => ({ id, default: value }));
+    const app = { commands: [{ id: "exportMediaFile:geometry:obj", args }], io: { ports: [port] } } as unknown as AppDefinition;
+    expect(declaredMediaFileExportV1(app, "exportMediaFile:geometry:obj")).toMatchObject({ outputPort: port.id });
+    for (const id of ["exportMediaFile:", "exportMediaFile:geometry/obj", "exportMediaFile:other", "exportMediaFile:" + "a".repeat(129)]) {
+      const candidate = { ...app, commands: [{ id, args }] } as unknown as AppDefinition;
+      expect(declaredMediaFileExportV1(candidate, id as any)).toBeNull();
+    }
+  });
+  it("reserves the playback output for its scoped export", () => {
+    const port = { ...declarations.port, id: MEDIA_PLAYBACK_OUTPUT_PORT };
+    const args = Object.entries({ ...declarations.defaults, outputPort: port.id }).map(([id, value]) => ({ id, default: value }));
+    const id = `exportMediaFile:${port.id}` as const;
+    const app = { commands: [{ id, args }, { id: "exportPlaybackFile", args }, { id: "keepPlaybackArtifact", args }], io: { ports: [port] } } as unknown as AppDefinition;
+    expect(declaredMediaFileExportV1(app, id)).toBeNull();
+    expect(declaredMediaFileExportV1(app, "exportPlaybackFile")?.outputPort).toBe(port.id);
+    expect(declaredMediaFileExportV1(app, "keepPlaybackArtifact")?.outputPort).toBe(port.id);
+    expect(declaredMediaFileExportV1({ ...app, io: { ports: [{ ...port, id: "other" }] } } as unknown as AppDefinition, "keepPlaybackArtifact")).toBeNull();
+  });
+  it("validates declared generic variants", () => {
+    const id = "exportMediaFile:geometry:out";
+    const field = { id: "variant", default: "0", schema: { kind: "string", options: [{ value: "0" }, { value: "1" }] } };
+    const app = { commands: [{ id, args: [field] }] } as unknown as AppDefinition;
+    expect(selectedMediaFileVariantV1(app, id)).toBe(0);
+    expect(selectedMediaFileVariantV1(app, id, { variant: "1" })).toBe(1);
+    for (const variant of ["2", "01", "1\n", 1, null]) expect(selectedMediaFileVariantV1(app, id, { variant })).toBeNull();
+    const absent = { commands: [{ id, args: [] }] } as unknown as AppDefinition;
+    expect(selectedMediaFileVariantV1(absent, id)).toBe(0);
+    expect(selectedMediaFileVariantV1(absent, id, { variant: "0" })).toBeNull();
+    const duplicate = { commands: [{ id, args: [field, field] }] } as unknown as AppDefinition;
+    expect(selectedMediaFileVariantV1(duplicate, id)).toBeNull();
+  });
   it("resolves mesh and current snapshot actions independently on the same app", () => {
     expect(EXPORT_SNAPSHOT_FILE_ACTION_ID).toBe(declarations.snapshot.actionId);
     const rows = [[EXPORT_MEDIA_FILE_ACTION_ID, declarations], [EXPORT_SNAPSHOT_FILE_ACTION_ID, declarations.snapshot]] as const;
@@ -51,6 +114,29 @@ describe("checked media export lifecycle", () => {
       expect(mediaFileDescriptorMatchesV1(row.descriptor, result!)).toBe(true);
     }
     expect(declaredMediaFileExportV1({ ...app, commands: [app.commands[0]!] }, EXPORT_SNAPSHOT_FILE_ACTION_ID)).toBeNull();
+  });
+  it("saves the same playback window and committed configuration token", async () => {
+    const owner = { windowId: scopeFixture.windowId, instanceId: fixture.instanceId, controllerId: "room" };
+    const args = { windowId: owner.windowId, parentDocumentId: fixture.documentId, revision: fixture.revision, generation: fixture.generation, variant: 17, windowConfigGeneration: scopeFixture.windowConfigGeneration };
+    const selection = playbackFileSelectionV1(args, owner)!;
+    expect(playbackFileSelectionV1({ ...args, windowId: "foreign" }, owner)).toBeNull();
+    for (const windowConfigGeneration of scopeFixture.invalid) expect(playbackFileSelectionV1({ ...args, windowConfigGeneration }, owner)).toBeNull();
+    const identity = { app_instance_id: fixture.instanceId, parent_document_id: fixture.documentId, base_revision: BigInt(fixture.revision) };
+    const handle = { ...identity, operation_id: 9n, generation: BigInt(fixture.generation) };
+    const submitted: unknown[][] = [];
+    const declaration = { ...declarations.defaults, outputPort: MEDIA_PLAYBACK_OUTPUT_PORT, portMediaType: { class: "threeD" as const, form: "mesh" as const } };
+    const descriptor = { ...declarations.descriptor, portId: MEDIA_PLAYBACK_OUTPUT_PORT };
+    let pages = 0;
+    const port = {
+      readAppDocumentIdentity: async () => identity,
+      submitMediaExport: async (...values: Parameters<MediaTransportPort["submitMediaExport"]>) => { submitted.push(values); return handle; },
+      pollMediaExport: async (): Promise<MediaExportStatus> => ({ handle, state: "complete", applied_progress: 1n, checkpoint_available: false, mime_type: declaration.mediaType, total_bytes: 0n, detail: "", descriptor: [...encodePackValue(descriptor)] }),
+      takeMediaExportChunk: async () => { pages++; return { handle, data: new Uint8Array(), terminal: true }; },
+      cancelMediaExport: async () => {},
+    };
+    expect(await downloadDeclaredMediaFileV1({ instanceId: owner.instanceId, declaration, selection, port, signal: new AbortController().signal, current: () => true, progress: () => {}, sinkFactory: async () => ({ write: async () => {}, close: async () => {}, abort: async () => {} }) })).toBe(true);
+    expect(pages).toBe(1);
+    expect(submitted).toEqual([[owner.instanceId, MEDIA_PLAYBACK_OUTPUT_PORT, fixture.documentId, BigInt(fixture.revision), 17, owner.windowId, BigInt(scopeFixture.windowConfigGeneration)]]);
   });
   for (const row of declarations.deliveryCases) it(`delivery ${row.id}`, async () => {
     const declaration = { ...declarations.defaults, portMediaType: { class: "threeD" as const, form: "mesh" as const } };

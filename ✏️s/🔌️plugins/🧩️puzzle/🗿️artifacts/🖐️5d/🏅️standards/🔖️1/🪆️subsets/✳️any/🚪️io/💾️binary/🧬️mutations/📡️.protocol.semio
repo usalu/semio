@@ -93,3 +93,5 @@ record splice-scene-rows tag=39
 field payload bytes
 record splice-scene-row-batch tag=40
 field payload bytes
+record select-part3d-representation tag=41
+field payload bytes

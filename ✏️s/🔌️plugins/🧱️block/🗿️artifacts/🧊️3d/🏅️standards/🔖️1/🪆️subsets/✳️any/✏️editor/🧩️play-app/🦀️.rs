@@ -82,6 +82,20 @@ impl ArtifactEditor for Block3dPlayApp {
         *output.first_mut()? = *reference; Some(1)
     }
 
+    fn original_picker_replacement_id<'a>(tool: &str, mutation: &'a Block3dMutation) -> Option<&'a str> {
+        if tool != "openImportBrep" { return None; }
+        let Block3dMutation::CreateRepresentation(create) = mutation else { return None };
+        let row = &create.representation;
+        if row.mesh_url.as_deref().is_none_or(str::is_empty) { return None; }
+        Some(row.id.as_str())
+    }
+
+    fn original_picker_replacement_row(snapshot: &Block3dSnapshot, row: usize, id: &str) -> Option<Option<bool>> {
+        let representation = snapshot.representations.get(row)?;
+        if representation.id != id { return Some(None); }
+        Some(Some(representation.mesh_url.as_deref().is_some_and(|url| !url.is_empty())))
+    }
+
     fn document_query(snapshot: &Block3dSnapshot, _revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
         if capability != "archive-byte-references-v1" || !payload.is_empty() { return None; }
         let count = snapshot.representations.len();

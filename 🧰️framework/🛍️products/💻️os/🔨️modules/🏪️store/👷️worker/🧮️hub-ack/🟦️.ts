@@ -10,7 +10,7 @@ import { emitMutationEvent, fromWireEnvelope } from "../🌉️wire-bridge/🟦�
 import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 import { resendAfterTransientRefusal } from "../🛰️hub-relay/🟦️.ts";
 import { documentAwaitsBrowserActor, setStatus } from "../🚦️document-status/🟦️.ts";
-import { takeCommittedAtomicHubRows } from "../📦️atomic-hub-group/🚿️queue/🟦️.ts";
+import { selectCommittedAtomicHubRows } from "../📦️atomic-hub-group/🚿️queue/🟦️.ts";
 import { forgetHeldImages, noteImagesAccepted, refusedForMissingBlobs } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
 
 /** 🔁️ Applies the hub's correction of one of this human's refused or transformed batches: the batch is withdrawn by its ids
@@ -70,25 +70,27 @@ async function handleAckOwnedV1(state: ArtifactState, batchId: number, stages: r
   for (const stage of stages) {
     if (typeof stage !== "object" || !("Applied" in stage)) continue;
     const sent = state.pendingBatches.get(batchId);
-    state.pendingBatches.delete(batchId);
     if (!sent) continue;
     const outcome = stage.Applied.outcome;
     if (typeof outcome === "object" && "Rejected" in outcome && hubTransientApplyRefusalV1(outcome.Rejected.messages)) {
+      state.pendingBatches.delete(batchId);
       resendAfterTransientRefusal(state, sent);
       continue;
     }
     if (typeof outcome === "object" && "Rejected" in outcome && refusedForMissingBlobs(outcome.Rejected.messages)) {
+      state.pendingBatches.delete(batchId);
       forgetHeldImages(state, sent);
       returnToOutboxFront(state, sent);
       continue;
     }
-    noteImagesAccepted(state);
     const withdrawn = outcome === "Accepted" ? [] : [...refusedBatchWithdrawal(state, sent)];
     const dependents = queuedDependents(state, withdrawn);
     withdrawn.push(...refusedBatchWithdrawal(state, dependents));
     const settled = [...sent, ...dependents];
-    state.outbox = state.outbox.filter((envelope) => !dependents.includes(envelope));
     releaseDocumentBackboneOwnership(state, settled);
+    state.pendingBatches.delete(batchId);
+    noteImagesAccepted(state);
+    state.outbox = state.outbox.filter((envelope) => !dependents.includes(envelope));
     const settledIds = new Set(settled.map((envelope) => envelope.id));
     state.pendingMutations = state.pendingMutations.filter((envelope) => !settledIds.has(envelope.id));
 
@@ -126,15 +128,18 @@ export function settleCommittedEnvelopes(state: ArtifactState, committedIds: rea
     settled.add(envelope);
     return false;
   };
-  state.outbox = state.outbox.filter(keep);
-  for (const [batchId, batch] of [...state.pendingBatches]) {
-    const kept = batch.filter(keep);
+  const outbox = state.outbox.filter(keep);
+  const batches = [...state.pendingBatches].map(([batchId, batch]) => [batchId, batch.filter(keep)] as const);
+  const atomic = selectCommittedAtomicHubRows(state, committed);
+  for (const row of atomic.rows) settled.add(row);
+  if (settled.size === 0) return;
+  releaseDocumentBackboneOwnership(state, [...settled]);
+  state.outbox = outbox;
+  for (const [batchId, kept] of batches) {
     if (kept.length === 0) state.pendingBatches.delete(batchId);
     else state.pendingBatches.set(batchId, kept);
   }
-  for (const row of takeCommittedAtomicHubRows(state, committed)) settled.add(row);
-  if (settled.size === 0) return;
-  releaseDocumentBackboneOwnership(state, [...settled]);
+  atomic.take();
   state.pendingMutations = state.pendingMutations.filter((envelope) => !settled.has(envelope));
   setStatus(state, { pendingMutations: state.pendingMutations.length });
   flushMutationsToHubIfReady(state);

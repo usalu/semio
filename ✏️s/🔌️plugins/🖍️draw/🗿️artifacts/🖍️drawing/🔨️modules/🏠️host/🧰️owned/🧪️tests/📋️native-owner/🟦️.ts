@@ -176,6 +176,8 @@ test("Drawing duplicate rewrite preserves root names and internal reference owne
   const rewrite=ownerSlice(owner,"struct DrawingDuplicateRewriteAuthority","enum DrawingMutationCandidatePhase");
   expect(rewrite.includes("DrawingDuplicateIdentityCursor")).toBe(true);
   expect(rewrite.includes("DrawingDuplicateReferenceSearch")).toBe(true);
+  expect(rewrite.includes("duplicate_reference_source")).toBe(true);
+  expect(rewrite.includes("duplicate_reference_destination")).toBe(true);
   expect(rewrite.includes("PagedUtf8AppendCursor")).toBe(true);
   expect(rewrite.includes("semio.drawing.duplicate-id.v1")).toBe(false);
 });

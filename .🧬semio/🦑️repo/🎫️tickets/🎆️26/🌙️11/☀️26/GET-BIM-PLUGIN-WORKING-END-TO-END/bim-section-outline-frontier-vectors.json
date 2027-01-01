@@ -1,0 +1,29 @@
+{
+  "id": "wall",
+  "bounds": [
+    0,
+    0,
+    2,
+    2
+  ],
+  "deniedItems": 0,
+  "body": 256,
+  "workUnits": 1024,
+  "cases": [
+    {
+      "prefix": "x",
+      "count": 2048,
+      "suffix": ""
+    },
+    {
+      "prefix": "x",
+      "count": 4096,
+      "suffix": ""
+    },
+    {
+      "prefix": "x",
+      "count": 255,
+      "suffix": "€β"
+    }
+  ]
+}

@@ -10,7 +10,7 @@ line = create-part / delete-part / move-part2d / replace-part2d-geometry / edit-
      / replace-part-grip / connect-grips / disconnect-grips / replace-fastener-geometry
      / change-fastener-kind / rename-puzzle5d / change-domain / change-description
      / connect-kind-compatibility / disconnect-kind-compatibility / replace-kind-catalogs
-     / drag-selection2d / drag-selection3d / rotate-selection3d / scale-selection3d / splice-scene-rows / splice-scene-row-batch
+     / drag-selection2d / drag-selection3d / rotate-selection3d / scale-selection3d / splice-scene-rows / splice-scene-row-batch / select-part3d-representation
 
 create-part = "create-part" SP part-block SP index-opt
 delete-part = "delete-part" SP id
@@ -24,6 +24,7 @@ move-part3d = "move-part3d" SP id SP number SP number SP number
 rotate-part3d = "rotate-part3d" SP id SP quat-opt
 scale-part3d = "scale-part3d" SP id SP scale-opt
 change-part3d-mesh = "change-part3d-mesh" SP id SP text-opt
+select-part3d-representation = "select-part3d-representation" SP id SP text-opt
 edit-part3d-label = "edit-part3d-label" SP id SP text-opt
 change-part-kind = "change-part-kind" SP id SP text-opt
 change-part-anchor = "change-part-anchor" SP id SP anchor

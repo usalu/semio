@@ -11,6 +11,7 @@ fn round_trips_linear_plan_and_solver_settings() {
             search_lanes: Some(6),
             curve_tolerance: Some(0.025),
             linear: Some(Nest2dLinearSnapshot {
+                priority: Nest2dLinearPriority::ShortestFirst,
                 curve: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 6.0]],
                 elements: vec![Nest2dLinearElement { part_id: "beam".into(), copy: 0, start: [-0.0, 0.0], end: [3.0, 0.0], pinned_distance: Some(1.5) }],
                 gap: 0.5,
@@ -82,7 +83,7 @@ fn sqlite_rejects_duplicate_linear_identities_at_snapshot_boundary() {
     use semio_os_kernel::sqlite_snapshot::SqliteValue;
     let element = Nest2dLinearElement { part_id: "beam".into(), copy: 0, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None };
     let mut source = Nest2dSnapshot {
-        rules: Nest2dRules { linear: Some(Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [4.0, 0.0]], elements: vec![element.clone()], gap: 0.0 }), ..Default::default() },
+        rules: Nest2dRules { linear: Some(Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [4.0, 0.0]], elements: vec![element.clone()], gap: 0.0 }), ..Default::default() },
         linear_result: Some(Nest2dStoredLinearResult { run_id: "run".into(), source: "other".into(), result: Nest2dLinearResult { placements: vec![Nest2dLinearPlacement { instance: Nest2dInstanceKey { part_id: "beam".into(), copy: 0 }, distance: 0.5, translation: [0.0, 0.0], angle: 0.0 }], unplaced: vec![Nest2dInstanceKey { part_id: "beam".into(), copy: 1 }] } }),
         ..Default::default()
     };

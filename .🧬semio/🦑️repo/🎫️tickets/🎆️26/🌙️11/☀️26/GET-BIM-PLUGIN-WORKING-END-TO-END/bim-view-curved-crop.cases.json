@@ -1,0 +1,256 @@
+[
+  {
+    "name": "positive arc enters lower crop",
+    "kind": "polyline",
+    "closed": false,
+    "vertices": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    "frame": [
+      0.9,
+      -1.05,
+      1.1,
+      -0.95
+    ],
+    "visible": true,
+    "vertexOnly": false
+  },
+  {
+    "name": "negative arc enters upper crop",
+    "kind": "polyline",
+    "closed": false,
+    "vertices": [
+      [
+        0,
+        0,
+        -1
+      ],
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    "frame": [
+      0.9,
+      0.95,
+      1.1,
+      1.05
+    ],
+    "visible": true,
+    "vertexOnly": false
+  },
+  {
+    "name": "major arc enters beside its chord",
+    "kind": "polyline",
+    "closed": false,
+    "vertices": [
+      [
+        0,
+        0,
+        1.7320508075688772
+      ],
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    "frame": [
+      -0.18,
+      -0.65,
+      -0.13,
+      -0.5
+    ],
+    "visible": true,
+    "vertexOnly": false
+  },
+  {
+    "name": "inclusive tangent",
+    "kind": "polyline",
+    "closed": false,
+    "vertices": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    "frame": [
+      0.9,
+      -1.1,
+      1.1,
+      -1
+    ],
+    "visible": true,
+    "vertexOnly": false
+  },
+  {
+    "name": "closing bulge is omitted on an open path",
+    "kind": "polyline",
+    "closed": false,
+    "vertices": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        1
+      ]
+    ],
+    "frame": [
+      0.9,
+      0.8,
+      1.1,
+      1.05
+    ],
+    "visible": false,
+    "vertexOnly": false
+  },
+  {
+    "name": "closing bulge counts on a closed path",
+    "kind": "polyline",
+    "closed": true,
+    "vertices": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        1
+      ]
+    ],
+    "frame": [
+      0.9,
+      0.8,
+      1.1,
+      1.05
+    ],
+    "visible": true,
+    "vertexOnly": false
+  },
+  {
+    "name": "closing edge of a region enters the crop",
+    "kind": "region",
+    "closed": true,
+    "vertices": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        1
+      ]
+    ],
+    "frame": [
+      0.9,
+      0.8,
+      1.1,
+      1.05
+    ],
+    "visible": true,
+    "vertexOnly": false
+  },
+  {
+    "name": "off-crop arc stays culled",
+    "kind": "polyline",
+    "closed": false,
+    "vertices": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    "frame": [
+      0.9,
+      0.3,
+      1.1,
+      0.4
+    ],
+    "visible": false,
+    "vertexOnly": false
+  },
+  {
+    "name": "straight path is kept",
+    "kind": "polyline",
+    "closed": false,
+    "vertices": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    "frame": [
+      0.9,
+      -0.1,
+      1.1,
+      0.1
+    ],
+    "visible": true,
+    "vertexOnly": true
+  },
+  {
+    "name": "empty path stays culled",
+    "kind": "polyline",
+    "closed": false,
+    "vertices": [],
+    "frame": [
+      0.9,
+      -0.1,
+      1.1,
+      0.1
+    ],
+    "visible": false,
+    "vertexOnly": false
+  }
+]

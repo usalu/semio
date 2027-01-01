@@ -7,7 +7,7 @@ pub const SIMILARITY_TOLERANCE: f64 = 1.0 / 510.0;
 pub enum Paint {
     Solid([f64; 4]),
     Gradient { kind: &'static str, stops: Vec<(f64, [f64; 4])> },
-    Pattern(String),
+    Pattern { key: String, opacity: f64 },
 }
 
 #[derive(Clone, Debug)]
@@ -15,7 +15,7 @@ pub struct Item {
     pub id: String,
     pub kind: String,
     pub fill: Option<Paint>,
-    pub stroke: Option<([f64; 4], f64)>,
+    pub stroke: Option<(Paint, f64)>,
     pub opacity: f64,
     pub font: Option<String>,
 }
@@ -44,7 +44,7 @@ pub fn same_paint(a: Option<&Paint>, b: Option<&Paint>, tolerance: f64) -> bool 
     match (a, b) {
         (None, None) => true,
         (Some(Paint::Solid(a)), Some(Paint::Solid(b))) => same_color(a, b, tolerance),
-        (Some(Paint::Pattern(a)), Some(Paint::Pattern(b))) => a == b,
+        (Some(Paint::Pattern { key, opacity }), Some(Paint::Pattern { key: other, opacity: other_opacity })) => key == other && near(*opacity, *other_opacity, tolerance),
         (Some(Paint::Gradient { kind, stops }), Some(Paint::Gradient { kind: other, stops: others })) => {
             kind == other && stops.len() == others.len() && stops.iter().zip(others).all(|(a, b)| near(a.0, b.0, tolerance) && same_color(&a.1, &b.1, tolerance))
         }
@@ -54,7 +54,7 @@ pub fn same_paint(a: Option<&Paint>, b: Option<&Paint>, tolerance: f64) -> bool 
 
 fn matches(a: &Item, b: &Item, criterion: Criterion, tolerance: f64) -> bool {
     let colour = match (&a.stroke, &b.stroke) {
-        (Some(a), Some(b)) => same_color(&a.0, &b.0, tolerance),
+        (Some(a), Some(b)) => same_paint(Some(&a.0), Some(&b.0), tolerance),
         (a, b) => a.is_none() && b.is_none(),
     };
     let weight = match (&a.stroke, &b.stroke) {

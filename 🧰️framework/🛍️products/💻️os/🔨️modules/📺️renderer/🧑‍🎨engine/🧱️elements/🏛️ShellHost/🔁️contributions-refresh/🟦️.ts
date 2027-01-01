@@ -5,7 +5,6 @@
 
 import { THEME_SCOPE_EXTENSION_ID } from "../../🎨️ThemeScopeHost/🌈️scope/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef } from "../../⚛️react-port/🟦️.ts";
-import { createWindowMountRegistryV1 } from "../⌨️window-scope/mount.ts";
 // #region 🔌️Adapters
 import {
   consumedTopicsForApp,
@@ -41,7 +40,7 @@ import {
 import {
   applyUiRefreshResponseToCache,
   buildUiRefreshRequest,
-  treeRefreshRequestsForOwnersV1, refreshTreeOwnersV1,
+  treeRefreshRequestsForOwnersV1, refreshTreeOwnersV1, filterSupersededWindowPagesV1,
   createUiRefreshCoalescerV1, uiRefreshScreenTurnV1,
   withUiRefreshEffectsV1,
   type UiRefreshCoalescerV1,
@@ -247,7 +246,6 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
    * `effectiveModeLayout` (declared far below, where the layout itself is resolved). A refresh pass
    * asks the guest only for these; see {@link partitionSessionWindows}. */
   const mountedWindowIdsRef = useRef<ReadonlySet<string>>(new Set<string>());
-  const mountedWindowOwnersRef = useMemo(createWindowMountRegistryV1, []);
   /** 🪟️ Windows a pass skipped because the layout did not mount them. The effect beside
    * `effectiveModeLayout` fetches any of these the moment the layout DOES mount them, so a mode switch
    * that races a refresh cannot leave a freshly mounted pane on a pending body. */
@@ -353,8 +351,11 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
           const ownerView = ownerRequests.find(request => (section === "window" ? request.windows : request.panels)?.some(target => target.key === entry.key))?.viewState ?? viewState;
           return { ...entry, value: await resolveExternalSlots(raw, { ...slotContext, viewState: ownerView, ownerId }) };
         };
+        const accepted = ownerRequests.reduce((reply, ownerRequest) => filterSupersededWindowPagesV1(
+          ownerRequest, reply, id => treeWindowSchedulerRef.current!.viewStateFields(`window:${id}`),
+        ), response);
         const [resolvedWindows, resolvedPanels] = await hopTrace.timeAsync("refresh.slots", { instanceId: nextSession.instanceId, scope: scope.kind }, () =>
-          Promise.all([Promise.all((response.windows ?? []).map((entry) => resolveIfChanged(entry, "window"))), Promise.all((response.panels ?? []).map((entry) => resolveIfChanged(entry, "panel")))]),
+          Promise.all([Promise.all((accepted.windows ?? []).map((entry) => resolveIfChanged(entry, "window"))), Promise.all((response.panels ?? []).map((entry) => resolveIfChanged(entry, "panel")))]),
         );
         if (generation === refreshGenerationRef.current) {
           for (const receiver of hostedContributionReceiversV1(nextSession, contributorInstancesRef.current, loadedPlugins)) {
@@ -394,7 +395,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       const closeApplySpan = hopTrace.open("refresh.apply", { instanceId: nextSession.instanceId, scope: scope.kind });
       if (!bodiesPublished) publishBodies();
       publishUiRefreshSectionsV1(cache, browserActorForSessionV1(nextSession));
-      applyProgramUtilitiesV1(cache, nextSession.app, fetchWindowInstances, null, writeUtilityRegister);
+      applyProgramUtilitiesV1(cache, nextSession.app, fetchWindowInstances, null, writeUtilityRegister, windowInstances);
       const freshAppLabelsOverlay = normalizeAppLabelsOverlay(cache.get("labels")?.value as Partial<PluginAppLabelsOverlay> | undefined);
       dispatch({ type: "SET_APP_LABELS_OVERLAY", value: (current) => preserveJsonIdentity(current, freshAppLabelsOverlay) });
       closeApplySpan();
@@ -524,7 +525,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
   }, [windowKindLabelsKey]);
 
   return {
-    contributionsPublisherRef, publishContributions, mountedWindowIdsRef, mountedWindowOwnersRef, unmountedSkippedWindowBodiesRef, shownPanelTabIdsRef, heldPanelBodiesRef, refreshUi
+    contributionsPublisherRef, publishContributions, mountedWindowIdsRef, unmountedSkippedWindowBodiesRef, shownPanelTabIdsRef, heldPanelBodiesRef, refreshUi
   };
 }
 //#endregion FrameworkOsShell

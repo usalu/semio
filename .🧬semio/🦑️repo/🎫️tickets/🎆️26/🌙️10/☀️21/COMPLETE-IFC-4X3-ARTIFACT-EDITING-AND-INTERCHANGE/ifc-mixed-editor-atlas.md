@@ -1,0 +1,9 @@
+# Mixed repeat in the native IFC editor
+
+The virtual R370-based editor now routes an exactly bound mixed repeat/clamp texture to one padded Canvas pattern. The original periodic axis retains its exact texel period. The clamped axis contains copies of the authored edge texels and stays continuous across the former first/body/last drawing bands. The builder uses capped allocation, row-level cancellation and progress. Existing mesh corner ownership, clipping, picking and paint order are unchanged by this experiment. If the padded tile exceeds its grant, the normal geometry preview continues.
+
+The language-neutral fixture across both signed axes and independent Three.js wrapping passed. The native source-to-painter test verified mapped geometry, atlas dimensions, pattern caching and balanced Canvas state on both axes. Both suites passed three cases and 1,035 assertions in `20261231T202508692Z-1002-j2fq8q`.
+
+Strict checking passed `20261231T202252697Z-70513-ks5tx6`. Independent normal builds `20261231T202252697Z-70512-eqteij` and `20261231T202252697Z-70514-n9yarw` reproduced 10 assets totaling 7,016,613 bytes at `d8a9d56f904060270fac9e725edf466df4346a650607665c12ca60ad58fa14e1` (`20261231T202302815Z-86006-czluk6`). The existing managed browser request `20261231T201709162Z-74352-bfss1r` will also verify both mixed directions in the actual type and placed paths, section pixels and byte-identical native IFC export. It has not started yet at this observation.
+
+This path removes the Canvas clamp-band edges structurally. Separate triangle clips can still antialias shared geometry edges. The isolated WebGL2 implementation already demonstrated one sample owner per shared edge. A remaining renderer integration step is a shared multisampled face pass that preserves ordinary Canvas depth order, picking, outlines, selection and fallback.

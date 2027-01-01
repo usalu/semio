@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "filename": "Café.svg",
+      "expected": "Café.svg",
+      "content": "first"
+    },
+    {
+      "filename": "CAFÉ.svg",
+      "expected": "CAFÉ 3.svg",
+      "content": "second"
+    },
+    {
+      "filename": "Café 2.svg",
+      "expected": "Café 2.svg",
+      "content": "third"
+    },
+    {
+      "filename": "Café.dxf",
+      "expected": "Café.dxf",
+      "content": "fourth"
+    }
+  ]
+}

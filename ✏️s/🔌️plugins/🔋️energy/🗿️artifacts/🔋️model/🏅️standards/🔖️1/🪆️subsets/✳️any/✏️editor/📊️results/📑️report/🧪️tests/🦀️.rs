@@ -306,3 +306,48 @@ fn duration_axis_ranks_every_hour_including_ties() {
         assert_eq!(serde_json::json!(chart.x_ticks), law["ticks"]);
     }
 }
+
+
+#[test]
+fn comparison_cost_is_unavailable_until_consumed_energy_and_export_are_priced() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/comparison-cost.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let plan = LedgerPlan { sizing: None, faces: 0, zones: Vec::new(), series: Vec::new(), ignored_outputs: Vec::new(), approximations: Vec::new(), location: String::new(), synthetic_weather: false, start: (2026, 1, 1), hours: 1 };
+        let mut ledger = Ledger::admit(&plan).unwrap(); ledger.begin_hour(1, 0.0);
+        let value = |key: &str| case[key].as_f64().unwrap();
+        ledger.book(Carrier::Electricity, EndUse::InteriorLighting, value("importW"));
+        ledger.book(Carrier::NaturalGas, EndUse::Heating, value("gasW"));
+        ledger.record_flow(Flow::Import, value("importW")); ledger.record_flow(Flow::Export, value("exportW")); ledger.end_hour();
+        let source = ledger.bytes(); let figures = LedgerFigures::read(&source).unwrap();
+        let prices = Assumptions { electricity_per_kwh: value("electricRate"), natural_gas_per_kwh: value("gasRate"), electricity_export_per_kwh: value("exportRate"), ..Assumptions::default() };
+        let actual = comparable(&figures, &source, &prices); let cost = actual.values[COMPARED - 1];
+        if let Some(expected) = case["expected"].as_f64() { assert!((cost - expected).abs() < 1e-8, "{}: {cost}", case["id"]); } else { assert!(cost.is_nan(), "{}: {cost}", case["id"]); }
+        for locale in [Locale::En, Locale::De] {
+            let table = comparison_table(actual, &[("kept".into(), actual)], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale });
+            let row = &table.rows[COMPARED - 1];
+            assert!(row[0].contains(if locale == Locale::En { "prices per run" } else { "Preise je Lauf" }));
+            if cost.is_nan() {
+                assert_eq!(&row[1..], &["–", "–", "–"]);
+                let mut priced = actual; priced.values[COMPARED - 1] = 0.25;
+                let mixed = comparison_table(priced, &[("kept".into(), actual)], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale });
+                assert_eq!(&mixed.rows[COMPARED - 1][2..], &["–", "–"]);
+            } else { assert_eq!(row[3], "–"); }
+        }
+    }
+}
+
+
+#[test]
+fn unrecorded_tariff_basis_never_produces_a_cost_difference() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/comparison-basis.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut current = Comparable { values: [0.0; COMPARED] }; let mut kept = current;
+        current.values[COMPARED - 1] = case["current"]["cost"].as_f64().unwrap(); kept.values[COMPARED - 1] = case["kept"]["cost"].as_f64().unwrap();
+        for locale in [Locale::En, Locale::De] {
+            let table = comparison_table(current, &[("kept".into(), kept)], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale });
+            let row = &table.rows[COMPARED - 1]; assert_eq!(row[3], "–", "{}", case["id"]);
+            assert_eq!(row[1], number(current.values[COMPARED - 1], 1, locale)); assert_eq!(row[2], number(kept.values[COMPARED - 1], 1, locale));
+            assert!(row[0].contains(if locale == Locale::En { "currency not retained" } else { "Währung nicht gespeichert" }));
+        }
+    }
+}

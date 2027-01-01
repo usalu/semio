@@ -128,7 +128,7 @@ pub fn create_remodeling_app() -> AppDefinition {
             .tool(model::tools::reconstruction::definition())
             .tool(model::tools::mesh_edit::definition())
             .command(media_file_export_command_definition(semio_framework::EXPORT_MEDIA_FILE_ACTION_ID, LocalizedLabel::native("Export Mesh", "Netz exportieren"), "mesh:out", "remodeling-mesh.glb", "model/gltf-binary", "glb"))
-            .command(media_file_export_command_definition(semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID, LocalizedLabel::native("Export Snapshot", "Momentaufnahme exportieren"), "semio.snapshot.pack", "remodeling-snapshot.pack", "application/vnd.semio.pack", "semio.snapshot.pack.v1"))
+            .command(semio_plugin::native_snapshot_export::snapshot_pack_export_command("remodeling-snapshot.pack"))
             .command(semio_plugin::CommandDefinition::new("importFrames", LocalizedLabel::native("Import Frames", "Bilder importieren"), "transfer", "hard-drive", ActionKind::Shell))
             .command_args("importFrames", photo_drop_args())
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("importFramePayload", LocalizedLabel::native("Import Frame Payload", "Bild-Payload importieren"), ActionKind::Mutation) })

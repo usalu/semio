@@ -1,15 +1,55 @@
 {
   "missing": [
-    { "model": "empty", "action": "hover.plan", "allowed": true },
-    { "model": "empty", "action": "hover.world", "allowed": true },
-    { "model": "empty", "action": "switchStorey.section", "allowed": true },
-    { "model": "empty", "action": "wallPreview.plan", "allowed": false },
-    { "model": "empty", "action": "drag.plan", "allowed": false },
-    { "model": "empty", "action": "commitWall.plan", "allowed": false },
-    { "model": "empty", "action": "commitDrag.world", "allowed": false },
-    { "model": "empty", "action": "changeProperty.plan", "allowed": false },
-    { "model": "empty", "action": "undo.world", "allowed": false },
-    { "model": "house", "action": "hover.plan", "allowed": false }
+    {
+      "model": "empty",
+      "action": "hover.plan",
+      "allowed": true
+    },
+    {
+      "model": "empty",
+      "action": "hover.world",
+      "allowed": true
+    },
+    {
+      "model": "empty",
+      "action": "switchStorey.section",
+      "allowed": true
+    },
+    {
+      "model": "empty",
+      "action": "wallPreview.plan",
+      "allowed": false
+    },
+    {
+      "model": "empty",
+      "action": "drag.plan",
+      "allowed": false
+    },
+    {
+      "model": "empty",
+      "action": "commitWall.plan",
+      "allowed": false
+    },
+    {
+      "model": "empty",
+      "action": "commitDrag.world",
+      "allowed": false
+    },
+    {
+      "model": "empty",
+      "action": "changeProperty.plan",
+      "allowed": false
+    },
+    {
+      "model": "empty",
+      "action": "undo.world",
+      "allowed": false
+    },
+    {
+      "model": "house",
+      "action": "hover.plan",
+      "allowed": false
+    }
   ],
   "cases": [
     {
@@ -56,6 +96,84 @@
       ],
       "target": 16.7,
       "pass": false
+    }
+  ],
+  "gestures": [
+    {
+      "name": "two responsive directions",
+      "runs": [
+        [
+          16,
+          16.7
+        ],
+        [
+          15,
+          16.7
+        ]
+      ],
+      "accepted": true
+    },
+    {
+      "name": "idle frames hide a slow direction",
+      "runs": [
+        [
+          100
+        ],
+        [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "name": "a direction is missing samples",
+      "runs": [
+        [],
+        [
+          16,
+          16
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "name": "aggregate does not match directions",
+      "runs": [
+        [
+          15,
+          16
+        ],
+        [
+          15,
+          16
+        ]
+      ],
+      "aggregate": [
+        16,
+        16,
+        15,
+        16
+      ],
+      "accepted": false
     }
   ]
 }

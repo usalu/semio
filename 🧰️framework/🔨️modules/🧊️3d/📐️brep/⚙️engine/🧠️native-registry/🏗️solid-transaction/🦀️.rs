@@ -1,6 +1,6 @@
 //! 🏗️ Funded solid construction and rollback over native body stores.
 
-use semio_framework_3d_brep_boolean::certified_boundaries::{BoreBoundary, MAX_ORTHOGONAL_ENTITIES, OrthogonalBoundary, OrthogonalCells};
+use semio_framework_3d_brep_boolean::certified_boundaries::{BoreBoundary, MultiBoreBoundary, MAX_ORTHOGONAL_ENTITIES, OrthogonalBoundary, OrthogonalCells};
 use semio_framework_3d_brep_construction::primitives::{PrimitiveEdge, PrimitiveTrim, SolidPrimitive}; use semio_framework_3d_brep_solid_boundaries::{circular_prism::CircularPrism, conical_frustum::ConicalFrustum, point_hull::HullBoundary, prism_boundary::PrismBoundary};
 use semio_framework_3d_brep_representation::arena::{ArenaId, FaceId, ShellId, SolidId, Store};
 use semio_framework_3d_brep_representation::contract::{AnnularRevolution,BoxSectionDraft,ClippedBox,ClippedBoxBoundary,PerforatedPrism,PERFORATED_RING_SIZES,BorePreviewSource,RoundedBox,SphericalCaps,SphericalShell,TorusSector};
@@ -96,6 +96,7 @@ mod solid_offset;
 pub enum SolidProvenance {
     Primitive(PrimitiveProvenance),
     Bore(BorePreviewSource),
+    MultiBore { stock: SolidPrimitive, first_label: u64, count: usize, volume: f64 },
     CircularPrism(CircularPrism,u64),
     Frustum(ConicalFrustum,u64),
     TorusSector(TorusSector,u64),
@@ -128,6 +129,7 @@ impl SolidProvenance {
         match self {
             Self::Primitive(primitive) => Some(primitive.primitive.volume()),
             Self::Bore(source) => Some(source.volume),
+            Self::MultiBore { volume, .. } => Some(volume),
             Self::CircularPrism(source,_) => Some(source.volume),
             Self::Frustum(source,_) => Some(source.volume),
             Self::TorusSector(source,_) => Some(source.volume()),
@@ -144,6 +146,10 @@ impl SolidProvenance {
 
 semio_framework_value::artifact_retire_leaf!(SolidProvenance);
 
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;
+
 pub enum SolidBoundary {
     Analytic(SolidPrimitive),
     Orthogonal(OrthogonalBoundary),
@@ -151,6 +157,7 @@ pub enum SolidBoundary {
     BoxPrism(PrismBoundary, BoxPrismSource),
     PerforatedBox(PerforatedPrism, BoxPrismSource),
     Bore(BoreBoundary),
+    MultiBore(MultiBoreBoundary),
     CircularPrism(CircularPrism),
     Frustum(ConicalFrustum),
     TorusSector(TorusSector),
@@ -182,30 +189,51 @@ impl From<SolidExchangeBoundary> for SolidBoundary {
 
 impl SolidBoundary {
     fn vertex_count(&self) -> usize {
-        match self { Self::Analytic(p) => p.vertex_count(), Self::Orthogonal(p) => p.vertex_count(), Self::Prism(p) | Self::BoxPrism(p, _) => p.vertex_count(), Self::PerforatedBox(..) => 16, Self::Bore(_) => 10, Self::CircularPrism(p) => p.vertex_count(), Self::Frustum(_) | Self::TorusSector(_) => 2, Self::SphericalShell(p) => shell_recipe::exterior(*p).vertex_count()+2, Self::SphericalCaps(p)=>p.vertex_count(), Self::SphericalTorusCut(_)=>SphericalTorusCut::VERTICES, Self::SphericalCornerBox(_)=>SphericalCornerBox::VERTICES, Self::Annular(p) => p.vertex_count(), Self::Hull(p) => p.vertex_count(), Self::ChamferedBox(p) => p.vertex_count(), Self::ClippedBox(p,_)=>p.vertex_count(), Self::RoundedBox(p) => p.vertex_count() }
+        match self { Self::Analytic(p) => p.vertex_count(), Self::Orthogonal(p) => p.vertex_count(), Self::Prism(p) | Self::BoxPrism(p, _) => p.vertex_count(), Self::PerforatedBox(..) => 16, Self::Bore(_) => 10, Self::MultiBore(p) => 8 + 2 * p.bore_count(), Self::CircularPrism(p) => p.vertex_count(), Self::Frustum(_) | Self::TorusSector(_) => 2, Self::SphericalShell(p) => shell_recipe::exterior(*p).vertex_count()+2, Self::SphericalCaps(p)=>p.vertex_count(), Self::SphericalTorusCut(_)=>SphericalTorusCut::VERTICES, Self::SphericalCornerBox(_)=>SphericalCornerBox::VERTICES, Self::Annular(p) => p.vertex_count(), Self::Hull(p) => p.vertex_count(), Self::ChamferedBox(p) => p.vertex_count(), Self::ClippedBox(p,_)=>p.vertex_count(), Self::RoundedBox(p) => p.vertex_count() }
     }
     fn edge_count(&self) -> usize {
-        match self { Self::Analytic(p) => p.edge_count(), Self::Orthogonal(p) => p.edge_count(), Self::Prism(p) | Self::BoxPrism(p, _) => p.edge_count(), Self::PerforatedBox(..) => 24, Self::Bore(_) => 15, Self::CircularPrism(p) => p.edge_count(), Self::Frustum(_) | Self::TorusSector(_) => 3, Self::SphericalShell(p) => shell_recipe::exterior(*p).edge_count()+3, Self::SphericalCaps(p)=>p.edge_count(), Self::SphericalTorusCut(_)=>SphericalTorusCut::EDGES, Self::SphericalCornerBox(_)=>SphericalCornerBox::EDGES, Self::Annular(p) => p.edge_count(), Self::Hull(p) => p.edge_count(), Self::ChamferedBox(p) => p.edge_count(), Self::ClippedBox(p,_)=>p.edge_count(), Self::RoundedBox(p) => p.edge_count() }
+        match self { Self::Analytic(p) => p.edge_count(), Self::Orthogonal(p) => p.edge_count(), Self::Prism(p) | Self::BoxPrism(p, _) => p.edge_count(), Self::PerforatedBox(..) => 24, Self::Bore(_) => 15, Self::MultiBore(p) => 12 + 3 * p.bore_count(), Self::CircularPrism(p) => p.edge_count(), Self::Frustum(_) | Self::TorusSector(_) => 3, Self::SphericalShell(p) => shell_recipe::exterior(*p).edge_count()+3, Self::SphericalCaps(p)=>p.edge_count(), Self::SphericalTorusCut(_)=>SphericalTorusCut::EDGES, Self::SphericalCornerBox(_)=>SphericalCornerBox::EDGES, Self::Annular(p) => p.edge_count(), Self::Hull(p) => p.edge_count(), Self::ChamferedBox(p) => p.edge_count(), Self::ClippedBox(p,_)=>p.edge_count(), Self::RoundedBox(p) => p.edge_count() }
     }
     fn ring_sizes(&self) -> &[usize] {
-        match self { Self::Analytic(p) => p.ring_sizes(), Self::Orthogonal(p) => p.ring_sizes(), Self::Prism(p) | Self::BoxPrism(p, _) => p.ring_sizes(), Self::PerforatedBox(..) => &PERFORATED_RING_SIZES, Self::Bore(_) => &[4,4,4,4,4,4,4,1,1], Self::CircularPrism(p) => p.ring_sizes(), Self::Frustum(_) | Self::TorusSector(_) => &[4,1,1], Self::SphericalShell(p) => shell_recipe::rings(*p), Self::SphericalCaps(p)=>p.ring_sizes(), Self::SphericalTorusCut(_)=>&SphericalTorusCut::RINGS, Self::SphericalCornerBox(_)=>&SphericalCornerBox::RINGS, Self::Annular(p) => annular_boundary::ring_sizes(*p), Self::Hull(p) => p.ring_sizes(), Self::ChamferedBox(p) => p.ring_sizes(), Self::ClippedBox(p,_)=>p.ring_sizes(), Self::RoundedBox(p) => p.ring_sizes() }
+        match self { Self::Analytic(p) => p.ring_sizes(), Self::Orthogonal(p) => p.ring_sizes(), Self::Prism(p) | Self::BoxPrism(p, _) => p.ring_sizes(), Self::PerforatedBox(..) => &PERFORATED_RING_SIZES, Self::Bore(_) => &[4,4,4,4,4,4,4,1,1], Self::MultiBore(p) => p.ring_sizes(), Self::CircularPrism(p) => p.ring_sizes(), Self::Frustum(_) | Self::TorusSector(_) => &[4,1,1], Self::SphericalShell(p) => shell_recipe::rings(*p), Self::SphericalCaps(p)=>p.ring_sizes(), Self::SphericalTorusCut(_)=>&SphericalTorusCut::RINGS, Self::SphericalCornerBox(_)=>&SphericalCornerBox::RINGS, Self::Annular(p) => annular_boundary::ring_sizes(*p), Self::Hull(p) => p.ring_sizes(), Self::ChamferedBox(p) => p.ring_sizes(), Self::ClippedBox(p,_)=>p.ring_sizes(), Self::RoundedBox(p) => p.ring_sizes() }
     }
     fn face_count(&self) -> usize {
-        if let Self::Annular(shape)=self {shape.face_count()} else if let Self::Bore(shape)=self {shape.preview_source(0).face_count()} else if matches!(self,Self::PerforatedBox(..)) {10} else { self.ring_sizes().len() }
+        if let Self::Annular(shape)=self {shape.face_count()} else if let Self::Bore(shape)=self {shape.preview_source(0).face_count()} else if let Self::MultiBore(shape)=self {6+shape.bore_count()} else if matches!(self,Self::PerforatedBox(..)) {10} else { self.ring_sizes().len() }
     }
     fn ring_owner(&self, ring: usize) -> usize {
         if let Self::Annular(shape)=self {annular_boundary::face_index(*shape,ring)}
         else if matches!(self,Self::PerforatedBox(..)) && ring>=10 {ring-10}
-        else if let Self::Bore(shape)=self {if ring>=7{shape.preview_source(0).cap_face(ring==8)}else{ring}} else { ring }
+        else if let Self::Bore(shape)=self {if ring>=7{shape.preview_source(0).cap_face(ring==8)}else{ring}}
+        else if let Self::MultiBore(shape) = self {
+            let n = shape.bore_count();
+            if ring < 6 + n { ring } else { (ring - 6 - n) / n }
+        } else { ring }
     }
-    fn inner_ring(&self, face: usize) -> Option<usize> {
-        if matches!(self,Self::PerforatedBox(..)) { return (face<2).then_some(10+face); }
-        if matches!(self,Self::Annular(shape) if shape.has_two_steps()) { return match face{2=>Some(7),4=>Some(8),_=>None}; }
-        if let Self::Annular(shape)=self { return match (shape.full(),face){(true,0) if !shape.has_floor()&&!shape.has_step()=>Some(4),(true,2) if shape.has_step()=>Some(4),(true,2) if !shape.has_void_shell()=>Some(5),_=>None};}
-        matches!(self,Self::Bore(shape) if face<2&&shape.preview_source(0).is_open(face==1)).then_some(7+face)
+    fn inner_rings(&self, face: usize) -> std::ops::Range<usize> {
+        match self {
+            Self::PerforatedBox(..) if face < 2 => 10 + face..11 + face,
+            Self::Annular(shape) if shape.has_two_steps() => match face {
+                2 => 7..8,
+                4 => 8..9,
+                _ => 0..0,
+            },
+            Self::Annular(shape) if shape.full() => match face {
+                0 if !shape.has_floor() && !shape.has_step() => 4..5,
+                2 if shape.has_step() => 4..5,
+                2 if !shape.has_void_shell() => 5..6,
+                _ => 0..0,
+            },
+            Self::Bore(shape) if face < 2 && shape.preview_source(0).is_open(face == 1) => 7 + face..8 + face,
+            Self::MultiBore(shape) if face < 2 => {
+                let n = shape.bore_count();
+                let start = 6 + (face + 1) * n;
+                start..start + n
+            },
+            _ => 0..0,
+        }
     }
     fn face_flipped(&self, face: usize) -> bool {
-        matches!(self, Self::Bore(_)) && face >= 6
+        matches!(self, Self::Bore(_) | Self::MultiBore(_)) && face >= 6
             || matches!(self,Self::SphericalShell(shape) if face+1==shell_recipe::rings(*shape).len())
             || matches!(self,Self::SphericalCaps(shape) if shape.is_inward(face))
             || matches!(self,Self::SphericalTorusCut(_) if face==2)
@@ -233,16 +261,16 @@ impl SolidBoundary {
         }
     }
     fn vertex(&self, i: usize) -> Pnt3 {
-        match self { Self::Analytic(p) => p.vertex(i), Self::Orthogonal(p) => p.vertex(i), Self::Prism(p) | Self::BoxPrism(p, _) => p.vertex(i), Self::PerforatedBox(p, _) => p.vertex(i), Self::Bore(p) => p.vertex(i), Self::CircularPrism(p) => p.vertex(i), Self::Frustum(p) => p.vertex(i), Self::TorusSector(p) => p.vertex(i), Self::Annular(p) => p.vertex(i), Self::SphericalShell(p)=>shell_recipe::vertex(*p,i), Self::SphericalCaps(p)=>p.vertex(i), Self::SphericalTorusCut(p)=>p.vertex(i), Self::SphericalCornerBox(p)=>p.vertex(i), Self::Hull(p) => p.vertex(i), Self::ChamferedBox(p) => p.vertex(i), Self::ClippedBox(p,_)=>p.vertex(i), Self::RoundedBox(p) => p.vertex(i) }
+        match self { Self::Analytic(p) => p.vertex(i), Self::Orthogonal(p) => p.vertex(i), Self::Prism(p) | Self::BoxPrism(p, _) => p.vertex(i), Self::PerforatedBox(p, _) => p.vertex(i), Self::Bore(p) => p.vertex(i), Self::MultiBore(p) => p.vertex(i), Self::CircularPrism(p) => p.vertex(i), Self::Frustum(p) => p.vertex(i), Self::TorusSector(p) => p.vertex(i), Self::Annular(p) => p.vertex(i), Self::SphericalShell(p)=>shell_recipe::vertex(*p,i), Self::SphericalCaps(p)=>p.vertex(i), Self::SphericalTorusCut(p)=>p.vertex(i), Self::SphericalCornerBox(p)=>p.vertex(i), Self::Hull(p) => p.vertex(i), Self::ChamferedBox(p) => p.vertex(i), Self::ClippedBox(p,_)=>p.vertex(i), Self::RoundedBox(p) => p.vertex(i) }
     }
     fn edge(&self, i: usize) -> PrimitiveEdge {
-        match self { Self::Analytic(p) => p.edge(i), Self::Orthogonal(p) => p.edge(i), Self::Prism(p) | Self::BoxPrism(p, _) => p.edge(i), Self::PerforatedBox(p, _) => oriented_box::perforated_edge(p,i), Self::Bore(p) => p.edge(i), Self::CircularPrism(p) => p.edge(i), Self::Frustum(p) => p.edge(i), Self::TorusSector(p) => sector_boundary::edge(*p,i), Self::Annular(p) => annular_boundary::edge(*p,i), Self::SphericalShell(p)=>shell_recipe::edge(*p,i), Self::SphericalCaps(p)=>{let (curve,range,vertices)=p.edge(i);PrimitiveEdge{curve,range,vertices}}, Self::SphericalTorusCut(p)=>spherical_torus_boundary::edge(*p,i), Self::SphericalCornerBox(p)=>spherical_box_boundary::edge(*p,i), Self::Hull(p) => p.edge(i), Self::ChamferedBox(p) => p.edge(i), Self::ClippedBox(p,_)=>clip_boundary::edge(p,i), Self::RoundedBox(p) => rounded_box_boundary::edge(*p,i) }
+        match self { Self::Analytic(p) => p.edge(i), Self::Orthogonal(p) => p.edge(i), Self::Prism(p) | Self::BoxPrism(p, _) => p.edge(i), Self::PerforatedBox(p, _) => oriented_box::perforated_edge(p,i), Self::Bore(p) => p.edge(i), Self::MultiBore(p) => p.edge(i), Self::CircularPrism(p) => p.edge(i), Self::Frustum(p) => p.edge(i), Self::TorusSector(p) => sector_boundary::edge(*p,i), Self::Annular(p) => annular_boundary::edge(*p,i), Self::SphericalShell(p)=>shell_recipe::edge(*p,i), Self::SphericalCaps(p)=>{let (curve,range,vertices)=p.edge(i);PrimitiveEdge{curve,range,vertices}}, Self::SphericalTorusCut(p)=>spherical_torus_boundary::edge(*p,i), Self::SphericalCornerBox(p)=>spherical_box_boundary::edge(*p,i), Self::Hull(p) => p.edge(i), Self::ChamferedBox(p) => p.edge(i), Self::ClippedBox(p,_)=>clip_boundary::edge(p,i), Self::RoundedBox(p) => rounded_box_boundary::edge(*p,i) }
     }
     fn surface(&self, i: usize) -> Surface {
-        match self { Self::Analytic(p) => p.surface(i), Self::Orthogonal(p) => p.surface(i), Self::Prism(p) | Self::BoxPrism(p, _) => p.surface(i), Self::PerforatedBox(p, _) => Surface::Plane{frame:p.frame(i)}, Self::Bore(p) => p.surface(i), Self::CircularPrism(p) => p.surface(i), Self::Frustum(p) => p.surface(i), Self::TorusSector(p) => sector_boundary::surface(*p,i), Self::Annular(p) => annular_boundary::surface(*p,i), Self::SphericalShell(p)=>shell_recipe::surface(*p,i), Self::SphericalCaps(p)=>spherical_cap_boundary::surface(*p,i), Self::SphericalTorusCut(p)=>spherical_torus_boundary::surface(*p,i), Self::SphericalCornerBox(p)=>spherical_box_boundary::surface(*p,i), Self::Hull(p) => p.surface(i), Self::ChamferedBox(p) => p.surface(i), Self::ClippedBox(p,_)=>Surface::Plane{frame:p.frame(i)}, Self::RoundedBox(p) => rounded_box_boundary::surface(*p,i) }
+        match self { Self::Analytic(p) => p.surface(i), Self::Orthogonal(p) => p.surface(i), Self::Prism(p) | Self::BoxPrism(p, _) => p.surface(i), Self::PerforatedBox(p, _) => Surface::Plane{frame:p.frame(i)}, Self::Bore(p) => p.surface(i), Self::MultiBore(p) => p.surface(i), Self::CircularPrism(p) => p.surface(i), Self::Frustum(p) => p.surface(i), Self::TorusSector(p) => sector_boundary::surface(*p,i), Self::Annular(p) => annular_boundary::surface(*p,i), Self::SphericalShell(p)=>shell_recipe::surface(*p,i), Self::SphericalCaps(p)=>spherical_cap_boundary::surface(*p,i), Self::SphericalTorusCut(p)=>spherical_torus_boundary::surface(*p,i), Self::SphericalCornerBox(p)=>spherical_box_boundary::surface(*p,i), Self::Hull(p) => p.surface(i), Self::ChamferedBox(p) => p.surface(i), Self::ClippedBox(p,_)=>Surface::Plane{frame:p.frame(i)}, Self::RoundedBox(p) => rounded_box_boundary::surface(*p,i) }
     }
     fn trim(&self, i: usize, member: usize) -> PrimitiveTrim {
-        match self { Self::Analytic(p) => p.trim(i, member), Self::Orthogonal(p) => p.trim(i, member), Self::Prism(p) | Self::BoxPrism(p, _) => p.trim(i, member), Self::PerforatedBox(p, _) => oriented_box::perforated_trim(p,i,member), Self::Bore(p) => p.trim(i, member), Self::CircularPrism(p) => p.trim(i, member), Self::Frustum(p) => p.trim(i, member), Self::TorusSector(p) => sector_boundary::trim(*p,i, member), Self::Annular(p) => annular_boundary::trim(*p,i, member), Self::SphericalShell(p)=>shell_recipe::trim(*p,i,member), Self::SphericalCaps(p)=>spherical_cap_boundary::trim(*p,i,member), Self::SphericalTorusCut(p)=>spherical_torus_boundary::trim(*p,i,member), Self::SphericalCornerBox(p)=>spherical_box_boundary::trim(*p,i,member), Self::Hull(p) => p.trim(i, member), Self::ChamferedBox(p) => p.trim(i, member), Self::ClippedBox(p,_)=>clip_boundary::trim(p,i,member), Self::RoundedBox(p) => rounded_box_boundary::trim(*p,i, member) }
+        match self { Self::Analytic(p) => p.trim(i, member), Self::Orthogonal(p) => p.trim(i, member), Self::Prism(p) | Self::BoxPrism(p, _) => p.trim(i, member), Self::PerforatedBox(p, _) => oriented_box::perforated_trim(p,i,member), Self::Bore(p) => p.trim(i, member), Self::MultiBore(p) => p.trim(i, member), Self::CircularPrism(p) => p.trim(i, member), Self::Frustum(p) => p.trim(i, member), Self::TorusSector(p) => sector_boundary::trim(*p,i, member), Self::Annular(p) => annular_boundary::trim(*p,i, member), Self::SphericalShell(p)=>shell_recipe::trim(*p,i,member), Self::SphericalCaps(p)=>spherical_cap_boundary::trim(*p,i,member), Self::SphericalTorusCut(p)=>spherical_torus_boundary::trim(*p,i,member), Self::SphericalCornerBox(p)=>spherical_box_boundary::trim(*p,i,member), Self::Hull(p) => p.trim(i, member), Self::ChamferedBox(p) => p.trim(i, member), Self::ClippedBox(p,_)=>clip_boundary::trim(p,i,member), Self::RoundedBox(p) => rounded_box_boundary::trim(*p,i, member) }
     }
 }
 
@@ -476,11 +504,13 @@ impl SolidPublication {
             Build::LinkFace(face) => {
                 let id = entity!(self, o.faces + face, Face);
                 let depth = body.faces.next_remove_depth_demand(id)?;
-                let has_inner = self.boundary.inner_ring(face).is_some();
-                let copy_bytes = usize::from(has_inner) * size_of::<semio_framework_3d_brep_representation::arena::LoopId>();
-                if has_inner && body.faces.get(id).is_some_and(|face| face.inners.capacity() == 0) {
-                    return Ok(RetirementDemand { capacity_bytes: copy_bytes, depth, ..Default::default() });
+                let inners = &body.faces.get(id).expect("original face").inners;
+                let count = self.boundary.inner_rings(face).len();
+                let bytes = size_of::<semio_framework_3d_brep_representation::arena::LoopId>();
+                if count != 0 && inners.capacity() == 0 {
+                    return Ok(RetirementDemand { capacity_bytes: count * bytes, depth, ..Default::default() });
                 }
+                let copy_bytes = usize::from(inners.len() < count) * bytes;
                 return Ok(RetirementDemand { copy_bytes, depth, ..Default::default() });
             }
             Build::ShellFaces(shell) => {
@@ -542,14 +572,17 @@ impl SolidPublication {
             Build::LinkFace(face) => {
                 let original = body.faces.get_mut(entity!(self, o.faces + face, Face)).expect("original face");
                 let mut receipt = item();
-                if let Some(ring) = self.boundary.inner_ring(face) {
+                let mut rings = self.boundary.inner_rings(face);
+                let count = rings.len();
+                if let Some(ring) = rings.nth(original.inners.len()) {
                     let bytes = size_of::<semio_framework_3d_brep_representation::arena::LoopId>();
                     if original.inners.capacity() == 0 {
-                        original.inners.try_reserve_exact(1).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "original face inner ring allocation failed"))?;
+                        original.inners.try_reserve_exact(count).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "original face inner ring allocation failed"))?;
                         return Ok(Progress { retained_capacity_bytes: original.inners.capacity() * bytes, ..receipt });
                     }
                     original.inners.push(entity!(self, o.loops + ring, Loop));
                     receipt.copied_bytes = bytes;
+                    if original.inners.len() < count { return Ok(receipt); }
                 }
                 original.outer = Some(entity!(self, o.loops + face, Loop));
                 self.build = if face + 1 == self.boundary.face_count() { Build::ShellFaces(0) } else { Build::LinkFace(face + 1) };
@@ -637,6 +670,9 @@ impl SolidPublication {
         let provenance = match &self.boundary {
             SolidBoundary::Analytic(primitive) => Some(SolidProvenance::Primitive(PrimitiveProvenance { primitive: *primitive, preview_first_label: Some(self.first_label), nurbs_cuboid: self.spline.is_some() })),
             SolidBoundary::Bore(shape) => Some(SolidProvenance::Bore(shape.preview_source(self.first_label))),
+            SolidBoundary::MultiBore(shape) => Some(SolidProvenance::MultiBore {
+                stock: shape.stock(), first_label: self.first_label, count: shape.bore_count(), volume: shape.volume(),
+            }),
             SolidBoundary::CircularPrism(shape) => Some(SolidProvenance::CircularPrism(*shape,self.first_label)),
             SolidBoundary::Frustum(shape) => Some(SolidProvenance::Frustum(*shape,self.first_label)),
             SolidBoundary::TorusSector(shape) => Some(SolidProvenance::TorusSector(*shape,self.first_label)),

@@ -67,6 +67,12 @@ pub struct Endpoint {
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
 pub struct Edge {
     pub id: String,
+    /// 🏷️ Authored caption carried through a preserved edge.
+    #[value(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
+    /// 🪪️ Input identity for restoring retained domain metadata; excluded from graph isomorphism.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
     #[value(default)]
     pub kind: String,
     pub source: Endpoint,

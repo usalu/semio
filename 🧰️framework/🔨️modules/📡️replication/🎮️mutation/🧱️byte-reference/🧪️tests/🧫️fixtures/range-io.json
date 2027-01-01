@@ -1,0 +1,92 @@
+[
+  {
+    "size": 1,
+    "from": 0,
+    "to": 1,
+    "nodes": 0,
+    "chunks": 1,
+    "inputBytes": 1,
+    "outputBytes": 1,
+    "maximumBlobBytes": 1
+  },
+  {
+    "size": 65536,
+    "from": 0,
+    "to": 0,
+    "nodes": 0,
+    "chunks": 0,
+    "inputBytes": 0,
+    "outputBytes": 0,
+    "maximumBlobBytes": 0
+  },
+  {
+    "size": 65536,
+    "from": 7,
+    "to": 14,
+    "nodes": 0,
+    "chunks": 1,
+    "inputBytes": 65536,
+    "outputBytes": 7,
+    "maximumBlobBytes": 65536
+  },
+  {
+    "size": 65537,
+    "from": 65535,
+    "to": 65537,
+    "nodes": 1,
+    "chunks": 2,
+    "inputBytes": 65601,
+    "outputBytes": 2,
+    "maximumBlobBytes": 65536
+  },
+  {
+    "size": 131072,
+    "from": 1,
+    "to": 65537,
+    "nodes": 1,
+    "chunks": 2,
+    "inputBytes": 131136,
+    "outputBytes": 65536,
+    "maximumBlobBytes": 65536
+  },
+  {
+    "size": 134217728,
+    "from": 134217727,
+    "to": 134217728,
+    "nodes": 1,
+    "chunks": 1,
+    "inputBytes": 131072,
+    "outputBytes": 1,
+    "maximumBlobBytes": 65536
+  },
+  {
+    "size": 134217729,
+    "from": 134217727,
+    "to": 134217729,
+    "nodes": 3,
+    "chunks": 2,
+    "inputBytes": 131169,
+    "outputBytes": 2,
+    "maximumBlobBytes": 65536
+  },
+  {
+    "size": 1073741824,
+    "from": 1073676288,
+    "to": 1073741824,
+    "nodes": 2,
+    "chunks": 1,
+    "inputBytes": 131328,
+    "outputBytes": 65536,
+    "maximumBlobBytes": 65536
+  },
+  {
+    "size": 1073741824,
+    "from": 134217727,
+    "to": 134217729,
+    "nodes": 3,
+    "chunks": 2,
+    "inputBytes": 262400,
+    "outputBytes": 2,
+    "maximumBlobBytes": 65536
+  }
+]

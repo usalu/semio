@@ -1,5 +1,6 @@
 //! 🔬️ Artboard planner laws over the neutral fixture.
-use super::*;
+use semio_s_artifact_draw_drawing_editor_commands::artboard::{plan_fit, plan_size};
+use semio_s_artifact_draw_drawing_model::{snapshot::DrawingSnapshot, DrawingLayerNode};
 use semio_s_artifact_draw_drawing_model::{create_drawing_shape_layer_rect, identity::DrawingIdentity, layer_base_mut, DrawingRect};
 
 fn fixture() -> serde_json::Value {

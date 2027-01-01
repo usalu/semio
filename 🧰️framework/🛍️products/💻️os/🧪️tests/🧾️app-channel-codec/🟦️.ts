@@ -4,7 +4,7 @@
  * @see ../../🟦️.ts — the package entry the suite reads fixtures relative to
  */
 import { describe, expect, it } from "vitest";
-import { AppChannelClient, AppChannelRequestSequence, decodeAppCommand, decodeAppFrame, encodeAppCommand, encodeAppFrame } from "@semio-tech/framework/app-channel";
+import { AppChannelClient, AppChannelRequestSequence, parseMediaExportPort, qualifyMediaExportPort, decodeAppCommand, decodeAppFrame, encodeAppCommand, encodeAppFrame } from "@semio-tech/framework/app-channel";
 import { createTurnOutcomeBroadcast } from "@semio-tech/framework";
 import { source, type AppChannelHandle, type AppCommandValue, type AppFrameValue, type TurnOutcome } from "../🛠️backbone-wire-helpers/🟦️.ts";
 import { registerRoundTripsAppTypedTests } from "./🔶️round-trips-app-typed/🟦️.ts";
@@ -131,5 +131,25 @@ describe("resumable media export wire", () => {
       expect(() => decodeAppFrame(bytes.subarray(0, bytes.length - 1))).toThrow();
       expect(() => decodeAppFrame(Uint8Array.from([...bytes, 0]))).toThrow();
     }
+  });
+});
+
+
+describe("window-scoped media ports", () => {
+  it("matches the language-neutral vectors through the unchanged v29 codec", async () => {
+    const { readFileSync } = await import("node:fs");
+    const fixture = JSON.parse(readFileSync(new URL("./🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🎚️media-port-scope/🔣️.json", source.url), "utf8"));
+    for (const row of fixture.cases) {
+      if (!row.valid) { expect(() => parseMediaExportPort(row.input)).toThrow(); continue; }
+      const parsed = parseMediaExportPort(row.input);
+      expect([parsed.port, parsed.windowId, parsed.generation?.toString() ?? null]).toEqual([row.base, row.window, row.generation]);
+      if (parsed.windowId !== null && parsed.generation !== null) expect(qualifyMediaExportPort(parsed.port, parsed.windowId, parsed.generation)).toBe(row.input);
+      const command: AppCommandValue = { SubmitMediaExport: { seq: 7n, port: row.input, expected_parent_document_id: "room", expected_base_revision: 9n, checkpoint_id: null, variant: 42 } };
+      expect(decodeAppCommand(encodeAppCommand(command))).toEqual(command);
+    }
+    expect(() => parseMediaExportPort("x".repeat(4097))).toThrow();
+    expect(() => qualifyMediaExportPort("p#window-config=x", "w", 0n)).toThrow();
+    expect(qualifyMediaExportPort("p", "🎧".repeat(512), 18446744073709551615n)).toBeTruthy();
+    expect(() => qualifyMediaExportPort("p", "\ud800", 0n)).toThrow();
   });
 });

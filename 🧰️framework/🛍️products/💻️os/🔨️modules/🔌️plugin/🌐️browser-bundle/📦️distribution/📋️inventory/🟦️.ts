@@ -47,3 +47,21 @@ export async function fileDigest(path:string,signal?:AbortSignal):Promise<string
  await visitArtifactBytesV1(path,()=>{},bytes=>{hash.update(bytes);},signal);
  return hash.digest("hex");
 }
+
+/** 📡️ Consumes owned chunks from one finite, rechecked artifact descriptor. */
+export function withArtifactByteStreamV1<T>(path:string,body:(chunks:AsyncIterable<Buffer>)=>Promise<T>,signal?:AbortSignal):Promise<T>{
+ return inspectFile(path,policy.maximumOutputBytes,signal,async(file,size)=>{
+  async function* chunks(){
+   let offset=0;
+   while(offset<size){
+    signal?.throwIfAborted();
+    const buffer=Buffer.alloc(Math.min(reading.chunkBytes,size-offset));
+    const {bytesRead}=await file.read(buffer,0,buffer.length,offset);
+    if(bytesRead===0)throw Error("Artifact shrank");
+    offset+=bytesRead;
+    yield buffer.subarray(0,bytesRead);
+   }
+  }
+  return body(chunks());
+ });
+}

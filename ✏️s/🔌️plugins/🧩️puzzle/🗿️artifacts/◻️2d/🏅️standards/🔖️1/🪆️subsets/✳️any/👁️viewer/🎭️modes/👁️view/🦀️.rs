@@ -18,12 +18,12 @@ pub fn definition() -> ModeDefinition {
     ModeDefinition { id: PUZZLE2D_VIEW_MODE_VIEW.into(), label: LocalizedLabel::native("View", "Ansicht"), icon_id: "eye".into(), tools: Vec::new(), layout_id: None, commands: Vec::new() }
 }
 
-/// 🪟️ Single full-pane Board window — the read-only viewer has no quadrant layout to allocate.
+/// 🪟️ Flat board and mesh windows share one viewer stack.
 pub fn layout() -> WindowLayout {
     WindowLayout {
         root: WindowLayoutNode::Stack { size: None,
             active_window_id: None,
-            children: vec![WindowLayoutNode::Window { window_kind_id: board::WINDOW_KIND_ID.into(), title: Some("Board".into()), instance_id: None, template_id: None, corner: None }],
+            children: vec![WindowLayoutNode::Window { window_kind_id: board::FLAT_WINDOW_KIND_ID.into(), title: Some("Board".into()), instance_id: None, template_id: None, corner: None }, WindowLayoutNode::Window { window_kind_id: board::WINDOW_KIND_ID.into(), title: Some("3D".into()), instance_id: None, template_id: None, corner: None }],
         },
     }
 }

@@ -6,6 +6,21 @@ use std::{collections::BTreeMap, future::Future, pin::Pin, sync::{Arc, Mutex, at
 const MAXIMUM_PENDING: usize = 128;
 const MAXIMUM_REPLY: usize = 2048;
 type Key = (String, u32, u64);
+
+/// 📄️ The current Shell document identity supplied when the actor reply is committed.
+#[derive(Clone, Copy)]
+pub struct NativeQueryDocument<'a> {
+    pub app_id: &'a str,
+    pub generation: u64,
+    pub actor_uri: &'a str,
+    pub document_key: &'a str,
+}
+
+impl NativeQueryDocument<'_> {
+    pub(crate) fn matches(self, witness: &semio_renderer_wgpu_kernel_pool::OperationWitness) -> bool {
+        witness.matches_document(self.generation, self.actor_uri, self.document_key)
+    }
+}
 #[derive(Default)]
 struct Slot { reply: Option<Result<RequestOutcome, &'static str>>, cancelled: bool, waker: Option<Waker>, operation: Option<(semio_renderer_wgpu_kernel_pool::OperationWitness, u64, u64)>, retained: Option<Arc<semio_renderer_wgpu_kernel_pool::RetainedTerminalPage>> }
 static NEXT: AtomicU64 = AtomicU64::new(1);
@@ -39,8 +54,8 @@ pub fn reserve(plugin: &str, instance: u32) -> Result<(RequestId, NativeQueryWai
 }
 
 /// 🪢️ Binds an unsubmitted exact query wait to its mounted operation witness.
-pub fn bind_operation_scope(plugin: &str, instance: u32, req: RequestId, wait: &NativeQueryWait, bridge: &crate::ProgramBridgeEntry, witness: crate::NativeOperationWitness, operation: u64, generation: u64) -> bool {
-    if !bridge.owns_native_operation_witness(&witness, instance, operation, generation) { return false; }
+pub(crate) fn bind_operation_scope(plugin: &str, instance: u32, req: RequestId, wait: &NativeQueryWait, bridge: &crate::ProgramBridgeEntry, witness: crate::NativeOperationWitness, operation: u64, generation: u64) -> bool {
+    if bridge.plugin_id != plugin || !bridge.owns_native_operation_witness(&witness, instance, operation, generation) { return false; }
     let pending = PENDING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(slot) = pending.get(&(plugin.to_owned(), instance, req.0)) else { return false };
     if !Arc::ptr_eq(slot, &wait.slot) { return false; }
@@ -98,15 +113,71 @@ pub fn route_retained(plugin: &str, instance: u32, effects: &mut Vec<Effect>, br
     true
 }
 
+/// 🧮️ Only the issuing range can name the actor query payload.
+pub(crate) fn operation_query_payload(url: &str, payload: &str) -> bool {
+    payload == "identity" || payload == url && payload.len() <= 87 && payload.starts_with("semio-blob:")
+}
+
+fn single_bounded_response(effects: &[Effect]) -> Option<RequestId> {
+    let [Effect::Respond { req, result }] = effects else { return None };
+    let size = match result { RequestOutcome::Ok(bytes) | RequestOutcome::Err(bytes) => bytes.len() };
+    (size <= MAXIMUM_REPLY).then_some(*req)
+}
+
+/// 🔎️ Identifies the exact operation reply, including a reply whose owner was revoked after submission.
+pub fn exact_operation_response(plugin: &str, instance: u32, effects: &[Effect], bridge: &crate::ProgramBridgeEntry) -> bool {
+    if bridge.plugin_id != plugin { return false; }
+    let Some(req) = single_bounded_response(effects) else { return false };
+    let pending = PENDING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some(slot) = pending.get(&(plugin.to_owned(), instance, req.0)) else { return false };
+    let state = slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    state.retained.is_none() && state.operation.is_some()
+}
+
+fn settle_operation_reply(state: &mut Slot, result: RequestOutcome,
+    current: impl FnOnce(&semio_renderer_wgpu_kernel_pool::OperationWitness, u64, u64) -> bool,
+) {
+    let Some((witness, operation, generation)) = state.operation.take() else { return; };
+    if !state.cancelled && state.reply.is_none() {
+        state.reply = Some(if current(&witness, operation, generation) {
+            Ok(result)
+        } else {
+            Err("native-query.document-changed")
+        });
+    }
+}
+
+/// 📬️ Releases the committed slot and delivers bytes only while its operation and document remain live.
+pub fn route_operation(plugin: &str, instance: u32, effects: &mut Vec<Effect>, bridge: &crate::ProgramBridgeEntry, document: Option<NativeQueryDocument<'_>>) -> bool {
+    if bridge.plugin_id != plugin { return false; }
+    let Some(req) = single_bounded_response(effects) else { return false };
+    let key = (plugin.to_owned(), instance, req.0);
+    let mut pending = PENDING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some(slot) = pending.get(&key).cloned() else { return false };
+    let mut state = slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if state.retained.is_some() || state.operation.is_none() { return false; }
+    let Some(Effect::Respond { result, .. }) = effects.pop() else { return false };
+    pending.remove(&key);
+    settle_operation_reply(&mut state, result, |witness, operation, generation| {
+        bridge.owns_native_custody_witness(witness, instance, operation, generation)
+            && document.is_some_and(|document| document.matches(witness))
+    });
+    let wake = state.waker.take();
+    drop(state);
+    drop(pending);
+    if let Some(waker) = wake { waker.wake(); }
+    true
+}
+
 /// 🔎️ Rechecks an exact pending response against its originally bound live operation.
-pub fn exact_owned_response(plugin: &str, instance: u32, effects: &[Effect], bridge: &crate::ProgramBridgeEntry, operation: u64, generation: u64) -> bool {
+pub(crate) fn exact_owned_response(plugin: &str, instance: u32, effects: &[Effect], bridge: &crate::ProgramBridgeEntry, operation: u64, generation: u64, document: NativeQueryDocument<'_>) -> bool {
     let [Effect::Respond { req, result }] = effects else { return false };
     let size = match result { RequestOutcome::Ok(bytes) | RequestOutcome::Err(bytes) => bytes.len() };
     if size > MAXIMUM_REPLY { return false; }
     let pending = PENDING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(slot) = pending.get(&(plugin.to_owned(), instance, req.0)) else { return false };
     let state = slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    !state.cancelled && state.reply.is_none() && state.operation.as_ref().is_some_and(|(witness, owned_operation, owned_generation)| *owned_operation == operation && *owned_generation == generation && bridge.owns_native_custody_witness(witness, instance, operation, generation))
+    !state.cancelled && state.reply.is_none() && state.operation.as_ref().is_some_and(|(witness, owned_operation, owned_generation)| *owned_operation == operation && *owned_generation == generation && bridge.owns_native_custody_witness(witness, instance, operation, generation) && document.matches(witness))
 }
 
 /// ♻️ Releases a request the pool proved was never submitted to its actor.
@@ -218,6 +289,61 @@ impl Drop for NativeQueryWait {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn operation_query_requires_exactly_one_bounded_response() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔐️native-query-reply-shapes.json")).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let effects: Vec<_> = (0..row["responses"].as_u64().unwrap()).map(|_| if row["foreign"].as_bool().unwrap_or(false) { Effect::BlobLoad { req: RequestId(1), hash: "x".into() } } else { Effect::Respond { req: RequestId(1), result: RequestOutcome::Ok(vec![0; row["bytes"].as_u64().unwrap() as usize]) } }).collect();
+            assert_eq!(single_bounded_response(&effects).is_some(), row["expected"].as_bool().unwrap(), "{row}");
+        }
+    }
+
+    #[test]
+    fn operation_query_is_limited_to_its_effect_identity_or_url() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔐️native-query-reply-shapes.json")).unwrap();
+        let url = format!("semio-blob:{}:17b", "ab".repeat(32));
+        for row in fixture["queries"].as_array().unwrap() {
+            let payload = match row["payload"].as_str().unwrap() { "identity" => "identity".to_owned(), "exact" => url.clone(), "other" => format!("semio-blob:{}:17b", "cd".repeat(32)), "long" => format!("semio-blob:{}", "a".repeat(100)), _ => panic!("fixture") };
+            if row["foreign"].as_bool().unwrap_or(false) { continue; }
+            let expected_url = if row["payload"] == "long" { &payload } else { &url };
+            assert_eq!(operation_query_payload(expected_url, &payload), row["expected"].as_bool().unwrap(), "{row}");
+        }
+    }
+
+    #[test]
+    fn committed_operation_reply_retires_its_slot_even_after_cancellation() {
+        use semio_renderer_wgpu_kernel_pool::{
+            activate_operation_custody, bind_operation_window, capture_operation_witness,
+            record_operation_birth, retire_operation_custody, WindowRegistry,
+        };
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔐️native-query-reply-shapes.json")).unwrap();
+        for (index, row) in fixture["operationSettlement"].as_array().unwrap().iter().enumerate() {
+            let instance = 1_988_987 + index as u32;
+            let owner = Arc::new(());
+            let windows = WindowRegistry::default();
+            assert!(activate_operation_custody(instance, &owner, "app"));
+            assert!(record_operation_birth(instance, &owner, "app", 42, 3));
+            let window = windows.issue("plugin", instance, "app", "world").unwrap();
+            assert!(bind_operation_window("plugin", instance, &owner, "app", 42, 3, window));
+            let witness = capture_operation_witness(instance, &owner, "app", 42, 3).unwrap();
+            let mut slot = Slot {
+                operation: Some((witness, 42, 3)),
+                cancelled: row["cancelled"].as_bool().unwrap(),
+                ..Default::default()
+            };
+            settle_operation_reply(&mut slot, RequestOutcome::Ok(vec![17]), |_, _, _| row["current"].as_bool().unwrap());
+            assert!(slot.operation.is_none());
+            let result = match slot.reply {
+                Some(Ok(RequestOutcome::Ok(bytes))) if bytes == [17] => "delivered",
+                Some(Err("native-query.document-changed")) => "refused",
+                None => "retired",
+                _ => panic!("unexpected operation receipt"),
+            };
+            assert_eq!(result, row["result"].as_str().unwrap(), "{row}");
+            retire_operation_custody(instance, &owner);
+        }
+    }
 
     #[test]
     fn request_sequence_refuses_before_leaving_its_partition() {

@@ -21,7 +21,7 @@ const EPW_DOCUMENT_SCHEMA: &str = "stdio.epw";
 
 //#region 🛰️Station
 /// 📈️ The stored form of one [`WeatherSummary`].
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned)]
 pub struct StationSummary {
     pub location: String,
     pub latitude_deg: f64,
@@ -36,9 +36,60 @@ pub struct StationSummary {
     pub mean_dry_bulb_c: f64,
     pub minimum_dry_bulb_c: f64,
     pub maximum_dry_bulb_c: f64,
-    pub monthly_mean_dry_bulb_c: Vec<Option<f64>>,
+    pub monthly_mean_dry_bulb_c: [Option<f64>; 12],
     pub direct_normal_kwh_m2: f64,
     pub diffuse_horizontal_kwh_m2: f64,
+}
+
+impl From<WeatherSummary> for StationSummary {
+    fn from(summary: WeatherSummary) -> Self {
+        Self {
+            location: summary.location,
+            latitude_deg: summary.latitude_deg,
+            longitude_deg: summary.longitude_deg,
+            elevation_m: summary.elevation_m,
+            time_zone_hours: summary.time_zone_hours,
+            hours: u32::try_from(summary.hours).unwrap_or(u32::MAX),
+            first_month: summary.first_month_day.0.into(),
+            first_day: summary.first_month_day.1.into(),
+            last_month: summary.last_month_day.0.into(),
+            last_day: summary.last_month_day.1.into(),
+            mean_dry_bulb_c: summary.mean_dry_bulb_c,
+            minimum_dry_bulb_c: summary.minimum_dry_bulb_c,
+            maximum_dry_bulb_c: summary.maximum_dry_bulb_c,
+            monthly_mean_dry_bulb_c: summary.monthly_mean_dry_bulb_c,
+            direct_normal_kwh_m2: summary.direct_normal_kwh_m2,
+            diffuse_horizontal_kwh_m2: summary.diffuse_horizontal_kwh_m2,
+        }
+    }
+}
+
+impl StationSummary {
+    pub fn weather_summary(&self) -> WeatherSummary {
+        let summary = self;
+        let day = |month: u32, day: u32| (u8::try_from(month).unwrap_or_default(), u8::try_from(day).unwrap_or_default());
+        let mut monthly_mean_dry_bulb_c = [None; 12];
+        for (slot, mean) in monthly_mean_dry_bulb_c.iter_mut().zip(&summary.monthly_mean_dry_bulb_c) {
+            *slot = *mean;
+        }
+        WeatherSummary {
+            location: summary.location.clone(),
+            latitude_deg: summary.latitude_deg,
+            longitude_deg: summary.longitude_deg,
+            elevation_m: summary.elevation_m,
+            time_zone_hours: summary.time_zone_hours,
+            hours: summary.hours as usize,
+            first_month_day: day(summary.first_month, summary.first_day),
+            last_month_day: day(summary.last_month, summary.last_day),
+            mean_dry_bulb_c: summary.mean_dry_bulb_c,
+            minimum_dry_bulb_c: summary.minimum_dry_bulb_c,
+            maximum_dry_bulb_c: summary.maximum_dry_bulb_c,
+            monthly_mean_dry_bulb_c,
+            direct_normal_kwh_m2: summary.direct_normal_kwh_m2,
+            diffuse_horizontal_kwh_m2: summary.diffuse_horizontal_kwh_m2,
+        }
+    }
+
 }
 
 /// 🛰️ The station of the authored `link`: being read, read, or refused with a problem code.
@@ -66,58 +117,20 @@ impl Station {
     }
 
     /// 📥️ What the bytes the link read answered say.
-    pub fn answered(link: &str, pack: &[u8]) -> Self {
+    pub fn answered(link: String, pack: &[u8]) -> Self {
         match station_summary(pack) {
-            Some(summary) => Self::ready(link, &summary),
-            None => Self { problem: "unreadable".into(), ..Self::reading(link) },
+            Some(summary) => Self::ready(link, summary),
+            None => Self { link, problem: "unreadable".into(), summary: None },
         }
     }
 
-    pub fn ready(link: &str, summary: &WeatherSummary) -> Self {
-        let summary = StationSummary {
-            location: summary.location.clone(),
-            latitude_deg: summary.latitude_deg,
-            longitude_deg: summary.longitude_deg,
-            elevation_m: summary.elevation_m,
-            time_zone_hours: summary.time_zone_hours,
-            hours: u32::try_from(summary.hours).unwrap_or(u32::MAX),
-            first_month: summary.first_month_day.0.into(),
-            first_day: summary.first_month_day.1.into(),
-            last_month: summary.last_month_day.0.into(),
-            last_day: summary.last_month_day.1.into(),
-            mean_dry_bulb_c: summary.mean_dry_bulb_c,
-            minimum_dry_bulb_c: summary.minimum_dry_bulb_c,
-            maximum_dry_bulb_c: summary.maximum_dry_bulb_c,
-            monthly_mean_dry_bulb_c: summary.monthly_mean_dry_bulb_c.to_vec(),
-            direct_normal_kwh_m2: summary.direct_normal_kwh_m2,
-            diffuse_horizontal_kwh_m2: summary.diffuse_horizontal_kwh_m2,
-        };
-        Self { summary: Some(summary), ..Self::reading(link) }
+    /// 📦️ Moves the selected link and its owned climate into the station record.
+    pub fn ready(link: String, summary: WeatherSummary) -> Self {
+        Self { link, problem: String::new(), summary: Some(summary.into()) }
     }
 
     pub fn weather_summary(&self) -> Option<WeatherSummary> {
-        let summary = self.summary.as_ref()?;
-        let day = |month: u32, day: u32| (u8::try_from(month).unwrap_or_default(), u8::try_from(day).unwrap_or_default());
-        let mut monthly_mean_dry_bulb_c = [None; 12];
-        for (slot, mean) in monthly_mean_dry_bulb_c.iter_mut().zip(&summary.monthly_mean_dry_bulb_c) {
-            *slot = *mean;
-        }
-        Some(WeatherSummary {
-            location: summary.location.clone(),
-            latitude_deg: summary.latitude_deg,
-            longitude_deg: summary.longitude_deg,
-            elevation_m: summary.elevation_m,
-            time_zone_hours: summary.time_zone_hours,
-            hours: summary.hours as usize,
-            first_month_day: day(summary.first_month, summary.first_day),
-            last_month_day: day(summary.last_month, summary.last_day),
-            mean_dry_bulb_c: summary.mean_dry_bulb_c,
-            minimum_dry_bulb_c: summary.minimum_dry_bulb_c,
-            maximum_dry_bulb_c: summary.maximum_dry_bulb_c,
-            monthly_mean_dry_bulb_c,
-            direct_normal_kwh_m2: summary.direct_normal_kwh_m2,
-            diffuse_horizontal_kwh_m2: summary.diffuse_horizontal_kwh_m2,
-        })
+        self.summary.as_ref().map(StationSummary::weather_summary)
     }
 
     /// 🔎️ The stored station, if it is the one of the linked artifact the document names now.
@@ -144,7 +157,7 @@ impl<M: 'static, C: 'static, D: 'static> AsyncTaskSource<M, C, D> for ReadStatio
     fn run(self, context: TaskCtx) -> Self::Future {
         Box::pin(async move {
             let station = match context.host.resolve_link(self.link).await {
-                Ok(pack) => Station::answered(&self.identity, &pack),
+                Ok(pack) => Station::answered(self.identity, &pack),
                 Err(fault) => Station::refused(&self.identity, &fault.code.0),
             };
             let command = EnergyModelEditorCommand::StoreWeatherStation { windows: self.windows, station: semio_framework_pack_json::to_json_string(&station) };
@@ -160,7 +173,7 @@ pub fn station_windows(view_state: Option<&semio_plugin::ViewModel>) -> String {
 
 /// 📝️ Puts one station into every named window.
 pub fn station_writes(windows: &str, station: &str) -> Vec<EphemeralWrite> {
-    windows.split(',').filter(|window| !window.is_empty()).map(|window| EphemeralWrite::of::<EnergySimulationWindowTransientOwner>(window, EnergySimulationWindowTransientMutation::Snapshot { transient: EnergySimulationWindowTransient { station: station.to_string() } })).collect()
+    windows.split(',').filter(|window| !window.is_empty()).map(|window| EphemeralWrite::of::<EnergySimulationWindowTransientOwner>(window, EnergySimulationWindowTransientMutation::Snapshot { transient: EnergySimulationWindowTransient { station: station.to_string(), ..Default::default() } })).collect()
 }
 
 /// 🧭️ Accepts a finished read only while its full authored link is still selected.
@@ -186,16 +199,23 @@ pub fn reading_emit<M: 'static, C: 'static>(link: &store::ArtifactLink, view_sta
 }
 //#endregion 🧵️Read
 
-/// 📂️ Asks the shell to open the linked artifact, come back and then run the read.
-pub fn open_emit<M, C>(link: &store::ArtifactLink) -> Emit<M, C> {
-    let mut emit = Emit::<M, C>::default();
-    if EnergyWeatherSource::of(link) == EnergyWeatherSource::Linked {
-        emit.effects = vec![semio_framework::kernel::Effect::ReplayShellCommand {
+/// 📂️ Opens the kept weather artifact or asks the shell to resolve an external link and refresh its station.
+pub fn open_emit<M, C>(link: &store::ArtifactLink, captured: bool) -> Emit<M, C> {
+    if EnergyWeatherSource::of(link) != EnergyWeatherSource::Linked {
+        return Emit::default();
+    }
+    let effect = if captured {
+        semio_framework::kernel::Effect::ReplayShellCommand {
+            action_id: "os.open-kept-document".into(),
+            args: Some(semio_framework::dsl_value!({ "documentId": link.target.artifact_id.clone() })),
+        }
+    } else {
+        semio_framework::kernel::Effect::ReplayShellCommand {
             action_id: "os.open-artifact".into(),
             args: Some(semio_framework::dsl_value!({ "artifactRef": "s.stdio.epw@energyplus/*", "documentId": link.target.artifact_id.clone(), "schema": EPW_DOCUMENT_SCHEMA, "thenAction": READ_WEATHER_STATION_ACTION_ID })),
-        }];
-    }
-    emit
+        }
+    };
+    Emit::effect(effect)
 }
 
 //#region 🔖️Definition
@@ -208,7 +228,7 @@ pub fn station_commands() -> [CommandDefinition; 3] {
         command
     };
     [
-        command(OPEN_WEATHER_FILE_ACTION_ID, LocalizedLabel::native("Open weather file", "Wetterdatei öffnen"), LocalizedLabel::native("Opens the linked EPW weather file beside this model and reads its station.", "Öffnet die verknüpfte EPW-Wetterdatei neben diesem Modell und liest ihre Station."), Vec::new()),
+        command(OPEN_WEATHER_FILE_ACTION_ID, LocalizedLabel::native("Open weather file", "Wetterdatei öffnen"), LocalizedLabel::native("Opens the linked EPW weather file.", "Öffnet die verknüpfte EPW-Wetterdatei."), Vec::new()),
         command(READ_WEATHER_STATION_ACTION_ID, LocalizedLabel::native("Read station", "Station lesen"), LocalizedLabel::native("Reads place, coverage and climate values of the linked EPW artifact.", "Liest Ort, Zeitraum und Klimawerte des verknüpften EPW-Artefakts."), Vec::new()),
         command(
             STORE_WEATHER_STATION_ACTION_ID,
@@ -286,20 +306,26 @@ pub fn station_controls(weather: Option<&store::ArtifactLink>, station: Option<&
     let entry = |id: &str, text: &str, action: &str| -> UiAssemblyResult<BuiltNode> { semio_plugin::tree_item_with_action(id, ui_label(text)?, None, energy_model_action(action, None)?) };
     let open = || entry("energy-weather-file-open", say(locale, "Open weather file", "Wetterdatei öffnen"), OPEN_WEATHER_FILE_ACTION_ID);
     let read = || entry("energy-weather-station-read", say(locale, "Read station", "Station lesen"), READ_WEATHER_STATION_ACTION_ID);
+    let finish = |mut rows: Vec<BuiltNode>| -> UiAssemblyResult<Vec<BuiltNode>> {
+        if selected_capture {
+            rows.push(entry("energy-weather-embedded-download", say(locale, "Download embedded EPW", "Eingebettete EPW-Datei herunterladen"), semio_plugin::plugin_app_close_prelude::EXPORT_MEDIA_FILE_ACTION_ID)?);
+        }
+        Ok(rows)
+    };
     let blocked = |text: &str| -> UiAssemblyResult<BuiltNode> {
         let mut item = notice("energy-weather-station-run", text, false)?;
         item.disabled = true;
         Ok(item)
     };
-    let Some(station) = station else { return Ok(vec![open()?, read()?]) };
+    let Some(station) = station else { return finish(vec![open()?, read()?]) };
     if station.summary.is_some() {
-        return Ok(vec![open()?, read()?]);
+        return finish(vec![open()?, read()?]);
     }
     if selected_capture && !station.problem.is_empty() {
         let text = say(locale, "The linked station preview could not be read. You can still simulate with the weather in this model.", "Die verknüpfte Stationsvorschau konnte nicht gelesen werden. Sie können weiterhin mit den Wetterdaten in diesem Modell simulieren.");
-        return Ok(vec![notice("energy-weather-preview-problem", text, false)?, open()?, read()?]);
+        return finish(vec![notice("energy-weather-preview-problem", text, false)?, open()?, read()?]);
     }
-    Ok(match station.problem.as_str() {
+    finish(match station.problem.as_str() {
         "" => vec![notice("energy-weather-station-reading", say(locale, "Reading the station…", "Station wird gelesen…"), true)?],
         "unsupported" => vec![
             notice("energy-weather-station-problem", say(locale, "Imported weather is not available in the desktop app yet. Choose a built-in weather source below.", "Importiertes Wetter ist in der Desktop-App noch nicht verfügbar. Unten eine mitgelieferte Wetterquelle wählen."), false)?,

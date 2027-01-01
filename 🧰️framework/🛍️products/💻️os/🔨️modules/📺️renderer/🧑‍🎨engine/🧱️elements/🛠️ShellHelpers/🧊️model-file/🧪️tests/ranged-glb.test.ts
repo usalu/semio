@@ -2,8 +2,13 @@ import { expect, test } from "bun:test";
 import validator from "gltf-validator";
 import { Box3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { composeOriginalBrepGlbV1, modelFilesV1, normalizedOriginalModelV1, validatePickedModelsV1 } from "../🟦️.ts";
+import { composeOriginalBrepGlbV1, modelFilesV1, normalizedOriginalModelV1, validatePickedModelsV1, verifyModelGlbPreviewV1 } from "../🟦️.ts";
 import fixture from "./ranged-glb.json";
+import embedded from "./embedded-textures.json";
+import extents from "./gltf-buffer-extent.json";
+import texture from "../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set-texture.json";
+import { PNG } from "pngjs";
+import { writeGlbBlob } from "../../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-blob.ts";
 
 class ObservedFile extends File {
   readonly ranges: [number, number][] = [];
@@ -162,4 +167,90 @@ test("Puzzle validation can preview an original GLB and leave all picked bytes i
   expect(previews).toHaveLength(1);
   expect(previews[0]!.size).toBeLessThan(2048);
   expect(new Uint8Array(await original.arrayBuffer())).toEqual(bytes);
+});
+
+for (const law of embedded.cases) test("embedded texture: " + law.name, async () => {
+  const full = Uint8Array.from(texture.resources[1]!.bytes);
+  const bytes = full.subarray(0, law.extent ?? full.length);
+  const data = (body: Uint8Array, mime: string) => "data:" + mime + ";base64," + Buffer.from(body).toString("base64");
+  const isBinary = law.storage === "binary";
+  const binaryExtent = isBinary ? embedded.binaryTextureOffset + bytes.length : 36;
+  const geometry = new Uint8Array(isBinary ? embedded.binaryTextureOffset : 36);
+  new Float32Array(geometry.buffer, 0, 9).set(fixture.positions);
+  const buffers: { byteLength: number; uri?: string }[] = [{ byteLength: binaryExtent }];
+  const views: { buffer: number; byteLength: number; byteOffset?: number }[] = [{ buffer: 0, byteLength: 36 }];
+  const image: { mimeType: string; uri?: string; bufferView?: number } = { mimeType: law.mime };
+  if (isBinary) {
+    image.bufferView = 1;
+    views.push({ buffer: 0, byteOffset: embedded.binaryTextureOffset, byteLength: bytes.length });
+  } else if (law.storage === "data-buffer") {
+    const inline = new Uint8Array(embedded.inlineTextureOffset + bytes.length);
+    inline.set(bytes, embedded.inlineTextureOffset);
+    image.bufferView = 1;
+    buffers.push({ byteLength: inline.length, uri: data(inline, "application/octet-stream") });
+    views.push({ buffer: 1, byteOffset: embedded.inlineTextureOffset, byteLength: bytes.length });
+  } else image.uri = data(bytes, "image/png");
+  const document = {
+    asset: { version: "2.0" },
+    buffers, bufferViews: views, images: [image],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3" }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+  };
+  const blob = writeGlbBlob(document, isBinary ? [geometry, bytes] : [geometry]);
+  const file = new ObservedFile([blob], "texture.glb", { type: blob.type });
+  const result = verifyModelGlbPreviewV1(file, new AbortController().signal);
+  if (law.accepted) {
+    await expect(result).resolves.toBeUndefined();
+    const png = PNG.sync.read(Buffer.from(bytes));
+    expect([...png.data]).toEqual(texture.image.rgba);
+  } else await expect(result).rejects.toMatchObject({ fault: "malformed" });
+  const header = new DataView(await blob.slice(0, 20).arrayBuffer());
+  const end = 20 + header.getUint32(12, true);
+  const images = isBinary ? [[end + 8 + embedded.binaryTextureOffset, end + 8 + embedded.binaryTextureOffset + Math.min(bytes.length, 8)]] : [];
+  expect(file.ranges).toEqual([[0, 20], [20, end], [end, end + 8], ...images]);
+
+  const [picked] = await modelFilesV1([file], file.size, file.size, { signal: new AbortController().signal, progress() {} });
+  expect(picked).toEqual(law.accepted ? { name: file.name, file } : { name: file.name, refusal: "semio-refused:malformed" });
+  if (law.storage === "data-image") {
+    buffers[0]!.uri = data(geometry, "application/octet-stream");
+    const packed = normalizedOriginalModelV1(new File([JSON.stringify(document)], "texture.gltf"), 1 << 20,
+      { signal: new AbortController().signal, progress() {} });
+    if (law.accepted) await expect(packed).resolves.toHaveProperty("type", "model/gltf-binary");
+    else await expect(packed).rejects.toMatchObject({ fault: "malformed" });
+  }
+});
+
+for (const law of extents.cases) test("glTF buffer extent: " + law.name, async () => {
+  const raw = new Uint8Array(extents.largePayloadBytes);
+  new Float32Array(raw.buffer, 0, 9).set(extents.positions);
+  raw[36] = 0x7f;
+  const encoded = Buffer.from(law.source === "short" ? raw.subarray(0, 35) : raw).toString("base64");
+  const payload = law.source === "malformed-tail" ? encoded.slice(0, -4) + "AAA?" : encoded;
+  const document = {
+    asset: { version: "2.0" },
+    buffers: [{ byteLength: law.declared, uri: "data:application/octet-stream;base64," + payload }],
+    bufferViews: [{ buffer: 0, byteLength: 36 }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3" }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+  };
+  const decode = globalThis.atob;
+  let decoded = 0;
+  let packed: File | undefined;
+  globalThis.atob = body => { decoded += body.length; return decode(body); };
+  try {
+    const conversion = normalizedOriginalModelV1(new File([JSON.stringify(document)], "extent.gltf"), 1 << 20,
+      { signal: new AbortController().signal, progress() {} });
+    if (law.accept) packed = await conversion;
+    else await expect(conversion).rejects.toMatchObject({ fault: "malformed" });
+  } finally { globalThis.atob = decode; }
+  expect(decoded).toBe(law.encodedChars);
+  if (!packed) return;
+  const bytes = Buffer.from(await packed.arrayBuffer());
+  const end = 20 + bytes.readUInt32LE(12);
+  const gltf = JSON.parse(bytes.subarray(20, end).toString("utf8"));
+  expect(gltf.buffers[0].byteLength).toBe(law.declared);
+  expect([...bytes.subarray(end + 8, end + 8 + law.declared)]).toEqual([...raw.subarray(0, law.declared)]);
+  const parsed = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, "");
+  const positions = (await parsed.parser.getDependency("accessor", 0)).array;
+  expect([...positions]).toEqual(extents.positions);
 });

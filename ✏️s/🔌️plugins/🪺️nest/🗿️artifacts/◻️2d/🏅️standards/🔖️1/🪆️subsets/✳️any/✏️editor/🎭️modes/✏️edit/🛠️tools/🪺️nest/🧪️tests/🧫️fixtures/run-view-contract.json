@@ -79,6 +79,56 @@
         ]
       },
       "linearProvisional": true
+    },
+    {
+      "phase": "preparing",
+      "linearProvisional": true,
+      "linear": {
+        "placements": [],
+        "unplaced": []
+      },
+      "retainedLinear": {
+        "placements": [
+          {
+            "instance": {
+              "partId": "beam",
+              "copy": 1
+            },
+            "distance": 12.5,
+            "translation": [
+              9.0,
+              5.5
+            ],
+            "angle": 0.0
+          }
+        ],
+        "unplaced": []
+      }
+    },
+    {
+      "phase": "warming",
+      "linearProvisional": true,
+      "linear": {
+        "placements": [],
+        "unplaced": []
+      },
+      "retainedLinear": {
+        "placements": [
+          {
+            "instance": {
+              "partId": "beam",
+              "copy": 1
+            },
+            "distance": 12.5,
+            "translation": [
+              9.0,
+              5.5
+            ],
+            "angle": 0.0
+          }
+        ],
+        "unplaced": []
+      }
     }
   ],
   "invalid": [
@@ -102,6 +152,44 @@
     },
     {
       "unexpected": true
+    },
+    {
+      "phase": "done",
+      "linearProvisional": true,
+      "retainedLinear": {
+        "placements": [],
+        "unplaced": [
+          {
+            "partId": "beam",
+            "copy": 0
+          }
+        ]
+      }
+    },
+    {
+      "phase": "preparing",
+      "linearProvisional": false,
+      "retainedLinear": {
+        "placements": [],
+        "unplaced": [
+          {
+            "partId": "beam",
+            "copy": 0
+          }
+        ]
+      }
+    },
+    {
+      "phase": "preparing",
+      "linearProvisional": true,
+      "retainedLinear": {
+        "placements": [
+          {
+            "bad": 1
+          }
+        ],
+        "unplaced": []
+      }
     }
   ]
 }

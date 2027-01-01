@@ -4,6 +4,9 @@
 
 // #region 🔌️Adapters
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { BoardAnnotations } from "../../🟦️.tsx";
 import { applyBoardKey } from "../../⌨️keyboard/🟦️.ts";
 import cases from "./keys.json";
 import { board2dKindDomainById, board2dKindHoverFromElementId } from "../../🔬️board-parsing/🟦️.ts";
@@ -60,5 +63,19 @@ describe("board keyboard ownership", () => {
     const session = { cancelAreaSelect: () => row.changed, brushCycleCandidate: row.missing ? undefined : () => row.changed };
     expect(applyBoardKey(host, event, session, row.hover, row.armed, row.menu)).toBe(row.expected);
     expect(event.defaultPrevented).toBe(Boolean(row.handled) || row.expected !== "pass");
+  });
+});
+
+describe("board annotations", () => {
+  it("renders the projected text at its screen position and leaves unlabeled boards empty", () => {
+    const frame = JSON.stringify({ edges: [{ id: "edge", text: "bond → joint · forbidden group G", x: 120, y: 80 }] });
+    const markup = renderToStaticMarkup(createElement(BoardAnnotations, { frame }));
+    expect(markup).toContain("bond → joint · forbidden group G");
+    expect(markup).toContain("left:120px;top:80px");
+    expect(markup).toContain("pointer-events-none");
+    const port = renderToStaticMarkup(createElement(BoardAnnotations, { frame: JSON.stringify({ handles: [{ id: "port", text: "out: wire → cable (ANY, FREE)", x: 30, y: 40 }] }) }));
+    expect(port).toContain("out: wire → cable (ANY, FREE)");
+    expect(port).toContain("left:30px;top:40px");
+    expect(renderToStaticMarkup(createElement(BoardAnnotations, { frame: JSON.stringify({ edges: [] }) }))).toBe("");
   });
 });

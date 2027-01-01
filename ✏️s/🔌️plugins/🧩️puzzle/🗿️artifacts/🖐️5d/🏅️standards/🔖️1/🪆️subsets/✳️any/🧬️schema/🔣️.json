@@ -321,6 +321,10 @@
             }
           ]
         },
+        "representationId": {
+          "x-semio-ui": { "label": { "en": "Representation", "de": "Darstellung" } },
+          "anyOf": [{ "type": "string" }, { "type": "null" }]
+        },
         "orientation": {
           "x-semio-ui": { "label": { "en": "Orientation", "de": "Ausrichtung" } },
           "anyOf": [

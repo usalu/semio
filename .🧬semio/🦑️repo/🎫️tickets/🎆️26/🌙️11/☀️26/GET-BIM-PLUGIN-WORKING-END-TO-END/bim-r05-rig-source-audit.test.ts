@@ -1,0 +1,26 @@
+import {expect,test} from "bun:test";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+import Parser from "web-tree-sitter";
+const root=import.meta.dirname, gen=join(root,"\u{1f5d1}\uFE0Fgenerated"), objects=join(gen,"sheet-objects");
+const read=(p:string)=>readFileSync(p), hash=(x:Uint8Array|string)=>Bun.SHA256.hash(x,"hex");
+test("r05 pins Section, route, rig and native regression source together",async()=>{
+ const selection=read(join(gen,"bim-release-selection-r05.json")), review=read(join(gen,"bim-release-review-r05.json"));
+ expect(hash(selection)).toBe("a07f766a1b893c5b8d9332aa438a9c558f725aa2e85807c7a7fbbfa43f5d8bb6");expect(hash(review)).toBe("6dc7f6514cbb89c0ce20ce674da5fa0ada505bd9343679ee8ccc4da93ce10820");expect(JSON.parse(selection.toString()).reviewPin).toBe(hash(review));
+ const rows=JSON.parse(review.toString()).changes;
+ const lookup=(suffix:string,expected:string)=>{const r=rows.find((x:any)=>x.path.endsWith(suffix));expect(r.after).toBe(expected);const bytes=read(join(objects,r.after));expect(hash(bytes)).toBe(expected);return bytes.toString()};
+ const section=lookup("\u{1f9f5}\uFE0Fgestures/\u{1f980}\uFE0F.rs","b7d89b95a076dbd035afd36a6b32d47cbbd6ec3ac800dcd3bc771ffadb6dc4fd");
+ const route=lookup("\u{1f9f5}\uFE0Fgestures/\u{1f300}\uFE0Froute/\u{1f980}\uFE0F.rs","67cd7fe81b1bb0234624a6278baa41633bdbbb988baa19e57d851121897083a7");
+ const rigTest=lookup("\u{1f9f5}\uFE0Fgestures/\u{1f300}\uFE0Froute/\u{1f9ea}\uFE0Ftests/\u{1f52c}\uFE0Funit/\u{1f980}\uFE0F.rs","355dbd79326984249273924cf8d93ead88ffcac568d12cb4cad8aea354147b3c");
+ const session=lookup("\u{1f9f5}\uFE0Fgestures/\u{1f9ed}\uFE0Fsession/\u{1f980}\uFE0F.rs","62fb4cc8e4a049c29cabab1c8d2995e41b86743970e88b40813731c792f4ff3a");
+ const path="\u270F\uFE0Fs/\u{1f50c}\uFE0Fplugins/\u{1f3d9}\uFE0Fbim/\u{1f5ff}\uFE0Fartifacts/\u{1f3e2}\uFE0Fmodel/\u{1f3c5}\uFE0Fstandards/\u{1f516}\uFE0F1/\u{1fa86}\uFE0Fsubsets/\u2733\uFE0Fany/\u270F\uFE0Feditor/\u{1f9ea}\uFE0Ftests/\u{1f9f0}\uFE0Ffixture/\u{1f3d7}\uFE0Fmodel/\u{1f980}\uFE0F.rs", stage=JSON.parse(read(join(gen,"am/01/stage.json")).toString());
+ const rigPin="50988071eeca12a73fb99944994ac798bc7d26ff39154c16fb3bfc09cbd1536d";expect(stage.objects[path]).toBe(rigPin);expect(rows.find((r:any)=>r.path===path)).toBeUndefined();const rig=read(join(gen,"am/01/objects",rigPin)).toString();expect(hash(rig)).toBe(rigPin);
+ const mirrorPin="b5bfdbeb5cc39c1f4e7631508510ea28ddc22e377fb32cff2a5d55ed71d21647";
+ const mirrorPath="\u270F\uFE0Fs/\u{1f50c}\uFE0Fplugins/\u{1f3d9}\uFE0Fbim/\u{1f5ff}\uFE0Fartifacts/\u{1f3e2}\uFE0Fmodel/\u{1f3c5}\uFE0Fstandards/\u{1f516}\uFE0F1/\u{1fa86}\uFE0Fsubsets/\u2733\uFE0Fany/\u270F\uFE0Feditor/\u{1f9f5}\uFE0Fgestures/\u{1f9ea}\uFE0Ftests/\u{1f52c}\uFE0Funit/\u{1f4e6}\uFE0Fpackages/\u{1f980}\uFE0Frust/\u{1fa9e}\uFE0Fmirror/\u{1f980}\uFE0F.rs";
+ expect(stage.objects[mirrorPath]).toBe(mirrorPin);expect(rows.find((r:any)=>r.path===mirrorPath)).toBeUndefined();const mirror=read(join(gen,"am/01/objects",mirrorPin)).toString();expect(hash(mirror)).toBe(mirrorPin);expect(mirror).toContain('#[path = "../../../../../\u{1f300}\uFE0Froute/\u{1f9ea}\uFE0Ftests/\u{1f52c}\uFE0Funit/\u{1f980}\uFE0F.rs"]');
+ expect(rig).toContain("pub surface: Surface");expect(rig).toContain("pub preview: Preview");expect(rig).toContain("self.send(ToolEvent::Finish)");expect(rig).toContain("self.preview = preview;");
+ expect(rigTest).toContain('Surface::Plan { storey: "missing".into() }');expect(session).toContain("self.snapshot.storeys.contains_key(*storey)");
+ expect(route).toContain("ToolEvent::Double(_) | ToolEvent::Finish => self.commit(ctx)");expect(route).toContain("marks.extend(self.plan().into_iter().map(|at| Mark::dot(at, Style::Handle)))");
+ const turn=section.slice(section.indexOf("pub fn advance_section_outline"));expect(turn.indexOf("work.outline_insert_quote(OUTLINE_KEY_BODY_BYTES)?")).toBeLessThan(turn.indexOf("Shown::of(snapshot"));
+ await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load("node_modules/tree-sitter-wasms/out/tree-sitter-rust.wasm"));for(const s of [section,route,rigTest,session,rig]){const tree=parser.parse(s);expect(tree.rootNode.hasError()).toBe(false);tree.delete()}parser.delete();
+});

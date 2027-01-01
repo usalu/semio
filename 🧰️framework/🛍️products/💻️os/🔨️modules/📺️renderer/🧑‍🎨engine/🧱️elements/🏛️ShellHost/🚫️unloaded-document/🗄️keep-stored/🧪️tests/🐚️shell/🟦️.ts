@@ -3,6 +3,8 @@ import { Blob as NodeBlob } from "node:buffer";
 import { decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FolderArchivePersistenceV1, FolderReadBackRouteV1 } from "../../../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
+import { createDocumentLoadGateV1 } from "../../../../⏳️document-load-gate/🟦️.ts";
+import { createDocumentSwitchesV1 } from "../../../../🔀️document-switch/🟦️.ts";
 import { handleDocumentEventMessage } from "../../../../🧵️backbone-worker/📬️document-event-messages/🟦️.ts";
 import { unloadedDocumentsV1 } from "../../../🟦️.ts";
 import { documentOpeningV1 } from "../../../../🛟️browser-recovery/🟦️.ts";
@@ -42,6 +44,7 @@ class Visit {
   }
 
   readonly plugin = {
+    pluginId: "bim",
     readAppDocumentArchive: async () => decodeDocumentArchiveBytes(archiveOf(this.content)),
     readAppDocumentIdentity: async () => ({ app_instance_id: 1, parent_document_id: this.identity }),
     mergeAppDocumentArchive: async () => ({ kind: "merged" as const, merged: 0, ahead: 1 }),
@@ -50,6 +53,10 @@ class Visit {
   readonly session = { pluginId: "bim", instanceId: 1, app: { id: "s.bim.house@1/*#editor", label: { en: "House" } } };
 
   readonly core = {
+    sessionRef: { current: this.session },
+    documents: { takesLoadedArchiveV1: () => false, documentSwitchesV1: createDocumentSwitchesV1() },
+    keyboard: { held: { finishFor: async () => {} } },
+    documentLoadGateRef: { current: createDocumentLoadGateV1() },
     localDocumentOwnerRegistry: { acquire: () => ({}) },
     localSourceRevisions: { acquire: () => null },
     documentTransferRef: { current: { notifyDocumentTransfer: () => {}, trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: () => {}, finish: () => {} }) } },
@@ -136,8 +143,7 @@ describe("the person's way on", () => {
       await vi.waitFor(() => expect(downloads).toHaveLength(1));
       await expectPortableDownload("new, gathered");
       rows()[0]!.keep!();
-      await settle();
-      await settle();
+      await vi.waitFor(() => expect(rows()[0]?.kept).toBeDefined());
       expect(rows()).toHaveLength(1);
       expect(rows()[0]).toMatchObject({ keeping: false, kept: { name: "house.kept-2026-12-24".replace("2026-12-24", new Date().toISOString().slice(0, 10)) } });
       expect(rows()[0]!.keep).toBeUndefined();

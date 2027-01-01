@@ -1,13 +1,17 @@
 /** 🖱️ Board2dHost context menu and drop: the context menu handler, the catalogue drop preview and drop handlers, the host registration, the pointer tracking and the tool-run trace lanes. */
+import { editorMenuAnchor, editorMenuKey } from "../../⌨️editor-input/menu.ts";
+import { captureEditorSurfaceOwner } from "../../⌨️editor-input/🟦️.ts";
+import { asPersonChoice } from "../../🗣️Interpreter/🙋️person-choice/🟦️.ts";
+import { boardDeleteMenuAction } from "../⌨️keyboard/delete-menu.ts";
 import { usePreviewChannel } from "../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
-import { useCallback, useEffect, useMemo, type DragEvent, type MouseEvent } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useMemo, useRef, type DragEvent, type KeyboardEvent, type MouseEvent } from "../../⚛️react-port/🟦️.ts";
 import { type CanvasPickTarget, CATALOGUE_DRAG_MIME, useCatalogueDrag } from "@semio-tech/ui-react";
 import { suggestionSubmenuTarget } from "../../🎣️suggestion-submenu/🟦️.ts";
 import { parseSelectionIds } from "../../🖋️InkCanvasHost/🧾️ink-model/🟦️.ts";
 import { useToolRunTraceCursorEcho } from "../../⏯️tool-run-trace/🟦️.tsx";
 import { board2dToolRunTracePathForShape, board2dToolRunTraceShapes } from "../⏯️tool-run-trace/🟦️.tsx";
 import { useWindowSurfaceMenuV1 } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
-import { board2dVitals, type BoardDropPayload, parseBoardCamera, parseBoardCatalogueDragPayload } from "../🔬️board-parsing/🟦️.ts";
+import { type BoardDropPayload, parseBoardCamera, parseBoardCatalogueDragPayload } from "../🔬️board-parsing/🟦️.ts";
 import { boardCatalogueDropHostContainsPoint, boardCatalogueDropPointOverRect, type BoardCatalogueDropRect, boardDropPreviewJson, boardScreenToWorld, registerBoardCatalogueDropHost } from "../📍️drop-and-camera/🟦️.ts";
 import { pushBoardDropPreview } from "../🔄️session-sync/🟦️.ts";
 import type { BoardCore4 } from "../👆️board-pointer-and-keyboard/🟦️.ts";
@@ -17,55 +21,75 @@ import type { BoardCore4 } from "../👆️board-pointer-and-keyboard/🟦️.ts
 export function useBoardContextMenuAndDrop(core: BoardCore4) {
   const transfer = useCatalogueDrag();
   const previewChannel = usePreviewChannel(core.node.controllerId);
-  const { containerRef, dispatch, localSelectionJson, mapContextMenu, node, peerScope, readContainerSize, requestContextMenu, scene, sceneRef, sessionRef, setContextMenu, setLocalSelectionJson, shellContextMenuFallback, windowInstanceId } = core;
+  const { canvasRef, containerRef, dispatch, granularityByIdRef, mapContextMenu, node, peerScope, readContainerSize, requestContextMenu, scene, sceneRef, sessionRef, setContextMenu, setLocalSelectionJson, shellContextMenuFallback, selectionRef, windowInstanceId } = core;
 
   //#region ContextMenu
-  const startMenu = useWindowSurfaceMenuV1(node.controllerId, node.surfaceId, !!scene?.interactive && !!requestContextMenu, setContextMenu);
-  const onContextMenu = useCallback(
-    (event: MouseEvent<HTMLDivElement>): void => {
-      if (!scene?.interactive || !requestContextMenu) return;
+  const menuEnabled = Boolean(scene?.interactive && requestContextMenu);
+  const startMenu = useWindowSurfaceMenuV1(node.controllerId, node.surfaceId, menuEnabled, setContextMenu);
+  const openMenuAt = useCallback(
+    (host: HTMLDivElement, point: { readonly x: number; readonly y: number }, pointer: boolean, focusTarget?: HTMLElement): boolean => {
+      if (!scene?.interactive || !requestContextMenu) return false;
       const session = sessionRef.current;
-      if (!session?.pickTargetsAtScreenJson) return;
-      const pickTargetsAtScreenJson = session.pickTargetsAtScreenJson.bind(session);
-      event.preventDefault();
-      event.stopPropagation();
-      const { clientX: x, clientY: y, currentTarget: host } = event;
+      if (!session || (pointer && !session.pickTargetsAtScreenJson)) return false;
+      const { x, y } = point;
+      const accepted = granularityByIdRef.current;
+      let menuSelection = selectionRef.current;
       void startMenu(host, async (openMenu) => {
         const rect = host.getBoundingClientRect();
         const sx = x - rect.left;
         const sy = y - rect.top;
-        const world = boardScreenToWorld(session.cameraJson(), { w: rect.width, h: rect.height }, { x: sx, y: sy });
+        const world = pointer ? boardScreenToWorld(session.cameraJson(), { w: rect.width, h: rect.height }, { x: sx, y: sy }) : undefined;
         let targets: CanvasPickTarget[] = [];
         try {
-          targets = JSON.parse(pickTargetsAtScreenJson(sx, sy)) as CanvasPickTarget[];
+          const picked: unknown = pointer ? JSON.parse(session.pickTargetsAtScreenJson?.(sx, sy) ?? "[]") : [];
+          if (Array.isArray(picked)) targets = picked.filter(target => target && typeof target.domain === "string" && typeof target.id === "string");
         } catch {
           targets = [];
         }
         const [primaryHit] = targets;
-        let selectionIds = parseSelectionIds(localSelectionJson ?? scene.selectionJson);
+        let selectionIds = parseSelectionIds(menuSelection.json);
+        if (!pointer) selectionIds = selectionIds.filter(id => {
+          const domain = accepted.get(id);
+          return domain === "node" || domain === "edge" || domain === "handle";
+        });
         if (primaryHit && !selectionIds.includes(primaryHit.id)) {
           selectionIds = [primaryHit.id];
           if (session.setSelectionIdsJsonSilent) {
             const selectionJson = JSON.stringify(selectionIds);
             session.setSelectionIdsJsonSilent(selectionJson);
             setLocalSelectionJson(selectionJson);
+            menuSelection = selectionRef.current;
           }
           try {
             session.renderFrame();
           } catch {}
           dispatch("applyBoardEvents", { eventsJson: JSON.stringify([{ name: "select", payload: { ids: selectionIds, exitHighlightIds: [] } }]) });
         }
-        const hits = targets.map((target) => ({ domain: target.domain, id: target.id, label: target.label }));
+        const hits = targets.map(({ domain, id, label }) => ({ domain, id, label }));
+        const hitDomains = new Map<string, string>();
+        for (const { id, domain } of hits) {
+          const earlier = hitDomains.get(id);
+          hitDomains.set(id, earlier && earlier !== domain ? "ambiguous" : domain);
+        }
+        const byDomain = new Map<string, string[]>();
+        for (const id of selectionIds) {
+          const snapshotDomain = accepted.get(id);
+          const hitDomain = hitDomains.get(id);
+          const domain = snapshotDomain && hitDomain && snapshotDomain !== hitDomain ? "ambiguous" : snapshotDomain ?? hitDomain ?? "unknown";
+          const ids = byDomain.get(domain);
+          if (ids) ids.push(id);
+          else byDomain.set(domain, [id]);
+        }
         const suggest = { target: null as string | null };
         const menu = await openMenu(
           requestContextMenu,
           {
-            menu: { id: "board2d", args: world },
+            menu: { id: "board2d", ...(pointer ? { args: world } : {}) },
             surface: {
               surfaceId: node.surfaceId,
               kind: "board2d",
               hits,
-              selection: selectionIds.length > 0 ? [{ domain: "node", ids: selectionIds }] : [],
+              selection: Array.from(byDomain, ([domain, ids]) => ({ domain, ids })),
             },
             point: { x, y },
           },
@@ -79,10 +103,77 @@ export function useBoardContextMenuAndDrop(core: BoardCore4) {
         if (sessionRef.current === session && sceneRef.current?.interactive) {
           setContextMenu({ x, y, ...menu, suggestTarget: suggest.target });
         }
-      });
+      }, focusTarget, () => sessionRef.current === session && granularityByIdRef.current === accepted && selectionRef.current === menuSelection);
+      return true;
     },
-    [startMenu, dispatch, localSelectionJson, mapContextMenu, node.surfaceId, requestContextMenu, scene?.interactive, scene?.selectionJson, sceneRef, sessionRef, setContextMenu, setLocalSelectionJson, shellContextMenuFallback],
+    [startMenu, dispatch, selectionRef, granularityByIdRef, mapContextMenu, node.surfaceId, requestContextMenu, scene?.interactive, sceneRef, sessionRef, setContextMenu, setLocalSelectionJson, shellContextMenuFallback],
   );
+  const onContextMenu = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    const host = event.currentTarget;
+    const pointer = event.button === 2 || event.ctrlKey ||
+      ("pointerType" in event.nativeEvent && event.nativeEvent.pointerType === "touch");
+    const focusTarget = !pointer && event.target instanceof HTMLElement ? event.target : undefined;
+    if (!openMenuAt(host, pointer ? { x: event.clientX, y: event.clientY } : editorMenuAnchor(host), pointer, focusTarget)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, [openMenuAt]);
+  const deleteRequest = useRef(0);
+  const deletePending = useRef(false);
+  useEffect(() => () => { deleteRequest.current += 1; deletePending.current = false; }, [node.controllerId, node.surfaceId, windowInstanceId]);
+  const ownsDeleteTarget = useCallback((target: HTMLElement): boolean => {
+    const host = containerRef.current;
+    return !!host && host.contains(target) && target.ownerDocument.activeElement === target && (target === canvasRef.current || (target.getAttribute("role") === "listbox" && !!target.closest("[data-canvas-outline]")));
+  }, [canvasRef, containerRef]);
+  const requestDelete = useCallback((target: HTMLElement): boolean => {
+    const host = containerRef.current;
+    const session = sessionRef.current;
+    const canvas = canvasRef.current;
+    if (!host || !canvas || !ownsDeleteTarget(target) || !scene?.interactive || !requestContextMenu || !session || session.defersDescriptorSyncFromJs?.() || deletePending.current) return false;
+    const accepted = granularityByIdRef.current;
+    const selection = selectionRef.current;
+    const grouped = new Map<string, string[]>();
+    for (const id of parseSelectionIds(selection.json)) {
+      const domain = accepted.get(id);
+      if (domain !== "node" && domain !== "edge" && domain !== "handle") continue;
+      const ids = grouped.get(domain);
+      if (ids) ids.push(id); else grouped.set(domain, [id]);
+    }
+    if (!grouped.has("node") && !grouped.has("edge")) return false;
+    const owns = captureEditorSurfaceOwner(host, target);
+    const request = ++deleteRequest.current;
+    deletePending.current = true;
+    const point = editorMenuAnchor(canvas);
+    void requestContextMenu({ menu: { id: "board2d" }, surface: { surfaceId: node.surfaceId, kind: "board2d", hits: [], selection: Array.from(grouped, ([domain, ids]) => ({ domain, ids })) }, point }).then(items => {
+      if (deleteRequest.current !== request || !owns(target) || !ownsDeleteTarget(target) || sessionRef.current !== session || !sceneRef.current?.interactive || granularityByIdRef.current !== accepted || selectionRef.current !== selection) return;
+      const item = boardDeleteMenuAction(items);
+      if (item?.action) asPersonChoice(() => dispatch(item.action!, item.args));
+    }).catch(() => {}).finally(() => { if (deleteRequest.current === request) deletePending.current = false; });
+    return true;
+  }, [canvasRef, containerRef, dispatch, granularityByIdRef, node.surfaceId, ownsDeleteTarget, requestContextMenu, scene?.interactive, sceneRef, selectionRef, sessionRef]);
+  const onContextMenuKey = useCallback((event: KeyboardEvent<HTMLElement>) => {
+    const host = containerRef.current;
+    const target = event.target instanceof HTMLElement ? event.target : event.currentTarget;
+    if ((event.key === "Delete" || event.key === "Backspace") && !event.nativeEvent.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && !event.defaultPrevented && ownsDeleteTarget(target) && scene?.interactive) {
+      if (event.repeat || deletePending.current || requestDelete(target)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      return;
+    }
+    const activeId = target.getAttribute("aria-activedescendant");
+    const active = activeId ? target.ownerDocument.getElementById(activeId) : null;
+    const anchor = active && target.contains(active) ? active : target;
+    if (!host || !editorMenuKey(event) || !openMenuAt(host, editorMenuAnchor(anchor), false, target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, [containerRef, openMenuAt, ownsDeleteTarget, requestDelete, scene?.interactive]);
+  const onOutlineContextMenu = useCallback((event: MouseEvent<HTMLElement>) => {
+    const host = containerRef.current;
+    const target = event.target instanceof HTMLElement ? event.target : event.currentTarget;
+    if (!host || !openMenuAt(host, editorMenuAnchor(target), false, target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, [containerRef, openMenuAt]);
   //#endregion ContextMenu
 
   //#region DropPreviewHandlers
@@ -205,11 +296,12 @@ export function useBoardContextMenuAndDrop(core: BoardCore4) {
   }, [transfer, clearCatalogueDropPreview, previewChannel, placeCatalogueDrop, previewCatalogueDropAt]);
   //#endregion DropPreviewHandlers
 
-  const toolRunTraceCamera = useMemo(() => parseBoardCamera(scene?.cameraJson ?? "") ?? { x: 0, y: 0, zoom: 1 }, [scene?.cameraJson]);
-  const boardVitals = useMemo(() => board2dVitals(scene?.snapshotJson ?? ""), [scene?.snapshotJson]);
-  const toolRunTracePathForShape = useMemo(() => board2dToolRunTracePathForShape(board2dToolRunTraceShapes(scene?.glyphCatalogsJson ?? "")), [scene?.glyphCatalogsJson]);
+  const cameraJson = core.presentedViewport?.cameraJson ?? scene?.cameraJson ?? "";
+  const overlayCamera = useMemo(() => parseBoardCamera(cameraJson) ?? { x: 0, y: 0, zoom: 1 }, [cameraJson]);
+  const { acceptedGlyphCatalogsJson } = core;
+  const toolRunTracePathForShape = useMemo(() => board2dToolRunTracePathForShape(board2dToolRunTraceShapes(acceptedGlyphCatalogsJson)), [acceptedGlyphCatalogsJson]);
   const onToolRunTraceCursor = useToolRunTraceCursorEcho(windowInstanceId);
-  return { boardVitals, onContextMenu, onDragLeave, onDragOver, onDrop, onToolRunTraceCursor, toolRunTraceCamera, toolRunTracePathForShape };
+  return { menuEnabled, onContextMenu, onContextMenuKey, onOutlineContextMenu, onDragLeave, onDragOver, onDrop, onToolRunTraceCursor, overlayCamera, toolRunTracePathForShape };
 }
 
 export type BoardCore5 = BoardCore4 & ReturnType<typeof useBoardContextMenuAndDrop>;

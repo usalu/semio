@@ -1,0 +1,9 @@
+{
+  "schema": "semio.test.ifc-concave-face-shell/v1",
+  "item": 2600,
+  "faces": 9,
+  "vertices": 14,
+  "triangles": 24,
+  "capTriangles": 10,
+  "volume": 36
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+      "before": "47c4bac14bf62524dfb4be4ee9555734899e8d388aa675b6d2143af20b15f940",
+      "after": "c1972696bf197246be8ec6f94a87b4a9b783dccaaa2a7d201efdde47c7e072f5",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🌳️canvas-outline/🦀️.rs",
+      "before": "8411d480978c4be0346def9b8d0117a0ac06a8daa7765e7adcfb41b5197fc0f1",
+      "after": "12a6c6b387dd987c51194cd67d36646b0af8a193878ecfc320e062b574afc849",
+      "source": "object"
+    }
+  ]
+}

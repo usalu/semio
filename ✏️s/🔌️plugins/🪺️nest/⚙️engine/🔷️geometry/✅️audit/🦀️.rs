@@ -7,6 +7,84 @@ use semio_s_plugin_nest_foundation::{trig, ViolationKind};
 pub const EPSILON: f64 = 2e-8;
 type Ring = Vec<Point>;
 
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
+
+#[cfg(test)]
+mod flatten_bounds_tests {
+    use super::*;
+
+    #[test]
+    fn staged_bounds_match_finished_ring() {
+        let contours = [
+            Contour::polygon(&[[0., 0.]]),
+            Contour::polygon(&[[0., 0.], [3., 0.], [1., 2.], [-5e-10, -5e-10]]),
+            Contour::rectangle(3., 2.),
+            Contour::circle([2., 4.], 3.),
+        ];
+        for contour in contours {
+            for budget in [1, 3, 32] {
+                let mut cursor = AuditFlattenCursor::new(contour.start, 0.01);
+                while !cursor.advance(&contour, budget).1 {}
+                let (ring, bounds) = cursor.into_ring_with_bounds().ok().unwrap();
+                assert_eq!(bounds, AuditBounds::of(std::slice::from_ref(&ring)));
+            }
+        }
+    }
+
+    #[test]
+    fn staged_region_matches_batch_and_retires() {
+        let outer = vec![[0., 0.], [3., 0.], [3., 2.], [2., 1.], [1., 2.], [0., 2.]];
+        let hole = vec![[1., 0.5], [2., 0.5], [2., 0.7], [1., 0.7]];
+        for rings in [vec![], vec![vec![]], vec![vec![[2., 3.]]], vec![outer.clone()], vec![outer, vec![], hole]] {
+            let bounds = AuditBounds::of(&rings);
+            let expected = AuditRegion::new(rings.clone());
+            for budget in [1, 2, 7, 100] {
+                let mut cursor = AuditRegionPreparation::new(rings.clone(), bounds);
+                assert_eq!(cursor.advance(0), (0, false));
+                loop {
+                    let (spent, done) = cursor.advance(budget);
+                    assert!(spent <= budget);
+                    if done { break; }
+                }
+                let actual = cursor.into_region().ok().unwrap();
+                assert_eq!(actual.rings(), expected.rings());
+                assert_eq!(actual.bounds(), expected.bounds());
+                assert_eq!(actual.indexed_edges(), expected.indexed_edges());
+                assert_eq!(actual.probes(), expected.probes());
+            }
+            for steps in [0, 3, 10, 30] {
+                let mut cursor = AuditRegionPreparation::new(rings.clone(), bounds);
+                cursor.advance(steps);
+                while cursor.retire_one() {}
+                assert!(cursor.rings.is_empty() && cursor.levels.is_empty() && cursor.hits.is_empty() && cursor.indexed.is_empty() && cursor.probes.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn staged_sort_preserves_total_order_and_stability() {
+        let inputs = [vec![], vec![0.], vec![f64::NAN, -0., 0., f64::NEG_INFINITY, 2., f64::from_bits(0xfff8000000000001), 2., f64::INFINITY]];
+        for values in inputs {
+            let rows: Vec<_> = values.into_iter().enumerate().map(|(i, value)| (value, i)).collect();
+            let mut expected = rows.clone();
+            expected.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut sorter = StableSort::new(rows);
+            while !sorter.advance(|a, b| a.0.total_cmp(&b.0)) {}
+            assert_eq!(sorter.source.iter().map(|(v, i)| (v.to_bits(), i)).collect::<Vec<_>>(), expected.iter().map(|(v, i)| (v.to_bits(), i)).collect::<Vec<_>>());
+        }
+        for n in 0..128 {
+            let rows: Vec<_> = (0..n).map(|i| (((i * 37 + n * 11) % 17) as f64, i)).collect();
+            let mut expected = rows.clone();
+            expected.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut sorter = StableSort::new(rows);
+            while !sorter.advance(|a, b| a.0.total_cmp(&b.0)) {}
+            assert_eq!(sorter.source, expected);
+        }
+    }
+}
+
 enum AuditCurve {
     Arc { to: Point, centre: Point, half: f64, spoke: Point },
     Quadratic { from: Point, control: Point, to: Point },
@@ -17,6 +95,7 @@ enum AuditCurve {
 pub struct AuditFlattenCursor {
     fine: f64,
     ring: Vec<Point>,
+    bounds: AuditBounds,
     from: Point,
     edge: usize,
     curve: Option<AuditCurve>,
@@ -31,11 +110,14 @@ impl AuditFlattenCursor {
 
     /// 🌱️ Starts an audit contour using the auditor's finer tolerance.
     pub fn new(start: Point, tolerance: f64) -> Self {
-        Self { fine: tolerance / 10.0, ring: vec![start], from: start, edge: 0, curve: None, sample: 0, count: 0, done: false }
+        Self { fine: tolerance / 10.0, ring: vec![start], bounds: AuditBounds::empty(), from: start, edge: 0, curve: None, sample: 0, count: 0, done: false }
     }
 
     fn push(&mut self, point: Point) {
-        if self.ring.last().is_none_or(|last| !((point[0] - last[0]).abs() <= 1e-9 && (point[1] - last[1]).abs() <= 1e-9)) { self.ring.push(point); }
+        if self.ring.last().is_none_or(|last| !((point[0] - last[0]).abs() <= 1e-9 && (point[1] - last[1]).abs() <= 1e-9)) {
+            if let Some(&last) = self.ring.last() { self.bounds.add(last); }
+            self.ring.push(point);
+        }
     }
 
     /// ⏱️ Emits at most one sample or performs one transition per unit; keep the contour unchanged.
@@ -95,6 +177,7 @@ impl AuditFlattenCursor {
                 }
             } else {
                 if self.ring.len() > 1 && (self.ring[0][0] - self.ring[self.ring.len() - 1][0]).abs() <= 1e-9 && (self.ring[0][1] - self.ring[self.ring.len() - 1][1]).abs() <= 1e-9 { self.ring.pop(); }
+                if let Some(&last) = self.ring.last() { self.bounds.add(last); }
                 self.done = true;
             }
             spent += 1;
@@ -105,6 +188,11 @@ impl AuditFlattenCursor {
     /// 📤️ Returns the completed ring or the unfinished cursor.
     pub fn into_ring(self) -> Result<Vec<Point>, Self> {
         if self.done { Ok(self.ring) } else { Err(self) }
+    }
+
+    /// 📦️ Returns the completed ring and its exact bounds or the unfinished cursor.
+    pub fn into_ring_with_bounds(self) -> Result<(Vec<Point>, AuditBounds), Self> {
+        if self.done { Ok((self.ring, self.bounds)) } else { Err(self) }
     }
 }
 
@@ -118,14 +206,20 @@ pub struct AuditBounds {
 type Bounds = AuditBounds;
 
 impl Bounds {
+    fn empty() -> Self { Self { low: [f64::INFINITY; 2], high: [f64::NEG_INFINITY; 2] } }
+
+    fn add(&mut self, point: Point) {
+        for axis in 0..2 {
+            self.low[axis] = self.low[axis].min(point[axis]);
+            self.high[axis] = self.high[axis].max(point[axis]);
+        }
+    }
+
     /// 📐️ Finds the enclosing bounds of the supplied rings.
     pub fn of(rings: &[Vec<Point>]) -> Self {
-        let mut bounds = Self { low: [f64::INFINITY; 2], high: [f64::NEG_INFINITY; 2] };
+        let mut bounds = Self::empty();
         for point in rings.iter().flatten() {
-            for axis in 0..2 {
-                bounds.low[axis] = bounds.low[axis].min(point[axis]);
-                bounds.high[axis] = bounds.high[axis].max(point[axis]);
-            }
+            bounds.add(*point);
         }
         bounds
     }
@@ -146,6 +240,178 @@ pub struct AuditRegion {
 }
 
 type Region = AuditRegion;
+
+struct StableSort<T> {
+    source: Vec<T>,
+    target: Vec<T>,
+    width: usize,
+    start: usize,
+    left: usize,
+    right: usize,
+}
+
+impl<T: Copy> StableSort<T> {
+    fn new(source: Vec<T>) -> Self {
+        let target = Vec::with_capacity(source.len());
+        Self { source, target, width: 1, start: 0, left: 0, right: 1 }
+    }
+
+    fn advance(&mut self, compare: impl Fn(&T, &T) -> std::cmp::Ordering) -> bool {
+        let n = self.source.len();
+        if self.width >= n { return true; }
+        if self.start >= n {
+            std::mem::swap(&mut self.source, &mut self.target);
+            self.target.clear();
+            self.width = self.width.saturating_mul(2);
+            self.start = 0;
+            self.left = 0;
+            self.right = self.width.min(n);
+            return self.width >= n;
+        }
+        let mid = self.start.saturating_add(self.width).min(n);
+        let end = mid.saturating_add(self.width).min(n);
+        if self.left == mid && self.right == end {
+            self.start = end;
+            self.left = end;
+            self.right = end.saturating_add(self.width).min(n);
+        } else if self.right == end || (self.left < mid && !compare(&self.source[self.left], &self.source[self.right]).is_gt()) {
+            self.target.push(self.source[self.left]);
+            self.left += 1;
+        } else {
+            self.target.push(self.source[self.right]);
+            self.right += 1;
+        }
+        false
+    }
+
+    fn retire_one(&mut self) -> bool { self.source.pop().is_some() || self.target.pop().is_some() }
+}
+
+enum RegionPreparationStage { Levels, SortLevels, DedupLevels, Band, Hits, SortHits, Interior, Edges, SortEdges, Done }
+
+/// 🏗️ Retained preparation of independently flattened material rings.
+pub struct AuditRegionPreparation {
+    rings: Vec<Ring>,
+    ring: usize,
+    bounds: AuditBounds,
+    levels: Vec<f64>,
+    hits: Vec<f64>,
+    indexed: Vec<(Point, Point)>,
+    probes: Vec<Point>,
+    level_sort: Option<StableSort<f64>>,
+    hit_sort: Option<StableSort<f64>>,
+    edge_sort: Option<StableSort<(Point, Point)>>,
+    index: usize,
+    kept: usize,
+    band: Option<(f64, f64)>,
+    stage: RegionPreparationStage,
+}
+
+impl AuditRegionPreparation {
+    /// 🌱️ Takes finished rings and their previously computed bounds.
+    pub fn new(rings: Vec<Vec<Point>>, bounds: AuditBounds) -> Self {
+        Self { rings, ring: 0, bounds, levels: Vec::new(), hits: Vec::new(), indexed: Vec::new(), probes: Vec::new(), level_sort: None, hit_sort: None, edge_sort: None, index: 0, kept: 0, band: None, stage: RegionPreparationStage::Levels }
+    }
+
+    /// 🧹️ Retires one retained entry; the preparation must not be resumed afterward.
+    pub fn retire_one(&mut self) -> bool {
+        if let Some(ring) = self.rings.last_mut() {
+            if ring.pop().is_none() { self.rings.pop(); }
+            return true;
+        }
+        self.levels.pop().is_some() || self.hits.pop().is_some() || self.indexed.pop().is_some() || self.probes.pop().is_some() || self.level_sort.as_mut().is_some_and(|s| s.retire_one()) || self.hit_sort.as_mut().is_some_and(|s| s.retire_one()) || self.edge_sort.as_mut().is_some_and(|s| s.retire_one())
+    }
+
+    /// ⏱️ Advances at most `budget` entries, merge outputs or transitions.
+    pub fn advance(&mut self, budget: usize) -> (usize, bool) {
+        let mut spent = 0;
+        while spent < budget && !matches!(self.stage, RegionPreparationStage::Done) {
+            let scans_rings = matches!(self.stage, RegionPreparationStage::Levels | RegionPreparationStage::Hits | RegionPreparationStage::Edges);
+            if scans_rings && self.rings.get(self.ring).is_some_and(|ring| self.index == ring.len()) {
+                self.ring += 1;
+                self.index = 0;
+                spent += 1;
+                continue;
+            }
+            match self.stage {
+                RegionPreparationStage::Levels if self.ring < self.rings.len() => { self.levels.push(self.rings[self.ring][self.index][1]); self.index += 1; }
+                RegionPreparationStage::Levels => { self.level_sort = Some(StableSort::new(std::mem::take(&mut self.levels))); self.stage = RegionPreparationStage::SortLevels; }
+                RegionPreparationStage::SortLevels => {
+                    if self.level_sort.as_mut().unwrap().advance(f64::total_cmp) {
+                        self.levels = self.level_sort.take().unwrap().source;
+                        self.index = 0;
+                        self.kept = 0;
+                        self.stage = RegionPreparationStage::DedupLevels;
+                    }
+                }
+                RegionPreparationStage::DedupLevels if self.index < self.levels.len() => {
+                    let value = self.levels[self.index];
+                    if self.kept == 0 || !((value - self.levels[self.kept - 1]).abs() < 1e-6) {
+                        self.levels[self.kept] = value;
+                        self.kept += 1;
+                    }
+                    self.index += 1;
+                }
+                RegionPreparationStage::DedupLevels => { self.levels.truncate(self.kept); self.index = 0; self.stage = RegionPreparationStage::Band; }
+                RegionPreparationStage::Band if self.index + 1 < self.levels.len() => {
+                    let band = (self.levels[self.index], self.levels[self.index + 1]);
+                    if self.band.is_none_or(|old| (band.1 - band.0).total_cmp(&(old.1 - old.0)).is_ge()) { self.band = Some(band); }
+                    self.index += 1;
+                }
+                RegionPreparationStage::Band => { self.ring = 0; self.index = 0; self.stage = RegionPreparationStage::Hits; }
+                RegionPreparationStage::Hits if self.ring < self.rings.len() => {
+                    if let Some((low, high)) = self.band {
+                        let y = (low + high) * 0.5;
+                        let ring = &self.rings[self.ring];
+                        let a = ring[self.index];
+                        let b = ring[(self.index + 1) % ring.len()];
+                        if (a[1] <= y && y < b[1]) || (b[1] <= y && y < a[1]) { self.hits.push(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])); }
+                    }
+                    self.index += 1;
+                }
+                RegionPreparationStage::Hits => { self.hit_sort = Some(StableSort::new(std::mem::take(&mut self.hits))); self.stage = RegionPreparationStage::SortHits; }
+                RegionPreparationStage::SortHits => {
+                    if self.hit_sort.as_mut().unwrap().advance(f64::total_cmp) {
+                        self.hits = self.hit_sort.take().unwrap().source;
+                        self.index = 0;
+                        self.stage = RegionPreparationStage::Interior;
+                    }
+                }
+                RegionPreparationStage::Interior if self.index + 1 < self.hits.len() => {
+                    let (low, high) = self.band.unwrap();
+                    self.probes.push([(self.hits[self.index] + self.hits[self.index + 1]) * 0.5, (low + high) * 0.5]);
+                    self.index += 2;
+                }
+                RegionPreparationStage::Interior => { self.ring = 0; self.index = 0; self.stage = RegionPreparationStage::Edges; }
+                RegionPreparationStage::Edges if self.ring < self.rings.len() => {
+                    let ring = &self.rings[self.ring];
+                    let a = ring[self.index];
+                    let b = ring[(self.index + 1) % ring.len()];
+                    self.probes.push(a);
+                    self.probes.push([(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]);
+                    self.indexed.push((a, b));
+                    self.index += 1;
+                }
+                RegionPreparationStage::Edges => { self.edge_sort = Some(StableSort::new(std::mem::take(&mut self.indexed))); self.stage = RegionPreparationStage::SortEdges; }
+                RegionPreparationStage::SortEdges => {
+                    if self.edge_sort.as_mut().unwrap().advance(|(a, b), (c, d)| a[1].min(b[1]).total_cmp(&c[1].min(d[1]))) {
+                        self.indexed = self.edge_sort.take().unwrap().source;
+                        self.stage = RegionPreparationStage::Done;
+                    }
+                }
+                RegionPreparationStage::Done => unreachable!(),
+            }
+            spent += 1;
+        }
+        (spent, matches!(self.stage, RegionPreparationStage::Done))
+    }
+
+    /// 📤️ Transfers a completed region, retaining unfinished preparation otherwise.
+    pub fn into_region(self) -> Result<AuditRegion, Self> {
+        if !matches!(self.stage, RegionPreparationStage::Done) { return Err(self); }
+        Ok(AuditRegion { rings: self.rings, bounds: self.bounds, edges: self.indexed, probes: self.probes })
+    }
+}
 
 /// 📊️ Outcome of an exact material-pair traversal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

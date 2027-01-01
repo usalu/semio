@@ -76,6 +76,8 @@ pub mod standards {
                     mod component;
                     pub use component::*;
                 }
+                #[path = "../../🔢️set-linear-group-quantity/🦀️.rs"]
+                pub mod set_linear_group_quantity;
                 #[path = "."]
                 pub mod resize_stock {
                     #[path = "../../📏️resize-stock/🦀️.rs"]

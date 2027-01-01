@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "name": "busy owner retries before delivery",
+      "steps": [
+        "busy",
+        "ready",
+        "typed-pending",
+        "typed-pending",
+        "complete"
+      ],
+      "retireCalls": 1
+    },
+    {
+      "name": "separate events each deliver once",
+      "steps": [
+        "ready",
+        "complete",
+        "reset",
+        "ready",
+        "complete"
+      ],
+      "retireCalls": 2
+    },
+    {
+      "name": "cancellation before owner does nothing",
+      "steps": [
+        "cancel"
+      ],
+      "retireCalls": 0
+    }
+  ]
+}

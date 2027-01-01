@@ -1,0 +1,7 @@
+{
+  "sentinel": {
+    "path": "author.txt",
+    "text": "working draft"
+  },
+  "concurrentWinners": 1
+}

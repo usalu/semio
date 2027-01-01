@@ -1167,3 +1167,5 @@ fn simulation_refuses_doors_before_precompute() {
     assert_eq!(job.stage(), EnergyJobStage::Validate);
     close_owned_job(&mut job);
 }
+
+

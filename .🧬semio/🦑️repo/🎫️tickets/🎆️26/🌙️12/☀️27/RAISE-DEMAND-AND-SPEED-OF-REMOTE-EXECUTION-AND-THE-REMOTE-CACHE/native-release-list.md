@@ -228,3 +228,9 @@ The check of the smaller sync program passed all crates of the sync and stopped 
 - **Tests in it:** the ten shared cases of the resident services against the answers of the Python model, and large requests of 2,000, 3,000 and 4,000 MB that start beside four old services at the same free memory as without them.
 - **Not compiled and not run yet** (quiet on the hub). Needed before the release: a compile and test run on a worker.
 - **Order:** any time; it touches no file of the lane repairs.
+
+## The board in small files (1 January 2027, dashboard session; by word of the coordinating session)
+- **Why:** each new entry sends its machine's whole file; 1,412 MB a day to each Mac, about 8 MB afterwards (calculated).
+- **Stage:** `board-in-small-files-stage`, 23 files, Rust in `📡️events/🗄️store` and `🚧️blockers`. NOT compiled yet, tests from 19:00 on.
+- **Only together:** the installed program reads and writes the single files itself. Program, step 2 and the 20 closing marks belong to ONE day; the order is binding. Needs the word of the coordinating session and of the user.
+- **Page:** `../../☀️31/DASHBOARD-AS-COMPLETE-FLEET-CONTROL-PLANE/board-in-small-files-day-of-change.md`.

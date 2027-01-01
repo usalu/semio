@@ -1,10 +1,25 @@
-import {test,expect} from "bun:test";
-import {readFileSync} from "node:fs";
+import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
 import Ajv from "ajv";
-import {Database} from "bun:sqlite";
-test("normal successor route requires explicit retained prototype React cut",()=>{
- const path="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json",diff=readFileSync(new URL("./browser-cold-route.patch",import.meta.url),"utf8").split("\n");let source=readFileSync(path,"utf8"),at=2;while(at<diff.length&&!diff[at]!.startsWith("--- ")){if(!diff[at]!.startsWith("@@ ")){at++;continue;}at++;const before:string[]=[],after:string[]=[];while(at<diff.length&&!diff[at]!.startsWith("@@ ")&&!diff[at]!.startsWith("--- ")){const line=diff[at++]!;if(line.startsWith(" ")){before.push(line.slice(1));after.push(line.slice(1));}else if(line.startsWith("-"))before.push(line.slice(1));else if(line.startsWith("+"))after.push(line.slice(1));else if(!line)break;}const old=before.join("\n");expect(source.split(old).length).toBe(2);source=source.replace(old,after.join("\n"));}
- const schema=JSON.parse(source),validate=new Ajv({strict:false}).compile(schema.$defs.PlaygroundRequest),digest="a".repeat(64),cases=[{name:"successor",value:{variant:"bim",renderer:"react",profile:"prototype",serveExisting:true,sourceCut:true,sourceCutDigest:digest}},{name:"missing-digest",value:{variant:"bim",renderer:"react",profile:"prototype",serveExisting:true,sourceCut:true}},{name:"native-cut",value:{variant:"bim",renderer:"native",profile:"prototype",serveExisting:true,sourceCut:true,sourceCutDigest:digest}},{name:"release-cut",value:{variant:"bim",renderer:"react",profile:"release",serveExisting:true,sourceCut:true,sourceCutDigest:digest}},{name:"normal-native",value:{variant:"bim",renderer:"native",profile:"prototype",serveExisting:true}},{name:"fresh-cut",value:{variant:"bim",renderer:"react",profile:"prototype",serveExisting:true,sourceCut:true,sourceCutDigest:digest,freshLane:true}}],db=new Database(":memory:");
- try{for(const row of cases){const expected=Boolean((db.query("select ?1 in ('successor','normal-native') as ok").get(row.name) as any).ok);expect(validate(row.value),row.name).toBe(expected);}}finally{db.close();}
-});
 
+test("the current playground schema admits only the retained BIM React route", async () => {
+  const path = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json";
+  const schema = await Bun.file(path).json();
+  const validate = new Ajv({ strict: false }).compile(schema.$defs.PlaygroundRequest);
+  const digest = "a".repeat(64);
+  const retained = { variant: "bim", renderer: "react", profile: "prototype", serveExisting: true, sourceCut: true, sourceCutDigest: digest };
+  const ordinary = { variant: "bim", renderer: "native", profile: "prototype", serveExisting: true };
+  const cases = {
+    successor: retained,
+    missingDigest: { ...retained, sourceCutDigest: undefined },
+    malformedDigest: { ...retained, sourceCutDigest: "wrong" },
+    nativeCut: { ...retained, renderer: "native" },
+    releaseCut: { ...retained, profile: "release" },
+    ordinary,
+    freshCut: { ...retained, freshLane: true },
+    componentCut: { ...retained, sourceCutComponent: true },
+  };
+  using db = new Database(":memory:");
+  const oracle = db.query<{ ok: number }, [string]>("select ?1 in ('successor','ordinary') as ok");
+  for (const [name, value] of Object.entries(cases)) expect(validate(value), name).toBe(Boolean(oracle.get(name)?.ok));
+});

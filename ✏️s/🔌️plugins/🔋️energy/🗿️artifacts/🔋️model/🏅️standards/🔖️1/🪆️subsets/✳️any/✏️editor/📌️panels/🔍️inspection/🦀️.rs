@@ -312,19 +312,25 @@ fn schedule_options(model: &EnergyRowsView<'_>) -> Vec<(String, String)> {
 //#endregion 🔖️Options
 
 //#region 🔖️Geometry
-/// 📐️ A surface's plan area, tilt and azimuth — read-only, derived from its own polygon, so the
-/// inspector reports the geometry the 3d window draws instead of inventing a second source.
-fn surface_geometry(model: &EnergyRowsView<'_>, surface: &Surface) -> (f64, f64, f64) {
-    let area = crate::geometry::surface_area_m2(&surface.vertices_m);
-    let orientation = crate::geometry::surface_tilt_azimuth(crate::geometry::polygon_normal(&surface.vertices_m), model.site.north_axis_deg);
-    (area, orientation.tilt_deg, orientation.azimuth_deg)
+/// 📐️ The drawn surface area and outward orientation of the selected outline.
+fn surface_geometry(model: &EnergyRowsView<'_>, surface: &Surface) -> Option<(f64, f64, f64)> {
+    let normal = crate::geometry::polygon_normal(&surface.vertices_m);
+    let area = crate::geometry::rendered_surface_area_m2(&surface.vertices_m, normal)?;
+    let orientation = crate::geometry::surface_tilt_azimuth(normal, model.site.north_axis_deg);
+    Some((area, orientation.tilt_deg, orientation.azimuth_deg))
 }
 //#endregion 🔖️Geometry
 
 //#region 🔖️Sections
 fn surface_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, surface: &Surface, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let id = energy_target_id(surface.id);
-    let (area, tilt, azimuth) = surface_geometry(model, surface);
+    let (area, tilt, azimuth) = match surface_geometry(model, surface) {
+        Some((area, tilt, azimuth)) => (format!("{:.2}", system.convert(Dimension::Area, area)), format!("{tilt:.1}"), format!("{azimuth:.1}")),
+        None => {
+            let unavailable = say(locale, "Unavailable", "Nicht verfügbar");
+            (say(locale, "Area unavailable", "Fläche nicht verfügbar").into(), unavailable.into(), unavailable.into())
+        }
+    };
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("surface.id", say(locale, "Id", "Id"), &id))?;
     push(&mut rows, text_row("surface.name", say(locale, "Name", "Bezeichnung"), &surface.name, SET_SURFACE_PROPERTY_ACTION_ID, "name", &id))?;
@@ -364,9 +370,9 @@ fn surface_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, surface: 
     push(&mut rows, toggle_row("surface.sun-exposed", say(locale, "Sun exposed", "Besonnt"), surface.sun_exposed, SET_SURFACE_PROPERTY_ACTION_ID, "sunExposed", &id))?;
     push(&mut rows, toggle_row("surface.wind-exposed", say(locale, "Wind exposed", "Windexponiert"), surface.wind_exposed, SET_SURFACE_PROPERTY_ACTION_ID, "windExposed", &id))?;
     push(&mut rows, number_row("surface.multiplier", say(locale, "Multiplier", "Multiplikator"), f64::from(surface.multiplier), 1.0, SET_SURFACE_PROPERTY_ACTION_ID, "multiplier", &id))?;
-    push(&mut rows, read_only_row("surface.area", &units::caption(say(locale, "Area", "Fläche"), Dimension::Area, system), format!("{:.2}", system.convert(Dimension::Area, area))))?;
-    push(&mut rows, read_only_row("surface.tilt", say(locale, "Tilt (°)", "Neigung (°)"), format!("{tilt:.1}")))?;
-    push(&mut rows, read_only_row("surface.azimuth", say(locale, "Azimuth (°)", "Azimut (°)"), format!("{azimuth:.1}")))?;
+    push(&mut rows, read_only_row("surface.area", &units::caption(say(locale, "Area", "Fläche"), Dimension::Area, system), area))?;
+    push(&mut rows, read_only_row("surface.tilt", say(locale, "Tilt (°)", "Neigung (°)"), tilt))?;
+    push(&mut rows, read_only_row("surface.azimuth", say(locale, "Azimuth (°)", "Azimut (°)"), azimuth))?;
     Ok(rows)
 }
 
@@ -457,6 +463,51 @@ fn load_reference_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, id
 }
 
 /// 💨️ Loads and infiltration expose their own complete native scalar records.
+/// 🌬️ A foldable design-flow preview derived from the same outdoor surface basis as simulation.
+fn infiltration_design_group(model: &EnergyRowsView<'_>, target: &crate::model::Infiltration, locale: Locale, system: UnitSystem) -> UiAssemblyResult<Option<BuiltNode>> {
+    use crate::air_exchange::{InfiltrationAreas, InfiltrationMethod};
+    use crate::model::{OutsideBoundary, SurfaceClass};
+    if !matches!(target.method, InfiltrationMethod::PerExteriorArea | InfiltrationMethod::PerExteriorWallArea) {
+        return Ok(None);
+    }
+    let Some(zone) = model.zones.native().find(|zone| zone.id == target.zone_id) else { return Ok(None) };
+    let mut areas = InfiltrationAreas::default();
+    for surface in model.surfaces.native().filter(|surface| surface.zone_id == target.zone_id) {
+        if *surface.outside_boundary_condition.get() != OutsideBoundary::OutdoorAir {
+            continue;
+        }
+        let gross = crate::geometry::planar_surface_area_m2(surface.vertices_m.get());
+        areas.exterior_m2 += gross;
+        if *surface.class.get() == SurfaceClass::ExteriorWall {
+            areas.exterior_wall_m2 += gross;
+        }
+    }
+    let area = areas.for_method(target.method);
+    let flow_m3_h = target.flow_per_exterior_area_m3_s_m2 * area * 3600.0;
+    let title = ui_label(say(locale, "Design infiltration", "Auslegungsinfiltration"))?;
+    let mut group = ui_id(ui::tree_item(title).default_open(true), format!("{ROOT}.infiltration.design"))?;
+    let mut rows = UiFixedList::default();
+    let area_label = if target.method == InfiltrationMethod::PerExteriorWallArea {
+        say(locale, "Gross exterior wall area", "Brutto-Außenwandfläche")
+    } else {
+        say(locale, "Gross exterior area", "Brutto-Außenfläche")
+    };
+    for (field, label, dimension, value) in [
+        ("area", area_label, Dimension::Area, area),
+        ("flow", say(locale, "Design flow", "Auslegungsvolumenstrom"), Dimension::AirFlowHourly, flow_m3_h),
+    ] {
+        push(&mut rows, read_only_row(&format!("infiltration.design.{field}"), &units::caption(label, dimension, system), system.shown(dimension, &value.to_string())))?;
+    }
+    if zone.volume_m3.is_finite() && zone.volume_m3 > 0.0 {
+        push(&mut rows, read_only_row("infiltration.design.ach", say(locale, "Air changes per hour", "Luftwechsel pro Stunde"), (flow_m3_h / zone.volume_m3 * 1e6).round() / 1e6))?;
+    }
+    push(&mut rows, read_only_row("infiltration.design.note", say(locale, "Basis", "Grundlage"), say(locale, "From drawn surfaces at full schedule", "Aus gezeichneten Flächen bei vollem Zeitplan")))?;
+    for row in rows {
+        group = group.try_child(row).map_err(|_| ui_error("ui.node.child"))?;
+    }
+    ui_build(group).map(Some)
+}
+
 fn load_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, entity: crate::model::EntityId, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let id = energy_target_id(entity);
     if let Some(target) = model.people.find(|row| row.id == entity) {
@@ -504,8 +555,8 @@ fn load_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, entity: crat
     if let Some(target) = model.infiltrations.find(|row| row.id == entity) {
         let mut rows = load_reference_rows(windows, model, &id, target.zone_id, target.schedule_id.0, locale)?;
         use crate::air_exchange::InfiltrationMethod;
-        let method = match target.method { InfiltrationMethod::ScheduledAch => "scheduledAch", InfiltrationMethod::PerExteriorArea => "perExteriorArea", InfiltrationMethod::EffectiveLeakageArea => "effectiveLeakageArea", InfiltrationMethod::WindAndStack => "windAndStack" };
-        let methods = [("scheduledAch", "Scheduled ACH", "Geplanter Luftwechsel"), ("perExteriorArea", "Per exterior area", "Je Außenfläche"), ("effectiveLeakageArea", "Effective leakage area", "Effektive Leckagefläche"), ("windAndStack", "Wind and stack", "Wind und Auftrieb")].into_iter().map(|(id, en, de)| (id.to_string(), say(locale, en, de).to_string())).collect();
+        let method = match target.method { InfiltrationMethod::ScheduledAch => "scheduledAch", InfiltrationMethod::PerExteriorArea => "perExteriorArea", InfiltrationMethod::PerExteriorWallArea => "perExteriorWallArea", InfiltrationMethod::EffectiveLeakageArea => "effectiveLeakageArea", InfiltrationMethod::WindAndStack => "windAndStack" };
+        let methods = [("scheduledAch", "Scheduled ACH", "Geplanter Luftwechsel"), ("perExteriorArea", "Per exterior area", "Je Außenfläche"), ("perExteriorWallArea", "Per exterior wall area", "Je Außenwandfläche"), ("effectiveLeakageArea", "Effective leakage area", "Effektive Leckagefläche"), ("windAndStack", "Wind and stack", "Wind und Auftrieb")].into_iter().map(|(id, en, de)| (id.to_string(), say(locale, en, de).to_string())).collect();
         push(&mut rows, select_row("load.method", say(locale, "Method", "Methode"), method, methods, SET_LOAD_PROPERTY_ACTION_ID, "method", &id))?;
         let stack = matches!(target.method, InfiltrationMethod::WindAndStack);
         let coefficient = |dimension: Dimension| stack.then_some(dimension);
@@ -528,6 +579,9 @@ fn load_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, entity: crat
                 None => number_row(&suffix, &label, value, 0.01, SET_LOAD_PROPERTY_ACTION_ID, field, &id),
             };
             push(&mut rows, row)?;
+        }
+        if let Some(group) = infiltration_design_group(model, &target, locale, system)? {
+            push(&mut rows, Ok(group))?;
         }
         return Ok(rows);
     }
@@ -919,19 +973,46 @@ pub fn render(snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteracti
     tree
 }
 
+enum InspectedTarget<'a> {
+    Door(crate::model::Door),
+    Entity(&'a str, &'static crate::editor_interaction::catalogue::Family, usize),
+}
+
 fn render_rows(model: &EnergyRowsView<'_>, snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteractionSnapshot, config: &EnergyModelConfig, key: Option<&RevisionKey>, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let view = snapshot.model.read();
-    let Some((id, family, index)) = interaction.selected_ids.iter().find_map(|id| crate::editor_interaction::catalogue::resolve(&view, id).map(|(family, index)| (id.as_str(), family, index))) else {
+    let target = interaction.selected_ids.iter().find_map(|id| {
+        if let Some(entity) = crate::editor_interaction::energy_door_target_entity(id) {
+            return model.doors.find(|door| door.id == entity).map(InspectedTarget::Door);
+        }
+        crate::editor_interaction::catalogue::resolve(&view, id)
+            .map(|(family, index)| InspectedTarget::Entity(id.as_str(), family, index))
+    });
+    let Some(target) = target else {
         return summary(model, snapshot, config, key, locale, windows);
     };
-    let kind = family.granularity.as_str();
-    let entity = crate::model::EntityId(id.parse().unwrap_or(0));
     let system = unit_system(config);
     let mut builder = PanelTreeBuilder::new(ROOT)?;
     if interaction.selected_ids.len() > 1 {
         let title = crate::editor_interaction::multi_selection::heading(&view, &interaction.selected_ids, locale).unwrap_or_else(|| format!("{} {}", interaction.selected_ids.len(), say(locale, "selected", "ausgewählt")));
         builder = builder.window_section(windows, &format!("{ROOT}.selection"), Some(ui_label(&title)?), true, &interaction.selected_ids, |selected| tree_item(format!("{ROOT}.selection.{selected}"), selected.clone()))?;
     }
+    let (id, family, index) = match target {
+        InspectedTarget::Entity(id, family, index) => (id, family, index),
+        InspectedTarget::Door(door) => {
+            let mut rows = UiFixedList::default();
+            push(&mut rows, read_only_row("door.name", say(locale, "Name", "Name"), &door.name))?;
+            push(&mut rows, read_only_row("door.id", say(locale, "Id", "Id"), door.id.0))?;
+            push(&mut rows, read_only_row("door.surface", say(locale, "Host surface", "Tragende Fläche"), door.surface_id.0))?;
+            push(&mut rows, read_only_row("door.construction", say(locale, "Construction", "Konstruktion"), door.construction_id.0))?;
+            push(&mut rows, read_only_row("door.area", &units::caption(say(locale, "Area", "Fläche"), Dimension::Area, system), format!("{:.2}", system.convert(Dimension::Area, door.area_m2))))?;
+            push(&mut rows, read_only_row("door.height", &units::caption(say(locale, "Height", "Höhe"), Dimension::Length, system), format!("{:.2}", system.convert(Dimension::Length, door.height_m))))?;
+            push(&mut rows, read_only_row("door.sill", &units::caption(say(locale, "Sill height", "Schwellenhöhe"), Dimension::Length, system), format!("{:.2}", system.convert(Dimension::Length, door.sill_height_m))))?;
+            let builder = builder.section(format!("{ROOT}.door"), Some(ui_label(say(locale, "Door", "Tür"))?), true, rows)?;
+            return results_section(builder, config, locale);
+        }
+    };
+    let kind = family.granularity.as_str();
+    let entity = crate::model::EntityId(id.parse().unwrap_or(0));
     builder = match kind {
         ENERGY_GRANULARITY_SURFACE => {
             let surface = model.surfaces.find(|entry| entry.id == entity).ok_or_else(|| ui_error("ui.document"))?;

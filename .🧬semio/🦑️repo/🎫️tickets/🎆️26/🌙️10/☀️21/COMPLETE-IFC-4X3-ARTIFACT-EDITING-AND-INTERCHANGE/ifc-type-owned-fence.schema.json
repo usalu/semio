@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "maxValues",
+    "maxTextUnits",
+    "maxDepth",
+    "maxMilliseconds"
+  ],
+  "properties": {
+    "maxValues": {
+      "const": 4096
+    },
+    "maxTextUnits": {
+      "const": 65536
+    },
+    "maxDepth": {
+      "const": 32
+    },
+    "maxMilliseconds": {
+      "const": 12
+    }
+  }
+}

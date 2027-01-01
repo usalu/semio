@@ -110,7 +110,24 @@
         },
         "w": {
           "type": "number"
+        },
+        "color": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "x-semio-state": "artifact"
         }
+      },
+      "not": {
+        "required": [
+          "w",
+          "color"
+        ]
       }
     },
     "ObjTexCoord": {

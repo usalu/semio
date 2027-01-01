@@ -1,9 +1,10 @@
 /** 🎨 Resolves only explicitly selected OBJ companions without filesystem or network access. */
 import { ModelFault } from "./🟦️.ts";
 import { isObjCompanionPathV1 } from "./📎️obj-source.ts";
+import { textureFileEncodingV1 } from "./🖼️texture-encoding.ts";
 
 export type ObjSelectedFile = Readonly<{ name: string; bytes: Uint8Array }>;
-export type ObjMaterial = Readonly<{ baseColor: readonly [number, number, number, number]; emissive?: readonly [number, number, number]; image?: Readonly<{ bytes: Uint8Array; mediaType: "image/png" | "image/jpeg"; path: string }> }>;
+export type ObjMaterial = Readonly<{ baseColor: readonly [number, number, number, number]; emissive?: readonly [number, number, number]; image?: Readonly<{ bytes: Uint8Array; mediaType: "image/png" | "image/jpeg"; path: string; clamp?: boolean }> }>;
 export type ObjMaterialSet = Readonly<{ primary: Uint8Array; materials: ReadonlyMap<string, ObjMaterial> }>;
 
 type MutableMaterial = { rgb: [number, number, number]; alpha: number; emissive?: [number, number, number]; image?: ObjMaterial["image"]; seen: Set<string> };
@@ -31,10 +32,9 @@ const rgb = (value: string, key: string): [number, number, number] => {
 };
 const numericMaterialFields = new Set(["Kd", "Ka", "Ks", "Ke", "d", "Tr", "Ns", "Ni", "illum", "Tf"]);
 const picture = (name: string, bytes: Uint8Array): ObjMaterial["image"] => {
-  const png = /\.png$/iu.test(name) && [137,80,78,71,13,10,26,10].every((n, i) => bytes[i] === n);
-  const jpeg = /\.jpe?g$/iu.test(name) && bytes.length >= 4 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
-  if (!png && !jpeg) return bad(name);
-  return { bytes, mediaType: png ? "image/png" : "image/jpeg", path: name };
+  const mediaType = textureFileEncodingV1(bytes);
+  if (!mediaType || !(mediaType === "image/png" ? /\.png$/iu : /\.jpe?g$/iu).test(name)) return bad(name);
+  return { bytes, mediaType, path: name };
 };
 
 /** 📄 Walks physical lines in bounded batches using the converter's continuation and comment rules. */
@@ -106,10 +106,12 @@ export function* resolveObjMaterialsV1(files: readonly ObjSelectedFile[], maximu
         if (current.seen.has(field)) bad(key);
         current.seen.add(field);
         if (key === "map_Kd") {
-          if (!value || value.startsWith("-")) bad(value);
-          const imagePath = relative(library, value), imageBytes = selected.get(imagePath);
+          const option = /^-clamp\s+(on|off)\s+(.+)$/u.exec(value);
+          const name = option ? option[2]! : value;
+          if (!name || name.startsWith("-")) bad(value);
+          const imagePath = relative(library, name), imageBytes = selected.get(imagePath);
           if (imageBytes === undefined) return missing(imagePath);
-          current.image = picture(imagePath, imageBytes);
+          current.image = { ...picture(imagePath, imageBytes)!, ...(option && { clamp: option[1] === "on" }) };
           used.add(imagePath);
         } else if (key === "d" || key === "Tr") {
           const n = scalar(value, 0, 1);

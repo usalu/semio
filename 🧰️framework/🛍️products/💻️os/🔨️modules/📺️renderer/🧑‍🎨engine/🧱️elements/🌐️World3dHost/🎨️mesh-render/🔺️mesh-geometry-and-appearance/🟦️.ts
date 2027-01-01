@@ -133,6 +133,7 @@ export type WorldMeshAppearance = {
   readonly listeners: Set<()=>void>;
   pending: number;
   fault?: string;
+  textureFault?: boolean;
   closed: boolean;
 };
 
@@ -163,7 +164,7 @@ export function worldMeshImageSignature(record: WorldMeshRecord, images: WorldIm
   return keys.join("|");
 }
 
-function buildWorldMeshAppearance(record:WorldMeshRecord,geometry:BufferGeometry,images:WorldImageSources,store:WorldImageTextures):WorldMeshAppearance|null {
+function buildWorldMeshAppearance(record:WorldMeshRecord,geometry:BufferGeometry,images:WorldImageSources,store:WorldImageTextures,retryFailed:boolean):WorldMeshAppearance|null {
   const mesh=record.data!;const materials=worldMeshMaterials(record);
   const assignments=record.material ? undefined : surfaceAttributes(mesh,"material")[0]?.[1];
   if (!assignments && !Object.keys(materials).length) return null;
@@ -208,8 +209,11 @@ function buildWorldMeshAppearance(record:WorldMeshRecord,geometry:BufferGeometry
         if(source.unlit === true && field !== "baseColorTexture")continue;
         const owned=typeof id==="string" ? mesh.textures?.[id] : undefined;
         const shared=typeof id==="string" ? images.get(id) : undefined;
-        if(extension && (!owned && !shared || maps+roles.length>WORLD_MATERIAL_MAP_LIMIT))continue;
-        if(!owned && !shared){skip(`${field} references an unowned texture`);continue;}
+        const fallbackId=(source.textureFallbacks as Record<string,string>|undefined)?.[field];
+        const fallback=fallbackId ? images.get(fallbackId) : undefined;
+        const selected=shared ?? (!owned ? fallback : undefined);
+        if(extension && (!owned && !selected || maps+roles.length>WORLD_MATERIAL_MAP_LIMIT))continue;
+        if(!owned && !selected){skip(`${field} references an unowned texture`);continue;}
         const set=worldTextureSet(source.textureCoordinates,field);
         if(!geometry.hasAttribute(set ? `uv${set}` : "uv")){if(!extension)skip(`${field} references an absent UV set`);continue;}
         maps+=roles.length;
@@ -224,22 +228,22 @@ function buildWorldMeshAppearance(record:WorldMeshRecord,geometry:BufferGeometry
           material.needsUpdate=true;
         };
         if(owned){assign(legacyTexture(appearance,id as string,owned,srgb,set,sampler,notify));continue;}
-        const lease=store.acquire(shared!,{srgb,channel:set,...sampler,...transform});
+        const lease=store.acquire(selected!,{srgb,channel:set,...sampler,...transform},retryFailed);
         appearance.leases.push(lease);
         appearance.pending++;
         lease.whenReady(fault=>{
           if(appearance.closed)return;
-          const fallbackId=(source.textureFallbacks as Record<string,string>|undefined)?.[field];
-          const fallback=fault&&fallbackId ? images.get(fallbackId) : undefined;
+          const availableFallback=fallbackId ? images.get(fallbackId) : undefined;
+          const alternativeSource=fault && selected!==availableFallback ? availableFallback : undefined;
           const finish=(selected:typeof lease, error?:string)=>{
             appearance.pending--;
             if(appearance.closed)return;
-            if(error)appearance.fault=`texture ${id as string} could not be decoded`;
+            if(error){appearance.fault=`texture ${id as string} could not be decoded`;appearance.textureFault=true;}
             else assign(selected.texture);
             notify();
           };
-          if(!fallback){finish(lease,fault);return;}
-          const alternative=store.acquire(fallback,{srgb,channel:set,...sampler,...transform});
+          if(!alternativeSource){finish(lease,fault);return;}
+          const alternative=store.acquire(alternativeSource,{srgb,channel:set,...sampler,...transform},retryFailed);
           appearance.leases.push(alternative);
           alternative.whenReady(error=>finish(alternative,error));
         });
@@ -261,7 +265,7 @@ function legacyTexture(appearance:WorldMeshAppearance,id:string,owned:{readonly 
   appearance.textureOwner?.trackGpu?.(texture);
   if(typeof URL.createObjectURL==="function"){
     const url=URL.createObjectURL(new Blob([Uint8Array.from(owned.bytes)],{type:owned.mime}));appearance.urls.add(url);appearance.pending++;
-    new TextureLoader().load(url,loaded=>{URL.revokeObjectURL(url);appearance.urls.delete(url);if(!appearance.closed){texture.image=loaded.image;texture.needsUpdate=true;appearance.pending--;notify();}loaded.dispose();},undefined,()=>{URL.revokeObjectURL(url);appearance.urls.delete(url);if(!appearance.closed){appearance.pending--;appearance.fault=`texture ${id} could not be decoded`;notify();}});
+    new TextureLoader().load(url,loaded=>{URL.revokeObjectURL(url);appearance.urls.delete(url);if(!appearance.closed){texture.image=loaded.image;texture.needsUpdate=true;appearance.pending--;notify();}loaded.dispose();},undefined,()=>{URL.revokeObjectURL(url);appearance.urls.delete(url);if(!appearance.closed){appearance.pending--;appearance.fault=`texture ${id} could not be decoded`;appearance.textureFault=true;notify();}});
   }
   return texture;
 }
@@ -324,7 +328,7 @@ export function emptyMeshVisuals(record: WorldMeshRecord, fault?: string): MeshV
 const AUTHORED_CREASE_DEGREES = 30;
 
 /** 🧊️ Builds authored visuals at the existing retained record boundary. `previous` hands over its vertex buffers when the body's are unchanged. */
-export function buildMeshVisuals(record:WorldMeshRecord,images:WorldImageSources=NO_IMAGES,previous?:MeshVisuals,store:WorldImageTextures=WORLD_IMAGE_STORE):MeshVisuals {
+export function buildMeshVisuals(record:WorldMeshRecord,images:WorldImageSources=NO_IMAGES,previous?:MeshVisuals,store:WorldImageTextures=WORLD_IMAGE_STORE,retryFailed=false):MeshVisuals {
   const data=record.data;
   if(!data)return emptyMeshVisuals(record);
   const held=previous && !previous.closed && sameWorldMeshGeometry(previous.record.data,data) ? LEASES.get(previous) : undefined;
@@ -338,7 +342,7 @@ export function buildMeshVisuals(record:WorldMeshRecord,images:WorldImageSources
   } catch(error){if(!held){lease.geometry.dispose();lease.edge?.dispose();}throw error;}
   let fault:string|undefined;
   try {
-    appearance=buildWorldMeshAppearance(record,lease.geometry,images,store);
+    appearance=buildWorldMeshAppearance(record,lease.geometry,images,store,retryFailed);
   } catch(error){fault=error instanceof Error ? error.message : String(error);}
   if(!appearance && (data.mode ?? "triangles") === "triangles"){lease.geometry.clearGroups();splitWorldBlendedGroups(lease.geometry);}
   lease.refs+=1;

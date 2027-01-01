@@ -184,6 +184,16 @@ semio_ui_locale::app_labels! {
         fill_radial: native_en "Radial Gradient", native_de "Radialer Verlauf", reuse_en "Radial Gradient", reuse_de "Radialer Verlauf";
         fill_conic: native_en "Conic Gradient", native_de "Konischer Verlauf", reuse_en "Conic Gradient", reuse_de "Konischer Verlauf";
         fill_pattern: native_en "Pattern", native_de "Muster", reuse_en "Pattern", reuse_de "Muster";
+        pattern_apply: native_en "Use as fill", native_de "Als Füllung verwenden", reuse_en "Use as fill", reuse_de "Als Füllung verwenden";
+        stroke_paint: native_en "Stroke Paint", native_de "Konturfarbe", reuse_en "Stroke Paint", reuse_de "Konturfarbe";
+        stroke_paint_type: native_en "Stroke Paint Type", native_de "Konturfarbtyp", reuse_en "Stroke Paint Type", reuse_de "Konturfarbtyp";
+        stroke_pattern: native_en "Stroke Pattern", native_de "Konturmuster", reuse_en "Stroke Pattern", reuse_de "Konturmuster";
+        stroke_pattern_apply: native_en "Use as stroke", native_de "Als Kontur verwenden", reuse_en "Use as stroke", reuse_de "Als Kontur verwenden";
+        canvas_gradient_handles: native_en "Canvas Gradient Handles", native_de "Verlaufsgriffe auf der Zeichenfläche", reuse_en "Canvas Gradient Handles", reuse_de "Verlaufsgriffe auf der Zeichenfläche";
+        stroke_gradient_stops: native_en "Stroke Gradient Stops", native_de "Konturverlaufspunkte", reuse_en "Stroke Gradient Stops", reuse_de "Konturverlaufspunkte";
+        pattern_current: native_en "current", native_de "aktuell", reuse_en "current", reuse_de "aktuell";
+        pattern_preview_pending: native_en "Preparing preview", native_de "Vorschau wird erstellt", reuse_en "Preparing preview", reuse_de "Vorschau wird erstellt";
+        pattern_preview_unavailable: native_en "Preview unavailable", native_de "Vorschau nicht verfügbar", reuse_en "Preview unavailable", reuse_de "Vorschau nicht verfügbar";
         gradient_stops: native_en "Gradient Stops", native_de "Verlaufspunkte", reuse_en "Gradient Stops", reuse_de "Verlaufspunkte";
         gradient_stop: native_en "Color Stop", native_de "Farbpunkt", reuse_en "Color Stop", reuse_de "Farbpunkt";
         stop_position: native_en "Position", native_de "Position", reuse_en "Position", reuse_de "Position";

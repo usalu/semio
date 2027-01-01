@@ -28,9 +28,15 @@ test("path actions follow the neutral cases",()=>{
 });
 
 test("region actions follow the neutral cases",()=>{
- const validate=new Ajv2020({strict:true}).compile(schema);
- for(const row of fixture.regionCases){
-  expect(validate(row.selection)).toBe(true);
-  expect(fixture.regionActions.filter(action=>drawingSelectionActionAvailable(row.selection,action))).toEqual(row.expected);
- }
+ const validate=new Ajv2020({strict:true}).compile(schema),db=new Database(":memory:");
+ try {
+  const oracle=db.query("SELECT ?1=1 AND ?2=0 AND ?3=1 AND ?4=1 AND ?5>=2 AND ?6=1 AS eligible");
+  for(const row of fixture.regionCases){
+   expect(validate(row.selection)).toBe(true);
+   const actual=fixture.regionActions.filter(action=>drawingSelectionActionAvailable(row.selection,action));
+   expect(actual).toEqual(row.expected);
+   const s=row.selection;const expected=(oracle.get(Number(s.complete),Number(s.locked),Number(s.arrangeable),Number(s.sameParent),s.count,Number(s.booleanCombinable)) as {eligible:number}).eligible===1;
+   expect(actual.includes("combineBoolean")).toBe(expected);
+  }
+ } finally {db.close();}
 });

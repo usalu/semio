@@ -11,7 +11,7 @@ pub fn register() {}
 /// 📤️ Encode obj into a TxtSnapshot.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn serialize(from: &ObjSnapshot) -> Result<TxtSnapshot, store::PackError> {
-    let text = crate::engine::encode_obj(from);
+    let text = crate::engine::encode_obj(from).map_err(|error| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error)))?;
     Ok(TxtSnapshot::from_body(&text))
 }
 

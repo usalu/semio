@@ -424,3 +424,17 @@ fn rejected_board_snapshot_preserves_last_valid_and_retries() {
     assert!(host.scene.nodes.contains_key("next"));
     assert!(!host.scene.nodes.contains_key("first"));
 }
+
+#[test]
+fn paged_board_fixture_reaches_the_native_engine_with_cycles_and_parallel_edges() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/🧪️tests/🔣️board-transport.json")).unwrap();
+    let mut snapshot = fixture["snapshot"].clone();
+    snapshot["meta"] = json!({"preview": "x".repeat(fixture["previewBytes"].as_u64().unwrap() as usize)});
+    let board = semio_ui_scene_plane::Board2dScene::base(snapshot.to_string(), json!({"x":0.0,"y":0.0,"zoom":1.0}).to_string(), true);
+    let (mut host, mut cache) = (infinite_canvas::BoardHost::default(), BoardSyncCache::default());
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap());
+    assert_eq!(host.scene.nodes.len(), 2);
+    assert_eq!(host.scene.edges.len(), 3);
+    assert_eq!(host.scene.edges.values().filter(|edge| edge.source == "a_out" && edge.target == "b_in").count(), 2);
+    assert_eq!(host.scene.edges.values().filter(|edge| edge.source == "b_out" && edge.target == "a_in").count(), 1);
+}

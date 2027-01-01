@@ -1,0 +1,33 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🦀️.rs",
+      "source": "object",
+      "before": "3264bd78c97550594e233d784f9a5edc5624da67c9cd89b9dc2f7df9c02974d9",
+      "after": "b020a6e50422faa5be1a4c4737663dbbeb82b385fba10b19f7a59ce039dba00f"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs",
+      "source": "object",
+      "before": "414c7545be9aac31483cc0a520ee2961514d0e4fa0404c0950e912ccfc7f062a",
+      "after": "9136f1fbf733c75e3a73c4ff612cf38c1dd2d13432c8fe35bccc0ba0ed3892d5"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🧪️tests/🔬️unit/viewport-printed.json",
+      "source": "object",
+      "before": null,
+      "after": "6afd0d56ed328c69e705e2ed071e5b6d9612d88147455c4554ae6a7ae73e2c7f"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🧪️tests/🔬️unit/🦀️.rs",
+      "source": "object",
+      "before": "0ee9d2011909234acf48804099dfa30fe547e89ad188ced96ee77df600341065",
+      "after": "b2b93d33a5724f3a16c3f0a4e5fa471a45fbd3c916d6c8ff3f49be9001fbe5af"
+    }
+  ]
+}

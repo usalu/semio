@@ -7,7 +7,7 @@ import { abortExtensionRequestsForActor } from "../../🛠️ShellHelpers/🛑�
 import { answerGuestBlob, guestBlobStore, type GuestBlobEffect } from "../🛰️runtime-singletons/guest-blob-effect.ts";
 import { createLinkedReadServer } from "../🛰️runtime-singletons/linked-read-effect.ts";
 import { extensionSession, hostExtensionSessions } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
-import { publishedPageUrl } from "@semio-tech/framework/assets/published-page";
+import { publishedModuleUrl } from "@semio-tech/framework/assets/published-page";
 // #region 🔌️Adapters
 import {
   type InvocationResponse,
@@ -97,7 +97,7 @@ export async function resolveDescriptorBeforeRuntime<TManifest, TRuntime>(loadDe
 /** 🚦️ Phase 1 of {@link loadPluginModule}: resolves the descriptor and prepares an activation entry. Returns the in-flight load promise itself (never an `async` wrapper around it), so
  * the caller's `await` costs exactly the microtask hops the inline form did. */
 function resolvePluginDescriptorAndEntry(pluginId: string, moduleUrl: string, signal: AbortSignal | undefined, manifestPluginId: string) {
-  moduleUrl = publishedPageUrl(moduleUrl);
+  moduleUrl = publishedModuleUrl(moduleUrl);
   return withPluginLoadInFlightV1(pluginId, async () => {
     const resolved = await resolveDescriptorBeforeRuntime(
       () => sharedDescriptorManifestV1(pluginId, moduleUrl, () => fetchDescriptorManifest(manifestPluginId, moduleUrl, signal, () => {notePluginLoadProgressForInFlightV1();})),

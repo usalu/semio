@@ -1,6 +1,8 @@
 [
   {"route":"staged","javascript":true,"python":false,"provisionBeforeLoad":false},
   {"route":"browser-site","javascript":true,"python":false,"provisionBeforeLoad":false},
+  {"route":"browser-describe","javascript":true,"python":false,"provisionBeforeLoad":false},
+  {"route":"browser-describe","javascript":false,"python":true,"provisionBeforeLoad":true},
   {"route":"browser-site","javascript":false,"python":true,"provisionBeforeLoad":true},
   {"route":"staged","javascript":false,"python":true,"provisionBeforeLoad":true},
   {"route":"staged","javascript":true,"python":true,"provisionBeforeLoad":false},

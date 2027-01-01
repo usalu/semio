@@ -290,11 +290,13 @@ function* extentOf<Source>(faces: readonly CutFace<Source>[]): Generator<void, E
   return extent;
 }
 
+/** 📐️ Measures the region where the operands can interact, even when either contains distant parts. */
 function coordinateTolerance(stock: CutBounds, tool: CutBounds): number {
-  const minimum = stock.min.map((at, axis) => Math.min(at, tool.min[axis]!));
-  const maximum = stock.max.map((at, axis) => Math.max(at, tool.max[axis]!));
+  const minimum = stock.min.map((at, axis) => Math.max(at, tool.min[axis]!));
+  const maximum = stock.max.map((at, axis) => Math.min(at, tool.max[axis]!));
   const magnitude = Math.max(...minimum.map(Math.abs), ...maximum.map(Math.abs));
-  return Math.max(Math.hypot(...maximum.map((at, axis) => at - minimum[axis]!)) * 1e-10, magnitude * 16 * Number.EPSILON, 1e-14);
+  const span = Math.hypot(...maximum.map((at, axis) => Math.max(0, at - minimum[axis]!)));
+  return Math.max(span * 1e-10, magnitude * 16 * Number.EPSILON, 1e-14);
 }
 
 /** 🪓️ Retains the stock partition across ordered subtraction without tightening its numeric tolerance. */
@@ -308,10 +310,16 @@ export class SolidSubtraction<Source> {
   get faces(): readonly CutFace<Source>[] { return this.output; }
   get bounds(): CutBounds | undefined { return this.outputBounds; }
 
+  /** 📦️ Measures the current boundary once and reuses its bounds during subtraction. */
+  *measureBounds(): Generator<void, CutBounds> {
+    return this.outputBounds ??= (yield* extentOf(this.output));
+  }
+
   *apply(tool: readonly CutFace<Source>[]): Generator<void, void> {
     if (!this.output.length || !tool.length) return;
-    const stockBounds = this.outputBounds ?? (yield* extentOf(this.output));
+    const stockBounds = yield* this.measureBounds();
     const toolBounds = yield* extentOf(tool);
+    if (stockBounds.min.some((start, axis) => start > toolBounds.max[axis]! || stockBounds.max[axis]! < toolBounds.min[axis]!)) return;
     const work = new Work(Math.max(this.retained?.tolerance ?? 0, coordinateTolerance(stockBounds, toolBounds)));
     const reused = this.retained?.boundary;
     this.retained = undefined;

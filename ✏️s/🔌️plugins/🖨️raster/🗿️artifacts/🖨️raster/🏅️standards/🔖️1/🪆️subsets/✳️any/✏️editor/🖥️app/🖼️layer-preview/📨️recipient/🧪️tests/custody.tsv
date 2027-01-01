@@ -1,0 +1,6 @@
+case	worker_end	wrapper_close	actor	retained_until_actor	terminal
+ready_accepted	ready	detach	accept	yes	retired
+ready_stale	ready	detach	reject	yes	retired
+ready_cancelled	ready	detach	cancel	yes	retired
+running_cancelled	running	cancel	retire	yes	retired
+short_close	ready	short_grant	none	yes	pending

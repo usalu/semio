@@ -133,7 +133,7 @@ export const WORLD_VERTEX_DOT_PX = 6;
 //#endregion WorldSceneParsing
 export const WORLD_VERTEX_MARK_PX = 11;
 
-/** 📦️ Local-space AABB corners of a mesh's vertex positions (or edge samples for curve-only meshes; fallback: origin). */
+/** 📦️ Local-space AABB corners of a mesh's face and edge samples (fallback: origin). */
 export function meshBoundsCorners(meshData: WorldMeshData): readonly (readonly [number, number, number])[] {
   let minX = Infinity;
   let minY = Infinity;
@@ -141,8 +141,7 @@ export function meshBoundsCorners(meshData: WorldMeshData): readonly (readonly [
   let maxX = -Infinity;
   let maxY = -Infinity;
   let maxZ = -Infinity;
-  const source = meshData.positions.length >= 3 ? meshData.positions : (meshData.edgePositions ?? []);
-  for (let index = 0; index < source.length; index += 3) {
+  for (const source of [meshData.positions, meshData.edgePositions ?? []]) for (let index = 0; index + 2 < source.length; index += 3) {
     const x = source[index]!;
     const y = source[index + 1]!;
     const z = source[index + 2]!;

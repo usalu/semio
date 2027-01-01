@@ -51,7 +51,7 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_row() {
 async fn a_transform_gesture_moves_every_vertex_rotates_normals_and_keeps_the_rest() {
     use crate::standards::v3_0::subsets::any::schema::snapshot::{ObjFace, ObjFaceVertex, ObjNormal, ObjVertex};
     let face = ObjFace { vertices: vec![ObjFaceVertex { vertex: 0, texcoord: None, normal: Some(0) }] };
-    let base = ObjSnapshot { vertices: vec![ObjVertex { x: 1.0, y: 0.0, z: 0.0, w: Some(1.0) }, ObjVertex { x: 0.0, y: 1.0, z: 0.0, w: None }], normals: vec![ObjNormal { x: 1.0, y: 0.0, z: 0.0 }], faces: vec![face.clone()], ..ObjSnapshot::default() };
+    let base = ObjSnapshot { vertices: vec![ObjVertex { x: 1.0, y: 0.0, z: 0.0, w: Some(1.0) , color: None }, ObjVertex { x: 0.0, y: 1.0, z: 0.0, w: None , color: None }], normals: vec![ObjNormal { x: 1.0, y: 0.0, z: 0.0 }], faces: vec![face.clone()], ..ObjSnapshot::default() };
     let gesture = |source: &str| editing::SnapshotEditEvent::SetValue { path: editing::TRANSFORM_PATH.into(), value: semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()) };
     let emit = <ObjAnyEditor as editing::SnapshotEditingEditor>::snapshot_edit_emit(&gesture(r#"{"translate":[10,0,0],"rotate":[0,0,90]}"#), &base).expect("the transform resolves");
     assert_eq!(emit.artifact_mutations.len(), 3);

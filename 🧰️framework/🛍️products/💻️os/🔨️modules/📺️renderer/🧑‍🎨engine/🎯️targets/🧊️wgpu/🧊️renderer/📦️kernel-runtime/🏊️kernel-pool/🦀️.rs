@@ -26,13 +26,16 @@ pub use publication_barrier::PublicationLease;
 mod background_settle;
 #[path = "🛰️background-settle/custody.rs"]
 mod operation_custody;
+#[path = "🛰️background-settle/native-range-packet.rs"]
+mod native_range_packet;
+pub use native_range_packet::{NativeRangeHostSourceWitness, NativeRangeLease, NativeRangeLeaseIdentity, NativeRangePacket, prepare_native_range};
 #[path = "🛰️background-settle/window-custody.rs"]
 mod window_custody;
 #[doc(hidden)]
 pub use window_custody::{WindowRegistry, WindowWitness};
 #[doc(hidden)]
 pub use operation_custody::{activate as activate_operation_custody, owns as owns_operation_activation, capture as capture_operation_witness, bind_window as bind_operation_window, OperationWitness, RetainedTerminalWitness, retire as retire_operation_custody, birth as record_operation_birth, cancel as cancel_operation_custody, terminal as observe_operation_terminal, refuse as refuse_operation_custody};
-pub use background_settle::{begin_background_checkout, serve_guest_blob, take_background_publication, take_query_publication, BackgroundCheckout, BackgroundPublication, RetainedTerminalPage, BackgroundSettle, INLINE_SETTLE_SLICE};
+pub use background_settle::{begin_background_checkout, serve_guest_blob, take_background_publication, take_query_publication, BackgroundCheckout, BackgroundQueryFence, BackgroundPublication, RetainedTerminalPage, BackgroundSettle, INLINE_SETTLE_SLICE};
 use background_settle::{hands_over, publish_completions};
 
 #[path = "🚀️turn-dispatch-and-pool-runner/🦀️.rs"]

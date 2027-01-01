@@ -122,6 +122,7 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
             .chain(documents)
             .chain(REWRITING_CHILD_EDIT_TOOL_IDS.iter().map(|tool| resumable_proof::<RewritingChildEditJobFactory>("RewritingChildEditJobFactory", tool, REWRITING_DOCUMENT_RAW_BYTES)))
             .chain(REWRITING_IMPORT_TOOL_IDS.iter().map(|tool| resumable_proof::<RewritingImportJobFactory>("RewritingImportJobFactory", tool, REWRITING_IMPORT_RAW_BYTES)))
+            .chain(REWRITING_WORKING_SELECTION_TOOL_IDS.iter().map(|tool| resumable_proof::<RewritingWorkingSelectionJobFactory>("RewritingWorkingSelectionJobFactory", tool, REWRITING_WORKING_SELECTION_RAW_BYTES)))
             .collect()
     }
 
@@ -130,12 +131,13 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
         registry.register(crate::editor::rewriting::window_job::RewritingWindowConfigJobFactory::new(&controller))?;
         registry.register(RewritingDocumentJobFactory::new(&controller))?;
         registry.register(RewritingChildEditJobFactory::new(&controller))?;
+        registry.register(RewritingWorkingSelectionJobFactory::new(&controller))?;
         registry.register(RewritingImportJobFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<semio_plugin::app::ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
-        if [REWRITING_DOCUMENT_TOOL_IDS, REWRITING_CHILD_EDIT_TOOL_IDS, REWRITING_IMPORT_TOOL_IDS].iter().any(|ids| ids.contains(&original.tool_id.as_str())) {
+        if [REWRITING_DOCUMENT_TOOL_IDS, REWRITING_CHILD_EDIT_TOOL_IDS, REWRITING_IMPORT_TOOL_IDS, REWRITING_WORKING_SELECTION_TOOL_IDS].iter().any(|ids| ids.contains(&original.tool_id.as_str())) {
             return rewriting_build_document_tool_job(request, output, cx);
         }
         crate::editor::rewriting::window_job::build_job(request, output, cx)
@@ -166,6 +168,24 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
 
     fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
         window_config::register(registry)
+    }
+
+    fn register_window_transient_owners(registry: &mut semio_plugin::WindowTransientOwnerRegistry) -> Result<(), Fault> {
+        crate::editor::rewriting::window_selection::register(registry)
+    }
+
+    fn retained_window_transient_target<'a>(command: &'a TrinityRewritingCommand, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        let TrinityRewritingCommand::ApplyBoardEvents { surface_id, window_id: Some(window_id), .. } = command else { return Ok(None) };
+        let view = view.ok_or_else(|| Fault::from("Board selection requires a window roster"))?;
+        let kind = view.window_instances.iter().find(|window| window.id == *window_id).map(|window| window.window_kind_id.as_str());
+        let (kind, surface) = match kind {
+            Some(TRINITY_REWRITING_PLAY_WINDOW_LHS) => (TRINITY_REWRITING_PLAY_WINDOW_LHS, TRINITY_REWRITING_PLAY_SURFACE_LHS),
+            Some(TRINITY_REWRITING_PLAY_WINDOW_RHS) => (TRINITY_REWRITING_PLAY_WINDOW_RHS, TRINITY_REWRITING_PLAY_SURFACE_RHS),
+            Some(TRINITY_REWRITING_PLAY_WINDOW_BEFORE | TRINITY_REWRITING_PLAY_WINDOW_AFTER) => return Ok(None),
+            _ => return Err(Fault::from("Board selection requires a graph window")),
+        };
+        if canvas_surface(surface_id) != surface { return Err(Fault::from("Board selection window does not match its surface")); }
+        Ok(Some((window_id.as_str(), kind)))
     }
 
     fn reference_birth()->Option<fn()->Result<RewritingSnapshot,semio_plugin::Fault>>{Some(||{
@@ -279,7 +299,7 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, RewritingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &Selected::default(), &PreviewStore::default())
+        render_body(body_key, doc, cfg, view_state, &Selected::default(), None, &PreviewStore::default())
     }
 
     /// 💚️ Renders with the live selection and the instance's preview.
@@ -289,13 +309,13 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
         doc: &ArtifactView<'_, RewritingSnapshot>,
         cfg: &ConfigView<'_, NoConfig>,
         view_state: &semio_plugin::ViewModel,
-        _transient: &semio_plugin::TransientView<'_, Self::Transient>,
+        transient: &semio_plugin::TransientView<'_, Self::Transient>,
         interaction: &InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let selected = Selected::of(interaction);
         let rendered = owner
-            .inspect_original::<RewritingInstanceOwner, _>(|held| render_body(body_key, doc, cfg, view_state, &selected, &held.preview))
+            .inspect_original::<RewritingInstanceOwner, _>(|held| render_body(body_key, doc, cfg, view_state, &selected, crate::editor::rewriting::window_selection::read(transient.window).map(|state| state.ids.as_slice()), &held.preview))
             .map_err(|error| semio_plugin::PluginAssemblyError::new("trinity.rewriting.preview-owner", error.message))?
             .unwrap_or_else(|| Err(semio_plugin::PluginAssemblyError::new("trinity.rewriting.preview-owner", "instance preview owner is busy")));
         rendered.map(Some).map_err(Into::into)
@@ -336,16 +356,16 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
         let rule = &doc.snapshot.rule;
         let target = |id: String, granularity: &str, parent: Option<String>| TopologyNode { id, granularity: granularity.into(), parent };
         let edge = |id: &str| target(id.into(), "edge", None);
-        let with_ports = |id: &str, ports: Vec<&str>| {
+        let with_ports = |id: &str, ports: Vec<(&str, bool)>| {
             let node = target(id.into(), "node", None);
             use crate::viewer::rewriting::rule_canvas::{board_handle_id, board_wildcard_handle_id};
-            let handles = ports.into_iter().map(|port| board_handle_id(id, port))
+            let handles = ports.into_iter().flat_map(|(port, split)| std::iter::once(board_handle_id(id, port)).chain(split.then(|| format!("s{}:{id}{port}", id.len()))))
                 .chain([board_wildcard_handle_id(id, false), board_wildcard_handle_id(id, true)])
                 .map(|handle| target(handle, "handle", Some(id.into())));
             std::iter::once(node).chain(handles).collect::<Vec<_>>()
         };
-        let rule_nodes = rule.nodes.iter().flat_map(|item| with_ports(&item.var, item.ports.iter().map(|port| port.id.as_str()).collect()));
-        let graph_nodes = graph.nodes.iter().flat_map(|item| with_ports(&item.id.value, item.ports.iter().map(|port| port.name.as_str()).collect()));
+        let rule_nodes = rule.nodes.iter().flat_map(|item| with_ports(&item.var, item.ports.iter().map(|port| (port.id.as_str(), matches!(port.direction, None | Some(crate::standards::v1::subsets::any::schema::rule::RulePortDirection::Undirected)))).collect()));
+        let graph_nodes = graph.nodes.iter().flat_map(|item| with_ports(&item.id.value, item.ports.iter().map(|port| (port.name.as_str(), matches!(port.kind, semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphPortKind::InOut))).collect()));
         let domains = std::collections::BTreeMap::from([
             (RULE_DOMAIN.to_owned(), DomainTopology { ordered: rule_nodes.chain(rule.edges.iter().map(|item| edge(&item.var))).collect() }),
             (GRAPH_DOMAIN.to_owned(), DomainTopology { ordered: graph_nodes.chain(graph.edges.iter().map(|item| edge(&item.id.value))).collect() }),
@@ -368,8 +388,12 @@ impl Selected {
     }
 }
 
+fn inspection_selection(ids: &[String], is_element: impl Fn(&str) -> bool) -> Vec<String> {
+    elements_of_targets(&ids.iter().map(|id| if is_element(id) { id.clone() } else { crate::viewer::rewriting::rule_canvas::board_handle_parts(id).map_or_else(|| id.clone(), |(node, _)| node.to_owned()) }).collect::<Vec<_>>())
+}
+
 /// 🖼️ One window or panel body.
-pub fn render_body(body_key: &str, doc: &ArtifactView<'_, RewritingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, selected: &Selected, preview: &PreviewStore) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+pub fn render_body(body_key: &str, doc: &ArtifactView<'_, RewritingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, selected: &Selected, window_selection: Option<&[String]>, preview: &PreviewStore) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let state = doc.snapshot;
     let locale = view_state.locale;
     let window = window_config::current(cfg).cloned().unwrap_or_default();
@@ -377,10 +401,11 @@ pub fn render_body(body_key: &str, doc: &ArtifactView<'_, RewritingSnapshot>, cf
     let child_fault = |fault: Fault| semio_plugin::PluginAssemblyError::new("trinity.rewriting.working-graph", fault.message);
     let graph = || read(state, &doc.children).map_err(child_fault);
     let explanation = preview.shown().filter(|_| !preview.outdated()).and_then(|shown| shown.explanation.as_ref());
-    let rule_canvas = RuleCanvas { state, config: &window, selection: &selected.rule, explanation, locale };
+    let local_rule_selection = window_selection.map(|ids| crate::editor::rewriting::commands::apply_board_events::visible_rule_selection(state, if body_key == TRINITY_REWRITING_PLAY_BODY_RHS { crate::editor::rewriting::rule_views::RuleSide::Right } else { crate::editor::rewriting::rule_views::RuleSide::Left }, ids));
+    let rule_canvas = RuleCanvas { state, config: &window, selection: local_rule_selection.as_deref().unwrap_or(&selected.rule), explanation, locale, view: view_state, body_key };
     let root = match body_key {
-        TRINITY_REWRITING_PLAY_BODY_BEFORE => edit::windows::before::render(&PreviewCanvas { graph: &*graph()?, state, preview, config: &window, selection: &selected.graph, locale }),
-        TRINITY_REWRITING_PLAY_BODY_AFTER => edit::windows::after::render(&PreviewCanvas { graph: &*graph()?, state, preview, config: &window, selection: &selected.graph, locale }),
+        TRINITY_REWRITING_PLAY_BODY_BEFORE => edit::windows::before::render(&PreviewCanvas { graph: &*graph()?, state, preview, config: &window, selection: &selected.graph, locale, view: view_state, body_key }),
+        TRINITY_REWRITING_PLAY_BODY_AFTER => edit::windows::after::render(&PreviewCanvas { graph: &*graph()?, state, preview, config: &window, selection: &selected.graph, locale, view: view_state, body_key }),
         TRINITY_REWRITING_PLAY_BODY_LHS => edit::windows::lhs::render(&rule_canvas),
         TRINITY_REWRITING_PLAY_BODY_RHS => edit::windows::rhs::render(&rule_canvas),
         TRINITY_REWRITING_PLAY_BODY_EXPRESSION => edit::windows::expression::render(state, &*graph()?, &preview.draft, locale),
@@ -391,7 +416,12 @@ pub fn render_body(body_key: &str, doc: &ArtifactView<'_, RewritingSnapshot>, cf
             let kinds = crate::editor::rewriting::document::resolved_working_manifest(state).map_or_else(Default::default, |manifest| crate::editor::rewriting::panels::catalogue::Kinds { nodes: manifest.node_kinds.iter().map(|kind| kind.name.clone()).collect(), edges: manifest.edge_kinds.iter().map(|kind| kind.name.clone()).collect() });
             crate::editor::rewriting::panels::catalogue::render(&kinds, &semio_plugin::TreeWindows::for_body(view_state, TRINITY_REWRITING_PLAY_BODY_CATALOGUE), locale)
         }
-        TRINITY_REWRITING_PLAY_BODY_INSPECTION => crate::editor::rewriting::panels::inspection::render(&crate::editor::rewriting::panels::inspection::Inspected { rule: &state.rule, rule_selection: &selected.rule, graph: &*graph()?, graph_selection: &selected.graph, selected_match: preview.selected_match(), warnings: preview.shown().map_or(&[][..], |shown| shown.warnings.as_slice()) }, locale),
+        TRINITY_REWRITING_PLAY_BODY_INSPECTION => {
+            let graph = graph()?;
+            let rule_selection = inspection_selection(&selected.rule, |id| state.rule.node(id).is_some() || state.rule.edge(id).is_some());
+            let graph_selection = inspection_selection(&selected.graph, |id| graph.nodes.iter().any(|node| node.id.value == id) || graph.edges.iter().any(|edge| edge.id.value == id));
+            crate::editor::rewriting::panels::inspection::render(&crate::editor::rewriting::panels::inspection::Inspected { rule: &state.rule, rule_selection: &rule_selection, graph: &*graph, graph_selection: &graph_selection, selected_match: preview.selected_match(), warnings: preview.shown().map_or(&[][..], |shown| shown.warnings.as_slice()) }, locale)
+        },
         _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("trinity.body.label", "the fixed Trinity body label exceeds its UI bound")),
     }?;
     Ok(semio_plugin::built_to_component_tree(root))
@@ -407,42 +437,41 @@ fn context_menu_body(request: &ContextMenuRequest, doc: &ArtifactView<'_, Rewrit
         TRINITY_REWRITING_PLAY_SURFACE_LHS | TRINITY_REWRITING_PLAY_SURFACE_RHS => {
             let (side, words) = if surface == TRINITY_REWRITING_PLAY_SURFACE_LHS { ("left", Message::DeleteOnLeft) } else { ("right", Message::DeleteOnRight) };
             let (nodes, edges) = selection_domains_from_surface(request.surface.as_ref(), &selected.rule, &[]);
+            let node_count = nodes.len();
             let targets: Vec<String> = nodes.into_iter().chain(edges).collect();
             let ids = targets.join(" ");
-            let mut items = vec![
-                menu_item("trinity-rewriting.add", Message::AddNode.text(locale), "addRuleNode", [("side", side), ("ids", &ids)]),
-                menu_item("trinity-rewriting.connected", Message::AddConnected.text(locale), "addConnectedNode", [("side", side), ("ids", &ids)]),
-                menu_item("trinity-rewriting.connect", Message::ConnectSelected.text(locale), "connectSelected", [("side", side), ("ids", &ids)]),
-            ];
+            let mut items = vec![menu_item("trinity-rewriting.add", Message::AddNode.text(locale), "addRuleNode", [("side", side), ("ids", &ids)])];
+            if node_count != 0 {
+                items.push(menu_item("trinity-rewriting.connected", Message::AddConnected.text(locale), "addConnectedNode", [("side", side), ("ids", &ids)]));
+            }
+            if node_count == 2 {
+                items.push(menu_item("trinity-rewriting.connect", Message::ConnectSelected.text(locale), "connectSelected", [("side", side), ("ids", &ids)]));
+            }
             if !targets.is_empty() {
                 for (role, message) in [("preserve", Message::Preserve), ("delete", Message::Delete), ("create", Message::Create), ("forbid", Message::Forbid)] {
                     items.push(menu_item(&format!("trinity-rewriting.role.{role}"), message.text(locale), "setRole", [("role", role), ("ids", &ids)]));
                 }
-                items.push(menu_item("trinity-rewriting.delete", words.text(locale), "deleteRuleElements", [("side", side), ("ids", &ids)]));
+                let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "side": side, "ids": targets }));
+                items.push(ContextMenuItemSpec { id: "trinity-rewriting.delete".into(), label: Some(words.text(locale).into()), action: Some("deleteRuleElements".into()), args: Some(args), ..Default::default() }.with_delete_intent());
             }
             items
         }
         TRINITY_REWRITING_PLAY_SURFACE_BEFORE => {
             let (nodes, edges) = selection_domains_from_surface(request.surface.as_ref(), &selected.graph, &[]);
-            let ids: Vec<String> = nodes.into_iter().chain(edges).collect();
-            let mut items = menu.action("ruleFromSelection").action("applyRewrite").build();
+            let menu = if nodes.is_empty() { menu } else {
+                let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "ids": &nodes }));
+                menu.action_args("ruleFromSelection", args)
+            };
+            let mut items = menu.action("applyRewrite").build();
             if let Some((x, y)) = request.menu.args.as_ref().and_then(|args| Some((args.get("x")?.as_f64()?, args.get("y")?.as_f64()?))) {
                 let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "x": x, "y": y }));
                 items.insert(0, ContextMenuItemSpec { id: "trinity-rewriting.add-working".into(), label: Some(Message::AddNode.text(locale).into()), action: Some("addWorkingNode".into()), args: Some(args), ..Default::default() });
             }
-            if let Ok(graph) = read(doc.snapshot, &doc.children) {
-                let events: Vec<_> = ids.iter().filter_map(|id| {
-                    let name = if graph.nodes.iter().any(|node| node.id.value == *id) { "nodeDelete" }
-                        else if graph.edges.iter().any(|edge| edge.id.value == *id) { "edgeDelete" }
-                        else { return None };
-                    Some(semio_framework_pack_json::json!({"name": name, "payload": {"id": id}}))
-                }).collect();
-                if !events.is_empty() {
-                    let args = semio_framework_value::DslValue::object([
-                        ("surfaceId".to_owned(), semio_framework_value::DslValue::String(surface.to_owned())),
-                        ("eventsJson".to_owned(), semio_framework_value::DslValue::String(semio_framework_pack_json::json!(events).to_string())),
-                    ]);
-                    items.push(ContextMenuItemSpec { id: "delete-selection".into(), label: Some(semio_plugin::delete_selection().resolve(view_state.terminology, locale).to_owned()), action: Some("applyBoardEvents".into()), args: Some(args), destructive: Some(true), ..Default::default() });
+            if !nodes.is_empty() || !edges.is_empty() {
+                use crate::editor::rewriting::commands::apply_board_events::working_selection_delete_command;
+                if let Ok(Some(TrinityRewritingCommand::DeleteWorkingSelection { revision, nodes, edges })) = working_selection_delete_command(doc.snapshot, &doc.children, &nodes, &edges) {
+                    let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "revision": revision, "nodes": nodes, "edges": edges }));
+                    items.push(ContextMenuItemSpec { id: "delete-selection".into(), label: Some(semio_plugin::delete_selection().resolve(view_state.terminology, locale).to_owned()), action: Some("deleteWorkingSelection".into()), args: Some(args), ..Default::default() }.with_delete_intent());
                 }
             }
             items
@@ -456,3 +485,15 @@ fn menu_item(id: &str, label: &str, action: &str, args: [(&str, &str); 2]) -> Co
     ContextMenuItemSpec { id: id.into(), label: Some(label.into()), action: Some(action.into()), args: Some(semio_framework_value::DslValue::object(args)), ..Default::default() }
 }
 //#endregion 🔖️TrinityRewritingPlayApp
+
+#[cfg(test)]
+mod physical_inspection_tests {
+    use super::*;
+
+    #[test]
+    fn port_owner_is_projected_only_for_inspection() {
+        let ids = vec!["r1:asocket".into(), "s1:a".into(), "a".into()];
+        assert_eq!(inspection_selection(&ids, |id| id == "a"), vec!["a".to_owned()]);
+        assert_eq!(inspection_selection(&["r1:asocket".into()], |id| id == "r1:asocket"), vec!["r1:asocket".to_owned()]);
+    }
+}

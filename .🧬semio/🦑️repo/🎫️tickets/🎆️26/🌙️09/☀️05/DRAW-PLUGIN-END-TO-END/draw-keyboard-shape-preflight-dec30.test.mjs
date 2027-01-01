@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
 
-test("the keyboard and clipboard journeys require the exact manifest before launching",async()=>{
+test("the keyboard, clipboard and canvas retirement journeys require the exact manifest before launching",async()=>{
  const workspace=resolve("✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser");
  const script=join(workspace,"🧭️journeys.mjs");
  const generated=resolve(import.meta.dirname,"🗑️generated");
@@ -36,7 +36,7 @@ test("the keyboard and clipboard journeys require the exact manifest before laun
    assert.doesNotMatch(error.stderr,/browserType\.launch/u);
    return true;
   };
-  for (const [journey,requirePin] of [["keyboardShapeModifiers",/Keyboard shape modifiers require/],["clipboardSource",/Clipboard source requires/]]) {
+  for (const [journey,requirePin] of [["keyboardShapeModifiers",/Keyboard shape modifiers require/],["clipboardSource",/Clipboard source requires/],["canvasRetirement",/Canvas retirement requires/]]) {
    requests.length=0;
    await assert.rejects(run(journey,"en",[]),refuses(requirePin));
    assert.deepEqual(requests,[]);

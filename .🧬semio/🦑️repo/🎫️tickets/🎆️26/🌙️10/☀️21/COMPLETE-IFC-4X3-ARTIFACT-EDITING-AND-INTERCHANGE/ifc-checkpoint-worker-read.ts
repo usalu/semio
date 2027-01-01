@@ -2,7 +2,7 @@ import type { FetchTimeoutResponse } from "@semio-tech/framework";
 import type { DocumentOpenCheckpointV1, DocumentScope } from "@semio-tech/framework/directory/schema";
 import type { WireFrontierSummary } from "@semio-tech/framework-replication";
 import { sameOriginalFrontier } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🪪️original-frontier/🟦️.ts";
-import { admitCheckpointSelectionV1, CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE_V1, CANONICAL_CHECKPOINT_PAIR_MAX_PAIR_BYTES } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🚪️io/🧱️binary/🪢️checkpoint-pair/🟦️.ts";
+import { admitCheckpointSelectionV1, CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE_V1, CANONICAL_CHECKPOINT_PAIR_MAX_WIRE_BYTES } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🚪️io/🧱️binary/🪢️checkpoint-pair/🟦️.ts";
 import type { readBoundedExecutionTargetBody } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📥️execution-target-read/🟦️.ts";
 import { verifyCheckpointWebCryptoV1 } from "./ifc-checkpoint-webcrypto";
 
@@ -29,7 +29,7 @@ export async function readCheckpointWorkerV1(ports: Ports) {
   try {
     assertCurrent();
     if (response.status!==200 || response.headers.get("content-type")!==CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE_V1 || (response as {redirected?:boolean}).redirected) throw Error("checkpoint.response");
-    const body=await ports.readBody(response,null,CANONICAL_CHECKPOINT_PAIR_MAX_PAIR_BYTES,{signal,deadlineAtMs,assertCurrent},()=>{});
+    const body=await ports.readBody(response,null,CANONICAL_CHECKPOINT_PAIR_MAX_WIRE_BYTES,{signal,deadlineAtMs,assertCurrent},()=>{});
     try { assertCurrent(); const evidence=await verifyCheckpointWebCryptoV1(body,scope,selection,frontier.last_commit_seq); assertCurrent(); return evidence; }
     finally {body.fill(0);}
   } catch (error) {

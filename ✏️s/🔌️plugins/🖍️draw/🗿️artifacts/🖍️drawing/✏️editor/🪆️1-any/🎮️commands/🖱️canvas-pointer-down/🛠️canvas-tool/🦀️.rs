@@ -234,7 +234,7 @@ fn release_drag(ctx: &mut DrawingToolContext, event: Option<&canvas_tool::Event>
             sink.push(Command::Effect(ToolYield::upsert(format!("{DRAWING_TOOL_LEAF_KEY}-{index}"), leaf)));
         }
     }
-    let leaf = (skew.is_none() && (adds_stop || ctx.active && ctx.cursor != ctx.start)).then(|| ctx.grab.as_ref().and_then(|grab| drawing_grab_leaf(grab, ctx.start, ctx.cursor, ctx.constrained, ctx.centered))).flatten();
+    let leaf = (skew.is_none() && (adds_stop || ctx.active && ctx.cursor != ctx.start)).then(|| ctx.grab.as_ref().and_then(|grab| match grab { DrawingGrab::Gradient { .. } => drawing_gradient_leaf(grab, &release.base.document, ctx.start, ctx.cursor), _ => drawing_grab_leaf(grab, ctx.start, ctx.cursor, ctx.constrained, ctx.centered) })).flatten();
     sink.push(Command::Effect(match leaf {
         Some(leaf) => ToolYield::upsert(DRAWING_TOOL_LEAF_KEY, leaf),
         None => ToolYield::retract(DRAWING_TOOL_LEAF_KEY),

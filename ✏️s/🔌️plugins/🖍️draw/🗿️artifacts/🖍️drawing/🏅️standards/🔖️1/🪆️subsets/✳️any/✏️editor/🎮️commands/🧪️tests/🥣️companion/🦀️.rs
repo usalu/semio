@@ -39,6 +39,11 @@ pub mod edit_selection_paths {
 #[path = "."]
 pub mod import_image {
     #[path = "."]
+    pub mod place {
+        #[path = "../../📥️import-image/🧱️place/🧪️tests/🔬️unit/🦀️.rs"]
+        pub mod tests;
+    }
+    #[path = "."]
     pub mod publication {
         #[path = "../../📥️import-image/🧵️publication/🧪️tests/🦀️.rs"]
         pub mod tests;
@@ -59,5 +64,38 @@ pub mod nudge_selection {
 #[path = "."]
 pub mod patch_layer {
     #[path = "../../🩹️patch-layer/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests;
+}
+
+#[path = "."]
+pub mod edit_stroke_paint {
+    #[path = "../../🖌️edit-stroke-paint/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests;
+}
+
+#[path = "."]
+pub mod artboard {
+    #[path = "../../🖼️artboard/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests;
+}
+#[path = "."]
+pub mod view_window {
+    #[path = "../../🔭️view-window/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests;
+}
+#[path = "."]
+pub mod layer_flags {
+    #[path = "../../🚩️layer-flags/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests;
+}
+
+#[path = "."]
+pub mod drawing_creation {
+    #[path = "../../🆕️new-drawing/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests;
+}
+#[path = "."]
+pub mod edit_selection_text_style {
+    #[path = "../../🎛️edit-selection/🔤️text-style/🧪️tests/🦀️.rs"]
     pub mod tests;
 }

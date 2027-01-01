@@ -59,8 +59,7 @@ impl ArtifactHost {
         let _ = self.close_key(&document_key);
         let generation = self.core.state().claim_generation();
         let (channel_backbone, remote) = ChannelBackbone::pair(&format!("actor://{document_id}")).await;
-        let (mut cmd_tx, cmd_rx) = artifact_mailbox_pair();
-        cmd_tx.bind_catalog_generation(generation);
+        let (cmd_tx, cmd_rx, mount) = semio_os_store_sync::native_artifact_mailbox_pair(document_key.clone(), generation);
         let (event_tx, _event_rx) = broadcast::channel(256);
         let document_cancel = self.core.cancel.child_now();
         let runner = spawn_actor(self.core.pool.clone(), generation, config, remote, cmd_rx, event_tx.clone(), self.core.credential.clone(), self.core.socket_grant_source.clone(), document_execution_target_lease, seed, document_cancel.clone()).await;
@@ -70,7 +69,7 @@ impl ArtifactHost {
                 host.lock().unwrap_or_else(std::sync::PoisonError::into_inner).closing.remove(&generation);
             }
         }));
-        let runner_ticket = runner.issue_ticket(self.core.inner.clone());
+        let runner_ticket = runner.issue_ticket(self.core.inner.clone(), Some(mount));
         let entry = OpenDocument {
             generation,
             cancel: document_cancel,

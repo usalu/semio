@@ -1,0 +1,11 @@
+name,a_min_x,a_min_y,a_min_z,a_max_x,a_max_y,a_max_z,b_min_x,b_min_y,b_min_z,b_max_x,b_max_y,b_max_z,proved
+separated,0,0,0,1,1,1,2,0,0,3,1,1,true
+negative,-4,-1,-1,-3,1,1,-1,-1,-1,0,1,1,true
+overlap,0,0,0,2,2,2,1,1,1,3,3,3,false
+touching,0,0,0,1,1,1,1,0,0,2,1,1,false
+tolerance_gap,0,0,0,1,1,1,1.00000005,0,0,2,1,1,false
+reverse,2,0,0,3,1,1,0,0,0,1,1,1,true
+invalid_order,1,0,0,0,1,1,2,0,0,3,1,1,false
+nonfinite,0,0,0,1,1,1,NaN,0,0,3,1,1,false
+large_rounding_margin,1000000000,0,0,1000000001,1,1,1000000001.000001,0,0,1000000002,1,1,false
+large_proven_gap,1000000000,0,0,1000000001,1,1,1000000001.0001,0,0,1000000002,1,1,true

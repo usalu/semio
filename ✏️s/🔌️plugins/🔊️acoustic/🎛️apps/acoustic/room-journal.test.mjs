@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createDefaultScene } from "./engine.mjs";
 import { createRoomJournal } from "./room-journal.mjs";
 
@@ -118,4 +119,72 @@ test("an older asynchronous refresh cannot overwrite the latest accepted revisio
   resolveRead(staleRecord);
   assert.equal((await slowRefresh).revision, 2);
   assert.equal(local.read().scene.room.width, 16);
+});
+
+test("a failed refresh can recover storage before accepting a new room edit", async () => {
+  const { store } = sharedServices();
+  const writer = createRoomJournal(createDefaultScene(), { store });
+  await writer.submit(0, replace(12));
+  let online = false;
+  const room = createRoomJournal(createDefaultScene(), {
+    store: { ...store, read: async () => {
+      if (!online) throw new Error("Database unavailable.");
+      return store.read();
+    } },
+  });
+  assert.equal((await room.refresh()).durable, false);
+  online = true;
+  const stale = await room.submit(0, replace(16));
+  assert.equal(stale.accepted, false);
+  assert.equal(stale.snapshot.durable, true);
+  assert.equal(stale.snapshot.scene.room.width, 12);
+  assert.equal((await room.submit(1, replace(16))).snapshot.revision, 2);
+  assert.equal((await writer.refresh()).scene.room.width, 16);
+});
+
+test("recovered storage does not replace unpersisted room edits", async () => {
+  const { store } = sharedServices();
+  let online = false;
+  const room = createRoomJournal(createDefaultScene(), {
+    store: { ...store, transact: (apply) => online ? store.transact(apply) : Promise.reject(new Error("Database unavailable.")) },
+  });
+  assert.equal((await room.submit(0, replace(13))).snapshot.durable, false);
+  const writer = createRoomJournal(createDefaultScene(), { store });
+  await writer.submit(0, replace(14));
+  await writer.submit(1, replace(15));
+  online = true;
+  const current = await room.refresh();
+  assert.equal(current.durable, false);
+  assert.equal(current.scene.room.width, 13);
+  assert.equal((await writer.refresh()).scene.room.width, 15);
+});
+
+
+test("unsaved room history reconnects once when the stored revision is unchanged", async () => {
+  const { store } = sharedServices();
+  const law = JSON.parse(readFileSync(new URL("./room-recovery.fixture.json", import.meta.url), "utf8"));
+  const writer = createRoomJournal(createDefaultScene(), { store });
+  await writer.submit(0, replace(law.firstWidth));
+  let online = true;
+  const published = [];
+  const room = createRoomJournal(createDefaultScene(), {
+    store: { ...store, transact: (apply) => online ? store.transact(apply) : Promise.reject(new Error("Database unavailable.")) },
+    onRecovery: (revision) => published.push(revision),
+  });
+  await room.refresh();
+  online = false;
+  for (const [index, width] of law.pendingWidths.entries()) {
+    const edited = await room.submit(index + 1, replace(width));
+    assert.equal(edited.accepted, true);
+    assert.equal(edited.snapshot.durable, false);
+  }
+  assert.equal((await writer.refresh()).revision, 1);
+  online = true;
+  for (const snapshot of await Promise.all([room.refresh(), room.refresh()])) {
+    assert.equal(snapshot.durable, true);
+    assert.equal(snapshot.revision, law.recoveredRevision);
+  }
+  assert.deepEqual(published, [law.recoveredRevision]);
+  assert.equal((await writer.refresh()).scene.room.width, law.pendingWidths.at(-1));
+  assert.equal((await writer.submit(law.recoveredRevision, { kind: "room.undone" })).snapshot.scene.room.width, law.pendingWidths.at(-2));
 });

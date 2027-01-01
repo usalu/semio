@@ -38,8 +38,45 @@ pub fn overlay_paint_state_json(scene: &BoardSceneState, style: &BoardStyleState
         "camera": { "x": scene.camera.x, "y": scene.camera.y, "zoom": scene.camera.zoom },
         "lod": board_draw_lod_label(board_draw_lod_for_frame(scene, style)),
         "nodes": nodes,
-    })
-    .to_string()
+    }).to_string()
+}
+
+fn annotation_row(scene: &BoardSceneState, id: &str, text: Option<&str>, world: Point) -> Option<serde_json::Value> {
+    let text = text.filter(|text| !text.is_empty())?;
+    let point = scene.world_to_screen(world);
+    if point.x < 0.0 || point.y < 0.0 || point.x > f64::from(scene.width) || point.y > f64::from(scene.height) { return None; }
+    let mut chars = text.chars();
+    let mut display: String = chars.by_ref().take(256).collect();
+    if chars.next().is_some() { display.push('…'); }
+    Some(serde_json::json!({ "id": id, "text": display, "x": point.x, "y": point.y }))
+}
+
+/// 🏷️ Bounded screen-space annotations from the board geometry and camera.
+pub fn annotation_paint_state_json(scene: &BoardSceneState, style: &BoardStyleState) -> String {
+    let mut routes = None;
+    let mut edges = Vec::new();
+    let mut handles = Vec::new();
+    let detail = matches!(board_draw_lod_for_frame(scene, style), BoardDrawLod::Detail | BoardDrawLod::Micro);
+    for selected in [true, false] {
+        for edge in scene.edges.values().filter(|edge| edge.selected == selected && edge.label.is_some()) {
+            if !edge_effectively_visible(scene, style, edge) { continue; }
+            let routes = routes.get_or_insert_with(|| BoardEdgeRoutes::new(scene));
+            let Some(curve) = routes.curve(scene, style, edge) else { continue };
+            if let Some(row) = annotation_row(scene, &edge.id, edge.label.as_deref(), curve.eval(0.5)) { edges.push(row); }
+            if edges.len() + handles.len() == 128 { break; }
+        }
+        if edges.len() + handles.len() == 128 { break; }
+        if style.has_ports() && (selected || detail) {
+            for handle in scene.handles.values().filter(|handle| handle.selected == selected && handle.label.is_some()) {
+                if !scene.handle_effectively_visible(&handle.id) { continue; }
+                let Some(world) = handle_world_pos(scene, style, handle) else { continue };
+                if let Some(row) = annotation_row(scene, &handle.id, handle.label.as_deref(), world) { handles.push(row); }
+                if edges.len() + handles.len() == 128 { break; }
+            }
+        }
+        if edges.len() + handles.len() == 128 { break; }
+    }
+    serde_json::json!({ "edges": edges, "handles": handles }).to_string()
 }
 
 impl BoardStyleState {

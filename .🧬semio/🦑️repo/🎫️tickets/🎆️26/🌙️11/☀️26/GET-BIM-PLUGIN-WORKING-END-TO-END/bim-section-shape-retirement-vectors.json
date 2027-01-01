@@ -1,0 +1,12 @@
+{
+  "deniedItems": 0,
+  "workUnits": 64,
+  "shape": "box",
+  "bounds": [
+    0,
+    0,
+    2,
+    2
+  ],
+  "expectDenialRetains": true
+}

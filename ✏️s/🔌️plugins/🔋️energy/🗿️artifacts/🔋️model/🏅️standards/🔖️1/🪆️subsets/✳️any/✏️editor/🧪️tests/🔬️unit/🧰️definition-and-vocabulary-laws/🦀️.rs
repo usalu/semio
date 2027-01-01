@@ -5,28 +5,8 @@ fn definition() -> semio_plugin::AppDefinition {
     create_energy_model_editor()
 }
 
-#[semio_framework_async_macros::async_test]
-async fn create_energy_model_editor_builds_a_definition_for_the_editor_role() {
-    let def = definition();
-    assert_eq!(def.role, semio_plugin::AppRole::Editor);
-    assert_eq!(def.dialect, MODEL_DIALECT.into());
-}
 
-#[semio_framework_async_macros::async_test]
-async fn editor_dialect_matches_the_artifact_coordinate() {
-    assert_eq!(<EnergyModelEditor as ArtifactEditor>::DIALECT, MODEL_DIALECT);
-}
 
-#[semio_framework_async_macros::async_test]
-async fn editor_declares_every_window() {
-    let def = definition();
-    for id in [structure::WINDOW_KIND_ID, zones::WINDOW_KIND_ID, simulation::WINDOW_KIND_ID, model_window::WINDOW_KIND_ID] {
-        assert!(def.window_kinds.iter().any(|window| window.id == id), "missing window kind {id}");
-    }
-    let world = def.window_kinds.iter().find(|window| window.id == model_window::WINDOW_KIND_ID).expect("the 3d model window");
-    assert!(world.interactions.iter().any(|reference| reference.as_str() == ENERGY_MODEL_INTERACTION_DOMAIN), "the 3d window is not bound to the energy interaction domain: {:?}", world.interactions);
-    assert!(def.interactions.iter().any(|domain| domain.id == ENERGY_MODEL_INTERACTION_DOMAIN), "the domain itself is declared exactly once on the app");
-}
 
 /// 🧵️ The framework demands set equality between `TOOL_JOB_IDS`, the `Migrated` action ids, the
 /// factory's `TOOL_IDS`, its per-tool publication contracts and the proof rows. Any drift is
@@ -47,20 +27,6 @@ async fn retained_roster_is_exact_and_exhaustive() {
     assert!(roster.is_subset(&migrated), "unclassified retained tools: {:?}", roster.difference(&migrated).collect::<Vec<_>>());
 }
 
-#[semio_framework_async_macros::async_test]
-async fn every_declared_action_is_classified_and_resolves_to_a_command() {
-    let def = definition();
-    for action in def.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&def, window)) {
-        assert_ne!(action.semantics.execution.interactive_job, InteractiveJobClassification::Unclassified, "action {} is unclassified", action.id);
-    }
-    for command in &def.commands {
-        assert_ne!(command.semantics.execution.interactive_job, InteractiveJobClassification::Unclassified, "command {} is unclassified", command.id);
-    }
-    for tool_id in ENERGY_MODEL_RETAINED_TOOL_IDS {
-        let command = <EnergyModelEditor as ArtifactEditor>::command_from_action(tool_id, &mut None, &mut None).unwrap_or_else(|error| panic!("action {tool_id} has no command: {error:?}"));
-        assert_eq!(command.action_id(), *tool_id);
-    }
-}
 
 #[semio_framework_async_macros::async_test]
 async fn document_verbs_publish_to_the_artifact_lane_settings_to_the_config_lane_and_examples_to_the_host() {

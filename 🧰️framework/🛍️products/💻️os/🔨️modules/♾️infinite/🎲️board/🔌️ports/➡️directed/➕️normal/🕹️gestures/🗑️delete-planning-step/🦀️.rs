@@ -42,7 +42,7 @@ pub fn step_delete_planning(scene: &mut BoardSceneState, focus: &mut BoardFocusS
                 Some(after) => focus.selection.range((std::ops::Bound::Excluded(after.clone()), std::ops::Bound::Unbounded)).next(),
                 None => focus.selection.first(),
             };
-            let next = next.map(|id| admitted_board_pointer_id(id).map(|owned| (scene.edges.contains_key(id), owned)));
+            let next = next.map(|id| admitted_board_pointer_id(id).map(|owned| (scene.unambiguous_delete_edge(id), owned)));
             if let Some(next) = next {
                 match next {
                     Ok((is_edge, id)) => {
@@ -131,7 +131,7 @@ pub fn step_delete_planning(scene: &mut BoardSceneState, focus: &mut BoardFocusS
                 Some(after) => scene.nodes.range((std::ops::Bound::Excluded(after.clone()), std::ops::Bound::Unbounded)).next(),
                 None => scene.nodes.first_key_value(),
             }
-            .map(|(id, _)| admitted_board_pointer_id(id).map(|owned| (focus.selection.contains(id), owned)));
+            .map(|(id, _)| admitted_board_pointer_id(id).map(|owned| (focus.selection.contains(id) && scene.unambiguous_delete_node(id), owned)));
             if let Some(next) = next {
                 match next {
                     Ok((selected, id)) => {
@@ -149,41 +149,15 @@ pub fn step_delete_planning(scene: &mut BoardSceneState, focus: &mut BoardFocusS
             }
         }
         BoardDeletePlanningPhase::DiscoverNode => {
-            if !style.has_ports() {
-                if planning.node_relevant {
-                    planning.relation_after = None;
-                    planning.phase = BoardDeletePlanningPhase::Edges;
-                } else {
-                    planning.node_id = None;
-                    planning.phase = BoardDeletePlanningPhase::Nodes;
-                }
+            if !planning.node_relevant {
+                planning.node_id = None;
+                planning.phase = BoardDeletePlanningPhase::Nodes;
+            } else if style.has_ports() {
+                planning.handle_after = None;
+                planning.phase = BoardDeletePlanningPhase::Handles;
             } else {
-                let node_id = planning.node_id.as_deref().expect("node discovery owns a node");
-                let next = match planning.handle_after.as_ref() {
-                    Some(after) => scene.handles.range((std::ops::Bound::Excluded(after.clone()), std::ops::Bound::Unbounded)).next(),
-                    None => scene.handles.first_key_value(),
-                }
-                .map(|(id, handle)| admitted_board_pointer_id(id).map(|owned| (handle.node_id == node_id && focus.selection.contains(id), owned)));
-                if let Some(next) = next {
-                    match next {
-                        Ok((selected, id)) => {
-                            planning.handle_after = Some(id);
-                            if selected {
-                                planning.node_relevant = true;
-                                planning.handle_after = None;
-                                planning.phase = BoardDeletePlanningPhase::Handles;
-                            }
-                        }
-                        Err(fault) => planning.fault = Some(fault),
-                    }
-                } else if planning.node_relevant {
-                    planning.handle_after = None;
-                    planning.phase = BoardDeletePlanningPhase::Handles;
-                } else {
-                    planning.handle_after = None;
-                    planning.node_id = None;
-                    planning.phase = BoardDeletePlanningPhase::Nodes;
-                }
+                planning.relation_after = None;
+                planning.phase = BoardDeletePlanningPhase::Edges;
             }
         }
         BoardDeletePlanningPhase::Handle => {

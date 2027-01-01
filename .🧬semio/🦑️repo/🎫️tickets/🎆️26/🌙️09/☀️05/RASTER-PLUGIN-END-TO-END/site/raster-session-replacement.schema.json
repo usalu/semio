@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "sealed",
+    "cases"
+  ],
+  "properties": {
+    "sealed": {
+      "$ref": "#/$defs/frontier"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "current",
+          "grant",
+          "state"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "current": {
+            "$ref": "#/$defs/frontier"
+          },
+          "grant": {
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "sealed",
+              "retiring"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "frontier": {
+      "type": "object",
+      "required": [
+        "generation",
+        "revision",
+        "incarnation"
+      ],
+      "properties": {
+        "generation": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "incarnation": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

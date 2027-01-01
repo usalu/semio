@@ -1,6 +1,21 @@
 {
   "schema": "semio.bem.release-cache-stream/v1",
   "tree": "/assets.1234567890abcdef/",
+  "lookup": {
+    "alias": "über.bin",
+    "target": "valid.bin",
+    "unlisted": "/another-release/old.bin",
+    "paths": ["path.dat", "valid.bin", "über.bin", "path.dat", null, "/another-release/old.bin"],
+    "expected": [true, true, true, true, false, false],
+    "queried": ["path.dat", "valid.bin"]
+  },
+  "cancelledWait": {
+    "asset": "path.dat",
+    "owner": "original-tab",
+    "waiting": "waiting-tab",
+    "stranger": "other-tab",
+    "download": "same-group"
+  },
   "assets": [
     {
       "path": "path.dat",

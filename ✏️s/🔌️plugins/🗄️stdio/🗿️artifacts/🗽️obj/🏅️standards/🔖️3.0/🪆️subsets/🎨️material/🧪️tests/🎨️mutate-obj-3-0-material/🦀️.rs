@@ -37,7 +37,7 @@ mod subject {
         for mutation in &backward {
             apply_mutation(&mut snapshot, mutation);
         }
-        let bytes = encode_obj(&snapshot).into_bytes();
+        let bytes = encode_obj(&snapshot).unwrap().into_bytes();
         if !undo && bytes == input {
             return Err("byte pass-through: output is bit-identical to the input".to_string());
         }

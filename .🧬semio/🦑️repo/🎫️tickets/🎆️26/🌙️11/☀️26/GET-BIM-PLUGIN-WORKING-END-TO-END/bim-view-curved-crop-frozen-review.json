@@ -1,0 +1,26 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🔎️filters/🦀️.rs",
+      "source": "object",
+      "before": "065340425b6f20345c094ea6ce37f32b8517d00cc700a1431d2f8350fe89f176",
+      "after": "017276e64d6c58e316be0667e0046f0587b24ea821f1f189fe5d751a3ebaa04c"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🧪️tests/🔬️unit/🦀️.rs",
+      "source": "object",
+      "before": "f084ed600ea2f5163fba0749f1a3b4d2fb3e3ff947073d0f0fea513055b650d6",
+      "after": "9d17e2292a31771ad6b502626fab8ba41bb019789c3ba04608a381d4679ee7b2"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🧪️tests/🔬️unit/curved-crop.json",
+      "source": "object",
+      "before": null,
+      "after": "50db02e8b3993b649be6aa61310446ddf8f5d466d7ffdfacef5080c899fda18c"
+    }
+  ]
+}

@@ -129,6 +129,25 @@ describe("📤️ export panel", () => {
     expect(within(document.querySelector('[data-format="dwg"]') as HTMLElement).getByText(/Rust, WebAssembly/u)).toBeTruthy();
     expect((within(document.querySelector('[data-format="webm"]') as HTMLElement).getAllByRole("button")[0] as HTMLButtonElement).disabled).toBe(true);
   });
+  it("keeps the quick export and retained format settings available around the fold", () => {
+    const { container, rerender } = render(wrap(<ExportPanel asset={walker} query={query} request={request} language="en" capabilities={capabilities} />));
+    const details = container.querySelector("details:has([data-formats])") as HTMLDetailsElement;
+    const summary = within(details).getByText(ENGLISH["detail.export.detailed"]);
+    const formats = within(details.querySelector("[data-format='pdf']") as HTMLElement);
+    const action = { name: translator("en")("detail.export.run", { format: ENGLISH["detail.format.pdf"] }) };
+    const sheet = formats.getByRole("combobox", { name: ENGLISH["detail.export.sheet"] }) as HTMLSelectElement;
+    fireEvent.change(sheet, { target: { value: "all-views" } });
+    expect(formats.getByRole("button", action)).toBeTruthy();
+    fireEvent.click(summary);
+    expect(details.open).toBe(false);
+    expect(details.contains(sheet)).toBe(true);
+    expect(screen.getByRole("button", { name: ENGLISH["detail.export.quickSvg"] })).toBeTruthy();
+    rerender(wrap(<ExportPanel asset={walker} query={query} request={{ ...request, scale: { denominator: 50 } }} language="en" capabilities={capabilities} />));
+    expect(details.open).toBe(false);
+    fireEvent.click(summary);
+    expect(formats.getByRole("button", action)).toBeTruthy();
+    expect(sheet.value).toBe("all-views");
+  });
   it("runs with progress, saves the result and reports it", async () => {
     const save = vi.fn();
     const bytes = new Uint8Array(2048);

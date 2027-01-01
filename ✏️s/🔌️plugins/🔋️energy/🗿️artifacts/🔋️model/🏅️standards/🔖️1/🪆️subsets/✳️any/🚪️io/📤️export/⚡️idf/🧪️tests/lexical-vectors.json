@@ -44,5 +44,22 @@
   {
     "input": ";",
     "error": "empty object type"
+  },
+  {
+    "input": "﻿﻿! first\r\nZone,  Kühlraum  , ,0;",
+    "records": [
+      {
+        "kind": "Zone",
+        "fields": [
+          "Kühlraum",
+          "",
+          "0"
+        ]
+      }
+    ]
+  },
+  {
+    "input": "﻿Zone,Büro,\u0000;",
+    "error": "NUL at byte 11"
   }
 ]

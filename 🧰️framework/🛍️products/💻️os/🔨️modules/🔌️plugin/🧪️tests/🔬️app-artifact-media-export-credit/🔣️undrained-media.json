@@ -1,0 +1,17 @@
+{
+  "schema": "s",
+  "pages": [
+    [
+      1,
+      2
+    ],
+    [
+      3
+    ]
+  ],
+  "creditedBytes": 4,
+  "maximum": 4,
+  "before": "accept",
+  "afterOne": "refuse",
+  "afterAll": "refuse"
+}

@@ -1,10 +1,12 @@
 //! 🗿️ The artifact panel: the tree of parts, stock and placed copies, and the one selection domain they share.
 
-use crate::schema::snapshot::{Nest2dInstanceKey, Nest2dPlacement, Nest2dSnapshot};
+use crate::inferences::linear::Nest2dLinearResult;
+use crate::schema::snapshot::{Nest2dInstanceKey, Nest2dLinearElement, Nest2dPlacement, Nest2dSnapshot};
 use protocol::{DomainTopology, InteractionTopology};
 use semio_plugin::{ActionFactory, GranularityDefinition, HierarchyProvider, HoverSpec, InteractionDefinition, MergeMode, PanelGroup, PanelTabDefinition, PanelTabKind, PanelTreeBuilder, PluginAssemblyError, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode, TreeWindows, UiAssemblyResult, UiText, ViewModel, FRAMEWORK_PANEL_TAB_ARTIFACT_ID, FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL};
 use semio_ui_contract::Label;
-use semio_ui_locale::LocalizedLabel;
+use semio_ui_locale::{Locale, LocalizedLabel};
+use std::collections::HashMap;
 
 /// 🧾️ The body key.
 pub const BODY: &str = "nest.nest2d.artifact";
@@ -147,14 +149,37 @@ pub fn render(document: &Nest2dSnapshot, view: &ViewModel) -> UiAssemblyResult<s
     render_live(document, view, None)
 }
 
+fn linear_states(linear: Option<&Nest2dLinearResult>) -> HashMap<(&str, u32), Option<f64>> {
+    let Some(result) = linear else { return HashMap::new() };
+    let mut states = HashMap::with_capacity(result.placements.len() + result.unplaced.len());
+    states.extend(result.unplaced.iter().map(|key| ((key.part_id.as_str(), key.copy), None)));
+    states.extend(result.placements.iter().map(|row| ((row.instance.part_id.as_str(), row.instance.copy), Some(row.distance))));
+    states
+}
+
+fn linear_copy_details(element: &Nest2dLinearElement, states: &HashMap<(&str, u32), Option<f64>>, locale: Locale) -> (String, &'static str) {
+    let say = |en, de| semio_plugin::surface_name(locale, en, de);
+    let mut description = match states.get(&(element.part_id.as_str(), element.copy)) {
+        Some(Some(distance)) => format!("{distance:.1} mm"),
+        Some(None) => say("Unplaced", "Nicht platziert").to_string(),
+        None => say("Waiting", "Wartend").to_string(),
+    };
+    let icon = if element.pinned_distance.is_some() {
+        description.push_str(say(" · pinned", " · fixiert"));
+        "pin"
+    } else {
+        "box"
+    };
+    (description, icon)
+}
+
 /// 🖼️ Renders the tree with the current incremental linear result.
 pub fn render_live(document: &Nest2dSnapshot, view: &ViewModel, linear: Option<&crate::inferences::linear::Nest2dLinearResult>) -> UiAssemblyResult<semio_plugin::BuiltNode> {
     let locale = view.locale;
     let say = |en: &'static str, de: &'static str| semio_plugin::surface_name(locale, en, de);
     let windows = TreeWindows::for_body(view, BODY);
     let targets: Vec<_> = document.rules.linear.iter().collect();
-    let distances: std::collections::BTreeMap<_, _> = linear.into_iter().flat_map(|result| &result.placements).map(|placement| (placement.instance.to_string(), placement.distance)).collect();
-    let unplaced: std::collections::BTreeSet<_> = linear.into_iter().flat_map(|result| &result.unplaced).map(ToString::to_string).collect();
+    let states = linear_states(linear);
     let elements = document.rules.linear.as_ref().map(|plan| plan.elements.as_slice()).unwrap_or_default();
     let waiting = WaitingProjection::new(document);
     let actions = semio_plugin::ui_node_list([
@@ -168,7 +193,10 @@ pub fn render_live(document: &Nest2dSnapshot, view: &ViewModel, linear: Option<&
         .window_section(&windows, "nest-nest2d-artifact.placements", Some(label(say("Placed copies", "Platzierte Stücke"))?), true, &document.placements, |placement| item(crate::scene::interaction::copy_id(&placement.part_id, placement.copy), placement.key().to_string(), format!("{} #{}{}", placement.stock_id, placement.stock_copy + 1, if placement.pinned { say(" · pinned", " · fixiert") } else { "" }), if placement.pinned { "pin" } else { "box" }))?
         .window_indexed_section(&windows, "nest-nest2d-artifact.waiting", Some(label(say("Waiting copies", "Nicht platzierte Stücke"))?), true, waiting.len(), |index| { let key = waiting.get(index).expect("window index is in bounds"); item(crate::scene::interaction::copy_id(&key.part_id, key.copy), format!("{} · {}", key.part_id, u64::from(key.copy) + 1), if document.waiting_reservations.binary_search(&key).is_ok() { say("Reserved", "Fixiert").to_string() } else { String::new() }, if document.waiting_reservations.binary_search(&key).is_ok() { "pin" } else { "box" }) })?
         .window_section(&windows, "nest-nest2d-artifact.linear-target", Some(label(say("Linear target", "Lineares Ziel"))?), true, &targets, |_| item("linear:target".to_string(), say("Target curve", "Zielkurve").to_string(), String::new(), "route"))?
-        .window_section(&windows, "nest-nest2d-artifact.linear", Some(label(say("Linear copies", "Lineare Stücke"))?), true, &elements, |element| { let key = format!("{}#{}", element.part_id, element.copy); let description = distances.get(&key).map(|distance| format!("{distance:.1} mm")).unwrap_or_else(|| if unplaced.contains(&key) { say("Unplaced", "Nicht platziert") } else { say("Waiting", "Wartend") }.to_string()); item(crate::scene::interaction::linear_id(&element.part_id, element.copy), key, description, "box") })?
+        .window_section(&windows, "nest-nest2d-artifact.linear", Some(label(say("Linear copies", "Lineare Stücke"))?), true, elements, |element| {
+            let (description, icon) = linear_copy_details(element, &states, locale);
+            item(crate::scene::interaction::linear_id(&element.part_id, element.copy), format!("{}#{}", element.part_id, element.copy), description, icon)
+        })?
         .interaction_domain(CONTROLLER_ID, DOMAIN)?
         .build()
 }

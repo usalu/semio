@@ -16,7 +16,7 @@ def lay(n,files,bases,extra):
     d=S+n+"/"
     if os.path.lexists(d):sys.exit("stands already: "+n)
     for p,b in files.items():os.makedirs(os.path.dirname(d+"tree/"+p),exist_ok=True);open(d+"tree/"+p,"wb").write(b);os.chmod(d+"tree/"+p,mode[p])
-    json.dump({"version":1,"id":n.removesuffix("-stage"),"lane":"agent","after":[],"bases":bases,"deletes":[],**extra},open(d+"stage.json","w",encoding="utf8"),ensure_ascii=False,indent=1);print(n,len(files),"files, new:",sum(h is None for h in bases.values()))
+    json.dump({"version":1,"id":n.removesuffix("-stage"),"lane":"agent","after":[],"bases":bases,"deletes":[],**extra},open(d+"stage.json","w",encoding="utf8"),ensure_ascii=False,indent=1);subprocess.run([sys.executable,"-I",os.path.dirname(os.path.abspath(__file__))+"/held.py","--hold",n,f"Joined by chain-as-one.py, {__import__('time').strftime('%d %b %H:%M')}: lands only by a GO."],check=True);print(n,len(files),"files, new:",sum(h is None for h in bases.values()))
 own={**({"ownTextsReason":" | ".join(reasons)} if reasons else {}),**({"ownTextsAllowed":allowed} if reasons else {}),**({"ownTextsAskedWorkerReadiness":asked} if asked else {})}
 lay(one,now,{p:first[p] for p in now},{"title":"The outcome of "+", ".join(x.removesuffix("-stage") for x in sys.argv[4:]),**own})
 if last=="-":print("own texts named:",json.dumps(allowed)[:400]);sys.exit(0)

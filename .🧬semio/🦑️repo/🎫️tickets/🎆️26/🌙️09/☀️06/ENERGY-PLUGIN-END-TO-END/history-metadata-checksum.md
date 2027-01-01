@@ -1,0 +1,11 @@
+# Edit metadata and compressed frame checks
+
+The browser storage limit now reads the native collection counts in format-two edit metadata. It measures dependencies and messages against the 65,536 field limit and message targets against the separate 100,000 protocol limit. Plain and compressed edits share the same grammar. Arbitrary message text, recognized string dictionary entries and valid operation payloads no longer act as count evidence. Unrecognized or truncated dictionary records retain the conservative check.
+
+Before accepting a codec-one compressed edit, the store checks the CRC-32C over the record kind, flags, raw-size prefix and compressed bytes. It calculates the checksum while feeding the bounded inflater and refuses a mismatch before finalizing the edit or publishing a revision. The source copy passed to validation is the exact copy the store can commit.
+
+The dictionary text case failed before repair in `20261231T200419359Z-26806-jxe6uj`. The real message-content case failed in `20261231T200555300Z-47098-mn9ifk`. The transaction test reproduced acceptance of a compressed edit with damaged CRC in `20261231T200659825Z-59549-d1gwmm`. The complete test batch passed 65 tests in `20261231T200942420Z-81521-rryerr`, including native-shaped metadata bounds, independent zlib and CRC comparisons, chunked input, store custody and acceptance receipts. Strict TypeScript passed in `20261231T200942424Z-81524-l8tp6w`. Publisher source checks and isolated staging passed in `20261231T200942417Z-81523-hzzj01` and `20261231T200942417Z-81522-kc7ppz`.
+
+Native reopening is a separate release requirement. The current retained History dispatcher explicitly refuses compressed semantic frames delivered to it. The canonical writer uses identity frames. Browser storage measurement does not establish that a separately supplied compressed archive can reopen. The paid native decoder integration and native/browser runs remain pending. [Native reopen trace](compressed-history-reopen-trace.md)
+
+The local release process was alive after at least 14,580 seconds waiting for memory. In `20261231T201029049Z-86995-rejp1n`, the candidate directory was absent, the installed Pages hashes matched, and host headroom was negative 1,484 MB.

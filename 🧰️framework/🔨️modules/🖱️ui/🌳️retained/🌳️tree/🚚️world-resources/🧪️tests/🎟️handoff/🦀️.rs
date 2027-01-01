@@ -1,5 +1,5 @@
 use semio_ui_declaration::ui::{SurfaceKind, UiComponentSceneNode, UiPresence};
-use semio_ui_retained_tree_tree::reconcile::{handoff_verified_world3d_lane, handoff_verified_world3d_lane_digest, handoff_verified_canvas2d_lane_digest};
+use semio_ui_retained_tree_tree::reconcile::{handoff_verified_world3d_lane, handoff_verified_world3d_lane_digest, handoff_verified_canvas2d_lane_digest, handoff_verified_board2d_lane_digest};
 
     fn node() -> UiComponentSceneNode {
         UiComponentSceneNode {
@@ -124,4 +124,50 @@ fn verified_world3d_layers_return_their_displaced_json() {
         assert_eq!(current.as_ptr(), original);
         assert_eq!(current, payload);
     }
+}
+
+#[test]
+fn verified_board_lane_preserves_spine_and_returns_displaced_owner() {
+    let mut node = node();
+    node.component_kind = SurfaceKind::Board2d;
+    node.world_3d = None;
+    let mut scene = ui_scene::Board2dScene::base("old".into(), "camera-new".into(), true);
+    scene.selection_json = "selection-new".into();
+    let payload = String::from("{\"nodes\":[\"a\",\"b\"],\"edges\":[[\"a\",\"b\"],[\"b\",\"a\"]]}");
+    let reference = ui_scene::SceneLaneRef { lane: "snapshot".into(), bytes: payload.len() as u32, hash: ui_scene::scene_lane_hash(&payload) };
+    let hash = u64::from_str_radix(&reference.hash, 16).unwrap();
+    scene.lanes.push(reference.clone());
+    node.board2d = Some(scene);
+    let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 2 * std::mem::size_of::<String>(), maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+    let mut source = Some(payload);
+    let original = source.as_ref().unwrap().as_ptr();
+    assert!(handoff_verified_board2d_lane_digest(&mut node, ui_scene::Board2dSceneLane::Snapshot, reference.bytes as usize, hash, &mut source, semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 0, ..grant }).is_none());
+    assert!(handoff_verified_board2d_lane_digest(&mut node, ui_scene::Board2dSceneLane::Snapshot, reference.bytes as usize, 0, &mut source, grant).is_none());
+    assert!(handoff_verified_board2d_lane_digest(&mut node, ui_scene::Board2dSceneLane::Snapshot, reference.bytes as usize + 1, hash, &mut source, grant).is_none());
+    assert!(handoff_verified_board2d_lane_digest(&mut node, ui_scene::Board2dSceneLane::Snapshot, reference.bytes as usize, hash, &mut source, grant).is_some());
+    let scene = node.board2d.as_mut().unwrap();
+    assert_eq!(scene.snapshot_json.as_ptr(), original);
+    assert_eq!(scene.camera_json, "camera-new");
+    assert_eq!(scene.selection_json, "selection-new");
+    assert_eq!(source.as_deref(), Some("old"));
+    scene.lanes.push(reference.clone());
+    let mut duplicate = Some(scene.snapshot_json.clone());
+    assert!(handoff_verified_board2d_lane_digest(&mut node, ui_scene::Board2dSceneLane::Snapshot, reference.bytes as usize, hash, &mut duplicate, grant).is_none());
+    let mut trace = Some(String::from("trace"));
+    let trace_hash = ui_scene::scene_lane_hash("trace");
+    node.board2d.as_mut().unwrap().lanes.push(ui_scene::SceneLaneRef { lane: "toolRunTrace".into(), bytes: 5, hash: trace_hash.clone() });
+    assert!(handoff_verified_board2d_lane_digest(&mut node, ui_scene::Board2dSceneLane::ToolRunTrace, 5, u64::from_str_radix(&trace_hash, 16).unwrap(), &mut trace, grant).is_some());
+    assert!(trace.is_none());
+    assert_eq!(node.board2d.as_ref().unwrap().tool_run_trace.as_deref(), Some("trace"));
+    let payload = String::from("[\"selected\"]");
+    let hash = ui_scene::scene_lane_hash(&payload);
+    node.board2d.as_mut().unwrap().lanes.push(ui_scene::SceneLaneRef { lane: "selection".into(), bytes: payload.len() as u32, hash: hash.clone() });
+    let mut selection = Some(payload);
+    let original = selection.as_ref().unwrap().as_ptr();
+    let expected_hash = u64::from_str_radix(&hash, 16).unwrap();
+    assert!(handoff_verified_board2d_lane_digest(&mut node, ui_scene::Board2dSceneLane::Selection, 12, 0, &mut selection, grant).is_none());
+    assert!(handoff_verified_board2d_lane_digest(&mut node, ui_scene::Board2dSceneLane::Selection, 12, expected_hash, &mut selection, grant).is_some());
+    assert_eq!(selection.as_deref(), Some("selection-new"));
+    assert_eq!(node.board2d.as_ref().unwrap().selection_json.as_ptr(), original);
+    assert_eq!(node.board2d.as_ref().unwrap().selection_json, "[\"selected\"]");
 }

@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-artifact-stdio-semio-brep-schema = { path = "../../../../../../../🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📦️packages/🦀️rust" }
 semio-s-spatial-kernel-semio-invoke = { path = "../../🌉️generic-invoke/📦️packages/🦀️rust" }
 semio-s-spatial-kernel-semio-mesh-export = { path = "../../📤️mesh-export/📦️packages/🦀️rust" }
 semio-s-spatial-kernel-semio-operator-registration = { path = "../../🧰️operator-registration/📦️packages/🦀️rust" }
@@ -35,6 +36,7 @@ semio-framework-3d-brep-representation = { path = "../../../../../../../../🧰�
 neural_engine = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
 
 [dev-dependencies]
+semio-s-artifact-stdio-semio-brep-schema = { path = "../../../../../../../🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📦️packages/🦀️rust", features = ["testkit"] }
 semio-os-flow = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust" }
 semio-framework-trace = { path = "../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
 semio-framework-async = { path = "../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
@@ -65,3 +67,7 @@ path = "../../🧪️tests/♻️tessellation-lifetime/🦀️.rs"
 [[test]]
 name = "capture_close"
 path = "../../🧪️tests/🧹️capture-close/🦀️.rs"
+
+[[example]]
+name = "paired-box-fixture"
+path = "../../🧪️tests/📦️paired-box-fixture/🦀️.rs"

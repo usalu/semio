@@ -2,6 +2,7 @@
   "runtime": {"phase": "improving", "placed": 3, "unplaced": 2, "usedStock": 2, "utilisation": 0.4375, "usedLength": 250.0, "workUnits": 9},
   "expected": {"phase": "Improving layout", "placed": "3", "unplaced": "2", "utilisation": "43.8 %", "used-length": "250.0 mm"},
   "linear": {
+    "priority": "Input",
     "curve": [[0, 0], [4, 0], [4, 6]],
     "elements": [
       {"partId": "beam", "copy": 0, "start": [0, 0], "end": [3, 0]},

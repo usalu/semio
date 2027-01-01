@@ -79,8 +79,10 @@ impl NaturalFileStream<Vec<DrawingMutation>> for DocumentStream {
                 let format = ImportFormat::of(&self.name, &bytes);
                 if format != ImportFormat::Svg {
                     let imported = drawing_from_file(format, &bytes, &self.drawing).map_err(|_| refusal("drawing.import.unreadable"))?;
-                    self.notice = left_out(imported.losses.notice(&format.name().to_uppercase(), self.german));
-                    return self.replace(imported.snapshot).map(Some);
+                    let notice = left_out(imported.losses.notice(&format.name().to_uppercase(), self.german));
+                    let mutations = self.replace(imported.snapshot)?;
+                    self.notice = notice;
+                    return Ok(Some(mutations));
                 }
                 let source = std::str::from_utf8(&bytes).map_err(|_| refusal("drawing.import.encoding"))?;
                 self.stage = Stage::Markup(Box::new(SvgImportJob::new(source, &self.drawing).map_err(|_| refusal("drawing.import.unreadable"))?));
@@ -91,9 +93,11 @@ impl NaturalFileStream<Vec<DrawingMutation>> for DocumentStream {
                     self.stage = Stage::Markup(job);
                     return Ok(None);
                 }
-                self.notice = left_out(svg_import_notice(job.dropped(), self.german));
+                let notice = left_out(svg_import_notice(job.dropped(), self.german));
                 let imported = job.take().map_err(|_| refusal("drawing.import.unreadable"))?;
-                self.replace(imported).map(Some)
+                let mutations = self.replace(imported)?;
+                self.notice = notice;
+                Ok(Some(mutations))
             }
             Stage::Done => Err(refusal("drawing.import.unreadable")),
         }

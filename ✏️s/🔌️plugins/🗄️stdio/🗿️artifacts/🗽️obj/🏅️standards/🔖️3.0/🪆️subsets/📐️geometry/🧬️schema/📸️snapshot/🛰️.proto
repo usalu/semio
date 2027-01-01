@@ -1,7 +1,8 @@
 syntax = "proto3";
 package semio.s_stdio_obj.snapshot;
 
-message ObjVertex { double x = 1; double y = 2; double z = 3; optional double w = 4; }
+message ObjColor { double r = 1; double g = 2; double b = 3; }
+message ObjVertex { double x = 1; double y = 2; double z = 3; optional double w = 4; ObjColor color = 5; }
 message ObjTexCoord { double u = 1; double v = 2; optional double w = 3; }
 message ObjNormal { double x = 1; double y = 2; double z = 3; }
 message ObjFaceVertex { uint32 vertex = 1; optional uint32 texcoord = 2; optional uint32 normal = 3; }

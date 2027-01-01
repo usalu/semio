@@ -108,20 +108,21 @@ pub fn linear_drag_base<'a>(document: &'a Nest2dSnapshot, keys: &[String], base:
     let [encoded] = base else { return None };
     let original: Nest2dLinearSnapshot = semio_framework_pack_json::from_json_str(encoded, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
     let current = document.rules.linear.as_ref()?;
-    if original.curve != current.curve { return None; }
     let key = keys.first()?;
+    if let Some(vertex) = key.strip_prefix("linear:vertex:") {
+        let index = vertex.parse::<usize>().ok()?;
+        return (keys.len() == 1 && current.curve.len() == original.curve.len()
+            && current.curve.get(index)? == original.curve.get(index)?).then_some(current);
+    }
+    if original.curve != current.curve { return None; }
     if key == "linear:target" {
         return (keys.len() == 1).then_some(current);
     }
-    if let Some(vertex) = key.strip_prefix("linear:vertex:") {
-        if vertex.parse::<usize>().ok()? >= current.curve.len() { return None; }
-    } else {
-        for id in keys {
-            let (part, copy) = linear_key(id)?;
-            let old = original.elements.iter().find(|row| row.part_id == part && row.copy == copy)?;
-            let now = current.elements.iter().find(|row| row.part_id == part && row.copy == copy)?;
-            if old != now { return None; }
-        }
+    for id in keys {
+        let (part, copy) = linear_key(id)?;
+        let old = original.elements.iter().find(|row| row.part_id == part && row.copy == copy)?;
+        let now = current.elements.iter().find(|row| row.part_id == part && row.copy == copy)?;
+        if old != now { return None; }
     }
     Some(current)
 }
@@ -154,10 +155,29 @@ mod tests {
     use crate::schema::snapshot::{Nest2dLinearElement, Nest2dRules};
 
     #[test]
+    fn vertex_drag_keeps_a_peer_edit_to_another_vertex() {
+        let plan = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [20.0, 10.0], [40.0, 0.0]], ..Default::default() };
+        let mut document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(plan), ..Default::default() }, ..Default::default() };
+        let baseline = linear_base(&document);
+        document.rules.linear.as_mut().unwrap().curve[2] = [40.0, 15.0];
+        let key = ["linear:vertex:1".into()];
+        let from = [20.0, 10.0];
+        let to = [20.0, 12.0];
+        let preview = linear_drag_preview(&document, &key, &baseline, &[], from, to).unwrap();
+        assert_eq!(preview.curve, [[0.0, 0.0], to, [40.0, 15.0]]);
+        let Nest2dMutation::ChangeLinear(change) = linear_drag_leaf(&document, &key, &baseline, &[], from, to).unwrap() else { panic!("curve edit") };
+        assert_eq!(&change.expected, document.rules.linear.as_ref().unwrap());
+        assert_eq!(change.replacement, preview);
+        assert!(linear_drag_base(&document, &["linear:target".into()], &baseline).is_none());
+        document.rules.linear.as_mut().unwrap().curve[1] = [20.0, 11.0];
+        assert!(linear_drag_preview(&document, &key, &baseline, &[], from, to).is_none());
+    }
+
+    #[test]
     fn staged_drop_uses_pointer_and_rejects_stale_element() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🖼️scene/🧪️tests/🧫️fixtures/linear-staging.json")).unwrap();
         let point = |key| [fixture[key][0].as_f64().unwrap(), fixture[key][1].as_f64().unwrap()];
-        let plan = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [100.0, 0.0]], elements: vec![Nest2dLinearElement { part_id: "beam".into(), copy: 0, start: [0.0, 0.0], end: [2.0, 0.0], pinned_distance: None }], gap: 0.0 };
+        let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [100.0, 0.0]], elements: vec![Nest2dLinearElement { part_id: "beam".into(), copy: 0, start: [0.0, 0.0], end: [2.0, 0.0], pinned_distance: None }], gap: 0.0 };
         let document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(plan), ..Default::default() }, ..Default::default() };
         let keys = vec!["linear:copy:beam#0".into()];
         let base = linear_base(&document);
@@ -178,4 +198,9 @@ mod tests {
         assert!(linear_drag_preview(&peer, &keys, &base, &distances, origin, point("drop")).is_none());
         assert!(linear_drag_leaf(&peer, &keys, &base, &distances, origin, point("drop")).is_none());
     }
+}
+
+/// 📍️ Presents the retained Curve points field in its editable wire syntax.
+pub fn curve_points_text(curve: &[[f64; 2]]) -> String {
+    curve.iter().map(|point| format!("{},{}", point[0], point[1])).collect::<Vec<_>>().join(";")
 }

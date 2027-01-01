@@ -1,0 +1,17 @@
+{
+  "budget": 64,
+  "main": {
+    "width": 2,
+    "height": 4
+  },
+  "other": {
+    "width": 2,
+    "height": 4
+  },
+  "bytesPerPixel": 4,
+  "allocations": {
+    "immutable": 1,
+    "unownedFrames": 2
+  },
+  "expectedDisposalsAfterEviction": 1
+}

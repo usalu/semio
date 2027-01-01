@@ -1,0 +1,39 @@
+{
+  "visibility": {
+    "hidden_elements": [
+      "a"
+    ],
+    "isolated_elements": [
+      "b"
+    ],
+    "selected_options": [
+      {
+        "set": "s",
+        "option": "o"
+      }
+    ],
+    "workset_visibility": [
+      {
+        "workset": "w",
+        "visible": false
+      }
+    ]
+  },
+  "ignored": {
+    "view": "different",
+    "framed": true,
+    "cameras": [
+      {
+        "view": "large-history",
+        "x": 1,
+        "y": 2,
+        "zoom": 3
+      }
+    ],
+    "viewport": {
+      "x": 4,
+      "y": 5,
+      "zoom": 6
+    }
+  }
+}

@@ -78,6 +78,10 @@ mod command_decode;
 use command_decode::TRANSACTION_PREPARED_OPS_MAXIMUM;
 pub use command_decode::{DecodedAppCommandOwner, PagedAppCommandDecodeCursor};
 
+#[path = "🎚️media-port-scope/🦀️.rs"]
+mod media_port_scope;
+pub use media_port_scope::{parse_media_export_port, qualify_media_export_port};
+
 #[path = "📨️app-command/🦀️.rs"]
 mod app_command;
 pub use app_command::AppCommand;

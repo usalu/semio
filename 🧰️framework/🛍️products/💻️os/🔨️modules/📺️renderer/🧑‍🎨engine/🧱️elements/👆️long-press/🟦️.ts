@@ -94,13 +94,27 @@ export function attachTouchContextMenuV1(surface: HTMLElement, options: Readonly
   };
   const listeners = [["pointerdown", down], ["pointermove", move], ["pointerup", end], ["pointercancel", end], ["contextmenu", menu]] as const;
   for (const [kind, listener] of listeners) surface.addEventListener(kind, listener as EventListener, true);
-  const view = surface.ownerDocument.defaultView;
+  const document = surface.ownerDocument;
+  const view = document.defaultView;
+  const reset = (): void => {
+    touches.clear();
+    current = null;
+    target = surface;
+    opened = false;
+    press.cancel();
+  };
+  const visibility = (): void => {
+    if (document.visibilityState === "hidden") reset();
+  };
   const releases = ["pointerup", "pointercancel"] as const;
   for (const kind of releases) view?.addEventListener(kind, end, true);
+  view?.addEventListener("blur", reset);
+  document.addEventListener("visibilitychange", visibility);
   return () => {
-    current = null;
-    press.cancel();
+    reset();
     for (const [kind, listener] of listeners) surface.removeEventListener(kind, listener as EventListener, true);
     for (const kind of releases) view?.removeEventListener(kind, end, true);
+    view?.removeEventListener("blur", reset);
+    document.removeEventListener("visibilitychange", visibility);
   };
 }

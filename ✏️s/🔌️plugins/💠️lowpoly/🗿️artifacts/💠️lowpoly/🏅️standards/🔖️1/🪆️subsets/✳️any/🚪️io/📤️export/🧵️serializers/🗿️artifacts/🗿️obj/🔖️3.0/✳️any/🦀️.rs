@@ -46,7 +46,7 @@ pub fn bundle(objects: &[SceneObject], stem: &str) -> Result<ObjBundle, SceneErr
     for object in objects {
         let name = token(&object.name, &mut used);
         let offset = obj.vertices.len() as u32;
-        obj.vertices.extend(object.positions.iter().map(|p| ObjVertex { x: f64::from(p[0]), y: f64::from(p[1]), z: f64::from(p[2]), w: None }));
+        obj.vertices.extend(object.positions.iter().map(|p| ObjVertex { x: f64::from(p[0]), y: f64::from(p[1]), z: f64::from(p[2]), w: None , color: None }));
         if painted {
             let material = match &object.texture {
                 Some(texture) => {
@@ -105,5 +105,5 @@ pub fn serialize(snapshot: &LowpolySnapshot) -> Result<ObjSnapshot, semio_framew
 }
 
 pub fn serialize_bytes(snapshot: &LowpolySnapshot) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
-    Ok(encode_obj(&serialize(snapshot)?).into_bytes())
+    Ok(encode_obj(&serialize(snapshot)?).map_err(text_error)?.into_bytes())
 }

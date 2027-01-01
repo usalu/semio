@@ -216,6 +216,9 @@ pub struct DrawingLayerPatch {
     #[value(default,skip_serializing_if="Option::is_none")]
     #[cfg_attr(any(test, feature = "testkit"),serde(default,skip_serializing_if="Option::is_none"))]
     pub image_crop: Option<DrawingImageCropPatch>,
+    #[value(default,skip_serializing_if="Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"),serde(default,skip_serializing_if="Option::is_none"))]
+    pub boolean_operands: Option<PagedList<PagedUtf8<{usize::MAX}>,{usize::MAX}>>,
 }
 //#endregion 🔖️DeltaHelpers
 
@@ -262,6 +265,11 @@ pub fn diff_set_path_geometries<S: IntoIterator<Item = semio_s_artifact_draw_dra
 /// 🔀 Boolean operation patch.
 pub fn diff_set_boolean_operation(layer_id: &(impl std::fmt::Display + ?Sized), boolean_operation: &(impl std::fmt::Display + ?Sized)) -> DrawingDiff {
     layer_base_patch(layer_id, DrawingLayerPatch { boolean_operation: Some(boolean_operation.to_string()), ..Default::default() })
+}
+
+/// 🔀️ Ordered Boolean operand patch.
+pub fn diff_set_boolean_operands(layer_id:&(impl std::fmt::Display+?Sized),operands:&PagedList<PagedUtf8<{usize::MAX}>,{usize::MAX}>)->DrawingDiff {
+    layer_base_patch(layer_id,DrawingLayerPatch {boolean_operands:Some(operands.clone()),..Default::default()})
 }
 
 /// 🌱️ Layer insertion into `parent_id` (root when `None`) at the after index `index` (clamped to the end of the child list).

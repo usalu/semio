@@ -29,7 +29,7 @@ use semio_s_artifact_draw_drawing_editor_commands::view_window::{zoom_in, zoom_o
 use semio_s_artifact_draw_drawing_editor_commands::cycle_selection::{gesture_next, gesture_previous};
 use semio_s_artifact_draw_drawing_editor_commands::nudge_selection::{nudge_selection_left, nudge_selection_left_fast, nudge_selection_right, nudge_selection_right_fast, nudge_selection_up, nudge_selection_up_fast, nudge_selection_down, nudge_selection_down_fast};
 use semio_s_artifact_draw_drawing_editor_tool::{DrawingGesturePreview, DrawingPeerGesture, DrawingSession};
-use semio_s_artifact_draw_drawing_editor_commands::{canvas_viewport, set_keep_tool_active, import_image, import_document, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible, set_snap_grid, set_snap_objects, set_tool_option};
+use semio_s_artifact_draw_drawing_editor_commands::{canvas_viewport, set_keep_tool_active, import_image, import_document, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, edit_stroke_paint, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible, set_snap_grid, set_snap_objects, set_tool_option};
 use semio_s_artifact_draw_drawing_editor_tool::{canvas_commit_draft, canvas_double_click, canvas_draft_backspace, canvas_escape, canvas_pointer_move, canvas_pointer_up};
 use semio_s_artifact_draw_drawing_editor_tool as canvas_pointer_down;
 use semio_s_artifact_draw_drawing_editor_tool::modes::edit;
@@ -174,6 +174,7 @@ semio_plugin::app_commands! {
         "newDrawingAnswer" as "new-drawing-answer" => new_drawing_answer::NewDrawingAnswer,
         "toggleLayerLocked" as "toggle-layer-locked" => toggle_layer_locked::ToggleLayerLocked,
         "canvasViewport" as "canvas-viewport" => canvas_viewport::CanvasViewport,
+        "editStrokePaint" as "edit-stroke-paint" => edit_stroke_paint::EditStrokePaint,
     }
 }
 

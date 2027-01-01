@@ -30,6 +30,8 @@ semio-plugin-decl-tool-records = { path = "../../../🧾️tool-records/📦️p
 semio-plugin-decl-views = { path = "../../../../👁️view/📦️packages/🦀️rust" }
 semio-plugin-decl-media = { path = "../../../../🎞️media/📦️packages/🦀️rust" }
 
+semio-framework-replication-mutation = { path = "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-value-testing-admission = { path = "../../../../../../../../../🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }

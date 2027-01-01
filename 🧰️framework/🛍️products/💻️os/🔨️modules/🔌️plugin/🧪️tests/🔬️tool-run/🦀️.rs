@@ -189,6 +189,7 @@ pub struct ToyRunJob {
     pub counter_source:Option<ToolRunCounter>,
     pub trace_source:Option<semio_framework_tool_run::ToolRunTraceOp>,
     pub payload_source:[u8;4],
+    pub json_payload:bool,
     pub payload_source_ready:bool,
     pub payload_position:usize,
     pub successor:Option<ToolRunTickWriter>,
@@ -250,7 +251,7 @@ impl ToyRunJob {
       1=>{if Self::metadata(cx)?{self.progress_source=Some(ToolRunProgress{identity:self.original.writer.identity(),sequence:0,state:ToolRunState::Running,stage:0,completed:u64::from(self.done),total:Some(u64::from(self.target)),counters:Vec::new(),units_per_second:0.0,conflicts:0,steps:ToolRunStepRing::new()});self.counter_source=Some(ToolRunCounter{counter:0,value:u64::from(self.resumed_from)});self.phase=2;}}
       2=>{let result=ToolRunTickWriter::admit_original_progress_counter(self.progress_source.as_mut().unwrap(),&mut self.counter_source,grant);if Self::receive(cx,result)?{self.phase=3;}}
       3=>{let result=self.original.writer.admit_original_progress(&mut self.progress_source,grant);if Self::receive(cx,result)?{self.phase=4;}}
-      4=>{if !self.payload_source_ready{if grant.maximum_items>0&&grant.maximum_copy_bytes>=4&&grant.maximum_depth>0{self.payload_source=self.done.to_le_bytes();self.payload_source_ready=true;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:4,..Default::default()})?;}}else{let result=self.original.writer.admit_original_payload(&self.payload_source,&mut self.payload_position,grant);if Self::receive(cx,result)?{self.phase=5;}}}
+      4=>{if !self.payload_source_ready{if grant.maximum_items>0&&grant.maximum_copy_bytes>=4&&grant.maximum_depth>0{self.payload_source=if self.json_payload{*b"1   "}else{self.done.to_le_bytes()};self.payload_source_ready=true;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:4,..Default::default()})?;}}else{let result=self.original.writer.admit_original_payload(&self.payload_source,&mut self.payload_position,grant);if Self::receive(cx,result)?{self.phase=5;}}}
       5=>{let original=self.emission.advance_preview(&self.original.writer,cx)?;if original.is_some(){self.phase=6;if !self.restate&&!TOY_STALL.get()&&self.restating.is_some_and(|units|self.done>=units){self.restating=None;}}return Ok(original)}
       6=>{if self.emission.close_in_context(cx)?{self.phase=7;}}
       7=>{if let Some((successor,progress))=self.original.writer.admit_original_successor(grant)?{cx.consume_retained(progress)?;self.successor=Some(successor);self.phase=8;}}
@@ -423,6 +424,20 @@ thread_local! {
     pub static TOY_RESTATE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// 🪤️ Whether a restating toy job never says it is done.
     pub static TOY_STALL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub static TOY_PARENT_GUARD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub static TOY_OPTIONAL_PARENT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub static TOY_JSON_PAYLOAD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub static TOY_SOURCE_PROBE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub static TOY_SOURCE_HOLD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub static TOY_SOURCE_TURNS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    pub static TOY_SOURCE_FIRST: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+    pub static TOY_SOURCE_HOST_TURN: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    pub static TOY_SOURCE_CLOSED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+
+    pub static TOY_RECEIPT_ENABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub static TOY_RECEIPT_ACCEPT: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+    pub static TOY_RECEIPT_ATTEMPTS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    pub static TOY_RECEIPT: std::cell::Cell<Option<semio_plugin_decl_app::MountedChildPublishedReceipt>> = const { std::cell::Cell::new(None) };
 }
 
 thread_local! {
@@ -465,7 +480,7 @@ pub fn toy_run_job(request: ToolRunJobRequest<'_, ToyRunApp>) -> ToyRunJob {
         TestMutation::SetLabel(_) | TestMutation::SetSlotChildren(_) => None,
     });
     ToyRunJob {
-        unit:OriginalToyUnit::new(),emission:OriginalToyEmission::new(),phase:0,batch_units:0,scan:0,retraction:None,restate:false,restating:None,document:request.snapshot.count,progress_source:None,counter_source:None,trace_source:None,payload_source:[0;4],payload_source_ready:false,payload_position:0,successor:None,writer_retirement:None,progress_retirement:None,
+        unit:OriginalToyUnit::new(),emission:OriginalToyEmission::new(),phase:0,batch_units:0,scan:0,retraction:None,restate:false,restating:None,document:request.snapshot.count,progress_source:None,counter_source:None,trace_source:None,payload_source:[0;4],json_payload:TOY_JSON_PAYLOAD.get(),payload_source_ready:false,payload_position:0,successor:None,writer_retirement:None,progress_retirement:None,
         purpose: request.purpose,
         base_count: request.snapshot.count,
         target: toy_target(&request.config),
@@ -519,6 +534,24 @@ impl WindowConfigOwner for ToyWorldWindowConfig {
 pub struct ToyRunApp;
 
 impl ArtifactApp for ToyRunApp {
+    fn mounted_child_receipt_enabled() -> bool { TOY_RECEIPT_ENABLED.get() }
+    fn mounted_child_receipt(_owner: &semio_plugin_decl_app::ArtifactInstanceOperationOwnerHandle, receipt: &semio_plugin_decl_app::MountedChildPublishedReceipt, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        TOY_RECEIPT_ATTEMPTS.set(TOY_RECEIPT_ATTEMPTS.get() + 1);
+        if !TOY_RECEIPT_ACCEPT.get() { return Ok(false); }
+        if let Some(previous) = TOY_RECEIPT.get() { return Ok(previous == *receipt); }
+        if cx.fuel_remaining() == 0 || !cx.charge_retained_item(std::mem::size_of::<Option<semio_plugin_decl_app::MountedChildPublishedReceipt>>(), 0, 0)? { return Ok(false); }
+        cx.consume_fuel(1);
+        TOY_RECEIPT.set(Some(*receipt));
+        Ok(true)
+    }
+    fn command_live_parent_requirement(verb: &str) -> semio_plugin_decl_app::LiveParentRequirement {
+        use semio_plugin_decl_app::LiveParentRequirement::*;
+        match verb {
+            commit_command::TOY_COMMIT_TOOL if TOY_PARENT_GUARD.get() => Required,
+            commit_command::TOY_COMMIT_TOOL if TOY_OPTIONAL_PARENT.get() => WhenActive("toyRetarget"),
+            _ => None,
+        }
+    }
     const DIALECT: Dialect = Dialect { artifact_kind: "s.test.tool-run", standard: StandardId("1"), subset: SubsetId::ANY };
     const APP_ID: &'static str = "s.test.tool-run@1/*#editor";
     const DOCUMENT_SCHEMA: &'static str = "semio.testkit-tool-run/v1";
@@ -911,4 +944,20 @@ pub fn close(app: &mut ToyApp, caller:&mut ToyFixtureCaller<'_,'_,'_>) {
     caller.retain_original_receipts(app);
     artifact_app_laws::close_registered_fixture_app(app,caller.policy,caller.context).expect("original tool fixture paid terminal close");
     assert!(app.tool_runs.terminal_is_empty(), "the tool run ledger retires every owner on close");
+}
+
+#[test]
+fn run_completion_waker_is_scoped_to_its_original_port() {
+    let original = ToolRunJobPort::default();
+    let replacement = ToolRunJobPort::default();
+    original.wait();
+    replacement.wait();
+    let wake = original.request_waker();
+    wake.wake_by_ref();
+    assert!(!original.is_waiting());
+    assert!(replacement.is_waiting());
+    original.wait();
+    original.wake();
+    assert!(!original.is_waiting());
+    assert!(replacement.is_waiting());
 }

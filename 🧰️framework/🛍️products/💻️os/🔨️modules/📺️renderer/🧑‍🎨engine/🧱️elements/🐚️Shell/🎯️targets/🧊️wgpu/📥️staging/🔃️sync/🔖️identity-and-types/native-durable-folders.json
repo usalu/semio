@@ -1,0 +1,8 @@
+{
+  "bindings": [
+    {"transport":"folder","path":"local/panel"},
+    {"transport":"hub","space":"shared-space"},
+    {"transport":"folder","path":"cache/shared-space"}
+  ],
+  "expected": ["local/panel", "cache/shared-space"]
+}

@@ -1,6 +1,12 @@
 //! 📝️ First-party UTF8 text owns separately admitted metadata and physical payload pages.
 use crate::{NativeDecodeControl,ValueError,ValueRefusalKind,ErasedSnapshotRetirement,list::{PagedList,PagedListError},retained_clone::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
 use std::task::Poll;
+#[path="🔣️indexed/🦀️.rs"]
+mod indexed;
+pub use indexed::{IndexedText,IndexedTextIdentity};
+
+/// 🪪️ Identifies the complete original text source and its representation.
+pub type TextReadIdentity=(u8,usize,usize,usize,usize,u8);
 
 pub use semio_framework_value_clone_source::RetainedCloneRef;
 fn done(turn:crate::RetainedWorkOutcome<RetainedCloneStep,semio_framework_value_clone_source::OriginalRetirementFailure>)->semio_framework_value_clone_source::OriginalRetirementPoll{semio_framework_value_clone_source::RetainedWorkPoll::Complete(turn)}
@@ -309,7 +315,7 @@ impl<const N:usize> Drop for PagedText<N>{fn drop(&mut self){assert!(std::thread
 #[derive(Clone,Copy)]
 pub struct TextReadView<'a>{source:TextReadRepresentation<'a>}
 #[derive(Clone,Copy)]
-enum TextReadRepresentation<'a>{Contiguous(&'a str),Paged(&'a dyn TextReadSource),Chunked(&'a dyn TextChunks,usize),Native(&'a (dyn semio_framework_value_control_contract::Utf8Text+Sync))}
+enum TextReadRepresentation<'a>{Contiguous(&'a str),Paged(&'a dyn TextReadSource),Chunked(&'a dyn TextChunks,usize),Native(&'a (dyn semio_framework_value_control_contract::Utf8Text+Sync)),Indexed(IndexedText<'a>)}
 trait TextChunks {
     fn chunk(&self, ordinal:usize)->Option<&str>;
 }
@@ -328,6 +334,7 @@ impl TextReadCursor{
         if count==0{return Ok(Poll::Ready(0))}
         match text.source{
             TextReadRepresentation::Contiguous(source)=>output[..count].copy_from_slice(&source.as_bytes()[offset..offset+count]),
+            TextReadRepresentation::Indexed(source)=>{output[0]=source.byte_at(offset)?.ok_or_else(||ValueError::invariant("indexed text lost an original octet"))?;return Ok(Poll::Ready(1));},
             TextReadRepresentation::Paged(source)=>for(index,byte)in output[..count].iter_mut().enumerate(){*byte=source.byte_at(offset+index).ok_or_else(||ValueError::invariant("text source lost an original octet"))?;},
             TextReadRepresentation::Chunked(source,_)=>{
                 let identity=source as *const dyn TextChunks as *const () as usize;
@@ -373,7 +380,7 @@ impl TextReadCursor{
         let mut copied=0;
         while copied<output.len(){
             control.checkpoint()?;
-            if matches!(text.source,TextReadRepresentation::Chunked(_, _)|TextReadRepresentation::Native(_)){
+            if matches!(text.source,TextReadRepresentation::Chunked(_, _)|TextReadRepresentation::Native(_)|TextReadRepresentation::Indexed(_)){
                 control.scoped_stage(|control|{control.begin_stage(1)?;control.step()})?;
             }
             match self.copy_step(text,offset+copied,&mut output[copied..])?{
@@ -387,13 +394,17 @@ impl TextReadCursor{
 }
 impl<'a> TextReadView<'a>{
     pub const fn from_str(source:&'a str)->Self{Self{source:TextReadRepresentation::Contiguous(source)}}
+    /// 🔒️ Preserves the concrete constant-work indexed source proof.
+    pub fn from_indexed(source:IndexedText<'a>)->Self{Self{source:TextReadRepresentation::Indexed(source)}}
+    /// 🔎️ Returns the sealed source only when this view carries its proof.
+    pub fn as_indexed(&self)->Option<IndexedText<'a>>{match self.source{TextReadRepresentation::Indexed(source)=>Some(source),_=>None}}
     /// 🧩️ Borrows the already validated chunks and byte length from their immutable owner.
     pub fn from_chunks<const N:usize>(source:&'a PagedList<String,N>,length:usize)->Self{Self{source:TextReadRepresentation::Chunked(source,length)}}
     /// 📄️ Borrows any native UTF-8 chunk owner without materializing its contents.
     pub fn from_native(source:&'a (dyn semio_framework_value_control_contract::Utf8Text+Sync))->Self{Self{source:TextReadRepresentation::Native(source)}}
-    pub fn len(&self)->usize{match self.source{TextReadRepresentation::Contiguous(source)=>source.len(),TextReadRepresentation::Paged(source)=>source.byte_len(),TextReadRepresentation::Chunked(_,length)=>length,TextReadRepresentation::Native(source)=>source.text_bytes()}}
+    pub fn len(&self)->usize{match self.source{TextReadRepresentation::Contiguous(source)=>source.len(),TextReadRepresentation::Paged(source)=>source.byte_len(),TextReadRepresentation::Chunked(_,length)=>length,TextReadRepresentation::Native(source)=>source.text_bytes(),TextReadRepresentation::Indexed(source)=>source.len()}}
     /// 🪪️ Names the borrowed source without retaining or dereferencing it across turns.
-    pub fn identity(&self)->(u8,usize,usize){match self.source{TextReadRepresentation::Contiguous(source)=>(0,source.as_ptr() as usize,source.len()),TextReadRepresentation::Paged(source)=>(1,source as *const dyn TextReadSource as *const () as usize,source.byte_len()),TextReadRepresentation::Chunked(source,length)=>(2,source as *const dyn TextChunks as *const () as usize,length),TextReadRepresentation::Native(source)=>(3,source as *const _ as *const () as usize,source.text_bytes())}}
+    pub fn identity(&self)->TextReadIdentity{match self.source{TextReadRepresentation::Contiguous(source)=>(0,source.as_ptr() as usize,source.len(),0,0,0),TextReadRepresentation::Paged(source)=>(1,source as *const dyn TextReadSource as *const () as usize,source.byte_len(),0,0,0),TextReadRepresentation::Chunked(source,length)=>(2,source as *const dyn TextChunks as *const () as usize,length,0,0,0),TextReadRepresentation::Native(source)=>(3,source as *const _ as *const () as usize,source.text_bytes(),0,0,0),TextReadRepresentation::Indexed(source)=>source.view_identity()}}
     pub fn is_empty(&self)->bool{self.len()==0}
     pub fn byte_at(&self,index:usize)->Option<u8>{let mut cursor=TextReadCursor::default();loop{if let Poll::Ready(byte)=cursor.byte_step(*self,index).ok()?{return byte}}}
     /// 🪪️ Exposes a contiguous original only when its representation already provides it.
@@ -430,6 +441,7 @@ impl TextReadSource for TextReadView<'_>{
         match self.source{
             TextReadRepresentation::Contiguous(source)=>{let value=source.as_bytes().get(reply.index()).copied();reply.complete(Ok(value),1)},
             TextReadRepresentation::Paged(source)=>source.read_recorded(reply),
+            TextReadRepresentation::Indexed(source)=>{match reply.performed(1){Ok(true)=>{},Ok(false)=>return reply.complete(Err(ValueError::literal(ValueRefusalKind::WorkLimit,"indexed text byte exceeded original Work")),0),Err(error)=>return reply.complete(Err(error),0)}let value=source.byte_at(reply.index());reply.complete(value,1)},
             TextReadRepresentation::Chunked(_,_)|TextReadRepresentation::Native(_)=>{
                 let mut cursor=TextReadCursor::default();let mut work=0;
                 loop{
@@ -448,7 +460,7 @@ impl TextReadSource for TextReadView<'_>{
             }
         }
     }
-    fn finish_recorded(&self,reply:TextSourceFinishReply<'_,'_>)->TextSourceFinishComplete{match self.source{TextReadRepresentation::Paged(source)=>source.finish_recorded(reply),_=>reply.complete(Ok(()),1)}}
+    fn finish_recorded(&self,mut reply:TextSourceFinishReply<'_,'_>)->TextSourceFinishComplete{match self.source{TextReadRepresentation::Paged(source)=>source.finish_recorded(reply),TextReadRepresentation::Indexed(_)=>match reply.performed(1){Ok(true)=>reply.complete(Ok(()),1),Ok(false)=>reply.complete(Err(ValueError::literal(ValueRefusalKind::WorkLimit,"indexed text finish exceeded original Work")),0),Err(error)=>reply.complete(Err(error),0)},_=>reply.complete(Ok(()),1)}}
 }
 impl<const N:usize> TextReadSource for PagedText<N>{fn byte_len(&self)->usize{self.byte_len()}fn byte_at(&self,index:usize)->Option<u8>{self.bytes.get(index).copied()}}
 impl<const N:usize> PagedText<N>{

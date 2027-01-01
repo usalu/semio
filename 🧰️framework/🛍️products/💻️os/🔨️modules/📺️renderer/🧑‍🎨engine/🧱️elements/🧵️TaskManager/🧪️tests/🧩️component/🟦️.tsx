@@ -14,10 +14,11 @@ import { fixtureOriginalWorkStock } from "@semio-tech/framework/actor/retained-t
 // #region 🔌️Adapters
 import { cleanup, fireEvent, render, screen, waitFor } from "@semio-tech/ui-react/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildTaskManagerTableScene, createTaskManagerDispatcher, installTasksV1, runtimeMetricsRowsV1, spawnedJobTasksV1, taskManagerColumns, taskManagerElapsedSecondsV1, taskManagerMetricCell, taskManagerRowAction, taskManagerRows, TaskManagerPanel, TaskManagerTasksPanel, TaskManagerWindow, operationTasksV1, toolCallTasksV1, toolRunTasksV1, TASK_MANAGER_UNOBSERVED_METRIC, type TaskManagerLabels, type TaskManagerRow, type TaskManagerSourcesV1, type TaskManagerTableCell, type TaskManagerTaskV1 } from "../../🟦️.tsx";
+import { buildTaskManagerTableScene, createTaskManagerDispatcher, documentTransferTasksV1, installTasksV1, runtimeMetricsRowsV1, spawnedJobTasksV1, taskManagerColumns, taskManagerElapsedSecondsV1, taskManagerMetricCell, taskManagerRowAction, taskManagerRows, TaskManagerPanel, TaskManagerTasksPanel, TaskManagerWindow, operationTasksV1, toolCallTasksV1, toolRunTasksV1, TASK_MANAGER_UNOBSERVED_METRIC, type TaskManagerLabels, type TaskManagerRow, type TaskManagerSourcesV1, type TaskManagerTableCell, type TaskManagerTaskV1 } from "../../🟦️.tsx";
 import { type SpawnedJobRowV1 } from "../../../🔌️PluginRuntime/💼️job-ledger/🟦️.ts";
 import { type AgentConversationEntry } from "../../../🔗️AgentBridge/🟢️shared/🟦️.tsx";
 import runningTasks from "../🧫️fixtures/🏃️running-tasks.json";
+import { documentTransferProgressTextV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import actorTable from "../🧫️fixtures/🧵️actor-table.json";
 import { ActivationRegistry } from "@semio-tech/framework";
 import { ShardClient } from "@semio-tech/framework/actor/shard-client";
@@ -404,6 +405,24 @@ describe("running tasks", () => {
    * unwrapping row with its controls, so in the narrow Tasks window Cancel sat outside the panel — unreachable by pointer
    * (Playwright: "element is outside of the viewport", ticket 26/09/23 U5). The controls now live in their own group
    * after a wrapping progress line, and the progress bar spans the row. */
+  it.each(["en", "de"] as const)("shows indeterminate import processing and retains Cancel in %s", locale => {
+    const law = runningTasks.naturalFileProgress;
+    const onCancel = vi.fn();
+    const controls = { ...NO_CONTROLS, onCancel };
+    const transfer = { id: "building", file: law.file, pluginId: "energy", startedAtMs: Date.now(), cancelling: false };
+    const tasks = (completed: number, total: number | null) => documentTransferTasksV1([{
+      ...transfer, progress: { completed, total, text: documentTransferProgressTextV1(completed, total, locale) },
+    }]);
+    const { rerender } = render(<TaskManagerTasksPanel tasks={tasks(law.bytes, law.bytes)} controls={controls} />);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
+    rerender(<TaskManagerTasksPanel tasks={tasks(0, null)} controls={controls} />);
+    const progress = screen.getByRole("progressbar");
+    expect(progress.getAttribute("aria-valuenow")).toBeNull();
+    expect(progress.getAttribute("aria-valuetext")).toContain(law.processing[locale]);
+    fireEvent.click(screen.getByRole("button", { name: /Cancel building\.gbxml/u }));
+    expect(onCancel).toHaveBeenCalledWith(expect.objectContaining({ id: "documentTransfer:building" }));
+  });
+
   it("keeps every task control in one group after a wrapping progress line, so a narrow window never clips Cancel", () => {
     render(<TaskManagerTasksPanel tasks={fixtureToolRuns()} controls={{ onCancel: vi.fn(), onSuspend: vi.fn(), onResume: vi.fn() }} />);
     const rows = [...document.querySelectorAll("[data-semio-task-manager-task]")];

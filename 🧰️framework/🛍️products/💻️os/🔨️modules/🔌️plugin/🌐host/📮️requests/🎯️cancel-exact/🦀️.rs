@@ -4,7 +4,7 @@ use semio_framework::kernel::Effect;
 use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetirementPollExit,ValueError};
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 
-pub(super) fn request_id(effect:&Effect)->Option<u64>{match effect{Effect::BlobWrite{req,..}|Effect::BlobLoad{req,..}|Effect::CurrentByteRange{req,..}|Effect::InvokeExtension{req,..}=>Some(req.0),_=>None}}
+pub(super) fn request_id(effect:&Effect)->Option<u64>{match effect{Effect::BlobWrite{req,..}|Effect::BlobLoad{req,..}|Effect::CurrentByteRange{req,..}|Effect::InvokeExtension{req,..}|Effect::LinkResolve{req,..}=>Some(req.0),_=>None}}
 
 impl RequestRegistry {
     /// 📏️ Quotes the exact next marked request cancellation action.

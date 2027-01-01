@@ -20,3 +20,7 @@ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱
 semio-os-kernel = { path = "../../../../../../../📦️packages/🦀️rust" }
 semio-plugin-ownership = { path = "../../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
 semio-plugin-original-job-ownership = { path = "../../../🧱️ownership/📦️packages/🦀️rust" }
+
+semio-framework-tool-run = { workspace = true }
+semio-framework-tool-run-presentation = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }

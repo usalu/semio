@@ -18,11 +18,11 @@ export const bimSpeedActionsV1: Readonly<Record<string, readonly [number, number
 /** 🪟️ An initially empty model has no hover target or other storey until one is authored. */
 export const speedCanMissV1 = (model: string, name: string) => model === "empty" && /^(hover\.(plan|world)|switchStorey\.(plan|world|section))$/u.test(name);
 const emptySkips = new Set(["schedule: no schedule offers Show", "switchStorey: the plan never changed"]);
+const nearestRank95 = (values: number[]) => [...values].sort((a, b) => a - b)[Math.ceil(values.length * .95) - 1];
 export const measured = (row: any, target: number) => {
   if (!Array.isArray(row.observationsMs) || row.observationsMs.length !== row.count || !row.observationsMs.every(validNumber)) return false;
   if (!row.count) return row.p95Ms === null;
-  const sorted = [...row.observationsMs].sort((a, b) => a - b);
-  const p95 = sorted[Math.ceil(sorted.length * .95) - 1];
+  const p95 = nearestRank95(row.observationsMs);
   return p95 <= target && row.p95Ms === Math.round(p95 * 10) / 10 && row.met === true;
 };
 const geometryCollections = ["walls", "storeys", "openings", "slabs", "roofs", "columns", "beams", "curtain_walls", "stairs"] as const;
@@ -103,6 +103,14 @@ export function checkBimSpeedReportV1(report: any, model: string): void {
     check(row && Number.isSafeInteger(row.count) && row.count > 0 && row.targetMs === 16.7 && measured(row, 16.7), "Missed frame interval " + name);
     const kind = name.endsWith("Plan") ? "canvas" : "camera", count = name.startsWith("zoom") ? 2 : 1;
     check(Array.isArray(row.witnesses) && row.witnesses.length === count && row.witnesses.every((w: any) => w?.kind === kind && navigationWitnessV1(kind, w.before, w.after)), "Missing navigation witness " + name);
+    let offset = 0;
+    for (const { observationsMs } of row.witnesses) {
+      check(Array.isArray(observationsMs) && observationsMs.length > 0 && observationsMs.every(validNumber)
+        && nearestRank95(observationsMs) <= 16.7, "Missed navigation frame interval " + name);
+      check(observationsMs.every((value: number, index: number) => row.observationsMs[offset + index] === value), "Mismatched navigation frames " + name);
+      offset += observationsMs.length;
+    }
+    check(offset === row.count, "Incomplete navigation frames " + name);
   }
 }
 

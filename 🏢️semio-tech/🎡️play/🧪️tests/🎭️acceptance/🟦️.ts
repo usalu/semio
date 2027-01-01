@@ -717,6 +717,13 @@ test.describe("semio-tech play", () => {
       await expect(heading("IFCPRODUCTDEFINITIONSHAPE", wall.shapeId)).toBeVisible();
       await inspector.locator(`[data-ui-node-key="ifc-back-${wall.entityId}"]`).click();
       await expect(heading("IFCWALL", wall.entityId)).toBeVisible();
+      const selected = heading("IFCWALL", wall.entityId);
+      if (await selected.getAttribute("aria-expanded") === "false") await selected.locator("button[aria-expanded]").first().click();
+      const nameRow = inspector.locator(`[role="treeitem"][data-ui-node-key="${detailsRowId(wall.selectedNameField)}"]`);
+      await expect(nameRow).toHaveCount(1);
+      await expect(nameRow).toBeVisible();
+      await expect(nameRow.locator(`[data-ui-node-key="${detailsRowId(wall.selectedNameField)}-read-only"]`)).toHaveText(wall.editedName);
+      await expect(nameRow.getByRole("textbox")).toHaveCount(0);
       expect(await exported()).toEqual(edited);
     });
     if (standalone && !proofOfConcept) await test.step("creates and reopens a blank native IFC document", async () => {

@@ -212,7 +212,7 @@ fn restore_face_at(index: usize, face: &ObjFace, base: &ObjSnapshot) -> Vec<ObjM
 pub(crate) fn base_snapshot() -> ObjSnapshot {
     ObjSnapshot {
         schema: "stdio.obj".into(),
-        vertices: vec![ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: None }, ObjVertex { x: 1.0, y: 0.0, z: 0.0, w: None }, ObjVertex { x: 0.0, y: 1.0, z: 0.0, w: None }],
+        vertices: vec![ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: None , color: None }, ObjVertex { x: 1.0, y: 0.0, z: 0.0, w: None , color: None }, ObjVertex { x: 0.0, y: 1.0, z: 0.0, w: None , color: None }],
         texcoords: vec![ObjTexCoord { u: 0.0, v: 0.0, w: None }],
         normals: vec![ObjNormal { x: 0.0, y: 0.0, z: 1.0 }],
         faces: vec![ObjFace { vertices: vec![ObjFaceVertex { vertex: 0, texcoord: None, normal: None }, ObjFaceVertex { vertex: 1, texcoord: None, normal: None }, ObjFaceVertex { vertex: 2, texcoord: None, normal: None }] }],
@@ -229,9 +229,9 @@ pub(crate) fn base_snapshot() -> ObjSnapshot {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn demo_mutation_cases() -> Vec<ObjMutation> {
     vec![
-        ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 1, vertex: ObjVertex { x: 9.0, y: 9.0, z: 9.0, w: Some(1.0) } }),
+        ObjMutation::InsertVertex(insert_vertex::InsertVertex { index: 1, vertex: ObjVertex { x: 9.0, y: 9.0, z: 9.0, w: Some(1.0) , color: None } }),
         ObjMutation::RemoveVertex(remove_vertex::RemoveVertex { index: 0 }),
-        ObjMutation::SetVertex(set_vertex::SetVertex { index: 0, vertex: ObjVertex { x: 2.0, y: 2.0, z: 2.0, w: None } }),
+        ObjMutation::SetVertex(set_vertex::SetVertex { index: 0, vertex: ObjVertex { x: 2.0, y: 2.0, z: 2.0, w: None , color: None } }),
         ObjMutation::InsertTexcoord(insert_tex_coord::InsertTexcoord { index: 0, texcoord: ObjTexCoord { u: 9.0, v: 9.0, w: Some(1.0) } }),
         ObjMutation::RemoveTexcoord(remove_tex_coord::RemoveTexcoord { index: 0 }),
         ObjMutation::SetTexcoord(set_tex_coord::SetTexcoord { index: 0, texcoord: ObjTexCoord { u: 5.0, v: 5.0, w: None } }),
@@ -269,7 +269,7 @@ pub fn demo_mutation_cases() -> Vec<ObjMutation> {
 pub(crate) fn sweep_a() -> ObjSnapshot {
     ObjSnapshot {
         schema: "stdio.obj".into(),
-        vertices: vec![ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: None }, ObjVertex { x: 1.0, y: 1.0, z: 1.0, w: None }],
+        vertices: vec![ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: None , color: None }, ObjVertex { x: 1.0, y: 1.0, z: 1.0, w: None , color: None }],
         texcoords: vec![ObjTexCoord { u: 0.0, v: 0.0, w: None }, ObjTexCoord { u: 1.0, v: 1.0, w: Some(5.0) }],
         normals: vec![ObjNormal { x: 0.0, y: 0.0, z: 1.0 }, ObjNormal { x: 1.0, y: 1.0, z: 1.0 }],
         faces: vec![ObjFace { vertices: vec![ObjFaceVertex { vertex: 0, texcoord: None, normal: None }] }, ObjFace { vertices: vec![ObjFaceVertex { vertex: 0, texcoord: None, normal: None }] }],
@@ -293,7 +293,7 @@ pub(crate) fn sweep_a() -> ObjSnapshot {
 pub(crate) fn sweep_b() -> ObjSnapshot {
     ObjSnapshot {
         schema: "stdio.obj".into(),
-        vertices: vec![ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: None }, ObjVertex { x: 9.0, y: 9.0, z: 9.0, w: Some(0.5) }, ObjVertex { x: 5.0, y: 5.0, z: 5.0, w: Some(1.0) }],
+        vertices: vec![ObjVertex { x: 0.0, y: 0.0, z: 0.0, w: None , color: None }, ObjVertex { x: 9.0, y: 9.0, z: 9.0, w: Some(0.5) , color: None }, ObjVertex { x: 5.0, y: 5.0, z: 5.0, w: Some(1.0) , color: None }],
         texcoords: vec![ObjTexCoord { u: 0.0, v: 0.0, w: None }, ObjTexCoord { u: 2.0, v: 2.0, w: None }, ObjTexCoord { u: 5.0, v: 5.0, w: None }],
         normals: vec![ObjNormal { x: 0.0, y: 0.0, z: 1.0 }, ObjNormal { x: -1.0, y: -1.0, z: -1.0 }, ObjNormal { x: 0.0, y: 1.0, z: 0.0 }],
         faces: vec![

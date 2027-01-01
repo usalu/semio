@@ -17,13 +17,13 @@ pub struct MountedSelectionAckRequest { pub token:TypedOperationResultToken, pub
 pub struct MountedPagePublication{
  pub ui_copy:MountedUiCopy,pub interaction_close:Option<ControlledRetirement<Vec<semio_plugin_decl_emission::InteractionWrite>>>,pub ephemeral_close:Option<ControlledRetirement<Vec<semio_plugin_decl_emission::EphemeralWrite>>>,
  pub plan:Option<PublicationPagePlan>,pub deferred_terminal:Option<PublicationPagePlan>,pub unavailable_witness:Option<TypedOperationResultToken>,pub owner:Option<PendingPublicationPage>,pub effect_handed_off:bool,pub witness_requested:bool,pub witness_abandoned:bool,pub witness_abandon_requested:bool,pub witness_abandon_receipt_pending:bool,
- pub witness_ack_request:Option<MountedWitnessAckRequest>,
+ pub witness_ack_request:Option<MountedWitnessAckRequest>,pub child_receipt_acknowledged:bool,pub child_wake_acknowledged:bool,
  pub selection_requested:bool,pub selection_scheduled:bool,pub selection_ack_request:Option<MountedSelectionAckRequest>,
  failure:Option<PublicationPageWriteFailure>,failure_close:Option<ControlledRetirement<PublicationPageWriteFailure>>,
 }
 impl MountedPagePublication{
  pub const fn with_commit_witness(commit_witness:bool)->Self{Self::with_receipts(commit_witness,false)}
- pub const fn with_receipts(commit_witness:bool,window_selection:bool)->Self{Self{interaction_close:None,ephemeral_close:None,ui_copy:MountedUiCopy::new(),plan:None,deferred_terminal:None,unavailable_witness:None,owner:None,effect_handed_off:false,witness_requested:commit_witness,witness_abandoned:false,witness_abandon_requested:false,witness_abandon_receipt_pending:false,witness_ack_request:None,selection_requested:window_selection,selection_scheduled:false,selection_ack_request:None,failure:None,failure_close:None}}
+ pub const fn with_receipts(commit_witness:bool,window_selection:bool)->Self{Self{interaction_close:None,ephemeral_close:None,ui_copy:MountedUiCopy::new(),plan:None,deferred_terminal:None,unavailable_witness:None,owner:None,effect_handed_off:false,witness_requested:commit_witness,witness_abandoned:false,witness_abandon_requested:false,witness_abandon_receipt_pending:false,witness_ack_request:None,child_receipt_acknowledged:false,child_wake_acknowledged:false,selection_requested:window_selection,selection_scheduled:false,selection_ack_request:None,failure:None,failure_close:None}}
  pub const fn new()->Self{Self::with_commit_witness(false)}
  /// 🩺️ Every custody the page ladder owns, folded into one comparable word that changes whenever one ladder step moves anything (see [`PendingPublicationPage::phase_witness`]).
  pub fn phase_witness(&self)->u64{u64::from(self.interaction_close.is_some())|u64::from(self.ephemeral_close.is_some())<<7|u64::from(self.plan.is_some())<<1|u64::from(self.failure.is_some())<<2|u64::from(self.failure_close.is_some())<<3|u64::from(!self.ui_copy.terminal_is_empty())<<4|u64::from(self.unavailable_witness.is_some())<<5|self.owner.as_ref().map_or(0,|owner|owner.phase_witness().rotate_left(6)|1<<63)}

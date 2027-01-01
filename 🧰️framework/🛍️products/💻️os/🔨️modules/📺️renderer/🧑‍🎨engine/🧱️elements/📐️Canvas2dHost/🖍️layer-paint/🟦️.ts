@@ -33,6 +33,8 @@ export type CanvasLayerRecord = CanvasSceneNode & {
   readonly gestureCycle?: boolean;
   /** 💤️ On the meta layer: `false` says the app wants no pointer moves while the selection utility is armed, nothing is pressed and no gesture runs. */
   readonly hover?: boolean;
+  /** 🎯️ On a meta record: a nonempty equality witness for geometry used by app-owned hover picking. */
+  readonly hoverGeometry?: string;
   readonly localSelect?: boolean;
   readonly textFraming?: boolean;
   /** 🎯️ On the meta layer: where a right-click selects the pointed layer before its menu opens. */

@@ -17,6 +17,7 @@ path = "🦀️.rs"
 
 [features]
 owned-receiving = ["semio-s-artifact-stdio-semio-brep-snapshot/owned-receiving"]
+testkit = []
 
 [dependencies]
 semio-framework-3d-brep-vector.workspace = true
@@ -33,6 +34,7 @@ semio-framework-diagnostic = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { workspace = true }
+pack = { workspace = true }
 semio-plugin = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-framework-schema-composition = { workspace = true }
@@ -51,7 +53,6 @@ semio-framework-3d-brep-boolean.workspace = true
 semio-framework-3d-brep-sweep.workspace = true
 semio-framework-3d-brep-offset.workspace = true
 semio-framework-3d-brep-validation.workspace = true
-pack = { workspace = true }
 parry3d = { workspace = true }
 semio-framework-3d-brep-construction = { workspace = true }
 semio-framework-3d-brep-engine = { workspace = true }

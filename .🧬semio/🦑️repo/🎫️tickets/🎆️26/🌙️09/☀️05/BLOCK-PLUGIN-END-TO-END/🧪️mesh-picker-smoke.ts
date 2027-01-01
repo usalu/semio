@@ -6,14 +6,14 @@ import { fileURLToPath } from "node:url";
 import { chromium, type Locator, type Page } from "playwright";
 
 if (process.argv[2] === "--help") {
-  console.log("Usage: bun 🧪️mesh-picker-smoke.ts <loopback-release-origin> [chromium-channel]; SEMIO_MESH_PICK_VARIANT=obj-uv selects the OBJ UV seam; cancel-read tests cancellation; pending-preview holds the import read after preview");
+  console.log("Usage: bun 🧪️mesh-picker-smoke.ts <loopback-release-origin> [chromium-channel]; SEMIO_MESH_PICK_VARIANT=obj-uv selects the OBJ UV seam; gltf-shared-image checks shared textures; cancel-read tests cancellation; pending-preview holds the import read after preview");
   process.exit(0);
 }
 const ticket = dirname(fileURLToPath(import.meta.url));
 const format = process.env.SEMIO_MESH_PICK_FORMAT ?? "obj";
 assert.ok(["glb", "gltf", "obj", "stl", "ply"].includes(format));
 const variant = process.env.SEMIO_MESH_PICK_VARIANT ?? "";
-assert.ok(variant === "" || variant === "obj-uv" || variant === "obj-companions" || variant === "cancel-read" || variant === "pending-preview" || variant === "ply-rgb" || variant === "gltf-files" || variant === "gltf-textured" || variant === "gltf-textured-drop" || variant === "gltf-meshopt", "unknown mesh picker variant");
+assert.ok(variant === "" || variant === "obj-uv" || variant === "obj-rgb" || variant === "obj-companions" || variant === "cancel-read" || variant === "pending-preview" || variant === "ply-rgb" || variant === "gltf-files" || variant === "gltf-textured" || variant === "gltf-textured-drop" || variant === "gltf-shared-image" || variant === "gltf-meshopt", "unknown mesh picker variant");
 assert.ok(!variant || (variant === "ply-rgb" ? format === "ply" : variant.startsWith("gltf-") ? format === "gltf" : format === "obj"), "variant and selected format do not match");
 const generated = process.env.SEMIO_MESH_PICK_FIXTURES || join(ticket, "🗑️generated", "mesh-formats");
 const neutralFixtures = join(ticket, "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🧪️tests/🧫️fixtures/🔣️.json");
@@ -108,13 +108,22 @@ type GltfSetFixture = {
 const gltfSetPath = "../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set";
 const meshoptVariant = variant === "gltf-meshopt";
 const gltfSet = variant.startsWith("gltf-") && !meshoptVariant ? JSON.parse(readFileSync(join(ticket, gltfSetPath +
-  (variant.startsWith("gltf-textured") ? "-texture.json" : ".json")), "utf8")) as GltfSetFixture : undefined;
+  (variant.startsWith("gltf-textured") || variant === "gltf-shared-image" ? "-texture.json" : ".json")), "utf8")) as GltfSetFixture : undefined;
 
 function gltfSetFiles(): PickedMeshFile[] {
   assert.ok(gltfSet);
   let name = "local-triangle.gltf";
   const document = structuredClone(gltfSet.document) as { buffers: { uri: string }[]; images: { uri: string }[] };
   let paths = gltfSet.resources.map(resource => resource.path);
+  if (variant === "gltf-shared-image") {
+    const law = JSON.parse(readFileSync(join(dirname(neutralFixtures), "gltf-shared-image.json"), "utf8")) as { imageCount: number };
+    const shared = document as typeof document & { textures: { source: number }[]; materials: { pbrMetallicRoughness: { baseColorTexture: { index: number }; metallicFactor: number; roughnessFactor: number } }[]; meshes: { primitives: Record<string, unknown>[] }[] };
+    const uri = document.images[0]!.uri, primitive = shared.meshes[0]!.primitives[0]!;
+    document.images = Array.from({ length: law.imageCount }, () => ({ uri }));
+    shared.textures = document.images.map((_, source) => ({ source }));
+    shared.materials = document.images.map((_, index) => ({ pbrMetallicRoughness: { baseColorTexture: { index }, metallicFactor: 0, roughnessFactor: 1 } }));
+    shared.meshes[0]!.primitives = document.images.map((_, material) => ({ ...primitive, material }));
+  }
   if (variant === "gltf-textured-drop") {
     const literal = JSON.parse(readFileSync(join(ticket, gltfSetPath + "-literal-names.json"), "utf8")) as {
       documentFile: string; references: { uri: string; file: string }[];
@@ -258,9 +267,58 @@ async function checkTexturedGltfSet(page: Page, bytes: Buffer, fixture: GltfSetF
   assert.deepEqual(decoded, fixture.image);
 }
 
+function sharedImageLayout(json: any, count: number): void {
+  assert.equal(json.images.length, count);
+  assert.equal(new Set(json.images.map((image: { bufferView: number }) => image.bufferView)).size, 1, "repeated selected URI must share one embedded image view");
+  assert.deepEqual(json.textures.map((texture: { source: number }) => texture.source), Array.from({ length: count }, (_, index) => index));
+  assert.deepEqual(json.meshes[0].primitives.map((primitive: { material: number }) => primitive.material), Array.from({ length: count }, (_, index) => index));
+}
+
+async function checkSharedGltfSet(bytes: Buffer, fixture: GltfSetFixture, page?: Page) {
+  assert.ok(fixture.image && fixture.uv);
+  const law = JSON.parse(readFileSync(join(dirname(neutralFixtures), "gltf-shared-image.json"), "utf8")) as { imageCount: number };
+  assert.equal(bytes.toString("ascii", 0, 4), "glTF");
+  const length = bytes.readUInt32LE(12);
+  const json = JSON.parse(bytes.subarray(20, 20 + length).toString("utf8").trim());
+  sharedImageLayout(json, law.imageCount);
+  const negative = structuredClone(json);
+  negative.images[1].bufferView = negative.bufferViews.length;
+  negative.bufferViews.push({ ...negative.bufferViews[json.images[0].bufferView] });
+  assert.throws(() => sharedImageLayout(negative, law.imageCount), "the oracle must reject duplicated image views");
+  const { default: validator } = await import("gltf-validator");
+  const report = await validator.validateBytes(Uint8Array.from(bytes), { maxIssues: 20 });
+  assert.equal(report.issues.numErrors, 0, JSON.stringify(report.issues));
+  const { NodeIO } = await import("@gltf-transform/core");
+  const document = await new NodeIO().readBinary(Uint8Array.from(bytes));
+  const primitives = document.getRoot().listMeshes().flatMap(mesh => mesh.listPrimitives());
+  assert.equal(primitives.length, law.imageCount);
+  const original = fixture.resources.find(resource => resource.path.endsWith(".png"));
+  assert.ok(original);
+  for (const primitive of primitives) {
+    assert.deepEqual(Array.from(primitive.getAttribute("POSITION")!.getArray()!), fixture.positions);
+    assert.deepEqual(Array.from(primitive.getAttribute("TEXCOORD_0")!.getArray()!), fixture.uv);
+    const texture = primitive.getMaterial()?.getBaseColorTexture();
+    assert.equal(texture?.getMimeType(), "image/png");
+    assert.deepEqual([...texture!.getImage()!], original.bytes);
+  }
+  if (page) {
+    const decoded = await page.evaluate(async (data) => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(data)], { type: "image/png" }));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), context = canvas.getContext("2d");
+      if (!context) throw Error("Browser image decoder has no 2D context");
+      context.drawImage(bitmap, 0, 0);
+      const result = { width: bitmap.width, height: bitmap.height, rgba: [...context.getImageData(0, 0, bitmap.width, bitmap.height).data] };
+      bitmap.close();
+      return result;
+    }, original.bytes);
+    assert.deepEqual(decoded, fixture.image);
+  }
+}
+
 async function checkGltfSet(page: Page, url: string) {
   assert.ok(gltfSet);
   const bytes = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
+  if (variant === "gltf-shared-image") return checkSharedGltfSet(bytes, gltfSet, page);
   if (gltfSet.image) return checkTexturedGltfSet(page, bytes, gltfSet);
   const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
   globalThis.ProgressEvent ??= class extends Event {} as unknown as typeof ProgressEvent;
@@ -269,14 +327,50 @@ async function checkGltfSet(page: Page, url: string) {
   assert.deepEqual(positions, [gltfSet.positions], "glTF companion bytes must project the authored triangle");
 }
 
-const fixture = variant === "pending-preview" ? { name: "preview-triangle.obj", mimeType: "text/plain", buffer: readFileSync(join(ticket, "🧪️smoke-triangle.obj")) } : variant === "ply-rgb" ? { name: "rgb-triangle.ply", mimeType: "application/octet-stream", buffer: Buffer.from(JSON.parse(readFileSync(join(ticket, "🧫️ply-rgb.json"), "utf8")).text) } : variant === "cancel-read" ? { name: "cancel-read.obj", mimeType: "text/plain", buffer: Buffer.from(readFileSync(join(ticket, "🧪️smoke-triangle.obj"), "utf8") + "#" + "x".repeat(800_000)) } : variant === "obj-uv" ? { name: "seam.obj", mimeType: "text/plain", buffer: Buffer.from(seamFixture().text) } : format === "obj" ? join(ticket, "🧪️smoke-triangle.obj") : join(generated, `triangle.${format}`);
+const objColors = variant === "obj-rgb" ? JSON.parse(readFileSync(join(dirname(neutralFixtures), "obj-vertex-colors.json"), "utf8")) as { colored: string; invalid: string } : undefined;
+function colorObj(source: string): PickedMeshFile {
+  const mesh = source.split("\n").filter(line => !/^(?:mtllib|usemtl)\s/u.test(line)).join("\n");
+  return { name: "color-triangle.obj", mimeType: "text/plain", buffer: Buffer.from(mesh) };
+}
+
+async function checkObjColors(url: string, selected: PickedMeshFile) {
+  const { NodeIO } = await import("@gltf-transform/core");
+  const { OBJLoader } = await import("three/examples/jsm/loaders/OBJLoader.js");
+  const { Mesh } = await import("three");
+  const data = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
+  const source = new OBJLoader().parse(selected.buffer.toString("utf8"));
+  const expected: string[] = [], actual: string[] = [];
+  const key = (values: number[]) => values.map(value => Math.round(value * 1_000_000)).join(",");
+  source.traverse(object => {
+    if (!(object instanceof Mesh)) return;
+    const position = object.geometry.getAttribute("position"), color = object.geometry.getAttribute("color");
+    assert.ok(color);
+    for (let index = 0; index < position.count; index++) {
+      expected.push(key([position.getX(index), position.getY(index), position.getZ(index), color.getX(index), color.getY(index), color.getZ(index)]));
+    }
+  });
+  const doc = await new NodeIO().readBinary(Uint8Array.from(data));
+  for (const primitive of doc.getRoot().listMeshes().flatMap(mesh => mesh.listPrimitives())) {
+    const position = primitive.getAttribute("POSITION"), color = primitive.getAttribute("COLOR_0");
+    assert.ok(position && color, "The committed OBJ GLB must carry vertex colors");
+    const indices = primitive.getIndices();
+    for (let corner = 0; corner < (indices?.getCount() ?? position.getCount()); corner++) {
+      const index = indices ? indices.getScalar(corner) : corner;
+      actual.push(key([...position.getElement(index, []), ...color.getElement(index, [])]));
+    }
+  }
+  assert.ok(expected.length > 0);
+  assert.deepEqual(actual.sort(), expected.sort(), "OBJ colors must stay attached to their authored corners");
+}
+
+const fixture = objColors ? colorObj(objColors.colored) : variant === "pending-preview" ? { name: "preview-triangle.obj", mimeType: "text/plain", buffer: readFileSync(join(ticket, "🧪️smoke-triangle.obj")) } : variant === "ply-rgb" ? { name: "rgb-triangle.ply", mimeType: "application/octet-stream", buffer: Buffer.from(JSON.parse(readFileSync(join(ticket, "🧫️ply-rgb.json"), "utf8")).text) } : variant === "cancel-read" ? { name: "cancel-read.obj", mimeType: "text/plain", buffer: Buffer.from(readFileSync(join(ticket, "🧪️smoke-triangle.obj"), "utf8") + "#" + "x".repeat(800_000)) } : variant === "obj-uv" ? { name: "seam.obj", mimeType: "text/plain", buffer: Buffer.from(seamFixture().text) } : format === "obj" ? join(ticket, "🧪️smoke-triangle.obj") : join(generated, `triangle.${format}`);
 if (variant === "pending-preview") assert.ok(typeof fixture !== "string" && fixture.buffer.byteLength > 0 && fixture.buffer.byteLength < 256 * 1024, "preview gate requires one normalization slice");
 const materialPath = join(dirname(neutralFixtures), "obj-material.json");
 function materialObj(): PickedMeshFile {
   const { obj } = JSON.parse(readFileSync(materialPath, "utf8")) as { obj: string };
   return { name: "material.obj", mimeType: "text/plain", buffer: Buffer.from(obj) };
 }
-const invalid = variant === "obj-uv" ? materialObj() :
+const invalid = objColors ? colorObj(objColors.invalid) : variant === "obj-uv" ? materialObj() :
   format === "obj" ? join(ticket, "🧪️smoke-invalid.obj") : join(generated, `invalid.${format}`);
 const editors = [
   { route: "block3d", world: "window:block3d-world" },
@@ -470,9 +564,20 @@ async function pick(page: Page, surface: Locator, path: string | PickedMeshFile 
   if (Array.isArray(path)) {
     assert.ok(picker.isMultiple(), "The real Block mesh chooser must allow explicit companion selection");
     const accept = (await picker.element().getAttribute("accept") ?? "").split(",");
-    for (const extension of objSet ? [".obj", ".mtl", ".png"] : [".gltf", ".bin", ...(gltfSet?.image ? [".png"] : [])]) assert.ok(accept.includes(extension), "Chooser must accept " + extension);
+    for (const extension of objSet ? [".obj", ".mtl", ".png", ".glb"] : [".gltf", ".bin", ...(gltfSet?.image ? [".png"] : [])]) assert.ok(accept.includes(extension), "Chooser must accept " + extension);
   }
   await picker.setFiles(path);
+}
+
+if (process.argv[2] === "--obj-color-oracle") {
+  assert.ok(objColors);
+  const { normalizedOriginalModelV1 } = await import("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🟦️.ts");
+  const picked = colorObj(objColors.colored);
+  const input = new File([Uint8Array.from(picked.buffer)], picked.name, { type: picked.mimeType });
+  const model = await normalizedOriginalModelV1(input, 8 * 1024 * 1024, { signal: new AbortController().signal, progress() {} });
+  await checkObjColors("data:model/gltf-binary;base64," + Buffer.from(await model.arrayBuffer()).toString("base64"), picked);
+  console.log("The current converter preserves the exact OBJ vertex colors against Three.js");
+  process.exit(0);
 }
 
 if (process.argv[2] === "--obj-companion-oracle") {
@@ -495,6 +600,17 @@ if (process.argv[2] === "--meshopt-oracle") {
   await checkMeshoptGeometry("data:model/gltf-binary;base64," + geometry.toString("base64"));
   await checkExportedMeshoptGeometry("glb", geometry);
   console.log("The current converter produced the exact required-Meshopt triangle through glTF-Transform");
+  process.exit(0);
+}
+
+if (process.argv[2] === "--shared-image-oracle") {
+  assert.ok(variant === "gltf-shared-image" && gltfSet);
+  const { modelFileSetV1 } = await import("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🟦️.ts");
+  const files = gltfSetFiles().map(file => new File([Uint8Array.from(file.buffer)], file.name, { type: file.mimeType }));
+  const [model] = await modelFileSetV1(files, 8 * 1024 * 1024, { signal: new AbortController().signal, progress() {} });
+  assert.ok(model && "file" in model);
+  await checkSharedGltfSet(Buffer.from(await model.file.arrayBuffer()), gltfSet);
+  console.log("Shared-image fixture and independent GLB oracle passed; no browser execution");
   process.exit(0);
 }
 
@@ -687,11 +803,14 @@ try {
       }
       if (variant === "pending-preview") await page.evaluate(() => { window.__meshReadProbe.armed = true; });
       const files = inputFiles;
+      const standalone = objSet ? {
+        name: "independent.glb", mimeType: "model/gltf-binary", buffer: readFileSync(join(generated, "triangle.glb")),
+      } : undefined;
       const useDrop = variant === "gltf-textured-drop";
       let chooserOpened = false;
       if (useDrop) page.on("filechooser", () => { chooserOpened = true; });
       if (useDrop) await dropMeshFiles(world, files!.slice(1).concat(files![0]!));
-      else await pick(page, world, files ?? fixture);
+      else await pick(page, world, standalone ? [standalone, ...files!] : files ?? fixture);
       if (variant === "pending-preview") {
         await page.waitForFunction(() => window.__meshReadProbe.pending && window.__meshReadProbe.count === 2, undefined, { timeout: 10_000 });
         const pending = world.locator('[data-slot="world-pending-mesh"]');
@@ -724,34 +843,53 @@ try {
         console.log(`${editor.route}: progress advanced, UI Cancel stopped the ${path} transfer and left the scene unchanged`);
         continue;
       }
-      await page.waitForFunction(({ selector, oldUrls }) => {
+      const expectedMeshes = standalone ? 2 : 1;
+      await page.waitForFunction(({ selector, oldUrls, expectedMeshes }) => {
         const raw = document.querySelector(selector)?.getAttribute("data-meshes-json");
         if (!raw) return false;
-        return JSON.parse(raw).some((mesh: {url:string}) => mesh.url.startsWith("data:model/gltf-binary;base64,") && !oldUrls.includes(mesh.url));
-      }, { selector, oldUrls: before.meshes.map(mesh => mesh.url) }, { timeout: 45_000 });
+        return JSON.parse(raw).filter((mesh: {url:string}) => mesh.url.startsWith("data:model/gltf-binary;base64,") && !oldUrls.includes(mesh.url)).length >= expectedMeshes;
+      }, { selector, oldUrls: before.meshes.map(mesh => mesh.url), expectedMeshes }, { timeout: 45_000 });
       const after = await scene(page, selector);
       const added = after.meshes.filter(mesh => !before.meshes.some(old => old.url === mesh.url));
-      assert.equal(added.length, 1, "one newly projected mesh");
+      assert.equal(added.length, expectedMeshes, "only the selected primary models must be projected");
+      const independent = standalone && added.find(mesh =>
+        Buffer.from(mesh.url.split(",")[1]!, "base64").equals(standalone.buffer));
+      if (standalone) assert.ok(independent, "the picker must retain the exact independent GLB");
+      const primary = added.find(mesh => mesh !== independent);
+      assert.ok(primary);
+      for (const mesh of added) {
+        const instances = after.instances.filter(instance => instance.meshId === mesh.id);
+        assert.equal(instances.length, 1, "one projected instance per imported model");
+        assert.ok(instances[0]!.id.startsWith("representation-"));
+      }
       const diagnostics = process.env.SEMIO_BROWSER_DIAGNOSTICS;
       if (diagnostics && process.env.SEMIO_CAPTURE_MESH_FORMATS === "1") {
         mkdirSync(diagnostics, { recursive: true });
-        writeFileSync(join(diagnostics, `${editor.route}-${format}.glb`), Buffer.from(added[0]!.url.split(",")[1]!, "base64"));
+        writeFileSync(join(diagnostics, `${editor.route}-${format}.glb`), Buffer.from(primary.url.split(",")[1]!, "base64"));
       }
-      if (variant === "obj-uv") checkUvSeam(added[0]!.url);
-      else if (variant === "ply-rgb") await checkPlyRgb(added[0]!.url);
-      else if (meshoptVariant) await checkMeshoptGeometry(added[0]!.url);
-      else if (objSet) await checkObjCompanions(added[0]!.url);
-      else if (files) await checkGltfSet(page, added[0]!.url);
-      else checkTriangle(added[0]!.url);
+      if (variant === "obj-uv") checkUvSeam(primary.url);
+      else if (objColors) await checkObjColors(primary.url, colorObj(objColors.colored));
+      else if (variant === "ply-rgb") await checkPlyRgb(primary.url);
+      else if (meshoptVariant) await checkMeshoptGeometry(primary.url);
+      else if (objSet) await checkObjCompanions(primary.url);
+      else if (files) await checkGltfSet(page, primary.url);
+      else checkTriangle(primary.url);
+      if (variant === "gltf-shared-image") {
+        await page.waitForFunction((surface) => {
+          const world = document.querySelector(surface);
+          const mesh = world?.querySelector('[data-slot="world-mesh-loading"]');
+          const failure = world?.querySelector('[data-slot="world-mesh-failed"]');
+          const material = world?.querySelector('[data-slot="world-surface-status"]');
+          return mesh?.getAttribute("data-pending-meshes") === "0" && failure?.getAttribute("data-failed-meshes") === "0" && material?.getAttribute("data-surface-pending") === "0" && material?.getAttribute("data-surface-failed") === "0";
+        }, selector, { timeout: 45_000 });
+      }
       if (format === "glb") {
-        assert.deepEqual(Buffer.from(added[0]!.url.split(",")[1]!, "base64"), readFileSync(fixture as string));
+        assert.deepEqual(Buffer.from(primary.url.split(",")[1]!, "base64"), readFileSync(fixture as string));
       }
-      const projected = after.instances.filter(instance => instance.meshId === added[0]!.id);
-      assert.equal(projected.length, 1, "one projected instance uses the imported mesh");
-      assert.ok(projected[0]!.id.startsWith("representation-"));
+      const projected = after.instances.find(instance => instance.meshId === primary.id)!;
       if (meshoptVariant) await exportCompressedMeshScene(page);
       if (editor.route === "block3d" && process.env.SEMIO_MESH_PICK_INCLUDE_PANEL === "1") {
-        await verifyArtifactRepresentation(page, projected[0]!.id, before.meshes.length);
+        await verifyArtifactRepresentation(page, projected.id, before.meshes.length);
       }
       await page.evaluate(() => {
         const state = window as unknown as { meshImportObservations: string[] };
@@ -773,7 +911,7 @@ try {
       assert.deepEqual(companionFetches, [], "Explicitly selected companions must not be fetched over the network");
       assert.deepEqual(errors, []);
       assert.equal(chooserOpened, false, "Dropped companions must not open a file chooser");
-      console.log(`${editor.route}: ${useDrop ? "drop" : "picker"} imported ${variant === "obj-uv" ? "OBJ UV seam" : variant === "ply-rgb" ? "PLY RGB triangle" : objSet ? "OBJ and explicit material companions" : files ? "glTF and explicit companions" : "triangle"} and refused ${variant === "obj-uv" ? "an unavailable OBJ material library" : "invalid " + format.toUpperCase()}; scene membership verified`);
+      console.log(`${editor.route}: ${useDrop ? "drop" : "picker"} imported ${variant === "obj-uv" ? "OBJ UV seam" : objColors ? "OBJ vertex colors" : variant === "ply-rgb" ? "PLY RGB triangle" : objSet ? "OBJ and explicit material companions alongside an exact independent GLB" : files ? "glTF and explicit companions" : "triangle"} and refused ${variant === "obj-uv" ? "an unavailable OBJ material library" : "invalid " + format.toUpperCase()}; scene membership verified`);
     } catch (error) {
       const visibleText = await page.locator("body").innerText({ timeout: 2_000 }).catch(() => "");
       const notices = await page.evaluate(() => (window as unknown as { meshImportObservations?: string[] }).meshImportObservations).catch(() => undefined);

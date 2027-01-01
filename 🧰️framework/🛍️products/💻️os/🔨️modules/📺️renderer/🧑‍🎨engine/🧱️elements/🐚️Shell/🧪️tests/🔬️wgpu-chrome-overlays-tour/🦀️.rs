@@ -162,6 +162,55 @@ fn dialog_stack_supports_nesting_close_order() {
     assert!(!chrome.dialog_open());
 }
 
+#[test]
+fn routed_dialog_pointer_uses_the_captured_program_and_presentation() {
+    use semio_framework::kernel::{Effect, RequestId};
+    use semio_renderer_wgpu_fixtures::shell::host_test_shell;
+    use semio_renderer_wgpu_shell_window_actions::WindowActionsCtx;
+    let law: serde_json::Value = serde_json::from_str(include_str!("dialog-origin.json")).unwrap();
+    let id = law["id"].as_str().unwrap();
+    let mut shell = host_test_shell();
+    let mut hosted = shell.docs.session.clone().unwrap();
+    hosted.instance_id += 1;
+    let define = |action: &str| semio_framework::DialogDefinition::new(id, LocalizedLabel::data(action), semio_framework::ActionRef::new(action));
+    let primary = shell.docs.session.as_mut().unwrap();
+    primary.app.dialogs.push(define(law["primaryAction"].as_str().unwrap()));
+    let controller = primary.app.controller_id.clone();
+    let primary_owner = (primary.plugin_id.clone(), primary.instance_id);
+    hosted.app.dialogs.push(define(law["hostedAction"].as_str().unwrap()));
+    let hosted_owner = (hosted.plugin_id.clone(), hosted.instance_id);
+    shell.docs.replace_spawned_session(Some(hosted));
+    let mut hits = std::collections::BTreeMap::new();
+    let input = InputState::<ActionDescriptor>::default();
+    for step in law["steps"].as_array().unwrap() {
+        if let Some(open) = step["open"].as_str() {
+            let owner = if open == "primary" { &primary_owner } else { &hosted_owner };
+            WindowActionsCtx::of(&mut shell).queue_owned_host_effects(&controller, vec![Effect::OpenDialog { req: RequestId(1), dialog_id: id.into(), args: None }], Some(owner.clone()));
+            let modal = shell.chrome.chrome_build.dialog_stack.last().unwrap();
+            let make_hit = || HitTarget {
+                rect: Rect::new(0.0, 0.0, 12.0, 12.0),
+                event: Some(modal.pointer_activation()),
+                control_id: Some(modal.control_id(ChromeDialogStop::Confirm)),
+                kind: HitKind::Button, drag_axis: None, drag_data: None,
+            };
+            if open == "hosted" && !hits.contains_key("originalHosted") {
+                hits.insert("originalHosted", make_hit());
+            }
+            hits.insert(open, make_hit());
+        }
+        if let Some(press) = step["press"].as_str() {
+            assert!(semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_shell_hit(&hits[press], &input)).unwrap());
+        }
+        let queued = shell.settle.deferred_actions.pop();
+        let wanted = match step["expected"].as_str() {
+            Some("primary") => Some((&primary_owner, law["primaryAction"].as_str().unwrap())),
+            Some("hosted") => Some((&hosted_owner, law["hostedAction"].as_str().unwrap())),
+            _ => None,
+        };
+        assert_eq!(queued.as_ref().and_then(|entry| entry.owner.as_ref().map(|owner| (owner, entry.action.action.as_str()))), wanted, "{step}");
+    }
+}
+
 /// 🧪️ `render_chrome_dialog`'s scrim-click dismissal (`DismissPolicy::outside_press_swallow`) — a
 /// click outside the centered dialog box closes it without dispatching `confirm_action`.
 ///
@@ -377,13 +426,13 @@ fn the_dialog_accessibility_tree_is_operable_like_its_keyboard() {
     let (fixture, request) = dialog_choices_request(Locale::En);
     shell.chrome.chrome_build.open_dialog(request);
     let key = |suffix: &str| format!("shell.dialog.finalizeHistoryEdit.{suffix}");
-    assert!(shell.input.handle_chrome_dialog_accessibility_event(&key("choice.overwrite"), &ui_render::AccessibilityEvent::Focus, &mut shell.chrome, &mut shell.settle));
+    assert!(shell.input.handle_chrome_dialog_accessibility_event(&key("choice.overwrite"), &ui_render::AccessibilityEvent::Focus, &std::collections::HashMap::new(), &mut shell.chrome, &mut shell.settle));
     assert_eq!(shell.chrome.chrome_build.dialog_stack.last().map(ChromeDialogRequest::focused), Some(ChromeDialogStop::Choice(0)));
-    assert!(shell.input.handle_chrome_dialog_accessibility_event(&key("field.name"), &ui_render::AccessibilityEvent::Value(String::new()), &mut shell.chrome, &mut shell.settle));
-    assert!(shell.input.handle_chrome_dialog_accessibility_event(&key("confirm"), &ui_render::AccessibilityEvent::Activate, &mut shell.chrome, &mut shell.settle));
+    assert!(shell.input.handle_chrome_dialog_accessibility_event(&key("field.name"), &ui_render::AccessibilityEvent::Value(String::new()), &std::collections::HashMap::new(), &mut shell.chrome, &mut shell.settle));
+    assert!(shell.input.handle_chrome_dialog_accessibility_event(&key("confirm"), &ui_render::AccessibilityEvent::Activate, &std::collections::HashMap::new(), &mut shell.chrome, &mut shell.settle));
     assert!(shell.chrome.chrome_build.dialog_open() && shell.settle.deferred_actions.is_empty(), "a gated submit ignores activation");
-    assert!(!shell.input.handle_chrome_dialog_accessibility_event("ui.search.toggle", &ui_render::AccessibilityEvent::Activate, &mut shell.chrome, &mut shell.settle), "a key outside the dialog is not the dialog's");
-    assert!(shell.input.handle_chrome_dialog_accessibility_event(&key("choice.overwrite"), &ui_render::AccessibilityEvent::Activate, &mut shell.chrome, &mut shell.settle));
+    assert!(!shell.input.handle_chrome_dialog_accessibility_event("ui.search.toggle", &ui_render::AccessibilityEvent::Activate, &std::collections::HashMap::new(), &mut shell.chrome, &mut shell.settle), "a key outside the dialog is not the dialog's");
+    assert!(shell.input.handle_chrome_dialog_accessibility_event(&key("choice.overwrite"), &ui_render::AccessibilityEvent::Activate, &std::collections::HashMap::new(), &mut shell.chrome, &mut shell.settle));
     assert!(!shell.chrome.chrome_build.dialog_open());
     let taken = shell.settle.deferred_actions.pop().expect("the choice dispatched").action;
     assert_eq!(serde_json::to_value(taken.args.expect("args")).expect("args wire"), fixture["cases"][1]["dispatches"][0]["args"]);

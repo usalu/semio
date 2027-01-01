@@ -1,9 +1,11 @@
 import { expect, test } from "bun:test";
-import { OrthographicCamera, PerspectiveCamera, Vector3, Plane, Ray } from "three";
+import { BufferAttribute, BufferGeometry, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Quaternion, Raycaster, Vector3, Plane, Ray } from "three";
 import { SECTION_CUT_TOLERANCE, instancePlacer, rayTriangleDistance, raycastSurfaceHit, raycastSurfaces } from "../../📐️working-plane/🧱️surface/🟦️.ts";
 import type { WorldInstanceRecord, WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
 import fixture from "../../🧫️fixtures/🧱️surface-pick.json";
 import shared from "../../🧫️fixtures/🧱️surface-shared.json";
+import affine from "../🍰️sliced-index/affine-rays.json";
+import { worldSurfaceIndexV1 } from "../../🎨️mesh-render/🌲️surface-raycast/🍰️sliced-index/🟦️.ts";
 
 const { width, height } = fixture.viewport;
 const rect = { left: 0, top: 0, width, height } as DOMRect;
@@ -60,4 +62,46 @@ test("surface hits and the click target share drawn placement and visibility",()
  expect(raycastSurfaces(originRay, placements, mesh, null)).toBeNull();
  const place=instancePlacer({id:"place",scale:shared.placement.scale as [number,number,number]},shared.placement.fallback as [number,number,number]);
  expect(place(shared.placement.point as [number,number,number]).toArray()).toEqual(shared.placement.expected);
+});
+
+test("working-plane cold and indexed hits agree at a large translation and section", async () => {
+  const row = affine.cases[0]!;
+  const indices = new Uint32Array(100_002 * 3);
+  for (let triangle = 0; triangle < 100_002; triangle++) indices.set(triangle % 2 ? [3, 4, 5] : [0, 1, 2], triangle * 3);
+  const data = { positions: affine.positions, indices, normals: [] };
+  const instances = [{ id: "placed", meshId: "mesh", matrix: row.matrix }] as unknown as WorldInstanceRecord[];
+  const meshes = [{ id: "mesh", data }] as unknown as WorldMeshRecord[];
+  const ray = new Ray(new Vector3(...row.origin as [number, number, number]), new Vector3(...row.direction as [number, number, number]));
+  const cut = new Plane(new Vector3(0, 0, -1), 1e16);
+  const oldOrigin = new Vector3().applyMatrix4(new Matrix4().fromArray(row.matrix));
+  const oldAxis = new Vector3(0, 0, 1).applyMatrix4(new Matrix4().fromArray(row.matrix)).sub(oldOrigin);
+  expect(oldAxis.z).toBe(0);
+  expect(ray.origin.clone().add(ray.direction).z).toBe(ray.origin.z);
+  const cold = raycastSurfaceHit(ray, instances, meshes, cut);
+  expect(cold?.id).toBe("placed"); expect(cold?.distance).toBe(8); expect(cold?.normal).toEqual([0, 0, 1]);
+  const triangles = { positions: data.positions, indices: data.indices };
+  await worldSurfaceIndexV1(data, 0, () => triangles).ready();
+  expect(raycastSurfaceHit(ray, instances, meshes, cut)).toEqual(cold);
+});
+
+test("singular flat placement retains its world-triangle fallback", () => {
+  const data = { positions: affine.positions.slice(9), indices: [0, 1, 2], normals: [] };
+  const hit = raycastSurfaceHit(new Ray(new Vector3(0, 0, 5), new Vector3(0, 0, -1)), [{ id: "flat", meshId: "mesh", scale: [1, 1, 0] }], [{ id: "mesh", data }], null);
+  expect(hit?.id).toBe("flat"); expect(hit?.distance).toBe(5); expect(hit?.normal).toEqual([0, 0, 1]);
+});
+
+test("TRS rotation, nonuniform scale and mirror match Three", () => {
+  const rotation = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
+  const position: [number, number, number] = [5, -3, 1], scale: [number, number, number] = [-2, 3, 2];
+  const data = { positions: affine.positions, indices: [0, 1, 2, 3, 4, 5], normals: [] };
+  const instance = { id: "trs", meshId: "mesh", position, scale, rotation: rotation.toArray() as [number, number, number, number] };
+  const ray = new Ray(new Vector3(5, -3, 9), new Vector3(0, 0, -1));
+  const hit = raycastSurfaceHit(ray, [instance], [{ id: "mesh", data }], null);
+  const geometry = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(data.positions), 3));
+  geometry.setIndex(data.indices);
+  const oracle = new Mesh(geometry, new MeshBasicMaterial({ side: DoubleSide }));
+  oracle.matrixAutoUpdate = false; oracle.matrix.compose(new Vector3(...position), rotation, new Vector3(...scale)); oracle.updateMatrixWorld(true);
+  const reference = new Raycaster(ray.origin, ray.direction).intersectObject(oracle)[0]!;
+  expect(hit?.id).toBe("trs"); expect(hit?.distance).toBeCloseTo(reference.distance, 9); expect(hit?.normal[0]).toBeCloseTo(0, 9); expect(hit?.normal[1]).toBeCloseTo(0, 9); expect(hit?.normal[2]).toBeCloseTo(1, 9);
+  geometry.dispose(); (oracle.material as MeshBasicMaterial).dispose();
 });

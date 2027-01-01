@@ -406,3 +406,92 @@ test("octave monitor validates bands and transitions without restarting transpor
     assert.equal(player.playing, true);
   } finally { player.dispose(); globalThis.AudioContext = prior; }
 });
+
+test("headphone playback skips obsolete queued audio and starts with the latest room", { timeout: 3000 }, async () => {
+  const priorOffline = globalThis.OfflineAudioContext;
+  const priorAudio = globalThis.AudioContext;
+  const lengths = [];
+  const convolvers = [];
+  const waits = [];
+  let release, onConvolver, holdNext = true;
+  const node = () => ({ connect: (target) => target, disconnect() {} });
+  const param = () => ({ value: 0, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {} });
+  globalThis.OfflineAudioContext = class {
+    constructor(count, length, sampleRate) {
+      lengths.push(length);
+      this.output = this.createBuffer(count, length, sampleRate);
+    }
+    createBufferSource() { return { start() {} }; }
+    createBuffer(count, length, sampleRate) {
+      const channels = Array.from({ length: count }, () => new Float32Array(length));
+      return { length, sampleRate, numberOfChannels: count, getChannelData: (index) => channels[index] };
+    }
+    startRendering() {
+      if (!holdNext) return Promise.resolve(this.output);
+      holdNext = false;
+      return new Promise((resolve) => { release = () => resolve(this.output); });
+    }
+  };
+  globalThis.AudioContext = class {
+    currentTime = 0; sampleRate = 48000; destination = node();
+    createGain() { return { ...node(), gain: param() }; }
+    createBiquadFilter() { return { ...node(), frequency: param(), Q: param() }; }
+    createDynamicsCompressor() { return { ...node(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() }; }
+    createBufferSource() { return { ...node(), start() {}, stop() {} }; }
+    createConvolver() {
+      const convolver = node();
+      convolvers.push(convolver);
+      queueMicrotask(() => onConvolver?.(convolver));
+      return convolver;
+    }
+    async resume() {}
+    async close() {}
+  };
+  const pair = (delay) => ({ receiverId: "latest", direct: { energy: 0, delay }, reflections: [], late: [] });
+  const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
+  const options = { buffer: { duration: 10, numberOfChannels: 1 } };
+  const player = createAudioPlayer();
+  try {
+    waits.push(renderImpulseResponse(pair(0.01), []));
+    await nextTurn();
+    const started = player.play(pair(0.14), [], options);
+    waits.push(started);
+    await nextTurn();
+    player.update(pair(0.24), []);
+    release();
+    assert.equal(await started, true);
+    assert.deepEqual(lengths, [3840, 14400], "only the held job and the latest response should render");
+    assert.deepEqual(convolvers.map(({ buffer }) => buffer.length), [14400], "the stale audition must never be audible");
+
+    holdNext = true;
+    waits.push(renderImpulseResponse(pair(0.04), []));
+    await nextTurn();
+    player.update(pair(0.34), []);
+    await new Promise((resolve) => setTimeout(resolve, 85));
+    const updated = new Promise((resolve) => { onConvolver = resolve; });
+    player.update(pair(0.44), []);
+    assert.equal(convolvers.length, 1, "the current response stays attached while the replacement is waiting");
+    release();
+    assert.equal((await updated).buffer.length, 24000);
+    assert.deepEqual(lengths, [3840, 14400, 4800, 24000], "rapid room edits should never render the superseded queued response");
+
+    holdNext = true;
+    waits.push(renderImpulseResponse(pair(0.065), []));
+    await nextTurn();
+    const stopped = player.play(pair(0.54), [], options);
+    waits.push(stopped);
+    await nextTurn();
+    player.stop();
+    assert.equal(await Promise.race([stopped, nextTurn().then(() => "still waiting")]), false);
+    release();
+    await Promise.all(waits);
+    await nextTurn();
+    assert.deepEqual(lengths, [3840, 14400, 4800, 24000, 6000], "stopping must retire a queued audition without starting a renderer");
+  } finally {
+    player.dispose();
+    release?.();
+    await Promise.allSettled(waits);
+    globalThis.OfflineAudioContext = priorOffline;
+    globalThis.AudioContext = priorAudio;
+  }
+});

@@ -11,6 +11,11 @@
       ]
     ]
   ],
+  "strokeBand": { "along": [0.35, 0.55], "outsideCss": [6, 16], "strokeWidth": 48, "dragAcross": 0.24 },
+  "strokePatchCases": [
+    { "cssHeight": 600, "scale": 1, "expected": { "left": 255, "top": 164, "width": 60, "height": 10 } },
+    { "cssHeight": 1200, "scale": 2, "expected": { "left": 510, "top": 688, "width": 120, "height": 20 } }
+  ],
   "colourStep": 10,
   "minChangedFraction": 0.18,
   "matchStep": 3,

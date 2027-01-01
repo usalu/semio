@@ -52,6 +52,37 @@
           ]
         }
       }
+    },
+    {
+      "kind": "integer",
+      "value": "+000123456789012345678901234567890"
+    },
+    {
+      "kind": "ref",
+      "value": "asset:/雪\u0000end"
+    },
+    {
+      "kind": "bytes",
+      "value": [
+        0,
+        1,
+        127,
+        128,
+        255
+      ]
+    },
+    {
+      "kind": "string",
+      "value": "~semio.property/v1~i:1"
+    },
+    {
+      "kind": "object",
+      "values": {
+        "~semio.property/v1~b:AA==": {
+          "kind": "string",
+          "value": "~semio.property/v1~r:asset"
+        }
+      }
     }
   ],
   "invalidDocuments": [

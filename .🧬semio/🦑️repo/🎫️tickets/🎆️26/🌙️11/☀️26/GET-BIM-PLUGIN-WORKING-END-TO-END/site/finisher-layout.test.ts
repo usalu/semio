@@ -5,6 +5,7 @@ import { gzipSync } from "node:zlib";
 import { spawnSync } from "node:child_process";
 import patterns from "./startup-1228.json";
 import { openCandidate } from "./compact-candidate.mjs";
+import { assertBimPageStartHtmlV1, bimPageStartProducerPinV1 } from "../bim-candidate-artifacts.ts";
 
 const generated = join(import.meta.dirname, "..", "🗑️generated"), finish = join(import.meta.dirname, "finish-1228.mjs");
 const hash = (bytes: string) => new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
@@ -70,6 +71,7 @@ test("finisher packages actual Vite output with its startup and dynamic asset pa
     const result = await run(["repo", "tools", "exec", "--light", "bun", "--", finish, process.cwd(), bundle, candidate]); expect(result.code, result.output).toBe(0);
     const view = await openCandidate(candidate), names = view.entries.map(row => row.path), entry = names.find(name => /^🧶️bundles\.[a-f0-9]{16}\/entry-.*\.js$/u.test(name)); expect(entry).toBeDefined();
     const folder = entry!.split("/")[0]!; expect((await readdir(candidate)).sort()).toEqual(["manifest.json", "objects"]);
+    await assertBimPageStartHtmlV1(await view.readFile("index.html"),bimPageStartProducerPinV1());
     const index = (await view.readFile("index.html")).toString("utf8"); expect(index).toContain(folder); expect(index).not.toContain("/assets/");
     const script = (await view.readFile(entry!)).toString("utf8"); expect(script).toContain(folder + "/chunk-"); expect(script).toContain('import("./chunk-');
     const image = names.find(name => name.startsWith("🖼️assets.") && name.endsWith("/🖼️images/dynamic.glb")); expect(image).toBeDefined(); expect((await view.readFile(image!)).toString("utf8")).toBe("dynamic mesh");

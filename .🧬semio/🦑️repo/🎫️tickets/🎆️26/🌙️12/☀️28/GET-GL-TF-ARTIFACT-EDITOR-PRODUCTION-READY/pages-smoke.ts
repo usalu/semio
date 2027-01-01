@@ -15,7 +15,7 @@ import sharp from "sharp";
 import deepLink from "./pages-deep-link.json" with { type: "json" };
 import sourceEdit from "./pages-source-input.json" with { type: "json" };
 import { fixtureGlb } from "./glb-fixture.mjs";
-import { basisuInput, verifyBasisuExport } from "./pages-basisu-fixture.ts";
+import { basisuInput, basisuSidecarInput, verifyBasisuExport } from "./pages-basisu-fixture.ts";
 import { meshoptInput, verifyMeshoptOutput } from "./pages-meshopt-fixture.ts";
 import { verifyDroppedFileReadCancellation } from "./pages-cancel-read.ts";
 import { optionalWebpInputs, verifyOptionalWebpExport } from "./pages-webp-fixture.ts";
@@ -23,6 +23,8 @@ import { makeMeshoptFallbackInput, verifyMeshoptFallbackExport } from "./pages-m
 import { morphInput, verifyMorphExport } from "./pages-morph-fixture.ts";
 import { checkSceneAuthoringOracle, sceneAuthoring, verifyAuthoredScene } from "./pages-scene-authoring.ts";
 import { makeTexturedStrokes } from "./pages-stroke-textures.ts";
+import { rejectPreviewPngOnce } from "./pages-image-retry.ts";
+import { verifyAnimationPreview } from "./pages-animation-preview.ts";
 import { makeVariantFixture } from "./pages-variant-fixture.ts";
 import { makeRigOwnerInputs } from "./pages-rig-owner-input.ts";
 import { makeSkinPagesInput } from "./pages-skin-fixture.ts";
@@ -30,6 +32,7 @@ import { makeLargeThumbnailInputs } from "./large-scene-thumbnail-oracle.ts";
 import { makeOpaqueGlbInput } from "./opaque-glb-proof.ts";
 import { comparePunctualLightFrames } from "./pages-light-pixels.ts";
 import responsiveLaw from "./pages-responsive-law.json" with { type: "json" };
+import { losePreviewContext } from "./pages-context-loss.ts";
 
 const managedBrowserCache = resolve(".🧬semio/🦑️repo/⚡️cache/tools/ms-playwright");
 if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync(managedBrowserCache)) {
@@ -654,7 +657,7 @@ async function verifySceneAuthoring(page: Page, initial: Uint8Array) {
   console.log(JSON.stringify({ stage: "scene-authoring", camera: sceneAuthoring.camera.projection, light: sceneAuthoring.light.kind }));
 }
 
-async function verifyKeyboardCameraWithSelection(page: Page) {
+async function verifyKeyboardCameraWithSelection(page: Page, expectedTarget: number[]) {
   const panel = page.getByLabel("Position X", { exact: true });
   const world = page.locator(".semio-world-3d-host").first();
   const attribute = "data-viewport-camera-json";
@@ -674,6 +677,13 @@ async function verifyKeyboardCameraWithSelection(page: Page) {
   assert.deepEqual(orbited.target, original.target);
   await world.press("Alt+Shift+ArrowUp");
   await waitForMove(orbited.target, "target");
+  await world.press("Shift+2");
+  await page.waitForFunction(({ attribute, expectedTarget }) => {
+    const reading = document.querySelector(".semio-world-3d-host")?.getAttribute(attribute);
+    if (!reading) return false;
+    const target = JSON.parse(reading).target as number[];
+    return target.length === 3 && target.every((value, axis) => Math.abs(value - expectedTarget[axis]!) < 1e-4);
+  }, { attribute, expectedTarget }, { timeout: 15_000 });
   await panel.waitFor({ timeout: 20_000 });
   assert.deepEqual(await downloadModel(page, "glb"), baseline);
 }
@@ -685,7 +695,7 @@ async function verifyPictureReplacement(page: Page, input: Awaited<ReturnType<ty
   const stale = await chooseFile(page, "Replace from a file");
 
   await page.getByText(input.name, { exact: true }).first().click({ timeout: 20_000 });
-  await verifyKeyboardCameraWithSelection(page);
+  await verifyKeyboardCameraWithSelection(page, input.focusTarget);
   const position = page.getByLabel("Position X", { exact: true });
   const revisedX = 0.25;
   await position.fill(String(revisedX), { timeout: 20_000 });
@@ -719,11 +729,22 @@ async function verifyPictureReplacement(page: Page, input: Awaited<ReturnType<ty
 
 async function verifyTexturedStrokes(page: Page) {
   const input = await makeTexturedStrokes();
-  await (await chooseFile(page)).setFiles({
-    name: "textured-strokes.glb", mimeType: "model/gltf-binary", buffer: Buffer.from(input.glb),
-  });
-  await page.getByText(input.name, { exact: true }).first().waitFor({ timeout: 45_000 });
-  await waitForMeshes(page, 2);
+  const rejection = await rejectPreviewPngOnce(page, input.baseBytes);
+  try {
+    await (await chooseFile(page)).setFiles({
+      name: "textured-strokes.glb", mimeType: "model/gltf-binary", buffer: Buffer.from(input.glb),
+    });
+    await page.getByText(input.name, { exact: true }).first().waitFor({ timeout: 45_000 });
+    await waitForMeshes(page, 2);
+    const failed = page.locator('[data-slot="world-surface-status"]:not([data-surface-failed="0"])').first();
+    await failed.waitFor({ timeout: 20_000 });
+    assert.ok(await rejection.evaluate(probe => probe.rejected()), "The test PNG did not reach the viewport decoder");
+    await failed.getByRole("button", { name: "Retry", exact: true }).press("Enter", { timeout: 20_000 });
+    await failed.waitFor({ state: "hidden", timeout: 20_000 });
+  } finally {
+    await rejection.evaluate(probe => probe.restore());
+    await rejection.dispose();
+  }
   const canvas = page.locator(".semio-world-3d-host canvas").first();
   const deadline = performance.now() + 15_000;
   do {
@@ -975,6 +996,9 @@ async function observeBrowserWork<T>(page: Page, work: () => Promise<T>) {
     const result = await work();
     const browser = await monitor.evaluate(stop => stop());
     return { result, elapsedMs: Math.round(performance.now() - started), browser };
+  } catch (error) {
+    await monitor.evaluate(stop => stop()).catch(() => undefined);
+    throw error;
   } finally {
     await monitor.dispose();
   }
@@ -1163,6 +1187,28 @@ async function verifyResponsiveWorkbench(page: Page) {
   const result = { phone, tablet };
   console.log(JSON.stringify({ stage: "responsive-workbench", ...result }));
   return result;
+}
+
+async function verifyPreviewContextRecovery(page: Page) {
+  const world = page.locator(".semio-world-3d-host").first();
+  const canvas = world.locator("canvas").first();
+  const fault = world.locator('[role="alert"][data-fault-code="gpu.unavailable"]');
+  const baseline = await downloadModel(page, "glb");
+  await renderedTextureSamples(canvas, "green");
+  const loss = await losePreviewContext(canvas);
+  try {
+    await fault.waitFor({ state: "visible", timeout: 20_000 });
+    assert.equal(await loss.evaluate(state => state.isLost()), true);
+    assert.deepEqual(await downloadModel(page, "glb"), baseline);
+    assert.equal(await loss.evaluate(state => state.restore()), true);
+    await fault.waitFor({ state: "hidden", timeout: 20_000 });
+    const pixels = (await renderedTextureSamples(canvas, "green")).size;
+    assert.deepEqual(await downloadModel(page, "glb"), baseline);
+    console.log(JSON.stringify({ stage: "preview-context-restored", renderedPixels: pixels }));
+    return pixels;
+  } finally {
+    await loss.dispose();
+  }
 }
 
 async function gpuInstancingInput() {
@@ -1371,13 +1417,17 @@ async function verifyLargeReopen(browser: Browser, origin: string) {
     await verifyGpuInstancing(page);
     const materialPreviewPixels = await verifyMaterialAndLightPreview(page);
     await verifyResponsiveWorkbench(page);
+    await verifyPreviewContextRecovery(page);
     await verifyOpaqueGlbExport(page);
     await verifyLargePictureThumbnails(page);
     await verifyEmbeddedPictureThumbnails(page);
-    const basisu = await basisuInput(basisuFixture);
+    const basisu = await basisuSidecarInput(basisuFixture);
     const chooser = await chooseFile(page);
+    assert.ok(chooser.isMultiple(), "The glTF document picker must accept its separate resources");
+    const filters = (await chooser.element().getAttribute("accept"))?.split(",") ?? [];
+    assert.ok(filters.includes(".ktx2"), "The glTF document picker excludes external KTX2 textures");
     const basisuStart = performance.now();
-    await chooser.setFiles({ name: "textured-triangle.glb", mimeType: "model/gltf-binary", buffer: basisu.bytes });
+    await chooser.setFiles(basisu.files);
     await page.getByText(basisu.name, { exact: true }).first().waitFor({ timeout: 45_000 });
     await waitForMeshes(page, 1);
     await page.getByText("Resources", { exact: true }).first().click({ timeout: 20_000 });
@@ -1509,6 +1559,24 @@ function launchSmokeBrowser() {
   });
 }
 
+async function verifyViewportPicking(browser: Browser, origin: string) {
+  const { verifyPackedSurfacePicks } = await import("./pages-surface-picking.ts");
+  const context = await browser.newContext({ locale: "en-US" });
+  try {
+    const page = await context.newPage();
+    const { errors, failedRequests } = observePage(page, origin);
+    assert.equal((await page.goto(origin, { waitUntil: "domcontentloaded" }))?.status(), 200);
+    await waitForApplication(page, false);
+    await dismissPreviewNotice(page);
+    const picking = await verifyPackedSurfacePicks(page, () => chooseFile(page), count => waitForMeshes(page, count), work => observeBrowserWork(page, work));
+    assert.deepEqual(errors, []);
+    assert.deepEqual(failedRequests, []);
+    return picking;
+  } finally {
+    await context.close();
+  }
+}
+
 async function smoke(folder: string, shellOnly: boolean, filesByPath: ReadonlyMap<string, { bytes: number }>) {
   const { server, origin } = await serveStaticSite(folder);
   let online = true;
@@ -1549,6 +1617,8 @@ async function smoke(folder: string, shellOnly: boolean, filesByPath: ReadonlyMa
         const restored = await serveStaticSite(folder);
         try {
           const deepLinkMs = await verifyDeepLink(browser, restored.origin, shellOnly);
+          const viewportPicking = shellOnly ? undefined : await verifyViewportPicking(browser, restored.origin);
+          if (viewportPicking) console.log(JSON.stringify({ stage: "viewport-picking", ...viewportPicking }));
           const largeReopen = shellOnly ? undefined : await verifyLargeReopen(browser, restored.origin);
           console.log(JSON.stringify({ startupMs, offlineReadyMs, offlineReloadMs, deepLinkMs, largeReopen, ...journey }));
         } finally {
@@ -1706,6 +1776,8 @@ async function smoke(folder: string, shellOnly: boolean, filesByPath: ReadonlyMa
       });
       assert.equal(typeof pausedTime.before, "string");
       assert.equal(pausedTime.before, pausedTime.after);
+      const animationPreview = await verifyAnimationPreview(page, canvas, transport);
+      console.log(JSON.stringify({ stage: "animation-preview", ...animationPreview }));
       const desktop = page.viewportSize()!;
       await verifyTransportGeometry(transport, false);
       await page.setViewportSize({ width: 375, height: 740 });
@@ -1715,12 +1787,18 @@ async function smoke(folder: string, shellOnly: boolean, filesByPath: ReadonlyMa
         await page.setViewportSize(desktop);
       }
       const animated = await exportGlb();
+      assert.deepEqual(animated.nodes, after.nodes, "Previewing the animation changed the authored node transforms");
       const clips = (await new NodeIO().readBinary(animated.data)).getRoot().listAnimations();
       assert.equal(clips.length, 1);
       const [sampler] = clips[0]!.listSamplers();
       assert.equal(sampler?.getInterpolation(), "LINEAR");
       assert.deepEqual(Array.from(sampler?.getInput()?.getArray() ?? []), [0, 1]);
-      const translations = Array.from(sampler?.getOutput()?.getArray() ?? []);
+      const animationValues = (accessor: import("@gltf-transform/core").Accessor | null | undefined) => {
+        const values = accessor?.getArray();
+        assert.ok(values instanceof Float32Array, "Animation samples must use a float accessor");
+        return Array.from(values);
+      };
+      const translations = animationValues(sampler?.getOutput());
       assert.equal(translations.length, 6);
       assert.equal(translations[3]! - translations[0]!, 1);
       assert.deepEqual(translations.slice(1, 3), translations.slice(4, 6));
@@ -1732,7 +1810,7 @@ async function smoke(folder: string, shellOnly: boolean, filesByPath: ReadonlyMa
       assert.equal(combined.length, 1);
       const tracks = combined[0]!.listChannels();
       assert.deepEqual(tracks.map(track => track.getTargetPath()), ["translation", "rotation"]);
-      assert.deepEqual(Array.from(tracks[0]!.getSampler()?.getOutput()?.getArray() ?? []), translations);
+      assert.deepEqual(animationValues(tracks[0]!.getSampler()?.getOutput()), translations);
       assert.equal(tracks[1]!.getTargetNode()?.getName(), "root");
       await page.getByText("root", { exact: true }).first().click({ timeout: 20_000 });
       await page.getByText("Animate rotation", { exact: true }).click({ timeout: 20_000 });
@@ -1744,7 +1822,7 @@ async function smoke(folder: string, shellOnly: boolean, filesByPath: ReadonlyMa
         const { data } = await exportGlb();
         return (await new NodeIO().readBinary(data)).getRoot().listAnimations().map(clip => ({
           path: clip.listChannels()[0]?.getTargetPath(),
-          values: Array.from(clip.listSamplers()[0]?.getOutput()?.getArray() ?? []),
+          values: animationValues(clip.listSamplers()[0]?.getOutput()),
         }));
       };
       const transforms = await readClips();
@@ -1985,6 +2063,9 @@ if (process.argv[2] === "--check-morph-input") {
   console.log(JSON.stringify({ meshoptBytes: mixed.length }));
 } else if (process.argv[2] === "--check-source-input") {
   await checkSourceInput();
+} else if (process.argv[2] === "--check-basisu-sidecar-input") {
+  const input = await basisuSidecarInput(basisuFixture);
+  console.log(JSON.stringify({ stage: "basisu-sidecar-input-checked", sizes: input.files.map(file => file.buffer.length) }));
 } else if (process.argv[2] === "--check-basisu-input") {
   const basisu = await basisuInput(basisuFixture);
   console.log(JSON.stringify({ glbBytes: basisu.bytes.length, basisuBytes: basisu.image.length }));
@@ -2063,6 +2144,21 @@ if (process.argv[2] === "--check-morph-input") {
   await invalidZip();
 } else if (process.argv[2] === "--check-corrupt-input") {
   await corruptGlTfInputs();
+} else if (process.argv[2] === "--check-viewport-picking") {
+  const folder = resolve(process.argv[3] ?? "../gltf.semio-tech.com");
+  const { receiptSha256 } = await verifyPublication(folder, false);
+  const { server, origin } = await serveStaticSite(folder);
+  try {
+    const browser = await launchSmokeBrowser();
+    try {
+      const picking = await verifyViewportPicking(browser, origin);
+      console.log(JSON.stringify({ receiptSha256, ...picking }));
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await closeStaticSite(server);
+  }
 } else if (process.argv[2] === "--check-browser-runtime") {
   const browser = await launchSmokeBrowser();
   try {

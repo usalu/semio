@@ -107,6 +107,14 @@ impl<M:ArtifactCanonicalJsonTree> FieldProjectionSource for FieldPackValue<M>{
 mod tests{
     use super::*;
 
+    struct PrefixedOctetKeyFixture;
+    impl ArtifactCanonicalJsonTree for PrefixedOctetKeyFixture{
+        fn canonical_tree_node(&self)->Result<Node<'_>,ValueError>{Ok(Node::Object(1))}
+        fn canonical_tree_key(&self,ordinal:usize)->Result<Text<'_>,ValueError>{
+            if ordinal==0{Ok(Text::PrefixedOctets{prefix:"data:",source:semio_framework_pack_json::ArtifactCanonicalOctetSource::Slice(b"key")})}else{Err(projection_path_error())}
+        }
+    }
+
     struct OctetKeyFixture;
     impl ArtifactCanonicalJsonTree for OctetKeyFixture{
         fn canonical_tree_node(&self)->Result<Node<'_>,ValueError>{Ok(Node::Object(1))}
@@ -118,6 +126,8 @@ mod tests{
     #[test]
     fn intrinsic_key_refuses_octet_backed_text(){
         assert!(intrinsic_key(&OctetKeyFixture,0).is_err());
+        assert!(source::<_,false>(&PrefixedOctetKeyFixture).projection_key(&[],0).is_err());
+        assert!(tagged_key(&PrefixedOctetKeyFixture,|_|Some(1)).is_none());
         assert_eq!(intrinsic_key(&TaggedFixture(String::new()),0).unwrap(),"SetName");
     }
 

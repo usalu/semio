@@ -3,6 +3,7 @@ import Ajv from "ajv";
 import { diffChars } from "diff";
 import { describe, expect, it } from "vitest";
 import corpus from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import handoffRetirement from "./🧫️fixtures/handoff-retirement.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { parseTextOverlay, textOverlayCaret, textOverlayCaretSegment, textOverlayCarry, textOverlayOffsetAt, textOverlaySelectionPieces, textOverlaySelection, textOverlayVertical, textOverlayPlacement, TextOverlaySession, type TextOverlay, type TextOverlayEvent } from "../🟦️.ts";
 
@@ -67,6 +68,14 @@ describe("canvas text overlay", () => {
       const tail = diffChars(row.before, row.after).at(-1)!;
       if (!tail.added && !tail.removed && row.offset >= row.before.length - tail.value.length && row.offset > head!.value.length) expect(row.expected).toBe(row.offset + row.after.length - row.before.length);
     }
+  });
+
+  it.each(handoffRetirement)("settles $name", ({ published, handoff, next, commits, open }) => {
+    const session = new TextOverlaySession();
+    session.sync({ ...base, id: published });
+    const events = session.sync(next === null ? null : { ...base, id: next }, handoff ?? undefined);
+    expect(events.map(event => [event.action, event.id])).toEqual(commits.map(id => [base.actions.commit, id]));
+    expect(session.overlay?.id ?? null).toBe(open);
   });
 
   it("commits each session exactly once", () => {

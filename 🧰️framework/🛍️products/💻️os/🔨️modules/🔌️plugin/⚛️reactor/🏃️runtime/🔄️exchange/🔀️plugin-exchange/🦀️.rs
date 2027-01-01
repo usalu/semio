@@ -352,8 +352,8 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
                 }
             },
             Some(protocol::AppCommand::SubmitMediaExport{..})=>{
-                let(port,parent,revision,checkpoint,variant,receiver)=owner.media_submission_parts()?;
-                let submitted=match semio_framework_job::injected_fault(semio_framework_job::InjectionSite::Media,port){Some(fault)=>Err(fault.into()),None=>plugin_submit_media_export(runtime,instance_id,port,parent,revision,checkpoint,variant,receiver,cx).await};
+                let(port,parent,revision,checkpoint,variant,window,generation,receiver)=owner.media_submission_parts()?;
+                let submitted=match semio_framework_job::injected_fault(semio_framework_job::InjectionSite::Media,port){Some(fault)=>Err(fault.into()),None=>plugin_submit_media_export(runtime,instance_id,port,parent,revision,checkpoint,variant,window,generation,receiver,cx).await};
                 match submitted{Ok(ready)=>original_media_submission_ready=ready,Err(failure)=>original_media_failure=Some(failure.into())};
                 !original_media_submission_ready
             },

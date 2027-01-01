@@ -325,11 +325,43 @@ pub struct Nest2dLinearElement {
     pub pinned_distance: Option<f64>,
 }
 
+/// 🔢️ Stable order in which the Curve solver considers unpinned copies.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub enum Nest2dLinearPriority {
+    #[default]
+    Input,
+    LongestFirst,
+    ShortestFirst,
+}
+
+impl Nest2dLinearPriority {
+    /// 🔤️ The canonical token.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Input => "Input",
+            Self::LongestFirst => "LongestFirst",
+            Self::ShortestFirst => "ShortestFirst",
+        }
+    }
+
+    /// 🛬️ Resolves one canonical token.
+    pub fn from_token(value: &str) -> Option<Self> {
+        match value {
+            "Input" => Some(Self::Input),
+            "LongestFirst" => Some(Self::LongestFirst),
+            "ShortestFirst" => Some(Self::ShortestFirst),
+            _ => None,
+        }
+    }
+}
+
 /// 🧵️ A directed curve, source segments, and the gap between consecutive placements.
 #[derive(Clone, Debug, PartialEq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Nest2dLinearSnapshot {
+    pub priority: Nest2dLinearPriority,
     pub curve: Vec<Nest2dPoint>,
     pub elements: Vec<Nest2dLinearElement>,
     pub gap: f64,
@@ -363,7 +395,7 @@ pub fn linear_source_identity(plan: &Nest2dLinearSnapshot) -> String {
     use std::fmt::Write;
     let bits = |value: f64| if value == 0.0 { 0u64 } else { value.to_bits() };
     let mut hash = semio_framework_hash::Sha256::new();
-    hash.update(b"semio.nest.linear.v1\0");
+    hash.update(b"semio.nest.linear.v2\0");
     hash.update(&(plan.curve.len() as u64).to_be_bytes());
     for point in &plan.curve { for coordinate in point { hash.update(&bits(*coordinate).to_be_bytes()); } }
     hash.update(&(plan.elements.len() as u64).to_be_bytes());
@@ -375,7 +407,12 @@ pub fn linear_source_identity(plan: &Nest2dLinearSnapshot) -> String {
         match element.pinned_distance { Some(distance) => { hash.update(&[1]); hash.update(&bits(distance).to_be_bytes()); }, None => hash.update(&[0]) }
     }
     hash.update(&bits(plan.gap).to_be_bytes());
-    let mut result = String::from("linear-v1:");
+    hash.update(&[match plan.priority {
+        Nest2dLinearPriority::Input => 0,
+        Nest2dLinearPriority::LongestFirst => 1,
+        Nest2dLinearPriority::ShortestFirst => 2,
+    }]);
+    let mut result = String::from("linear-v2:");
     for byte in hash.finalize() { write!(&mut result, "{byte:02x}").expect("writing to String"); }
     result
 }
@@ -662,7 +699,7 @@ mod linear_source_tests {
     #[test]
     fn batches_cover_contiguous_source_copies_in_order() {
         let element = |copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None };
-        let plan = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [4.0, 0.0]], elements: vec![element(0), element(1), element(2)], gap: 0.0 };
+        let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [4.0, 0.0]], elements: vec![element(0), element(1), element(2)], gap: 0.0 };
         let placement = |copy| Nest2dLinearPlacement { instance: Nest2dInstanceKey { part_id: "beam".into(), copy }, distance: 0.5, translation: [0.0, 0.0], angle: 0.0 };
         let missing = Nest2dInstanceKey { part_id: "beam".into(), copy: 1 };
         assert!(linear_batch_matches(&plan, 0, &[placement(0), placement(2)], &[missing.clone()]));
@@ -674,10 +711,10 @@ mod linear_source_tests {
 
     #[test]
     fn identity_matches_independent_sha256_vectors() {
-        let plan = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [4.0, 0.0]], elements: vec![Nest2dLinearElement { part_id: "beam".into(), copy: 1, start: [0.0, 0.0], end: [2.0, 0.0], pinned_distance: None }], gap: 0.0 };
-        assert_eq!(linear_source_identity(&plan), "linear-v1:2afd63ed064d2af91fe7fb972c038c95d88832a9b3f727e14060e9598091332e");
-        let plan = Nest2dLinearSnapshot { curve: vec![[-0.0, 1.25], [3.5, -2.0]], elements: vec![Nest2dLinearElement { part_id: "λ".into(), copy: 9, start: [-1.0, 2.0], end: [3.0, 4.0], pinned_distance: Some(0.0) }], gap: 0.5 };
-        assert_eq!(linear_source_identity(&plan), "linear-v1:b812a29d20a25cf65861f77b1fe35ece31254643bf1983745b4e9470eb79aa4c");
+        let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [4.0, 0.0]], elements: vec![Nest2dLinearElement { part_id: "beam".into(), copy: 1, start: [0.0, 0.0], end: [2.0, 0.0], pinned_distance: None }], gap: 0.0 };
+        assert_eq!(linear_source_identity(&plan), "linear-v2:19c5955ee84b590501882528739676ee11feea565e88d563e5b4784e61aa492d");
+        let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[-0.0, 1.25], [3.5, -2.0]], elements: vec![Nest2dLinearElement { part_id: "λ".into(), copy: 9, start: [-1.0, 2.0], end: [3.0, 4.0], pinned_distance: Some(0.0) }], gap: 0.5 };
+        assert_eq!(linear_source_identity(&plan), "linear-v2:36bc211219c1006675badff46d279fdd699d3cbc674af17df537e37f8cee5bef");
         let mut positive_zero = plan.clone();
         positive_zero.curve[0][0] = 0.0;
         assert_eq!(linear_source_identity(&plan), linear_source_identity(&positive_zero));
@@ -689,5 +726,9 @@ mod linear_source_tests {
         let mut changed = plan.clone(); changed.elements[0].end[0] += 1.0; assert_ne!(identity, linear_source_identity(&changed));
         let mut changed = plan.clone(); changed.elements[0].pinned_distance = None; assert_ne!(identity, linear_source_identity(&changed));
         let mut changed = plan.clone(); changed.gap += 1.0; assert_ne!(identity, linear_source_identity(&changed));
+        for priority in [Nest2dLinearPriority::LongestFirst, Nest2dLinearPriority::ShortestFirst] {
+            let changed = Nest2dLinearSnapshot { priority, ..plan.clone() };
+            assert_ne!(identity, linear_source_identity(&changed));
+        }
     }
 }

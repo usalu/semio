@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/puzzle/puzzle5d/mutation/select-part3d-representation/schema.json",
+  "title": "SelectPart3dRepresentation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "selectPart3dRepresentation"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Part",
+          "de": "Teil"
+        },
+        "description": {
+          "en": "The part this mutation addresses.",
+          "de": "Das Teil, das diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "part",
+          "domain": "vortex",
+          "granularity": "part"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newRepresentationId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Representation",
+          "de": "Darstellung"
+        },
+        "description": {
+          "en": "Catalog representation ID. An empty selection uses the catalog default.",
+          "de": "ID der Katalogdarstellung. Ohne Auswahl gilt der Katalogstandard."
+        },
+        "group": "source",
+        "order": 20
+      }
+    }
+  }
+}

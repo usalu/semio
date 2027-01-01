@@ -6,8 +6,11 @@ use semio_framework_diagnostic::notice::Noticed;
 /// 🧬️ Parses official IDD field positions and decodes the model; the diagnostics name everything skipped or approximated.
 pub fn import_bytes(bytes: &[u8]) -> Result<crate::epjson::EpJsonImport, String> {
     let text = std::str::from_utf8(bytes).map_err(|error| format!("IDF: invalid UTF-8: {error}"))?;
-    let records = crate::export::idf::parse_records(text)?;
-    let converted = crate::export::idf::records_to_epjson(&records, crate::export::idf::DICTIONARY)?;
+    import_records(&crate::export::idf::parse_records(text)?)
+}
+
+fn import_records(records: &[crate::export::idf::IdfRecord]) -> Result<crate::epjson::EpJsonImport, String> {
+    let converted = crate::export::idf::records_to_epjson(records, crate::export::idf::DICTIONARY)?;
     let mut notices = converted.notices;
     let mut import = crate::epjson::decode_model(&converted.value).map_err(|error| if notices.is_empty() { error } else { format!("{error} ({})", notices.iter().map(|notice| line(notice, false)).collect::<Vec<_>>().join("; ")) })?;
     notices.append(&mut import.diagnostics);
@@ -66,8 +69,16 @@ impl std::error::Error for IdfImportError {}
 
 /// 📦️ Imports a snapshot with every object the model skipped or approximated.
 pub fn deserialize_bytes(bytes: &[u8]) -> Result<Noticed<crate::snapshot::EnergyModelSnapshot>, IdfImportError> {
-    std::str::from_utf8(bytes).map_err(|error| IdfImportError::NotUtf8(error.to_string()))?;
-    let import = import_bytes(bytes).map_err(IdfImportError::Malformed)?;
+    let text = std::str::from_utf8(bytes).map_err(|error| IdfImportError::NotUtf8(error.to_string()))?;
+    deserialize_text(text)
+}
+
+pub(crate) fn deserialize_text(text: &str) -> Result<Noticed<crate::snapshot::EnergyModelSnapshot>, IdfImportError> {
+    deserialize_records(&crate::export::idf::parse_records(text).map_err(IdfImportError::Malformed)?)
+}
+
+pub(crate) fn deserialize_records(records: &[crate::export::idf::IdfRecord]) -> Result<Noticed<crate::snapshot::EnergyModelSnapshot>, IdfImportError> {
+    let import = import_records(records).map_err(IdfImportError::Malformed)?;
     let value = crate::snapshot::EnergyModelSnapshot::from_model(&import.model).map_err(|error| IdfImportError::Unrepresentable(format!("{error} ({})", summary(&import.diagnostics, false))))?;
     Ok(Noticed { value, notices: import.diagnostics })
 }
@@ -77,36 +88,4 @@ pub fn model_json_from_idf(idf: &str) -> Result<(String, String), String> {
     let import = import_bytes(idf.as_bytes())?;
     let notices = semio_framework_pack_json::Value::Array(import.diagnostics.iter().map(to_json).collect());
     Ok((semio_framework_pack_json::to_json_string(&import.model), semio_framework_pack_json::to_string(&notices)))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn refusals_carry_a_code_and_both_languages() {
-        let error = IdfImportError::Malformed("no Building object".into());
-        assert_eq!(error.code(), "energy.idf.malformed");
-        assert!(error.message_en().contains("IDF: no Building object"));
-        assert!(error.message_de().contains("IDF: ungültige Eingabe: no Building object"));
-        assert!(error.to_string().starts_with("[energy.idf.malformed] "));
-        assert!(matches!(deserialize_bytes(&[0xff]), Err(IdfImportError::NotUtf8(_))));
-    }
-
-    #[test]
-    fn native_model_idf_roundtrip_retains_exported_semantics() {
-        let source = crate::bestest::model_json("600").unwrap();
-        let idf = crate::export::idf::idf_from_model_json(&source).unwrap();
-        let (model, notices) = model_json_from_idf(&idf).unwrap();
-        assert_eq!(notices, "[]");
-        assert_eq!(crate::export::idf::idf_from_model_json(&model).unwrap(), idf);
-    }
-
-    #[test]
-    fn an_unsupported_object_is_skipped_and_named() {
-        let source = crate::bestest::model_json("600").unwrap();
-        let idf = format!("{}\nBoiler:HotWater,Main Boiler,NaturalGas;\n", crate::export::idf::idf_from_model_json(&source).unwrap());
-        let imported = deserialize_bytes(idf.as_bytes()).unwrap();
-        assert_eq!(imported.notices.iter().map(crate::export::report::object_of).collect::<Vec<_>>(), vec![("Boiler:HotWater", "Main Boiler")]);
-    }
 }

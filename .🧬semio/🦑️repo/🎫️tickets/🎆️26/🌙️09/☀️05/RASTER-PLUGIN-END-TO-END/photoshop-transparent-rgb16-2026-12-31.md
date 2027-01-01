@@ -1,0 +1,5 @@
+# Transparent RGB16 composite
+
+The supported RGB16 composite decoder preserves straight 8-bit RGB after big-endian rounding even for a zero-alpha sample. Raster's source-over compositor leaves a zero-alpha source over a transparent initialized backdrop unchanged, producing transparent black. The neutral fixture `🔣️transparent.json` records the ImageIO sample's hidden RGB and expected first two rendered pixels. A focused source test now drives PSD ingress, the ordinary candidate builder and Raster composition, checks the retained source sample and output, then retires the owners.
+
+The fixture's two-pixel source-over expectation independently matched the repository's existing Sharp library via `repo tools exec --light bun` (run 20261231T195424637Z-42805-jsbrkg). That checks the fixture expectation only. Native compilation and execution of the newly authored Rust regression and mounted-browser behavior are not claimed. A direct Sharp load inside the signed Node tool host failed due macOS library signature policy; the repo-managed Bun invocation succeeded. No production runtime changes were needed for this particular behavior.

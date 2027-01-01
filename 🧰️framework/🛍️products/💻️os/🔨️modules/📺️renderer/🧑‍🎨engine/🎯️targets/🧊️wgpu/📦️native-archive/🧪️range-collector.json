@@ -1,0 +1,28 @@
+{
+  "size": 513,
+  "from": 1,
+  "to": 512,
+  "outputHash": "7e4ecd3a568f6137e05e3a398820ee61cc57553061b94605e35ae2a875e48496",
+  "steps": [
+    {
+      "copied": 256,
+      "ready": false
+    },
+    {
+      "copied": 511,
+      "ready": false
+    },
+    {
+      "copied": 511,
+      "ready": true
+    }
+  ],
+  "cross": {
+    "size": 65537,
+    "from": 65535,
+    "to": 65537,
+    "left": 17,
+    "right": 29,
+    "outputHash": "2bc59b28c1a6a608ac6c4075211d97afb0a9f2bad045b174920d7df79f769ede"
+  }
+}

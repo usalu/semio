@@ -20,6 +20,8 @@ impl<E:ArtifactEditor> EditorApp<E>{
 impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn snapshot_byte_references(snapshot: &Self::Snapshot, output: &mut [protocol::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::snapshot_byte_references(snapshot, output, admit) }
     fn mutation_byte_references(mutation: &Self::Mutation, output: &mut [protocol::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::mutation_byte_references(mutation, output, admit) }
+    fn original_picker_replacement_id<'a>(tool: &str, mutation: &'a Self::Mutation) -> Option<&'a str> { E::original_picker_replacement_id(tool, mutation) }
+    fn original_picker_replacement_row(snapshot: &Self::Snapshot, row: usize, id: &str) -> Option<Option<bool>> { E::original_picker_replacement_row(snapshot, row, id) }
     fn document_query(snapshot: &Self::Snapshot, revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::document_query(snapshot, revision, capability, payload, output, admit) }
     fn owned_mutation_batch_birth_bytes() -> Option<usize> { E::owned_mutation_batch_birth_bytes() }
 
@@ -76,6 +78,8 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
         E::take_mounted_ui_refresh_panel(owner, instance_id, panel)
     }
     fn mounted_artifact_commit_enabled() -> bool { E::mounted_artifact_commit_enabled() }
+    fn mounted_child_receipt_enabled() -> bool { E::mounted_child_receipt_enabled() }
+    fn mounted_child_receipt(owner: &ArtifactInstanceOperationOwnerHandle, receipt: &semio_plugin_decl_app::MountedChildPublishedReceipt, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { E::mounted_child_receipt(owner, receipt, cx) }
     fn mounted_artifact_commit(owner: &ArtifactInstanceOperationOwnerHandle, instance_id: u32, operation: u64, generation: u64, revision: &[u8; 32], incarnation: Option<u64>, stale: bool, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         E::mounted_artifact_commit(owner, instance_id, operation, generation, revision, incarnation, stale, cx)
     }
@@ -105,6 +109,7 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
         E::bounded_one_shot_reduce(input)
     }
     fn command_reads_child_content(verb: &str) -> bool { E::command_reads_child_content(verb) }
+    fn command_live_parent_requirement(verb: &str) -> semio_plugin_decl_app::LiveParentRequirement { E::command_live_parent_requirement(verb) }
     fn tool_run_child_input_key(tool_id: &str, snapshot: &Self::Snapshot) -> Option<[u8; 32]> { E::tool_run_child_input_key(tool_id, snapshot) }
     fn tool_run_blocker(tool_id: &str, snapshot: &Self::Snapshot) -> Option<semio_ui_locale::LocalizedLabel> {
         E::tool_run_blocker(tool_id, snapshot)

@@ -11,6 +11,10 @@
     "nudgeSelectionDown": [
       0,
       1
+    ],
+    "nudgeSelectionLeft": [
+      -1,
+      0
     ]
   },
   "cases": [
@@ -310,6 +314,55 @@
         2,
         0
       ]
+    },
+    {
+      "name": "opposite arrows returning to the start do not create an undo step",
+      "events": [
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "frame"
+        ],
+        [
+          "press",
+          "ArrowLeft",
+          "nudgeSelectionLeft"
+        ],
+        [
+          "frame"
+        ],
+        [
+          "release",
+          "ArrowRight"
+        ],
+        [
+          "release",
+          "ArrowLeft"
+        ]
+      ],
+      "sent": [
+        [
+          "nudgeSelectionRight",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionLeft",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionLeft",
+          "commit"
+        ]
+      ],
+      "moved": [
+        0,
+        0
+      ]
     }
   ],
   "once": {
@@ -362,5 +415,35 @@
         "once": false
       }
     ]
-  }
+  },
+  "failure_cases": [
+    {
+      "name": "locked-between-step-and-commit",
+      "verb": "nudgeSelectionRight",
+      "step": [
+        1,
+        0
+      ],
+      "times": 3,
+      "locked": true,
+      "freshTotal": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "hidden-between-step-and-commit",
+      "verb": "nudgeSelectionRight",
+      "step": [
+        1,
+        0
+      ],
+      "times": 2,
+      "visible": false,
+      "freshTotal": [
+        1,
+        0
+      ]
+    }
+  ]
 }

@@ -6,39 +6,63 @@ use super::*;
 use semio_framework::interaction::gesture::{pinch_navigation, OrbitProjection, TouchSession, TouchStep};
 use infinite_world::world::WorldPointerContact;
 use semio_framework::{ShellTouchGesture, ShellTouchProfile};
-use std::collections::BTreeMap;
+use semio_renderer_wgpu_contracts::ScenePointerTarget;
+use std::cell::RefCell;
 
-thread_local! {
-    static SESSIONS: std::cell::RefCell<BTreeMap<String, TouchSession>> = std::cell::RefCell::new(BTreeMap::new());
-    static HOLDS: std::cell::RefCell<BTreeMap<String, (f64, f64, f64)>> = std::cell::RefCell::new(BTreeMap::new());
+#[derive(Clone, Copy)]
+struct Hold {
+    started: f64,
+    x: f64,
+    y: f64,
 }
 
-/// 🌪️ React's `createLongPressV1` for the vortex-suggestions hold: the first finger arms it at its landing, a drift past the slop, a second finger, a lift or a cancel disarms it, and one still finger fires it once.
-fn hold_contact(host_id: &str, now: f64, first_finger: bool, contact: Contact) {
-    HOLDS.with(|holds| {
-        let mut holds = holds.borrow_mut();
-        match contact {
-            Contact::Down { x, y, .. } if first_finger => {
-                holds.insert(host_id.to_owned(), (now, x, y));
-            }
+struct SurfaceTouch {
+    owner: ScenePointerTarget,
+    touch: TouchSession,
+    hold: Option<Hold>,
+}
+
+impl SurfaceTouch {
+    fn new(owner: &ScenePointerTarget) -> Self {
+        Self { owner: owner.clone(), touch: TouchSession::default(), hold: None }
+    }
+
+    fn contact(&mut self, now: f64, profile: ShellTouchProfile, event: Contact) -> Vec<TouchStep> {
+        let first = !self.touch.is_active();
+        if first {
+            self.touch.one_finger_orbit = profile.one_finger_orbit;
+            self.touch.long_press = profile.long_press;
+        }
+        match event {
+            Contact::Down { x, y, .. } => self.hold = first.then_some(Hold { started: now, x, y }),
             Contact::Move { x, y, .. } => {
-                if holds.get(host_id).is_some_and(|&(_, x0, y0)| (x - x0).hypot(y - y0) > infinite_world::world::WORLD3D_SUGGESTIONS_HOLD_SLOP_PX) {
-                    holds.remove(host_id);
+                if self.hold.is_some_and(|hold| (x - hold.x).hypot(y - hold.y) > infinite_world::world::WORLD3D_SUGGESTIONS_HOLD_SLOP_PX) {
+                    self.hold = None;
                 }
             }
-            _ => {
-                holds.remove(host_id);
-            }
+            Contact::Up { .. } | Contact::Cancel => self.hold = None,
         }
-    });
+        match event {
+            Contact::Down { id, x, y } => self.touch.down(now, id, x, y),
+            Contact::Move { id, x, y } => self.touch.moved(now, id, x, y),
+            Contact::Up { id } => self.touch.up(now, id),
+            Contact::Cancel => self.touch.cancel(),
+        }
+    }
 }
 
-/// 🌪️ The held fingers that reached the suggestions hold at `now`: each fires once and disarms.
-pub(super) fn due_holds(now: f64) -> Vec<(String, f32, f32)> {
-    HOLDS.with(|holds| {
-        let mut holds = holds.borrow_mut();
-        let ready: Vec<String> = holds.iter().filter(|(_, &(t0, _, _))| now - t0 >= infinite_world::world::WORLD3D_SUGGESTIONS_HOLD_MS).map(|(host, _)| host.clone()).collect();
-        ready.into_iter().filter_map(|host| holds.remove(&host).map(|(_, x, y)| (host, x as f32, y as f32))).collect()
+thread_local! {
+    static SESSIONS: RefCell<Vec<SurfaceTouch>> = const { RefCell::new(Vec::new()) };
+}
+
+/// 🌪️ Retained surfaces whose still finger earned its suggestions menu.
+pub(super) fn due_holds(now: f64) -> Vec<(ScenePointerTarget, f32, f32)> {
+    SESSIONS.with(|sessions| {
+        sessions.borrow_mut().iter_mut().filter_map(|session| {
+            let hold = session.hold.filter(|hold| now >= hold.started + infinite_world::world::WORLD3D_SUGGESTIONS_HOLD_MS)?;
+            session.hold = None;
+            Some((session.owner.clone(), hold.x as f32, hold.y as f32))
+        }).collect()
     })
 }
 
@@ -51,33 +75,36 @@ pub(super) enum Contact {
     Cancel,
 }
 
-/// 🖐️ The steps one contact makes on the touch session of `host_id`; the profile configures the session when a finger lands on an idle one.
-pub(super) fn feed(host_id: &str, profile: ShellTouchProfile, now: f64, contact: Contact) -> Vec<TouchStep> {
+/// 🖐️ The touch sequence of one retained surface generation.
+pub(super) fn feed(target: &ScenePointerTarget, profile: ShellTouchProfile, now: f64, contact: Contact) -> Vec<TouchStep> {
     SESSIONS.with(|sessions| {
         let mut sessions = sessions.borrow_mut();
-        let session = sessions.entry(host_id.to_owned()).or_default();
-        hold_contact(host_id, now, !session.is_active(), contact);
-        if !session.is_active() {
-            session.one_finger_orbit = profile.one_finger_orbit;
-            session.long_press = profile.long_press;
+        if let Some(session) = sessions.iter_mut().find(|session| session.owner.window_id == target.window_id && session.owner.host_id == target.host_id) {
+            if session.owner != *target {
+                if !matches!(contact, Contact::Down { .. }) { return Vec::new(); }
+                *session = SurfaceTouch::new(target);
+            }
+            return session.contact(now, profile, contact);
         }
-        match contact {
-            Contact::Down { id, x, y } => session.down(now, id, x, y),
-            Contact::Move { id, x, y } => session.moved(now, id, x, y),
-            Contact::Up { id } => session.up(now, id),
-            Contact::Cancel => session.cancel(),
-        }
+        if !matches!(contact, Contact::Down { .. }) { return Vec::new(); }
+        let mut session = SurfaceTouch::new(target);
+        let steps = session.contact(now, profile, contact);
+        sessions.push(session);
+        steps
     })
 }
 
-/// ⏳️ The wall-clock time (milliseconds of [`app_now_ms`]) at which the earliest still finger of any surface turns into a long press, or `None` when no finger waits on the clock; the shell publishes it as a wake-up deadline, so an idle app sleeps until then and never polls.
+/// 🧹️ Retires touches whose window or surface generation left the presented scene.
+pub(super) fn retain_surfaces(current: impl Fn(&ScenePointerTarget) -> bool) {
+    SESSIONS.with(|sessions| sessions.borrow_mut().retain(|session| current(&session.owner)));
+}
+
+/// ⏳️ The next world gesture or suggestion deadline across the mounted surfaces.
 pub(super) fn next_deadline_ms() -> Option<f64> {
-    let holds = HOLDS.with(|holds| holds.borrow().values().map(|&(t0, _, _)| t0 + infinite_world::world::WORLD3D_SUGGESTIONS_HOLD_MS).min_by(f64::total_cmp));
-    let sessions = SESSIONS.with(|sessions| sessions.borrow().values().filter_map(|session| session.next_deadline_ms()).min_by(f64::total_cmp));
-    match (holds, sessions) {
-        (Some(hold), Some(session)) => Some(hold.min(session)),
-        (hold, session) => hold.or(session),
-    }
+    SESSIONS.with(|sessions| sessions.borrow().iter().flat_map(|session| [
+        session.hold.map(|hold| hold.started + infinite_world::world::WORLD3D_SUGGESTIONS_HOLD_MS),
+        session.touch.next_deadline_ms(),
+    ].into_iter().flatten()).min_by(f64::total_cmp))
 }
 
 /// ⏰️ The wake-up deadline of the shell on the monotonic clock: the earlier of the chrome deadline (`chrome`, monotonic seconds) and the long-press deadline of a held finger (`touch_ms`, wall milliseconds, `None` without one), translated to seconds from the same `now`. A deadline that already passed is due `now`; a non-finite clock answers the chrome deadline untouched.
@@ -90,13 +117,13 @@ pub(super) fn merge_wake(chrome: Option<f64>, monotonic_now_seconds: f64, wall_n
 }
 
 /// ⏱️ The surfaces whose held finger reached the long-press deadline at `now`, with the steps their clock tick makes.
-pub(super) fn due(now: f64) -> Vec<(String, Vec<TouchStep>)> {
+pub(super) fn due(now: f64) -> Vec<(ScenePointerTarget, Vec<TouchStep>)> {
     SESSIONS.with(|sessions| {
         sessions
             .borrow_mut()
             .iter_mut()
-            .filter(|(_, session)| session.next_deadline_ms().is_some_and(|deadline| now >= deadline))
-            .map(|(host_id, session)| (host_id.clone(), session.tick(now)))
+            .filter(|session| session.touch.next_deadline_ms().is_some_and(|deadline| now >= deadline))
+            .map(|session| (session.owner.clone(), session.touch.tick(now)))
             .collect()
     })
 }
@@ -223,19 +250,63 @@ mod tests {
     #[test]
     fn each_surface_keeps_its_own_session_and_a_held_finger_is_due_after_the_long_press_deadline() {
         let profile = ShellTouchProfile::default();
-        feed("a", profile, 0.0, Contact::Down { id: 1, x: 10.0, y: 10.0 });
-        feed("b", profile, 0.0, Contact::Down { id: 7, x: 90.0, y: 90.0 });
+        let first = semio_renderer_wgpu_contracts::fixture_scene_pointer_target("a", "shared", "world");
+        let second = semio_renderer_wgpu_contracts::fixture_scene_pointer_target("b", "shared", "world");
+        feed(&first, profile, 0.0, Contact::Down { id: 1, x: 10.0, y: 10.0 });
+        feed(&second, profile, 0.0, Contact::Down { id: 7, x: 90.0, y: 90.0 });
         assert!(due(100.0).is_empty(), "nothing is due before the deadline");
         assert_eq!(next_deadline_ms(), Some(450.0), "an idle host sleeps until the earliest held finger is due");
         let mut hosts: Vec<String> = due(500.0).into_iter().map(|(host, steps)| {
             assert!(matches!(steps.as_slice(), [TouchStep::Press { additive: true, .. }, TouchStep::LongPress { .. }]));
-            host
+            host.window_id
         }).collect();
         hosts.sort();
         assert_eq!(hosts, ["a", "b"]);
+        assert_eq!(due_holds(500.0), vec![(first.clone(), 10.0, 10.0), (second.clone(), 90.0, 90.0)]);
         assert!(due(900.0).is_empty(), "a pressed finger waits for nothing");
         assert_eq!(next_deadline_ms(), None, "no finger waits on the clock any more");
-        assert!(matches!(feed("a", profile, 600.0, Contact::Up { id: 1 }).as_slice(), [TouchStep::Release { additive: true, .. }]), "the lift releases and does not ask for the menu again");
-        feed("b", profile, 600.0, Contact::Cancel);
+        assert!(matches!(feed(&first, profile, 600.0, Contact::Up { id: 1 }).as_slice(), [TouchStep::Release { additive: true, .. }]), "the lift releases and does not ask for the menu again");
+        feed(&second, profile, 600.0, Contact::Cancel);
+    }
+
+    #[test]
+    fn a_replaced_world_surface_cannot_fire_or_release_the_new_hold() {
+        let profile = ShellTouchProfile::default();
+        let fixture = include_str!("../👆️text-touch/🧪️tests/🧫️fixtures/owned-holds.tsv");
+        for row in fixture.lines() {
+            let mut fields = row.split_ascii_whitespace();
+            let action = fields.next().unwrap();
+            let window = fields.next().unwrap();
+            let mut target = semio_renderer_wgpu_contracts::fixture_scene_pointer_target(window, "shared", "world");
+            target.component_generation = fields.next().unwrap().parse().unwrap();
+            let now = fields.next().unwrap().parse().unwrap();
+            match action {
+                "down" => {
+                    let x = fields.next().unwrap().parse().unwrap();
+                    let y = fields.next().unwrap().parse().unwrap();
+                    feed(&target, profile, now, Contact::Down { id: target.component_generation, x, y });
+                }
+                "up" => {
+                    feed(&target, profile, now, Contact::Up { id: target.component_generation });
+                }
+                "due" => {
+                    let x = fields.next().unwrap().parse().unwrap();
+                    let y = fields.next().unwrap().parse().unwrap();
+                    let gestures = due(now);
+                    assert_eq!(gestures.len(), 1, "{row}");
+                    assert_eq!(gestures[0].0, target, "{row}");
+                    assert_eq!(due_holds(now), vec![(target, x, y)], "{row}");
+                }
+                "none" => {
+                    assert!(due(now).is_empty(), "{row}");
+                    assert!(due_holds(now).is_empty(), "{row}");
+                }
+                "clear" => {
+                    retain_surfaces(|_| false);
+                    assert!(next_deadline_ms().is_none(), "{row}");
+                }
+                _ => panic!("unknown hold action: {row}"),
+            }
+        }
     }
 }

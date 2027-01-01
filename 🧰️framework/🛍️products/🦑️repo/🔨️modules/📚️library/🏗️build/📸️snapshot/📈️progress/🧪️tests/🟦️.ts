@@ -1,62 +1,78 @@
 import {expect,test} from "bun:test";
-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {readyStalledV1} from "../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts";
-import {createSnapshotProgressV1,observeSnapshotProgressV1,snapshotProgressProtocolV1} from "../🟦️.ts";
-import {readSnapshotPolicyV1,snapshotCaptureV1} from "../../🟦️.ts";
-import inventory from "../../📋️inventory/🔣️.json" with {type:"json"};
-import fixture from "./🔣️.json" with {type:"json"};
+import fixture from "./journal.json" with {type:"json"};
+import {snapshotProgressRowsV1,snapshotReplayProgressV1} from "../📒️journal.ts";
 
-test("only increasing owned source completion extends the actual watchdog window",()=>{
- let completed=0,workAt=0;
- expect(fixture.clock.map(row=>{
-  const next=observeSnapshotProgressV1(row.records.map(record=>snapshotProgressProtocolV1.prefix+record),completed);
-  if(next>completed)workAt=row.ms;
-  completed=next;
-  expect(completed).toBe(row.completed);
-  return readyStalledV1(row.ms-workAt);
- })).toEqual(fixture.stall);
-});
+async function collectJournal(path:string,signal?:AbortSignal):Promise<Readonly<{entries:Record<string,[string,string|null]>;written:ReadonlyMap<string,string>}>|undefined>{
+ const entries:Record<string,[string,string|null]>=Object.create(null),written=new Map<string,string>();
+ const read=await snapshotReplayProgressV1(path,([file,print,hash,left])=>{
+  entries[file]=[print,hash];
+  written.set(file,left);
+ },signal);
+ return read?{entries,written}:undefined;
+}
 
-test("physical native and retained source captures publish work and share the independent digest",async()=>{
- const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR,candidate=process.env.SEMIO_TEST_SNAPSHOT_WORKER;
- const oracle=Bun.which("python3")??Bun.which("python");
- if(!artifacts||!candidate||!oracle)throw Error("Snapshot progress test requires an owned artifact directory, native worker and registered Python");
- const directory=mkdtempSync(join(artifacts,"snapshot-progress-")),root=join(directory,"r"),variable=inventory.definitions.Protocol.const.environment,previous=process.env[variable];
- const limits={...readSnapshotPolicyV1(),roots:["src"],rootInputs:[],rustRoots:[]};
- const observed=(root:string)=>Bun.spawnSync([oracle,"-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json"),root]);
- try{
-  mkdirSync(join(root,"src"),{recursive:true});
-  for(let n=0;n<fixture.sourceFiles;n++)writeFileSync(join(root,"src",`${n}.txt`),`${n}\n`);
-  const independent=observed(root);
-  expect(independent.exitCode,independent.stderr.toString()).toBe(0);
-  const reference=JSON.parse(independent.stdout.toString());
-  expect(reference.stall).toEqual(fixture.stall);
-  const capture=async(lane:string)=>{
-   let completed=0,first=0;
-   const progress=createSnapshotProgressV1(line=>{completed=observeSnapshotProgressV1([line],completed);first||=completed;});
-   const base=join(directory,lane);mkdirSync(base);
-   const receipt=await snapshotCaptureV1({root,lane},{base,heavyMembers:[],sleep:async()=>{},link:async()=>{},progress},limits);
-   expect(receipt.consistent).toBe(true);expect(receipt.files).toBe(fixture.sourceFiles);
-   expect(receipt.digest).toBe(reference.digest);expect(first).toBeGreaterThanOrEqual(128);
-  };
-  delete process.env[variable];
-  await capture("retained");
-  process.env[variable]=candidate;
-  await capture("native");
-  const stopped=new AbortController(),cancel=join(directory,"cancel");let turns=0;
-  mkdirSync(cancel);
-  await expect(snapshotCaptureV1({root,lane:"cancel"},{base:cancel,heavyMembers:[],link:async()=>{},signal:stopped.signal,progress:()=>{turns++;stopped.abort(Error("cancel after real work"));}},limits)).rejects.toThrow("cancel after real work");
-  expect(turns).toBe(1);
- }finally{
-  if(previous===undefined)delete process.env[variable];else process.env[variable]=previous;
-  rmSync(directory,{recursive:true,force:true});
+const scratch=async(run:(path:string)=>Promise<void>)=>{const dir=mkdtempSync(join(tmpdir(),"semio-journal-"));try{await run(join(dir,"journal.jsonl"));}finally{rmSync(dir,{recursive:true,force:true});}};
+const oracle=(path:string)=>{
+ const entries:Record<string,[string,string|null]>=Object.create(null),written=new Map<string,string>();
+ for(const line of readFileSync(path,"utf8").split("\n")){
+  try{
+   const row = JSON.parse(line);
+   if (!Array.isArray(row) || row.length !== 4) continue;
+   const [file,print,hash,left] = row;
+   if ([file,print,left].some(value => typeof value !== "string") || (hash !== null && typeof hash !== "string")) continue;
+   if (file.includes("\0") || /(?:^|\/)(?:\.|\.\.)?(?:\/|$)/u.test(file)) continue;
+   entries[file]=[print,hash];written.set(file,left);
+  }catch{}
  }
-});
+ return {entries,written};
+};
+const rows=(result:NonNullable<Awaited<ReturnType<typeof collectJournal>>>)=>Object.entries(result.entries).map(([file,entry])=>[file,entry,result.written.get(file)]);
 
-test("the source progress publisher needs completed work and never emits a timer beat",()=>{
- let at=0;
- const emitted:number[]=[];
- const progress=createSnapshotProgressV1(line=>emitted.push(observeSnapshotProgressV1([line],0)),()=>at);
- for(const row of fixture.publication){at=row.ms;progress(row.settled);expect(emitted).toEqual(row.emitted);}
-});
+test("journal replays fixture records in order and tolerates damage",()=>scratch(async path=>{
+ writeFileSync(path,fixture.lines.join("\n"));
+ const result=(await collectJournal(path))!;
+ expect(rows(result)).toEqual(fixture.expected);
+ expect(result).toEqual(oracle(path));
+}));
+
+test("journal preserves UTF-8 decoding across chunks and final records",()=>scratch(async path=>{
+ const prefix=Buffer.from(" ".repeat(65533));
+ const bytes=Buffer.concat([prefix,Buffer.from(JSON.stringify(["🧬","first",null,"1"])+"\r\n"),Buffer.from([0x5b,0x22,0xff,0x22,0x2c,0x22,0x70,0x22,0x2c,0x6e,0x75,0x6c,0x6c,0x2c,0x22,0x32,0x22,0x5d,0x0a]),Buffer.from(JSON.stringify(["🧬","last","h","3"]))]);
+ writeFileSync(path,bytes);
+ expect(await collectJournal(path)).toEqual(oracle(path));
+}));
+
+test("missing journal returns undefined and cancellation propagates",()=>scratch(async path=>{
+ expect(await collectJournal(path)).toBeUndefined();
+ writeFileSync(path,Buffer.alloc(8*1024*1024,0x20));
+ const abort=new AbortController();
+ const reading=collectJournal(path,abort.signal);
+ setTimeout(()=>abort.abort(),0);
+ await expect(reading).rejects.toMatchObject({name:"AbortError"});
+}));
+
+test("journal yields valid rows in wire order and stops on consumer cancellation",()=>scratch(async path=>{
+ writeFileSync(path,fixture.lines.join("\n"));
+ const received=[];
+ for await(const [file,,,written] of snapshotProgressRowsV1(path))received.push([file,written]);
+ expect(received).toEqual(fixture.streamed);
+ const abort=new AbortController();
+ const reading=snapshotProgressRowsV1(path,abort.signal);
+ expect((await reading.next()).value).toEqual(JSON.parse(fixture.lines[0]!));
+ const reason=Error("stop reading after the first row");
+ abort.abort(reason);
+ await expect(reading.next()).rejects.toBe(reason);
+}));
+
+test("replay reports an unreadable journal and preserves an entry-store failure",()=>scratch(async path=>{
+ expect(await snapshotReplayProgressV1(path,()=>{throw Error("unexpected row");})).toBe(false);
+ writeFileSync(path,JSON.stringify(["foo","fingerprint",null,"17"])+"\n");
+ const fault=Error("entry store write failed");
+ await expect(snapshotReplayProgressV1(path,()=>{throw fault;})).rejects.toBe(fault);
+ const seen: unknown[]=[];
+ expect(await snapshotReplayProgressV1(path,row=>seen.push(row))).toBe(true);
+ expect(seen).toEqual([["foo","fingerprint",null,"17"]]);
+}));

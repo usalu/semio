@@ -80,7 +80,3 @@ pub mod fit_artboard_to_drawing {
         Ok(Emit::mutations(plan_fit(doc.snapshot)?))
     }
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

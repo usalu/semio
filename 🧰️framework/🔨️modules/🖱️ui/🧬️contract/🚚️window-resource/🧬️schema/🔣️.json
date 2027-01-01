@@ -11,6 +11,9 @@
     "contentBatchResources": 96,
     "contentSupportOffset": 1,
     "requestAction": "setWindowResourcePage",
-    "requestOwnerArgument": "ownerKey"
+    "requestOwnerArgument": "ownerKey",
+    "attemptSeparator": ".g",
+    "maximumGeneration": 4294967295,
+    "scenePageSealPrefix": "framework.resource.complete."
   }
 }

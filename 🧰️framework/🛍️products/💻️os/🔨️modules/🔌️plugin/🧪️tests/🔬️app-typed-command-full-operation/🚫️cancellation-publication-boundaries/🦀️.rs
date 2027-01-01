@@ -85,7 +85,7 @@ fn presence_publication_operation<A: ArtifactApp>(operation: semio_framework_job
                 owned_child_group: None,
                 owned_child_committed: false,
                 owned_child_result_pending: false, admission_generation: operation.generation.0, picker_custody: false, outbound_binding: None, committed_witness: None,
-                captured_child_content: Some(semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage::from_cold(ChildContentView::EMPTY)),
+                parent_run_authority:None,captured_child_content: Some(semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage::from_cold(ChildContentView::EMPTY)),
                 captured_child_content_generation: 0,
                 page_publication:semio_plugin_retained_command_operation::typed_operation::MountedPagePublication::new(),result_page:None, diagnostics:None,
                 result_page_presented: false,

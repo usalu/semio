@@ -1,0 +1,5 @@
+forward-to-edge	12	0	0	12	10	16	12	6
+backward-to-edge	3	8	8	-5	-10	0	3	1
+inside-text	4	0	0	15	7	11	15	0
+at-text-edge	16	0	0	5	9	16	5	9
+sideways-only	6	0	4	8	0	6	8	4

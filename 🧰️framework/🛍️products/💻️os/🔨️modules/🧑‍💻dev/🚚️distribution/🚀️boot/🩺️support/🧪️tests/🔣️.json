@@ -1,9 +1,12 @@
 {
+  "gzipText": "Energy γ",
   "cases": [
     { "name": "current browser", "missing": [], "expected": "full" },
     { "name": "no JavaScript promise integration", "missing": ["Suspending"], "expected": "none" },
     { "name": "no decompression", "missing": ["DecompressionStream"], "expected": "none" },
     { "name": "no module workers", "missing": ["moduleWorkers"], "expected": "none" },
+    { "name": "worker constructor refuses after reading module type", "missing": ["workerStartup"], "expected": "none" },
+    { "name": "decompression API refuses gzip", "missing": ["gzip"], "expected": "none" },
     { "name": "no database", "missing": ["indexedDB"], "expected": "unsaved" },
     { "name": "no locks", "missing": ["locks"], "expected": "unsaved" },
     { "name": "web storage forbidden", "missing": ["localStorage"], "expected": "unsaved" }

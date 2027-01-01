@@ -1,0 +1,20 @@
+{
+  "document": "fifo-doc",
+  "generation": 7,
+  "pick": "pick-a",
+  "sourceBytes": [
+    0,
+    1,
+    255,
+    42
+  ],
+  "command": "externalChanged",
+  "commandOnly": "pending",
+  "afterCatalog": "ready",
+  "close": {
+    "queuedSource": "retained",
+    "occupiedRecipient": "refuse",
+    "handback": "sameSource",
+    "thenCommand": "closed"
+  }
+}

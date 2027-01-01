@@ -9,6 +9,7 @@ export type ChannelVersionConsumerV1 = Readonly<{
   arbitrary?: true;
   guest?: true;
   derived?: string;
+  importedVersion?: string;
 }>;
 export type ChannelVersionContributionOwnerV1 = Readonly<{
   ownerRoot: string;

@@ -1,6 +1,6 @@
 //! 🧪️ Neutral Rewriting window configuration mutation and routing laws.
 
-use crate::editor::rewriting::window_config::{schema};
+use crate::editor::rewriting::window_config::schema;
 use crate::editor::rewriting::window_config::*;
 use protocol::{ColdMutation, Mutation, MutationDiff, OpBinary, OpText};
 use semio_plugin::WindowConfigOwner;
@@ -17,28 +17,17 @@ fn witness(row: &serde_json::Value) -> (serde_json::Value, RewritingWindowConfig
     (serde_json::from_str(text).unwrap(), semio_os_store_test_support::assert_wire_witness(text))
 }
 
-/// 🧭 Finds a named semantic scene field in the independent serialized UI projection.
-fn scene_field(value: &serde_json::Value, field: &str) -> Option<serde_json::Value> {
-    match value {
-        serde_json::Value::Object(fields) => fields.get(field).cloned().or_else(|| fields.values().find_map(|value| scene_field(value, field))),
-        serde_json::Value::Array(items) => items.iter().find_map(|value| scene_field(value, field)),
-        serde_json::Value::String(text) => serde_json::from_str::<serde_json::Value>(text).ok().and_then(|value| scene_field(&value, field)),
-        _ => None,
-    }
-}
-
 #[semio_framework_async_macros::async_test]
 async fn rewriting_window_config_retained_publication_renders_and_reloads_two_concrete_windows() {
     use crate::editor::rewriting::{create_rewriting_app, TrinityRewritingCommand, TrinityRewritingPlayApp};
-use crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_BODY_BEFORE;
-    use semio_plugin::{artifact_app_laws, ActionMeta, App, EditorApp, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
+    use crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_BODY_BEFORE;
+    use semio_plugin::{artifact_app_laws, ActionMeta, App, Board2dScene, EditorApp, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
     fn manifest() -> App {
         App { definition: create_rewriting_app(), examples: Vec::new() }
     }
-    async fn render(app: &mut VcsArtifactApp<EditorApp<TrinityRewritingPlayApp>>, view: &ViewModel, cx: &mut semio_plugin::StepContext<'_>) -> Result<serde_json::Value, String> {
+    async fn render(app: &mut VcsArtifactApp<EditorApp<TrinityRewritingPlayApp>>, view: &ViewModel, cx: &mut semio_plugin::StepContext<'_>) -> Result<Board2dScene, String> {
         let text = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut *app, TRINITY_REWRITING_PLAY_BODY_BEFORE, view, cx).await.map_err(|error| format!("{error:?}"))?;
-        let scene = artifact_app_laws::decode_fixture_scene::<semio_plugin::NodeGraphScene>(&text).map_err(str::to_string)?;
-        serde_json::to_value(scene).map_err(|error| error.to_string())
+        artifact_app_laws::decode_fixture_scene(&text).map_err(str::to_string)
     }
     let fixture: serde_json::Value = serde_json::from_str(runtime_fixture_text("../../🪆️subsets/✳️any/✏️editor/🪟️window/🎚️config/🧪️tests/🧫️fixtures/🔬️window-config-ownership/🔣️.json")).unwrap();
     let view = ViewModel {
@@ -83,20 +72,23 @@ use crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_BODY_BEFORE;
         }
         let left_tree = render(&mut app, &left, scope.cx()).await?;
         let right_tree = render(&mut app, &right, scope.cx()).await?;
-        let left_camera = scene_field(&left_tree, "viewport").ok_or_else(|| "left window is missing its rendered viewport".to_string())?;
+        let left_camera: serde_json::Value = serde_json::from_str(&left_tree.camera_json).map_err(|error| error.to_string())?;
         if ["x", "y", "zoom"].iter().any(|key| left_camera[key].as_f64() != witness(&fixture["cases"][0]).0["camera"][key].as_f64()) {
-            return Err(format!("left window did not render its own camera: {left_tree}"));
+            return Err(format!("left window did not render its own camera: {left_camera}"));
         }
-        if scene_field(&right_tree, "viewport") != scene_field(&right_before, "viewport") {
+        if right_tree.camera_json != right_before.camera_json {
             return Err("left camera publication changed the right camera".into());
         }
         let measures = app.window_measures(&view).await;
-        for context in [&left, &right] {
+        for (context, scene) in [(&left, &left_tree), (&right, &right_tree)] {
             let id = context.window_id.as_deref().unwrap();
             if app.window_config_generation(context).await.map_err(|error| format!("{error:?}"))? != Some(1) {
                 return Err(format!("window {id} did not advance its own generation exactly once"));
             }
             let expected = fixture["cases"].as_array().unwrap().last().unwrap()["expected"][id]["lodMode"].as_str().unwrap();
+            if scene.lod_mode != expected {
+                return Err(format!("window {id} did not render its own LOD"));
+            }
             let Some(rows) = measures.get(id) else {
                 return Err(format!("missing exact window measures for {id}"));
             };
@@ -113,11 +105,8 @@ use crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_BODY_BEFORE;
         }
         for (context, before) in [(&left, &left_tree), (&right, &right_tree)] {
             let after = render(&mut reopened, context, scope.cx()).await?;
-            for field in ["viewport", "lodJson"] {
-                let expected = scene_field(before, field).ok_or_else(|| format!("render omitted {field} for {:?}", context.window_id))?;
-                if Some(expected) != scene_field(&after, field) {
-                    return Err(format!("reload changed {field} for {:?}", context.window_id));
-                }
+            if before.camera_json != after.camera_json || before.lod_mode != after.lod_mode {
+                return Err(format!("reload changed the Board camera or LOD for {:?}", context.window_id));
             }
         }
         Ok(())

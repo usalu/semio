@@ -249,13 +249,7 @@ pub mod load_saved_camera {
 
     pub fn handle(payload: &LoadSavedCamera, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         match doc.snapshot.saved_cameras.iter().find(|entry| entry.id == payload.id) {
-            Some(saved) => {
-                let mut edits = vec![ShootingConfigMutation::SetCamera(crate::editor::shooting::config::SetCamera { camera: saved.camera.clone() })];
-                if cfg.snapshot.fit_revision & CAMERA_POSED != 0 {
-                    edits.push(ShootingConfigMutation::SetFitRevision(SetFitRevision { value: cfg.snapshot.fit_revision & !CAMERA_POSED }));
-                }
-                Ok(Emit::config(edits))
-            }
+            Some(saved) => Ok(Emit::config(scene_camera_edits(cfg.snapshot, saved.camera.clone(), false))),
             None => Ok(Emit::default()),
         }
     }

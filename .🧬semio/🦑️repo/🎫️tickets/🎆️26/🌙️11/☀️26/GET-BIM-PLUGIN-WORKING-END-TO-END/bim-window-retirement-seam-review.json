@@ -1,0 +1,26 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/🦀️.rs",
+      "before": "64495516de92b94f068da39d44bd7d1da64ffc59855484d5abbd0cfa913eab9a",
+      "after": "a15a66c45cc01988d88725815e735f56c61607bf0af27d18efdaa19b5229096d",
+      "source": "object"
+    },
+    {
+      "stage": "host",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📥️staging/🧱️components/🦀️.rs",
+      "before": "b075a94ecb697828f8470a7b788eca01641576022394970f24e7930ab523e30d",
+      "after": "59a05fb889257725d14640a30586f74a98161e5d8e49f5b33f09c1e7791af96a",
+      "source": "object"
+    },
+    {
+      "stage": "host",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📣️host-events/🦀️.rs",
+      "before": "df1d7078095eef1977affb3f30829646272502760e4a6444d5c929f83daeafea",
+      "after": "62fd29476d9e3d5f8016cd3bd08a9f2e14cae88789e87738fc5c215a50c1ffe5",
+      "source": "object"
+    }
+  ]
+}

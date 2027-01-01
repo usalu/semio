@@ -280,7 +280,7 @@ async fn a_site_control_round_trips_the_typed_number_through_the_action_bridge()
 /// 🌉️ Runs ONE projected control through the exact wire path a click takes: its authored args, the
 /// host's `{value}` merge (`🗣️Interpreter/🟦️.tsx` `dispatchDeclarativeControlAction`), then
 /// `command_from_action`. Nothing here is a shape assertion — the point is what the bridge DECODES.
-fn bridged(control: &serde_json::Value, value: &str) -> crate::editor_commands::EnergyModelEditorCommand {
+fn bridged_result(control: &serde_json::Value, value: &str) -> Result<crate::editor_commands::EnergyModelEditorCommand, semio_plugin::Fault> {
     let binding = control["bindings"].as_array().and_then(|bindings| bindings.first()).unwrap_or_else(|| panic!("the control carries a binding: {control}"));
     let action = binding["action"]["name"].as_str().unwrap_or_else(|| panic!("the binding names its action: {binding}")).to_string();
     let scalar = |value: &serde_json::Value| match value {
@@ -300,7 +300,11 @@ fn bridged(control: &serde_json::Value, value: &str) -> crate::editor_commands::
     };
     entries.retain(|(key, _)| key != "value");
     entries.push(("value".to_string(), semio_plugin::DslValue::String(value.to_string())));
-    crate::editor_commands::args_bridge::command_from_action(&action, Some(&semio_plugin::DslValue::Object(entries))).unwrap_or_else(|fault| panic!("{action}: {fault:?}"))
+    crate::editor_commands::args_bridge::command_from_action(&action, Some(&semio_plugin::DslValue::Object(entries)))
+}
+
+fn bridged(control: &serde_json::Value, value: &str) -> crate::editor_commands::EnergyModelEditorCommand {
+    bridged_result(control, value).unwrap_or_else(|fault| panic!("{fault:?}"))
 }
 
 /// 📍️ Nothing selected: the document summary plus the SITE, which is a singleton with no
@@ -659,6 +663,159 @@ async fn surface_inspection_shows_the_rendered_area_in_both_unit_systems() {
                 let expected = if valid { amount } else { law["label"][language].as_str().unwrap() };
                 assert!(area.contains(expected), "{area}");
             }
+        }
+    }
+}
+
+
+#[semio_framework_async_macros::async_test]
+async fn inspector_selects_the_first_live_target_including_typed_doors() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("door-selection.json")).unwrap();
+    let mut model = crate::examples::demo::model();
+    let host = model.fenestrations[0].surface_id;
+    let door_name = law["doorName"].as_str().unwrap();
+    model.doors.push(crate::model::Door { id: crate::model::EntityId(50), name: door_name.into(), surface_id: host, construction_id: crate::model::EntityId(30), area_m2: 2.0, height_m: 2.0, sill_height_m: 0.0, vertices_m: Vec::new() });
+    let snapshot = snapshot_of(&model);
+    for row in law["cases"].as_array().unwrap() {
+        let ids: Vec<_> = row["ids"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect();
+        let section = row["section"].as_str().unwrap();
+        for (locale, language) in [(Locale::En, "en"), (Locale::De, "de")] {
+            let json = panel(&snapshot, &ids, locale);
+            let tree: serde_json::Value = serde_json::from_str(&json).unwrap();
+            let suffix = match section {
+                "door" => "door.name",
+                "fenestration" => "fenestration.u-value.input",
+                "surface" => "surface.name.input",
+                "site" => "site.north-axis.input",
+                _ => panic!("unknown fixture section: {section}"),
+            };
+            let key = format!("energy-model-inspection.{suffix}");
+            assert!(node_at(&tree, &key).is_some(), "{ids:?}: expected {key}");
+            let shown_door = node_at(&tree, "energy-model-inspection.door.name");
+            assert_eq!(shown_door.is_some(), section == "door", "{ids:?}: {section}");
+            if let Some(door) = shown_door {
+                assert!(door.to_string().contains(door_name), "{door}");
+                assert!(json.contains(law["title"][language].as_str().unwrap()), "{json}");
+                assert_eq!(component_at(&json, "energy-model-inspection.door.name"), "treeItem");
+                assert!(!json.contains("set-door"), "{json}");
+            }
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn empty_or_nonfinite_thermostat_throttle_is_refused_by_its_actual_control_binding() {
+    for locale in [Locale::En, Locale::De] {
+        for unit_system in ["si", "ip"] {
+            let config = EnergyModelConfig { unit_system: unit_system.into(), ..Default::default() };
+            let json = panel_with(&demo(), &["62"], &config, locale);
+            let tree: serde_json::Value = serde_json::from_str(&json).unwrap();
+            for key in ["energy-model-inspection.thermostat.heating-throttle.input", "energy-model-inspection.thermostat.cooling-throttle.input"] {
+                let control = node_at(&tree, key).unwrap_or_else(|| panic!("{json}"));
+                for value in ["", "NaN", "inf"] {
+                    let fault = bridged_result(control, value).expect_err("invalid throttle must not become a default");
+                    assert_eq!(fault.code.as_str(), "energy.thermostat.invalid-throttle");
+                    assert!(fault.param("en").is_some());
+                    assert!(fault.param("de").is_some());
+                }
+            }
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn ip_numeric_binding_carries_exact_original_and_submitted_text() {
+    let mut model = crate::examples::bestest_650::model();
+    model.mechanical_ventilations[0].design_flow_m3_s = 0.000123456789123;
+    let snapshot = snapshot_of(&model);
+    let config = EnergyModelConfig { unit_system: "ip".into(), ..Default::default() };
+    for locale in [Locale::En, Locale::De] {
+        let json = panel_with(&snapshot, &["64"], &config, locale);
+        let tree: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let control = node_at(&tree, "energy-model-inspection.entity.design_flow_m3_s.input").unwrap_or_else(|| panic!("{json}"));
+        let shown = control["component"]["value"].as_str().unwrap();
+        match bridged(control, shown) {
+            crate::editor_commands::EnergyModelEditorCommand::SetEntityField { target, field, typed, held, unit, original, .. } => {
+                assert_eq!(target, "64");
+                assert_eq!(field, "design_flow_m3_s");
+                assert_eq!(typed.as_deref(), Some(shown));
+                assert!(held.is_some());
+                assert!(unit.is_some());
+                assert_eq!(original.as_deref(), Some("0.000123456789123"));
+            }
+            command => panic!("{command:?}"),
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn infiltration_flow_area_control_keeps_precise_si_and_ip_steps() {
+    let mut model = crate::examples::demo::model();
+    model.infiltrations.iter_mut().find(|row| row.id.0 == 61).unwrap().flow_per_exterior_area_m3_s_m2 = 0.00018;
+    let snapshot = snapshot_of(&model);
+    for (system, expected_step, expected_shown) in [("si", 2.777777777777778e-05, "0.00018"), ("ip", 0.001, "0.03543307")] {
+        let config = EnergyModelConfig { unit_system: system.into(), ..Default::default() };
+        let json = panel_with(&snapshot, &["61"], &config, Locale::En);
+        let tree: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let control = node_at(&tree, "energy-model-inspection.load.flowPerExteriorAreaM3SM2.input").unwrap();
+        assert_eq!(control["component"]["value"].as_str(), Some(expected_shown));
+        assert!((control["component"]["step"].as_f64().unwrap() - expected_step).abs() < 1e-14);
+        match bridged(control, expected_shown) {
+            crate::editor_commands::EnergyModelEditorCommand::SetLoadProperty { load, property, value } => {
+                assert_eq!(load, 61);
+                assert_eq!(property, "flowPerExteriorAreaM3SM2");
+                assert_eq!(value.parse::<f64>().unwrap(), 0.00018);
+            }
+            command => panic!("{command:?}"),
+        }
+        let nudged = (expected_shown.parse::<f64>().unwrap() + expected_step).to_string();
+        match bridged(control, &nudged) {
+            crate::editor_commands::EnergyModelEditorCommand::SetLoadProperty { value, .. } => {
+                let expected = 0.00018 + if system == "si" { expected_step } else { 0.001 * 0.00508 };
+                assert!((value.parse::<f64>().unwrap() - expected).abs() < 1e-9);
+            }
+            command => panic!("{command:?}"),
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn infiltration_preview_uses_the_selected_gross_area_and_rate() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/infiltration-preview.json")).unwrap();
+    let mut model = crate::examples::demo::model();
+    let zone_id = crate::model::EntityId(law["zone"].as_u64().unwrap() as u32);
+    let zone = model.zones.iter_mut().find(|row| row.id == zone_id).unwrap();
+    zone.volume_m3 = law["volumeM3"].as_f64().unwrap();
+    let mut other_zone = zone.clone();
+    other_zone.id = crate::model::EntityId(2);
+    other_zone.name = "Other zone".into();
+    model.zones.push(other_zone);
+    let template = model.surfaces[0].clone();
+    model.fenestrations.clear();
+    model.surfaces = law["surfaces"].as_array().unwrap().iter().enumerate().map(|(index, source)| {
+        let mut row = template.clone();
+        row.id = crate::model::EntityId(1000 + index as u32);
+        row.zone_id = crate::model::EntityId(source["zone"].as_u64().unwrap() as u32);
+        row.class = serde_json::from_value(source["class"].clone()).unwrap();
+        row.outside_boundary_condition = serde_json::from_value(source["boundary"].clone()).unwrap();
+        row.vertices_m = serde_json::from_value(source["vertices"].clone()).unwrap();
+        row
+    }).collect();
+    let config = EnergyModelConfig { unit_system: "si".into(), ..Default::default() };
+    for row in law["cases"].as_array().unwrap() {
+        let load = model.infiltrations.iter_mut().find(|row| row.id.0 == 61).unwrap();
+        load.zone_id = zone_id;
+        load.method = serde_json::from_value(row["method"].clone()).unwrap();
+        load.flow_per_exterior_area_m3_s_m2 = law["rate"].as_f64().unwrap();
+        let snapshot = snapshot_of(&model);
+        for locale in [Locale::En, Locale::De] {
+            let json = panel_with(&snapshot, &["61"], &config, locale);
+            let tree: serde_json::Value = serde_json::from_str(&json).unwrap();
+            for (key, value) in [("area", "areaM2"), ("flow", "flowM3H"), ("ach", "ach")] {
+                let item = node_at(&tree, &format!("energy-model-inspection.infiltration.design.{key}")).unwrap();
+                assert!(item.to_string().contains(&format!("\"{}\"", row[value].as_f64().unwrap())), "{item}");
+            }
+            assert!(json.contains(if locale == Locale::En { "From drawn surfaces at full schedule" } else { "Aus gezeichneten Flächen bei vollem Zeitplan" }));
         }
     }
 }

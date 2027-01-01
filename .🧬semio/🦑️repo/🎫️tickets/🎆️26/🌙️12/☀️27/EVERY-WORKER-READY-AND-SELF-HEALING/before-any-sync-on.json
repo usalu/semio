@@ -1,0 +1,7 @@
+{
+ "g1-m08": ["its own text of the sweep's test (`🚑️healer/🧹️disk-sweep/🧪️tests/🟦️.ts`, own ef2f65bfdfa6) joined with disk-sweep-sends-nothing"],
+ "g1-m12": ["its 11 lines of `🧪️testing/👁️progress/🦀️.rs` (own d6397eb1ce93) joined with the 14 landed ones (entry g1-server-4241)"],
+ "g1-m17": ["its own `🌎️hub/Cargo.lock` (268731cd3da2, 3,016,084 bytes, in `.cache/f/lost/1798783075656-e920f2784f7f`) looked at by its author"],
+ "g1-m20": ["six lines of the schema's `Cargo.toml` below `🀄️wfc/🗿️artifacts/◻️2d` (own 9944c6c46e3c) put back or given up by the wfc author"],
+ "all": ["the sync program there can end an open reset without replacing, removing or sending old files (second build, with the user's yes)", "its locks joined with live's (`locks-of-five-macs-2027-01-01.tsv` for m02, m08, m11, m12, m22, `locks-of-four-more-macs-2027-01-01.tsv` for m03, m06, m17, m20; the three above 1 MiB by a person at the Mac)", "its person knows that changes of others arrive then", "the word of the coordinating session for exactly this Mac"]
+}

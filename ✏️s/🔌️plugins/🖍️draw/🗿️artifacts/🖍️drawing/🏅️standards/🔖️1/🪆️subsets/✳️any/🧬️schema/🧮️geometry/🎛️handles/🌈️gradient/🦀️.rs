@@ -1,6 +1,39 @@
 //! 🌈️ On-canvas gradient handles: their world-space layout, the press hit test and the fill one drag produces.
 use semio_s_artifact_draw_drawing_model::fill::{edit_fill, stops, FillAxis, FillEdit};
-use semio_s_artifact_draw_drawing_model::FillStyle;
+use semio_s_artifact_draw_drawing_model::{DrawingAttributes, FillStyle};
+
+/// 🎨️ Which authored paint the direct-selection gradient handles address.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DrawingPaintSlot {
+    #[default]
+    Fill,
+    Stroke,
+}
+
+impl DrawingPaintSlot {
+    /// 🆔️ The interaction option for the active paint.
+    pub const fn option_id(self) -> &'static str {
+        match self { Self::Fill => "gradient-target:fill", Self::Stroke => "gradient-target:stroke" }
+    }
+
+    /// 🧭️ Parses an exact paint option.
+    pub fn from_option_id(id: &str) -> Option<Self> {
+        [Self::Fill, Self::Stroke].into_iter().find(|slot| slot.option_id() == id)
+    }
+
+    /// 🎯️ The last selected paint; direct selection initially edits the fill.
+    pub fn from_options(options: &[String]) -> Self {
+        options.iter().rev().find_map(|id| Self::from_option_id(id)).unwrap_or_default()
+    }
+
+    /// 🪣️ Borrows the authored paint of this slot.
+    pub fn paint(self, attributes: &DrawingAttributes) -> Option<&FillStyle> {
+        match self {
+            Self::Fill => attributes.fill.as_ref(),
+            Self::Stroke => attributes.stroke.as_ref().and_then(|stroke| stroke.paint.as_ref()),
+        }
+    }
+}
 
 /// 📍️ What a press on the gradient overlay grabbed: an end of the axis, a stop, or the axis itself (which adds a stop).
 #[derive(Clone, Copy, Debug, PartialEq)]

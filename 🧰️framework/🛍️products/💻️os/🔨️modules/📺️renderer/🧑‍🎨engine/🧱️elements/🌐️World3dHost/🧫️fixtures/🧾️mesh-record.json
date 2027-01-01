@@ -1,8 +1,117 @@
 {
-  "body": { "positions": { "f32": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA" }, "indices": { "u32": "AAAAAAEAAAACAAAA" } },
+  "body": {
+    "positions": {
+      "f32": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+    },
+    "indices": {
+      "u32": "AAAAAAEAAAACAAAA"
+    }
+  },
   "records": [
-    { "id": "mesh-0-0", "content": "body", "material": { "baseColor": [1, 0, 0, 1], "metallic": 0, "roughness": 0.5 } },
-    { "id": "mesh-0-0", "content": "body", "material": { "baseColor": [0, 1, 0, 1], "metallic": 1, "roughness": 0.5 } },
-    { "id": "mesh-0-0", "content": "body", "mode": "lines", "material": { "baseColor": [0, 0, 1, 1] } }
-  ]
+    {
+      "id": "mesh-0-0",
+      "content": "body",
+      "material": {
+        "baseColor": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "metallic": 0,
+        "roughness": 0.5
+      }
+    },
+    {
+      "id": "mesh-0-0",
+      "content": "body",
+      "material": {
+        "baseColor": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "metallic": 1,
+        "roughness": 0.5
+      }
+    },
+    {
+      "id": "mesh-0-0",
+      "content": "body",
+      "mode": "lines",
+      "material": {
+        "baseColor": [
+          0,
+          0,
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "arrival": {
+    "record": {
+      "id": "linked",
+      "content": "linked-body"
+    },
+    "bodyA": {
+      "positions": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "indices": [
+        0,
+        1,
+        2
+      ],
+      "normals": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    "bodyB": {
+      "positions": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "indices": [
+        0,
+        1,
+        2
+      ],
+      "normals": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1
+      ]
+    }
+  }
 }

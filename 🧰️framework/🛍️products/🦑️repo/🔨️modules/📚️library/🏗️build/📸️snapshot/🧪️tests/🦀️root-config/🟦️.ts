@@ -80,10 +80,26 @@ test("unsupported inventory protocols fall back without accepting stale helper o
  try{
   mkdirSync(join(root,".cargo"),{recursive:true});
   const config=join(root,".cargo","config.toml"),cut=join(base,"fixture.manifest.json");
+  mkdirSync(join(root,"crates","a"),{recursive:true});
+  writeFileSync(join(root,"Cargo.toml"),fixture.files["Cargo.toml"]);
+  writeFileSync(join(root,"crates/a/Cargo.toml"),fixture.files["crates/a/Cargo.toml"]);
+  writeFileSync(join(root,fixture.inventoryRequests.staging),"replica intermediate");
+  writeFileSync(join(root,fixture.inventoryRequests.authored),"authored input");
   writeFileSync(config,"config");writeFileSync(join(root,".cargo","credentials.toml"),"secret");
   await snapshotCaptureV1({root,lane:"fixture"},{base,heavyMembers:[],link:async()=>{},sleep:async()=>{}});
-  const request={root,roots:[],rustRoots:[],rootInputs:fixture.rootInputs,excludedSegments:[],heavyMembers:[]};
+  const manifest=JSON.parse(readFileSync(cut,"utf8"));
+  expect(Object.hasOwn(manifest.entries,fixture.inventoryRequests.staging)).toBe(false);
+  expect(Object.hasOwn(manifest.entries,fixture.inventoryRequests.authored)).toBe(true);
+  const request={root,roots:["crates"],rustRoots:[],rootInputs:fixture.rootInputs,excludedSegments:[],heavyMembers:[]};
   const wire={version:inventory.definitions.Request.properties.version.const,...request};
+  const requestSchema=new Ajv({strict:false}).compile({...inventory,$ref:"#/definitions/Request"});
+  const deltaSchema=new Ajv({strict:false}).compile({...inventory,$ref:"#/definitions/DeltaRequest"});
+  expect(wire.version).toBe(fixture.inventoryRequests.current);
+  expect(requestSchema(wire)).toBe(true);
+  expect(deltaSchema({...wire,cut})).toBe(true);
+  const priorWire={...wire,version:fixture.inventoryRequests.prior};
+  expect(requestSchema(priorWire)).toBe(false);
+  expect(deltaSchema({...priorWire,cut})).toBe(false);
   const unsupported=Bun.which("python3")??Bun.which("python");expect(unsupported).not.toBeNull();
   expect(await snapshotNativeFingerprintsV1(request,undefined,undefined,unsupported!)).toBeUndefined();
   expect(await snapshotNativeDeltaV1(request,cut,undefined,undefined,unsupported!)).toBeUndefined();
@@ -91,10 +107,14 @@ test("unsupported inventory protocols fall back without accepting stale helper o
   if(candidate){
    const result=Bun.spawnSync([candidate,protocol.argument],{stdin:Buffer.from(JSON.stringify(wire))});
    const rows=await snapshotNativeFingerprintsV1(request,undefined,undefined,candidate);
+   const prior=Bun.spawnSync([candidate,protocol.argument],{stdin:Buffer.from(JSON.stringify(priorWire))});
+   if(prior.stdout.toString().startsWith(protocol.ready+"\n"))expect(rows).toBeUndefined();
    if(!result.stdout.toString().startsWith(protocol.ready+"\n"))expect(rows).toBeUndefined();
    else{
     expect(rows?.has(".cargo/config.toml")).toBe(true);
     expect(rows?.has(".cargo/credentials.toml")).toBe(false);
+    expect(rows?.has(fixture.inventoryRequests.staging)).toBe(false);
+    expect(rows?.has(fixture.inventoryRequests.authored)).toBe(true);
    }
    writeFileSync(config,"updated configuration");
    const delta=Bun.spawnSync([candidate,protocol.deltaArgument],{stdin:Buffer.from(JSON.stringify({...wire,cut}))});

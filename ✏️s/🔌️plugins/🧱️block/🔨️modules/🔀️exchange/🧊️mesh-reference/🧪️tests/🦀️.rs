@@ -61,3 +61,46 @@ fn obj_logical_line_boundary_matches_browser() {
         }
     }
 }
+
+#[test]
+fn native_obj_vertex_colors_reach_the_published_glb() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🧪️tests/🧫️fixtures/obj-vertex-colors.json")).unwrap();
+    let linear = ((0.5_f32 + 0.055) / 1.055).powf(2.4);
+    for (name, expected) in [
+        ("colored", Some(vec![[1., 0., 0., 1.], [0., linear, 0., 1.], [0., 0., 1., 1.], [0., linear, 0., 1.], [1., 1., 1., 1.], [0., 0., 1., 1.]])),
+        ("inlineComment", Some(vec![[1., 0., 0., 1.], [0., linear, 0., 1.], [0., 0., 1., 1.], [0., linear, 0., 1.], [1., 1., 1., 1.], [0., 0., 1., 1.]])),
+        ("partial", Some(vec![[1., 0., 0., 1.], [1., 1., 1., 1.], [0., 0., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.], [0., 0., 1., 1.]])),
+        ("leadingMissing", Some(vec![[1., 1., 1., 1.], [0., linear, 0., 1.], [0., 0., 1., 1.], [0., linear, 0., 1.], [1., 1., 1., 1.], [0., 0., 1., 1.]])),
+        ("uncolored", None),
+        ("weighted", None),
+    ] {
+        let source = fixture[name].as_str().unwrap().replace("mtllib surface.mtl\n", "");
+        let representation = part_representation("colors.obj", source.as_bytes(), &[]).unwrap();
+        let bytes = semio_s_plugin_puzzle_assembly::delivery::mesh_bytes(representation.mesh_url.as_deref().unwrap()).unwrap();
+        let u32_at = |offset: usize| u32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap()) as usize;
+        let json_len = u32_at(12);
+        let gltf: serde_json::Value = serde_json::from_slice(&bytes[20..20 + json_len]).unwrap();
+        let index = gltf["meshes"][0]["primitives"][0]["attributes"]["COLOR_0"].as_u64();
+        if let Some(expected) = expected {
+            let accessor = &gltf["accessors"][index.expect("COLOR_0") as usize];
+            assert_eq!(accessor["type"], "VEC4");
+            assert_eq!(accessor["componentType"], 5126);
+            assert_eq!(accessor["count"].as_u64(), Some(expected.len() as u64));
+            let view = &gltf["bufferViews"][accessor["bufferView"].as_u64().unwrap() as usize];
+            let start = 20 + json_len + 8 + view["byteOffset"].as_u64().unwrap_or(0) as usize + accessor["byteOffset"].as_u64().unwrap_or(0) as usize;
+            for (i, rgba) in expected.iter().enumerate() {
+                for (j, value) in rgba.iter().enumerate() {
+                    let offset = start + (i * 4 + j) * 4;
+                    let actual = f32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap());
+                    assert!((actual - value).abs() < 1e-6, "{name} corner {i} component {j}: {actual} != {value}");
+                }
+            }
+        } else {
+            assert!(index.is_none(), "{name} must not invent colors");
+        }
+    }
+    for source in fixture["invalids"].as_array().unwrap() {
+        let source = source.as_str().unwrap().replace("mtllib surface.mtl\n", "");
+        assert!(part_representation("invalid.obj", source.as_bytes(), &[]).is_err());
+    }
+}

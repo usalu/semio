@@ -21,3 +21,11 @@ test("the live dev owner invokes the metadata and candidate modules through the 
  for(const fragment of ["routeNativeBrowserSiteV1(","🌐️browser-site/🟦️.ts","🌐️browser-site/🏗️run/🟦️.ts"])expect((db.query("select count(*) n from calls where instr(text,?)>0").get(fragment) as {n:number}).n).toBeGreaterThan(0);
  db.close();
 });
+
+test("the native candidate route opens the source-capture owner", async () => {
+ const route = new URL("../../🏗️run/🟦️.ts", import.meta.url);
+ const module = readFileSync(route, "utf8").match(/import\("([^"]+\/🧩️driver-stages\/(?:📸️capture\/)?🟦️\.ts)"\)/u)?.[1];
+ expect(module).toBeDefined();
+ const owner = await import(new URL(module!, route).href);
+ expect(typeof owner.captureComponentRunSourceV1).toBe("function");
+});

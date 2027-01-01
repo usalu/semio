@@ -112,7 +112,7 @@ mod tests {
                 }
                 WindowMeasure::Select { items, .. } => into.extend(items.iter().map(|item| item.label.clone())),
                 WindowMeasure::Slider { label, .. } => into.extend(label.clone()),
-                WindowMeasure::Toggle { .. } | WindowMeasure::Number { .. } => {}
+                WindowMeasure::Toggle { .. } | WindowMeasure::Number { .. } | WindowMeasure::Action { .. } => {}
             }
         }
         let all = |locale: Locale| -> Vec<String> {
@@ -155,7 +155,7 @@ mod tests {
                             }
                         }
                     }
-                    WindowMeasure::Toggle { id, .. } | WindowMeasure::Slider { id, .. } | WindowMeasure::Select { id, .. } | WindowMeasure::Number { id, .. } => into.push(id.clone()),
+                    WindowMeasure::Action { id, .. } | WindowMeasure::Toggle { id, .. } | WindowMeasure::Slider { id, .. } | WindowMeasure::Select { id, .. } | WindowMeasure::Number { id, .. } => into.push(id.clone()),
                 }
             }
             let mut into = Vec::new();

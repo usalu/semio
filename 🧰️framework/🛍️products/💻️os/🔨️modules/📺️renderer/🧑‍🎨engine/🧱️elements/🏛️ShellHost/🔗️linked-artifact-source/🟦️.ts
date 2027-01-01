@@ -5,7 +5,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHost}. */
 import { parseSurfaceAppId, type AppDefinition, type ArtifactDialect } from "@semio-tech/framework";
 import { decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
-import { blake3Hex } from "@semio-tech/framework-hash";
+import { Blake3Hasher, blake3Hex } from "@semio-tech/framework-hash";
 import { readSnapshotPack } from "../../../../../🏪️store/👷️worker/🧷️actor-reservation/📖️snapshot-read/🟦️.ts";
 import policy from "../../../../../🏪️store/👷️worker/🧷️actor-reservation/📖️snapshot-read/🔣️.json" with { type: "json" };
 import type { ArtifactLink } from "../../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/🧬️schema/🟦️.ts";
@@ -35,7 +35,7 @@ const sameDialect = (left: ArtifactDialect | undefined, right: ArtifactDialect):
 async function exportSnapshot(handle: LinkedProgramHandleV1, instanceId: number, documentId: string, signal: AbortSignal, expectedRevision?: bigint): Promise<Uint8Array> {
   signal.throwIfAborted();
   const identity = await handle.readAppDocumentIdentity(instanceId);
-  if (identity.parent_document_id !== documentId) throw new Error("link-read.stale-target");
+  if (identity.app_instance_id !== instanceId || identity.parent_document_id !== documentId) throw new Error("link-read.stale-target");
   if (expectedRevision !== undefined && identity.base_revision !== expectedRevision) throw new Error("link-read.stale-target");
   const bytes = await readSnapshotPack(
     {
@@ -74,18 +74,33 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
   /** 🪟️ `null` when no open program holds the target; a program of another dialect is refused. */
   const fromOpenProgram = async (target: ArtifactLink["target"], signal: AbortSignal): Promise<Uint8Array | null> => {
     let foreign = false;
+    let selected: { program: LinkedOpenProgramV1; handle: LinkedProgramHandleV1 } | undefined;
+    const seen = new Set<string>();
     for (const program of port.openPrograms()) {
       signal.throwIfAborted();
       if (program.documentId !== undefined && program.documentId !== target.artifactId) continue;
       const plugin = port.plugin(program.pluginId);
       if (!plugin) continue;
-      const documentId = program.documentId ?? (await plugin.handle.readAppDocumentIdentity(program.instanceId).then((identity) => identity.parent_document_id, () => null));
-      if (documentId !== target.artifactId) continue;
+      const identity = await plugin.handle.readAppDocumentIdentity(program.instanceId).catch(() => null);
+      if (!identity || identity.app_instance_id !== program.instanceId || identity.parent_document_id !== target.artifactId) continue;
       if (!sameDialect(plugin.apps.find((app) => app.id === program.appId)?.dialect, target.dialect)) {
         foreign = true;
         continue;
       }
-      return exportSnapshot(plugin.handle, program.instanceId, target.artifactId, signal, port.expectedRevision);
+      const key = JSON.stringify([program.pluginId, program.instanceId]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (selected) throw unavailable();
+      selected = { program, handle: plugin.handle };
+    }
+    if (selected) {
+      const { program, handle } = selected;
+      const bytes = await exportSnapshot(handle, program.instanceId, target.artifactId, signal, port.expectedRevision);
+      if (!port.openPrograms().some((entry) => entry.pluginId === program.pluginId && entry.appId === program.appId && entry.instanceId === program.instanceId)) {
+        bytes.fill(0);
+        throw new Error("link-read.stale-target");
+      }
+      return bytes;
     }
     if (foreign) throw new Error("link-read.target-dialect");
     return null;
@@ -106,15 +121,11 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
     signal.throwIfAborted();
     if (bytes === null) throw unavailable();
     const archive = decodeDocumentArchiveBytes(bytes);
-    const instanceId = await plugin.handle.createApp(app.id);
-    try {
-      signal.throwIfAborted();
-      await plugin.handle.loadAppDocumentArchive(instanceId, archive, signal, () => {});
-      return await exportSnapshot(plugin.handle, instanceId, target.artifactId, signal, port.expectedRevision);
-    } finally {
-      await port.drain(plugin.handle, instanceId).catch(() => {});
-      await plugin.handle.destroyApp(instanceId).catch((error: unknown) => console.error("[os-shell] linked artifact instance retirement failed", error));
-    }
+    return exportArchiveSnapshot({
+      handle: plugin.handle,
+      appId: app.id,
+      drain: (instance) => port.drain(plugin.handle, instance),
+    }, target.artifactId, archive, signal, port.expectedRevision);
   };
 
   return {
@@ -132,7 +143,63 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
 
 /** 💾️ Proves that the kept archive itself can produce the linked snapshot, without consulting open programs. */
 export async function verifyKeptArtifactV1(port: LinkedArtifactPortV1, artifactId: string, dialect: ArtifactDialect, signal: AbortSignal, revision?: bigint): Promise<void> {
-  const source = createLinkedArtifactSourceV1({ ...port, openPrograms: () => [], expectedRevision: revision });
-  const bytes = await source.read({ target: { artifactId, dialect }, pin: { kind: "head" }, role: "attachment" }, signal);
+  const bytes = await readKeptSnapshot(port, artifactId, dialect, signal, revision);
   bytes.fill(0);
+}
+
+type LinkedArchiveV1 = Parameters<NonNullable<LinkedProgramHandleV1["loadAppDocumentArchive"]>>[1];
+type LinkedArchivePortV1 = Readonly<{
+  handle: LinkedProgramHandleV1;
+  appId: string;
+  drain: (instance: number) => Promise<void>;
+}>;
+
+async function exportArchiveSnapshot(port: LinkedArchivePortV1, artifactId: string, archive: LinkedArchiveV1, signal: AbortSignal, revision?: bigint): Promise<Uint8Array> {
+  const { handle } = port;
+  if (!handle.loadAppDocumentArchive) throw unavailable();
+  signal.throwIfAborted();
+  const instance = await handle.createApp(port.appId);
+  try {
+    signal.throwIfAborted();
+    await handle.loadAppDocumentArchive(instance, archive, signal, () => {});
+    return await exportSnapshot(handle, instance, artifactId, signal, revision);
+  } finally {
+    await port.drain(instance).catch(() => {});
+    await handle.destroyApp(instance).catch((error: unknown) => console.error("[os-shell] linked artifact instance retirement failed", error));
+  }
+}
+
+async function hashSnapshot(bytes: Uint8Array, signal: AbortSignal): Promise<Readonly<{ hash: string; size: number }>> {
+  const blockBytes = 128 * 1024;
+  const hasher = new Blake3Hasher();
+  let deadline = performance.now() + 5;
+  try {
+    for (let start = 0; start < bytes.byteLength; start += blockBytes) {
+      signal.throwIfAborted();
+      hasher.update(bytes.subarray(start, start + blockBytes));
+      if (start + blockBytes < bytes.byteLength && performance.now() >= deadline) {
+        await new Promise<void>((resume) => setTimeout(resume, 0));
+        deadline = performance.now() + 5;
+      }
+    }
+    signal.throwIfAborted();
+    return { hash: Array.from(hasher.digest(), (byte) => byte.toString(16).padStart(2, "0")).join(""), size: bytes.byteLength };
+  } finally {
+    bytes.fill(0);
+  }
+}
+
+/** 🪪️ Hashes the snapshot reproduced by a private instance from a verified document archive. */
+export async function hashArchivedArtifactV1(port: LinkedArchivePortV1, artifactId: string, archive: LinkedArchiveV1, signal: AbortSignal, revision?: bigint) {
+  return hashSnapshot(await exportArchiveSnapshot(port, artifactId, archive, signal, revision), signal);
+}
+
+/** 🔏️ Hashes the kept document's own snapshot under its exact revision. */
+export async function hashKeptArtifactV1(port: LinkedArtifactPortV1, artifactId: string, dialect: ArtifactDialect, signal: AbortSignal, revision?: bigint) {
+  return hashSnapshot(await readKeptSnapshot(port, artifactId, dialect, signal, revision), signal);
+}
+
+function readKeptSnapshot(port: LinkedArtifactPortV1, artifactId: string, dialect: ArtifactDialect, signal: AbortSignal, revision?: bigint) {
+  const source = createLinkedArtifactSourceV1({ ...port, openPrograms: () => [], expectedRevision: revision });
+  return source.read({ target: { artifactId, dialect }, pin: { kind: "head" }, role: "attachment" }, signal);
 }

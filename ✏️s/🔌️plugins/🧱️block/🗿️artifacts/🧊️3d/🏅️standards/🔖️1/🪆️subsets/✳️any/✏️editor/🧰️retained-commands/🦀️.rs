@@ -299,29 +299,23 @@ impl ArtifactCommandWork<EditorApp<Block3dPlayApp>> for Block3dFileWork {
                 return Err(Fault::from("block3d-file-work-repeated"));
             }
             self.consumed = true;
-            if let Block3dCommand::ExportPuzzleCatalog(payload) = input.command {
-                match payload.retained_zip_transport.as_deref() {
-                    Some("retained-zip-v1") => {
-                        if let Some(effect) = export_puzzle_catalog::retained_effect(input.snapshot, input.operation.canonical_base_revision)? {
-                            return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(effect)));
-                        }
-                    }
-                    Some(_) => return Err(Fault::from("invalid-catalog-transport")),
-                    None => {}
-                }
-            }
-            if let Block3dCommand::ExportSnapshot(payload) = input.command {
-                if semio_s_plugin_block_exchange::requested_format(&payload.format) == "puzzle-catalog" {
-                    match payload.retained_zip_transport.as_deref() {
-                        Some("retained-zip-v1") => {
-                            if let Some(effect) = export_puzzle_catalog::retained_effect(input.snapshot, input.operation.canonical_base_revision)? {
-                                return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(effect)));
-                            }
-                        }
-                        Some(_) => return Err(Fault::from("invalid-catalog-transport")),
-                        None => {}
+            let catalog_transport = match input.command {
+                Block3dCommand::ExportPuzzleCatalog(payload) => payload.retained_zip_transport.as_deref(),
+                Block3dCommand::ExportSnapshot(payload) if payload.format.eq_ignore_ascii_case("puzzle-catalog") => payload.retained_zip_transport.as_deref(),
+                _ => None,
+            };
+            match catalog_transport {
+                Some("retained-zip-v1") => {
+                    if let Some(publication) = export_puzzle_catalog::retained_publication(input.snapshot, input.operation.canonical_base_revision)? {
+                        return Ok(match publication {
+                            Publication::Inline(effects) => ArtifactCommandWorkStep::Complete(Emit { effects, ..Default::default() }),
+                            Publication::Segmented(download) => ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() },
+                            Publication::Refused(message) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_framework::kernel::Effect::Notify { message })),
+                        });
                     }
                 }
+                Some(_) => return Err(Fault::from("invalid-catalog-transport")),
+                None => {}
             }
             let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("", |view| view.locale.as_str());
             let export_format = match input.command {

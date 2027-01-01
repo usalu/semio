@@ -159,9 +159,9 @@ try {
     mimeType: "application/json",
     buffer: Buffer.from(duplicate),
   });
-  await page.waitForFunction(previous => !previous.isConnected, beforeDuplicate);
+  await page.locator('.top-right [role="status"]').filter({ hasText: "Could not import this project." }).waitFor();
+  assert.equal(await beforeDuplicate.evaluate(input => input.isConnected && input.value === ""), true);
   await beforeDuplicate.dispose();
-  await page.getByText("Could not import this project.", { exact: true }).waitFor();
   assert.equal(await page.locator(width).inputValue(), "7");
   const invalidScene = structuredClone(fixture.scene);
   invalidScene.sources[0].id = "\ud800";
@@ -170,7 +170,7 @@ try {
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(invalidScene)),
   });
-  await page.getByText("Could not import this project.", { exact: true }).waitFor();
+  await page.locator('.top-right [role="status"]').filter({ hasText: "Could not import this project." }).waitFor();
   assert.equal(await page.locator(width).inputValue(), "7");
   fixture.scene.sources[0].id = "🎧".repeat(128);
   await portablePicker.setInputFiles({
@@ -196,8 +196,20 @@ try {
   const metrics = comparison.locator("tbody tr").first().locator("td");
   assert.notEqual(await metrics.nth(0).innerText(), await metrics.nth(1).innerText());
   const readAudition = async () => {
-    const [download] = await Promise.all([page.waitForEvent("download"), page.locator('[data-action="wav"]').click()]);
-    return Buffer.concat(await (await download.createReadStream()).toArray());
+    try {
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator('[data-action="wav"]').click()]);
+      return Buffer.concat(await (await download.createReadStream()).toArray());
+    } catch (error) {
+      console.error("WAV state:", await page.evaluate(() => ({
+        mode: document.querySelector('[data-select="mode"]')?.value,
+        notice: document.querySelector("[data-audio-status]")?.textContent,
+        button: document.querySelector('[data-action="wav"]')?.textContent,
+        disabled: document.querySelector('[data-action="wav"]')?.disabled,
+        renderedGraphs: globalThis.diagnosticPanners?.length,
+        activation: navigator.userActivation?.isActive,
+      })));
+      throw error;
+    }
   };
   checkpoint = "reference WAV download";
   const referenceWave = await readAudition();
@@ -207,6 +219,27 @@ try {
   assert.equal(referenceWave.toString("ascii", 0, 4), "RIFF");
   assert.equal(currentWave.toString("ascii", 0, 4), "RIFF");
   assert.equal(referenceWave.equals(currentWave), false);
+
+  const listeningMode = page.locator('[data-select="mode"]');
+  await listeningMode.selectOption("direct");
+  checkpoint = "direct WAV download";
+  const directWave = await readAudition();
+  assert.equal(directWave.toString("ascii", 0, 4), "RIFF");
+  assert.ok(directWave.length < currentWave.length, "Direct sound must omit the room's reverberation tail.");
+  assert.ok(directWave.subarray(44).some((value) => value !== 0), "Direct sound must contain the modeled arrival.");
+  await listeningMode.selectOption("dry");
+  checkpoint = "dry WAV download";
+  const dryWave = await readAudition();
+  assert.ok(dryWave.length > 48, "Dry must include enough silence for audio decoders.");
+  assert.equal(dryWave.readUInt32LE(24), 48000);
+  assert.deepEqual([dryWave.readInt16LE(44), dryWave.readInt16LE(46)], [32767, 32767]);
+  assert.ok(dryWave.subarray(48).every((value) => value === 0));
+  const dryChannels = await page.evaluate(async (bytes) => {
+    const Offline = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
+    return (await new Offline(2, 128, 48000).decodeAudioData(Uint8Array.from(bytes).buffer)).numberOfChannels;
+  }, Array.from(dryWave));
+  assert.equal(dryChannels, 2, "The browser must decode the exported dry reference.");
+  await listeningMode.selectOption("room");
 
   await saveWidth(page, "7");
   await waitLedger(page,record=>record?.events.at(-1)?.event?.change?.width===7,"width 7");
@@ -296,15 +329,33 @@ try {
   await height.dispatchEvent("change");
   await page.getByRole("button", { name: "Use listener height" }).click();
   assert.equal(await height.inputValue(), await page.locator('[data-path="receiver.position.z"]').inputValue());
+  await page.evaluate(() => {
+    let count = 0;
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof Element)) continue;
+          count += Number(node.matches("[data-coverage-grid]")) + node.querySelectorAll("[data-coverage-grid]").length;
+        }
+      }
+    });
+    observer.observe(document.querySelector("#app"), { childList: true, subtree: true });
+    globalThis.acousticCoverageGridCreations = () => { observer.disconnect(); return count; };
+  });
   await page.getByRole("button", { name: "Calculate coverage" }).click();
   await page.getByText("Coverage complete", { exact: true }).waitFor();
   assert.equal(await page.locator("[data-coverage-cell]").count(), 400);
+  assert.equal(await page.evaluate(() => globalThis.acousticCoverageGridCreations()), 1, "Coverage progress keeps one grid mounted.");
   const grid = page.locator("[data-coverage-grid]");
   const activeCell = page.locator("#coverage-cell-description");
   const firstCell = await activeCell.innerText();
+  const mountedGrid = await grid.elementHandle();
+  const mountedReadout = await activeCell.elementHandle();
   await grid.focus();
   await page.keyboard.press("ArrowRight");
   assert.notEqual(await activeCell.innerText(), firstCell);
+  assert.ok(await mountedGrid.evaluate(node => node === document.activeElement));
+  assert.ok(await mountedReadout.evaluate(node => node.isConnected));
   const secondCell = await activeCell.innerText();
   await page.evaluate(() => document.querySelector('[data-action="paths"]').click());
   assert.equal(await grid.evaluate((element) => document.activeElement === element), true, "Full editor renders preserve coverage keyboard focus.");
@@ -525,6 +576,35 @@ try {
   await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 20, { steps: 4 });
   await page.mouse.up();
   assert.notEqual(await polygon(), before);
+  checkpoint = "select the pair from the 3D preview";
+  const sourceSelect = page.locator('[data-select="source"]');
+  const receiverSelect = page.locator('[data-select="receiver"]');
+  const initialSource = Number(await sourceSelect.inputValue());
+  const initialReceiver = Number(await receiverSelect.inputValue());
+  const earlierRevision = (await readLedger(page)).revision;
+  await sourceSelect.selectOption(String(1 - initialSource));
+  const otherSource = page.locator('[data-path="source.position.y"]');
+  await otherSource.fill("1");
+  await otherSource.dispatchEvent("change");
+  await waitLedger(page, (record) => record?.revision === earlierRevision + 1, "separate 3D source markers");
+  await sourceSelect.selectOption(String(initialSource));
+  const beforePreview = await readLedger(page);
+  const sourceMarker = page.getByRole("button", { name: `Source ${2 - initialSource}`, exact: true });
+  const receiverMarker = page.getByRole("button", { name: `Listener ${2 - initialReceiver}`, exact: true });
+  const pairDistance = page.locator('.main .metrics article.metric').nth(1).locator('strong');
+  const previousDistance = await pairDistance.innerText();
+  await sourceMarker.click();
+  assert.equal(await sourceSelect.inputValue(), String(1 - initialSource));
+  assert.notEqual(await pairDistance.innerText(), previousDistance);
+  assert.equal(await sourceMarker.getAttribute("aria-pressed"), "true");
+  await receiverMarker.focus();
+  await page.keyboard.press("Space");
+  assert.equal(await receiverSelect.inputValue(), String(1 - initialReceiver));
+  assert.equal(await receiverMarker.getAttribute("aria-pressed"), "true");
+  assert.equal(await receiverMarker.evaluate((element) => document.activeElement === element), true);
+  assert.deepEqual(await readLedger(page), beforePreview, "Preview selections leave authored room history intact.");
+  await sourceSelect.selectOption(String(initialSource));
+  await receiverSelect.selectOption(String(initialReceiver));
   await page.getByRole("button", { name: "Top view" }).click();
   assert.equal(await page.locator("[data-orbit]").count(), 0);
   assert.equal(await page.locator('[data-action="view-plan"]').getAttribute("aria-pressed"), "true");

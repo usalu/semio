@@ -44,6 +44,7 @@ fn the_fixture_limits_are_the_wire_constants() {
     assert_eq!(fixture["limits"]["recordBytes"], CANONICAL_CHECKPOINT_PAIR_RECORD_BYTES as u64);
     assert_eq!(fixture["limits"]["records"], CANONICAL_CHECKPOINT_PAIR_MAX_RECORDS as u64);
     assert_eq!(fixture["limits"]["pairBytes"], CANONICAL_CHECKPOINT_PAIR_MAX_PAIR_BYTES as u64);
+    assert_eq!(fixture["limits"]["wireBytes"], CANONICAL_CHECKPOINT_PAIR_MAX_WIRE_BYTES as u64);
 }
 
 #[test]

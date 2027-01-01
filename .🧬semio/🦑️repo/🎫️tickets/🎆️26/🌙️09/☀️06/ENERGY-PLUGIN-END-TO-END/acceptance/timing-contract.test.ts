@@ -35,10 +35,10 @@ test("core measurements follow the neutral contract and independent Ajv and SQLi
   db.close();
 });
 
-test("release timing evidence includes large-model open, edits and reload", () => {
+test("release timing evidence includes large-model operations and imported models", () => {
   const measures = contract.required.map(row => ({...row, value: 42}));
   expect(validCoreTimings({measures})).toBe(true);
-  for (const name of ["large model open", "large model edit to visible", "large model reload"]) {
+  for (const name of ["large model open", "large model edit to visible", "large model reload", "IDF import to visible", "native Energy JSON import to visible", "gbXML import to visible"]) {
     expect(validCoreTimings({measures: measures.filter(row => row.name !== name)})).toBe(false);
   }
 });

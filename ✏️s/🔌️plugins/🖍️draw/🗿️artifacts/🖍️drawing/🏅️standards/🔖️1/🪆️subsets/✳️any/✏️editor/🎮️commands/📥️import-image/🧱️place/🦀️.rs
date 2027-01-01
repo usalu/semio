@@ -10,6 +10,16 @@ fn hexadecimal(digest: &[u8]) -> String {
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
+/// 🧾️ The content identity of a source, accumulated as its bytes arrive.
+#[derive(Default)]
+pub struct ContentHasher(semio_framework_hash::Sha256);
+impl ContentHasher {
+    /// ➕️ Consumes the next source slice in order.
+    pub fn update(&mut self, bytes: &[u8]) { self.0.update(bytes); }
+    /// 🔑️ Returns the lowercase SHA-256 content identity.
+    pub fn finish(self) -> String { hexadecimal(&self.0.finalize()) }
+}
+
 /// 🆔️ The id of the layer of the file at `index` of the import that `seed` names.
 pub fn layer_identity(seed: &[u8], index: usize) -> String {
     let mut hash = semio_framework_hash::Sha256::new();
@@ -114,7 +124,3 @@ pub fn place(destination: &Destination, pixels: Option<DrawingImageAsset>, place
     mutations.push(DrawingMutation::CreateLayer(semio_s_artifact_draw_drawing_structure::create_layer::mutation::CreateLayer { parent_id: destination.parent.clone().map(Into::into), index, layer: Box::new(layer) }));
     Placed { mutations, selected: placement.layer, right: Some(right) }
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

@@ -299,3 +299,48 @@ fn scoped_handle_kinds_preserve_owner_and_ambient_fallback() {
     host.style.set_board_kind_catalogs_from_json(r#"{"handleKinds":[]}"#).unwrap();
     assert!(host.style.handle_kind_def("alpha", "port").is_none());
 }
+
+#[test]
+fn edge_annotations_follow_snapshot_visibility_and_camera() {
+    let mut host = BoardHost::default();
+    host.scene.width = 800;
+    host.scene.height = 600;
+    let mut accepted = |_| true;
+    let mut control = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64 * 1024 * 1024, &mut accepted);
+    assert!(load_board_snapshot_json(&mut host.scene, &mut host.focus, &mut host.style, &mut host.outbox, include_str!("../../../../../../../🧪️tests/🧫️fixtures/🏷️annotations/📜️.json"), &mut control));
+    let frame: serde_json::Value = serde_json::from_str(&semio_os_infinite_board_normal_scene::annotation_paint_state_json(&host.scene, &host.style)).unwrap();
+    let edges = frame["edges"].as_array().unwrap();
+    assert_eq!(edges.len(), 1);
+    assert_eq!(edges[0]["id"], "labelled");
+    assert_eq!(edges[0]["text"], "bond → joint · forbidden group G");
+    let curve = board_edge_curve(&host.scene, &host.style, host.scene.edges.get("labelled").unwrap()).unwrap();
+    let (a, b, c, d) = (curve.p0(), curve.p1(), curve.p2(), curve.p3());
+    let midpoint = host.scene.world_to_screen(Point::new((a.x + 3.0 * b.x + 3.0 * c.x + d.x) / 8.0, (a.y + 3.0 * b.y + 3.0 * c.y + d.y) / 8.0));
+    assert!((edges[0]["x"].as_f64().unwrap() - midpoint.x).abs() < 1e-6);
+    assert!((edges[0]["y"].as_f64().unwrap() - midpoint.y).abs() < 1e-6);
+    host.style.set_automatic_lod(false);
+    host.style.set_forced_draw_lod_label("detail");
+    let detail: serde_json::Value = serde_json::from_str(&semio_os_infinite_board_normal_scene::annotation_paint_state_json(&host.scene, &host.style)).unwrap();
+    let handles = detail["handles"].as_array().unwrap();
+    assert_eq!(handles.len(), 2);
+    assert!(handles.iter().any(|row| row["text"] == "out: wire → cable (ANY, FREE)"));
+    assert!(handles.iter().any(|row| row["text"] == "− in: socket"));
+    host.style.set_forced_draw_lod_label("normal");
+    host.scene.handles.get_mut("a:out").unwrap().selected = true;
+    let normal: serde_json::Value = serde_json::from_str(&semio_os_infinite_board_normal_scene::annotation_paint_state_json(&host.scene, &host.style)).unwrap();
+    assert_eq!(normal["handles"].as_array().unwrap().len(), 1);
+    assert_eq!(normal["handles"][0]["id"], "a:out");
+    let full = "高".repeat(300);
+    host.scene.edges.get_mut("labelled").unwrap().label = Some(full.clone());
+    let long: serde_json::Value = serde_json::from_str(&semio_os_infinite_board_normal_scene::annotation_paint_state_json(&host.scene, &host.style)).unwrap();
+    assert_eq!(long["edges"][0]["text"].as_str().unwrap(), format!("{}…", "高".repeat(256)));
+    assert_eq!(host.scene.edges["labelled"].label.as_deref(), Some(full.as_str()));
+    host.scene.edges.get_mut("labelled").unwrap().label = None;
+    let handles_only: serde_json::Value = serde_json::from_str(&semio_os_infinite_board_normal_scene::annotation_paint_state_json(&host.scene, &host.style)).unwrap();
+    assert_eq!(handles_only["edges"], serde_json::json!([]));
+    assert_eq!(handles_only["handles"], normal["handles"]);
+    host.scene.edges.get_mut("labelled").unwrap().label = Some(full);
+    set_camera_silent(&mut host.scene, &mut host.outbox, 100_000.0, 100_000.0, 1.0);
+    let away: serde_json::Value = serde_json::from_str(&semio_os_infinite_board_normal_scene::annotation_paint_state_json(&host.scene, &host.style)).unwrap();
+    assert_eq!(away["edges"].as_array().unwrap().len(), 0);
+}

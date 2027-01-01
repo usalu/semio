@@ -68,9 +68,22 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   });
 
   it("carries a table's selection domain and each row's cell pick ids exactly and refuses unknown pick fields", () => {
+    const coordinate = { type: "integer", minimum: 0, maximum: 0xffffffff };
+    const texts = { type: "array", items: { type: "string" } };
     const oracle = new Ajv().compile({ oneOf: [
-      { type: "object", required: ["type", "label", "columns"], additionalProperties: false, properties: { type: { const: "table" }, label: { type: "string" }, columns: { type: "array", items: { type: "string" } }, interactionDomain: { type: "string" }, granularity: { type: "string" } } },
-      { type: "object", required: ["type", "cells"], additionalProperties: false, properties: { type: { const: "tableRow" }, cells: { type: "array", items: { type: "string" } }, cellIds: { type: "array", items: { type: "string" } } } },
+      {
+        type: "object", required: ["type", "label", "columns"], additionalProperties: false,
+        properties: {
+          type: { const: "table" }, label: { type: "string" }, columns: texts,
+          interactionDomain: { type: "string" }, granularity: { type: "string" },
+          frozenRows: coordinate, frozenColumns: coordinate, rowHeaders: { type: "boolean" },
+          keyboardEnd: { type: "object", required: ["row", "column"], additionalProperties: false, properties: { row: coordinate, column: coordinate } },
+        },
+      },
+      {
+        type: "object", required: ["type", "cells"], additionalProperties: false,
+        properties: { type: { const: "tableRow" }, cells: texts, cellIds: texts, header: { type: "string" } },
+      },
     ] });
     for (const row of typedFixture.components.filter(candidate => candidate.wire.type === "table" || candidate.wire.type === "tableRow")) {
       expect(oracle(row.wire)).toBe(true);

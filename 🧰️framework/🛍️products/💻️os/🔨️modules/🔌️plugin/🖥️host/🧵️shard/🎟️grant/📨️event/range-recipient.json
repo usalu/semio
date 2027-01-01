@@ -1,0 +1,1 @@
+{"operation":19,"generation":2,"epoch":3,"clock":7,"deadline":9000,"fuel":100000,"sequence":1,"cases":[{"name":"exact","admitted":true},{"name":"foreign-epoch","admitted":false},{"name":"foreign-sequence","admitted":false}]}

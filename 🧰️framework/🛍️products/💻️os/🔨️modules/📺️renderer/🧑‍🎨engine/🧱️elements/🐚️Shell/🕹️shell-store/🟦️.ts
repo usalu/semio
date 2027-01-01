@@ -47,6 +47,35 @@ export function createLocalInteractionStoreV1(initial: InteractionState = EMPTY_
   };
 }
 
+type ProgramInteractionOwnerV1 = Readonly<{ pluginId: string; instanceId: number }> &
+  (Readonly<{ appId: string }> | Readonly<{ app: Readonly<{ id: string }> }>);
+
+function programInteractionKeyV1(owner: ProgramInteractionOwnerV1): string {
+  return JSON.stringify([owner.pluginId, "appId" in owner ? owner.appId : owner.app.id, owner.instanceId]);
+}
+
+/** 🪪️ Retains one interaction projection per mounted app instance across focus and view changes. */
+export function createProgramInteractionStoresV1() {
+  const stores = new Map<string, LocalInteractionStoreV1>();
+  const empty = createLocalInteractionStoreV1();
+  return {
+    forProgram(owner: ProgramInteractionOwnerV1 | null | undefined): LocalInteractionStoreV1 {
+      if (owner == null) return empty;
+      const key = programInteractionKeyV1(owner);
+      let store = stores.get(key);
+      if (store === undefined) {
+        store = createLocalInteractionStoreV1();
+        stores.set(key, store);
+      }
+      return store;
+    },
+    retain(owners: Iterable<ProgramInteractionOwnerV1>): void {
+      const live = new Set([...owners].map(programInteractionKeyV1));
+      for (const key of stores.keys()) if (!live.has(key)) stores.delete(key);
+    },
+  };
+}
+
 //#endregion 🕹️LocalInteraction
 /** 🧵️ Root reducer for `FrameworkOsShell` — fans every action out to its owning slice reducer; slices that ignore an action's type return their input unchanged, so unrelated slices keep referential identity. */
 /** 🕹️ Owns the reducer's current state for synchronous readers and React subscribers. */
@@ -91,7 +120,7 @@ export function shellReducer(state: ShellState, action: ShellAction): ShellState
     actionPane: actionPaneReducer(primaryRetired === null ? state.actionPane : actionPaneReducer(state.actionPane, primaryRetired), action),
     commandPanel: commandPanelReducer(commandDraftsForSessionV1(state.commandPanel, previousSession, nextSession, ownerChanged), action),
     layout: ownerChanged ? { ...layout, recentWindowIds: pruneWindowFocusV1(layout.recentWindowIds, id => !id.includes("::")), windowTitlesById: {}, windowIconsById: {} } : layout,
-    overlays: overlayReducer(state.overlays, action),
+    overlays: overlayReducer(ownerChanged && state.overlays.dialogs.length > 0 ? { ...state.overlays, dialogs: [] } : state.overlays, action),
     tutorial: tutorialReducer(state.tutorial, action),
     uiPrefs: uiPrefsReducer(state.uiPrefs, action),
     sync: syncReducer(state.sync, action),
@@ -175,7 +204,7 @@ export function initialShellState(_props: {
       windowTitlesById: {},
       windowIconsById: {},
     },
-    overlays: { searchOpen: false, findOpen: false, introductionStepIndex: null, introductionAutoStartedKeys: [], introductionCompletedInteractions: [], dialog: null, transientNotice: null, openWithFocusRole: null },
+    overlays: { searchOpen: false, findOpen: false, introductionStepIndex: null, introductionAutoStartedKeys: [], introductionCompletedInteractions: [], dialogs: [], transientNotice: null, openWithFocusRole: null },
     tutorial: { activeTutorialId: null, playing: false, rate: 1, muted: false, captionsOn: true, recording: false, deviated: false },
     uiPrefs: {
       uiAppearance: locks.appearance ?? preferences.appearance,

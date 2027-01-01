@@ -41,3 +41,5 @@ impl<R:EntityRow> RowDeletionGuard<R> for NoRowReferences{
 #[path="🚪️construction/🦀️.rs"]mod door_construction;pub use door_construction::DoorConstructionRestoreGuard;
 
 #[path="🚪️scalar/🦀️.rs"]mod door_scalar;pub use door_scalar::DoorScalarDeletionGuard;
+
+#[path="🪟️host/🦀️.rs"]mod window_host;pub use window_host::FenestrationDoorHostGuard;

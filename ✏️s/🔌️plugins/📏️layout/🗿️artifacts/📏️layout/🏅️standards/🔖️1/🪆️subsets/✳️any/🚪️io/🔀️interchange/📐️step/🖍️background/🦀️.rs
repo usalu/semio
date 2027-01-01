@@ -76,6 +76,19 @@ impl StepBackground {
             self.route.pop();
             return Ok(());
         }
+        let fill=match paint.fill() {
+            Some(VectorFillHead::Solid{color})=>Some(rgba(color)),
+            Some(VectorFillHead::Pattern{..})=>return Err("layout.step.background-pattern".into()),
+            Some(VectorFillHead::Linear{..}|VectorFillHead::Radial{..}|VectorFillHead::Conic{..})=>return Err("layout.step.background-gradient".into()),
+            None=>None,
+        };
+        let stroke=paint.stroke().filter(|stroke| stroke.width!=0.0);
+        let stroke_color=match stroke.and_then(|stroke|stroke.paint) {
+            Some(VectorFillHead::Solid{color})=>Some(rgba(color)),
+            Some(VectorFillHead::Pattern{..})=>return Err("layout.step.background-pattern".into()),
+            Some(VectorFillHead::Linear{..}|VectorFillHead::Radial{..}|VectorFillHead::Conic{..})=>return Err("layout.step.background-gradient".into()),
+            None=>stroke.map(|stroke|rgba(stroke.color)),
+        };
         let parent=self.route.iter().rev().nth(1).map_or(IDENTITY,|row|row.transform);
         let row=self.route.last_mut().ok_or("layout.step.background-route")?;
         row.transform=multiply(parent,matrix(transform));
@@ -89,13 +102,7 @@ impl StepBackground {
         self.text_offset=0;
         self.text_x=0.0;
         self.text_y=0.0;
-        let fill=match paint.fill() {
-            Some(VectorFillHead::Solid{color})=>Some(rgba(color)),
-            Some(_)=>return Err("layout.step.background-gradient".into()),
-            None=>None,
-        };
-        let stroke=paint.stroke().filter(|stroke| stroke.width!=0.0);
-        self.paint=Paint{fill,stroke:stroke.map(|stroke|rgba(stroke.color)),width:stroke.map_or(1.0,|stroke|stroke.width)};
+        self.paint=Paint{fill,stroke:stroke_color,width:stroke.map_or(1.0,|stroke|stroke.width)};
         Ok(())
     }
     fn emit_segment(&mut self,segment:VectorSegment,page:&Page,writer:&mut DraughtingWriter)->Result<Vec<Part21Instance>,String> {

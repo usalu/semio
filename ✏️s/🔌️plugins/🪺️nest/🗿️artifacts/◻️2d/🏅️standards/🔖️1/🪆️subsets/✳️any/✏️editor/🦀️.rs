@@ -37,12 +37,16 @@ pub use semio_s_artifact_nest_2d_editor_model::{operations, panels};
 pub mod exchange;
 #[path = "🧾️command-enum/🦀️.rs"]
 mod command_enum;
+#[path = "📥️curve-seed/🦀️.rs"]
+pub mod curve_seed;
 #[path = "🧭️dispatch/🦀️.rs"]
 mod dispatch_commands;
 #[path = "🚀️editor-assembly/🦀️.rs"]
 mod editor_assembly;
 #[path = "🪛️artifact-editor/🦀️.rs"]
 mod artifact_editor;
+#[path = "👆️hover-geometry/🦀️.rs"]
+mod hover_geometry;
 
 pub use artifact_editor::{render_body, Nest2dEditor};
 pub use command_enum::{nest2d_command_id, Nest2dEditorCommand, Nest2dRetainedCommandJobFactory, NEST_2D_ACTIONS, NEST_2D_RETAINED_OUTPUT_BYTES, NEST_2D_RETAINED_RAW_BYTES, NEST_2D_RETAINED_TOOL_IDS};

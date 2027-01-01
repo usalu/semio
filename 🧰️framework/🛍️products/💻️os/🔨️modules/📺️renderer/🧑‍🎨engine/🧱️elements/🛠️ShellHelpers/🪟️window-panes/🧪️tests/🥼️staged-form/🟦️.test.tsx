@@ -66,10 +66,15 @@ for (const width of fixture.widths) {
         const scroll = await pane.evaluate((owner) => {
           const descendants = [...owner.querySelectorAll("*")].filter((node) =>
             /^(auto|scroll)$/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight);
-          owner.scrollTop = owner.scrollHeight;
-          return { descendants: descendants.length, moved: owner.scrollTop > 0, overflowX: owner.scrollWidth - owner.clientWidth };
+          const scroller = descendants[0];
+          if (scroller) scroller.scrollTop = scroller.scrollHeight;
+          return {
+            scrollRegions: descendants.length + Number(/^(auto|scroll)$/.test(getComputedStyle(owner).overflowY) && owner.scrollHeight > owner.clientHeight),
+            moved: (scroller?.scrollTop ?? 0) > 0,
+            overflowX: owner.scrollWidth - owner.clientWidth,
+          };
         });
-        expect(scroll).toEqual({ descendants: 0, moved: true, overflowX: 0 });
+        expect(scroll).toEqual({ scrollRegions: 1, moved: true, overflowX: 0 });
       }
     } finally {
       await page.close();

@@ -9,6 +9,7 @@ import { httpWorldMeshUrl, ownedWorldMeshRequests, readWorldMeshDependency, worl
 import { parseWorldGlb } from "../🌐️http-mesh-transfer/🧩️gltf/🟦️.ts";
 import { worldMeshProgressEvents, type WorldMeshProgress, type WorldMeshDownload } from "../⏳️mesh-loading/📏️progress/🟦️.ts";
 import { pageByteFileSources } from "../🫙️byte-file-source/🟦️.ts";
+import { observeGlbDrawV1 } from "./🧾️draw/🟦️.ts";
 import { publishedPageUrl } from "@semio-tech/framework/assets/published-page";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { useEffect, useLayoutEffect, useMemo } from "../../⚛️react-port/🟦️.ts";
@@ -45,7 +46,7 @@ import { celebrateConicAngleRadians, createCelebratingConicMaterial } from "../�
 import { buildFaceOverlayGeometry, buildVertexOverlayGeometry, buildVertexPickData } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { applyGlbMeshEdgeBorders, GLB_MESH_LOCAL_BOUNDS, glbMeshFrameCorners, WORLD_VERTEX_DOT_PX } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 import { applyWorldInstanceMeshRaycast } from "../🔗️instance-selection/🟦️.ts";
-import { lightWorldMetalsV1, worldGltfMaterialUnauthoredV1, worldMetalMaterialsV1, worldNeutralGltfMaterialV1 } from "./🎨️material/🟦️.ts";
+import { lightWorldMetalsV1, WORLD_GLB_TEXTURE_ROLES, worldGltfMaterialUnauthoredV1, worldMetalMaterialsV1, worldNeutralGltfMaterialV1 } from "./🎨️material/🟦️.ts";
 
 //#region 🔖️World3dHost
 //#region WorldSceneParsing
@@ -61,19 +62,19 @@ export function cloneWorldGlbSurface(source:Object3D,revision:MeshStyleKind,styl
         if(!result && worldGltfMaterialUnauthoredV1(material)){result=worldNeutralGltfMaterialV1(material,{...style,emissive});if(style.opacity<1)result.depthWrite=false;retained.set(material,result);owned.add(result);}
         if(!result){
           result=applyWorldMaterialOpacityV1(material.clone(),style.opacity);retained.set(material,result);owned.add(result);
-          for(const role of ["map","metalnessMap","roughnessMap","normalMap","aoMap","emissiveMap"] as const){
-            const texture=material[role];if(!texture)continue;
-            const colorSpace=role === "map" || role === "emissiveMap" ? SRGBColorSpace : NoColorSpace;
+          for(const [role,srgb] of WORLD_GLB_TEXTURE_ROLES){
+            const texture=(material as unknown as Record<string,Texture|null>)[role];if(!texture)continue;
+            const colorSpace=srgb ? SRGBColorSpace : NoColorSpace;
             let roles=textures.get(texture);if(!roles){roles=new Map();textures.set(texture,roles);}
-            let mapped=roles.get(colorSpace);if(!mapped){mapped=texture.clone();mapped.colorSpace=colorSpace;mapped.needsUpdate=true;roles.set(colorSpace,mapped);}result[role]=mapped;
+            let mapped=roles.get(colorSpace);if(!mapped){mapped=texture.clone();mapped.colorSpace=colorSpace;mapped.needsUpdate=true;roles.set(colorSpace,mapped);}(result as unknown as Record<string,Texture>)[role]=mapped;
           }
-          const extra=[...new Set(["map","metalnessMap","roughnessMap","normalMap","aoMap","emissiveMap"].map(role=>(result as unknown as Record<string,Texture|null>)[role]?.channel ?? 0).filter(set=>set>3))].sort((a,b)=>a-b);
+          const extra=[...new Set(WORLD_GLB_TEXTURE_ROLES.map(([role])=>(result as unknown as Record<string,Texture|null>)[role]?.channel ?? 0).filter(set=>set>3))].sort((a,b)=>a-b);
           if(extra.length){result.onBeforeCompile=shader=>{shader.vertexShader=extra.map(set=>`attribute vec2 uv${set};`).join("\n")+"\n"+shader.vertexShader;};result.customProgramCacheKey=()=>`surface-uv:${extra.join(",")}`;}
         }
         return result;
       };
       child.material=Array.isArray(child.material) ? child.material.map(clone) : clone(child.material as MeshStandardMaterial);
-      const coordinates=[...new Set((Array.isArray(child.material)?child.material:[child.material]).flatMap(material=>["map","metalnessMap","roughnessMap","normalMap","aoMap","emissiveMap"].flatMap(role=>{const texture=(material as unknown as Record<string,Texture|null>)[role];return texture?[texture.channel]:[];})))];
+      const coordinates=[...new Set((Array.isArray(child.material)?child.material:[child.material]).flatMap(material=>WORLD_GLB_TEXTURE_ROLES.flatMap(([role])=>{const texture=(material as unknown as Record<string,Texture|null>)[role];return texture?[texture.channel]:[];})))];
       const missing=coordinates.filter(set=>!child.geometry.hasAttribute(set?`uv${set}`:"uv"));
       if(missing.length){const geometry=child.geometry.clone();for(const set of missing){const attribute=geometry.getAttribute(`texcoord_${set}`);if(!attribute){geometry.dispose();throw new Error("GLB texture references an absent UV set");}geometry.setAttribute(set?`uv${set}`:"uv",attribute);}child.geometry=geometry;geometries.add(geometry);}
 
@@ -191,9 +192,9 @@ export function retainWorldGlbSource(url: string): (() => void) | undefined {
   return /^https?:\/\//u.test(delivery) ? httpAssets.retain(delivery) : undefined;
 }
 
-/** 🛫️ Requests a public mesh into the renderer's cache from outside the canvas and holds it until released. */
+/** 🛫️ Opens verified retained bytes or the public renderer asset before the canvas needs them. */
 export function openWorldGlbSource(url: string): { readonly ready: Promise<unknown>; readonly release: () => void } | undefined {
-  if (parseByteFileUrl(url)) return undefined;
+  if (parseByteFileUrl(url)) return pageByteFileSources.open(url);
   const delivery = worldGlbDeliveryUrl(url);
   if (!/^https?:\/\//u.test(delivery)) return undefined;
   const release = httpAssets.retain(delivery);
@@ -236,6 +237,7 @@ export function GlbInstanceMesh({
   revision,
   pickEnabled,
   subElements,
+  onDraw,
 }: {
   readonly url: string;
   readonly color: string;
@@ -247,6 +249,7 @@ export function GlbInstanceMesh({
   readonly shadowEnabled?: boolean;
   readonly revision: MeshStyleKind;
   readonly pickEnabled: boolean;
+  readonly onDraw?: Object3D["onAfterRender"];
   /** 🪪️ Receives the merged picking mesh with the GLB's own `_FACE_ID`/`_VERTEX_ID` tables (`null` without triangles) and renders sub-element overlays in the GLB frame. */
   readonly subElements?: (mesh: WorldMeshData | null) => React.ReactNode;
 }) {
@@ -271,6 +274,7 @@ export function GlbInstanceMesh({
     return cloned;
   }, [gltf.scene, material?.metalness, material?.roughness, shadowEnabled, color, emissive, emissiveIntensity, opacity, borderColor, revision, brand]);
   useEffect(()=>()=>disposeWorldGlbSurface(scene),[scene]);
+  useLayoutEffect(() => onDraw ? observeGlbDrawV1(scene, onDraw) : undefined, [scene, onDraw]);
   const metals = useMemo(() => worldMetalMaterialsV1(scene), [scene]);
   useFrame((state) => lightWorldMetalsV1(metals, state.scene.environment, state.gl as WebGLRenderer));
   useFrame(() => {

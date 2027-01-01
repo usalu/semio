@@ -42,5 +42,5 @@ if [[ -z "$V" ]]; then
 fi
 SEMIO_RELEASE_KIND=release step pack repo ./📜️script.ts dev browser-pack stdio-gltf "$V" "$C"
 native_cores native-cores --candidate "$C"
-step smoke repo tools exec --light bun -- "$T/pages-smoke.ts" "$C"
+step smoke repo capacity run --operation=test-file -- repo tools exec --light bun -- "$T/pages-smoke.ts" "$C"
 printf '%s\n' "Verified candidate at $C"

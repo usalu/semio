@@ -59,7 +59,10 @@ impl KernelRequestQueue {
         };
         let admitted_pages = state.command_pages.checked_add(pages).filter(|total| *total <= semio_framework::kernel::COMMAND_MAXIMUM_PAGES);
         let admitted_bytes = state.command_bytes.checked_add(bytes).filter(|total| *total <= semio_framework::kernel::COMMAND_MAXIMUM_BYTES);
-        if state.closing || state.len == KERNEL_REQUEST_QUEUE_CAPACITY || admitted_pages.is_none() || admitted_bytes.is_none() {
+        if state.closing {
+            return Err((request, slot));
+        }
+        if state.len == KERNEL_REQUEST_QUEUE_CAPACITY || admitted_pages.is_none() || admitted_bytes.is_none() {
             let retry = match producer {
                 Some(producer) if !state.producer_wakers.iter().any(|kept| kept.will_wake(producer)) => {
                     if state.producer_wakers.len() < KERNEL_REQUEST_QUEUE_CAPACITY {
@@ -191,6 +194,9 @@ impl KernelRequestQueue {
             return false;
         };
         state.closing = true;
+        let producers: Vec<Waker> = state.producer_wakers.drain(..).collect();
+        drop(state);
+        producers.into_iter().for_each(Waker::wake);
         true
     }
 

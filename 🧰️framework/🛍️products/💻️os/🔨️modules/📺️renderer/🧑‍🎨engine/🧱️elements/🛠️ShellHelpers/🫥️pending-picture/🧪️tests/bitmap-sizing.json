@@ -1,0 +1,144 @@
+{
+  "cases": [
+    {
+      "id": "wide-png",
+      "format": "png",
+      "width": 2400,
+      "height": 600,
+      "orientation": 1,
+      "preview": [
+        1024,
+        256
+      ],
+      "upright": [
+        2400,
+        600
+      ]
+    },
+    {
+      "id": "portrait-png",
+      "format": "png",
+      "width": 600,
+      "height": 2400,
+      "orientation": 1,
+      "preview": [
+        256,
+        1024
+      ],
+      "upright": [
+        600,
+        2400
+      ]
+    },
+    {
+      "id": "small-wide-png",
+      "format": "png",
+      "width": 250,
+      "height": 60,
+      "orientation": 1,
+      "preview": [
+        250,
+        60
+      ],
+      "upright": [
+        250,
+        60
+      ]
+    },
+    {
+      "id": "turned-png",
+      "format": "png",
+      "width": 2400,
+      "height": 600,
+      "orientation": 6,
+      "preview": [
+        256,
+        1024
+      ],
+      "upright": [
+        600,
+        2400
+      ]
+    },
+    {
+      "id": "turned-jpeg",
+      "format": "jpeg",
+      "width": 2400,
+      "height": 600,
+      "orientation": 6,
+      "preview": [
+        256,
+        1024
+      ],
+      "upright": [
+        600,
+        2400
+      ]
+    },
+    {
+      "id": "landscape-jpeg",
+      "format": "jpeg",
+      "width": 2400,
+      "height": 600,
+      "orientation": 1,
+      "preview": [
+        1024,
+        256
+      ],
+      "upright": [
+        2400,
+        600
+      ]
+    },
+    {
+      "id": "mirrored-png",
+      "format": "png",
+      "width": 1200,
+      "height": 600,
+      "orientation": 2,
+      "preview": [
+        1024,
+        512
+      ],
+      "upright": [
+        1200,
+        600
+      ]
+    },
+    {
+      "id": "counterclockwise-jpeg",
+      "format": "jpeg",
+      "width": 1200,
+      "height": 600,
+      "orientation": 8,
+      "preview": [
+        512,
+        1024
+      ],
+      "upright": [
+        600,
+        1200
+      ]
+    },
+    {
+      "id": "small-turned-jpeg",
+      "format": "jpeg",
+      "width": 250,
+      "height": 60,
+      "orientation": 6,
+      "preview": [
+        60,
+        250
+      ],
+      "upright": [
+        60,
+        250
+      ]
+    }
+  ],
+  "headerIO": {
+    "fixedPrefixBytes": 33,
+    "jpeg": "turned-jpeg",
+    "payloadMediaType": "image/jpeg"
+  }
+}

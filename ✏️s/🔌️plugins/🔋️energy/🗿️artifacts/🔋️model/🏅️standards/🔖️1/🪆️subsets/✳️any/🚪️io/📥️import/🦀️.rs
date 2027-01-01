@@ -10,8 +10,6 @@ extern crate semio_s_plugin_energy_engine_geometry as geometry;
 extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_plugin_energy_engine_schedule as schedule;
 extern crate semio_s_artifact_energy_model_snapshot as snapshot;
-#[cfg(test)]
-extern crate semio_s_plugin_energy_engine_bestest as bestest;
 
 #[path = "🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs"]
 pub mod epjson;

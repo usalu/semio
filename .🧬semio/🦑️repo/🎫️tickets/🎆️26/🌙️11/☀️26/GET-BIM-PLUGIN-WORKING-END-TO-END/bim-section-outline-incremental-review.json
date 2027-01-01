@@ -1,0 +1,33 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🌳️canvas-outline/🦀️.rs",
+      "before": "81296ffb578031b12e8ac40946317858210fe436fe68afae37154fd8e772c69d",
+      "after": "dceec68f80a6a0b9a5aad331e3ffe08750f13e32ebde4c12a6738ac2cdb6bef3",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs",
+      "before": "4d970112c2b6f7121ed717b0f957a42143afd160477cd6f385be4fd333a9fcde",
+      "after": "6d28e400f825d1a0774b63fa94080015061789b402f0de89bea4f788dc8fae09",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "49787e2231bbe220fcfd01629e2214564a8eda977e3f33e3f002c0d82db2bdab",
+      "after": "9931db082c219cd463923e647720989079a928f7dfc9a20cd42a6131a25a3530",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🌳️canvas-outline/🧫️incremental.json",
+      "before": null,
+      "after": "beb459b4b409a43a5725aff45f9027447d505a20410aa9952e4071790e632566",
+      "source": "object"
+    }
+  ]
+}

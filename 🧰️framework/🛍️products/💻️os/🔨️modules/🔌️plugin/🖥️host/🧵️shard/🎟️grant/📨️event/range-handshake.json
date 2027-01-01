@@ -1,0 +1,1 @@
+{"sequence":5,"foreignSequence":6,"cases":[{"state":"ready","action":"send","next":"sent"},{"state":"sent","action":"foreign","next":"sent"},{"state":"sent","action":"reject","next":"returned"},{"state":"sent","action":"accept","next":"accepted"},{"state":"accepted","action":"retire","next":"returned"}]}

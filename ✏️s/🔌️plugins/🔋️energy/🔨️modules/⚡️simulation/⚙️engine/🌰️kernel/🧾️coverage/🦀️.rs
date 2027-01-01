@@ -1,5 +1,8 @@
 //! 🧾️ The one declaration of which model content a run honours, approximates or ignores, and the findings every run reports from it.
 
+extern crate semio_s_plugin_energy_engine_error as error;
+extern crate semio_s_plugin_energy_engine_model as model;
+
 use crate::error::{Diagnostics, Error};
 use crate::model::{EntityId, Fenestration, Model, OutsideBoundary, RoomAirModelType, ZoneEquipmentType};
 use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};

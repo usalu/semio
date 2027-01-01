@@ -79,7 +79,8 @@ pub fn score(model: &Model, world: &World) -> [f64; 3] {
                 *entry = entry.max(x);
             }
             None if !item.removed => {
-                missing += if objective == Objective::MaximiseValue { part.source.value } else { part.area * f64::from(part.source.priority.max(0) + 1) };
+                let source = &model.problem.parts[item.instance.part as usize];
+                missing += if objective == Objective::MaximiseValue { source.value } else { part.area * f64::from(source.priority.max(0) + 1) };
             }
             None => {}
         }
@@ -157,8 +158,8 @@ impl Lane {
         let far = reach(model, stock, &shape.bounds.at(at));
         let mut total = 0.0;
         let excess = far[0] - world.limits[sheet];
-        if !on_stock(shape, at, &model.stock[stock], compiled.source.minimum_grade, compiled.slack) {
-            total += self.weight(item, OUTSIDE as usize) * overflow(shape, at, &model.stock[stock], compiled.source.minimum_grade);
+        if !on_stock(shape, at, &model.stock[stock], model.problem.parts[part].minimum_grade, compiled.slack) {
+            total += self.weight(item, OUTSIDE as usize) * overflow(shape, at, &model.stock[stock], model.problem.parts[part].minimum_grade);
         }
         if excess > 1e-7 {
             total += self.weight(item, OUTSIDE as usize) * 2.0 * ((excess + 0.01 * shape.bounds.width()) * shape.bounds.height()).sqrt() * compiled.area.sqrt();
@@ -308,7 +309,7 @@ impl Lane {
                     continue;
                 }
             }
-            if compiled.free() {
+            if matches!(model.problem.parts[world.items[item].instance.part as usize].rotation, crate::problem::Rotation::Free) {
                 let angle = best.1.shape.angle + (self.rng.next_f64() - 0.5) * 0.2 * (step / (size * from));
                 let shape = compiled.orient(angle, best.1.shape.mirrored);
                 let value = self.evaluate(model, world, item, best.1.sheet, &shape, best.1.at, best.0.overlap);
@@ -351,9 +352,9 @@ impl Lane {
             let compiled = &model.parts[part];
             let stock = world.sheets[placed.sheet].id.stock as usize;
             let excess = reach(model, stock, &placed.bounds())[0] - world.limits[placed.sheet];
-            if !item.hold.fixed() && (excess > 1e-7 || !on_stock(&placed.shape, placed.at, &model.stock[stock], compiled.source.minimum_grade, compiled.slack)) {
+            if !item.hold.fixed() && (excess > 1e-7 || !on_stock(&placed.shape, placed.at, &model.stock[stock], model.problem.parts[part].minimum_grade, compiled.slack)) {
                 pairs.push((index, OUTSIDE));
-                total += overflow(&placed.shape, placed.at, &model.stock[stock], compiled.source.minimum_grade) + 2.0 * (excess.max(0.0) * placed.shape.bounds.height() * compiled.area).sqrt();
+                total += overflow(&placed.shape, placed.at, &model.stock[stock], model.problem.parts[part].minimum_grade) + 2.0 * (excess.max(0.0) * placed.shape.bounds.height() * compiled.area).sqrt();
             }
             let mut hits = Vec::new();
             world.colliding(model, placed.sheet, part, &placed.shape, placed.at, index, |other| {
@@ -467,9 +468,9 @@ impl Lane {
             if world.items[index].place.is_some() {
                 continue;
             }
-            let group = model.parts[world.items[index].instance.part as usize].source.group;
+            let group = model.problem.parts[world.items[index].instance.part as usize].group;
             let members: Vec<usize> = match group {
-                Some(g) => (0..world.items.len()).filter(|&i| model.parts[world.items[i].instance.part as usize].source.group == Some(g) && !world.items[i].removed).collect(),
+                Some(g) => (0..world.items.len()).filter(|&i| model.problem.parts[world.items[i].instance.part as usize].group == Some(g) && !world.items[i].removed).collect(),
                 None => vec![index],
             };
             constructor.place(model, &mut world, &members);
@@ -579,7 +580,7 @@ impl Lane {
                 continue;
             }
             let part = world.items[index].instance.part as usize;
-            let group = model.parts[part].source.group;
+            let group = model.problem.parts[part].group;
             let fitting: Vec<usize> = others.iter().copied().filter(|&s| !model.parts[part].orientations[world.sheets[s].id.stock as usize].is_empty()).collect();
             if fitting.is_empty() {
                 continue;
@@ -615,14 +616,14 @@ impl Lane {
         let item = missing[self.rng.next_range(0, missing.len() as u64) as usize];
         let part = world.items[item].instance.part as usize;
         let sheets: Vec<usize> = (0..world.sheets.len()).filter(|&s| !model.parts[part].orientations[world.sheets[s].id.stock as usize].is_empty()).collect();
-        if sheets.is_empty() || model.parts[part].source.group.is_some() {
+        if sheets.is_empty() || model.problem.parts[part].group.is_some() {
             return;
         }
         let sheet = sheets[self.rng.next_range(0, sheets.len() as u64) as usize];
         if model.problem.rules.objective == Objective::MaximiseValue {
-            let worth = model.parts[part].source.value;
+            let worth = model.problem.parts[part].value;
             let cheaper: Vec<usize> = (0..world.items.len())
-                .filter(|&i| !world.items[i].hold.fixed() && world.items[i].place.as_ref().is_some_and(|p| p.sheet == sheet) && model.parts[world.items[i].instance.part as usize].source.value < worth)
+                .filter(|&i| !world.items[i].hold.fixed() && world.items[i].place.as_ref().is_some_and(|p| p.sheet == sheet) && model.problem.parts[world.items[i].instance.part as usize].value < worth)
                 .collect();
             if !cheaper.is_empty() {
                 let out = cheaper[self.rng.next_range(0, cheaper.len() as u64) as usize];
@@ -641,7 +642,7 @@ impl Lane {
 
     /// 🔀️ Swaps two large parts of different kind.
     fn disrupt(&mut self, model: &Model, world: &mut World) {
-        let mut free: Vec<usize> = (0..world.items.len()).filter(|&i| world.items[i].place.is_some() && !world.items[i].hold.fixed() && model.parts[world.items[i].instance.part as usize].source.group.is_none()).collect();
+        let mut free: Vec<usize> = (0..world.items.len()).filter(|&i| world.items[i].place.is_some() && !world.items[i].hold.fixed() && model.problem.parts[world.items[i].instance.part as usize].group.is_none()).collect();
         free.sort_by(|&a, &b| model.parts[world.items[b].instance.part as usize].area.total_cmp(&model.parts[world.items[a].instance.part as usize].area).then(a.cmp(&b)));
         free.truncate(free.len().div_ceil(2));
         if free.len() < 2 {
@@ -675,7 +676,7 @@ impl Lane {
                 continue;
             };
             let sheets: Vec<usize> = match self.world.as_ref() {
-                Some(world) if model.parts[world.items[item].instance.part as usize].source.group.is_none() => (0..world.sheets.len()).filter(|&s| world.items.iter().any(|i| i.place.as_ref().is_some_and(|p| p.sheet == s))).collect(),
+                Some(world) if model.problem.parts[world.items[item].instance.part as usize].group.is_none() => (0..world.sheets.len()).filter(|&s| world.items.iter().any(|i| i.place.as_ref().is_some_and(|p| p.sheet == s))).collect(),
                 _ => Vec::new(),
             };
             self.relocate(model, item, &sheets);

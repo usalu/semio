@@ -2,6 +2,9 @@
 
 use semio_framework_value::{ValueKind, ValueType};
 
+#[path = "🔢️integer/📤️projection.rs"]
+mod scalar_projection;
+
 #[path = "🛬️type/🦀️.rs"]
 mod type_binding;
 
@@ -43,6 +46,11 @@ fn value_type_from_value(value: semio_framework_value::DslValue) -> Result<Value
 }
 //#endregion ⚠️ Errors
 
+#[path="🔢️integer/🦀️.rs"]
+mod integer_comparison;
+pub use integer_comparison::{compare_integer_float,compare_integer_lexemes,hash_finite_number,hash_integer_lexeme,valid_integer_lexeme};
+pub use integer_comparison::wire::{ScalarKind,ScalarWireCursor,ScalarWireError};
+
 // #region 🔖️Property
 /// 📊️ Runtime property value for graph instances.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
@@ -51,7 +59,10 @@ pub enum PropertyValue {
     Null,
     Bool(bool),
     Number(f64),
+    Integer(String),
     String(String),
+    Bytes(Vec<u8>),
+    Ref(String),
     Array(Vec<PropertyValue>),
     Object(PropertyBag),
 }
@@ -69,6 +80,9 @@ pub use property_members::PropertyBag;
 mod property_control;
 
 impl PropertyValue {
+    /// 🔢️ Preserves a validated original arbitrary-length signed decimal integer lexeme.
+    pub fn integer(value:&str)->Option<Self>{valid_integer_lexeme(value).then(||Self::Integer(value.to_owned()))}
+
     pub fn as_str(&self) -> Option<&str> {
         match self {
             Self::String(s) => Some(s.as_str()),
@@ -101,51 +115,21 @@ impl PropertyValue {
 // directly through `DslValue` (mirroring the engine's own `serde_json::Value` bridge) is both
 // correct and the natural fit for an untyped recursive value type, and it needs no attributes on
 // the Array/Object variants: recursion is carried by `DslValue` itself, not by field-level nesting.
-fn property_value_to_dsl_value(value: &PropertyValue) -> semio_framework_value::DslValue {
-    match value {
-        PropertyValue::Null => semio_framework_value::DslValue::Null,
-        PropertyValue::Bool(b) => semio_framework_value::DslValue::Bool(*b),
-        PropertyValue::Number(n) => semio_framework_value::DslValue::float(*n),
-        PropertyValue::String(s) => semio_framework_value::DslValue::String(s.clone()),
-        PropertyValue::Array(items) => {
-            let mut out = Vec::with_capacity(items.len());
-            for item in items {
-                out.push(property_value_to_dsl_value(item));
-            }
-            semio_framework_value::DslValue::Array(out)
-        }
-        PropertyValue::Object(map) => {
-            let mut out = Vec::with_capacity(map.len());
-            for (k, v) in map {
-                out.push((k.clone(), property_value_to_dsl_value(v)));
-            }
-            semio_framework_value::DslValue::Object(out)
-        }
-    }
+fn property_value_to_dsl_value(value:&PropertyValue)->semio_framework_value::DslValue{
+ use semio_framework_value::DslValue;match value{
+  PropertyValue::Null=>DslValue::Null,PropertyValue::Bool(value)=>DslValue::Bool(*value),PropertyValue::Number(value)=>DslValue::float(*value),
+  PropertyValue::String(_)|PropertyValue::Integer(_)|PropertyValue::Bytes(_)|PropertyValue::Ref(_)=>DslValue::String(integer_comparison::scalar::encode_owned(value).expect("graph scalar wire encoding").expect("graph scalar wire kind")),
+  PropertyValue::Array(items)=>DslValue::Array(items.iter().map(property_value_to_dsl_value).collect()),
+  PropertyValue::Object(map)=>DslValue::Object(map.iter().map(|(key,value)|(key.clone(),property_value_to_dsl_value(value))).collect()),
+ }
 }
 
-fn dsl_value_to_property_value(value: &semio_framework_value::DslValue) -> PropertyValue {
-    match value {
-        semio_framework_value::DslValue::Null => PropertyValue::Null,
-        semio_framework_value::DslValue::Bool(b) => PropertyValue::Bool(*b),
-        semio_framework_value::DslValue::Number(n) => PropertyValue::Number(n.as_f64()),
-        semio_framework_value::DslValue::String(s) => PropertyValue::String(s.clone()),
-        semio_framework_value::DslValue::Bytes(bytes) => PropertyValue::Array(bytes.iter().map(|byte| PropertyValue::Number(f64::from(*byte))).collect()),
-        semio_framework_value::DslValue::Array(items) => {
-            let mut out = Vec::with_capacity(items.len());
-            for item in items {
-                out.push(dsl_value_to_property_value(item));
-            }
-            PropertyValue::Array(out)
-        }
-        semio_framework_value::DslValue::Object(entries) => {
-            let mut out = PropertyBag::new();
-            for (k, v) in entries {
-                out.insert(k.clone(), dsl_value_to_property_value(v));
-            }
-            PropertyValue::Object(out)
-        }
-    }
+fn dsl_value_to_property_value(value:&semio_framework_value::DslValue)->Result<PropertyValue,semio_framework_value::ValueError>{
+ use semio_framework_value::DslValue;Ok(match value{
+  DslValue::Null=>PropertyValue::Null,DslValue::Bool(value)=>PropertyValue::Bool(*value),DslValue::Number(value)=>integer_comparison::scalar::number_owned(*value),DslValue::String(value)=>integer_comparison::scalar::decode_owned(value)?,DslValue::Bytes(value)=>PropertyValue::Bytes(value.clone()),
+  DslValue::Array(items)=>PropertyValue::Array(items.iter().map(dsl_value_to_property_value).collect::<Result<Vec<_>,_>>()?),
+  DslValue::Object(fields)=>{let mut map=PropertyBag::new();for(key,value)in fields{map.insert(key.clone(),dsl_value_to_property_value(value)?);}PropertyValue::Object(map)}
+ })
 }
 
 semio_framework_dsl_record::native_field_receiving!(PropertyValue);
@@ -171,7 +155,8 @@ impl semio_framework_dsl_record::DslField for PropertyValue {
             Self::Null => View::IntrinsicNull,
             Self::Bool(value) => View::IntrinsicBool(*value),
             Self::Number(value) => View::IntrinsicNumber(semio_framework_value::Number::Float(*value)),
-            Self::String(value) => View::IntrinsicText(value),
+            Self::String(value) if !value.starts_with(integer_comparison::wire::PROPERTY_WIRE_PREFIX) => View::IntrinsicText(value),
+            value @ (Self::String(_) | Self::Integer(_) | Self::Bytes(_) | Self::Ref(_)) => View::IntrinsicTextSource(scalar_projection::view(value)?),
             Self::Array(items) => View::IntrinsicArray(items.len()),
             Self::Object(members) => View::IntrinsicObject(members.len()),
         })
@@ -197,7 +182,7 @@ impl semio_framework_dsl_record::DslField for PropertyValue {
 
     fn from_value(value: &semio_framework_dsl_record::FieldValue) -> Result<Self, String> {
         match value {
-            semio_framework_dsl_record::FieldValue::Value(dsl_value) => Ok(dsl_value_to_property_value(dsl_value)),
+            semio_framework_dsl_record::FieldValue::Value(dsl_value) => dsl_value_to_property_value(dsl_value).map_err(|error|error.to_string()),
             other => Err(format!("expected Value, found {other:?}")),
         }
     }
@@ -225,7 +210,7 @@ impl semio_framework_value::FromValue for PropertyValue {
     fn default_value_controlled(control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<Self,semio_framework_value::ValueError>{control.checkpoint()?;Ok(Self::Null)}
     fn retire_decoded(self){property_control::retire(self)}
     fn from_value(value: semio_framework_value::DslValue) -> Result<Self, semio_framework_value::ValueError> {
-        Ok(dsl_value_to_property_value(&value))
+        dsl_value_to_property_value(&value)
     }
 }
 //#endregion 🔖️ToFromValue
@@ -697,8 +682,9 @@ fn property_value_kind(value: &PropertyValue) -> ValueKind<'_> {
         PropertyValue::Null => ValueKind::Null,
         PropertyValue::Bool(_) => ValueKind::Boolean,
         PropertyValue::Number(_) => ValueKind::Decimal,
+        PropertyValue::Integer(_) => ValueKind::Integer,
         PropertyValue::String(_) => ValueKind::Text,
-        PropertyValue::Array(_) | PropertyValue::Object(_) => ValueKind::Null,
+        PropertyValue::Array(_) | PropertyValue::Object(_) | PropertyValue::Bytes(_) | PropertyValue::Ref(_) => ValueKind::Null,
     }
 }
 

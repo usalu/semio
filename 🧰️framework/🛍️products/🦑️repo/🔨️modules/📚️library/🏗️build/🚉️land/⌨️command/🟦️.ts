@@ -18,7 +18,7 @@ import {landTypecheckBaselineV1} from "../📒️baseline/🔬️typecheck/🟦�
 import {landReleaseV1} from "../✋️hold/🟦️.ts";
 import {landHasJudgeV1,landMergedLinesV1} from "../🧑‍⚖️judged/🟦️.ts";
 import {landBrakeV1} from "../🧯️brake/🟦️.ts";
-import {landNativeBuiltV1,landNativeNoticeV1,landNativeViewV1} from "../🧬️native/🟦️.ts";
+import {landNativeBuiltV1,landNativeNoticeV1,landNativeViewV1,landNativePhaseV1} from "../🧬️native/🟦️.ts";
 import {landTextV1,landUnverifiedKeyV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 import {landCancelV1} from "../✂️child/🟦️.ts";
 import {landLiveTextV1} from "../📖️live-read/🟦️.ts";
@@ -34,10 +34,12 @@ export const landFleetPortsV1=(root:string,environment:NodeJS.ProcessEnv,policy:
 };
 
 /** 🏗️ Says before the gates which files of the changesets are built into the native program; a changeset that cannot be read is left to the landing, which refuses it with its reason. */
-const sayNativeV1=(root:string,directories:readonly string[],policy:LandPolicyV1,language:LandLanguageV1,notice:(line:string)=>void):void=>{
+/** 🧭️ Reports each bounded native scan and checks cancellation before entering it. */
+export const sayNativeV1=(root:string,directories:readonly string[],policy:LandPolicyV1,language:LandLanguageV1,notice:(line:string)=>void,signal:AbortSignal):void=>{
  for(const directory of directories){
-  let line:string|undefined;
-  try{const {entries,bytes}=landChangesetV1(directory,policy);line=landNativeNoticeV1(language,landNativeBuiltV1(root,entries.map(entry=>entry.path),landNativeViewV1(root,entries,bytes)));}catch{continue;}
+  if(signal.aborted)throw refuseLandV1("cancelled","cancelled");notice(landNativePhaseV1(language,"scan-start",directory));
+  let line:string|undefined,changes:ReturnType<typeof landChangesetV1>;try{changes=landChangesetV1(directory,policy);}catch{notice(landNativePhaseV1(language,"scan-done",directory));continue;}
+  if(signal.aborted)throw refuseLandV1("cancelled","cancelled");try{line=landNativeNoticeV1(language,landNativeBuiltV1(root,changes.entries.map(entry=>entry.path),landNativeViewV1(root,changes.entries,changes.bytes)));}catch{}notice(landNativePhaseV1(language,"scan-done",directory));
   if(line!==undefined)notice(line);
  }
 };
@@ -89,10 +91,10 @@ export async function runLandCliV1(root:string,args:readonly string[],environmen
   const options=landArgumentsV1(args),shown=options.language??language,policy=ports.policy??readLandPolicyV1(),cwd=ports.directory??process.cwd(),text=(key:LandTextKeyV1,values:Record<string,string|number>={})=>landTextV1(shown,key,values);
   const keyword=modes.has(options.words[0]!)?options.words[0]!:"apply",rest=modes.has(options.words[0]!)?options.words.slice(1):options.words,lane=options.lane??environment.SEMIO_LAND_LANE??"agent";
   if(keyword==="change"){
-   const [{runChangeCommandV1},{guardPortsV1}]=await Promise.all([import("../../../../🤝️shared-worktree/🧩️change-group/✍️change/🟦️.ts"),import("../../../../🤝️shared-worktree/🧩️change-group/🔌️adapters/🟦️.ts")]);
-   const{tools}=guardPortsV1(root),stopped=new AbortController(),abort=():void=>stopped.abort();
+   const {runChangeCommandV1}=await import("../../../../🤝️shared-worktree/🧩️change-group/✍️change/🟦️.ts"),{guardPortsV1}=await import("../../../../🤝️shared-worktree/🧩️change-group/🔌️adapters/🟦️.ts");
+   const{tools,journal}=guardPortsV1(root),stopped=new AbortController(),abort=():void=>stopped.abort();
    process.once("SIGINT",abort);
-   const outcome=await runChangeCommandV1({root,cwd,words:rest,language:shown,environment,reason:options.reason,tools,signal:stopped.signal}).finally(()=>{process.off("SIGINT",abort);tools.stop();});
+   const outcome=await runChangeCommandV1({root,cwd,words:rest,language:shown,environment,reason:options.reason,tools,journal,signal:stopped.signal,progress:notice}).finally(()=>{process.off("SIGINT",abort);tools.stop();});
    write(options.json?JSON.stringify({version:1,code:outcome.code,lines:outcome.lines},null,2):outcome.lines.join("\n"));
    return outcome.code;
   }
@@ -129,10 +131,9 @@ export async function runLandCliV1(root:string,args:readonly string[],environmen
    return 0;
   }
   if(keyword==="batch"){
-   sayNativeV1(root,rest.map(name=>resolve(cwd,name)),policy,shown,notice);
    const stop=cancelling();
    let batch:LandBatchResultV1;
-   try{batch=await landBatchV1(root,{directories:rest.map(name=>resolve(cwd,name)),template:{options,language:shown,environment}},{notice,signal:stop.signal,...(ports.run??landFleetPortsV1(root,environment,policy,true))},policy);}
+   try{sayNativeV1(root,rest.map(name=>resolve(cwd,name)),policy,shown,notice,stop.signal);batch=await landBatchV1(root,{directories:rest.map(name=>resolve(cwd,name)),template:{options,language:shown,environment}},{notice,signal:stop.signal,...(ports.run??landFleetPortsV1(root,environment,policy,true))},policy);}
    finally{stop.close();}
    const problems=validateLandDocumentV1("BatchResult",batch);
    if(problems.length)throw refuseLandV1("failed","result.invalid",{details:problems.slice(0,3).join("; ")});
@@ -142,11 +143,10 @@ export async function runLandCliV1(root:string,args:readonly string[],environmen
   }
   const verify=keyword==="verify",directory=keyword==="rollback"?undefined:verify?cwd:resolve(cwd,rest[0]??"");
   if(rest.length<1||(directory!==undefined&&!(existsSync(directory)&&statSync(directory).isDirectory())))throw directory===undefined?refuseLandV1("usage","usage"):refuseLandV1("missing","stage.missing",{directory:rest[0]??""});
-  if(keyword!=="rollback"&&!verify)sayNativeV1(root,[directory!],policy,shown,notice);
   const stop=cancelling();
   let result:LandResultV1;
   const skipped:LandKeptV1[]=[];
-  try{result=await landRunV1(root,{mode:keyword==="rollback"?"rollback":keyword==="check"||verify?"check":"land",directory,paths:verify?rest:undefined,id:keyword==="rollback"?rest[0]:undefined,options,language:shown,environment},{notice,signal:stop.signal,...(ports.run??landFleetPortsV1(root,environment,policy,!verify)),skipped:kept=>{skipped.push(kept);}},policy);}
+  try{if(keyword!=="rollback"&&!verify)sayNativeV1(root,[directory!],policy,shown,notice,stop.signal);result=await landRunV1(root,{mode:keyword==="rollback"?"rollback":keyword==="check"||verify?"check":"land",directory,paths:verify?rest:undefined,id:keyword==="rollback"?rest[0]:undefined,options,language:shown,environment},{notice,signal:stop.signal,...(ports.run??landFleetPortsV1(root,environment,policy,!verify)),skipped:kept=>{skipped.push(kept);}},policy);}
   finally{stop.close();}
   const problems=landResultProblemsV1(result);
   if(problems.length)throw refuseLandV1("failed","result.invalid",{details:problems.slice(0,3).join("; ")});

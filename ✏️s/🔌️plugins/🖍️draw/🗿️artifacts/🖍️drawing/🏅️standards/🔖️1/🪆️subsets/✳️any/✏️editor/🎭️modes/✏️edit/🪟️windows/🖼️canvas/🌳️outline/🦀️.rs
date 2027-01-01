@@ -72,7 +72,7 @@ fn position(labels: &DrawingPlayLabels, index: usize, total: usize) -> String {
 }
 
 /// 🗂️ The layer ids in outline order, kept per root layer so a document change walks only the changed roots.
-#[derive(Default)]
+#[derive(Default,semio_framework_value::RetireOwned)]
 pub struct OutlineIndex {
     roots: Vec<Vec<String>>,
     /// 🧮️ Root layers walked so far.

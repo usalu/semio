@@ -12,8 +12,8 @@ pub(super) fn decode(value:&DslValue,control:&mut NativeDecodeControl<'_>)->Resu
   control.begin_stage(0)?;let mut pending=control.allocate_vec(1)?;pending.push(Decode::Enter(value));let mut values=DecodedValue::new(Vec::new(),retire_values::<PropertyValue>);
   while let Some(frame)=pending.pop(){match frame{
    Decode::Enter(value)=>{let value=match value{
-    DslValue::Null=>PropertyValue::Null,DslValue::Bool(value)=>PropertyValue::Bool(*value),DslValue::Number(value)=>PropertyValue::Number(value.as_f64()),DslValue::String(value)=>PropertyValue::String(control.copy_text(value)?),
-    DslValue::Bytes(bytes)=>{let mut output=control.allocate_vec(bytes.len())?;for byte in bytes{output.push(PropertyValue::Number(f64::from(*byte)));control.step()?;}PropertyValue::Array(output)},
+    DslValue::Null=>PropertyValue::Null,DslValue::Bool(value)=>PropertyValue::Bool(*value),DslValue::Number(value)=>super::integer_comparison::scalar::number_controlled(*value,control)?,DslValue::String(value)=>super::integer_comparison::scalar::decode(value,control)?,
+    DslValue::Bytes(bytes)=>{let mut output=DecodedValue::new(control.allocate_vec(bytes.len())?,Vec::<u8>::retire_decoded);for byte in bytes{control.step()?;output.get_mut().push(*byte);}PropertyValue::Bytes(output.take())},
     DslValue::Array(items)=>{grow(&mut pending,control)?;pending.push(Decode::Array(items.len()));for value in items.iter().rev(){grow(&mut pending,control)?;pending.push(Decode::Enter(value));control.step()?;}continue},
     DslValue::Object(items)=>{grow(&mut pending,control)?;pending.push(Decode::Object(items));for(_,value)in items.iter().rev(){grow(&mut pending,control)?;pending.push(Decode::Enter(value));control.step()?;}continue}
    };push(values.get_mut(),value,control)?;},
@@ -29,7 +29,7 @@ pub(super) fn encode(value:&PropertyValue,control:&mut NativeEncodeControl<'_>)-
   control.begin_stage(0)?;let mut pending=control.allocate_vec(1)?;pending.push(Encode::Enter(value));let mut values=DecodedValue::new(Vec::new(),retire_values::<DslValue>);
   while let Some(frame)=pending.pop(){match frame{
    Encode::Enter(value)=>{let value=match value{
-    PropertyValue::Null=>DslValue::Null,PropertyValue::Bool(value)=>DslValue::Bool(*value),PropertyValue::Number(value)=>DslValue::Number(Number::Float(*value)),PropertyValue::String(value)=>DslValue::String(control.copy_text(value)?),
+    PropertyValue::Null=>DslValue::Null,PropertyValue::Bool(value)=>DslValue::Bool(*value),PropertyValue::Number(value)=>DslValue::Number(Number::Float(*value)),PropertyValue::String(_)|PropertyValue::Integer(_)|PropertyValue::Bytes(_)|PropertyValue::Ref(_)=>DslValue::String(super::integer_comparison::scalar::encode(value,control)?.ok_or_else(||ValueError::invariant("graph scalar wire kind"))?),
     PropertyValue::Array(items)=>{grow(&mut pending,control)?;pending.push(Encode::Array(items.len()));for value in items.iter().rev(){grow(&mut pending,control)?;pending.push(Encode::Enter(value));control.step()?;}continue},
     PropertyValue::Object(items)=>{grow(&mut pending,control)?;pending.push(Encode::Object(items));for(_,value)in items.iter().rev(){grow(&mut pending,control)?;pending.push(Encode::Enter(value));control.step()?;}continue}
    };push(values.get_mut(),value,control)?;},

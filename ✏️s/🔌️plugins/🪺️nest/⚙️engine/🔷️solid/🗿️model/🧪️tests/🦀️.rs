@@ -42,6 +42,34 @@ fn retained_model_preparation_yields_and_reuses_geometry() {
 }
 
 #[test]
+fn retarget_instances_are_enumerated_one_credit_at_a_time() {
+    use crate::problem::{SpatialContainer, SpatialPart, SpatialRules};
+    let counts: Vec<u32> = include_str!("instance-preparation.json").split(|c: char| !c.is_ascii_digit()).filter(|s| !s.is_empty()).map(|s| s.parse().unwrap()).collect();
+    let problem = SpatialProblem { parts: counts.into_iter().map(|quantity| SpatialPart::new(SpatialShape::Box { size: [2., 3., 4.] }, quantity)).collect(), containers: vec![SpatialContainer::new(ContainerShape::Box { size: [20.; 3] }, 1)], rules: SpatialRules::default() };
+    let expected: Vec<_> = problem.instances().collect();
+    let old = Arc::new(Model::new(problem.clone()));
+    let weak = Arc::downgrade(&old);
+    let mut cancelled = RetargetModelPreparation::new(problem.clone(), Some(Arc::clone(&old)));
+    assert!(!cancelled.advance(1));
+    drop(old);
+    assert!(weak.upgrade().is_some());
+    drop(cancelled);
+    assert!(weak.upgrade().is_none());
+    let mut work = RetargetModelPreparation::new(problem, None::<&Model>);
+    assert!(!work.advance(0));
+    let mut previous = 0;
+    loop {
+        let done = work.advance(1);
+        let (progress, total) = work.progress();
+        assert!(progress >= previous && progress <= previous + 1 && progress <= total);
+        previous = progress;
+        if done { assert_eq!(progress, total); break; }
+    }
+    let (_, actual) = work.finish().unwrap();
+    assert_eq!(actual, expected);
+}
+
+#[test]
 fn mesh_volume_is_computed_once_for_all_orientations() {
     use crate::problem::{SpatialContainer, SpatialPart, SpatialRules};
     let vertices = vec![[0., 0., 0.], [2., 0., 0.], [0., 3., 0.], [0., 0., 4.]];

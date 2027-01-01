@@ -1,6 +1,6 @@
 //! 🔭️ The two views of one rule graph: what each canvas draws, where, and how every role is marked.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::viewer::rewriting::messages::Message;
 use crate::standards::v1::subsets::any::schema::layout::RuleLayout;
@@ -141,18 +141,24 @@ pub fn rule_view(rule: &Rule, layout: &RuleLayout, side: RuleSide, locale: Local
         view.nodes.push(node_record(node, positions[&node.var], side, locale));
         mark(&mut view.marks, &node.var, node.role, node.group.as_deref().filter(|_| node.role == RuleRole::Forbid));
     }
+    if rule.edges.is_empty() { return view; }
+    let mut visible_ports: HashMap<&str, Option<HashSet<&str>>> = HashMap::with_capacity(rule.nodes.len());
+    for node in &rule.nodes {
+        visible_ports.entry(node.var.as_str()).or_insert_with(|| side.draws(node.role).then(|| {
+            node.ports.iter().filter(|port| draws_port(node, port, side)).map(|port| port.id.as_str()).collect()
+        }));
+    }
+    let ports_at = |node: &str| visible_ports.get(node).and_then(Option::as_ref);
+    let drawn_port = |ports: &HashSet<&str>, port: &Option<String>| port.as_ref().filter(|port| ports.contains(port.as_str())).cloned();
     for edge in rule.edges.iter().filter(|edge| side.draws(edge.role)) {
-        if ![&edge.source.node, &edge.target.node].into_iter().all(|end| rule.node(end).is_some_and(|node| side.draws(node.role))) {
-            continue;
-        }
-        let drawn_port = |node: &str, port: &Option<String>| port.clone().filter(|id| rule.node(node).is_some_and(|node| node.ports.iter().any(|port| &port.id == id && draws_port(node, port, side))));
+        let (Some(source), Some(target)) = (ports_at(&edge.source.node), ports_at(&edge.target.node)) else { continue; };
         if edge.directed { view.directed_edges.insert(edge.var.clone()); }
         view.edges.push(NodeGraphEdgeRecord {
             id: edge.var.clone(),
             source_node_id: edge.source.node.clone(),
-            source_port_id: drawn_port(&edge.source.node, &edge.source.port).unwrap_or_else(|| ANY_OUTPUT.into()),
+            source_port_id: drawn_port(source, &edge.source.port).unwrap_or_else(|| ANY_OUTPUT.into()),
             target_node_id: edge.target.node.clone(),
-            target_port_id: drawn_port(&edge.target.node, &edge.target.port).unwrap_or_else(|| ANY_INPUT.into()),
+            target_port_id: drawn_port(target, &edge.target.port).unwrap_or_else(|| ANY_INPUT.into()),
             label: Some(match (edge.kind.as_deref(), edge.kind_after().filter(|_| side == RuleSide::Right)) {
                 (None, None) => edge.var.clone(),
                 (kind, after) => format!("{}: {}", edge.var, kind_change(kind, after, locale)),

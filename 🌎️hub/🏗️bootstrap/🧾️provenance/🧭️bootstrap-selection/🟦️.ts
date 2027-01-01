@@ -216,7 +216,7 @@ export const TRUSTED_BOOTSTRAP_DEFAULT_PACKAGES = "stdio,stdio-text,gis,note,spa
 /** 🌎️ Every selectable `s` plugin package — the top-level plugins and the stdio family components right after the `stdio`
  * package they depend on — in publication order: a host after every owner it hosts kinds of (the publisher binds a hosted row to
  * the owner's already-published codec rows), so `demonstrator` comes last. */
-const TRUSTED_BOOTSTRAP_ALL_PACKAGES = "stdio,stdio-text,stdio-image,stdio-media,stdio-video,stdio-cad,stdio-bim,stdio-mesh,stdio-pdf,stdio-office,stdio-documents,stdio-semio,stdio-binary,gis,animate,architect,bim,block,cad,dag,draw,energy,fem,flow,forms,imperative,layout,lowpoly,mathematical,norm-energy,norm-eurocode,norm-eurocode-ground,norm-eurocode-structural,norm-eurocode-materials,norm-product-data,note,playbook,procedural,process,puzzle,raster,reasoning,remodel,sequence,shooting,sourcing,space,trinity,vcs,wfc,writer,demonstrator";
+const TRUSTED_BOOTSTRAP_ALL_PACKAGES = "stdio,stdio-text,stdio-image,stdio-media,stdio-video,stdio-cad,stdio-bim,stdio-mesh,stdio-pdf,stdio-office,stdio-documents,stdio-semio,stdio-binary,gis,acoustic,animate,architect,bim,block,cad,dag,draw,energy,fem,flow,forms,imperative,layout,lowpoly,mathematical,norm-energy,norm-eurocode,norm-eurocode-ground,norm-eurocode-structural,norm-eurocode-materials,norm-product-data,note,playbook,procedural,process,puzzle,raster,reasoning,remodel,sequence,shooting,sourcing,space,trinity,vcs,wfc,writer,demonstrator";
 
 /** 🔗️ The fixed linked-package proof profile; additional linked Stdio owners are derived from the authored composition. */
 export const TRUSTED_BOOTSTRAP_LINKED_PACKAGES = "stdio,stdio-text,gis";

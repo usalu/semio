@@ -1,12 +1,13 @@
 /** 🪟️ Routing across two shell roots, a nested editor and an unrelated field. */
 import { expect, test } from "bun:test";
-import { useRef, type ReactNode } from "react";
+import { useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { activeShellRoot, registerShellActivityRoot, useShellKeydown } from "@semio-tech/ui-react";
 import { useShellHeldControlsV1 } from "../../🏛️ShellHost/🚦️held-controls/🟦️.ts";
 import { inputBarrierForRootV1, type InputBarrierV1 } from "../🟦️.ts";
 import cases from "./shells.json";
 import covers from "./covers.json";
+import canvasKeys from "./canvas-keys.json";
 import { createDocumentSwitchesV1, createOpeningStateV1 } from "../../🏛️ShellHost/🔀️document-switch/🟦️.ts";
 import { DocumentSwitchCoverV1 } from "../../🏛️ShellHost/🔀️document-switch/🟦️.tsx";
 
@@ -138,4 +139,41 @@ test("a rejected key releases only its own queue and reports the active locale",
     fireEvent.click(button);
     expect(clicks).toEqual(["used"]);
   } finally { view.unmount(); }
+});
+
+for (const row of canvasKeys) test(row.name, async () => {
+  const keys: string[] = [];
+  const root = { current: null as HTMLDivElement | null };
+  function Editor() {
+    useShellHeldControlsV1(root, "en", () => {});
+    const record = (event: ReactKeyboardEvent) => {
+      keys.push([event.type, event.key, ...(event.shiftKey ? ["Shift"] : []),
+        ...(event.altKey ? ["Alt"] : []), ...(event.repeat ? ["repeat"] : [])].join(":"));
+    };
+    return <div ref={root} onKeyDown={record} onKeyUp={record}>
+      <div id="drawing" data-drawing-surface="" tabIndex={0} role="group" />
+      <input id="text" />
+    </div>;
+  }
+  const view = render(<Editor />);
+  let complete!: () => void;
+  let publish!: () => void;
+  const command = new Promise<void>(resolve => { complete = resolve; });
+  const published = new Promise<void>(resolve => { publish = resolve; });
+  const target = document.getElementById(row.target)!;
+  const barrier = inputBarrierForRootV1(root);
+  const detach = barrier.publishedBy(() => published);
+  try {
+    target.focus();
+    if (!row.idle) barrier.track("setActiveUtility", "user", command);
+    for (const { type, ...event } of row.events) {
+      fireEvent[type === "keydown" ? "keyDown" : "keyUp"](target, { code: event.key, ...event });
+    }
+    expect(keys).toEqual(row.during);
+    if (row.moveFocus) document.getElementById("text")!.focus();
+    await act(async () => { complete(); await command; });
+    expect(keys).toEqual(row.during);
+    await act(async () => { publish(); await published; });
+    await waitFor(() => expect(keys).toEqual(row.after));
+  } finally { complete(); publish(); detach(); view.unmount(); }
 });

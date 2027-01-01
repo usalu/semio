@@ -1,5 +1,6 @@
 /** 🔄️ Board2dHost session sync: the application of events, highlights and snapshots to the board session and the peer registry with its gesture ownership, live mirror pushes and drop preview pushes. */
 import { type Board2dScene } from "@semio-tech/framework";
+import { utf8ByteLength } from "../../🗣️Interpreter/🚚️surface-scene-lanes/🟦️.ts";
 import { type Board2dPeer, type BoardPeerScope } from "../../🪪️WasmSessionLoader/🟦️.tsx";
 import { type BoardCamera, parseBoardCamera } from "../🔬️board-parsing/🟦️.ts";
 import type { BoardLiveMirrorMutations } from "../📡️board-events/🟦️.ts";
@@ -7,6 +8,17 @@ import { type Board2dWasmSession } from "@semio-tech/framework/canvas/react-rend
 
 //#region 🔖️Board2dHost
 //#region Sync
+
+const deferredSnapshotBytes = 256 * 1024;
+
+/** ⏳️ Large snapshots wait for a paint before decoding; resource lanes already declare their UTF-8 bytes. */
+export function shouldDeferBoardSnapshot(scene: Board2dScene): boolean {
+  const units = scene.snapshotJson.length;
+  if (units >= deferredSnapshotBytes) return true;
+  if (units * 3 < deferredSnapshotBytes) return false;
+  const laneBytes = scene.lanes?.find(lane => lane.lane === "snapshot")?.bytes;
+  return (laneBytes ?? utf8ByteLength(scene.snapshotJson)) >= deferredSnapshotBytes;
+}
 /** 🔁️ Applies one scene sync through the demand handle: its calls invalidate the canvas, so every sync of one React
  * commit paints ONE coalesced frame instead of one synchronous full repaint each (ticket 26/09/23 F1: one scene update
  * repainted a board up to 16 times). */
@@ -26,8 +38,9 @@ export function applyBoard2dHighlightedIds(session: Board2dWasmSession | null, s
 
 /** 🔁️ Re-parses the snapshot and silently re-applies selection/camera, since `loadBoardSnapshotJson` resets both to the snapshot's own defaults. */
 export function applySnapshotToSession(session: Board2dWasmSession, scene: Board2dScene, liveCamera?: BoardCamera): boolean {
-  const parsed = session.loadBoardSnapshotJson(scene.snapshotJson);
-  if (!parsed) {
+  try {
+    if (!session.loadBoardSnapshotJson(scene.snapshotJson)) return false;
+  } catch {
     return false;
   }
   if (session.setSelectionIdsJsonSilent) session.setSelectionIdsJsonSilent(scene.selectionJson);
@@ -37,7 +50,7 @@ export function applySnapshotToSession(session: Board2dWasmSession, scene: Board
     if (session.setCameraSilent) session.setCameraSilent(camera.x, camera.y, camera.zoom);
     else session.setCamera(camera.x, camera.y, camera.zoom);
   }
-  return parsed;
+  return true;
 }
 
 //#endregion Sync

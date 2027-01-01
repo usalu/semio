@@ -8,7 +8,7 @@ use semio_s_artifact_raster_raster_model::{
 };
 use semio_s_artifact_raster_raster_mutations::{CreateLayer, RasterMutation};
 use semio_s_artifact_stdio_psd::PsdRect;
-use semio_s_artifact_stdio_psd_document_pixels::{PsdLayerKind, PsdPixelBlend, PsdSemanticLayer};
+use semio_s_artifact_stdio_psd_document_pixels::{PsdLayerKind, PsdSemanticLayer};
 use std::mem::size_of;
 
 /// 🧭️ A validated PSD layer record kind in its original source order.
@@ -223,7 +223,8 @@ impl RasterPsdLayerWork {
         } else {
             None
         };
-        Ok(Self { placement, names: Some(names), frame, visible: event.visible(), opacity: event.opacity(), blend: match event.blend() { PsdPixelBlend::Normal => RasterBlendMode::Normal, PsdPixelBlend::Multiply => RasterBlendMode::Multiply, PsdPixelBlend::Screen => RasterBlendMode::Screen }, mask_enabled, stopped: false })
+        let Some(blend) = RasterBlendMode::ALL.into_iter().find(|mode| mode.name() == event.blend().name()) else { return Err((RasterPsdLayerBuildError::Identity, names)); };
+        Ok(Self { placement, names: Some(names), frame, visible: event.visible(), opacity: event.opacity(), blend, mask_enabled, stopped: false })
     }
 
     /// ⛽️ Quotes the one layer box and the already paid fields moving into it.

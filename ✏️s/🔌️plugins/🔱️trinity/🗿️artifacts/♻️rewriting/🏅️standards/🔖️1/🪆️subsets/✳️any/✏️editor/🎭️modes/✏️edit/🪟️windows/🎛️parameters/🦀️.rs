@@ -15,7 +15,7 @@ const BODY: &str = "trinity-rewriting.parameters";
 /// 🔤️ A bound value as the text its control shows.
 pub fn value_text(value: &PropertyValue) -> String {
     match value {
-        PropertyValue::String(text) => text.clone(),
+        PropertyValue::Integer(text) | PropertyValue::String(text) => text.clone(),
         PropertyValue::Number(number) => number.to_string(),
         PropertyValue::Bool(flag) => flag.to_string(),
         _ => String::new(),
@@ -26,9 +26,13 @@ fn parameter(state: &RewritingSnapshot, spec: &ParameterSpec, preview: Option<&P
     let id = format!("{BODY}.value.{}", spec.name);
     let value = preview.or_else(|| state.parameter_bindings.get(&spec.name)).unwrap_or(&spec.default);
     let args = [("name", spec.name.as_str())];
+    let exact = || field(&format!("{id}.exact"), &format!("{} ({})", spec.name, Message::ExactNumber.text(locale)), &value_text(value), InputKind::Text, "setParameter", &args);
     let control = match (spec.kind, value) {
-        (ParameterKind::Number, PropertyValue::Number(number)) => stepper(&id, &spec.name, *number, "setParameter", &args)?,
-        (ParameterKind::Number, _) => field(&id, &spec.name, &value_text(value), InputKind::Number, "setParameter", &args)?,
+        (ParameterKind::Number, PropertyValue::Number(number)) => stack(&format!("{id}.controls"), true, false, [
+            stepper(&id, &spec.name, *number, "setParameter", &args)?,
+            exact()?,
+        ])?,
+        (ParameterKind::Number, _) => exact()?,
         (ParameterKind::Boolean, value) => switch(&id, &spec.name, matches!(value, PropertyValue::Bool(true)), "setParameter", &args)?,
         (ParameterKind::String, value) => field(&id, &spec.name, &value_text(value), InputKind::Text, "setParameter", &args)?,
     };

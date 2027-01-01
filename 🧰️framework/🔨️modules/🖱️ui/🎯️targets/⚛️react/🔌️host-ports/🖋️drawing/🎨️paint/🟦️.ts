@@ -27,7 +27,7 @@ export function surfaceColor(material: THREE.Material): SurfaceColor {
     base: color ? linear(color) : [1, 1, 1],
     emissive: emissive ? linear(emissive, emissiveIntensity ?? 1) : [0, 0, 0],
     lit: isMeshBasicMaterial !== true,
-    opacity: Math.min(1, Math.max(0, material.opacity)),
+    opacity: material.transparent ? Math.min(1, Math.max(0, material.opacity)) : 1,
   };
 }
 

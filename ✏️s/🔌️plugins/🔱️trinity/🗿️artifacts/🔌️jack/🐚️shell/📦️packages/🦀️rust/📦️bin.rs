@@ -113,7 +113,9 @@ fn format_cell(value: &PropertyValue) -> String {
         PropertyValue::Null => "null".into(),
         PropertyValue::Bool(b) => b.to_string(),
         PropertyValue::Number(n) => n.to_string(),
-        PropertyValue::String(s) => s.clone(),
+        PropertyValue::String(text) | PropertyValue::Integer(text) => text.clone(),
+        PropertyValue::Bytes(bytes) => format!("{bytes:02x?}"),
+        PropertyValue::Ref(id) => format!("ref({id:?})"),
         PropertyValue::Array(a) => format!("[{}]", a.len()),
         PropertyValue::Object(o) => {
             let pairs: Vec<String> = o.iter().map(|(k, v)| format!("{k}={}", format_cell(v))).collect();

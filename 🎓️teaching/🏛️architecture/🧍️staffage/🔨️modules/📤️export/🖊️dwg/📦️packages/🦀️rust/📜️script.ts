@@ -49,7 +49,7 @@ const [command, ...rest] = process.argv.slice(2);
 if (command === "wasm" && rest.length === 0) {
   process.stdout.write(`${wasm()}\n`);
 } else if (command === "test") {
-  process.exitCode = cargo(["test", "--manifest-path", manifest, ...rest]).status;
+  process.exitCode = cargo(["test", "--manifest-path", join(crate, "🧪️cargo", "Cargo.toml"), ...rest]).status;
 } else {
   process.stderr.write(`usage: repo ./📜️script.ts <wasm | test [cargo test args]>; Aufruf: repo ./📜️script.ts <wasm | test [Cargo-Testargumente]> (${dirname(manifest)})\n`);
   process.exitCode = 2;

@@ -5,6 +5,9 @@ pub use prepared_download::OriginalDownloadPages;
 #[path = "📤️original-download-custody/🦀️.rs"]
 mod original_download_custody;
 pub use original_download_custody::OriginalDownloadCustody;
+#[path = "📤️original-media-cursor/🦀️.rs"]
+mod original_media_cursor;
+pub use original_media_cursor::{OriginalIntrinsicMedia, OriginalMediaBuffer, OriginalMediaCursor, OriginalMediaPageCheckpoint, OriginalMediaRecipient};
 pub use semio_plugin_decl_media_ingress::original_media;
 #[path="⚠️turn/🦀️.rs"]
 pub mod media_operation_refusal;
@@ -324,6 +327,23 @@ impl ArtifactMediaExportResult {
     }
 }
 
+/// 📦 A segmented export explicitly authored as intrinsic byte media.
+#[derive(Clone, Debug, semio_framework_value::RetireOwned)]
+pub struct ArtifactIntrinsicMediaExportResult {
+    result: ArtifactMediaExportResult,
+}
+
+impl ArtifactIntrinsicMediaExportResult {
+    /// 🧬 Creates a separately typed intrinsic-byte result from its sealed original pages.
+    pub fn bytes(media_type: MediaType, schema: impl Into<String>, mime_type: impl Into<String>, chunks: ArtifactOutputChunks) -> Result<Self, Fault> {
+        let schema = schema.into();
+        if schema.is_empty() {
+            return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.intrinsic-media-schema"), "intrinsic media schema is empty"));
+        }
+        Ok(Self { result: ArtifactMediaExportResult::structured(media_type, schema, mime_type, chunks)? })
+    }
+}
+
 /// ⬇️ Segmented action output retained by the live app until the host takes every chunk.
 #[derive(semio_framework_value::RetireOwned)]
 pub struct ArtifactDownloadOutput {
@@ -543,7 +563,7 @@ pub enum ArtifactMediaExportPoll {
 
 pub fn validate_media_export_structure(result: &ArtifactMediaExportResult, operation_chunks: &ArtifactOutputChunks, credited_bytes: usize, maximum: usize) -> Result<(), Fault> {
     let actual_bytes = result.schema.len().checked_add(result.chunks.bytes()).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.media-output-overflow"), "media export structural payload byte count overflowed"))?;
-    if !result.chunks.same_operation(operation_chunks) || !result.chunks.is_sealed() || actual_bytes != credited_bytes || actual_bytes > maximum {
+    if !result.chunks.same_operation(operation_chunks) || !result.chunks.is_sealed() || result.chunks.bytes_remaining() != result.chunks.bytes() || actual_bytes != credited_bytes || actual_bytes > maximum {
         return Err(Fault::new(
             FaultOrigin::Framework,
             FaultCode::new("interactive-job.media-output-structure"),

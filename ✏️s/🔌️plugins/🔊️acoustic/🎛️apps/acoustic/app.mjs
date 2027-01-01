@@ -1,3 +1,4 @@
+import { updateMarkup } from "./workspace-dom.mjs";
 import { createSpectrumController, frequencyResponseCsv, binauralCorrelationCsv } from "./spectrum.mjs";
 import { roomModes, modePressureSlice } from "./modes.mjs";
 import { cleanMix, activeMix } from "./mix.mjs";
@@ -11,7 +12,8 @@ import { createCoverageController, coverageCsv } from "./coverage.mjs";
 import { pathKey, preview3d } from "./preview3d.mjs";
 import { MAX_POINTS, validateScene, simulate, sampleDecay, OCTAVE_BANDS } from "./engine.mjs";
 import { createProject, decodeProjectFile, encodeProject, MAX_PROJECT_FILE_BYTES, validProject } from "./project.mjs";
-import { MAX_ROOM_STL_BYTES, decodeRoomStl, encodeRoomStl } from "./room-stl.mjs";
+import { MAX_ROOM_STL_BYTES, STL_LENGTH_UNITS, decodeRoomStl, encodeRoomStl, encodeRoomStlBinary } from "./room-stl.mjs";
+import { MAX_ROOM_OBJ_BYTES, decodeRoomObj, encodeRoomObj } from "./room-obj.mjs";
 import { createAudioPlayer, exportImpulseResponse } from "./audio.mjs";
 
 const words = {
@@ -23,15 +25,30 @@ const words = {
     import: "Import project",
     export: "Export project",
     exportRoom: "Export room (.acoustic)",
-    stlGeometry: "Room geometry",
-    stlImport: "Import STL",
-    stlExport: "Export STL",
-    stlHelp: "STL uses metres and Z up. Import replaces the current room and adds a default source and listener. You can undo the import.",
-    stlInvalid: "Choose a closed rectangular STL with two triangles per face and room dimensions from 0.5 to 100 m.",
-    stlSaved: "Room geometry imported.",
+    geometryTitle: "Room geometry",
+    geometryImport: "Import geometry",
+    geometryExport: "Export geometry",
+    geometryFormat: "Geometry export format",
+    geometryFormatAscii: "STL (ASCII)",
+    geometryFormatBinary: "STL (binary)",
+    geometryFormatObj: "Wavefront OBJ",
+    geometryUnits: "Geometry units",
+    geometryUpAxis: "Import up axis",
+    geometryUpZ: "Z up",
+    geometryUpY: "Y up",
+    geometryUnitauto: "From file header (or metres)",
+    geometryUnitm: "Metres (m)",
+    geometryUnitcm: "Centimetres (cm)",
+    geometryUnitmm: "Millimetres (mm)",
+    geometryUnitft: "Feet (ft)",
+    geometryUnitin: "Inches (in)",
+    geometryHelpFile: "Import a closed rectangular STL or OBJ shell. Choose the file’s up axis. Exports use Z up. Auto reads the Acoustic unit marker and otherwise uses metres. Auto exports metres. Import replaces the room and adds a source and listener. You can undo the import.",
+    geometryInvalid: "Check the units and choose a closed rectangular shell with dimensions from 0.5 to 100 m. Use two triangles per side for STL, or triangles or quads for OBJ.",
+    geometrySaved: "Room geometry imported.",
     clearAudio: "Use test signal",
     cancelWav: "Cancel WAV export",
     cancelled: "Export cancelled.",
+    wavStale: "Impulse export cancelled because the audition changed.",
     invalidEdit: "Source and listening positions must be distinct and inside the room.",
     octaveMetrics: "Octave-band metrics",
     broadband: "Broadband",
@@ -54,6 +71,7 @@ const words = {
     absorption: "Absorption by octave band",
     absorptionHint: "0 reflects all sound · 1 absorbs all sound",
     source: "Sound source",
+    previewSource: "Source",
     listener: "Listener",
     position: "Position",
     power: "Relative power",
@@ -96,6 +114,7 @@ const words = {
     roomSaving: "Saving room change…",
     roomConflict: "Another tab saved a room change. The latest room is shown.",
     roomSynced: "Room updated from another tab.",
+    roomStorageRecovered: "Room storage is available again.",
     privacy: "Your project stays on this device.",
     temperature: "Air temperature",
     speedOfSound: "Speed of sound",
@@ -121,15 +140,30 @@ const words = {
     import: "Projekt importieren",
     export: "Projekt exportieren",
     exportRoom: "Raum exportieren (.acoustic)",
-    stlGeometry: "Raumgeometrie",
-    stlImport: "STL importieren",
-    stlExport: "STL exportieren",
-    stlHelp: "STL verwendet Meter und die Z-Achse zeigt nach oben. Der Import ersetzt den aktuellen Raum und fügt eine Standardquelle und eine Hörposition hinzu. Du kannst den Import rückgängig machen.",
-    stlInvalid: "Wähle ein geschlossenes rechteckiges STL mit zwei Dreiecken pro Fläche und Raummaßen von 0,5 bis 100 m.",
-    stlSaved: "Raumgeometrie importiert.",
+    geometryTitle: "Raumgeometrie",
+    geometryImport: "Geometrie importieren",
+    geometryExport: "Geometrie exportieren",
+    geometryFormat: "Geometrie-Exportformat",
+    geometryFormatAscii: "STL (ASCII)",
+    geometryFormatBinary: "STL (binär)",
+    geometryFormatObj: "Wavefront OBJ",
+    geometryUnits: "Geometrieeinheit",
+    geometryUpAxis: "Hochachse beim Import",
+    geometryUpZ: "Z nach oben",
+    geometryUpY: "Y nach oben",
+    geometryUnitauto: "Aus Dateikopf (sonst Meter)",
+    geometryUnitm: "Meter (m)",
+    geometryUnitcm: "Zentimeter (cm)",
+    geometryUnitmm: "Millimeter (mm)",
+    geometryUnitft: "Fuß (ft)",
+    geometryUnitin: "Zoll (in)",
+    geometryHelpFile: "Importiere eine geschlossene rechteckige STL- oder OBJ-Hülle. Wähle die Hochachse der Datei. Beim Export zeigt die Z-Achse nach oben. Auto übernimmt die Acoustic-Einheit oder verwendet sonst Meter. Auto exportiert in Metern. Der Import ersetzt den Raum und fügt eine Quelle und eine Hörposition hinzu. Du kannst den Import rückgängig machen.",
+    geometryInvalid: "Prüfe die Einheit und wähle eine geschlossene rechteckige Hülle mit Raummaßen von 0,5 bis 100 m. Verwende für STL zwei Dreiecke pro Fläche oder für OBJ Dreiecke oder Vierecke.",
+    geometrySaved: "Raumgeometrie importiert.",
     clearAudio: "Testsignal verwenden",
     cancelWav: "WAV-Export abbrechen",
     cancelled: "Export abgebrochen.",
+    wavStale: "Export der Impulsantwort wegen geänderter Abhörwahl abgebrochen.",
     invalidEdit: "Quellen und Hörpositionen müssen getrennt und innerhalb des Raums liegen.",
     octaveMetrics: "Kennwerte nach Oktavband",
     broadband: "Breitband",
@@ -152,6 +186,7 @@ const words = {
     absorption: "Absorption je Oktavband",
     absorptionHint: "0 reflektiert den gesamten Schall · 1 absorbiert ihn",
     source: "Schallquelle",
+    previewSource: "Quelle",
     listener: "Hörposition",
     position: "Position",
     power: "Relative Leistung",
@@ -194,6 +229,7 @@ const words = {
     roomSaving: "Raumänderung wird gespeichert …",
     roomConflict: "Ein anderer Tab hat den Raum geändert. Der neueste Stand wird angezeigt.",
     roomSynced: "Raumänderung aus einem anderen Tab übernommen.",
+    roomStorageRecovered: "Der Raumspeicher ist wieder verfügbar.",
     privacy: "Dein Projekt bleibt auf diesem Gerät.",
     temperature: "Lufttemperatur",
     speedOfSound: "Schallgeschwindigkeit",
@@ -486,8 +522,8 @@ Object.assign(words.de, {
   scopeAll: "Alle Quellen an dieser Hörposition",
   scopeHelp: "Alle Quellen spielen dasselbe Testsignal oder dieselbe Audiodatei synchron. Die trockene Wiedergabe ignoriert den Quellenbereich.",
 });
-Object.assign(words.en, { mixTitle: "Source mix", mute: "Mute", solo: "Solo", mixHelp: "Mute excludes a source. When any source is soloed, only unmuted solo sources play. The WAV contains the active room mix. Dry playback bypasses the mix.", mixSilent: "All sources are excluded. Room playback is silent and WAV export is unavailable." });
-Object.assign(words.de, { mixTitle: "Quellenmischung", mute: "Stumm", solo: "Solo", mixHelp: "Stumm schließt eine Quelle aus. Bei Solo spielen nur nicht stummgeschaltete Soloquellen. Die WAV-Datei enthält die aktive Raummischung. Die trockene Wiedergabe umgeht die Mischung.", mixSilent: "Alle Quellen sind ausgeschlossen. Die Raumwiedergabe ist stumm und der WAV-Export nicht verfügbar." });
+Object.assign(words.en, { wavModeHelp: "WAV follows the listening mode: Room includes reflections and decay, Direct includes only direct sound, and Dry is a unity impulse at time zero with silence to 20 ms, in both channels at 48 kHz.", mixTitle: "Source mix", mute: "Mute", solo: "Solo", mixHelp: "Mute excludes a source. When any source is soloed, only unmuted solo sources play. The WAV contains the active room mix. Dry playback bypasses the mix.", mixSilent: "All sources are excluded. Room playback is silent and WAV export is unavailable.", mixSilentDry: "All sources are excluded. Dry playback and WAV export bypass the muted mix." });
+Object.assign(words.de, { wavModeHelp: "Die WAV-Datei folgt dem Hörmodus: Raum enthält Reflexionen und Nachhall, Direkt nur den Direktschall und Trocken einen Einheitsimpuls bei null mit Stille bis 20 ms, in beiden Kanälen bei 48 kHz.", mixTitle: "Quellenmischung", mute: "Stumm", solo: "Solo", mixHelp: "Stumm schließt eine Quelle aus. Bei Solo spielen nur nicht stummgeschaltete Soloquellen. Die WAV-Datei enthält die aktive Raummischung. Die trockene Wiedergabe umgeht die Mischung.", mixSilent: "Alle Quellen sind ausgeschlossen. Die Raumwiedergabe ist stumm und der WAV-Export nicht verfügbar.", mixSilentDry: "Alle Quellen sind ausgeschlossen. Trockene Wiedergabe und WAV-Export umgehen die stummgeschaltete Mischung." });
 Object.assign(words.en, { monitor: "Headphone monitor", monitorBroadband: "Broadband", monitorHelp: "Filters live headphone playback only. Room impulse WAV export is unchanged." });
 Object.assign(words.de, { monitor: "Kopfhörer-Abhörfilter", monitorBroadband: "Breitbandig", monitorHelp: "Filtert nur die Kopfhörerwiedergabe. Der WAV-Export der Raumimpulsantwort bleibt unverändert." });
 let monitorBand = "broadband";
@@ -507,7 +543,7 @@ function filteredPairs(pairs) {
 function mixPanel() {
   if (audioScope !== "all") return "";
   const ids = mixIds(), mix = cleanMix(mixes[mixOrigin()], ids), active = activeMix(ids, mix);
-  return `<fieldset class="group"><legend>${t("mixTitle")} · ${t(mixOrigin() === "reference" ? "reference" : "currentRoom")}</legend><p class="hint">${t("mixHelp")}</p>${ids.map((id, i) => `<div class="actions"><span>${t("source")} ${i + 1}</span> ${["muted", "solo"].map((kind) => `<button type="button" class="button" data-action="mix" data-mix-key="${kind}-${i}" data-mix-kind="${kind}" data-mix-index="${i}" aria-label="${t(kind === "muted" ? "mute" : "solo")} · ${t("source")} ${i + 1}" aria-pressed="${mix[kind].includes(id)}" ${state.mode === "dry" ? "disabled" : ""}>${t(kind === "muted" ? "mute" : "solo")}</button>`).join("")}</div>`).join("")}<p class="hint" role="status">${active.length ? "" : t("mixSilent")}</p></fieldset>`;
+  return `<fieldset class="group"><legend>${t("mixTitle")} · ${t(mixOrigin() === "reference" ? "reference" : "currentRoom")}</legend><p class="hint">${t("mixHelp")}</p>${ids.map((id, i) => `<div class="actions"><span>${t("source")} ${i + 1}</span> ${["muted", "solo"].map((kind) => `<button type="button" class="button" data-action="mix" data-mix-key="${kind}-${i}" data-mix-kind="${kind}" data-mix-index="${i}" aria-label="${t(kind === "muted" ? "mute" : "solo")} · ${t("source")} ${i + 1}" aria-pressed="${mix[kind].includes(id)}" ${state.mode === "dry" ? "disabled" : ""}>${t(kind === "muted" ? "mute" : "solo")}</button>`).join("")}</div>`).join("")}<p class="hint" role="status">${active.length ? "" : t(state.mode === "dry" ? "mixSilentDry" : "mixSilent")}</p></fieldset>`;
 }
 function audioPairs(r) {
   const selected = pairOf(r);
@@ -565,7 +601,8 @@ const analysisExport = createAnalysisExportController({ onUpdate: value => {
   if (value.status === "done") downloadAnalysisReport(value);
 } });
 function downloadAnalysisReport(value) {
-  analysisExport.syncScene(state.scene);
+  if (roomEditPending()) return;
+  analysisExport.syncScene(roomState.scene);
   if (analysisExport.current !== value) return;
   download("semio-acoustic-analysis.csv", new Blob([value.csv], { type: "text/csv;charset=utf-8" }));
 }
@@ -580,9 +617,12 @@ function updateAnalysisExport() {
   const save = document.querySelector('[data-action="csv-download"]');
   const active = document.activeElement;
   const moveFocus = running ? active === start : active === cancel || (active === save && value?.status !== "done");
-  if (start) start.disabled = running;
+  if (start) start.disabled = running || roomEditPending();
   if (cancel) cancel.disabled = !running;
-  if (save) save.hidden = value?.status !== "done";
+  if (save) {
+    save.hidden = value?.status !== "done";
+    save.disabled = roomEditPending();
+  }
   if (moveFocus) (running ? cancel : start)?.focus();
   if (status) status.textContent = analysisExportStatus(value);
 }
@@ -600,11 +640,14 @@ function specularKey() {
   return JSON.stringify([state.scene.room, source, receiver?.id, receiver?.position, specularOrder]);
 }
 function specularAvailable(){const {source,receiver}=selected();return !!source&&!!receiver&&specularPairAvailable(state.scene,source.id,receiver.id)}
-function specularPanel(){return '<section class="card analysis-card"><div class="chart-head"><div><h3>'+t('specularTitle')+'</h3><p>'+t('specularHelp')+'</p></div></div><div class="specular-controls"><label class="field"><span>'+t('specularOrder')+'</span><input class="control" data-specular-order type="number" min="2" max="40" step="1" value="'+specularOrder+'"></label><button class="button" data-action="specular-start" '+(!specularAvailable()||specular.value()?.status==='running'?'disabled':'')+'>'+t('specularStart')+'</button><button class="button" data-action="specular-cancel" '+(specular.value()?.status==='running'?'':'disabled')+'>'+t('specularCancel')+'</button><button class="button" data-action="specular-csv" '+(specular.value()?.status==='complete'&&specularRunKey===specularKey()?'':'disabled')+'>'+t('specularCsv')+'</button></div><div id="specular-result"></div></section>'}
+function specularPanel(){return '<section class="card analysis-card"><div class="chart-head"><div><h3>'+t('specularTitle')+'</h3><p>'+t('specularHelp')+'</p></div></div><div class="specular-controls"><label class="field"><span>'+t('specularOrder')+'</span><input class="control" data-specular-order type="number" min="2" max="40" step="1" value="'+specularOrder+'"></label><button class="button" data-action="specular-start" '+(roomEditPending()||!specularAvailable()||specular.value()?.status==='running'?'disabled':'')+'>'+t('specularStart')+'</button><button class="button" data-action="specular-cancel" '+(specular.value()?.status==='running'?'':'disabled')+'>'+t('specularCancel')+'</button><button class="button" data-action="specular-csv" '+(!roomEditPending()&&specular.value()?.status==='complete'&&specularRunKey===specularKey()?'':'disabled')+'>'+t('specularCsv')+'</button></div><div id="specular-result" data-managed-content></div></section>'}
 function updateSpecular(){
   const target=document.querySelector('#specular-result');if(!target)return;
   const value=specular.value(),running=value?.status==='running',available=specularAvailable();
-  const start=document.querySelector('[data-action="specular-start"]'),cancel=document.querySelector('[data-action="specular-cancel"]'),downloadButton=document.querySelector('[data-action="specular-csv"]');if(start)start.disabled=!available||running;if(cancel)cancel.disabled=!running;if(downloadButton)downloadButton.disabled=!(available&&value?.status==='complete'&&specularRunKey===specularKey());
+  const start=document.querySelector('[data-action="specular-start"]'),cancel=document.querySelector('[data-action="specular-cancel"]'),downloadButton=document.querySelector('[data-action="specular-csv"]');
+  if (start) start.disabled = !available || running || roomEditPending();
+  if (cancel) cancel.disabled = !running;
+  if (downloadButton) downloadButton.disabled = roomEditPending() || !(available && value?.status === 'complete' && specularRunKey === specularKey());
   if(!available){target.innerHTML='<p class="hint" role="status">'+t('specularInterior')+'</p>';return}
   if(!value){target.innerHTML='<p class="hint" role="status">'+t('specularReady')+'</p>';return}
   const status=running?t('specularProgress')+': '+value.completed+' / '+value.total:value.status==='complete'?t('specularComplete'):value.status==='cancelled'?t('specularCancelled'):t('specularError');
@@ -616,7 +659,7 @@ function updateSpecular(){
     const rows=[[''+t('broadband'),result.broadband],...result.bands.map(b=>[b.frequency+' Hz',b])];
     content+='<p class="hint">'+t('specularPaths')+': '+result.pathCount+'</p><div class="band-table" tabindex="0" role="region" aria-label="'+t('specularBands')+'"><table><thead><tr><th scope="col">'+t('frequency')+'</th>'+columns.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([label,row])=>'<tr><th scope="row">'+label+'</th>'+cells(row).map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
   }
-  target.innerHTML=content;
+  updateMarkup(target, content);
 }
 function coveragePanel() {
   return (
@@ -646,75 +689,94 @@ function coveragePanel() {
     ]
       .map(([v, k]) => '<option value="' + v + '" ' + (coverageMetric === v ? "selected" : "") + ">" + t(k) + "</option>")
       .join("") +
-    '</select></label><button class="button" data-action="coverage-run">' +
+    '</select></label><button class="button" data-action="coverage-run" ' + (roomEditPending() ? 'disabled' : '') + '>' +
     t("coverageRun") +
     '</button><button class="button" data-action="coverage-cancel" ' +
     (coverage.current?.status === "running" ? "" : "disabled") +
     ">" +
     t("coverageCancel") +
     '</button><button class="button" data-action="coverage-export" ' +
-    (coverage.current?.status === "done" && coverage.current.key === coverageKey() ? "" : "disabled") +
+    (!roomEditPending() && coverage.current?.status === "done" && coverage.current.key === coverageKey() ? "" : "disabled") +
     ">" +
     t("coverageExport") +
-    '</button></div><div id="coverage-result"></div></section>'
+    '</button></div><div id="coverage-result" data-managed-content></div></section>'
   );
 }
-function updateCoverage() {
-  const target = document.querySelector("#coverage-result");
-  if (!target) return;
-  const focused = document.activeElement?.matches?.("[data-coverage-grid]"),
-    result = coverage.current;
-  const exportButton = document.querySelector('[data-action="coverage-export"]');
-  if (exportButton) exportButton.disabled = !(result?.status === "done" && result.key === coverageKey());
-
-  if (!result || result.key !== coverageKey()) {
-    target.innerHTML = '<p class="hint">' + t("coverageWaiting") + "</p>";
-    return;
-  }
-  const count = result.rows.filter(Boolean).length,
-    values = result.rows
-      .flatMap((row) => row || [])
-      .map((c) => c[coverageMetric])
-      .filter(Number.isFinite),
-    min = values.length ? Math.min(...values) : 0,
-    max = values.length ? Math.max(...values) : 0;
-  const status = result.status === "running" ? t("coverageProgress") + ": " + count + " / " + result.grid.rows : result.status === "done" ? t("coverageDone") : result.status === "cancelled" ? t("coverageCancelled") : t("coverageError");
+let coverageView;
+function mountCoverage(target, result) {
+  const { columns, rows } = result.grid;
   let cells = "";
-  for (let row = result.grid.rows - 1; row >= 0; row--)
-    for (let col = 0; col < result.grid.columns; col++) {
-      const cell = result.rows[row]?.[col],
-        value = cell?.[coverageMetric],
-        ratio = Number.isFinite(value) ? (max === min ? 0.5 : (value - min) / (max - min)) : null,
-        index = row * result.grid.columns + col;
-      cells +=
-        '<span aria-hidden="true" data-coverage-cell="' + index + '" class="coverage-cell ' + (index === coverageCell ? "chosen" : "") + '" style="background:' + (ratio === null ? "#e7ebe4" : "hsl(" + (210 - 170 * ratio) + " 50% 53%)") + '"></span>';
+  for (let row = rows - 1; row >= 0; row--) {
+    for (let column = 0; column < columns; column++) {
+      const index = row * columns + column;
+      cells += '<span aria-hidden="true" data-coverage-cell="' + index + '" class="coverage-cell"></span>';
     }
-  const row = Math.floor(coverageCell / result.grid.columns),
-    col = coverageCell % result.grid.columns,
-    cell = result.rows[row]?.[col],
-    value = cell?.[coverageMetric],
-    summary = t("coverageCell") + ": " + (cell ? "x " + number(cell.x, 2) + " m, y " + number(cell.y, 2) + " m, " + (Number.isFinite(value) ? number(value, 1) + " dB" : t("coverageMissing")) : t("coverageMissing"));
+  }
   target.innerHTML =
-    '<p class="hint" role="status">' +
-    status +
-    '</p><p class="hint">' +
+    '<p class="hint" role="status" data-coverage-status></p><p class="hint">' +
     t("coverageKeys") +
     '</p><div class="coverage-grid" role="group" tabindex="0" data-coverage-grid aria-label="' +
     t("coverage") +
     '" aria-describedby="coverage-cell-description" style="grid-template-columns:repeat(' +
-    result.grid.columns +
+    columns +
     ',1fr)">' +
     cells +
-    '</div><p class="hint">' +
-    t("coverageRange") +
-    ": " +
-    (values.length ? number(min, 1) + " – " + number(max, 1) + " dB" : t("coverageMissing")) +
-    '</p><p class="hint" id="coverage-cell-description" aria-live="polite">' +
-    summary +
-    "</p>";
-  if (focused) target.querySelector("[data-coverage-grid]")?.focus();
+    '</div><p class="hint" data-coverage-range></p><p class="hint" id="coverage-cell-description" aria-live="polite"></p>';
+  const items = [];
+  for (const cell of target.querySelectorAll("[data-coverage-cell]")) items[Number(cell.dataset.coverageCell)] = cell;
+  return {
+    key: result.key, target, language, items, colors: [], selected: undefined,
+    status: target.querySelector("[data-coverage-status]"),
+    range: target.querySelector("[data-coverage-range]"),
+    description: target.querySelector("#coverage-cell-description"),
+  };
+}
+function updateCoverage() {
+  const target = document.querySelector("#coverage-result");
+  if (!target) return;
+  const result = coverage.current;
+  const current = result?.key === coverageKey();
+  const exportButton = document.querySelector('[data-action="coverage-export"]');
   const cancel = document.querySelector('[data-action="coverage-cancel"]');
-  if (cancel) cancel.disabled = result.status !== "running";
+  if (exportButton) exportButton.disabled = roomEditPending() || !(current && result.status === "done");
+  if (cancel) cancel.disabled = !(current && result.status === "running");
+  if (!current) {
+    if (coverageView?.target !== target || coverageView.key !== undefined || coverageView.language !== language) {
+      target.innerHTML = '<p class="hint">' + t("coverageWaiting") + "</p>";
+      coverageView = { target, language };
+    }
+    return;
+  }
+  if (coverageView?.target !== target || coverageView.key !== result.key || coverageView.language !== language) coverageView = mountCoverage(target, result);
+  const view = coverageView;
+  const count = result.rows.filter(Boolean).length;
+  const values = result.rows.flatMap(row => (row ?? []).map(cell => cell[coverageMetric])).filter(Number.isFinite);
+  const min = values.length ? Math.min(...values) : 0;
+  const max = values.length ? Math.max(...values) : 0;
+  const status = result.status === "running" ? t("coverageProgress") + ": " + count + " / " + result.grid.rows : result.status === "done" ? t("coverageDone") : result.status === "cancelled" ? t("coverageCancelled") : t("coverageError");
+  const { columns } = result.grid;
+  for (const [index, cell] of view.items.entries()) {
+    const value = result.rows[Math.floor(index / columns)]?.[index % columns]?.[coverageMetric];
+    const color = Number.isFinite(value)
+      ? "hsl(" + (max === min ? 125 : 210 - 170 * (value - min) / (max - min)) + " 50% 53%)"
+      : "#e7ebe4";
+    if (color !== view.colors[index]) {
+      cell.style.backgroundColor = color;
+      view.colors[index] = color;
+    }
+  }
+  if (view.selected !== coverageCell) {
+    view.items[view.selected]?.classList.remove("chosen");
+    view.items[coverageCell]?.classList.add("chosen");
+    view.selected = coverageCell;
+  }
+  const cell = result.rows[Math.floor(coverageCell / columns)]?.[coverageCell % columns];
+  const value = cell?.[coverageMetric];
+  const summary = t("coverageCell") + ": " + (cell ? "x " + number(cell.x, 2) + " m, y " + number(cell.y, 2) + " m, " + (Number.isFinite(value) ? number(value, 1) + " dB" : t("coverageMissing")) : t("coverageMissing"));
+  const range = t("coverageRange") + ": " + (values.length ? number(min, 1) + " – " + number(max, 1) + " dB" : t("coverageMissing"));
+  for (const [node, text] of [[view.status, status], [view.range, range], [view.description, summary]]) {
+    if (node.textContent !== text) node.textContent = text;
+  }
 }
 const viewKey = "semio-acoustic-room-view";
 function browserStorage(name) {
@@ -726,7 +788,10 @@ function browserStorage(name) {
 }
 const viewStorage = browserStorage("sessionStorage");
 let state = createProject();
-const journal = createRoomJournal(state.scene, { store: createRoomStore(browserStorage("indexedDB")) });
+const journal = createRoomJournal(state.scene, {
+  store: createRoomStore(browserStorage("indexedDB")),
+  onRecovery: notifyRoom,
+});
 const roomNotificationKey = roomJournalKey + "-updated";
 const roomUpdates = typeof window !== "undefined" && typeof globalThis.BroadcastChannel === "function"
   ? new BroadcastChannel(roomNotificationKey)
@@ -742,6 +807,10 @@ let roomState = journal.read(),
   clipClock,
   audioLoad = 0,
   projectLoad = 0,
+  geometryUnit = "auto",
+  geometryUpAxis = "z",
+  geometryFormat = "ascii",
+  geometrySelection,
   projectCommit = Promise.resolve(),
   playRevision = 0,
   preparingAudio = false,
@@ -874,7 +943,6 @@ function changeReference(next){
   const persisted=writeReference(referenceScene);
   saveReferenceUndo({before,expected:referenceScene?JSON.stringify(referenceScene):null,restoreAudition,persisted});
   referenceNotice=persisted?(referenceScene?t("referenceSaved"):""):(referenceScene?t("referenceMemory"):t("referenceClearError"));
-  if (wavExport) wavExport.abort();
   updateAudio(result(), true);render();
 }
 function undoReference(){
@@ -886,7 +954,6 @@ function undoReference(){
   auditionReference=!!referenceScene&&(auditionReference||undo.restoreAudition);
   const persisted=writeReference(referenceScene);saveReferenceUndo(null);
   referenceNotice=persisted?t("referenceRestored"):(referenceScene?t("referenceMemory"):t("referenceClearError"));
-  if (wavExport) wavExport.abort();
   updateAudio(result(), true);render();
   if(returnFocus)document.querySelector('[data-action="reference-capture"]')?.focus();
 }
@@ -939,7 +1006,7 @@ function comparisonPanel() {
     t("compare") +
     "</h3><p>" +
     t("comparisonHelp") +
-    '</p></div></div><div class="actions"><button class="button" data-action="reference-capture">' +
+    '</p></div></div><div class="actions"><button class="button" data-action="reference-capture" ' + (roomEditPending() ? 'disabled' : '') + '>' +
     t("captureReference") +
     '</button><button class="button" data-action="reference-clear" ' +
     (data ? "" : "disabled") +
@@ -1040,20 +1107,20 @@ async function receiveRoom(announce = true) {
     return;
   }
   if (snapshot.revision < roomState.revision || (snapshot.revision === roomState.revision && snapshot.durable === roomState.durable)) return;
+  const restoredStorage = !roomState.durable && snapshot.durable;
   adoptRoom(snapshot);
-  if (announce) roomNotice = t("roomSynced");
+  if (announce) roomNotice = snapshot.durable ? t(restoredStorage ? "roomStorageRecovered" : "roomSynced") : "";
   updateAudio(render());
 }
 
 function notifyRoom(revision) {
-  if (roomUpdates) roomUpdates.postMessage(revision);
-  else {
-    try { browserStorage("localStorage")?.setItem(roomNotificationKey, String(revision)); }
-    catch {}
-  }
+  try {
+    if (roomUpdates) roomUpdates.postMessage(revision);
+    else browserStorage("localStorage")?.setItem(roomNotificationKey, String(revision));
+  } catch {}
 }
 
-async function applyRoomEvent(event, proposed) {
+async function applyRoomEvent(event, proposed, onAccepted) {
   if (roomPending) {
     render();
     return false;
@@ -1066,6 +1133,7 @@ async function applyRoomEvent(event, proposed) {
   const outcome = await journal.submit(expected, event);
   roomPending = false;
   const latest = journal.read();
+  if (outcome.accepted) onAccepted?.();
   adoptRoom(latest);
   if (!outcome.accepted && latest.revision !== expected) roomNotice = t("roomConflict");
   updateAudio(render());
@@ -1073,16 +1141,23 @@ async function applyRoomEvent(event, proposed) {
   if (roomSyncQueued) void receiveRoom();
   return outcome.accepted;
 }
-async function commit(next) {
+async function commit(next, { imported = false } = {}) {
+  if (imported && roomPending) return false;
   if (validateScene(next.scene).length) {
     message = t("invalidEdit");
     render();
     return false;
   }
+  const acceptImport = imported ? () => {
+    state = next;
+    mixes.current = { muted: [], solo: [] };
+    saveMix();
+  } : undefined;
   if (JSON.stringify(next.scene) !== JSON.stringify(state.scene)) {
-    return applyRoomEvent({ kind: "room.changed", scene: next.scene }, next);
+    return applyRoomEvent({ kind: "room.changed", scene: next.scene }, imported ? undefined : next, acceptImport);
   }
-  state = next;
+  if (acceptImport) acceptImport();
+  else state = next;
   saveView();
   updateAudio(render());
   return true;
@@ -1133,13 +1208,18 @@ Object.assign(words.en, { spectrumTitle: "Headphone frequency response", spectru
 Object.assign(words.de, { spectrumTitle: "Kopfhörer-Frequenzgang", spectrumHelp: "Vollständige modellierte Raumimpulsantwort des gewählten Raums und der Quellenmischung. Mittlere Energie in Sechstoktaven, in dB relativ zu Eins. Dies ist kein gemessener Schalldruckpegel und enthält den Kopfhörer-Abhörfilter nicht.", spectrumStart: "Frequenzgang berechnen", spectrumCancel: "Berechnung abbrechen", spectrumReady: "Frequenzgang für die aktuelle Auswahl berechnen.", spectrumRunning: "Frequenzgang wird berechnet", spectrumComplete: "Frequenzgang berechnet", spectrumCancelled: "Berechnung abgebrochen", spectrumError: "Frequenzgang nicht verfügbar", spectrumNoSources: "Mindestens eine Quelle für diesen Frequenzgang auswählen.", spectrumContext: "Abhörwahl", spectrumInspect: "Frequenz untersuchen", spectrumCsv: "Frequenzgang als CSV herunterladen", spectrumLeft: "Linkes Ohr · durchgezogen", spectrumRight: "Rechtes Ohr · gestrichelt", spectrumResolution: "FFT-Auflösung", spectrumRate: "Abtastrate", spectrumUnavailable: "Nicht verfügbar" });
 let spectrumRunKey = null, spectrumIndex = 0;
 const spectrum = createSpectrumController({ onChange: () => updateSpectrum() });
-function spectrumInput() {
-  const value = audition(result());
+function spectrumInput(r = result()) {
+  const value = audition(r);
   return value.pair && value.analysis && (!Array.isArray(value.pairs) || value.pairs.length) ? value : null;
 }
-function spectrumKey() {
-  const value = spectrumInput();
+function impulseSelectionKey(value) {
   return value ? JSON.stringify([mixOrigin(), audioScope, value.pair.receiverHeading, value.pairs, value.analysis.bands]) : null;
+}
+function wavSelectionKey(value) {
+  return state.mode === "dry" ? JSON.stringify(["dry"]) : value ? JSON.stringify([state.mode, impulseSelectionKey(value)]) : null;
+}
+function spectrumKey() {
+  return impulseSelectionKey(spectrumInput());
 }
 Object.assign(words.en, { iaccTitle: "Headphone interaural correlation", iaccHelp: "Maximum absolute normalized correlation between the rendered left and right ear signals, searched within ±1 ms. A higher value means greater similarity; it is not a spatial-quality score. Early is 0–80 ms after the earliest direct arrival, late is 80 ms to the end, and full covers the response from that arrival. A positive lag means the right ear follows. A dash means either ear has insufficient energy. This uses the full modeled room impulse, without the headphone monitor filter.", iaccStart: "Calculate correlation", iaccCancel: "Cancel correlation", iaccReady: "Calculate correlation for the current audition.", iaccRunning: "Calculating correlation", iaccComplete: "Correlation calculated", iaccCancelled: "Correlation cancelled", iaccError: "Correlation unavailable", iaccCsv: "Download correlation CSV", iaccEarly: "Early", iaccLate: "Late", iaccFull: "Full", iaccCoefficient: "Correlation", iaccLag: "Lag (ms)", iaccOnset: "Direct onset", iaccDuration: "Rendered duration" });
 Object.assign(words.de, { iaccTitle: "Interaurale Kopfhörerkorrelation", iaccHelp: "Maximale absolute normalisierte Korrelation der modellierten Signale am linken und rechten Ohr innerhalb ±1 ms. Ein höherer Wert bedeutet größere Ähnlichkeit und ist keine Bewertung der Raumqualität. Früh: 0–80 ms nach der frühesten Direktankunft, spät: 80 ms bis zum Ende, gesamt: ab dieser Ankunft. Ein positiver Zeitversatz bedeutet, dass das rechte Ohr folgt. Ein Strich bedeutet unzureichende Energie an mindestens einem Ohr. Verwendet wird die vollständige Raumimpulsantwort ohne Kopfhörer-Abhörfilter.", iaccStart: "Korrelation berechnen", iaccCancel: "Berechnung abbrechen", iaccReady: "Korrelation für die aktuelle Auswahl berechnen.", iaccRunning: "Korrelation wird berechnet", iaccComplete: "Korrelation berechnet", iaccCancelled: "Berechnung abgebrochen", iaccError: "Korrelation nicht verfügbar", iaccCsv: "Korrelation als CSV herunterladen", iaccEarly: "Früh", iaccLate: "Spät", iaccFull: "Gesamt", iaccCoefficient: "Korrelation", iaccLag: "Zeitversatz (ms)", iaccOnset: "Direktankunft", iaccDuration: "Berechnete Dauer" });
@@ -1151,14 +1231,14 @@ function auditionContext(input) {
   return `${t("spectrumContext")}: ${t(mixOrigin() === "reference" ? "reference" : "currentRoom")} · ${t(audioScope === "all" ? "scopeAll" : "scopeSelected")} · ${pairs.map((pair) => pair.sourceId).join(", ")} → ${input.pair.receiverId}`;
 }
 function iaccPanel() {
-  return `<section class="card analysis-card" data-iacc-panel><div class="chart-head"><div><h3>${t("iaccTitle")}</h3><p>${t("iaccHelp")}</p></div></div><div class="actions"><button class="button" data-action="iacc-start">${t("iaccStart")}</button><button class="button" data-action="iacc-cancel" disabled>${t("iaccCancel")}</button></div><p class="hint" data-iacc-context></p><div data-iacc-result></div></section>`;
+  return `<section class="card analysis-card" data-iacc-panel><div class="chart-head"><div><h3>${t("iaccTitle")}</h3><p>${t("iaccHelp")}</p></div></div><div class="actions"><button class="button" data-action="iacc-start">${t("iaccStart")}</button><button class="button" data-action="iacc-cancel" disabled>${t("iaccCancel")}</button></div><p class="hint" data-iacc-context></p><div data-iacc-result data-managed-content></div></section>`;
 }
-function updateIacc() {
+function updateIacc(input = spectrumInput()) {
   const target = document.querySelector("[data-iacc-result]"); if (!target) return;
-  const value = iacc.value(), running = value?.status === "running", input = spectrumInput();
+  const value = iacc.value(), running = value?.status === "running";
   const context = document.querySelector("[data-iacc-context]"); if (context) context.textContent = auditionContext(input);
   const start = document.querySelector('[data-action="iacc-start"]'), cancel = document.querySelector('[data-action="iacc-cancel"]');
-  if (start) start.disabled = !input || running;
+  if (start) start.disabled = !input || running || roomEditPending();
   if (cancel) cancel.disabled = !running;
   if (!input) { target.innerHTML = `<p class="hint" role="status">${t("spectrumNoSources")}</p>`; return; }
   if (!value) { target.innerHTML = `<p class="hint" role="status">${t("iaccReady")}</p>`; return; }
@@ -1169,12 +1249,12 @@ function updateIacc() {
     const result = value.result, fields = ["early", "late", "full"];
     const headings = fields.flatMap((field) => [t({early:"iaccEarly",late:"iaccLate",full:"iaccFull"}[field]) + " · " + t("iaccCoefficient"), t({early:"iaccEarly",late:"iaccLate",full:"iaccFull"}[field]) + " · " + t("iaccLag")]);
     const format = (v, digits) => Number.isFinite(v) ? number(v, digits) : "—";
-    content += `<button class="button" data-action="iacc-csv">${t("iaccCsv")}</button><p class="hint">${t("iaccOnset")}: ${number(result.onsetSeconds * 1000, 1)} ms · ${t("iaccDuration")}: ${number(result.durationSeconds, 2)} s · ${t("spectrumRate")}: ${number(result.sampleRate, 0)} Hz</p><div class="spectrum-table" tabindex="0" role="region" aria-label="${t("iaccTitle")}"><table><thead><tr><th scope="col">${t("frequency")} (Hz)</th>${headings.map((label)=>`<th scope="col">${label}</th>`).join("")}</tr></thead><tbody>${result.bands.map((band)=>`<tr data-iacc-row><th scope="row">${band.frequencyHz === null ? t("broadband") : number(band.frequencyHz, 0)}</th>${fields.map((field)=>`<td>${format(band[field]?.coefficient, 3)}</td><td>${format(band[field]?.lagSeconds == null ? null : band[field].lagSeconds * 1000, 3)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    content += `<button class="button" data-action="iacc-csv" ${roomEditPending() ? "disabled" : ""}>${t("iaccCsv")}</button><p class="hint">${t("iaccOnset")}: ${number(result.onsetSeconds * 1000, 1)} ms · ${t("iaccDuration")}: ${number(result.durationSeconds, 2)} s · ${t("spectrumRate")}: ${number(result.sampleRate, 0)} Hz</p><div class="spectrum-table" tabindex="0" role="region" aria-label="${t("iaccTitle")}"><table><thead><tr><th scope="col">${t("frequency")} (Hz)</th>${headings.map((label)=>`<th scope="col">${label}</th>`).join("")}</tr></thead><tbody>${result.bands.map((band)=>`<tr data-iacc-row><th scope="row">${band.frequencyHz === null ? t("broadband") : number(band.frequencyHz, 0)}</th>${fields.map((field)=>`<td>${format(band[field]?.coefficient, 3)}</td><td>${format(band[field]?.lagSeconds == null ? null : band[field].lagSeconds * 1000, 3)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   }
-  target.innerHTML = content;
+  updateMarkup(target, content);
 }
 function spectrumPanel() {
-  return `<section class="card analysis-card" data-spectrum-panel><div class="chart-head"><div><h3>${t("spectrumTitle")}</h3><p>${t("spectrumHelp")}</p></div></div><div class="actions"><button class="button" data-action="spectrum-start">${t("spectrumStart")}</button><button class="button" data-action="spectrum-cancel" disabled>${t("spectrumCancel")}</button></div><p class="hint" data-spectrum-context></p><div data-spectrum-result></div></section>`;
+  return `<section class="card analysis-card" data-spectrum-panel><div class="chart-head"><div><h3>${t("spectrumTitle")}</h3><p>${t("spectrumHelp")}</p></div></div><div class="actions"><button class="button" data-action="spectrum-start">${t("spectrumStart")}</button><button class="button" data-action="spectrum-cancel" disabled>${t("spectrumCancel")}</button></div><p class="hint" data-spectrum-context></p><div data-spectrum-result data-managed-content></div></section>`;
 }
 function spectrumText(band) {
   const level = (value) => Number.isFinite(value) ? number(value, 1) + " dB" : t("spectrumUnavailable");
@@ -1193,15 +1273,15 @@ function inspectSpectrum(input) {
     marker.setAttribute("x1", x); marker.setAttribute("x2", x);
   }
 }
-function updateSpectrum() {
+function updateSpectrum(input = spectrumInput()) {
   const target = document.querySelector("[data-spectrum-result]"); if (!target) return;
-  const value = spectrum.value(), running = value?.status === "running", input = spectrumInput(), available = !!input;
+  const value = spectrum.value(), running = value?.status === "running", available = !!input;
   const context = document.querySelector("[data-spectrum-context]");
   if (context) {
     context.textContent = auditionContext(input);
   }
   const start = document.querySelector('[data-action="spectrum-start"]'), cancel = document.querySelector('[data-action="spectrum-cancel"]');
-  if (start) start.disabled = !available || running;
+  if (start) start.disabled = !available || running || roomEditPending();
   if (cancel) cancel.disabled = !running;
   if (!available) { target.innerHTML = `<p class="hint" role="status">${t("spectrumNoSources")}</p>`; return; }
   if (!value) { target.innerHTML = `<p class="hint" role="status">${t("spectrumReady")}</p>`; return; }
@@ -1216,9 +1296,9 @@ function updateSpectrum() {
     const y = (v) => 120 - 90 * (v - lo) / span;
     const line = (ear) => { let open = false; return data.map((band) => { const v = band[ear]; if (!Number.isFinite(v)) { open = false; return ""; } const point = (open ? "L" : "M") + x(band.frequencyHz) + " " + y(v); open = true; return point; }).join(" "); };
     const shown = (v) => Number.isFinite(v) ? number(v, 1) : "—";
-    content += `<button class="button" data-action="spectrum-csv">${t("spectrumCsv")}</button><p class="hint">${t("spectrumLeft")} · ${t("spectrumRight")} · ${t("spectrumResolution")}: ${number(value.result.resolutionHz, 1)} Hz · ${t("spectrumRate")}: ${number(value.result.sampleRate, 0)} Hz</p><svg class="spectrum-chart" viewBox="0 0 600 155" aria-hidden="true"><path d="M45 25V120H555" class="axis"/><path d="${line("leftDb")}" class="left"/><path d="${line("rightDb")}" class="right"/><line data-spectrum-marker x1="${x(data[spectrumIndex].frequencyHz)}" x2="${x(data[spectrumIndex].frequencyHz)}" y1="25" y2="120" class="marker"/><text x="45" y="18">${shown(hi)} dB</text><text x="45" y="140">${shown(lo)} dB · ${number(data[0].frequencyHz, 0)} Hz</text><text x="555" y="140" text-anchor="end">${number(data.at(-1).frequencyHz, 0)} Hz</text></svg><label class="field"><span>${t("spectrumInspect")}</span><input class="range" type="range" min="0" max="${data.length - 1}" step="1" value="${spectrumIndex}" data-spectrum-inspect aria-valuetext="${escapeHtml(spectrumText(data[spectrumIndex]))}"></label><p class="hint" data-spectrum-value aria-live="polite">${spectrumText(data[spectrumIndex])}</p><div class="spectrum-table" tabindex="0" role="region" aria-label="${t("spectrumTitle")}"><table><thead><tr><th scope="col">${t("frequency")} (Hz)</th><th scope="col">${t("spectrumLeft")} (dB)</th><th scope="col">${t("spectrumRight")} (dB)</th></tr></thead><tbody>${data.map((band) => `<tr data-spectrum-row><th scope="row">${number(band.frequencyHz, 1)}</th><td>${shown(band.leftDb)}</td><td>${shown(band.rightDb)}</td></tr>`).join("")}</tbody></table></div>`;
+    content += `<button class="button" data-action="spectrum-csv" ${roomEditPending() ? "disabled" : ""}>${t("spectrumCsv")}</button><p class="hint">${t("spectrumLeft")} · ${t("spectrumRight")} · ${t("spectrumResolution")}: ${number(value.result.resolutionHz, 1)} Hz · ${t("spectrumRate")}: ${number(value.result.sampleRate, 0)} Hz</p><svg class="spectrum-chart" viewBox="0 0 600 155" aria-hidden="true"><path d="M45 25V120H555" class="axis"/><path d="${line("leftDb")}" class="left"/><path d="${line("rightDb")}" class="right"/><line data-spectrum-marker x1="${x(data[spectrumIndex].frequencyHz)}" x2="${x(data[spectrumIndex].frequencyHz)}" y1="25" y2="120" class="marker"/><text x="45" y="18">${shown(hi)} dB</text><text x="45" y="140">${shown(lo)} dB · ${number(data[0].frequencyHz, 0)} Hz</text><text x="555" y="140" text-anchor="end">${number(data.at(-1).frequencyHz, 0)} Hz</text></svg><label class="field"><span>${t("spectrumInspect")}</span><input class="range" type="range" min="0" max="${data.length - 1}" step="1" value="${spectrumIndex}" data-spectrum-inspect aria-valuetext="${escapeHtml(spectrumText(data[spectrumIndex]))}"></label><p class="hint" data-spectrum-value aria-live="polite">${spectrumText(data[spectrumIndex])}</p><div class="spectrum-table" tabindex="0" role="region" aria-label="${t("spectrumTitle")}"><table><thead><tr><th scope="col">${t("frequency")} (Hz)</th><th scope="col">${t("spectrumLeft")} (dB)</th><th scope="col">${t("spectrumRight")} (dB)</th></tr></thead><tbody>${data.map((band) => `<tr data-spectrum-row><th scope="row">${number(band.frequencyHz, 1)}</th><td>${shown(band.leftDb)}</td><td>${shown(band.rightDb)}</td></tr>`).join("")}</tbody></table></div>`;
   }
-  target.innerHTML = content;
+  updateMarkup(target, content);
 }
 function updateAudio(r = result(), isolate = false) {
   const { analysis, pairs, pair } = audition(r);
@@ -1317,7 +1397,7 @@ function arrivalChart(p) {
   const arrivals = [p.direct, ...p.reflections],
     maxTime = arrivalsTransport.duration,
     maxEnergy = Math.max(...arrivals.map((a) => a.energy), 0.000001);
-  return `<svg class="chart" viewBox="0 0 600 150" role="img" aria-label="${t("arrivals")}"><path d="M45 120H560 M45 25V120" stroke="#dce6da"/>${arrivals.map((a, i) => `<line x1="${45 + (a.delay / maxTime) * 500}" y1="120" x2="${45 + (a.delay / maxTime) * 500}" y2="${120 - (a.energy / maxEnergy) * 90}" stroke="${i ? "#d2a06c" : "#477c63"}" stroke-width="3"/>`).join("")}<line data-arrival-cursor x1="${45 + (arrivalsTransport.position / maxTime) * 500}" x2="${45 + (arrivalsTransport.position / maxTime) * 500}" y1="15" y2="120" stroke="#1b4335" stroke-width="2"/><text x="45" y="142" fill="#55645a" font-size="10">0 ms</text><text x="560" y="142" text-anchor="end" fill="#55645a" font-size="10">${number(maxTime * 1000, 1)} ms</text></svg><div class="arrival-transport"><button class="button" data-action="arrival-play">${t(arrivalsTransport.playing ? "arrivalPause" : "arrivalPlay")}</button><button class="button" data-action="arrival-export">${t("arrivalExport")}</button><label class="field"><span>${t("arrivalPosition")} <b data-arrival-time>${number(arrivalsTransport.position * 1000, 1)} / ${number(maxTime * 1000, 1)} ms</b></span><input type="range" class="range" data-arrival-seek min="0" max="${maxTime}" step="0.001" value="${arrivalsTransport.position}" aria-valuetext="${number(arrivalsTransport.position * 1000, 1)} ms"></label></div><p class="hint">${t("arrivalTransportHelp")}</p>`;
+  return `<svg class="chart" viewBox="0 0 600 150" role="img" aria-label="${t("arrivals")}"><path d="M45 120H560 M45 25V120" stroke="#dce6da"/>${arrivals.map((a, i) => `<line x1="${45 + (a.delay / maxTime) * 500}" y1="120" x2="${45 + (a.delay / maxTime) * 500}" y2="${120 - (a.energy / maxEnergy) * 90}" stroke="${i ? "#d2a06c" : "#477c63"}" stroke-width="3"/>`).join("")}<line data-arrival-cursor x1="${45 + (arrivalsTransport.position / maxTime) * 500}" x2="${45 + (arrivalsTransport.position / maxTime) * 500}" y1="15" y2="120" stroke="#1b4335" stroke-width="2"/><text x="45" y="142" fill="#55645a" font-size="10">0 ms</text><text x="560" y="142" text-anchor="end" fill="#55645a" font-size="10">${number(maxTime * 1000, 1)} ms</text></svg><div class="arrival-transport"><button class="button" data-action="arrival-play">${t(arrivalsTransport.playing ? "arrivalPause" : "arrivalPlay")}</button><button class="button" data-action="arrival-export" ${roomEditPending() ? "disabled" : ""}>${t("arrivalExport")}</button><label class="field"><span>${t("arrivalPosition")} <b data-arrival-time>${number(arrivalsTransport.position * 1000, 1)} / ${number(maxTime * 1000, 1)} ms</b></span><input type="range" class="range" data-arrival-seek min="0" max="${maxTime}" step="0.001" value="${arrivalsTransport.position}" aria-valuetext="${number(arrivalsTransport.position * 1000, 1)} ms"></label></div><p class="hint">${t("arrivalTransportHelp")}</p>`;
 }
 Object.assign(words.en,{centreTime:'Centre time Ts'});
 Object.assign(words.de,{centreTime:'Schwerpunktzeit Ts'});
@@ -1409,7 +1489,7 @@ function modesPanel(room) {
   if (!modes.some((mode) => id(mode) === selectedMode)) selectedMode = modes.length ? id(modes[0]) : null;
   const selected = modes.find((mode) => id(mode) === selectedMode);
   const stems = [...modes.filter((mode) => id(mode) !== selectedMode), ...modes.filter((mode) => id(mode) === selectedMode)].map((mode) => `<line data-mode-stem="${id(mode)}" x1="${30 + 540 * mode.frequencyHz / modesCeiling}" x2="${30 + 540 * mode.frequencyHz / modesCeiling}" y1="74" y2="${id(mode) === selectedMode ? 22 : 40}" class="${id(mode) === selectedMode ? "selected" : ""}"/>`).join("");
-  return `<section class="card analysis-card" data-room-modes><div class="chart-head"><div><h3>${t("modesTitle")}</h3><p>${t("modesHelp")}</p></div></div><label class="field modes-ceiling"><span>${t("modesCeiling")}</span><input class="control" type="number" min="50" max="500" step="1" value="${modesCeiling}" data-mode-ceiling></label><button class="button" data-action="modes-csv">${t("modesCsv")}</button><p class="hint">${t("modesCsvHelp")}</p><svg class="modes-chart" viewBox="0 0 600 100" aria-hidden="true"><line x1="30" x2="570" y1="74" y2="74" class="axis"/><g>${stems}</g><text x="30" y="94">0 Hz</text><text x="570" y="94" text-anchor="end">${modesCeiling} Hz</text></svg><p class="hint" data-mode-summary aria-live="polite">${selected ? modeSummary(selected) : t("modesEmpty")}</p>${truncated ? `<p class="hint">${t("modesTruncated")}</p>` : ""}${modes.length ? `<div class="modes-table" role="radiogroup" aria-label="${t("modesSelect")}"><table><thead><tr><th scope="col">${t("modesSelect")}</th><th scope="col">${t("modesIndices")}</th><th scope="col">${t("frequency")} (Hz)</th><th scope="col">${t("modesKind")}</th></tr></thead><tbody>${modes.map((mode) => `<tr><td><input type="radio" name="room-mode" data-mode-id="${id(mode)}" aria-label="${t("modesSelect")} (${mode.indices.join(", ")}) · ${number(mode.frequencyHz, 1)} Hz · ${modeKind(mode)}" ${id(mode) === selectedMode ? "checked" : ""}></td><th scope="row">(${mode.indices.join(", ")})</th><td data-mode-frequency>${number(mode.frequencyHz, 1)}</td><td>${modeKind(mode)}</td></tr>`).join("")}</tbody></table></div>` : ""}${shapePanel(room, selected)}</section>`;
+  return `<section class="card analysis-card" data-room-modes><div class="chart-head"><div><h3>${t("modesTitle")}</h3><p>${t("modesHelp")}</p></div></div><label class="field modes-ceiling"><span>${t("modesCeiling")}</span><input class="control" type="number" min="50" max="500" step="1" value="${modesCeiling}" data-mode-ceiling></label><button class="button" data-action="modes-csv" ${roomEditPending() ? "disabled" : ""}>${t("modesCsv")}</button><p class="hint">${t("modesCsvHelp")}</p><svg class="modes-chart" viewBox="0 0 600 100" aria-hidden="true"><line x1="30" x2="570" y1="74" y2="74" class="axis"/><g>${stems}</g><text x="30" y="94">0 Hz</text><text x="570" y="94" text-anchor="end">${modesCeiling} Hz</text></svg><p class="hint" data-mode-summary aria-live="polite">${selected ? modeSummary(selected) : t("modesEmpty")}</p>${truncated ? `<p class="hint">${t("modesTruncated")}</p>` : ""}${modes.length ? `<div class="modes-table" role="radiogroup" aria-label="${t("modesSelect")}"><table><thead><tr><th scope="col">${t("modesSelect")}</th><th scope="col">${t("modesIndices")}</th><th scope="col">${t("frequency")} (Hz)</th><th scope="col">${t("modesKind")}</th></tr></thead><tbody>${modes.map((mode) => `<tr><td><input type="radio" name="room-mode" data-mode-id="${id(mode)}" aria-label="${t("modesSelect")} (${mode.indices.join(", ")}) · ${number(mode.frequencyHz, 1)} Hz · ${modeKind(mode)}" ${id(mode) === selectedMode ? "checked" : ""}></td><th scope="row">(${mode.indices.join(", ")})</th><td data-mode-frequency>${number(mode.frequencyHz, 1)}</td><td>${modeKind(mode)}</td></tr>`).join("")}</tbody></table></div>` : ""}${shapePanel(room, selected)}</section>`;
 }
 
 Object.assign(words.en, { airHumidity: "Relative humidity", airEnabled: "Include air absorption", airHelp: "ISO 9613-1 at octave centers, 101.325 kPa. Humidity remains stored when absorption is off.", airCoefficient: "Air attenuation" });
@@ -1440,23 +1520,53 @@ Object.assign(words.en,{guideTitle:'Guided setup',guideIntro:'Use these steps to
 Object.assign(words.de,{guideTitle:'Geführte Einrichtung',guideIntro:'Diese Schritte führen zu den Raumeinstellungen. Änderungen werden gespeichert und können rückgängig gemacht werden.',guideDimensions:'1. Raummaße festlegen',guideDimensionsHelp:'Breite, Tiefe und Höhe eingeben oder mit einer Raumvorlage beginnen.',guideSurfaces:'2. Oberflächenabsorption wählen',guideSurfacesHelp:'Jede Oberfläche auswählen und Material oder Oktavkoeffizienten einstellen.',guideSource:'3. Schallquelle platzieren',guideSourceHelp:'Position und Leistung einstellen. Bei Bedarf weitere Quellen hinzufügen.',guideListener:'4. Hörposition platzieren',guideListenerHelp:'Position und Ausrichtung einstellen. Bei Bedarf weitere Hörpositionen hinzufügen.',guideListen:'5. Hören und vergleichen',guideListenHelp:'Testsignal oder Audiodatei abspielen und die Analyse erkunden.'});
 const guideSteps=[['dimensions','guideDimensions','guideDimensionsHelp'],['surfaces','guideSurfaces','guideSurfacesHelp'],['source','guideSource','guideSourceHelp'],['listener','guideListener','guideListenerHelp'],['listen','guideListen','guideListenHelp']];
 function setupGuide(){return '<details class="setup-guide" data-fold="setup-guide"><summary>'+t('guideTitle')+'</summary><p>'+t('guideIntro')+'</p><ol>'+guideSteps.map(([id,label,help])=>'<li><button type="button" class="button" data-action="guide-step" data-step="'+id+'">'+t(label)+'</button><span>'+t(help)+'</span></li>').join('')+'</ol></details>'}
+function roomEditPending() {
+  return roomPending || Boolean(drag);
+}
+
+const geometryInputs = {
+  stl: { decode: decodeRoomStl, maximumBytes: MAX_ROOM_STL_BYTES },
+  obj: { decode: decodeRoomObj, maximumBytes: MAX_ROOM_OBJ_BYTES },
+};
+const geometryOutputs = {
+  ascii: { encode: encodeRoomStl, suffix: ".stl", mediaType: "model/stl", label: "geometryFormatAscii" },
+  binary: { encode: encodeRoomStlBinary, suffix: "-binary.stl", mediaType: "model/stl", label: "geometryFormatBinary" },
+  obj: { encode: encodeRoomObj, suffix: ".obj", mediaType: "model/obj", label: "geometryFormatObj" },
+};
+
 function roomGeometry() {
   const disabled = roomPending ? "disabled" : "";
   return `<details class="group" data-fold="room-geometry">
-    <summary>${t("stlGeometry")}</summary>
-    <p class="hint" id="room-stl-help">${t("stlHelp")}</p>
+    <summary>${t("geometryTitle")}</summary>
+    <p class="hint" id="room-geometry-help">${t("geometryHelpFile")}</p>
     <div class="geometry-file-actions">
-      <button type="button" class="button" data-action="stl-import" aria-describedby="room-stl-help" ${disabled}>${t("stlImport")}</button>
-      <button type="button" class="button" data-action="stl-export" ${disabled}>${t("stlExport")}</button>
-      <input hidden type="file" accept=".stl,model/stl" data-file="room-stl">
+      <label>${t("geometryUnits")}
+        <select data-geometry-units aria-describedby="room-geometry-help">
+          ${["auto", ...Object.keys(STL_LENGTH_UNITS)].map(unit => `<option value="${unit}" ${unit === geometryUnit ? "selected" : ""}>${t("geometryUnit" + unit)}</option>`).join("")}
+        </select>
+      </label>
+      <label>${t("geometryUpAxis")}
+        <select data-geometry-up-axis aria-describedby="room-geometry-help">
+          <option value="z" ${geometryUpAxis === "z" ? "selected" : ""}>${t("geometryUpZ")}</option>
+          <option value="y" ${geometryUpAxis === "y" ? "selected" : ""}>${t("geometryUpY")}</option>
+        </select>
+      </label>
+      <button type="button" class="button" data-action="geometry-import" aria-describedby="room-geometry-help" ${disabled}>${t("geometryImport")}</button>
+      <label>${t("geometryFormat")}
+        <select data-geometry-format>
+          ${Object.entries(geometryOutputs).map(([format, output]) => `<option value="${format}" ${geometryFormat === format ? "selected" : ""}>${t(output.label)}</option>`).join("")}
+        </select>
+      </label>
+      <button type="button" class="button" data-action="geometry-export" ${roomEditPending() ? "disabled" : ""}>${t("geometryExport")}</button>
     </div>
   </details>`;
 }
 
 function render() {
   analysisExport.syncScene(state.scene);
+  const exportDisabled = roomEditPending() ? "disabled" : "";
   const active = document.activeElement;
-  const attribute = ["path", "select", "preset", "mix-key", "mode-id", "mode-ceiling", "air-absorption", "spectrum-inspect", "shape-height", "shape-grid", "action", "coverage-height", "coverage-grid", "orbit", "specular-order", "arrival-seek", "decay-position", "decay-overlay", "clip-position", "clip-loop", "language-select", "file"].find((name) => active?.hasAttribute("data-" + name));
+  const attribute = ["path", "select", "preset", "mix-key", "mode-id", "mode-ceiling", "air-absorption", "spectrum-inspect", "shape-height", "shape-grid", "action", "coverage-height", "coverage-grid", "orbit", "specular-order", "arrival-seek", "decay-position", "decay-overlay", "clip-position", "clip-loop", "preview-point", "language-select", "geometry-units", "geometry-up-axis", "geometry-format", "file"].find((name) => active?.hasAttribute("data-" + name));
   const fold = active?.localName === "summary" ? active.parentElement?.dataset.fold : undefined;
   const focus = attribute
     ? "[data-" + attribute + '="' + CSS.escape(active.getAttribute("data-" + attribute)) + '"]'
@@ -1481,7 +1591,14 @@ function render() {
     p = pairOf(r),
     room = state.scene.room,
     rt = r?.bands.find((b) => b.frequency === 1000)?.rt60;
-  root.innerHTML = `<header class="topbar"><div class="brand"><span class="brandmark">◖</span> semio <em>/ acoustic</em></div><div class="top-right"><span role="status">● &nbsp;${escapeHtml(roomNotice || t(roomPending ? "roomSaving" : roomState.durable ? "status" : "unsaved"))}</span><select class="locale" aria-label="Language / Sprache" data-language-select><option value="en" ${language === "en" ? "selected" : ""}>EN</option><option value="de" ${language === "de" ? "selected" : ""}>DE</option></select></div></header><main class="workspace"><div class="intro"><div><div class="eyebrow">${t("workspace")}</div><h1>${t("title")}</h1><p>${t("subtitle")}</p></div><div class="actions"><button class="button" data-action="undo" ${roomState.canUndo && !roomPending ? "" : "disabled"}>${t("undo")}</button><button class="button" data-action="redo" ${roomState.canRedo && !roomPending ? "" : "disabled"}>${t("redo")}</button><label class="button">↥ &nbsp;${t("import")}<input class="sr-only" type="file" accept="application/json,.json,.acoustic" data-file="project"></label><button class="button" data-action="export-room">${t("exportRoom")}</button><button class="button primary" data-action="export">↧ &nbsp;${t("export")}</button></div></div>${setupGuide()}<div class="layout"><aside class="card sidebar" data-pane="room"><div class="card-title"><h2>${t("room")}</h2></div><details class="group" data-fold="presets" open><summary>${t("presets")}</summary><label class="field"><span>${t("choosePreset")}</span><select class="control" data-preset="room"><option value="">—</option>${Object.keys(
+  const renderableImpulse = spectrumInput(r);
+  const impulseKey = wavExport || spectrumRunKey !== null || iaccRunKey !== null ? impulseSelectionKey(renderableImpulse) : null;
+  if (wavExport && !wavExport.controller.signal.aborted && wavExport.key !== wavSelectionKey(renderableImpulse)) {
+    wavExport.controller.abort();
+    message = t("wavStale");
+  }
+  const wavEnabled = wavExport ? !wavExport.controller.signal.aborted : (state.mode === "dry" || renderableImpulse) && !roomEditPending();
+  updateMarkup(root, `<header class="topbar"><div class="brand"><span class="brandmark">◖</span> semio <em>/ acoustic</em></div><div class="top-right"><span role="status">● &nbsp;${escapeHtml(roomNotice || t(roomPending ? "roomSaving" : roomState.durable ? "status" : "unsaved"))}</span><select class="locale" aria-label="Language / Sprache" data-language-select><option value="en" ${language === "en" ? "selected" : ""}>EN</option><option value="de" ${language === "de" ? "selected" : ""}>DE</option></select></div></header><main class="workspace"><div class="intro"><div><div class="eyebrow">${t("workspace")}</div><h1>${t("title")}</h1><p>${t("subtitle")}</p></div><div class="actions"><button class="button" data-action="undo" ${roomState.canUndo && !roomPending ? "" : "disabled"}>${t("undo")}</button><button class="button" data-action="redo" ${roomState.canRedo && !roomPending ? "" : "disabled"}>${t("redo")}</button><button type="button" class="button" data-action="import-project">↥ &nbsp;${t("import")}</button><button class="button" data-action="export-room" ${exportDisabled}>${t("exportRoom")}</button><button class="button primary" data-action="export" ${exportDisabled}>↧ &nbsp;${t("export")}</button></div></div>${setupGuide()}<div class="layout"><aside class="card sidebar" data-pane="room"><div class="card-title"><h2>${t("room")}</h2></div><details class="group" data-fold="presets" open><summary>${t("presets")}</summary><label class="field"><span>${t("choosePreset")}</span><select class="control" data-preset="room"><option value="">—</option>${Object.keys(
     presets,
   )
     .map((k) => '<option value="' + k + '">' + t(k) + "</option>")
@@ -1493,10 +1610,10 @@ function render() {
     .map((k) => `<option value="${k}" ${state.surface === k ? "selected" : ""}>${t(k)}</option>`)
     .join(
       "",
-    )}</select></label><label class="field"><span>${t("materials")}</span><select class="control" data-preset="material"><option value="">${t("chooseMaterial")}</option>${materialOptions()}</select></label>${absorptionProfile(room.boundaries[state.surface])}<div class="hint">${t("absorption")}</div><div class="grid3">${OCTAVE_BANDS.map((f, i) => field((f >= 1000 ? f / 1000 + "k" : f) + " Hz", "boundary." + i, room.boundaries[state.surface][i], 0, 1, 0.01)).join("")}</div><p>${t("absorptionHint")}</p></details>${objectFields("source")}${objectFields("receiver")}<button class="button" data-action="reset">${t("reset")}</button></aside><div class="main" data-pane="analysis"><section class="card visual"><div class="visual-head"><div><div class="eyebrow">${t("space")}</div><h2>${t("plan")}</h2><p>${t("planSub")}</p><p>${t("geometryHelp")}</p></div><div class="tabs"><button class="tab ${!view3d ? "active" : ""}" data-action="view-plan" aria-pressed="${!view3d}">${t("top")}</button><button class="tab ${view3d ? "active" : ""}" data-action="view-3d" aria-pressed="${view3d}">${t("view3d")}</button><button class="tab ${state.showPaths ? "active" : ""}" aria-pressed="${state.showPaths}" data-action="paths">${t("paths")}</button></div></div><div class="plan-wrap">${view3d ? preview3d(state.scene, p, { ...orbit, source: state.source, receiver: state.receiver, paths: state.showPaths, selectedPath, label: t("view3d") + ". " + t("orbitHelp") }) : diagram(p)}<span class="plan-caption">${view3d ? t("orbitHelp") : t("model")}</span></div>${pathInspector(p)}<div class="legend">${view3d ? '<span class="actions"><button class="tiny" data-action="zoom-out" aria-label="' + t("zoomOut") + '">−</button><button class="tiny" data-action="zoom-in" aria-label="' + t("zoomIn") + '">+</button></span>' : ""}<span><i class="dot" style="background:#d28759"></i>${t("source")}</span><span><i class="dot" style="background:#3e7861"></i>${t("listener")}</span><span>— &nbsp;${t("direct")}</span><span>╌ &nbsp;${t("reflection")}</span></div></section><div class="metrics"><article class="card metric"><small>${t("volume")}</small><strong>${number(r?.volume, 1)} <span>m³</span></strong><p>${t("volumeSub")}</p></article><article class="card metric"><small>${t("distance")}</small><strong>${number(p?.distance, 1)} <span>m</span></strong><p>${t("distanceSub")}</p></article><article class="card metric"><small>${t("reverb")}</small><strong>${number(rt, 2)} <span>s</span></strong><p>${t("reverbSub")}</p></article></div><section class="card analysis-card"><div class="chart-head"><div><h3>${t("analytics")}</h3><p>${t("source")} → ${t("listener")}</p></div><div><button class="button" data-action="csv" ${analysisExport.current?.status === "running" ? "disabled" : ""}>${t("analyticsExport")}</button><button class="button" data-action="csv-cancel" ${analysisExport.current?.status === "running" ? "" : "disabled"}>${t("analyticsCancel")}</button><button class="button" data-action="csv-download" ${analysisExport.current?.status === "done" ? "" : "hidden"}>${t("analyticsDownload")}</button><p class="hint" data-analysis-export-status role="status">${analysisExportStatus(analysisExport.current)}</p></div></div><div class="metrics"><div class="metric"><small>${t("clarity50")} / ${t("clarity80")}</small><strong>${number(p?.clarity50, 1)} / ${number(p?.clarity80, 1)} <span>dB</span></strong></div><div class="metric"><small>${t("arrival")}</small><strong>${number(p?.direct.delay * 1000, 1)} <span>ms</span></strong><p>${t("centreTime")}: ${number(centreTimeMs(p?.centreTime),1)} ms</p></div><div class="metric"><small>${t("tail")}</small><strong>${number(
+    )}</select></label><label class="field"><span>${t("materials")}</span><select class="control" data-preset="material"><option value="">${t("chooseMaterial")}</option>${materialOptions()}</select></label>${absorptionProfile(room.boundaries[state.surface])}<div class="hint">${t("absorption")}</div><div class="grid3">${OCTAVE_BANDS.map((f, i) => field((f >= 1000 ? f / 1000 + "k" : f) + " Hz", "boundary." + i, room.boundaries[state.surface][i], 0, 1, 0.01)).join("")}</div><p>${t("absorptionHint")}</p></details>${objectFields("source")}${objectFields("receiver")}<button class="button" data-action="reset">${t("reset")}</button></aside><div class="main" data-pane="analysis"><section class="card visual"><div class="visual-head"><div><div class="eyebrow">${t("space")}</div><h2>${t("plan")}</h2><p>${t("planSub")}</p><p>${t("geometryHelp")}</p></div><div class="tabs"><button class="tab ${!view3d ? "active" : ""}" data-action="view-plan" aria-pressed="${!view3d}">${t("top")}</button><button class="tab ${view3d ? "active" : ""}" data-action="view-3d" aria-pressed="${view3d}">${t("view3d")}</button><button class="tab ${state.showPaths ? "active" : ""}" aria-pressed="${state.showPaths}" data-action="paths">${t("paths")}</button></div></div><div class="plan-wrap">${view3d ? preview3d(state.scene, p, { ...orbit, source: state.source, receiver: state.receiver, paths: state.showPaths, selectedPath, sourceLabel: t("previewSource"), receiverLabel: t("listener"), label: t("view3d") + ". " + t("orbitHelp") }) : diagram(p)}<span class="plan-caption">${view3d ? t("orbitHelp") : t("model")}</span></div>${pathInspector(p)}<div class="legend">${view3d ? '<span class="actions"><button class="tiny" data-action="zoom-out" aria-label="' + t("zoomOut") + '">−</button><button class="tiny" data-action="zoom-in" aria-label="' + t("zoomIn") + '">+</button></span>' : ""}<span><i class="dot" style="background:#d28759"></i>${t("source")}</span><span><i class="dot" style="background:#3e7861"></i>${t("listener")}</span><span>— &nbsp;${t("direct")}</span><span>╌ &nbsp;${t("reflection")}</span></div></section><div class="metrics"><article class="card metric"><small>${t("volume")}</small><strong>${number(r?.volume, 1)} <span>m³</span></strong><p>${t("volumeSub")}</p></article><article class="card metric"><small>${t("distance")}</small><strong>${number(p?.distance, 1)} <span>m</span></strong><p>${t("distanceSub")}</p></article><article class="card metric"><small>${t("reverb")}</small><strong>${number(rt, 2)} <span>s</span></strong><p>${t("reverbSub")}</p></article></div><section class="card analysis-card"><div class="chart-head"><div><h3>${t("analytics")}</h3><p>${t("source")} → ${t("listener")}</p></div><div><button class="button" data-action="csv" ${roomEditPending() || analysisExport.current?.status === "running" ? "disabled" : ""}>${t("analyticsExport")}</button><button class="button" data-action="csv-cancel" ${analysisExport.current?.status === "running" ? "" : "disabled"}>${t("analyticsCancel")}</button><button class="button" data-action="csv-download" ${exportDisabled} ${analysisExport.current?.status === "done" ? "" : "hidden"}>${t("analyticsDownload")}</button><p class="hint" data-analysis-export-status role="status">${analysisExportStatus(analysisExport.current)}</p></div></div><div class="metrics"><div class="metric"><small>${t("clarity50")} / ${t("clarity80")}</small><strong>${number(p?.clarity50, 1)} / ${number(p?.clarity80, 1)} <span>dB</span></strong></div><div class="metric"><small>${t("arrival")}</small><strong>${number(p?.direct.delay * 1000, 1)} <span>ms</span></strong><p>${t("centreTime")}: ${number(centreTimeMs(p?.centreTime),1)} ms</p></div><div class="metric"><small>${t("tail")}</small><strong>${number(
     p?.late.reduce((n, b) => n + b.energy / p.late.length, 0),
     4,
-  )}</strong></div></div><div class="chart-head"><div><h3>${t("arrivals")}</h3><p>${t("arrivalsSub")}</p></div></div>${arrivalChart(p)}</section><section class="card analysis-card"><div class="chart-head"><div><h3>${t("decay")}</h3><p>${t("decaySub")}</p></div><span class="badge">RT60</span></div>${chart(r)}${metricTable(r, p)}</section>${decayPreview(p, r)}${spectrumPanel()}${iaccPanel()}${modesPanel(room)}${specularPanel()}${comparisonPanel()}${coveragePanel()}</div><aside class="card sidebar right" data-pane="audio"><div><div class="card-title"><h2>${t("listen")}</h2></div><div class="player"><div class="player-top"><button class="play" data-action="play" aria-label="${player.playing ? (buffer ? t("clipPause") : language === "de" ? "Stoppen" : "Stop") : language === "de" ? "Abspielen" : "Play"}">${player.playing ? (buffer ? "Ⅱ" : "■") : "▶"}</button><div><strong>${t("aural")}</strong><small data-player-status>${player.playing ? t(preparingAudio ? "starting" : "playing") : t("ready")}</small></div></div></div><label class="field"><span>${t("signal")}</span><select class="control" data-select="signal">${["pulse", "noise", "speech"].map((k) => `<option value="${k}" ${state.signal === k ? "selected" : ""}>${t(k)}</option>`).join("")}</select></label><label class="button file-label">${t("file")}<input class="sr-only" type="file" accept="audio/*" data-file="audio"></label>${clipControls()}${audioFileName ? `<div class="status">${escapeHtml(audioFileName)}</div><button class="button" data-action="clear-audio">${t("clearAudio")}</button>` : ""}<div class="status" role="status" data-audio-status>${escapeHtml(message)}</div></div><section class="group"><label class="field"><span>${t("scope")}</span><select class="control" data-select="audioScope" ${state.mode === "dry" ? "disabled" : ""}><option value="selected" ${audioScope === "selected" ? "selected" : ""}>${t("scopeSelected")}</option><option value="all" ${audioScope === "all" ? "selected" : ""}>${t("scopeAll")}</option></select></label><p class="hint">${t("scopeHelp")}</p>${mixPanel()}<label class="field"><span>${t("mode")}</span><select class="control" data-select="mode">${[
+  )}</strong></div></div><div class="chart-head"><div><h3>${t("arrivals")}</h3><p>${t("arrivalsSub")}</p></div></div>${arrivalChart(p)}</section><section class="card analysis-card"><div class="chart-head"><div><h3>${t("decay")}</h3><p>${t("decaySub")}</p></div><span class="badge">RT60</span></div>${chart(r)}${metricTable(r, p)}</section>${decayPreview(p, r)}${spectrumPanel()}${iaccPanel()}${modesPanel(room)}${specularPanel()}${comparisonPanel()}${coveragePanel()}</div><aside class="card sidebar right" data-pane="audio"><div><div class="card-title"><h2>${t("listen")}</h2></div><div class="player"><div class="player-top"><button class="play" data-action="play" aria-label="${player.playing ? (buffer ? t("clipPause") : language === "de" ? "Stoppen" : "Stop") : language === "de" ? "Abspielen" : "Play"}">${player.playing ? (buffer ? "Ⅱ" : "■") : "▶"}</button><div><strong>${t("aural")}</strong><small data-player-status>${player.playing ? t(preparingAudio ? "starting" : "playing") : t("ready")}</small></div></div></div><label class="field"><span>${t("signal")}</span><select class="control" data-select="signal">${["pulse", "noise", "speech"].map((k) => `<option value="${k}" ${state.signal === k ? "selected" : ""}>${t(k)}</option>`).join("")}</select></label><button type="button" class="button file-label" data-action="import-audio">${t("file")}</button>${clipControls()}${audioFileName ? `<div class="status">${escapeHtml(audioFileName)}</div><button class="button" data-action="clear-audio">${t("clearAudio")}</button>` : ""}<div class="status" role="status" data-audio-status>${escapeHtml(message)}</div></div><section class="group"><label class="field"><span>${t("scope")}</span><select class="control" data-select="audioScope" ${state.mode === "dry" ? "disabled" : ""}><option value="selected" ${audioScope === "selected" ? "selected" : ""}>${t("scopeSelected")}</option><option value="all" ${audioScope === "all" ? "selected" : ""}>${t("scopeAll")}</option></select></label><p class="hint">${t("scopeHelp")}</p>${mixPanel()}<label class="field"><span>${t("mode")}</span><select class="control" data-select="mode">${[
     ["room", "roomMode"],
     ["direct", "directMode"],
     ["dry", "dry"],
@@ -1504,16 +1621,16 @@ function render() {
     .map(([v, k]) => `<option value="${v}" ${state.mode === v ? "selected" : ""}>${t(k)}</option>`)
     .join(
       "",
-    )}</select></label><label class="field"><span>${t("monitor")}</span><select class="control" data-select="monitor"><option value="broadband" ${monitorBand === "broadband" ? "selected" : ""}>${t("monitorBroadband")}</option>${OCTAVE_BANDS.map((frequency) => `<option value="${frequency}" ${monitorBand === String(frequency) ? "selected" : ""}>${frequency} Hz</option>`).join("")}</select></label><p class="hint">${t("monitorHelp")}</p><label class="field"><span>${t("level")} <b>${Math.round(state.volume * 100)}%</b></span><input class="range" type="range" min="0" max="1" step=".01" value="${state.volume}" data-path="volume"></label><button class="button" data-action="wav" ${p && (!Array.isArray(audition(r).pairs) || audition(r).pairs.length || wavExport) && !wavExport?.signal.aborted ? "" : "disabled"}>${t(wavExport ? "cancelWav" : "wav")}</button><p>${t("privacy")}</p></section></aside></div><div class="bottom-note"><span>SEMIO ACOUSTIC</span><span>${t("model")}</span></div></main>`;
+    )}</select></label><label class="field"><span>${t("monitor")}</span><select class="control" data-select="monitor"><option value="broadband" ${monitorBand === "broadband" ? "selected" : ""}>${t("monitorBroadband")}</option>${OCTAVE_BANDS.map((frequency) => `<option value="${frequency}" ${monitorBand === String(frequency) ? "selected" : ""}>${frequency} Hz</option>`).join("")}</select></label><p class="hint">${t("monitorHelp")}</p><label class="field"><span>${t("level")} <b>${Math.round(state.volume * 100)}%</b></span><input class="range" type="range" min="0" max="1" step=".01" value="${state.volume}" data-path="volume"></label><button class="button" data-action="wav" ${wavEnabled ? "" : "disabled"}>${t(wavExport ? "cancelWav" : "wav")}</button><p class="hint">${t("wavModeHelp")}</p><p>${t("privacy")}</p></section></aside></div><div class="bottom-note"><span>SEMIO ACOUSTIC</span><span>${t("model")}</span></div></main>`);
   if (specularRunKey !== null && specularRunKey !== specularKey()) {
     specularRunKey = null;
     specular.clear();
   }
   updateSpecular();
-  if (spectrumRunKey !== null && spectrumRunKey !== spectrumKey()) { spectrumRunKey = null; spectrum.clear(); }
-  updateSpectrum();
-  if (iaccRunKey !== null && iaccRunKey !== spectrumKey()) { iaccRunKey = null; iacc.clear(); }
-  updateIacc();
+  if (spectrumRunKey !== null && spectrumRunKey !== impulseKey) { spectrumRunKey = null; spectrum.clear(); }
+  updateSpectrum(renderableImpulse);
+  if (iaccRunKey !== null && iaccRunKey !== impulseKey) { iaccRunKey = null; iacc.clear(); }
+  updateIacc(renderableImpulse);
   refreshClipClock();
   if (coverage.current && coverage.current.key !== coverageKey() && coverage.current.status === "running") coverage.cancel();
   updateCoverage();
@@ -1530,7 +1647,16 @@ function render() {
   }
   return r;
 }
+async function selectPreviewPoint(point) {
+  const [kind, indexText] = point.dataset.previewPoint.split(":");
+  const index = Number(indexText), items = kind === "source" ? state.scene.sources : kind === "receiver" ? state.scene.receivers : [];
+  if (!Number.isInteger(index) || index < 0 || index >= items.length) return;
+  point.focus({ preventScroll: true });
+  await change((next) => (next[kind] = index));
+}
 document.addEventListener("click", async (e) => {
+  const point = e.target.closest("[data-preview-point]");
+  if (point) { await selectPreviewPoint(point); return; }
   const lang = e.target.closest("[data-language]");
   if (lang && supportedLanguage(lang.dataset.language)) {
     language = lang.dataset.language;
@@ -1552,31 +1678,34 @@ document.addEventListener("click", async (e) => {
     mix[kind] = values.includes(id) ? values.filter((value) => value !== id) : [...values, id];
     mixes[mixOrigin()] = mix;
     saveMix();
-    if (wavExport) wavExport.abort();
     updateAudio(result(), true);
     render();
     return;
   }
   if (action === "iacc-csv") {
+    if (roomEditPending()) return;
     const value = iacc.value();
     if (value?.status === "complete" && value.result && iaccRunKey === spectrumKey()) download("semio-acoustic-interaural-correlation.csv", new Blob([binauralCorrelationCsv(value.result)], { type: "text/csv;charset=utf-8" }));
     return;
   }
   if (action === "iacc-start") {
+    if (roomEditPending()) return;
     const value = spectrumInput(); if (!value) return;
-    iaccRunKey = spectrumKey();
+    iaccRunKey = impulseSelectionKey(value);
     iacc.start(structuredClone(value.pairs), structuredClone(value.analysis.bands), { heading: value.pair.receiverHeading * Math.PI / 180 });
     updateIacc(); return;
   }
   if (action === "iacc-cancel") { iacc.cancel(); return; }
   if (action === "spectrum-csv") {
+    if (roomEditPending()) return;
     const value = spectrum.value();
     if (value?.status === "complete" && value.result && spectrumRunKey === spectrumKey()) download("semio-acoustic-headphone-response.csv", new Blob([frequencyResponseCsv(value.result)], { type: "text/csv;charset=utf-8" }));
     return;
   }
   if (action === "spectrum-start") {
+    if (roomEditPending()) return;
     const value = spectrumInput(); if (!value) return;
-    spectrumRunKey = spectrumKey(); spectrumIndex = 0;
+    spectrumRunKey = impulseSelectionKey(value); spectrumIndex = 0;
     spectrum.start(structuredClone(value.pairs), structuredClone(value.analysis.bands), { heading: value.pair.receiverHeading * Math.PI / 180 });
     updateSpectrum(); return;
   }
@@ -1587,14 +1716,18 @@ document.addEventListener("click", async (e) => {
     updateModeShape(); return;
   }
   if (action === "modes-csv") {
-    const { ceilingHz, modes, truncated } = currentModes(state.scene.room);
+    if (roomEditPending()) return;
+    const { ceilingHz, modes, truncated } = currentModes(roomState.scene.room);
     const rows = [["ceiling_hz", "truncated", "index_x", "index_y", "index_z", "kind", "frequency_hz"],
       ...(modes.length ? modes.map(({ indices, kind, frequencyHz }) => [ceilingHz, truncated, ...indices, kind, frequencyHz]) : [[ceilingHz, truncated, "", "", "", "", ""]])];
     const csv = rows.map((row) => row.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\r\n");
     download("semio-acoustic-room-modes.csv", new Blob([csv], { type: "text/csv;charset=utf-8" }));
     return;
   }
-  if (action === "reference-capture") {changeReference(state.scene);return;}
+  if (action === "reference-capture") {
+    if (!roomEditPending()) changeReference(roomState.scene);
+    return;
+  }
   if (action === "reference-clear") {changeReference(null);return;}
   if (action === "reference-undo") {undoReference();return;}
   if (action === "audition-current" || action === "audition-reference") {
@@ -1604,7 +1737,12 @@ document.addEventListener("click", async (e) => {
     render();
     return;
   }
-  if (action === "arrival-export") {const pair=pairOf(result());if(pair)download("semio-acoustic-arrivals.csv",new Blob([arrivalCsv(pair,OCTAVE_BANDS)],{type:"text/csv;charset=utf-8"}));return;}
+  if (action === "arrival-export") {
+    if (roomEditPending()) return;
+    const pair = pairOf(result());
+    if (pair) download("semio-acoustic-arrivals.csv", new Blob([arrivalCsv(pair, OCTAVE_BANDS)], { type: "text/csv;charset=utf-8" }));
+    return;
+  }
   if (action === "arrival-play") {
     if (arrivalsTransport.playing) {
       arrivalsTransport.pause();
@@ -1637,10 +1775,10 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (action === "specular-start") {
-    if (!specularAvailable()) return;
+    if (roomEditPending() || !specularAvailable()) return;
     const { source, receiver } = selected();
     specularRunKey = specularKey();
-    specular.start(state.scene, source.id, receiver.id, specularOrder);
+    specular.start(roomState.scene, source.id, receiver.id, specularOrder);
     return;
   }
   if (action === "specular-cancel") {
@@ -1648,6 +1786,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (action === "specular-csv") {
+    if (roomEditPending()) return;
     const value = specular.value();
     if (value?.status === "complete" && specularRunKey === specularKey()) {
       download("semio-acoustic-specular.csv", new Blob([exportSpecularCsv(value.result)], { type: "text/csv;charset=utf-8" }));
@@ -1662,17 +1801,17 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (action === "coverage-run") {
+    if (roomEditPending()) return;
     coverageCell = 0;
-    coverage.start(structuredClone(state.scene), selected().source.id, { height: coverageHeight, columns: coverageResolution, rows: coverageResolution });
-    render();
+    coverage.start(structuredClone(roomState.scene), selected().source.id, { height: coverageHeight, columns: coverageResolution, rows: coverageResolution });
     return;
   }
   if (action === "coverage-cancel") {
     coverage.cancel();
-    render();
     return;
   }
   if (action === "coverage-export") {
+    if (roomEditPending()) return;
     const result = coverage.current;
     if (result?.status === "done" && result.key === coverageKey()) download("semio-acoustic-coverage.csv", new Blob([coverageCsv(result)], { type: "text/csv;charset=utf-8" }));
     return;
@@ -1688,12 +1827,30 @@ document.addEventListener("click", async (e) => {
     render();
     return;
   }
-  if (action === "stl-import") {
-    document.querySelector('[data-file="room-stl"]')?.click();
+  if (action === "geometry-import" || action === "import-project" || action === "import-audio") {
+    const kind = action === "geometry-import" ? "room-geometry" : action === "import-project" ? "project" : "audio";
+    const input = document.querySelector(`[data-file="${kind}"]`);
+    if (action === "geometry-import") {
+      if (roomEditPending() || !input) return;
+      geometrySelection = { revision: roomState.revision, unit: geometryUnit === "auto" ? undefined : geometryUnit, upAxis: geometryUpAxis };
+    }
+    input?.click();
     return;
   }
-  if (action === "stl-export") {
-    download("semio-acoustic-room.stl", new Blob([encodeRoomStl(state.scene)], { type: "model/stl" }));
+  if (action === "export-room" || action === "export" || action === "geometry-export") {
+    if (roomEditPending()) return;
+    const scene = roomState.scene;
+    if (action === "geometry-export") {
+      const unit = geometryUnit === "auto" ? "m" : geometryUnit;
+      const output = geometryOutputs[geometryFormat];
+      const filename = "semio-acoustic-room" + (unit === "m" ? "" : "-" + unit) + output.suffix;
+      download(filename, new Blob([output.encode(scene, unit)], { type: output.mediaType }));
+    } else if (action === "export-room") {
+      download("semio-room.acoustic", new Blob([JSON.stringify(scene)], { type: "application/json" }));
+    } else {
+      const project = encodeProject({ ...state, scene });
+      download("semio-acoustic.json", new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }));
+    }
     return;
   }
   if (action === "profile-undo") await history("undo");
@@ -1712,15 +1869,13 @@ document.addEventListener("click", async (e) => {
     message = "";
     render();
   } else if (action === "csv") {
-    analysisExport.start(state.scene);
+    if (!roomEditPending()) analysisExport.start(roomState.scene);
   } else if (action === "csv-download") {
     const report = analysisExport.current;
     if (report?.status === "done") downloadAnalysisReport(report);
   } else if (action === "csv-cancel") {
     analysisExport.cancel();
-  } else if (action === "export-room") download("semio-room.acoustic", new Blob([JSON.stringify(state.scene)], { type: "application/json" }));
-  else if (action === "export") download("semio-acoustic.json", new Blob([JSON.stringify(encodeProject(state), null, 2)], { type: "application/json" }));
-  else if (action === "clip-stop") {
+  } else if (action === "clip-stop") {
     clipOffset = 0;
     haltAudition();
     render();
@@ -1735,20 +1890,22 @@ document.addEventListener("click", async (e) => {
     }
   } else if (action === "wav") {
     if (wavExport) {
-      wavExport.abort();
+      wavExport.controller.abort();
       message = t("cancelled");
       render();
       return;
     }
-    const analysis = result();
-    wavExport = new AbortController();
-    const { signal } = wavExport;
+    if (roomEditPending()) return;
+    const auditioned = spectrumInput();
+    if (!auditioned && state.mode !== "dry") return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    wavExport = { controller, key: wavSelectionKey(auditioned) };
     message = "";
     render();
     try {
-      const auditioned = audition(analysis);
-      const file = await exportImpulseResponse(auditioned.pairs, auditioned.analysis.bands, { heading: (auditioned.pair.receiverHeading * Math.PI) / 180, signal });
-      download("semio-impulse-response.wav", file);
+      const file = await exportImpulseResponse(auditioned?.pairs, auditioned?.analysis.bands ?? [], { heading: ((auditioned?.pair.receiverHeading ?? 0) * Math.PI) / 180, mode: state.mode, signal });
+      if (!signal.aborted) download("semio-impulse-response.wav", file);
     } catch {
       if (!signal.aborted) message = t("audioError");
     } finally {
@@ -1812,8 +1969,24 @@ document.addEventListener("input", (event) => {
   const indicator = input.closest("label")?.querySelector("b");
   if (indicator) indicator.textContent = Math.round(volume * 100) + "%";
 });
+document.addEventListener("cancel", (e) => {
+  if (e.target?.dataset?.file === "room-geometry") geometrySelection = undefined;
+});
+
 document.addEventListener("change", async (e) => {
   const el = e.target;
+  if (el.matches("[data-geometry-units]")) {
+    if (el.value === "auto" || Object.hasOwn(STL_LENGTH_UNITS, el.value)) geometryUnit = el.value;
+    return;
+  }
+  if (el.matches("[data-geometry-up-axis]")) {
+    if (el.value === "z" || el.value === "y") geometryUpAxis = el.value;
+    return;
+  }
+  if (el.matches("[data-geometry-format]")) {
+    if (Object.hasOwn(geometryOutputs, el.value)) geometryFormat = el.value;
+    return;
+  }
   if (buffer && el.matches("[data-clip-position]")) {
     clipOffset = Number(el.value);
     if (player.playing && clipOffset < buffer.duration) await startAudition(clipOffset,{preserveControls:true});
@@ -1963,44 +2136,54 @@ document.addEventListener("change", async (e) => {
     });
     return;
   }
-  const stlImport = el.dataset.file === "room-stl";
-  if ((stlImport || el.dataset.file === "project") && el.files[0]) {
+  const geometryImport = el.dataset.file === "room-geometry";
+  if ((geometryImport || el.dataset.file === "project") && el.files[0]) {
+    const file = el.files[0];
+    el.value = "";
+    const selection = geometrySelection;
+    if (geometryImport) {
+      geometrySelection = undefined;
+      if (!selection) return;
+    }
     const current = ++projectLoad;
+    const expectedRevision = selection?.revision;
     try {
-      const file = el.files[0];
-      if (file.size > (stlImport ? MAX_ROOM_STL_BYTES : MAX_PROJECT_FILE_BYTES)) throw Error();
-      const project = stlImport
-        ? createProject(decodeRoomStl(await file.arrayBuffer()))
-        : decodeProjectFile(await file.arrayBuffer());
+      let input;
+      if (geometryImport) {
+        const extension = file.name.split(".").pop().toLowerCase();
+        if (!Object.hasOwn(geometryInputs, extension)) throw Error();
+        input = geometryInputs[extension];
+      }
+      if (file.size > (input?.maximumBytes ?? MAX_PROJECT_FILE_BYTES)) throw Error();
+      const bytes = await file.arrayBuffer();
+      const project = input ? createProject(input.decode(bytes, selection.unit, selection.upAxis)) : decodeProjectFile(bytes);
       if (current !== projectLoad) return;
       const operation = projectCommit.catch(() => {}).then(async () => {
         if (current !== projectLoad) return false;
-        const previous = mixes.current;
-        mixes.current = { muted: [], solo: [] };
-        const accepted = await commit(project);
-        if (!accepted) mixes.current = previous;
-        return accepted;
+        if (geometryImport && (expectedRevision !== roomState.revision || roomEditPending())) {
+          roomNotice = t("roomConflict");
+          return false;
+        }
+        return commit(project, { imported: true });
       });
       projectCommit = operation;
       const accepted = await operation;
       if (current !== projectLoad) return;
       if (accepted) {
-        mixes.current = { muted: [], solo: [] };
-        saveMix();
         updateAudio(result(), true);
-        if (stlImport) roomNotice = t("stlSaved");
-        else message = t("saved");
+        const imported = t(geometryImport ? "geometrySaved" : "saved");
+        roomNotice = roomState.durable ? imported : imported + " " + t("unsaved");
       }
     } catch {
       if (current !== projectLoad) return;
-      if (stlImport) roomNotice = t("stlInvalid");
-      else message = t("invalid");
+      roomNotice = t(geometryImport ? "geometryInvalid" : "invalid");
     }
     render();
     return;
   }
   if (el.dataset.file === "audio" && el.files[0]) {
     const file = el.files[0];
+    el.value = "";
     const current = ++audioLoad;
     try {
       const decoded = await player.decode(file);
@@ -2086,6 +2269,11 @@ document.addEventListener("keydown", (e) => {
   updateCoverage();
 });
 document.addEventListener("keydown", (e) => {
+  if (!e.target.matches("[data-preview-point]") || !["Enter", " "].includes(e.key)) return;
+  e.preventDefault();
+  void selectPreviewPoint(e.target);
+});
+document.addEventListener("keydown", (e) => {
   if (!e.target.matches("[data-orbit]")) return;
   if (e.key === "ArrowLeft") orbit.yaw -= 0.1;
   else if (e.key === "ArrowRight") orbit.yaw += 0.1;
@@ -2113,7 +2301,7 @@ function cancelGesture() {
 }
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&gesturePointer!==null){e.preventDefault();cancelGesture()}});
 document.addEventListener("pointerdown", (e) => {
-  if(gesturePointer!==null||(e.pointerType==="mouse"&&e.button!==0))return;
+  if(gesturePointer!==null||(e.pointerType==="mouse"&&e.button!==0)||e.target.closest("[data-preview-point]"))return;
   const target=e.target.closest("[data-drag]"), orbitTarget=e.target.closest("[data-orbit]");
   if(orbitTarget){orbitStart={...orbit};orbitDrag={x:e.clientX,y:e.clientY}}
   else if(target&&!roomPending){drag=target.dataset.drag;dragStart=structuredClone(state)}
@@ -2142,6 +2330,9 @@ document.addEventListener("pointercancel", e=>{if(e.pointerId===gesturePointer)c
 document.addEventListener("lostpointercapture", e=>{if(e.pointerId===gesturePointer&&e.target===document.querySelector("#app"))cancelGesture()});
 globalThis.addEventListener?.("blur",()=>cancelGesture());
 roomUpdates?.addEventListener("message", () => { void receiveRoom(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") void receiveRoom();
+});
 globalThis.addEventListener?.("storage", (event) => {
   if (event.key === roomNotificationKey) void receiveRoom();
 });

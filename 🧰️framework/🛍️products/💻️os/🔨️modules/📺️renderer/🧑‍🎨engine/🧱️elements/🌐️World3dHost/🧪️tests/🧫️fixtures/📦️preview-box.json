@@ -2,7 +2,10 @@
   "cases": [
     { "name": "flat base before a height", "cornerA": [1, 2, 0], "cornerB": [4, 4, 0], "low": [1, 2, 0], "high": [4, 4, 0.05] },
     { "name": "raised box dragged backwards", "cornerA": [3, 3, 1], "cornerB": [1, 0, 1], "height": 2, "low": [1, 0, 1], "high": [3, 3, 3] },
-    { "name": "quarter turn about its low corner", "cornerA": [0, 0, 0], "cornerB": [2, 1, 0], "height": 1, "yaw": 1.5707963267948966, "low": [-1, 0, 0], "high": [0, 2, 1] }
+    { "name": "quarter turn about its low corner", "cornerA": [0, 0, 0], "cornerB": [2, 1, 0], "height": 1, "yaw": 1.5707963267948966, "low": [-1, 0, 0], "high": [0, 2, 1] },
+    { "name": "reversed millimetre box at grade", "cornerA": [0.02, 0.03, 0], "cornerB": [0, 0, 0], "height": 0.01, "low": [0, 0, 0], "high": [0.02, 0.03, 0.01] },
+    { "name": "rotated millimetre box below grade", "cornerA": [0, 0, -0.01], "cornerB": [0.02, 0.03, -0.01], "height": 0.01, "yaw": 1.5707963267948966, "low": [-0.03, 0, -0.01], "high": [0, 0.02, 0] },
+    { "name": "coincident footprint awaiting a second point", "cornerA": [0, 0, 0], "cornerB": [0, 0, 0], "height": 0, "low": [0, 0, 0], "high": [0.05, 0.05, 0.05] }
   ],
   "segments": [
     { "name": "diagonal", "from": [1, 2, 3], "to": [2, 4, 6] },

@@ -1,3 +1,4 @@
+import catalogPolicy from "../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/📚️bundle/🎒️catalog/🔣️.json";
 import Ajv2020 from "ajv/dist/2020";
 import { blake3 } from "@noble/hashes/blake3.js";
 import { browserBlobStore } from "../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
@@ -149,11 +150,12 @@ test("binds staging to the CRC-checked member even if the second read changes", 
 });
 
 test.each(["manifest", "block5d.catalog.geometry.v2"])("reports a typed size refusal for %s before touching the archive", async schema => {
-  const maximumBytes = 3 * 1024 * 1024;
+  const maximumBytes = catalogPolicy.const.streamedArchiveBytes;
   class Unreadable extends File {
+    override get size(): number { return maximumBytes + 1; }
     override slice(): Blob { throw new Error("unexpected read"); }
   }
-  const picked = new Unreadable([new Uint8Array(maximumBytes + 1)], name);
+  const picked = new Unreadable([], name);
   const keepVerified = async () => { throw new Error("unexpected stage"); };
   const error = await pickPortableCatalogV1(picked, schema, {
     signal: new AbortController().signal, progress() {}, keepVerified,
@@ -196,4 +198,28 @@ for (const law of bindings) test(law.name, async () => {
     await expect(result).rejects.toBeInstanceOf(PortableCatalogBindingRefusal);
     expect(staged).toBe(0);
   }
+});
+
+for (const [schema, limit] of [
+  ["manifest", catalogPolicy.const.manifest3dBytes],
+  ["block5d.catalog.geometry.v2", catalogPolicy.const.manifest5dBytes],
+] as const) test("catalog manifest admission follows the " + schema + " command", async () => {
+  const representations = [{ url: "semio-catalog:meshes/0.glb" }];
+  const projection = schema === "manifest" ? { objectKinds: [{ representations }] } : { representations };
+  const blank = JSON.stringify({ schema, ...projection, description: "" });
+  const control = {
+    signal: new AbortController().signal,
+    progress() {},
+    keepVerified: async () => { staged++; return reference; },
+  };
+  let staged = 0;
+  const make = (size: number) => {
+    const text = JSON.stringify({ schema, ...projection, description: "x".repeat(size - blank.length) });
+    return new File([Uint8Array.from(zipSync({ "catalog.json": strToU8(text), "meshes/0.glb": glb }, { level: 0 }))], name);
+  };
+  const admitted = await pickPortableCatalogV1(make(limit), schema, control);
+  expect(new TextEncoder().encode(admitted.contents).length).toBe(limit);
+  expect(staged).toBe(1);
+  await expect(pickPortableCatalogV1(make(limit + 1), schema, control)).rejects.toThrow("portable-catalog.invalid");
+  expect(staged).toBe(1);
 });

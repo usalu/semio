@@ -21,6 +21,10 @@
     { "name": "one finger on empty canvas pans", "from": [100, 60], "to": [150, 110], "additive": false, "selects": null, "pans": true },
     { "name": "one finger adds with a marquee once selections add up", "from": [90, 60], "to": [310, 110], "additive": true, "selects": ["handle:a", "handle:b"], "pans": false }
   ],
+  "nudgeReleases": [
+    {"name":"one release leaves the other direction held","selected":["handle:a"],"steps":[{"down":"ArrowRight","offset":[1,0]},{"down":"ArrowUp","offset":[0,-1]},{"up":"ArrowRight"},{"waitMs":500,"commits":0},{"down":"ArrowUp","offset":[0,-1]},{"up":"ArrowUp"},{"waitMs":500,"commits":1}],"delta":[1,-2]},
+    {"name":"an undelivered release cannot keep a preview indefinitely","selected":["handle:a","handle:b"],"steps":[{"down":"ArrowRight","offset":[1,0]},{"waitMs":500,"commits":0},{"down":"ArrowDown","large":true,"offset":[0,10]},{"waitMs":500,"commits":0},{"waitMs":1900,"commits":1},{"up":"ArrowRight"},{"up":"ArrowDown"},{"waitMs":500,"commits":1}],"delta":[1,10]}
+  ],
   "bursts": [
     { "name": "steps", "selected": ["handle:a"], "keys": [["ArrowRight", false], ["ArrowRight", false], ["ArrowUp", false]], "delta": [2, -1] },
     { "name": "large", "selected": ["handle:a", "handle:b"], "keys": [["ArrowDown", true], ["ArrowLeft", true]], "delta": [-10, 10] },

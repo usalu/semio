@@ -133,6 +133,7 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false, 
           }}
           type="button"
           id={`ui.menuBar.${instanceId}.compact`}
+          data-slot="shell-compact-menu"
           aria-controls={open !== null && (menus.length > 0 || (documentFolded && shownDocument !== undefined)) ? menuId : undefined}
           aria-haspopup="menu"
           aria-expanded={open !== null}

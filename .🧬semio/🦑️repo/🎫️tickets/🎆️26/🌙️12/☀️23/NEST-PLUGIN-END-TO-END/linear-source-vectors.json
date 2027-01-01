@@ -26,9 +26,10 @@
           "pinnedDistance": null
         }
       ],
-      "gap": 0.0
+      "gap": 0.0,
+      "priority": "Input"
     },
-    "source": "linear-v1:2afd63ed064d2af91fe7fb972c038c95d88832a9b3f727e14060e9598091332e"
+    "source": "linear-v2:19c5955ee84b590501882528739676ee11feea565e88d563e5b4784e61aa492d"
   },
   {
     "plan": {
@@ -57,8 +58,73 @@
           "pinnedDistance": 0.0
         }
       ],
-      "gap": 0.5
+      "gap": 0.5,
+      "priority": "Input"
     },
-    "source": "linear-v1:b812a29d20a25cf65861f77b1fe35ece31254643bf1983745b4e9470eb79aa4c"
+    "source": "linear-v2:36bc211219c1006675badff46d279fdd699d3cbc674af17df537e37f8cee5bef"
+  },
+  {
+    "plan": {
+      "curve": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0
+        ]
+      ],
+      "elements": [
+        {
+          "partId": "beam",
+          "copy": 1,
+          "start": [
+            0.0,
+            0.0
+          ],
+          "end": [
+            2.0,
+            0.0
+          ],
+          "pinnedDistance": null
+        }
+      ],
+      "gap": 0.0,
+      "priority": "LongestFirst"
+    },
+    "source": "linear-v2:305ac5dd32d4304e3bc4f3d32b8c1c25097bce06aba2e8c8ede430596f84cdce"
+  },
+  {
+    "plan": {
+      "curve": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0
+        ]
+      ],
+      "elements": [
+        {
+          "partId": "beam",
+          "copy": 1,
+          "start": [
+            0.0,
+            0.0
+          ],
+          "end": [
+            2.0,
+            0.0
+          ],
+          "pinnedDistance": null
+        }
+      ],
+      "gap": 0.0,
+      "priority": "ShortestFirst"
+    },
+    "source": "linear-v2:9c68a586c758a55fed8520c59ee6964a41a1435afa611e4e2e5207c79accd0c1"
   }
 ]

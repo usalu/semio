@@ -29,40 +29,108 @@ pub struct QueryCost {
     pub reported: usize,
 }
 
+/// ⏱️ Builds spatial cells in passes over an owned bounds array, without publishing an incomplete index.
+pub struct SpatialGridWork {
+    grid: Option<SpatialGrid>,
+    measure: Option<GridMeasure>,
+    next: usize,
+}
+
+struct GridMeasure {
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+    extent: f64,
+}
+
+impl GridMeasure {
+    fn seed(rect: Rect) -> Self {
+        Self { x0: rect.x0(), y0: rect.y0(), x1: rect.x1(), y1: rect.y1(), extent: 0.0 }
+    }
+
+    fn include(&mut self, rect: Rect) {
+        self.x0 = self.x0.min(rect.x0());
+        self.y0 = self.y0.min(rect.y0());
+        self.x1 = self.x1.max(rect.x1());
+        self.y1 = self.y1.max(rect.y1());
+        self.extent += rect.width().max(rect.height());
+    }
+
+    fn size(&self, len: usize) -> f64 {
+        let spread = ((self.x1 - self.x0).max(1e-9) * (self.y1 - self.y0).max(1e-9) / len as f64).sqrt();
+        let size = spread.max(self.extent / len as f64);
+        if size.is_finite() && size > 1e-9 { size } else { 1.0 }
+    }
+}
+
+impl SpatialGridWork {
+    /// 🗺️ Takes bounds without scanning them; an explicit valid cell size skips measurement.
+    pub fn new(bounds: Vec<Rect>, cell: Option<f64>) -> Self {
+        let cell = cell.filter(|size| size.is_finite() && *size > 0.0);
+        let measure = cell.is_none().then(|| bounds.first().copied().map(GridMeasure::seed)).flatten();
+        let grid = SpatialGrid { size: cell.unwrap_or(1.0), bounds, cells: BTreeMap::new(), long: Vec::new() };
+        Self { grid: Some(grid), measure, next: 0 }
+    }
+
+    /// 📏️ Number of bounds still to measure or index.
+    pub fn remaining(&self) -> usize {
+        self.grid.as_ref().map_or(0, |grid| {
+            let indexing = if self.measure.is_some() { grid.bounds.len() } else { 0 };
+            (grid.bounds.len() - self.next).saturating_add(indexing)
+        })
+    }
+
+    /// ⚙️ Spends at most `budget` bounds visits; indexing one bound touches at most `LONG_CELLS` cells.
+    pub fn advance(&mut self, budget: usize) -> usize {
+        let Some(grid) = self.grid.as_mut() else { return 0 };
+        let mut measured = 0;
+        if let Some(measure) = &mut self.measure {
+            measured = (grid.bounds.len() - self.next).min(budget);
+            let end = self.next + measured;
+            for &rect in &grid.bounds[self.next..end] {
+                measure.include(rect);
+            }
+            self.next = end;
+            if end != grid.bounds.len() { return measured; }
+            grid.size = measure.size(grid.bounds.len());
+            self.measure = None;
+            self.next = 0;
+        }
+        let indexed = (grid.bounds.len() - self.next).min(budget - measured);
+        let end = self.next + indexed;
+        for index in self.next..end {
+            grid.index_bound(index);
+        }
+        self.next = end;
+        measured + indexed
+    }
+
+    /// 🏁️ Takes the completed grid once.
+    pub fn finish(&mut self) -> Option<SpatialGrid> {
+        (self.remaining() == 0).then(|| self.grid.take()).flatten()
+    }
+}
+
 impl SpatialGrid {
     /// 🏗️ Builds the grid of `bounds`; `cell` is the cell edge, or `None` to derive it from the items (the larger of the mean item extent and the edge of an even spread over the total area).
     pub fn build(bounds: Vec<Rect>, cell: Option<f64>) -> Self {
-        let size = cell.filter(|size| size.is_finite() && *size > 0.0).unwrap_or_else(|| Self::derived(&bounds));
-        let mut grid = Self { size, bounds, cells: BTreeMap::new(), long: Vec::new() };
-        for index in 0..grid.bounds.len() {
-            let ((x0, y0), (x1, y1)) = grid.range(grid.bounds[index]);
-            if (x1 - x0 + 1).saturating_mul(y1 - y0 + 1) > LONG_CELLS {
-                grid.long.push(index as u32);
-                continue;
-            }
-            for x in x0..=x1 {
-                for y in y0..=y1 {
-                    grid.cells.entry((x, y)).or_default().push(index as u32);
-                }
-            }
-        }
-        grid
+        let mut work = SpatialGridWork::new(bounds, cell);
+        while work.remaining() != 0 { work.advance(usize::MAX); }
+        work.finish().expect("all supplied bounds were indexed")
     }
 
-    fn derived(bounds: &[Rect]) -> f64 {
-        let Some(first) = bounds.first() else { return 1.0 };
-        let (mut x0, mut y0, mut x1, mut y1) = (first.x0(), first.y0(), first.x1(), first.y1());
-        let mut extent = 0.0;
-        for rect in bounds {
-            x0 = x0.min(rect.x0());
-            y0 = y0.min(rect.y0());
-            x1 = x1.max(rect.x1());
-            y1 = y1.max(rect.y1());
-            extent += rect.width().max(rect.height());
+    fn index_bound(&mut self, index: usize) {
+        let ((x0, y0), (x1, y1)) = self.range(self.bounds[index]);
+        if (x1 - x0 + 1).saturating_mul(y1 - y0 + 1) > LONG_CELLS {
+            self.long.push(index as u32);
+            return;
         }
-        let spread = ((x1 - x0).max(1e-9) * (y1 - y0).max(1e-9) / bounds.len() as f64).sqrt();
-        let size = spread.max(extent / bounds.len() as f64);
-        if size.is_finite() && size > 1e-9 { size } else { 1.0 }
+        for x in x0..=x1 {
+            for y in y0..=y1 {
+                self.cells.entry((x, y)).or_default().push(index as u32);
+            }
+        }
     }
 
     fn cell_of(&self, value: f64) -> i64 {

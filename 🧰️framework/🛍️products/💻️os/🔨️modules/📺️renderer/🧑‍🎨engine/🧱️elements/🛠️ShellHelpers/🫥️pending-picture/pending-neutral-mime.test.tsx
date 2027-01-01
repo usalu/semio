@@ -6,14 +6,18 @@ import sharp from "sharp";
 import Ajv from "ajv";
 import neutralSchema from "./🧪️tests/neutral-mime.schema.json";
 import neutralMime from "./🧪️tests/neutral-mime.json";
+import sizing from "./🧪️tests/bitmap-sizing.json";
 import { decodePendingPictureV1 } from "./🟦️.ts";
 import { showPendingImportV1, usePendingPicturesV1 } from "./🟦️.tsx";
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 function install(){
  const closes: ReturnType<typeof vi.fn>[]=[], decoded: {file:Blob}[]=[];
  vi.stubGlobal("Blob",Blob);
- vi.stubGlobal("createImageBitmap",vi.fn(async(file:Blob,options:ImageBitmapOptions)=>{
-  const {data,info}=await sharp(new Uint8Array(await file.arrayBuffer())).resize({width:options.resizeWidth}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+ vi.stubGlobal("createImageBitmap",vi.fn(async(file:Blob,options?:ImageBitmapOptions)=>{
+  const image=sharp(new Uint8Array(await file.arrayBuffer()));
+  if (options?.imageOrientation === "from-image") image.autoOrient();
+  if (options?.resizeWidth !== undefined || options?.resizeHeight !== undefined) image.resize({width:options.resizeWidth,height:options.resizeHeight});
+  const {data,info}=await image.ensureAlpha().raw().toBuffer({resolveWithObject:true});
   const close=vi.fn();closes.push(close);decoded.push({file});return {width:info.width,height:info.height,data,close};
  }));
  return {closes,decoded};
@@ -47,4 +51,16 @@ test("keeps generic-MIME WebP decoding",async()=>{
  const source=await sharp({create:{width:8,height:4,channels:4,background:"#d06432"}}).webp({lossless:true}).toBuffer(),port=install();
  const result=await decodePendingPictureV1(new File([source],"picture.webp",{type:"application/octet-stream"}),()=>true);
  expect(result).toBeDefined();expect(port.decoded[0].file.type).toBe("image/webp");result!.image.close();expect(port.closes[0]).toHaveBeenCalledOnce();
+});
+
+test.each(sizing.cases)("scales $format in its displayed axes using the encoded orientation", async (row) => {
+ const photo=sharp({create:{width:row.width,height:row.height,channels:3,background:"#d06432"}}).withMetadata({orientation:row.orientation});
+ const source=await (row.format === "jpeg" ? photo.jpeg() : photo.png()).toBuffer();
+ const oracle=await sharp(source).autoOrient().toBuffer({resolveWithObject:true});
+ expect([oracle.info.width,oracle.info.height]).toEqual(row.upright);
+ install();
+ const result=await decodePendingPictureV1(new File([source],"picture",{type:"application/octet-stream"}),()=>true);
+ expect([result?.width,result?.height]).toEqual(row.upright);
+ expect([result?.image.width,result?.image.height]).toEqual(row.preview);
+ result?.image.close();
 });

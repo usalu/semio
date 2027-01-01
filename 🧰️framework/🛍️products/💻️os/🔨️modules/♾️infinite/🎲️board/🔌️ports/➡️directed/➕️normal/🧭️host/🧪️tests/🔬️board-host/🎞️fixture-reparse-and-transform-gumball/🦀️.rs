@@ -413,3 +413,24 @@ fn the_rotate_ring_is_armed_only_when_the_flags_allow_it() {
     assert!(host.transform_gumball_json().contains("\"rotate\":true"), "the vitals name the composed handles: {}", host.transform_gumball_json());
 }
 //#endregion 🕹️TransformGumball
+
+#[cfg(test)]
+#[test]
+fn snapshot_projection_yields_between_every_cyclic_multigraph_row() {
+    use semio_os_infinite_board_normal_model::{BoardSnapshotProjection, BoardSnapshotProjectionProgress};
+    let mut accepted = |_| true;
+    let mut control = NativeDecodeControl::new(1024 * 1024, &mut accepted);
+    let source = include_str!("../../../../🧪️tests/🧫️fixtures/🔣️projection.json");
+    let snapshot = semio_os_infinite_board_engine::decode_board_snapshot_json(source, &mut control).unwrap();
+    let mut cancelled = BoardSnapshotProjection::new(snapshot.clone(), true);
+    assert_eq!(cancelled.poll(1), BoardSnapshotProjectionProgress::Pending);
+    assert!(cancelled.finish().is_none());
+    let mut projection = BoardSnapshotProjection::new(snapshot, true);
+    assert_eq!(projection.poll(0), BoardSnapshotProjectionProgress::Pending);
+    for _ in 0..10 { assert_eq!(projection.poll(1), BoardSnapshotProjectionProgress::Pending); }
+    assert_eq!(projection.poll(1), BoardSnapshotProjectionProgress::Ready);
+    let candidate = projection.finish().unwrap();
+    assert_eq!(candidate.nodes.iter().map(|n| n.id.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+    assert_eq!(candidate.handles.iter().map(|h| h.id.as_str()).collect::<Vec<_>>(), ["a_out", "a_in", "b_out", "b_in"]);
+    assert_eq!(candidate.edges.iter().map(|e| (e.id.as_str(), e.source.as_str(), e.target.as_str())).collect::<Vec<_>>(), [("forward", "a_out", "b_in"), ("parallel", "a_out", "b_in"), ("reverse", "b_out", "a_in"), ("loop", "a_out", "a_in")]);
+}

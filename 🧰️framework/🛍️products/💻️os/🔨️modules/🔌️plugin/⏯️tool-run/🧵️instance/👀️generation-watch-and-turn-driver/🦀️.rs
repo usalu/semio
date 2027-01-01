@@ -138,6 +138,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return;
         }
         let Some(entry) = selected_entry!(self.tool_runs) else { return };
+        if reconfigure == ToolRunReconfigurePolicy::Resume && entry.job.as_ref().is_some_and(|job| job.purpose == ToolRunJobPurpose::Run && job.is_retargetable() && !job.at_tick_boundary()) {
+            return;
+        }
         let values = self.stores.tool_run_settings_values(&entry.definition.settings, entry.window.as_ref());
         let Some(entry) = selected_entry_mut!(self.tool_runs) else { return };
         entry.settings_generation = settings_generation;
@@ -260,7 +263,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             ToolRunState::Starting=>self.admit_tool_run_job().await.map_err(Into::into),
             ToolRunState::Running|ToolRunState::Paused=>{
                 let entry=selected_entry!(self.tool_runs).ok_or_else(||tool_run_slot_lost("drive"))?;
-                if state==ToolRunState::Paused&&!entry.pending_step&&!entry.owes_restate()&&entry.base_generation==self.stores.store.generation()&&!entry.job.as_ref().is_some_and(|job|job.outcome().is_some()){return Ok(())}
+                if state==ToolRunState::Paused&&!entry.pending_step&&!entry.owes_restate()&&entry.base_generation==self.stores.store.generation()&&!entry.job.as_ref().is_some_and(|job|!job.at_tick_boundary()){return Ok(())}
                 if entry.job.is_none(){self.admit_tool_run_job().await.map_err(Into::into)}else{self.step_tool_run_job(cx)}
             }
             ToolRunState::Aborting=>{

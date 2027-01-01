@@ -37,7 +37,7 @@ mod subject {
         let reference = oracle_create_obj(&spec(ctx)?)?;
         let text = String::from_utf8(reference).map_err(|error| format!("reference OBJ is not UTF-8: {}", error))?;
         let snapshot = decode_obj(&text).map_err(|error| format!("decode_obj failed: {}", error))?;
-        let bytes = encode_obj(&snapshot).into_bytes();
+        let bytes = encode_obj(&snapshot).unwrap().into_bytes();
         let projection = project_obj(&bytes)?;
         Ok(Outcome::with_raw(bytes, projection))
     }

@@ -24,6 +24,20 @@ mod tests {
     }
 
     #[test]
+    fn typed_wire_values_match_neutral_fixture_and_round_trip() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("typed-values.json")).unwrap();
+        let (nodes, edges) = dag_from_wire_literal(fixture["wire"].as_str().unwrap()).unwrap();
+        assert!(edges.is_empty());
+        let props = &nodes[0].properties;
+        assert_eq!(props.get("integer"), Some(&PropertyValue::Integer(fixture["integer"].as_str().unwrap().into())));
+        assert_eq!(props.get("ref"), Some(&PropertyValue::Ref(fixture["ref"].as_str().unwrap().into())));
+        assert_eq!(props.get("bytes"), Some(&PropertyValue::Bytes(fixture["bytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect())));
+        assert_eq!(props.get("text"), Some(&PropertyValue::String(fixture["text"].as_str().unwrap().into())));
+        let encoded = wire_literal_from_dag(&nodes, &edges);
+        assert_eq!(dag_from_wire_literal(&encoded).unwrap(), (nodes, edges));
+    }
+
+    #[test]
     fn wire_literal_roundtrip_simple() {
         block_on_test(async {
             let nodes = vec![WireNode { id: "p".into(), kind: "Puzzle3d".into(), port: None, properties: PropertyBag::new() }];

@@ -1,3 +1,4 @@
+import { EXPORT_PLAYBACK_FILE_ACTION_ID } from "@semio-tech/framework";
 import { expect, it, vi } from "vitest";
 import { type PanelDock, type PanelTabLeaf } from "@semio-tech/ui-react";
 import { createToolRegistersV1 } from "../../../🎯️input-ledger/🟦️.ts";
@@ -45,6 +46,8 @@ it.each(windowFixture.cases)("$windowKind pane sends a shared verb through the $
   const handleAction = vi.fn(async () => ({}));
   const handle = { pluginId: fixture.pluginId, handleAction, handleCommand };
   const ref = <T>(current: T) => ({ current });
+  const mountedWindowOwnersRef = createWindowMountRegistryV1();
+  if (windowId !== null) mountedWindowOwnersRef.reconcile(new Set([windowId]));
   const outcome = await runShellInput({
     session, hostMode: false, loadedPlugins: [{ handle, manifest: { apps: [app] } }],
     requested: { controllerId: app.controllerId, action: command.id, commandAddress },
@@ -57,7 +60,7 @@ it.each(windowFixture.cases)("$windowKind pane sends a shared verb through the $
     directBrowserActorForSession: () => null, dropForSealedInstance: () => false,
     tutorialPlayingRef: ref(false), tutorialRecordingRef: ref(false),
     core: {
-      toolRegisters: createToolRegistersV1(), contributorInstancesRef: ref(new Map()), mountedWindowIdsRef: ref(new Set(windowId ? [windowId] : [])),
+      toolRegisters: createToolRegistersV1(), contributorInstancesRef: ref(new Map()), mountedWindowIdsRef: ref(new Set(windowId ? [windowId] : [])), mountedWindowOwnersRef,
       documentLoadGateRef: ref(createDocumentLoadGateV1()), shellStateRef: ref({ pluginRuntime: { session } }),
     },
     applied: () => ({ kind: "applied", inputSeq: 13 }),
@@ -250,7 +253,7 @@ it.each(findFixture.cases)("$name", async row => {
       writeToolRegister: cell.write, tutorialPlayingRef: ref(false), tutorialRecordingRef: ref(false),
       core: {
         scope: { rootRef: ref(root) }, toolRegisters: registers, toolRegisterRef: ref(cell), contributorInstancesRef: ref(new Map()),
-        mountedWindowIdsRef: ref(new Set(windows.filter(id => id !== row.requested || row.mounted))),
+        mountedWindowIdsRef: ref(new Set(windows.filter(id => id !== row.requested || row.mounted))), mountedWindowOwnersRef: ref(new Map(windows.filter(id => id !== row.requested || row.mounted).map(id => [id, Symbol(id)]))),
         documentLoadGateRef: ref(createDocumentLoadGateV1()),
       },
       applied: () => ({ kind: "applied", inputSeq: 13 }),
@@ -419,5 +422,57 @@ it.each(fixture.transfers)("$commandId keeps its source when focus moves", async
   const call = transfer[row.method as keyof typeof transfer].mock.calls[0] as unknown[];
   const owned = row.method === "openNaturalFile" ? call[2] : call[0];
   expect(owned).toEqual({ handle, target: session });
+  expect(handle.handleCommand).not.toHaveBeenCalled();
+});
+
+it.each([
+  { name: "owned listening window", current: true, addressedWindow: "listen-1", accepted: true },
+  { name: "foreign listening window", current: true, addressedWindow: "listen-2", accepted: false },
+  { name: "replaced listening window", current: false, addressedWindow: "listen-1", accepted: false },
+])("routes selected playback export from the $name", async ({ current, addressedWindow, accepted }) => {
+  const windowId = "listen-1";
+  const windowKindId = "listen";
+  const command = { id: EXPORT_PLAYBACK_FILE_ACTION_ID, kind: "shell", args: [] };
+  const app = {
+    id: fixture.appId, controllerId: "catalogue.editor", role: "editor", defaultModeId: fixture.activeModeId,
+    modes: [{ id: fixture.activeModeId }], commands: [command],
+    windowKinds: [{ id: windowKindId, bodyKey: windowKindId }],
+  };
+  const session = { pluginId: fixture.pluginId, instanceId: 7, app, viewState: { activeModeId: fixture.activeModeId } };
+  const handle = { pluginId: session.pluginId, handleAction: vi.fn(), handleCommand: vi.fn() };
+  const exportMediaFile = vi.fn(async () => {});
+  const ref = <T>(value: T) => ({ current: value });
+  const provenance = { origin: "user", inputSeq: 13, windowId };
+  const outcome = await runShellInput({
+    session, hostMode: false, loadedPlugins: [{ handle, manifest: { apps: [app] } }],
+    requested: { controllerId: app.controllerId, action: command.id, provenance,
+      args: { windowId: addressedWindow, parentDocumentId: "room", revision: "7", generation: "18", variant: 65538, windowConfigGeneration: "11" } },
+    entry: { provenance }, hubIdentityGateRef: ref({ capabilityHeld: false }),
+    extraWindowInstancesRef: ref([{ id: windowId, windowKindId }]), spawnedIdsRef: ref([]),
+    activeWindowIdRef: ref(windowId), activeUtilityByWindowIdRef: ref({}), identityRef: ref(null),
+    uiLocale: "en", uiLocaleRef: ref("en"), uiTerminology: "native",
+    captureDialogOrigin: () => ({}), captureEffectOwner: () => ({}), completeIntroductionInteraction: () => {},
+    isCurrentDialogOrigin: () => true, isCurrentEffectOwner: () => true, windowIsCurrent: () => current,
+    directBrowserActorForSession: () => null, dropForSealedInstance: () => false,
+    tutorialPlayingRef: ref(false), tutorialRecordingRef: ref(false),
+    core: {
+      toolRegisters: createToolRegistersV1(), contributorInstancesRef: ref(new Map()), mountedWindowIdsRef: ref(new Set([windowId])), mountedWindowOwnersRef: ref(new Map([[windowId, Symbol(windowId)]])),
+      documentLoadGateRef: ref(createDocumentLoadGateV1()), shellStateRef: ref({ pluginRuntime: { session } }),
+      documentTransferRef: ref({ exportMediaFile }),
+    },
+    applied: () => ({ kind: "applied", inputSeq: 13 }),
+    refuse: (reason: string) => ({ kind: "refused", inputSeq: 13, reason }),
+  } as unknown as Parameters<typeof runShellInput>[0]);
+  if (accepted) {
+    expect(outcome.kind).toBe("applied");
+    expect(exportMediaFile).toHaveBeenCalledWith(session, expect.any(Function), command.id, {
+      kind: "artifact-media-export", controllerId: app.controllerId, appInstanceId: 7, outputPort: "playback:out", windowId,
+      parentDocumentId: "room", revision: "7", generation: "18", variant: 65538, windowConfigGeneration: "11",
+    });
+  } else {
+    expect(outcome).toMatchObject({ kind: "refused", reason: "owner-mismatch" });
+    expect(exportMediaFile).not.toHaveBeenCalled();
+  }
+  expect(handle.handleAction).not.toHaveBeenCalled();
   expect(handle.handleCommand).not.toHaveBeenCalled();
 });

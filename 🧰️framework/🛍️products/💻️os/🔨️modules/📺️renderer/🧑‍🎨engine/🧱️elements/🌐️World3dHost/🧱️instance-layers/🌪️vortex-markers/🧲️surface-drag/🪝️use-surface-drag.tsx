@@ -26,12 +26,14 @@ export function useWorldMarkerSurfaceDrag(options: {
   const arm = useCallback((marker: WorldVortexRecord, press: WorldMarkerPressV1) => {
     release.current?.();
     claimed.current = press.pointerId ?? null;
+    const preparation = new AbortController();
     let moved = false;
     let over = false;
     let frame = 0;
     let pointer = { clientX: press.clientX, clientY: press.clientY };
     const finish = () => {
       over = true;
+      preparation.abort();
       cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
@@ -50,7 +52,7 @@ export function useWorldMarkerSurfaceDrag(options: {
       const ray = worldRayFromNdc(((pointer.clientX - rect.left) / rect.width) * 2 - 1, -(((pointer.clientY - rect.top) / rect.height) * 2 - 1), camera);
       if (!ray) return null;
       const line = { origin: new Vector3(...ray.origin.toArray()), direction: ray.direction };
-      return { ...worldMarkerSurfaceHitV1(root, line, cut), line, camera };
+      return { ...worldMarkerSurfaceHitV1(root, line, cut, preparation.signal), line, camera };
     };
     const show = () => {
       frame = 0;

@@ -242,13 +242,23 @@ pub fn request_all_canvas_pointer_gesture_cancels() {
 
 pub fn request_canvas_pointer_gesture_cancel_for_host(host_id: &str) {
     request_cancel(|_, host, _| host == host_id);
+    request_canvas_gesture_cancels(|_, host, _| host == host_id);
+}
+
+/// 🪟️ Cancels gestures only on the canvas whose retained component earned the hold.
+pub fn request_canvas_pointer_gesture_cancel_for_component(target: &semio_renderer_wgpu_contracts::ScenePointerTarget) {
+    request_cancel(|window, host, _| window == target.window_id && host == target.host_id);
+    request_canvas_gesture_cancels(|window, host, surface| window == target.window_id && host == target.host_id && surface == target.surface_id);
+}
+
+fn request_canvas_gesture_cancels(matches: impl Fn(&str, &str, &str) -> bool) {
     CANVAS_GESTURE.with(|cell| {
-        for active in cell.borrow_mut().slots.iter_mut().flatten().filter(|active| active.host_id == host_id) {
+        for active in cell.borrow_mut().slots.iter_mut().flatten().filter(|active| matches(&active.window_id, &active.host_id, &active.surface_id)) {
             active.cancellation_requested = true;
         }
     });
     CANVAS_CATALOGUE_HOVER.with(|cell| {
-        if let Some(active) = cell.borrow_mut().as_mut().filter(|active| active.host_id == host_id) {
+        if let Some(active) = cell.borrow_mut().as_mut().filter(|active| matches(&active.window_id, &active.host_id, &active.surface_id)) {
             active.cancellation_requested = true;
         }
     });

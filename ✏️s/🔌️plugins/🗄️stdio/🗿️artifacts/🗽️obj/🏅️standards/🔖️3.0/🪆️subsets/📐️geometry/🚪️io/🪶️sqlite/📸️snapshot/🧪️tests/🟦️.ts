@@ -209,8 +209,33 @@ import {objSnapshotToSqliteDatabase as normSemanticProject,objSnapshotFromSqlite
 import {exportSqliteDatabase as normSemanticExport,importSqliteDatabase as normSemanticImport} from "@semio-tech/framework/io/sqlite-snapshot";
 import {independentSqliteExtent as normIndependentExtent} from "@semio-tech/framework/io/sqlite-snapshot/testing/semantic-extent";
 test("OBJ complete independent cells preserve copied limits and required empty metadata",async()=>{
- expect(normSemanticContract["schemaBytes"]).toEqual(6231);expect(normSemanticContract["tableWidths"]).toEqual({"obj_document":3,"obj_face":3,"obj_face_boundary":4,"obj_face_vertex":9,"obj_group":4,"obj_group_face":6,"obj_material_range":7,"obj_normal":12,"obj_object":4,"obj_object_face":6,"obj_smoothing_range":7,"obj_texcoord":12,"obj_unknown_statement":6,"obj_vertex":15});expect(normSemanticContract["cases"]).toEqual([{"id":"originalSharedSourceNative","rows":34,"valueBytes":1830},{"id":"emptyCollectionsRetainMetadata","rows":2,"valueBytes":60},{"id":"originalSourceEmpty","rows":2,"valueBytes":41}]);
- for(const item of normSemanticContract.cases){const source=structuredClone(input);if(item.id!=="originalSharedSourceNative"){source.vertices=[];source.texcoords=[];source.normals=[];source.faces=[];source.groups=[];source.objects=[];source.usemtl=[];source.smoothingGroups=[];source.unknownStatements=[];if(item.id==="originalSourceEmpty"){source.schema="empty.obj";source.mtllib=undefined;}}const database=await normSemanticProject(source),bytes=await normSemanticExport(database);expect(normIndependentExtent(bytes)).toEqual({rows:item.rows,valueBytes:item.valueBytes,schemaBytes:normSemanticContract.schemaBytes,tableWidths:normSemanticContract.tableWidths});const limits={maxRows:item.rows,maxValueBytes:item.valueBytes,maxSchemaBytes:normSemanticContract.schemaBytes,maxTables:14,maxColumns:15};expect(await normSemanticProject(source,limits)).toEqual(database);expect(await normSemanticRestore(await normSemanticImport(bytes),limits)).toEqual(source);
-  for(const short of[{...limits,maxRows:item.rows-1},{...limits,maxValueBytes:item.valueBytes-1},{...limits,maxSchemaBytes:limits.maxSchemaBytes-1},{...limits,maxTables:13},{...limits,maxColumns:14}]){await expect(normSemanticProject(source,short)).rejects.toThrow();await expect(normSemanticRestore(database,short)).rejects.toThrow();}
+ expect(normSemanticContract["schemaBytes"]).toEqual(7758);expect(normSemanticContract["tableWidths"]).toEqual({"obj_document":3,"obj_face":3,"obj_face_boundary":4,"obj_face_vertex":9,"obj_group":4,"obj_group_face":6,"obj_material_range":7,"obj_normal":12,"obj_object":4,"obj_object_face":6,"obj_smoothing_range":7,"obj_texcoord":12,"obj_unknown_statement":6,"obj_vertex":24});expect(normSemanticContract["cases"]).toEqual([{"id":"originalSharedSourceNative","rows":34,"valueBytes":1830},{"id":"emptyCollectionsRetainMetadata","rows":2,"valueBytes":60},{"id":"originalSourceEmpty","rows":2,"valueBytes":41}]);
+ for(const item of normSemanticContract.cases){const source=structuredClone(input);if(item.id!=="originalSharedSourceNative"){source.vertices=[];source.texcoords=[];source.normals=[];source.faces=[];source.groups=[];source.objects=[];source.usemtl=[];source.smoothingGroups=[];source.unknownStatements=[];if(item.id==="originalSourceEmpty"){source.schema="empty.obj";source.mtllib=undefined;}}const database=await normSemanticProject(source),bytes=await normSemanticExport(database);expect(normIndependentExtent(bytes)).toEqual({rows:item.rows,valueBytes:item.valueBytes,schemaBytes:normSemanticContract.schemaBytes,tableWidths:normSemanticContract.tableWidths});const limits={maxRows:item.rows,maxValueBytes:item.valueBytes,maxSchemaBytes:normSemanticContract.schemaBytes,maxTables:14,maxColumns:24};expect(await normSemanticProject(source,limits)).toEqual(database);expect(await normSemanticRestore(await normSemanticImport(bytes),limits)).toEqual(source);
+  for(const short of[{...limits,maxRows:item.rows-1},{...limits,maxValueBytes:item.valueBytes-1},{...limits,maxSchemaBytes:limits.maxSchemaBytes-1},{...limits,maxTables:13},{...limits,maxColumns:23}]){await expect(normSemanticProject(source,short)).rejects.toThrow();await expect(normSemanticRestore(database,short)).rejects.toThrow();}
  }
+});
+
+
+test("OBJ RGB survives independent SQLite storage and rejects partial colors", async () => {
+  const source = structuredClone(input);
+  source.vertices[0]!.w = undefined;
+  source.vertices[0]!.color = [binary64(1), binary64(0.5), binary64(0)];
+  const database = await objSnapshotToSqliteDatabase(source);
+  const sqlite = Database.deserialize(await exportSqliteDatabase(database));
+  try {
+    expect(sqlite.query("SELECT color_r, color_g, color_b FROM obj_vertex WHERE ordinal=0").get()).toEqual({color_r: 1, color_g: 0.5, color_b: 0});
+    expect(() => sqlite.run("UPDATE obj_vertex SET color_g=NULL,color_g_ieee754_bits=NULL,color_g_numeric_class=NULL WHERE ordinal=0")).toThrow();
+    expect(await objSnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(sqlite.serialize())))).toEqual(source);
+  } finally { sqlite.close(); }
+});
+
+
+test("OBJ SQLite rejects weight combined with RGB and invalid RGB", async () => {
+  for (const vertex of [
+    {x: binary64(0), y: binary64(0), z: binary64(0), w: binary64(1), color: [binary64(1), binary64(0), binary64(0)] as [Binary64, Binary64, Binary64]},
+    {x: binary64(0), y: binary64(0), z: binary64(0), color: [binary64(2), binary64(0), binary64(0)] as [Binary64, Binary64, Binary64]},
+  ]) {
+    const source = structuredClone(input); source.vertices[0] = vertex;
+    await expect(objSnapshotToSqliteDatabase(source)).rejects.toThrow();
+  }
 });

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
 import { shellBrowserDocumentsV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
-import { requiredDependencies, onDemandPluginEntries, createBundledPluginSource, createDevPluginSource, createExtensionSource, extensionRegistryFromCatalog, multiplexPluginSources, type PluginModuleAcquired, type PluginSource, resolvePlaygroundDefaultAppId, resolvePluginRegistryId } from "@semio-tech/framework";
+import { catalogPluginRegistryEntries, requiredDependencies, onDemandPluginEntries, createBundledPluginSource, createDevPluginSource, createExtensionSource, extensionRegistryFromCatalog, multiplexPluginSources, type PluginModuleAcquired, type PluginSource, resolvePlaygroundDefaultAppId, resolvePluginRegistryId } from "@semio-tech/framework";
 import { DEV_STREAM_ROUTES } from "@semio-tech/framework/backbone";
 import { resolveBootPrimaryAppV1 } from "../../🔀️surface-switch/🟦️.ts";
 import { type UiStatus } from "@semio-tech/ui-react";
@@ -85,10 +85,11 @@ export function usePluginLifecycleState({ core }: { readonly core: ShellCoreAfte
    * device does not serve — local-first, and only when something opens it: the hub source announces nothing. */
   const extensionRegistry = useMemo(() => extensionRegistryFromCatalog(catalog), [catalog]);
   const pluginSource: PluginSource = useMemo(() => {
+    const installed = [...registry, ...catalogPluginRegistryEntries(catalog).filter(entry => !registry.some(boot => boot.pluginId === entry.pluginId))];
     const local = import.meta.env.PROD
-      ? [createBundledPluginSource(registry), createBundledPluginSource(extensionRegistry, onDemandPluginEntries(extensionRegistry, registry))]
+      ? [createBundledPluginSource(installed, registry), createBundledPluginSource(extensionRegistry, onDemandPluginEntries(extensionRegistry, registry))]
       : [
-          createDevPluginSource(registry, streamMuxWatchV1(announcedPageStreams(), DEV_STREAM_ROUTES.pluginModules)),
+          createDevPluginSource(installed, streamMuxWatchV1(announcedPageStreams(), DEV_STREAM_ROUTES.pluginModules)),
           createExtensionSource(catalog, streamMuxWatchV1(announcedPageStreams(), DEV_STREAM_ROUTES.extensionModules)),
         ];
     return multiplexPluginSources(...local, ...(hubPluginSource ? [hubPluginSource] : []));

@@ -2,6 +2,22 @@
 
 pub use semio_framework_pack_json_core::*;
 
+#[path = "📥️decode/🫳️borrowed/🎟️paid-window/🧭️token/🦀️.rs"]
+mod paid_token;
+pub use paid_token::{paid_json_token_demand, paid_token_lookahead, step_paid_json_token, JsonPaidTokenTurn};
+
+#[path = "📥️decode/🫳️borrowed/🎟️paid-window/🔢️number/🦀️.rs"]
+mod paid_number;
+pub use paid_number::{paid_number_history_lookahead, paid_number_lookahead, step_paid_json_number, JsonPaidNumberTurn, JSON_PAID_MAX_NUMERIC_WORK};
+
+#[path = "📥️decode/🫳️borrowed/🎟️paid-window/🧳️receiver/🦀️.rs"]
+mod paid_receiver;
+pub use paid_receiver::{JsonPaidGrammarReceiver, JsonPaidReceiveStep};
+
+#[path = "📥️decode/🫳️borrowed/🎟️paid-window/🧳️session/🦀️.rs"]
+mod paid_session;
+pub use paid_session::{JsonPaidGrammarSession, JsonPaidSessionDemand, JsonPaidSessionStep, JSON_PAID_MAX_SESSION_NUMBER_WORK};
+
 #[path = "🎛️controlled-and-borrowed-bridge/🫗️sink/📦paged/🦀️.rs"]
 mod borrowed_paged_output;
 pub use borrowed_paged_output::JsonBorrowedPagedOutput;

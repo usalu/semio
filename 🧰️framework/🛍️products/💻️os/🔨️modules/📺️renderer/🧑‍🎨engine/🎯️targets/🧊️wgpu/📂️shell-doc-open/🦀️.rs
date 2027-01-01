@@ -164,9 +164,10 @@ impl PickSchedule {
     /// ⏳️ Whether an owner is still waiting for its exact terminal receipt.
     pub fn busy(&self, owner: &(String, u32)) -> bool { self.operations.contains_key(owner) }
 
-    /// 🎫️ The operation and generation to cancel or await on this owner.
-    pub fn pending(&self, owner: &(String, u32)) -> Option<(u64, u64, PickOperationStage)> {
-        self.operations.get(owner).map(|pending| (pending.key.0, pending.key.1, pending.stage))
+    /// 🎫️ The exact operation and generation of this owner's selected pick.
+    pub fn pending(&self, owner: &(String, u32), sequence: &str) -> Option<(u64, u64, PickOperationStage)> {
+        let pending = self.operations.get(owner).filter(|pending| pending.sequence == sequence)?;
+        Some((pending.key.0, pending.key.1, pending.stage))
     }
 
     /// 🛑️ A missing identity or result page invalidates all further picks on this mounted owner.
@@ -268,7 +269,7 @@ pub(crate) use semio_renderer_wgpu_native_archive::native_portable_catalog;
 #[path = "📥️native-catalog-picker.rs"]
 mod native_catalog_picker;
 #[cfg(not(target_arch = "wasm32"))]
-pub use native_catalog_picker::{native_catalog_schema_for, read_native_action_import, request_native_action_import};
+pub use native_catalog_picker::{native_catalog_schema_for, read_native_action_import, request_native_action_import, NativeCatalogReadControl, NativeCatalogReadTask};
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use semio_renderer_wgpu_native_archive::native_stored_download;

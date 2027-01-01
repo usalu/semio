@@ -27,13 +27,98 @@
     "unlockAll",
     "showAll"
   ],
-  "pathActions": ["joinPaths", "combinePaths", "releaseCompound"],
+  "pathActions": [
+    "joinPaths",
+    "combinePaths",
+    "releaseCompound"
+  ],
   "pathCases": [
-    {"name": "one shape", "selection": {"count": 1, "locked": false, "sameParent": true, "convertibleShapes": true, "ungroupableGroups": false, "complete": true, "arrangementCount": 1, "arrangeable": true, "geometric": true, "paths": false}, "expected": ["joinPaths"]},
-    {"name": "two paths", "selection": {"count": 2, "locked": false, "sameParent": false, "convertibleShapes": false, "ungroupableGroups": false, "complete": true, "arrangementCount": 2, "arrangeable": true, "geometric": true, "paths": true}, "expected": ["joinPaths", "combinePaths", "releaseCompound"]},
-    {"name": "locked paths", "selection": {"count": 2, "locked": true, "sameParent": true, "convertibleShapes": false, "ungroupableGroups": false, "complete": true, "arrangementCount": 2, "arrangeable": false, "geometric": true, "paths": true}, "expected": []},
-    {"name": "hidden path", "selection": {"count": 1, "locked": false, "sameParent": true, "convertibleShapes": false, "ungroupableGroups": false, "complete": true, "arrangementCount": 1, "arrangeable": false, "geometric": true, "paths": true}, "expected": []},
-    {"name": "group", "selection": {"count": 2, "locked": false, "sameParent": true, "convertibleShapes": false, "ungroupableGroups": false, "complete": true, "arrangementCount": 2, "arrangeable": true, "geometric": false, "paths": false}, "expected": []}
+    {
+      "name": "one shape",
+      "selection": {
+        "count": 1,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": true,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 1,
+        "arrangeable": true,
+        "geometric": true,
+        "paths": false
+      },
+      "expected": [
+        "joinPaths"
+      ]
+    },
+    {
+      "name": "two paths",
+      "selection": {
+        "count": 2,
+        "locked": false,
+        "sameParent": false,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": true,
+        "geometric": true,
+        "paths": true
+      },
+      "expected": [
+        "joinPaths",
+        "combinePaths",
+        "releaseCompound"
+      ]
+    },
+    {
+      "name": "locked paths",
+      "selection": {
+        "count": 2,
+        "locked": true,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": false,
+        "geometric": true,
+        "paths": true
+      },
+      "expected": []
+    },
+    {
+      "name": "hidden path",
+      "selection": {
+        "count": 1,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 1,
+        "arrangeable": false,
+        "geometric": true,
+        "paths": true
+      },
+      "expected": []
+    },
+    {
+      "name": "group",
+      "selection": {
+        "count": 2,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": true,
+        "geometric": false,
+        "paths": false
+      },
+      "expected": []
+    }
   ],
   "cases": [
     {
@@ -665,132 +750,278 @@
       "structure": "shapePath"
     }
   ],
- "regionActions": [
-  "cutPath",
-  "outlineStroke",
-  "offsetPath",
-  "flattenBoolean",
-  "combineBoolean"
- ],
- "regionCases": [
-  {"name": "two shapes", "selection": {"count": 2, "locked": false, "sameParent": true, "convertibleShapes": true, "ungroupableGroups": false, "complete": true, "arrangementCount": 2, "arrangeable": true, "geometric": true, "paths": false, "outlinable": false, "booleans": false}, "expected": ["offsetPath", "combineBoolean"]},
-  {
-   "name": "stroked path",
-   "selection": {
-    "count": 1,
-    "locked": false,
-    "sameParent": true,
-    "convertibleShapes": false,
-    "ungroupableGroups": false,
-    "complete": true,
-    "arrangementCount": 1,
-    "arrangeable": true,
-    "geometric": true,
-    "paths": true,
-    "outlinable": true,
-    "booleans": false
-   },
-   "expected": [
+  "regionActions": [
     "cutPath",
     "outlineStroke",
-    "offsetPath"
-   ]
-  },
-  {
-   "name": "bare shape",
-   "selection": {
-    "count": 1,
-    "locked": false,
-    "sameParent": true,
-    "convertibleShapes": false,
-    "ungroupableGroups": false,
-    "complete": true,
-    "arrangementCount": 1,
-    "arrangeable": true,
-    "geometric": true,
-    "paths": false,
-    "outlinable": false,
-    "booleans": false
-   },
-   "expected": [
-    "offsetPath"
-   ]
-  },
-  {
-   "name": "text",
-   "selection": {
-    "count": 1,
-    "locked": false,
-    "sameParent": true,
-    "convertibleShapes": false,
-    "ungroupableGroups": false,
-    "complete": true,
-    "arrangementCount": 1,
-    "arrangeable": true,
-    "geometric": false,
-    "paths": false,
-    "outlinable": true,
-    "booleans": false
-   },
-   "expected": [
-    "outlineStroke"
-   ]
-  },
-  {
-   "name": "boolean",
-   "selection": {
-    "count": 1,
-    "locked": false,
-    "sameParent": true,
-    "convertibleShapes": false,
-    "ungroupableGroups": false,
-    "complete": true,
-    "arrangementCount": 1,
-    "arrangeable": true,
-    "geometric": false,
-    "paths": false,
-    "outlinable": false,
-    "booleans": true
-   },
-   "expected": [
-    "flattenBoolean"
-   ]
-  },
-  {
-   "name": "locked",
-   "selection": {
-    "count": 1,
-    "locked": true,
-    "sameParent": true,
-    "convertibleShapes": false,
-    "ungroupableGroups": false,
-    "complete": true,
-    "arrangementCount": 1,
-    "arrangeable": false,
-    "geometric": true,
-    "paths": true,
-    "outlinable": true,
-    "booleans": false
-   },
-   "expected": []
-  },
-  {
-   "name": "hidden",
-   "selection": {
-    "count": 1,
-    "locked": false,
-    "sameParent": true,
-    "convertibleShapes": false,
-    "ungroupableGroups": false,
-    "complete": true,
-    "arrangementCount": 1,
-    "arrangeable": false,
-    "geometric": true,
-    "paths": true,
-    "outlinable": true,
-    "booleans": false
-   },
-   "expected": []
-  }
- ]
+    "offsetPath",
+    "flattenBoolean",
+    "combineBoolean"
+  ],
+  "regionCases": [
+    {
+      "name": "two shapes",
+      "selection": {
+        "count": 2,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": true,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": true,
+        "geometric": true,
+        "paths": false,
+        "outlinable": false,
+        "booleans": false,
+        "booleanCombinable": true
+      },
+      "expected": [
+        "offsetPath",
+        "combineBoolean"
+      ]
+    },
+    {
+      "name": "stroked path",
+      "selection": {
+        "count": 1,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 1,
+        "arrangeable": true,
+        "geometric": true,
+        "paths": true,
+        "outlinable": true,
+        "booleans": false,
+        "booleanCombinable": true
+      },
+      "expected": [
+        "cutPath",
+        "outlineStroke",
+        "offsetPath"
+      ]
+    },
+    {
+      "name": "bare shape",
+      "selection": {
+        "count": 1,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 1,
+        "arrangeable": true,
+        "geometric": true,
+        "paths": false,
+        "outlinable": false,
+        "booleans": false,
+        "booleanCombinable": true
+      },
+      "expected": [
+        "offsetPath"
+      ]
+    },
+    {
+      "name": "text",
+      "selection": {
+        "count": 1,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 1,
+        "arrangeable": true,
+        "geometric": false,
+        "paths": false,
+        "outlinable": true,
+        "booleans": false,
+        "booleanCombinable": false
+      },
+      "expected": [
+        "outlineStroke"
+      ]
+    },
+    {
+      "name": "boolean",
+      "selection": {
+        "count": 1,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 1,
+        "arrangeable": true,
+        "geometric": false,
+        "paths": false,
+        "outlinable": false,
+        "booleans": true,
+        "booleanCombinable": true
+      },
+      "expected": [
+        "flattenBoolean"
+      ]
+    },
+    {
+      "name": "locked",
+      "selection": {
+        "count": 1,
+        "locked": true,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 1,
+        "arrangeable": false,
+        "geometric": true,
+        "paths": true,
+        "outlinable": true,
+        "booleans": false,
+        "booleanCombinable": true
+      },
+      "expected": []
+    },
+    {
+      "name": "hidden",
+      "selection": {
+        "count": 1,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 1,
+        "arrangeable": false,
+        "geometric": true,
+        "paths": true,
+        "outlinable": true,
+        "booleans": false,
+        "booleanCombinable": true
+      },
+      "expected": []
+    },
+    {
+      "name": "boolean and path",
+      "selection": {
+        "count": 2,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": true,
+        "geometric": false,
+        "paths": false,
+        "outlinable": false,
+        "booleans": false,
+        "booleanCombinable": true
+      },
+      "expected": [
+        "combineBoolean"
+      ]
+    },
+    {
+      "name": "two booleans",
+      "selection": {
+        "count": 2,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": true,
+        "geometric": false,
+        "paths": false,
+        "outlinable": false,
+        "booleans": true,
+        "booleanCombinable": true
+      },
+      "expected": [
+        "flattenBoolean",
+        "combineBoolean"
+      ]
+    },
+    {
+      "name": "mixed different parents",
+      "selection": {
+        "count": 2,
+        "locked": false,
+        "sameParent": false,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": true,
+        "geometric": false,
+        "paths": false,
+        "outlinable": false,
+        "booleans": false,
+        "booleanCombinable": true
+      },
+      "expected": []
+    },
+    {
+      "name": "mixed locked",
+      "selection": {
+        "count": 2,
+        "locked": true,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": false,
+        "geometric": false,
+        "paths": false,
+        "outlinable": false,
+        "booleans": false,
+        "booleanCombinable": true
+      },
+      "expected": []
+    },
+    {
+      "name": "mixed hidden",
+      "selection": {
+        "count": 2,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": false,
+        "geometric": false,
+        "paths": false,
+        "outlinable": false,
+        "booleans": false,
+        "booleanCombinable": true
+      },
+      "expected": []
+    },
+    {
+      "name": "mixed unsupported layer",
+      "selection": {
+        "count": 2,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": true,
+        "geometric": false,
+        "paths": false,
+        "outlinable": false,
+        "booleans": false,
+        "booleanCombinable": false
+      },
+      "expected": []
+    }
+  ]
 }

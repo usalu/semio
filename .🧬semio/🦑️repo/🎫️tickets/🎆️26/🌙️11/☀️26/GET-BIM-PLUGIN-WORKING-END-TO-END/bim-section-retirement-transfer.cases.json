@@ -1,0 +1,102 @@
+[
+  {
+    "kind": "unpublished",
+    "current": false,
+    "attached": true,
+    "drained": false,
+    "obsolete": false,
+    "occupied": false,
+    "grant": true,
+    "transfer": false
+  },
+  {
+    "kind": "unpublished",
+    "current": false,
+    "attached": true,
+    "drained": true,
+    "obsolete": false,
+    "occupied": false,
+    "grant": false,
+    "transfer": false
+  },
+  {
+    "kind": "unpublished",
+    "current": false,
+    "attached": true,
+    "drained": true,
+    "obsolete": false,
+    "occupied": true,
+    "grant": true,
+    "transfer": false
+  },
+  {
+    "kind": "unpublished",
+    "current": false,
+    "attached": true,
+    "drained": true,
+    "obsolete": false,
+    "occupied": false,
+    "grant": true,
+    "transfer": true
+  },
+  {
+    "kind": "unpublished",
+    "current": false,
+    "attached": false,
+    "drained": false,
+    "obsolete": false,
+    "occupied": false,
+    "grant": true,
+    "transfer": true
+  },
+  {
+    "kind": "unpublished",
+    "current": true,
+    "attached": false,
+    "drained": false,
+    "obsolete": false,
+    "occupied": false,
+    "grant": true,
+    "transfer": false
+  },
+  {
+    "kind": "published",
+    "current": false,
+    "attached": true,
+    "drained": true,
+    "obsolete": true,
+    "occupied": false,
+    "grant": false,
+    "transfer": false
+  },
+  {
+    "kind": "published",
+    "current": false,
+    "attached": true,
+    "drained": true,
+    "obsolete": true,
+    "occupied": false,
+    "grant": true,
+    "transfer": true
+  },
+  {
+    "kind": "published",
+    "current": false,
+    "attached": true,
+    "drained": true,
+    "obsolete": true,
+    "occupied": true,
+    "grant": true,
+    "transfer": false
+  },
+  {
+    "kind": "published",
+    "current": true,
+    "attached": true,
+    "drained": true,
+    "obsolete": false,
+    "occupied": false,
+    "grant": true,
+    "transfer": false
+  }
+]

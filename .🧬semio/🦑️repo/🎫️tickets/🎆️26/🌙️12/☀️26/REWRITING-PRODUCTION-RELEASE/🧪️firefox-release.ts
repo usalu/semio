@@ -1,6 +1,7 @@
 /** 🦊️ Exercises the published Rewriting editor in stock Firefox through WebDriver BiDi. */
 import { durableBrowserDocumentRevision } from "../../../../../../../✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🧪️tests/🌐️release/💾️checkpoint.ts";
 import assert from "node:assert/strict";
+import { serveBaselineSite } from "./🧪️baseline-server";
 import { constants } from "node:fs";
 import { cp, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
@@ -27,18 +28,20 @@ try {
   }
   const profile = join(scratch, "p");
   await mkdir(profile);
-  const server = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    async fetch(request) {
-      const path = decodeURIComponent(new URL(request.url).pathname);
-      const requested = resolve(root, "." + path, ...(path.endsWith("/") ? ["index.html"] : []));
-      if (!requested.startsWith(root + sep)) return new Response("Forbidden", { status: 403 });
-      const file = Bun.file(requested);
-      return await file.exists() ? new Response(file) : new Response("Not found", { status: 404 });
-    },
-  });
-  stopServer = () => server.stop(true);
+  const loopback = process.env.REWRITING_ACCEPTANCE_LOOPBACK_URL;
+  let address: string;
+  if (loopback) {
+    const url = new URL(loopback);
+    if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || !url.port ||
+        url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+      throw Error("Firefox acceptance requires an exact loopback origin");
+    }
+    address = url.href;
+  } else {
+    const server = serveBaselineSite(root, 0);
+    stopServer = () => server.stop(true);
+    address = server.url.href;
+  }
   const headful = process.env.FIREFOX_HEADFUL ?? (process.platform === "darwin" ? "1" : "0");
   const display = headful === "1" ? [] : ["--headless"];
   const browser = Bun.spawn([executable, ...display, "--no-remote", "--profile", profile, "--remote-debugging-port=0", "about:blank"], {
@@ -104,7 +107,6 @@ try {
   await send("session.subscribe", { events: ["log.entryAdded"] });
   console.info(`Testing Firefox ${session.capabilities.browserVersion}`);
   const { context } = await send("browsingContext.create", { type: "tab" });
-  const address = new URL("/", server.url).href;
   const readyStarted = performance.now();
   await send("browsingContext.navigate", { context, url: address, wait: "interactive" });
   async function evaluate<T extends string | boolean | number = string | boolean>(expression: string): Promise<T> {

@@ -2,7 +2,7 @@ import {expect,test} from "bun:test";
 import Ajv2020 from "ajv/dist/2020";
 import {Database} from "bun:sqlite";
 import {readMatrix,readSchema} from "../../../📇️matrix/🟦️.ts";
-import {validateJourneyOutput,parseEntryMode,assertActualLocale,assertSeatedLocale,selectJourneyRows,assertOwnedProgram} from "../🟦️.ts";
+import {validateJourneyOutput,parseEntryMode,assertActualLocale,assertSeatedLocale,selectJourneyRows,assertOwnedProgram,ownedJourneyWindow} from "../🟦️.ts";
 test("authored Text entry schema pins exact note and preserves independent natural fixture",()=>{
  const matrix=readMatrix();expect(new Ajv2020({strict:false}).compile(readSchema())(matrix)).toBe(true);
  const row=matrix.artifacts.find(row=>row.artifact==="semio")!;expect(row.authoredExample?.id).toBe("note");expect(row.authoredExample?.documentSchema).toBe("stdio.semio.text");expect(row.sample).toContain("mutate-semio-text");expect(row.authoredExample?.source).not.toBe(row.sample);
@@ -10,7 +10,7 @@ test("authored Text entry schema pins exact note and preserves independent natur
 test("entry selector agrees with SQLite and refuses unsupported authored rows",()=>{
  const rows=readMatrix().artifacts;const db=new Database(":memory:");db.run("CREATE TABLE row(artifact TEXT,example TEXT)");for(const row of rows)db.run("INSERT INTO row VALUES(?,?)",row.artifact,row.authoredExample?.id??null);
  expect(selectJourneyRows(rows,"authored-example",[]).map(row=>row.artifact)).toEqual(db.query("SELECT artifact FROM row WHERE example IS NOT NULL").all().map(row=>(row as {artifact:string}).artifact));
- expect(selectJourneyRows(rows,"natural-file",[])).toHaveLength(38);expect(()=>selectJourneyRows(rows,"authored-example",["json"])).toThrow();db.close();
+ expect(selectJourneyRows(rows,"natural-file",[])).toHaveLength(40);expect(selectJourneyRows(rows,"natural-file",["ifc4x3"]).map(row=>row.ownerApp)).toEqual(["s.stdio.ifc@4x3/*#editor"]);expect(()=>selectJourneyRows(rows,"authored-example",["json"])).toThrow();db.close();
 });
 test("entry and actual locale are explicit and cannot silently fall back",()=>{
  expect(parseEntryMode("natural-file")).toBe("natural-file");expect(parseEntryMode("authored-example")).toBe("authored-example");for(const value of [undefined,"example",""])expect(()=>parseEntryMode(value)).toThrow();
@@ -22,6 +22,15 @@ test("reopen ownership resolves every exact editor window and rejects compatible
  for(const ids of [[],["one::main","one::other::main"],["unknown::main"]])expect(()=>assertOwnedProgram(ids,programs,expected)).toThrow();
 });
 
+test("targets the declared IFC window in the exact opened editor",()=>{
+ const row=readMatrix().artifacts.find(entry=>entry.artifact==="ifc4x3")!;
+ const expected={pluginId:row.plugin!,appId:row.ownerApp},kind=row.edit.window!;
+ const programs=[{id:"current",...expected},{id:"current::peer",...expected},{id:"old",pluginId:"stdio-bim",appId:"s.stdio.ifc@4/*#editor"}];
+ const actual="current::"+kind, foreign="old::"+kind, peer="current::peer::"+kind;
+ expect(ownedJourneyWindow([actual,foreign],programs,expected,kind)).toBe(actual);
+ for(const ids of [[foreign], [actual,peer], ["current::other::"+kind]]) expect(()=>ownedJourneyWindow(ids,programs,expected,kind)).toThrow();
+});
+
 test("real driver wires explicit entry, actual locale and exact reopened owner",async()=>{
  const source=await Bun.file(new URL("../../🟦️.ts",import.meta.url)).text();
  expect(source).toContain("parseEntryMode(flag(segments,\"--entry\"))");
@@ -30,6 +39,8 @@ test("real driver wires explicit entry, actual locale and exact reopened owner",
  expect(source).toContain("assertOwnedProgram(ids,await spawnedPrograms(),program!)");
  expect(source).toContain("Authored entry probe");expect(source).toContain("example.label[locale]");
  expect(source).toContain("reloaded authored document did not retain its exact edited field");
+ expect(source).toContain("await launchBrowserV1({ ...browserLaunchOptionsV1()");
+ expect(source).not.toContain("chromium.launch(");
  expect(source).not.toContain('flag(segments, "--locale") ?? "en"');
 });
 import {seatLocale} from "@semio-tech/framework-os-dev/testing/program-matrix";

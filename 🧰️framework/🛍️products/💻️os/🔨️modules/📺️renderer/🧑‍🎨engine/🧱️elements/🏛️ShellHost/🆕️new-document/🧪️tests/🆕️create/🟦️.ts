@@ -93,3 +93,4 @@ it("never keeps a candidate whose final identity is missing or matches the open 
     expect(made.calls).toEqual(["create", "empty", "destroy 7"]);
   }
 });
+

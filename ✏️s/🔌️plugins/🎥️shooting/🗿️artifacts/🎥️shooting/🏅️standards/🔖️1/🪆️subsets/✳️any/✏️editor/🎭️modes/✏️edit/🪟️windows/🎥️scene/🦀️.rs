@@ -5,7 +5,7 @@ use crate::editor::shooting::modes::edit::windows::scene::options;
 use crate::editor::shooting::ui_helpers_and_io::{gumball_pivot, standard_view_args, CAMERA_POSED, SHOOTING_ASSET_GRANULARITY, SHOOTING_INTERACTION_DOMAIN};
 use crate::editor::shooting::terminology::ShootingLabels;
 use crate::editor::shooting::transient::{layers_token, ShootingModelLayers, ShootingTransient};
-use crate::standards::v1::subsets::any::io::text::snapshot::{shooting_asset_mesh_id, shooting_environment_json, shooting_frame_json, shooting_model_framing_revision, shooting_scene_camera_json, shooting_shot_assets};
+use crate::standards::v1::subsets::any::io::text::snapshot::{shooting_asset_mesh_id, shooting_environment_json, shooting_frame_json, shooting_model_framing_revision, shooting_scene_camera_json, shooting_shot_assets, ShootingShotModel};
 use crate::{shooting_asset_scale, ShootingAsset, ShootingShot, ShootingSnapshot};
 use semio_framework_pack_json::json;
 use semio_framework_pack_json::{parse, Value};
@@ -26,7 +26,7 @@ use semio_plugin::WindowMeasure;
 use semio_plugin::WindowOptions;
 use semio_plugin::World3dScene;
 use semio_plugin::WorldSunConfig;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 fn vec3(v: [f64; 3]) -> Value {
     Value::from(v.iter().map(|c| Value::from(*c)).collect::<Vec<Value>>())
@@ -77,6 +77,8 @@ pub fn window_measures(snapshot: &ShootingSnapshot, center_model: bool, labels: 
         options::sun_intensity::measure(snapshot, labels),
         options::ambient::measure(snapshot, labels),
         options::shadow::measure(snapshot, labels),
+        options::shadow::softness(snapshot, labels),
+        options::shadow::opacity(snapshot, labels),
         options::roughness::measure(snapshot, labels),
         view_measures(labels),
     ]
@@ -100,6 +102,7 @@ fn scene_views(labels: &ShootingLabels) -> [(&'static str, String); 8] {
 pub fn context_menu(snapshot: &ShootingSnapshot, labels: &ShootingLabels, menu: Menu<'_>) -> Vec<ContextMenuItemSpec> {
     let row = |id: String, label: String, icon: &str, action: &str, args: Option<semio_plugin::DslValue>| ContextMenuItemSpec { id, label: Some(label), icon: Some(icon.into()), action: Some(action.into()), args, ..Default::default() };
     menu.item(row("importAssetRequest".into(), labels.model_asset.into(), "box", "importAssetRequest", None))
+        .item(row("openBrepPicker".into(), labels.import_brep.into(), "box", "openBrepPicker", None))
         .submenu("shooting.menu.views", labels.camera_views.as_str(), "camera", |menu| {
             scene_views(labels)
                 .into_iter()
@@ -182,25 +185,29 @@ pub(crate) fn section_options(shot: &ShootingShot) -> Option<World3dModellingOpt
     Some(World3dModellingOptions { section: Some(World3dSection::new(section.origin, section.normal).capped(World3dTone::Neutral).capped_color(section.world3d_fill().as_deref())), ..Default::default() })
 }
 
-/// 👁️ The assets the scene shows: the active one, which the drawing shows, and with it the picked ones. Every other
-/// asset is left out, so that the fit of the scene and the drawing frame the same model.
+/// 👁️ Explicit shot sources define the scene; otherwise the active and picked assets remain editable.
+fn shown_models<'a>(snapshot: &'a ShootingSnapshot, selected: &[String]) -> Vec<ShootingShotModel<'a>> {
+    if let Some(shot) = crate::active_shot(snapshot).filter(|shot| shot.sources.is_some()) {
+        shooting_shot_assets(snapshot, shot).unwrap_or_default()
+    } else {
+        let active = crate::active_asset(snapshot).map(|asset| asset.id.as_str());
+        snapshot.assets.iter().filter(|asset| active == Some(asset.id.as_str()) || selected.contains(&asset.id)).map(|asset| ShootingShotModel { asset, opacity: None, role: None }).collect()
+    }
+}
+
 pub fn shown_assets<'a>(snapshot: &'a ShootingSnapshot, selected: &[String]) -> Vec<&'a ShootingAsset> {
-    let active = crate::active_asset(snapshot).map(|asset| asset.id.as_str());
-    let contributors = crate::active_shot(snapshot).and_then(|shot| shot.sources.as_deref()).unwrap_or_default();
-    let contributors: HashSet<_> = contributors.iter().map(|source| source.asset_id.as_str()).collect();
-    snapshot.assets.iter().filter(|asset| active == Some(asset.id.as_str()) || selected.contains(&asset.id) || contributors.contains(asset.id.as_str())).collect()
+    shown_models(snapshot, selected).into_iter().map(|model| model.asset).collect()
 }
 
 /// 🕹️ Hover is the framework-owned `"assets"` interaction domain's, so `hovered` is always `false`.
 pub fn world_instances_json(snapshot: &ShootingSnapshot, selected: &[String]) -> String {
-    let sources: HashMap<_, _> = crate::active_shot(snapshot).and_then(|shot| shot.sources.as_deref()).unwrap_or_default().iter().map(|source| (source.asset_id.as_str(), source)).collect();
-    let instances: Vec<Value> = shown_assets(snapshot, selected)
+    let instances: Vec<Value> = shown_models(snapshot, selected)
         .into_iter()
-        .map(|asset| {
+        .map(|model| {
+            let asset = model.asset;
             let marked = selected.contains(&asset.id);
-            let source = sources.get(asset.id.as_str());
-            let cutter = source.is_some_and(|source| source.role.as_deref() == Some("cutter"));
-            let opacity = if cutter { 0.35 } else { source.and_then(|source| source.opacity).unwrap_or(1.0) };
+            let cutter = model.role == Some("cutter");
+            let opacity = model.opacity.unwrap_or(if cutter { 0.35 } else { 1.0 });
             let mesh_id = shooting_asset_mesh_id(asset);
             json!({
                 "id": asset.id.as_str(),

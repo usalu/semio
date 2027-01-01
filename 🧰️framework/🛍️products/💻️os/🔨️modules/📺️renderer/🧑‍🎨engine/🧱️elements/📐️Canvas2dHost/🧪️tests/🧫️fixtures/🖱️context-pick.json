@@ -10,5 +10,6 @@
     { "id": "host picks a pointed layer that is not selected", "meta": [{ "pick": { "domainId": "d", "granularity": "g" } }], "button": 2, "menu": 2, "calls": ["interactionSelect:a", "menu"] },
     { "id": "host keeps a selection that holds the pointed layer", "meta": [{ "pick": { "domainId": "d", "granularity": "g" } }], "selected": true, "button": 2, "menu": 2, "calls": ["menu"] },
     { "id": "host keeps the selection on empty space", "meta": [{ "pick": { "domainId": "d", "granularity": "g" } }], "empty": true, "button": 2, "menu": 2, "calls": ["menu"] }
-  ]
+  ],
+  "hostedEmpty": { "windowId": "guest::canvas", "domain": "object", "selected": "part", "action": "interactionSelect" }
 }

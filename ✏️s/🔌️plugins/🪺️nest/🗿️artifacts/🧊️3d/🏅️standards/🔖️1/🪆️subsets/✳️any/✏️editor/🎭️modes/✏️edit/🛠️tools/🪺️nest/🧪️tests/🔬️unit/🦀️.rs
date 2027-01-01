@@ -48,6 +48,24 @@ fn start(document: &Nest3dSnapshot) -> Nest3dNestSession {
     Nest3dNestSession::new(Arc::new(document.clone()), &[])
 }
 
+#[test]
+fn lowering_live_work_limit_preserves_spent_effort_and_avoids_rebuild() {
+    let mut document = base();
+    document.rules.work_limit = Some(2);
+    let mut session = start(&document);
+    work(&mut session, 40);
+    let before = session.metrics();
+    assert!(before.work_units >= 2 && before.unplaced > 0);
+    let builds = session.build_count();
+    document.rules.work_limit = Some(1);
+    document.rules.stall_rounds = Some(8000);
+    session.rebind(Arc::new(document));
+    session.step(&mut || true);
+    assert_eq!(session.build_count(), builds);
+    assert_eq!(session.metrics().work_units, before.work_units);
+    assert_eq!(session.base().rules.work_limit, Some(1));
+}
+
 fn accept(document: &Nest3dSnapshot, session: &Nest3dNestSession) -> (Nest3dSnapshot, Vec<Nest3dMutation>) {
     let rows = session.best_rows();
     assert!(!contradicts(document, &rows), "the published rows contradict the document");
@@ -366,6 +384,31 @@ fn display_only_stock_edits_preserve_setup_and_solver_inputs_restart_it() {
 }
 
 #[test]
+fn live_target_model_preparation_yields_and_latest_edit_wins() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/target-preparing.json")).unwrap();
+    let document = base();
+    let mut session = Nest3dNestSession::with_children_preparing(Arc::new(document.clone()), &[], None);
+    while session.preparation_progress().is_some() { session.step(&mut || true); }
+    let before = session.metrics().work_units;
+    let mut first = document.clone();
+    first.containers[0].shape = ContainerShape3d::Box { width: fixture["widths"][0].as_f64().unwrap(), depth: 60.0, height: 40.0 };
+    session.rebind(Arc::new(first));
+    session.step(&mut || true);
+    assert!(session.has_pending_base());
+    assert!(session.preparation_progress().is_some());
+    assert_eq!(session.metrics().work_units, before);
+    let mut latest = document;
+    latest.containers[0].shape = ContainerShape3d::Box { width: fixture["widths"][1].as_f64().unwrap(), depth: 60.0, height: 40.0 };
+    let latest = Arc::new(latest);
+    session.rebind(Arc::clone(&latest));
+    let mut turns = 0;
+    while session.has_input() { session.step(&mut || true); turns += 1; assert!(turns < 1000); }
+    assert!(turns > 1);
+    assert!(Arc::ptr_eq(session.base(), &latest));
+    assert!(session.refusal().is_none());
+}
+
+#[test]
 fn changing_target_during_preparation_keeps_the_provisional_warm_layout() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/target-preparing.json")).unwrap();
     let document = base();
@@ -465,6 +508,41 @@ fn held_target_rebinds_the_live_solver_and_cancel_restores_the_head() {
 }
 
 #[test]
+fn simultaneous_target_axis_holds_reach_the_same_live_preview() {
+    use super::job::{held_target_shapes, target_preview};
+    use semio_s_artifact_nest_3d_mut_any::schema::mutations::resize_container::ResizeContainer;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/held-target-axes.json")).unwrap();
+    let values = |name: &str| -> Vec<f64> { serde_json::from_value(fixture[name].clone()).unwrap() };
+    let initial = values("base");
+    let expected = values("expected");
+    let mut document = base();
+    document.containers[0].shape = ContainerShape3d::Box { width: initial[0], depth: initial[1], height: initial[2] };
+    let original = document.containers[0].shape.clone();
+    let id = document.containers[0].id.clone();
+    let width = Nest3dMutation::ResizeContainer(ResizeContainer { id: id.clone(), expected: original.clone(), shape: ContainerShape3d::Box { width: fixture["width"].as_f64().unwrap(), depth: initial[1], height: initial[2] } });
+    let depth = Nest3dMutation::ResizeContainer(ResizeContainer { id, expected: original.clone(), shape: ContainerShape3d::Box { width: initial[0], depth: fixture["depth"].as_f64().unwrap(), height: initial[2] } });
+    let head = Arc::new(document);
+    let preview = target_preview(&head, &held_target_shapes(&[&width, &depth]));
+    assert_eq!(preview.containers[0].shape, ContainerShape3d::Box { width: expected[0], depth: expected[1], height: expected[2] });
+    let later = Nest3dMutation::ResizeContainer(ResizeContainer { id: head.containers[0].id.clone(), expected: original.clone(), shape: ContainerShape3d::Box { width: 45.0, depth: initial[1], height: initial[2] } });
+    assert_eq!(target_preview(&head, &held_target_shapes(&[&width, &later])).containers[0].shape, ContainerShape3d::Box { width: 45.0, depth: initial[1], height: initial[2] });
+    let mut session = start(&head);
+    work(&mut session, 40);
+    session.rebind(Arc::clone(&preview));
+    work(&mut session, 40);
+    assert_eq!(session.base().containers[0].shape, preview.containers[0].shape);
+    let only_depth = target_preview(&head, &held_target_shapes(&[&depth]));
+    assert_eq!(only_depth.containers[0].shape, ContainerShape3d::Box { width: initial[0], depth: expected[1], height: initial[2] });
+    session.rebind(Arc::clone(&only_depth));
+    work(&mut session, 40);
+    assert_eq!(session.base().containers[0].shape, only_depth.containers[0].shape);
+    assert_eq!(target_preview(&head, &held_target_shapes(&[])).containers[0].shape, original);
+    let mut peer = head.as_ref().clone();
+    peer.containers[0].shape = ContainerShape3d::Box { width: 70.0, depth: initial[1], height: initial[2] };
+    assert_eq!(target_preview(&Arc::new(peer.clone()), &held_target_shapes(&[&width, &depth])).containers[0].shape, ContainerShape3d::Box { width: 70.0, depth: expected[1], height: initial[2] });
+}
+
+#[test]
 fn held_mesh_scale_rebinds_without_replacing_target_source_or_stock() {
     use super::job::{held_target_shapes, target_preview};
     use semio_s_artifact_nest_3d_mut_any::schema::mutations::scale_mesh_container::ScaleMeshContainer;
@@ -478,7 +556,22 @@ fn held_mesh_scale_rebinds_without_replacing_target_source_or_stock() {
     target.shape = ContainerShape3d::Mesh { positions, indices, source_id: source_id.clone(), scale: [1.0; 3] };
     target.cost = 12.0;
     let edit = Nest3dMutation::ScaleMeshContainer(ScaleMeshContainer { id: target.id.clone(), expected_source_id: source_id, expected_scale: [1.0; 3], scale });
+    let x = Nest3dMutation::ScaleMeshContainer(ScaleMeshContainer { id: target.id.clone(), expected_source_id: target.shape.mesh_scale_source().unwrap().0, expected_scale: [1.0; 3], scale: [1.5, 1.0, 1.0] });
+    let y = Nest3dMutation::ScaleMeshContainer(ScaleMeshContainer { id: target.id.clone(), expected_source_id: target.shape.mesh_scale_source().unwrap().0, expected_scale: [1.0; 3], scale: [1.0, 1.25, 1.0] });
     let head = Arc::new(document);
+    let combined = target_preview(&head, &held_target_shapes(&[&x, &y]));
+    assert_eq!(combined.containers[0].shape.mesh_scale_source().unwrap().1, [1.5, 1.25, 1.0]);
+    let mut peer = head.as_ref().clone();
+    let source = peer.containers[0].shape.mesh_scale_source().unwrap().0;
+    assert!(peer.containers[0].shape.scale_mesh(&source, [1.0; 3], [1.0, 1.25, 1.0]));
+    let inverse = inverse_nest3d_mutation(&peer, &x).unwrap();
+    let updated = apply(&peer, &x);
+    assert_eq!(updated.containers[0].shape.mesh_scale_source().unwrap().1, [1.5, 1.25, 1.0]);
+    let restored = inverse.iter().rev().fold(updated, |state, mutation| apply(&state, mutation));
+    assert_eq!(restored, peer);
+    assert!(peer.containers[0].shape.scale_mesh(&source, [1.0, 1.25, 1.0], [1.75, 1.25, 1.0]));
+    assert_eq!(apply(&peer, &x), peer);
+    assert!(inverse_nest3d_mutation(&peer, &x).unwrap().is_empty());
     let held = held_target_shapes(&[&edit]);
     let preview = target_preview(&head, &held);
     assert_eq!(preview.parts, head.parts);
@@ -532,11 +625,37 @@ fn displayed_rows_keep_an_empty_live_candidate() {
     let data: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️displayed.json")).unwrap();
     let rows = |values: &serde_json::Value| values.as_array().unwrap().iter().map(|copy| Placement3d { copy: copy.as_u64().unwrap() as u32, ..Placement3d::default() }).collect::<Vec<_>>();
     for case in data["cases"].as_array().unwrap() {
-        let view = super::view::Nest3dRunView { phase: case["phase"].as_str().unwrap_or_default().into(), live: rows(&case["live"]), best: rows(&case["best"]), ..Default::default() };
+        let retained_live = case.get("retained").map(&rows).unwrap_or_default();
+        let view = super::view::Nest3dRunView { phase: case["phase"].as_str().unwrap_or_default().into(), live: rows(&case["live"]), best: rows(&case["best"]), retained_live, ..Default::default() };
         assert_eq!(view.displayed_rows(), rows(&case["expected"]));
         let using_authored = case["authored"].as_bool().unwrap_or(false);
         assert_eq!(view.placement_preview().is_none(), using_authored);
     }
+}
+
+
+#[test]
+fn preparing_preview_preserves_current_stock_without_adopting_old_poses() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/spatial-retarget-preview.json")).unwrap();
+    let counts = |field: &str| serde_json::from_value::<std::collections::BTreeMap<String, u32>>(fixture[field].clone()).unwrap();
+    let rows = |field: &str| fixture[field].as_array().unwrap().iter().map(|row| Placement3d {
+        part_id: row[0].as_str().unwrap().into(), copy: row[1].as_u64().unwrap() as u32,
+        container_id: row[2].as_str().unwrap().into(), container_copy: row[3].as_u64().unwrap() as u32,
+        pose: Pose3d { x: row[4].as_f64().unwrap(), ..Default::default() }, ..Default::default()
+    }).collect::<Vec<_>>();
+    let document = Nest3dSnapshot {
+        parts: counts("parts").into_iter().map(|(id, quantity)| Part3d { id, quantity, ..Default::default() }).collect(),
+        containers: counts("targets").into_iter().map(|(id, quantity)| Container3d { id, quantity, ..Default::default() }).collect(),
+        waiting_reservations: fixture["reserved"].as_array().unwrap().iter().map(|row| PlacementKey { part_id: row[0].as_str().unwrap().into(), copy: row[1].as_u64().unwrap() as u32 }).collect(),
+        placements: rows("authored"),
+        ..Default::default()
+    };
+    let held = fixture["held"].as_array().unwrap().iter().map(|row| PlacementKey { part_id: row[0].as_str().unwrap().into(), copy: row[1].as_u64().unwrap() as u32 }).collect();
+    let mut view = super::view::Nest3dRunView { phase: "preparing".into(), retained_live: rows("retained"), held_reservations_in_targets: held, ..Default::default() };
+    view.retain_current_stock(&document);
+    assert_eq!(view.display_preview(), Some(rows("expected").as_slice()));
+    assert!(view.placement_preview().is_none());
+    assert!(view.live.is_empty() && view.best.is_empty());
 }
 
 #[test]

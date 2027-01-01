@@ -37,7 +37,7 @@ test("native distribution refuses a detached collector and other site before ope
  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:distribution",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async invocation=>{
   const build=new LocalSiteBuildScript(workspace,workspace,invocation);
   await expect(build.run([variant,"react","release"])).rejects.toThrow("issued generation collector");
-  await expect(build.runWithNativeGenerationsV1([variant,"react","release"],{} as never,{} as never,undefined,async()=>{},()=>{})).rejects.toThrow("Live native site generation issuer");
+  await expect(build.runWithNativeGenerationsV1([variant,"react","release"],{} as never,{} as never,undefined,async()=>{},()=>{})).rejects.toThrow("Live native site generation required");
   await expect(build.readNativeInputsV1(["foreign","react","release"])).rejects.toThrow("Exact native local-site selection");
  });
 });

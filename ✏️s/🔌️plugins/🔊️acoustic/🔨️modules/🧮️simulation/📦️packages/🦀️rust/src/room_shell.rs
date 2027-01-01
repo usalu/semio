@@ -54,3 +54,40 @@ pub fn triangles([x, y, z]: [f64; 3]) -> [[[f64; 3]; 3]; 12] {
         [2, 6, 7], [2, 7, 3], [0, 2, 3], [0, 3, 1], [4, 5, 7], [4, 7, 6]]
         .map(|face| face.map(|index| p[index]))
 }
+
+/// 📏 STL coordinate units accepted by the file importer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StlLengthUnit { M, Cm, Mm, Ft, In }
+
+impl StlLengthUnit {
+    /// 🔤 Parses the canonical lower-case unit identifier.
+    pub fn parse(value: &str) -> Option<Self> { match value { "m" => Some(Self::M), "cm" => Some(Self::Cm), "mm" => Some(Self::Mm), "ft" => Some(Self::Ft), "in" => Some(Self::In), _ => None } }
+    /// 🔤 Returns the canonical unit identifier.
+    pub fn as_str(self) -> &'static str { match self { Self::M => "m", Self::Cm => "cm", Self::Mm => "mm", Self::Ft => "ft", Self::In => "in" } }
+    /// 🏷️ Returns the canonical first-party ASCII STL solid name for this unit.
+    pub fn solid_name(self) -> &'static str { match self {
+        Self::M => "semio-acoustic-room-metres-z-up", Self::Cm => "semio-acoustic-room-centimetres-z-up",
+        Self::Mm => "semio-acoustic-room-millimetres-z-up", Self::Ft => "semio-acoustic-room-feet-z-up",
+        Self::In => "semio-acoustic-room-inches-z-up",
+    } }
+    /// 🔎 Recognizes only canonical first-party ASCII STL solid names.
+    pub fn from_solid_name(value: &str) -> Option<Self> {
+        [Self::M, Self::Cm, Self::Mm, Self::Ft, Self::In].into_iter().find(|unit| unit.solid_name() == value)
+    }
+    fn scale(self) -> f64 { match self { Self::M => 1.0, Self::Cm => 0.01, Self::Mm => 0.001, Self::Ft => 0.3048, Self::In => 0.0254 } }
+}
+
+/// 📐 Converts a validated room envelope from its selected STL coordinate unit.
+pub fn dimensions_in_metres(shell: &[[[f64; 3]; 3]], unit: StlLengthUnit, binary: bool) -> Result<[f64; 3], &'static str> {
+    let scale = unit.scale();
+    let coordinate = |value: f64| if binary { f64::from(value as f32) } else { value };
+    let dimensions = dimensions(shell)?.map(|value| if value == coordinate(0.5 / scale) { 0.5 } else if value == coordinate(100.0 / scale) { 100.0 } else { value * scale });
+    if dimensions.iter().any(|length| !(0.5..=100.0).contains(length)) { return Err("Each room dimension must be between 0.5 and 100 metres."); }
+    Ok(dimensions)
+}
+
+/// 🧮 Admits binary boundary coordinates when a normalized STL snapshot has no encoding metadata.
+pub fn normalized_dimensions_in_metres(shell: &[[[f64; 3]; 3]], unit: StlLengthUnit) -> Result<[f64; 3], &'static str> {
+    let binary_precision = shell.iter().flatten().flatten().all(|value| f64::from(*value as f32) == *value);
+    dimensions_in_metres(shell, unit, binary_precision)
+}

@@ -142,7 +142,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             Err(rejection) => return Ok(ToolRunActionOutcome::Rejected(rejection)),
         };
         let Some(slot) = transition.slot else { return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("toolRun.start-slot"), "the start transition of a tool run yielded no slot")) };
-        self.tool_runs.next_run = run.wrapping_add(1);
+        self.tool_runs.next_run = run.checked_add(1).ok_or_else(|| Fault::new(
+            FaultOrigin::Framework, FaultCode::new("toolRun.identity-exhausted"), "tool run identities are exhausted",
+        ))?;
         for index in replaced.into_iter().rev() {
             let previous = self.tool_runs.entries.remove(index);
             self.tool_runs.retire_entry(previous);

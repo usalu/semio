@@ -1,3 +1,5 @@
+import {addCertifiedIfcTypeSolids} from "../🚪️io/geometry/certified-type-solid.ts";
+import {addProvedAdvancedSolids} from "../🚪️io/geometry/certified-placed-preview.ts";
 import {IfcWorkerLivenessError} from "./ifc-worker-liveness.ts";
 import {readColumnDepthLexeme} from "../../../../../🔎️details/✏️edit/column-depth-lexeme.ts";
 import {depthLengthSymbol,type DepthLengthUnit} from "../../../../../🔎️details/✏️edit/depth-length-unit.ts";
@@ -21,7 +23,7 @@ import { inspectGridAxisTags, prepareGridAxisTag, type GridAxisTag } from "./gri
 import {visibleVertexCandidates,type KeyboardVertex} from "./keyboard-vertices.ts";
 import {publishSelectedOwned} from "./selected-owned.ts";
 import { drawMeasurement, drawPreview, pickReferenceGrid, placeReferenceGridLabel, measureReferenceGrid, type ReferenceGridMeasureTarget, focusPreviewBounds, paintPreviewFaces, previewProjection, snapVisibleVertexSteps, type Camera, type MeshBounds, type Point, type PreviewFace, type ViewTexture } from "./render.ts";
-import { prepareTextures, type PreviewTextures, type TexturePreviewSource } from "./texture.ts";
+import { canRetainIfcTypeTextures, createIfcTexturePreviewSource, prepareTextures, type PreviewTextures, type TexturePreviewSource } from "./texture.ts";
 import { PreviewPickIndex } from "./pick-index.ts";
 import { IfcZipError, ifcZipEnglish, ifcZipMemberName, unwrapIfcFile, writeIfcZip, type IfcZipReason } from "./ifc-zip.ts";
 import { hostContinuations } from "@semio-tech/framework-async/continuation";
@@ -52,7 +54,7 @@ import { inspectMaterials, type IfcMaterialInspection } from "./material-inspect
 import { createMaterialAssignmentDiff, reassignMaterialDiff, removeMaterialAssignmentDiff } from "./material-authoring.ts";
 import {equalIfcValueSteps,runIfcEditAsync,type IfcDiff} from "../🧬️schema/🔺️diff/🟦️.ts";
 import { createMaterialPanel, type MaterialEdit } from "./material-panel.ts";
-import { inspectIfc4x3Source, planIfc4x3SourceHistory, spliceIfc4x3SourceBlob } from "./source-edits.ts";
+import { inspectIfc4x3Source, planIfc4x3SourceHistory, spliceIfc4x3SourceBlob, type IfcCandidateSource } from "./source-edits.ts";
 
 const labels = {
   en: {
@@ -62,7 +64,7 @@ const labels = {
     objectType: "Object type", tag: "Tag", longName: "Long name", apply: "Apply", unset: "Unset value", emptyField: "Not set",
     undo: "Undo", redo: "Redo", undoing: "Undoing edit", redoing: "Redoing edit",
     note: "Select a surface to edit its entity. Drag to orbit, Shift-drag to pan, or use the camera controls.",
-    view: "3D model preview", opening: "Reading IFC", buildingGeometry: "Building IFC geometry", preview: "Preparing preview", applying: "Applying edit",
+    view: "3D model preview", opening: "Reading IFC", buildingGeometry: "Building IFC geometry", snapshotPlanning: "Preparing IFC model for transfer", snapshotTransfer: "Receiving IFC model", preview: "Preparing preview", applying: "Applying edit",
     saving: "Writing IFC", savingPreview: "Preparing PNG", downloadPreview: "Download view as PNG", previewPngError: "The view could not be saved as PNG.", ready: "Ready", empty: "No supported geometry", gridReady: "Reference grid visible", cancelled: "Cancelled",
     previewing: "Preparing type geometry", typeOpen: "Preview type geometry", typeClose: "Return to model",
     typeReady: "Type geometry", typeEmpty: "No supported type geometry",
@@ -189,7 +191,7 @@ const labels = {
     objectType: "Objekttyp", tag: "Kennzeichen", longName: "Langname", apply: "Übernehmen", unset: "Wert entfernen", emptyField: "Nicht gesetzt",
     undo: "Rückgängig", redo: "Wiederholen", undoing: "Änderung wird rückgängig gemacht", redoing: "Änderung wird wiederholt",
     note: "Eine Fläche auswählen, um ihr Objekt zu bearbeiten. Ziehen zum Drehen, Umschalt-Ziehen zum Verschieben oder die Kameratasten verwenden.",
-    view: "3D-Modellvorschau", opening: "IFC wird gelesen", buildingGeometry: "IFC-Geometrie wird erstellt", preview: "Vorschau wird vorbereitet", applying: "Änderung wird übernommen",
+    view: "3D-Modellvorschau", opening: "IFC wird gelesen", buildingGeometry: "IFC-Geometrie wird erstellt", snapshotPlanning: "IFC-Modell wird für die Übertragung vorbereitet", snapshotTransfer: "IFC-Modell wird übertragen", preview: "Vorschau wird vorbereitet", applying: "Änderung wird übernommen",
     saving: "IFC wird gespeichert", savingPreview: "PNG wird vorbereitet", downloadPreview: "Ansicht als PNG herunterladen", previewPngError: "Die Ansicht konnte nicht als PNG gespeichert werden.", ready: "Bereit", empty: "Keine unterstützte Geometrie", gridReady: "Referenzraster sichtbar", cancelled: "Abgebrochen",
     previewing: "Typgeometrie wird vorbereitet", typeOpen: "Typgeometrie anzeigen", typeClose: "Zurück zum Modell",
     typeReady: "Typgeometrie", typeEmpty: "Keine unterstützte Typgeometrie",
@@ -2473,7 +2475,8 @@ function draw(): void {
     rendered = { input, view, faces, width, height, pixelRatio, camera: settings.camera, section, wireframe: settings.wireframe, projection, gridTargets, visibleAxisLines, pickIndex };if(hadKeyboard||measuring&&snapEnabled)updateMeasurement();
     frameFailure = undefined; updateFrameFailure();
   };
-  if (!pickIndex) {
+  const repeating=Array.from(view.textures?.values()??[]).some(texture=>texture.repeatBoth||texture.mixed);
+  if (!pickIndex&&!repeating) {
     try {
       if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
       showFrameProgress();
@@ -2571,7 +2574,9 @@ async function operate(kind: OperationKind, task: (control: OperationControl) =>
   let nextProgressAt = 0;
   const progress: NonNullable<IfcIoControl["progress"]> = ({ phase, completed, total }) => {
     if (operation?.controller !== controller || signal.aborted) return;
-    const label = kind === "opening" && phase === "prototype-geometry" ? "buildingGeometry" :
+    const label = kind === "opening" && phase === "snapshot-planning" ? "snapshotPlanning" :
+      kind === "opening" && phase === "snapshot-transfer" ? "snapshotTransfer" :
+      kind === "opening" && phase === "prototype-geometry" ? "buildingGeometry" :
       kind === "opening" && phase === "prototype-preview" ? "preview" : kind === "opening" && phase === "edition-detect" ? "editionDetect" : kind === "opening" && phase === "edition-header" ? "editionHeader" : kind;
     const now = performance.now();
     if (label === previousProgressLabel && now < nextProgressAt) return;
@@ -2772,18 +2777,19 @@ async function productMeshes(meshes: IfcTriangleMesh[], control: IfcIoControl): 
 }
 
 
-function texturePreviewSource(original:Blob,control:OperationControl,history?:IfcEditHistory,known?:string,changedRecords?:ReadonlySet<bigint>):TexturePreviewSource{
- return {changedRecords,read:async()=>{
+function texturePreviewSource(original:Blob,control:OperationControl,history?:IfcEditHistory,known?:string,changedRecords?:ReadonlySet<bigint>,pending?:IfcCandidateSource):TexturePreviewSource{
+ return createIfcTexturePreviewSource(async()=>{
   const limit=4*1024*1024;
   if(original.size>limit)return;
   const text=known??await readIfcUtf8(original.stream(),original.size,control);
-  if(!history?.canUndo)return text;
-  const plan=await planIfc4x3SourceHistory(history,control);
+  if(!history)return pending?undefined:text;
+  if(!history.canUndo&&!pending)return text;
+  const plan=await planIfc4x3SourceHistory(history,control,pending);
   if(!plan)return;
   const edits=await inspectIfc4x3Source(text,plan,control,validateSourceScalar);
   const patched=edits&&await spliceIfc4x3SourceBlob(original,text,edits,control);
   if(patched&&patched.size<=limit)return readIfcUtf8(patched.stream(),patched.size,control);
- }};
+ },changedRecords);
 }
 
 async function preparePlacedPreview(snapshot: IfcSnapshot, textured: boolean, control: OperationControl, maxWork?: number, textureSource?: TexturePreviewSource) {
@@ -2797,7 +2803,9 @@ async function preparePlacedPreview(snapshot: IfcSnapshot, textured: boolean, co
   return finishPlacedPreview(snapshot,await extractIfc4x3Triangles(snapshot,geometryControl),textured,control,textureSource);
 }
 
-async function finishPlacedPreview(snapshot:IfcSnapshot,geometry:Awaited<ReturnType<typeof extractIfc4x3Triangles>>,textured:boolean,control:OperationControl,textureSource?:TexturePreviewSource) {
+
+ async function finishPlacedPreview(snapshot:IfcSnapshot,geometry:Awaited<ReturnType<typeof extractIfc4x3Triangles>>,textured:boolean,control:OperationControl,textureSource?:TexturePreviewSource) {
+  geometry=await addProvedAdvancedSolids(snapshot,geometry,control,textureSource);
   const meshes = geometry.artifact ?? [];
   const framing = await frameModel(meshes, control);
   const texture = textured ? await prepareTextures(snapshot, meshes, control,textureSource) : undefined;
@@ -3115,7 +3123,8 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
     const prepared=draft?.commands.length?undefined:await readIfc4x3WorkerPreview(text,{
       ...control,progress:event=>{
         if(!projecting&&event.phase==="native-shape"){projecting=true;setStatus("preview");}
-        control.progress?.(projecting?{...event,phase:"prototype-geometry"}:event);
+        const transferring=event.phase==="snapshot-planning"||event.phase==="snapshot-transfer";
+        control.progress?.(projecting&&!transferring?{...event,phase:"prototype-geometry"}:event);
       },
     }).catch(error=>{
       if(error instanceof IfcWorkerLivenessError)throw error;
@@ -3473,7 +3482,7 @@ function editMaterial(change: MaterialEdit): void {
         break;
     }
     const history = source.history ?? await IfcEditHistory.create(snapshot, "persistedLocal", options);
-    const staged = stageEdit(current, control);
+    const staged = stageEdit(current, control, history);
     let inspection: IfcMaterialInspection | undefined;
     const edit = await history.executeAsync({ mutation: "applyDiff", diff }, history.revision, options, async (event, readSnapshot) => {
       let retained: Promise<IfcSnapshot> | undefined;
@@ -3652,7 +3661,7 @@ propertyCreateForm.onsubmit = event => {
     }), control, "property-authoring");
     const property = diff.entities?.added?.find(change => change.entity.name === "IFCPROPERTYSINGLEVALUE")?.entity.id;
     const history = source.history ?? await IfcEditHistory.create(snapshot, "persistedLocal", options);
-    const staged = stageEdit(current, control, { property });
+    const staged = stageEdit(current, control, history, { property });
     const edit = await history.executeAsync({ mutation: "applyDiff", diff }, history.revision, options, async (event, snapshot) => { await staged.inspect(event, snapshot); control.signal.throwIfAborted(); if (!submitted.fresh()) throw new Error("property.stale"); });
     staged.publish();
     showEdit(current, history, edit);
@@ -3751,7 +3760,7 @@ inspectGeometry.onclick = () => {
 
 const propertyEntities = new Set(["IFCPROPERTYSINGLEVALUE", "IFCPROPERTYSET", "IFCRELDEFINESBYPROPERTIES"]);
 
-function stageEdit(current: Model, control: OperationControl, focus: { product?: string; property?: bigint; openingRelation?: bigint; openingTextOwner?: string; sectionStation?: { product: bigint; item: bigint }; diskRadius?: { product: bigint; item: bigint }; columnSection?: { product: bigint; item?: bigint; kind: "beam" | "column" | "slab" | "wall" | "round-column" } } = {}) {
+function stageEdit(current: Model, control: OperationControl, history:IfcEditHistory, focus: { product?: string; property?: bigint; openingRelation?: bigint; openingTextOwner?: string; sectionStation?: { product: bigint; item: bigint }; diskRadius?: { product: bigint; item: bigint }; columnSection?: { product: bigint; item?: bigint; kind: "beam" | "column" | "slab" | "wall" | "round-column" } } = {}) {
   const diskStageVersion=formDraftVersions.get(diskForm)??0;
   const stationStageVersion=formDraftVersions.get(stationForm)??0;
   let staged: {
@@ -3822,9 +3831,9 @@ function stageEdit(current: Model, control: OperationControl, focus: { product?:
     const cutters = new Set(voids.flatMap(relation => relation.args[5]?.kind === "reference" ? [relation.args[5].value] : []));
     const openingWork = voids.length || focus.openingRelation !== undefined ? Math.max(current.openingWork ?? 0, 8_000_000) : current.openingWork;
     const textured = structure?.hasTextureMaps ?? current.hasTextureMaps;
-    const textureSource=needsPreview&&textured?texturePreviewSource(current.original,control,current.source.history,undefined,new Set([
+    const textureSource=needsPreview?texturePreviewSource(current.original,control,history,undefined,new Set([
       ...(event.diff.entities?.modified??[]).map(row=>row.id),...changedEntities.map(row=>row.entity.id),
-    ])):undefined;
+    ]),{event,snapshot:source}):undefined;
     const preview = needsPreview ? await preparePlacedPreview(source, textured, control, openingWork,textureSource) : undefined;
     if (focus.columnSection) {
       const { product, item, kind } = focus.columnSection;
@@ -4042,7 +4051,7 @@ wallForm.onsubmit = event => {
       check();
       const authored = input.kind === "round-column" ? diff.entities?.added?.filter(row=>row.entity.name==="IFCCOLUMN") : undefined;
       if(input.kind === "round-column" && authored?.length !== 1)throw Error("column.section-unrepresentable");
-      const staged = stageEdit(current, control, authored ? {columnSection:{product:authored[0]!.entity.id,kind:"round-column"}} : {});
+      const staged = stageEdit(current, control, history, authored ? {columnSection:{product:authored[0]!.entity.id,kind:"round-column"}} : {});
       const edit = await history.executeAsync({ mutation: "applyDiff", diff }, revision, options, async (event, snapshot) => { await staged.inspect(event, snapshot); check(); });
       staged.publish();
       showEdit(current, history, edit);
@@ -4062,7 +4071,7 @@ wallForm.onsubmit = event => {
         spatialNames: { project: text.projectDefault, site: text.siteDefault, building: text.buildingDefault, storey: text.storeyDefault },
       });
     const history = source.history ?? await IfcEditHistory.create(original, "persistedLocal", options);
-    const staged = stageEdit(current, control);
+    const staged = stageEdit(current, control, history);
     const edit = await history.executeAsync({ mutation: "applyDiff", diff }, history.revision, options, staged.inspect);
     staged.publish();
     showEdit(current, history, edit);
@@ -4095,7 +4104,7 @@ extrusionForm.onsubmit = event => {
     const sectionKind = current.entities.get(entity.value)?.typeName;
     const columnSection = target.section && (sectionKind === "IFCCOLUMN" || sectionKind === "IFCBEAM" || sectionKind === "IFCSLAB" || sectionKind === "IFCWALL")
       ? { product: target.product, item: target.item, kind: sectionKind === "IFCWALL" ? "wall" as const : sectionKind === "IFCSLAB" ? "slab" as const : sectionKind === "IFCBEAM" ? "beam" as const : "column" as const } : undefined;
-    const staged = stageEdit(current, control, { columnSection: target.roundColumn || target.hollowColumn ? {product:target.product,item:target.item,kind:"round-column"} : columnSection });
+    const staged = stageEdit(current, control, history, { columnSection: target.roundColumn || target.hollowColumn ? {product:target.product,item:target.item,kind:"round-column"} : columnSection });
     let edit: IfcEditEvent | undefined;
     let normalizeRoundDraft: (() => void) | undefined;
     if (target.section) {
@@ -4173,7 +4182,7 @@ diskForm.onsubmit=event=>{
   check();const snapshot=await history.readSnapshot(options),fresh=await inspectDiskRadius(snapshot,target.product,target.item,control);check();
   if(!fresh||fresh.directrix!==target.directrix||fresh.index!==target.index||fresh.radius!==target.radius||fresh.inner!==target.inner)throw Error("disk.radius-unavailable");
   const diff=diskRadiusDiff(fresh,value);if(!diff.entities?.modified?.length){if((formDraftVersions.get(diskForm)??0)===version&&diskRadius.value===submitted)diskRadius.value=String(fresh.radius);reconcileUnloadProtection();return;}
-  const staged=stageEdit(current,control,{diskRadius:{product:target.product,item:target.item}});
+  const staged=stageEdit(current,control,history,{diskRadius:{product:target.product,item:target.item}});
   const edit=await history.executeAsync({mutation:"applyDiff",diff},revision,options,async(event,snapshot)=>{await staged.inspect(event,snapshot);check()});
   staged.publish();showEdit(current,history,edit);
  });
@@ -4198,7 +4207,7 @@ stationForm.onsubmit=event=>{
   check();const snapshot=await history.readSnapshot(options);const fresh=await inspectSectionStationEdit(snapshot,target.product,target.item,control);check();
   if(!fresh||fresh.directrix!==target.directrix||fresh.length!==target.length||fresh.curvature!==target.curvature||fresh.stations.some((slot,i)=>slot.id!==target.stations[i]!.id||slot.index!==target.stations[i]!.index||slot.value!==target.stations[i]!.value))throw Error("section.station-unavailable");
   const diff=sectionStationDiff(fresh,values);if(!diff.entities?.modified?.length){reconcileUnloadProtection();return;}
-  const staged=stageEdit(current,control,{sectionStation:{product:target.product,item:target.item}});
+  const staged=stageEdit(current,control,history,{sectionStation:{product:target.product,item:target.item}});
   const edit=await history.executeAsync({mutation:"applyDiff",diff},revision,options,async(event,snapshot)=>{await staged.inspect(event,snapshot);check()});
   staged.publish();showEdit(current,history,edit);
  });
@@ -4217,7 +4226,7 @@ placementForm.onsubmit = event => {
     await runIfcIoSteps(checkIfcValueDomainSteps(ifc4x3Catalog, target.domain, value), control, "validate-placement");
     const options = editControl(control);
     const history = source.history ?? await IfcEditHistory.create(source.snapshot, "persistedLocal", options);
-    const staged = stageEdit(current, control, { product: String(target.product) });
+    const staged = stageEdit(current, control, history, { product: String(target.product) });
     const edit = await history.executeAsync(localPlacementMutation(target, value), history.revision, options, staged.inspect);
     staged.publish();
     showEdit(current, history, edit);
@@ -4238,7 +4247,7 @@ rotationForm.onsubmit = event => {
     const mutation = await rotateIfc4x3LocalPlacement(snapshot, target.product, degrees * Math.PI / 180, control);
     if (!mutation) throw new Error("placement.rotation-unavailable");
     const history = source.history ?? await IfcEditHistory.create(snapshot, "persistedLocal", options);
-    const staged = stageEdit(current, control, { product: String(target.product) });
+    const staged = stageEdit(current, control, history, { product: String(target.product) });
     const edit = await history.executeAsync(mutation, history.revision, options, staged.inspect);
     staged.publish();
     showEdit(current, history, edit);
@@ -4263,7 +4272,7 @@ slabRemoveForm.onsubmit = event => {
     });
     const history = retainedHistory ?? await IfcEditHistory.create(original, "persistedLocal", options);
     if (model !== current || current.source !== source || source.history !== retainedHistory || entity.value !== owner || openingOwner !== owner || openingRevision !== expected || current.openingHosts?.get(owner) !== host || history.revision !== expected) throw new Error("slab-cut.stale");
-    const staged = stageEdit(current, control, { product: host });
+    const staged = stageEdit(current, control, history, { product: host });
     const edit = await history.executeAsync({ mutation: "applyDiff", diff }, expected, options, staged.inspect);
     staged.publish();
     showEdit(current, history, edit);
@@ -4397,7 +4406,7 @@ openingFillingForm.onsubmit = event => {
     const diff = await runIfcIoSteps(steps, control, "opening-filling");
     const history = retainedHistory ?? await IfcEditHistory.create(original, "persistedLocal", options);
     if (model !== current || source.history !== retainedHistory || entity.value !== owner) throw new Error("door.stale");
-    const staged = stageEdit(current, control, { product: String(target.hostId), openingRelation: target.relationId });
+    const staged = stageEdit(current, control, history, { product: String(target.hostId), openingRelation: target.relationId });
     const edit = await history.executeAsync({ mutation: "applyDiff", diff }, revision, options, staged.inspect);
     staged.publish();
     showEdit(current, history, edit);
@@ -4492,7 +4501,7 @@ openingForm.onsubmit = event => {
     if (target && !diff.entities?.modified?.length) return;
     const history = retainedHistory ?? await IfcEditHistory.create(original, "persistedLocal", options);
     if (model !== current || source.history !== retainedHistory || entity.value !== String(selectedId)) throw new Error("door.stale");
-    const staged = stageEdit(current, control, target ? { product: String(target.hostId), openingRelation: target.relationId } : { openingTextOwner: String(selectedId) });
+    const staged = stageEdit(current, control, history, target ? { product: String(target.hostId), openingRelation: target.relationId } : { openingTextOwner: String(selectedId) });
     const edit = await history.executeAsync({ mutation: "applyDiff", diff }, revision, options, async (event, snapshot) => { await staged.inspect(event, snapshot); control.signal.throwIfAborted(); if (!submitted.fresh()) throw new Error("opening.stale"); });
     staged.publish();
     if (target) {
@@ -4550,7 +4559,7 @@ fillingDepthForm.onsubmit = event => {
     if (!diff.entities?.modified?.length) return;
     const history = retainedHistory ?? await IfcEditHistory.create(original, "persistedLocal", options);
     if (model !== current || current.source !== source || entity.value !== owner) throw new Error("filling.stale");
-    const staged = stageEdit(current, control, { product: owner });
+    const staged = stageEdit(current, control, history, { product: owner });
     const edit = await history.executeAsync({ mutation: "applyDiff", diff }, revision, options, staged.inspect);
     staged.publish();
     fillingDepthRevision = history.revision;
@@ -4667,7 +4676,7 @@ slabCutForm.onsubmit = event => {
       if (model !== current || current.source !== source || source.history !== retainedHistory || source.snapshot !== capturedSnapshot || entity.value !== owner || slabCutOwner !== owner || slabCutRevision !== revision || history.revision !== revision) throw new Error("slab-cut.stale");
     };
     check();
-    const staged = stageEdit(current, control, { product: owner });
+    const staged = stageEdit(current, control, history, { product: owner });
     const edit = await history.executeAsync({ mutation: "applyDiff", diff }, revision, options, async (event, snapshot) => { await staged.inspect(event, snapshot); check(); });
     staged.publish();
     showEdit(current, history, edit);
@@ -4703,7 +4712,7 @@ duplicateWallForm.onsubmit = event => {
       check();
       const copied = diff.entities?.added?.find(row => row.entity.name === selected.typeName)?.entity.id;
       if (copied === undefined) throw Error(selected.typeName === "IFCSLAB" ? "slab-duplicate.unsupported" : selected.typeName === "IFCCOLUMN" ? "column-duplicate.unsupported" : "beam-duplicate.unsupported");
-      const staged = stageEdit(current, control, { columnSection: { product: copied, kind: selected.typeName === "IFCSLAB" ? "slab" : selected.typeName === "IFCBEAM" ? "beam" : "column" } });
+      const staged = stageEdit(current, control, history, { columnSection: { product: copied, kind: selected.typeName === "IFCSLAB" ? "slab" : selected.typeName === "IFCBEAM" ? "beam" : "column" } });
       const edit=await history.executeAsync({mutation:"applyDiff",diff},revision,options,async (event,snapshot)=>{await staged.inspect(event,snapshot);check();});
       staged.publish(); showEdit(current,history,edit); consume(edit);
     });
@@ -4714,7 +4723,7 @@ duplicateWallForm.onsubmit = event => {
     const snapshot = source.history ? await source.history.readSnapshot(options) : source.snapshot;
     const diff = await duplicateIfc4x3WallDiff(snapshot, { wallId: selected.id, offset, guid: newIfcGlobalId() }, control);
     const history = source.history ?? await IfcEditHistory.create(snapshot, "persistedLocal", options);
-    const staged = stageEdit(current, control);
+    const staged = stageEdit(current, control, history);
     const edit = await history.executeAsync({ mutation: "applyDiff", diff }, history.revision, options, staged.inspect);
     staged.publish();
     showEdit(current, history, edit);
@@ -4736,7 +4745,7 @@ deleteApply.onclick = async () => {
       : undefined;
     const diff = removedOpening?.diff ?? await deleteIfc4x3OccurrenceDiff(snapshot, selected.id, control);
     const history = source.history ?? await IfcEditHistory.create(snapshot, "persistedLocal", options);
-    const staged = stageEdit(current, control, removedOpening ? { product: String(removedOpening.hostId) } : {});
+    const staged = stageEdit(current, control, history, removedOpening ? { product: String(removedOpening.hostId) } : {});
     const edit = await history.executeAsync({ mutation: "applyDiff", diff }, history.revision, options, staged.inspect);
     staged.publish();
     showEdit(current, history, edit);
@@ -4774,7 +4783,7 @@ function closeTypePreview(current: Model): void {
   invalidatePreviewFrame();
 }
 
-const typePreviewCache = new WeakMap<Model, { source: Model["source"]; edit: object; id: string; slot: EntitySlot; view: Preview }>();
+const typePreviewCache = new WeakMap<Model, { source: Model["source"]; edit: object; textureMaps: boolean; id: string; slot: EntitySlot; view: Preview }>();
 function activateTypePreview(current: Model, id: string, view: Preview): void {
  const { width, height } = canvas.getBoundingClientRect();
  const fitted = view.bounds && focusPreviewBounds(view, initialCamera, view.bounds, width, height);
@@ -4797,28 +4806,32 @@ typePreviewButton.onclick = () => {
     return;
   }
   const source = current.source, edit = editIdentity, textureMaps = current.hasTextureMaps, cached = typePreviewCache.get(current);
-  if (!current.hasTextureMaps && cached && cached.source === source && cached.edit === edit && cached.id === id && cached.slot === slot) {
+  if (cached && cached.source === source && cached.edit === edit && cached.textureMaps === textureMaps && cached.id === id && cached.slot === slot) {
     activateTypePreview(current, id, cached.view);
     updateControls();
     modelStatus();
     return;
   }
+  if(cached)typePreviewCache.delete(current);
   void operate("previewing", async control => {
     const fresh = () => model === current && current.source === source && editIdentity === edit && current.hasTextureMaps === textureMaps && entity.value === id && current.entities.get(id) === slot && !current.typePreview;
     const check = () => { control.signal.throwIfAborted(); return fresh(); };
     if (!check()) return;
     const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;
     if (!check()) return;
-    const geometry = await previewIfc4x3Type(snapshot, slot.id, control);
+    let geometry = await previewIfc4x3Type(snapshot, slot.id, control);
+    if (!check()) return;
+    const textureSource=texturePreviewSource(current.original,control,source.history);
+    geometry=await addCertifiedIfcTypeSolids(snapshot,slot.id,()=>check()?textureSource.read():Promise.resolve(undefined),geometry,control);
     if (!check()) return;
     const meshes = geometry.artifact ?? [];
     const framing = await frameModel(meshes, control);
     if (!check()) return;
-    const texture = current.hasTextureMaps ? await prepareTextures(snapshot, meshes, control,texturePreviewSource(current.original,control,source.history)) : undefined;
+    const texture = current.hasTextureMaps ? await prepareTextures(snapshot, meshes, control,textureSource) : undefined;
     if (!check()) return;
     const view = { meshes, ...framing, textures: texture?.textures, texture, findings: [...geometry.diagnostics, ...(texture?.findings ?? [])] };
     activateTypePreview(current, id, view);
-    if (!current.hasTextureMaps && meshes.length && Number.isFinite(view.work) && view.work <= 16000 && view.work >= 0 && !view.findings.some(finding => finding.severity === "error")) typePreviewCache.set(current, { source, edit, id, slot, view });
+    if (canRetainIfcTypeTextures(texture) && meshes.length && Number.isFinite(view.work) && view.work <= 16000 && view.work >= 0 && !view.findings.some(finding => finding.severity === "error")) typePreviewCache.set(current, { source, edit, textureMaps, id, slot, view });
   });
 };
 
@@ -5055,7 +5068,7 @@ function replayEdit(kind: "undoing" | "redoing"): void {
   const submittedGridText=gridAxisTag.value;
   void operate(kind, async control => {
     const options = editControl(control);
-    const staged = stageEdit(current, control);
+    const staged = stageEdit(current, control, history);
     const event = kind === "undoing" ? await history.undoAsync(history.revision, options, staged.inspect) : await history.redoAsync(history.revision, options, staged.inspect);
     staged.publish();
     showEdit(current, history, event, submittedGridText);

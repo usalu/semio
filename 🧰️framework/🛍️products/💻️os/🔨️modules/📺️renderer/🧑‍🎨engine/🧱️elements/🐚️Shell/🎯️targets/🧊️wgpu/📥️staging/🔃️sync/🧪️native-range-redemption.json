@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "name": "ready",
+      "redeemed": false,
+      "authorized": true,
+      "empty": true,
+      "funded": true,
+      "move": true
+    },
+    {
+      "name": "already-redeemed",
+      "redeemed": true,
+      "authorized": true,
+      "empty": true,
+      "funded": true,
+      "move": false
+    },
+    {
+      "name": "wrong-source-or-body",
+      "redeemed": false,
+      "authorized": false,
+      "empty": true,
+      "funded": true,
+      "move": false
+    },
+    {
+      "name": "destination-occupied",
+      "redeemed": false,
+      "authorized": true,
+      "empty": false,
+      "funded": true,
+      "move": false
+    },
+    {
+      "name": "unfunded",
+      "redeemed": false,
+      "authorized": true,
+      "empty": true,
+      "funded": false,
+      "move": false
+    }
+  ]
+}

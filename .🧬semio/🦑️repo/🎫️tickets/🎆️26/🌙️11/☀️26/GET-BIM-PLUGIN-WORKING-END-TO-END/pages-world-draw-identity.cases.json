@@ -1,0 +1,108 @@
+[
+  {
+    "name": "other-mesh-drawn",
+    "instances": [
+      {
+        "id": "east-instance",
+        "mesh": "east",
+        "target": "east"
+      },
+      {
+        "id": "west-instance",
+        "mesh": "west",
+        "target": "west"
+      }
+    ],
+    "drawn": [
+      "west"
+    ],
+    "expected": "east",
+    "strict": false,
+    "accept": false
+  },
+  {
+    "name": "nonlast-target-drawn",
+    "instances": [
+      {
+        "id": "east-instance",
+        "mesh": "east",
+        "target": "east"
+      },
+      {
+        "id": "west-instance",
+        "mesh": "west",
+        "target": "west"
+      }
+    ],
+    "drawn": [
+      "east",
+      "west"
+    ],
+    "expected": "east",
+    "strict": false,
+    "accept": true
+  },
+  {
+    "name": "shared-target-ambiguous",
+    "instances": [
+      {
+        "id": "east-instance",
+        "mesh": "east",
+        "target": "shared"
+      },
+      {
+        "id": "west-instance",
+        "mesh": "west",
+        "target": "shared"
+      }
+    ],
+    "drawn": [
+      "shared"
+    ],
+    "expected": "east",
+    "strict": false,
+    "accept": false
+  },
+  {
+    "name": "shared-same-mesh",
+    "instances": [
+      {
+        "id": "east-a",
+        "mesh": "east",
+        "target": "east"
+      },
+      {
+        "id": "east-b",
+        "mesh": "east",
+        "target": "east"
+      }
+    ],
+    "drawn": [
+      "east"
+    ],
+    "expected": "east",
+    "strict": false,
+    "accept": true
+  },
+  {
+    "name": "strict-instance-ambiguous",
+    "instances": [
+      {
+        "id": "east",
+        "mesh": "east",
+        "target": "east"
+      },
+      {
+        "id": "east-b",
+        "mesh": "east",
+        "target": "east"
+      }
+    ],
+    "drawn": [
+      "east"
+    ],
+    "expected": "east",
+    "strict": true,
+    "accept": false
+  }
+]

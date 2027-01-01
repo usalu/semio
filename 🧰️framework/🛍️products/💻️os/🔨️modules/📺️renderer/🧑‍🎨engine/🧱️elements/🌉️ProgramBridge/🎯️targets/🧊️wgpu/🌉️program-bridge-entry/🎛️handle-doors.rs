@@ -8,6 +8,14 @@ impl ProgramBridgeEntry {
         client
     }
 
+    /// 📦 Reads the current document Pack through its bounded snapshot media export.
+    pub async fn read_snapshot_pack_native(
+        &self, instance_id: u32, document_id: &str, revision: u64,
+        cancelled: impl Fn() -> bool, progress: impl FnMut(u64, u64),
+    ) -> Result<Vec<u8>, ProgramFault> {
+        native_save::read_snapshot_pack(self.client(), instance_id, document_id, revision, cancelled, progress).await.map_err(ProgramFault::from)
+    }
+
     /// 📥️ `applyMutations` with the merge report and conflict roster the ingest pushed.
     pub async fn apply_mutations_reported(&self, instance_id: u32, operations: &[u8]) -> Result<ProgramMergeOutcome, ProgramFault> {
         native_handle_doors::apply_mutations_reported(self.client(), instance_id, operations).await

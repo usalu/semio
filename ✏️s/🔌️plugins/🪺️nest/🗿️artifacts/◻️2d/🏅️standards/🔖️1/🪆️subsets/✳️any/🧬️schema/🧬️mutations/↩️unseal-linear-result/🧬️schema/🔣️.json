@@ -46,7 +46,7 @@
       "properties": {
         "source": {
           "type": "string",
-          "pattern": "^linear-v1:[0-9a-f]{64}$"
+          "pattern": "^linear-v2:[0-9a-f]{64}$"
         },
         "result": {
           "$ref": "#/definitions/LinearResult"

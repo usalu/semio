@@ -82,6 +82,20 @@ impl DrawingDuplicateRewriteAuthority {
         Self { depth: 0, path: [0; DRAWING_MAXIMUM_LAYER_DEPTH], frames: [DrawingTraversalFrame::EMPTY; DRAWING_MAXIMUM_LAYER_DEPTH], owners: None, identity: Default::default(), identity_index:None, assignment_scan:0, identities_observed:0, collision:None, append: Default::default(), append_active: false, append_chunk: 0, append_complete: false, native_id: std::mem::ManuallyDrop::new(Default::default()), displaced: None, search: None, reference: 0, mode: 0, pending_id: std::mem::ManuallyDrop::new(Some(pending_id)), pending_name: std::mem::ManuallyDrop::new(Some(pending_name)), terminal: false }
     }
 
+    fn duplicate_reference_count(node:&DrawingLayerNode)->usize {
+        1+match node {DrawingLayerNode::Text(_)=>1,DrawingLayerNode::Boolean(boolean)=>boolean.children.len(),_=>0}
+    }
+
+    fn duplicate_reference_source(node:&DrawingLayerNode,index:usize)->Option<&DrawingNativeText> {
+        if index==0 {return semio_s_artifact_draw_drawing_model::layer_base(node).attributes.compositing.as_ref().and_then(|value|value.mask.as_ref()).and_then(|mask|mask.source.as_ref());}
+        match node {DrawingLayerNode::Text(text) if index==1=>text.path.as_ref().map(|path|&path.layer_id),DrawingLayerNode::Boolean(boolean)=>boolean.children.get(index-1),_=>None}
+    }
+
+    fn duplicate_reference_destination(node:&mut DrawingLayerNode,index:usize)->Option<&mut DrawingNativeText> {
+        if index==0 {return semio_s_artifact_draw_drawing_model::layer_base_mut(node).attributes.compositing.as_mut().and_then(|value|value.mask.as_mut()).and_then(|mask|mask.source.as_mut());}
+        match node {DrawingLayerNode::Text(text) if index==1=>text.path.as_mut().map(|path|&mut path.layer_id),DrawingLayerNode::Boolean(boolean)=>boolean.children.get_mut(index-1),_=>None}
+    }
+
     fn run_effect(cx: &mut semio_framework_job::StepContext<'_>, run: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ValueError>) -> Result<RetainedCloneStep, &'static str> {
         let grant = cx.retained_grant();
         let Some((result, work)) = cx.with_original_effect(grant, |_, effect| run(effect)).map_err(|_| "drawing-store.duplicate-native-work")? else {
@@ -225,44 +239,39 @@ impl DrawingDuplicateRewriteAuthority {
             }
             return Ok(false);
         }
-        if self.mode == 1 {
-            if let (DrawingLayerNode::Boolean(source), DrawingLayerNode::Boolean(node)) = (source, &mut *node) {
-                if self.reference < source.children.len() {
-                    let target = source.children.get(self.reference).ok_or("drawing-store.duplicate-reference-target")?;
-
-                    match phase {
-                        0 => {
-                            let search = self.search.get_or_insert_with(DrawingDuplicateReferenceSearch::new);
-                            if !search.step(original, target, cx)? { return Ok(false); }
-                            let internal = search.result.ok_or("drawing-store.duplicate-reference-result")?;
-                            search.close();self.search = None;
-                            if internal { self.identity_index=None;self.assignment_scan=0;self.frames[self.depth].phase = 1; } else { self.reference += 1; }
-                        }
-                        1 => {
-                            if let Some(assignment)=identities.get(self.assignment_scan){if assignment.source==*target{self.identity_index=Some(self.assignment_scan);}self.assignment_scan+=1;cx.consume_fuel(1);return Ok(false);}
-                            let reference_identity=identities.get(self.identity_index.ok_or("drawing-store.duplicate-reference-identity-missing")?).ok_or("drawing-store.duplicate-reference-identity-index")?;
-                            let step = self.identity.step(&reference_identity.target, 1, DRAWING_OWNED_FIELD_BYTES)?;
-                            cx.consume_fuel(step.observed_bytes.max(1) as u64);
-                            if step.complete { self.frames[self.depth].phase = 2; }
-                        }
-                        2 => {
-                            let reference_identity=identities.get(self.identity_index.ok_or("drawing-store.duplicate-reference-identity-missing")?).ok_or("drawing-store.duplicate-reference-identity-index")?;
-                            let id = self.identity.identity(&reference_identity.target).ok_or("drawing-store.duplicate-reference-identity")?;
-                            let done = self.append_paged(id, cx)?;
-                            if done { self.frames[self.depth].phase = 3; }
-                        }
-                        3 => { if matches!(Self::run_effect(cx, |effect| self.close_append(effect))?, RetainedCloneStep::Complete(_)) { self.frames[self.depth].phase = 4; } }
-                        4 => {
-                            let child = node.children.get_mut(self.reference).ok_or("drawing-store.duplicate-reference-destination")?;
-                            std::mem::swap(child, &mut self.native_id);self.identity.close_step(1);self.identity = Default::default();self.frames[self.depth].phase = 5;
-                            cx.consume_fuel(size_of::<DrawingNativeText>() as u64);
-                        }
-                        5 => { if matches!(Self::run_effect(cx, |effect| self.retire_displaced(effect))?, RetainedCloneStep::Complete(_)) { self.reference += 1;self.frames[self.depth].phase = 0; } }
-                        _ => return Err("drawing-store.duplicate-reference-phase"),
-                    }
-                    return Ok(false);
+        if self.mode == 1 && self.reference < Self::duplicate_reference_count(source) {
+            let Some(target)=Self::duplicate_reference_source(source,self.reference) else {self.reference+=1;cx.consume_fuel(1);return Ok(false)};
+            match phase {
+                0 => {
+                    let search = self.search.get_or_insert_with(DrawingDuplicateReferenceSearch::new);
+                    if !search.step(original, target, cx)? { return Ok(false); }
+                    let internal = search.result.ok_or("drawing-store.duplicate-reference-result")?;
+                    search.close();self.search = None;
+                    if internal { self.identity_index=None;self.assignment_scan=0;self.frames[self.depth].phase = 1; } else { self.reference += 1; }
                 }
+                1 => {
+                    if let Some(assignment)=identities.get(self.assignment_scan){if assignment.source==*target{self.identity_index=Some(self.assignment_scan);}self.assignment_scan+=1;cx.consume_fuel(1);return Ok(false);}
+                    let reference_identity=identities.get(self.identity_index.ok_or("drawing-store.duplicate-reference-identity-missing")?).ok_or("drawing-store.duplicate-reference-identity-index")?;
+                    let step = self.identity.step(&reference_identity.target, 1, DRAWING_OWNED_FIELD_BYTES)?;
+                    cx.consume_fuel(step.observed_bytes.max(1) as u64);
+                    if step.complete { self.frames[self.depth].phase = 2; }
+                }
+                2 => {
+                    let reference_identity=identities.get(self.identity_index.ok_or("drawing-store.duplicate-reference-identity-missing")?).ok_or("drawing-store.duplicate-reference-identity-index")?;
+                    let id = self.identity.identity(&reference_identity.target).ok_or("drawing-store.duplicate-reference-identity")?;
+                    let done = self.append_paged(id, cx)?;
+                    if done { self.frames[self.depth].phase = 3; }
+                }
+                3 => { if matches!(Self::run_effect(cx, |effect| self.close_append(effect))?, RetainedCloneStep::Complete(_)) { self.frames[self.depth].phase = 4; } }
+                4 => {
+                    let destination=Self::duplicate_reference_destination(node,self.reference).ok_or("drawing-store.duplicate-reference-destination")?;
+                    std::mem::swap(destination, &mut self.native_id);self.identity.close_step(1);self.identity = Default::default();self.frames[self.depth].phase = 5;
+                    cx.consume_fuel(size_of::<DrawingNativeText>() as u64);
+                }
+                5 => { if matches!(Self::run_effect(cx, |effect| self.retire_displaced(effect))?, RetainedCloneStep::Complete(_)) { self.reference += 1;self.frames[self.depth].phase = 0; } }
+                _ => return Err("drawing-store.duplicate-reference-phase"),
             }
+            return Ok(false);
         }
         if let DrawingLayerNode::Group(group) = source {
             let child = self.frames[self.depth].child;
@@ -275,7 +284,11 @@ impl DrawingDuplicateRewriteAuthority {
         if self.depth == 0 {
             if self.mode == 0 { if self.identities_observed!=identities.len(){return Err("drawing-store.duplicate-identity-census");}self.mode = 1;self.frames = [DrawingTraversalFrame::EMPTY; DRAWING_MAXIMUM_LAYER_DEPTH];self.path = [0; DRAWING_MAXIMUM_LAYER_DEPTH];self.reference = 0;cx.consume_fuel(1);return Ok(false); }
             self.identity_index=None;self.assignment_scan=0;self.identities_observed=0;self.collision=None;self.terminal = true;self.owners = None;Ok(true)
-        } else { self.depth -= 1;self.reference = 0;cx.consume_fuel(1);Ok(false) }
+        } else {
+            self.depth -= 1;
+            self.reference=if self.mode==1 {Self::duplicate_reference_count(DrawingDuplicateReferenceSearch::node_at(original,&self.path[..self.depth]).ok_or("drawing-store.duplicate-source-path")?)} else {0};
+            cx.consume_fuel(1);Ok(false)
+        }
     }
 
     pub fn close_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {

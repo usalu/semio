@@ -16,10 +16,15 @@ impl SemanticIdCursor {
   if range.0>range.1||range.1>identity.extent{return None}
   Some(Self{original:original.original_source_identity(),payload:identity,position:range.0,end:range.1,tag:None,value:0,shift:0,done:false,plan:None})
  }
- /// 🎟️ Returns no progress on a denied grant and never copies either byte source.
- pub(super) fn step<S:RetainedWireByteSource+?Sized>(&mut self,sources:&HistorySemanticSources<'_,S>,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(Option<SemanticIdPlan>,RetainedCloneProgress)>,ValueError>{
+ pub(super) fn consumed_end(&self)->Option<usize>{self.done.then_some(self.position)}
+ pub(super) fn sources<'a,S:RetainedWireByteSource+?Sized>(&self,sources:&HistorySemanticSources<'a,S>)->Result<(&'a S,&'a super::RetainedHistoryDeflatePayload),ValueError>{
   let(original,payload)=sources.sources().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"History identity source provenance changed"))?;
   if original.original_source_identity()!=self.original||payload.original_source_identity()!=self.payload{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"History identity source changed"))}
+  Ok((original,payload))
+ }
+ /// 🎟️ Returns no progress on a denied grant and never copies either byte source.
+ pub(super) fn step<S:RetainedWireByteSource+?Sized>(&mut self,sources:&HistorySemanticSources<'_,S>,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(Option<SemanticIdPlan>,RetainedCloneProgress)>,ValueError>{
+  let(_,payload)=self.sources(sources)?;
   if self.done{return Ok(None)}
   let g=effect.grant();if g.maximum_items==0||g.maximum_copy_bytes<1||g.maximum_depth<1{return Ok(None)}
   if !effect.performed(1)?{return Ok(None)}
@@ -37,7 +42,7 @@ impl SemanticIdCursor {
    3=>SemanticIdPlan::Prior(number),
    _=>unreachable!(),
   };
-  self.position=next;self.done=true;self.plan=Some(plan);Ok(Some((Some(plan),RetainedCloneProgress{copied_items:1,copied_bytes:1,..Default::default()})))
+  self.position=match plan{SemanticIdPlan::Inline((_,end))|SemanticIdPlan::DictionaryUuid(_,(_,end))=>end,_=>next};self.done=true;self.plan=Some(plan);Ok(Some((Some(plan),RetainedCloneProgress{copied_items:1,copied_bytes:1,..Default::default()})))
  }
  /// 🧵️ Transfers a completed inline plan into the existing paid UTF-8 field owner.
  pub(super) fn take_inline_field<S:RetainedWireByteSource+?Sized>(&mut self,sources:&HistorySemanticSources<'_,S>,grant:RetainedCloneGrant)->Result<Option<(RetainedWireFieldDecode,RetainedCloneProgress)>,ValueError>{

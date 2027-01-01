@@ -126,3 +126,16 @@ fn original_presented_roster_nonempty_same_source_system_receipts_cancellation_a
    while !cursor.terminal_is_empty(){let before=cx.retained_progress();let(result,heap)=observe(||cx.with_retained_loan(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy.min(cx.retained_grant().maximum_copy_bytes),..cx.retained_grant()},|same|cursor.close_step(&mut ui,same)));match result{Ok(_)=>{},Err(original)=>{assert!(failure.is_none());failure=Some(original)}}let progress=delta(before,cx.retained_progress());assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));born+=heap.requested_bytes;freed+=heap.released_bytes;assert!(!cx.fuel_exhausted())}assert_eq!(observe(||drop(cursor)).1.released_bytes,0);let mut output=ControlledRetirement::new((output,failure)).unwrap_or_else(|_|unreachable!());while !output.terminal_is_empty(){let before=cx.retained_progress();let(result,heap)=observe(||cx.with_retained_loan(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy.min(cx.retained_grant().maximum_copy_bytes),..cx.retained_grant()},|same|{let body=same.retained_grant().maximum_copy_bytes;let demand=output.selected_demand(body)?;let _=semio_framework_job::close_original_effect_step(same,demand,|effect|output.step(body,effect))?;Ok(())}));result?;let progress=delta(before,cx.retained_progress());assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));born+=heap.requested_bytes;freed+=heap.released_bytes;assert!(!cx.fuel_exhausted())}assert_eq!(observe(||drop(output)).1.released_bytes,0);assert!(ui.take_original_presented_fixture_tree(surface,&mut fixture,cx)?);assert_eq!((cx.operation(),cx.generation(),cx.clock_source()as usize,cx.deadline_us(),cx.original_recipient_identity()),identity);Ok(())}).unwrap();let(_,heap)=observe(||caller.retire(stock));born+=heap.requested_bytes;freed+=heap.released_bytes;assert_eq!(born,freed);super::super::tests::retire(fixture.take().unwrap());
  }}
 }
+
+#[test]
+fn configuration_generation_is_optional_and_canonical() {
+    let mut props = super::super::tests::props();
+    let owner = super::super::tests::owner();
+    assert!(contract(&DslValue::from(props.clone()), &owner));
+    for (value, valid) in [("0", true), ("18446744073709551615", true), ("01", false), ("+1", false), ("18446744073709551616", false)] {
+        props["resource"]["windowConfigGeneration"] = value.into();
+        assert_eq!(contract(&DslValue::from(props.clone()), &owner), valid, "{value}");
+    }
+    props["resource"]["windowConfigGeneration"] = 1.into();
+    assert!(!contract(&DslValue::from(props), &owner));
+}

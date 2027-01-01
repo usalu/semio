@@ -1,0 +1,17 @@
+# gbXML opening receipt and door browser release checks
+
+The candidate suite now requires a fresh `energy.import.openings` notice with coherent positive opening counts, including the German heading. It observes the imported East door through the existing World3dHost meshes and instances, verifies its triangulated area and family-specific door identity, and requires exact native JSON preservation of the door's ID and authored vertices. It loads a separate example before reopening the downloaded JSON, then waits for the same door preview. Earlier desktop checks continue to exercise qualified and UTF-16 gbXML, both foreign roots and bilingual malformed-input refusals.
+
+Saxes and Three.js independently read the imperial fixture and measured the 1.95096384 m² door. The final acceptance-unit batch passed 30 tests and 492 assertions in `20261231T180600609Z-12552-tg4q68`. The updated receipt version is 20. The staging smoke passed in `20261231T180457058Z-10130-ltowbu` and the live publisher source contract passed in `20261231T180600601Z-12553-fz4fvr`.
+
+The browser workflow has not run on a candidate. Its suite depends on the mounted door scene and retained model. The observational test does not claim that authoring, inspector selection or BEM door heat transfer are complete.
+
+## Typed outline and inspector
+
+The version 21 evidence also selects the imported door by its family-specific outline ID and checks that the 3D host selects the same ID while the inspector displays the authored door name. This uses the existing world selection payload and the read-only inspector rows. The stricter scene predicate checks the door interaction granularity. Evidence tests passed in `20261231T181159915Z-55994-w2c6iy`, with the isolated staging smoke passing in `20261231T181159915Z-55996-a3a3ph`. The latest combined gate contract also passed with the native JSON refusal evidence. Candidate execution remains pending.
+
+## Bilingual omission counts and exact native reopen
+
+Receipt version 22 requires English and German notices that name and count the authored unsupported hatch, and verifies that the supported door and window still appear. The import summary counts opening-associated warnings by their typed object and keeps skipped openings ahead of approximations and ordinary XML warnings. The count covers warnings about omissions. A warning can cover a group of openings, such as a shade surface. The warning count remains visible when the bounded detail runs out of space.
+
+The browser scenario exports native JSON before and after reopening from a different example, checks the same scene identity, then compares the ordered vertex ring and all eight canonical door fields. Independent Saxes and Three.js validate the imported fixture and the added omission fixture. SQLite and Ajv verify omitted-before-approximated ordering and exact counts from the neutral law. The final acceptance-unit batch passed 42 tests with 574 assertions in `20261231T182945087Z-29863-s7fof8`. The updated isolated staging smoke passed `20261231T182857422Z-20645-nrh9et`. The mounted production and registered test closure checks passed `20261231T182945084Z-29864-w1f93g` and `20261231T182908359Z-22755-tt4bv1`, the changed Rust sources parsed in `20261231T183014862Z-35467-7r9rg2`, and the current publisher cut passed `20261231T183025672Z-37490-qvvg7s`. Native execution and actual browser checks remain pending.

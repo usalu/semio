@@ -1,18 +1,28 @@
+import { inspectImmediatePartShrink, ImmediatePartShrinkInconclusive } from "./immediate-part-shrink.mjs";
 import { inspectHover3d, Hover3dInconclusive } from "./hover-3d-observation.mjs";
+import { inspectStationaryHover3d } from "./stationary-hover-3d.mjs";
 import { inspectPlanarCanvas, PlanarCanvasInconclusive } from "./planar-canvas-observation.mjs";
+import { inspectLinkedMesh } from "./linked-mesh-observation.mjs";
 import { inspectColdRestore } from "./cold-restore-observation.mjs";
 import { inspectLiveStockCount, LiveStockCountInconclusive } from "./live-stock-count.mjs";
 import { inspectSpatialCanvas, SpatialCanvasInconclusive } from "./spatial-canvas-observation.mjs";
 import { inspectFillTool } from "./fill-tool-observation.mjs";
 import { inspectGerman } from "./german-observation.mjs";
 import { startInteractionTiming, stopInteractionTiming } from "./interaction-timing.mjs";
-import { inspectSubsetSum } from "./subset-sum-observation.mjs";
+import { inspectSubsetSum, SubsetSumInconclusive } from "./subset-sum-observation.mjs";
 import { inspectCurvePointer, CurvePointerInconclusive } from "./curve-pointer-observation.mjs";
 import { inspectLive2d, Live2dInconclusive } from "./live-2d-observation.mjs";
 import { inspectLivePin, LivePinInconclusive } from "./live-pin-observation.mjs";
 import { inspectResidentStock, ResidentStockInconclusive } from "./resident-stock-observation.mjs";
 import { inspectResidentEdits } from "./resident-edits-observation.mjs";
-import { inspectCurve } from "./curve-observation.mjs";
+import { inspectCurve, inspectCurveReady } from "./curve-observation.mjs";
+import { inspectCurveStructure, CurveStructureInconclusive } from "./curve-structure-observation.mjs";
+import { inspectTarget2d, Target2dInconclusive } from "./target-2d-live.mjs";
+import { inspectLiveContourTarget, ContourTargetInconclusive } from "./live-contour-target.mjs";
+import { inspectTarget3d, Target3dInconclusive } from "./target-3d-live.mjs";
+import { inspectSpatialWaiting, SpatialWaitingInconclusive } from "./spatial-waiting-live.mjs";
+import { inspectCurveLivePin, CurveLivePinInconclusive } from "./curve-live-pin-observation.mjs";
+import { inspectStationaryCurveHover } from "./curve-stationary-hover.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -182,13 +192,16 @@ export async function inspectMountedNest(site, output, {
         await landing.close();
       }
     }
+    const curveDiagnostic = diagnostic === "curve" || diagnostic === "curve-ready" || diagnostic === "curve-structure-live" || diagnostic === "curve-pin-live" || diagnostic?.startsWith("curve-pointer")
+      || diagnostic === "curve-move-live" || diagnostic === "curve-order-live" || diagnostic === "curve-hover-stationary" || diagnostic === "curve-remove-live";
+    const spatialWaitingDiagnostic = diagnostic === "waiting-3d-live" || diagnostic === "waiting-3d-drag-live";
     for (const [dimension, inventory, example, target, part] of [
       ["2d", "stock", "Cabinet Panels", "HDF board 8 mm", "Back panel"],
       ["3d", "containers", "Mixed Carton Pallet", "Euro pallet 1200 x 800", "Glassware carton"],
     ]) {
       if (previewVariant && previewVariant !== dimension) continue;
-      if ((diagnostic === "curve" || diagnostic?.startsWith("curve-pointer") || diagnostic === "curve-move-live" || diagnostic === "live-2d" || (diagnostic === "canvas-2d" || diagnostic === "canvas-2d-live" || diagnostic === "hover-2d")) && dimension !== "2d") continue;
-      if ((diagnostic === "resident-edits" || diagnostic === "resident-stock" || diagnostic === "subset-sum" || diagnostic?.startsWith("fill-tool") || diagnostic?.startsWith("canvas-3d") || diagnostic === "hover-3d" || diagnostic === "cold-restore") && dimension !== "3d") continue;
+      if ((curveDiagnostic || diagnostic === "live-contour-target" || diagnostic === "target-2d-live" || diagnostic === "live-2d" || (diagnostic === "canvas-2d" || diagnostic === "canvas-2d-live" || diagnostic === "hover-2d")) && dimension !== "2d") continue;
+      if ((diagnostic === "immediate-part-shrink" || diagnostic === "resident-edits" || diagnostic === "subset-sum" || diagnostic === "linked-mesh" || diagnostic?.startsWith("fill-tool") || diagnostic?.startsWith("canvas-3d") || diagnostic?.startsWith("hover-3d") || spatialWaitingDiagnostic || diagnostic === "target-3d-live" || diagnostic === "cold-restore") && dimension !== "3d") continue;
       if (diagnostic?.startsWith("live-pin-") && dimension !== "3d") continue;
       const viewport = diagnostic === "canvas-3d-compact" ? { width: 1280, height: 720 } : { width: 1440, height: 900 };
       const context = await browser.newContext({ locale: diagnostic === "german" ? "de-DE" : "en-US", viewport });
@@ -246,15 +259,42 @@ export async function inspectMountedNest(site, output, {
         }
         await page.getByRole("combobox", { name: "Example", exact: true }).click();
         const exampleStarted = domEvidence ? await page.evaluate(() => performance.now()) : undefined;
-        await page.getByRole("option", { name: (diagnostic === "curve" || diagnostic?.startsWith("curve-pointer") || diagnostic === "curve-move-live") ? "Curved Rails" : example, exact: true }).click();
-        if (diagnostic === "curve" || diagnostic?.startsWith("curve-pointer") || diagnostic === "curve-move-live") {
+        await page.getByRole("option", { name: curveDiagnostic ? "Curved Rails" : diagnostic === "linked-mesh" ? "Linked Mesh" : diagnostic === "live-contour-target" ? "Leather Hide" : example, exact: true }).click();
+        if (diagnostic === "live-contour-target") {
           await awaitReady();
-          observed.curve = diagnostic?.startsWith("curve-pointer") || diagnostic === "curve-move-live" ? await inspectCurvePointer(page, { startupTimeout, awaitReady, startNest: diagnostic?.endsWith("-live") ? startNest : undefined, moveWhole: diagnostic === "curve-move-live" }) : await inspectCurve(page, { startupTimeout, awaitReady });
+          observed.contourTarget = await inspectLiveContourTarget(page, { startNest, startupTimeout });
+          await finishTiming();
+          assert.ok(wasm.size > 0, "Nest 2D did not load a published WebAssembly core");
+          assert.deepEqual(failures, [], "Mounted Nest route reported errors");
+          await page.screenshot({ path: join(output, "nest-2d-contour-target.png") });
+          continue;
+        }
+        if (curveDiagnostic) {
+          await awaitReady();
+          if (diagnostic === "curve") observed.curve = await inspectCurve(page, { startupTimeout, awaitReady });
+          else if (diagnostic === "curve-ready") observed.curve = await inspectCurveReady(page, { startupTimeout, startNest });
+          else if (diagnostic === "curve-structure-live") observed.curve = await inspectCurveStructure(page, { startupTimeout, startNest });
+          else if (diagnostic === "curve-pin-live") observed.curve = await inspectCurveLivePin(page, { startupTimeout, startNest });
+          else if (diagnostic === "curve-hover-stationary") observed.curve = await inspectStationaryCurveHover(page, { startupTimeout, awaitReady });
+          else observed.curve = await inspectCurvePointer(page, {
+              startupTimeout, awaitReady, startNest: diagnostic.endsWith("-live") ? startNest : undefined,
+              moveWhole: diagnostic === "curve-move-live", changeOrder: diagnostic === "curve-order-live", removeGroup: diagnostic === "curve-remove-live",
+            });
           await finishTiming();
           assert.ok(wasm.size > 0, "Nest 2d did not load a published WebAssembly core");
           assert.deepEqual(failures, [], "Mounted Nest route reported errors");
           await page.screenshot({ path: join(output, "nest-2d-curve.png") });
           console.log(`Mounted Curved Rails and completed ${diagnostic}.`);
+          continue;
+        }
+        if (diagnostic === "linked-mesh") {
+          await awaitReady();
+          observed.linkedMesh = await inspectLinkedMesh(page, { awaitReady, startNest, startupTimeout });
+          await finishTiming();
+          assert.ok(wasm.size > 0, "Nest 3D did not load a published WebAssembly core");
+          assert.deepEqual(failures, [], "Mounted Nest route reported errors");
+          await page.screenshot({ path: join(output, "nest-3d-linked-mesh.png") });
+          console.log("Mounted the linked mesh target, saved a scale edit, restored the archive and started Nest.");
           continue;
         }
         await page.getByText(part, { exact: true }).waitFor({ state: "visible", timeout: startupTimeout });
@@ -286,6 +326,39 @@ export async function inspectMountedNest(site, output, {
           console.log(diagnostic === "hover-2d" ? "Mounted Nest 2D and observed reversible hover paint." : "Mounted Nest 2D, selected and dragged an authored placement.");
           continue;
         }
+        if (diagnostic === "hover-3d-stationary") {
+          await awaitReady();
+          observed.stationaryHover3d = await inspectStationaryHover3d(page, { startupTimeout });
+          await finishTiming();
+          assert.ok(wasm.size > 0, "Nest 3D did not load a published WebAssembly core");
+          assert.deepEqual(failures, [], "Mounted Nest route reported errors");
+          await page.screenshot({ path: join(output, "nest-3d-stationary-hover.png") });
+          continue;
+        }
+        if (diagnostic === "target-2d-live") {
+          observed.planarTarget = await inspectTarget2d(page, { startNest, startupTimeout });
+          await finishTiming();
+          assert.ok(wasm.size > 0, "Nest 2D did not load a published WebAssembly core");
+          assert.deepEqual(failures, [], "Mounted Nest route reported errors");
+          await page.screenshot({ path: join(output, "nest-2d-target-live.png") });
+          continue;
+        }
+        if (diagnostic === "target-3d-live") {
+          observed.spatialTarget = await inspectTarget3d(page, { startNest, startupTimeout });
+          await finishTiming();
+          assert.ok(wasm.size > 0, "Nest 3D did not load a published WebAssembly core");
+          assert.deepEqual(failures, [], "Mounted Nest route reported errors");
+          await page.screenshot({ path: join(output, "nest-3d-target-live.png") });
+          continue;
+        }
+        if (spatialWaitingDiagnostic) {
+          observed.spatialWaiting = await inspectSpatialWaiting(page, { startNest, startupTimeout, drag: diagnostic === "waiting-3d-drag-live" });
+          await finishTiming();
+          assert.ok(wasm.size > 0, "Nest 3D did not load a published WebAssembly core");
+          assert.deepEqual(failures, [], "Mounted Nest route reported errors");
+          await page.screenshot({ path: join(output, "nest-3d-waiting-live.png") });
+          continue;
+        }
         if (diagnostic === "hover-3d") {
           observed.hover3d = await inspectHover3d(page, { startNest, startupTimeout });
           await finishTiming();
@@ -313,8 +386,17 @@ export async function inspectMountedNest(site, output, {
           await page.screenshot({ path: join(output, `nest-${dimension}-live-stock-kind.png`) });
           continue;
         }
+        if (diagnostic === "immediate-part-shrink") {
+          observed.immediatePartShrink = await inspectImmediatePartShrink(page, { startNest, startupTimeout });
+          await finishTiming();
+          await page.locator("canvas:visible").first().waitFor({ state: "visible" });
+          assert.ok(wasm.size > 0, "Nest 3d did not load a published WebAssembly core");
+          assert.deepEqual(failures, [], "Mounted Nest route reported errors");
+          await page.screenshot({ path: join(output, "nest-3d-immediate-part-shrink.png") });
+          continue;
+        }
         if (diagnostic === "live-stock-count") {
-          observed.liveStockCount = await inspectLiveStockCount(page, dimension, { startNest });
+          observed.liveStockCount = await inspectLiveStockCount(page, dimension, { startupTimeout });
           await finishTiming();
           await page.locator("canvas:visible").first().waitFor({ state: "visible" });
           assert.ok(wasm.size > 0, "Nest " + dimension + " did not load a published WebAssembly core");
@@ -343,7 +425,7 @@ export async function inspectMountedNest(site, output, {
           continue;
         }
         if (diagnostic === "subset-sum") {
-          observed.subsetSum = await inspectSubsetSum(page, { startNest, startupTimeout });
+          observed.subsetSum = await inspectSubsetSum(page, { startNest, startupTimeout, liveTarget: true });
           await finishTiming();
           await page.locator("canvas:visible").first().waitFor({ state: "visible" });
           assert.ok(wasm.size > 0, "Nest 3d did not load a published WebAssembly core");
@@ -354,7 +436,7 @@ export async function inspectMountedNest(site, output, {
         }
         if (diagnostic === "resident-edits" || diagnostic === "resident-stock") {
           if (diagnostic === "resident-edits") observed.residentEdits = await inspectResidentEdits(page, { startNest });
-          else observed.residentStock = await inspectResidentStock(page, { startupTimeout });
+          else observed.residentStock = await inspectResidentStock(page, { startupTimeout, dimension });
           await finishTiming();
           await page.locator("canvas:visible").first().waitFor({ state: "visible" });
           assert.ok(wasm.size > 0, "Nest 3d did not load a published WebAssembly core");
@@ -409,6 +491,10 @@ export async function inspectMountedNest(site, output, {
         console.log("Mounted Nest " + dimension + (diagnostic ? " and collected " + diagnostic + " controls." : ", committed quantities, exercised pinning, and started the solver."));
       } catch (error) {
         observed.failure = { name: error?.name, message: error?.message, stack: error?.stack };
+        if (error instanceof ImmediatePartShrinkInconclusive) {
+          observed.immediatePartShrink = { ...error.evidence, outcome: "inconclusive", reason: error.message };
+          console.warn(`INCONCLUSIVE immediate-part-shrink: ${error.message}`);
+        }
         if (error instanceof LiveStockCountInconclusive) {
           observed.liveStockCount = { ...error.evidence, outcome: "inconclusive", reason: error.message };
           console.warn(`INCONCLUSIVE live-stock-count: ${error.message}`);
@@ -421,12 +507,32 @@ export async function inspectMountedNest(site, output, {
           observed.hover3d = { ...error.evidence, reason: error.message, outcome: "inconclusive" };
           console.warn(`INCONCLUSIVE hover-3d: ${error.message}`);
         }
+        if (error instanceof SubsetSumInconclusive) {
+          observed.subsetSum = { ...error.evidence, reason: error.message, outcome: "inconclusive" };
+          console.warn(`INCONCLUSIVE subset-sum: ${error.message}`);
+        }
+        if (error instanceof Target2dInconclusive) {
+          observed.planarTarget = { ...error.evidence, reason: error.message, outcome: "inconclusive" };
+          console.warn(`INCONCLUSIVE ${diagnostic}: ${error.message}`);
+        }
+        if (error instanceof ContourTargetInconclusive) {
+          observed.contourTarget = { ...error.evidence, reason: error.message, outcome: "inconclusive" };
+          console.warn(`INCONCLUSIVE ${diagnostic}: ${error.message}`);
+        }
+        if (error instanceof Target3dInconclusive) {
+          observed.spatialTarget = { ...error.evidence, reason: error.message, outcome: "inconclusive" };
+          console.warn(`INCONCLUSIVE ${diagnostic}: ${error.message}`);
+        }
+        if (error instanceof SpatialWaitingInconclusive) {
+          observed.spatialWaiting = { ...error.evidence, reason: error.message, outcome: "inconclusive" };
+          console.warn(`INCONCLUSIVE ${diagnostic}: ${error.message}`);
+        }
         if (error instanceof SpatialCanvasInconclusive) {
           observed.canvas3d = { ...error.evidence, reason: error.message, outcome: "inconclusive" };
           console.warn(`INCONCLUSIVE canvas-3d: ${error.message}`);
         }
         if (timingActive) await finishTiming("interrupted").catch(failure => { observed.interactionTimingError = String(failure); });
-        if (error instanceof CurvePointerInconclusive) {
+        if (error instanceof CurvePointerInconclusive || error instanceof CurveStructureInconclusive || error instanceof CurveLivePinInconclusive) {
           observed.curve = { ...error.evidence, outcome: "inconclusive", reason: error.message };
           console.warn(`INCONCLUSIVE ${diagnostic}: ${error.message}`);
         }

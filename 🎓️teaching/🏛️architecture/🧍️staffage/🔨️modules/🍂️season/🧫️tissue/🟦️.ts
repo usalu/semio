@@ -32,7 +32,7 @@ export function kinOf(kin: readonly Kin[], { material, bone }: { readonly materi
 }
 
 /** 🍃️ The solids a rendition solid of a material can take after: those of the asset as they are, or, for a leaf or flower material no solid of the asset wears, all its foliage as if in that material, so a rendition painted in a second leaf tone still follows the crown. */
-export const standingFor = (kin: readonly Kin[], material: Slug, leafy: ReadonlySet<Slug>): readonly Kin[] => (!leafy.has(material) || kin.some((entry) => entry.material === material) ? kin : kin.filter((entry) => leafy.has(entry.material)).map((entry) => ({ ...entry, material })));
+export const standingFor = <Entry extends { readonly material: Slug }>(kin: readonly Entry[], material: Slug, leafy: ReadonlySet<Slug>): readonly (Omit<Entry, "material"> & { readonly material: Slug })[] => (!leafy.has(material) || kin.some((entry) => entry.material === material) ? kin : kin.filter((entry) => leafy.has(entry.material)).map((entry) => ({ ...entry, material })));
 
 /** ✏️ The tissue of a drawn shape whose material is `material`: first by the `strokes` prefixes, then by material or region. Where several tissues share the material, the one whose `ids` prefix the shape id wins, else the one without `ids`; a tissue with `ids` alone claims a shape of another id only when `whole` says no solid of its material lies outside it. */
 export function tissueOfShape(tissues: readonly Tissue[], shape: Pick<Shape, "id" | "region" | "regions">, material: Slug | undefined, whole: (tissue: Tissue) => boolean = () => false): Tissue | undefined {

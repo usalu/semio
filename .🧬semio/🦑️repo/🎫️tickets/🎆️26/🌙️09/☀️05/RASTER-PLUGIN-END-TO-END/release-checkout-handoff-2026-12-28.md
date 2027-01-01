@@ -1434,3 +1434,8 @@ The native bridge retry reached Store backbone and stopped on E0599 for the acto
 
 
 After moving the same-URI/different-binding regression into the existing bound Store integration target, the backbone library's compile closure is 262,069 bytes and scoped limits report zero overages. The lightweight unstarted standalone Firefox diagnostic was superseded and exited 130 in `20261231T201442440Z-3573-ft1231`. The full Playwright Firefox baseline remains queued as session 69646, with the startup-only installed Mozilla channel fallback and the identical release behavior assertions.
+
+
+## January 1 mounted thumbnail and baseline checks
+
+See [Raster thumbnail recipient and release verification](raster-thumbnail-recipient-2027-01-01.md) for the actor handoff, the visible-window eviction regression, the restored lockfile inputs and the installed Firefox baseline failure. Release staging remains pending.

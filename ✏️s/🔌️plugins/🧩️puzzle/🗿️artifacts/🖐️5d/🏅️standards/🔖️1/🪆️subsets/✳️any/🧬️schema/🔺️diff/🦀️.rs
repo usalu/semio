@@ -93,6 +93,8 @@ pub struct Puzzle5dPart3dPatch {
     #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_double_option")]
     pub mesh_url: Option<Option<String>>,
     #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_double_option")]
+    pub representation_id: Option<Option<String>>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_double_option")]
     pub orientation: Option<Option<[f64; 4]>>,
     #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_double_option")]
     pub scale: Option<Option<Puzzle5dScale>>,
@@ -350,6 +352,9 @@ impl RowPatch<Puzzle5dPart3d> for Puzzle5dPart3dPatch {
         if let Some(value) = &self.mesh_url {
             item.mesh_url = value.clone();
         }
+        if let Some(value) = &self.representation_id {
+            item.representation_id = value.clone();
+        }
         if let Some(value) = &self.orientation {
             item.orientation = *value;
         }
@@ -368,6 +373,9 @@ impl RowPatch<Puzzle5dPart3d> for Puzzle5dPart3dPatch {
         if later.mesh_url.is_some() {
             self.mesh_url = later.mesh_url;
         }
+        if later.representation_id.is_some() {
+            self.representation_id = later.representation_id;
+        }
         if later.orientation.is_some() {
             self.orientation = later.orientation;
         }
@@ -382,13 +390,14 @@ impl RowPatch<Puzzle5dPart3d> for Puzzle5dPart3dPatch {
         Self {
             origin: self.origin.as_ref().map(|_| base.origin),
             mesh_url: self.mesh_url.as_ref().map(|_| base.mesh_url.clone()),
+            representation_id: self.representation_id.as_ref().map(|_| base.representation_id.clone()),
             orientation: self.orientation.as_ref().map(|_| base.orientation),
             scale: self.scale.as_ref().map(|_| base.scale),
             label: self.label.as_ref().map(|_| base.label.clone()),
         }
     }
     fn is_empty(&self) -> bool {
-        self.origin.is_none() && self.mesh_url.is_none() && self.orientation.is_none() && self.scale.is_none() && self.label.is_none()
+        self.origin.is_none() && self.mesh_url.is_none() && self.representation_id.is_none() && self.orientation.is_none() && self.scale.is_none() && self.label.is_none()
     }
 }
 

@@ -64,6 +64,16 @@ pub mod standards {
                             #[path = "../../🧱change-part3d-mesh/↩️inverse/🦀️.rs"]
                             pub mod inverse;
                         }
+                        #[path = "."]
+                        pub mod select_part_3d_representation {
+                            #[path = "../../🎯select-part3d-representation/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../🎯select-part3d-representation/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../🎯select-part3d-representation/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
                     }
                 }
             }

@@ -44,7 +44,7 @@ export type DrawingFill =
  | {kind:"linearGradient";x1:Binary64;y1:Binary64;x2:Binary64;y2:Binary64;stops:DrawingGradientStop[]}
  | {kind:"radialGradient";cx:Binary64;cy:Binary64;r:Binary64;stops:DrawingGradientStop[]}
  | {kind:"conicGradient";cx:Binary64;cy:Binary64;angle:Binary64;stops:DrawingGradientStop[]}
- | {kind:"pattern";asset:string;width:Binary64;height:Binary64;transform:DrawingPatternMatrix};
+ | {kind:"pattern";asset:string;width:Binary64;height:Binary64;transform:DrawingPatternMatrix;opacity?:Binary64};
 export type DrawingPatternMatrix=[Binary64,Binary64,Binary64,Binary64,Binary64,Binary64];
 export interface DrawingStroke {color:DrawingColor;width:Binary64;cap:"butt"|"round"|"square";join:"miter"|"round"|"bevel";dash?:Binary64[];miterLimit?:Binary64;dashOffset?:Binary64;align?:"inside"|"outside";startArrow?:"arrow"|"triangle"|"circle"|"square"|"bar";endArrow?:"arrow"|"triangle"|"circle"|"square"|"bar";paint?:DrawingFill}
 export interface DrawingAttributes {fillRule:FillRule;fill?:DrawingFill|null;stroke?:DrawingStroke|null;compositing?:DrawingWords<DrawingCompositing>}
@@ -148,7 +148,7 @@ function ownedPaint(value:unknown,at:string):DrawingFill{
   case'linearGradient':return{kind,x1:word('x1'),y1:word('y1'),x2:word('x2'),y2:word('y2'),stops:ownedStops(f.stops,at+'.stops')};
   case'radialGradient':return{kind,cx:word('cx'),cy:word('cy'),r:word('r'),stops:ownedStops(f.stops,at+'.stops')};
   case'conicGradient':return{kind,cx:word('cx'),cy:word('cy'),angle:word('angle'),stops:ownedStops(f.stops,at+'.stops')};
-  case'pattern':return{kind,asset:ownedText(f.asset,at+'.asset'),width:word('width'),height:word('height'),transform:ownedArray(f.transform,at+'.transform',{minItems:6,maxItems:6}).map((v,i)=>ownedWord(v,at+'.transform['+i+']')) as DrawingPatternMatrix};
+  case'pattern':return{kind,asset:ownedText(f.asset,at+'.asset'),width:word('width'),height:word('height'),transform:ownedArray(f.transform,at+'.transform',{minItems:6,maxItems:6}).map((v,i)=>ownedWord(v,at+'.transform['+i+']')) as DrawingPatternMatrix,...(f.opacity===undefined?{}:{opacity:word('opacity')})};
  }
 }
 function ownedAttributes(value:unknown,at:string):DrawingAttributes{const v=value===undefined?{}:ownedRecord(value,at),out:DrawingAttributes={fillRule:v.fillRule===undefined?"evenodd":parseFillRule(v.fillRule)};

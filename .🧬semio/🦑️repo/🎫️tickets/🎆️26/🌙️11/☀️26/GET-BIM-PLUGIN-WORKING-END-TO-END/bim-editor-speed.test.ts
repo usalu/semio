@@ -280,3 +280,35 @@ it("captures navigation before and after the timing window", async () => {
   expect(result).toEqual({kind:"canvas",before:1,after:2});
   await expect(witnessSpeedGestureV1("canvas", async () => 1, async () => {})).rejects.toThrow("did not change");
 });
+
+it("samples navigation between rendered boundaries and cancels after the last frame", async () => {
+  let now = 0, id = 0;
+  const pending = new Map<number, (at: number) => void>();
+  const draw = (at: number) => {
+    now = at;
+    const frame = [...pending];
+    pending.clear();
+    for (const [, fn] of frame) fn(at);
+  };
+  const globals = {
+    PerformanceObserver: class { observe() {} }, HTMLCanvasElement: class { getContext() {} },
+    document: { createElement: () => ({ getContext: () => ({}) }) },
+    globalThis: { Worker: class {} } as Record<string, any>,
+    requestAnimationFrame: (fn: (at: number) => void) => { pending.set(++id, fn); return id; },
+    cancelAnimationFrame: (frame: number) => pending.delete(frame),
+    MessageChannel: class { port1 = { onmessage: () => {}, close() {} }; port2 = { postMessage: () => queueMicrotask(() => this.port1.onmessage()), close() {} }; },
+    performance: { now: () => now },
+  };
+  new Function(...Object.keys(globals), `(${installProbe})(${messageBytes}, false, ${readDue}, ${pagesWindowSurface})`)(...Object.values(globals));
+  const probe = globals.globalThis.__bimSpeed;
+  const start = probe.frames();
+  draw(0);
+  await start;
+  draw(16);
+  const end = probe.stopFrames();
+  draw(56);
+  expect(await end).toEqual([16,40]);
+  expect(pending.size).toBe(0);
+  draw(72);
+  expect(await end).toEqual([16,40]);
+});

@@ -1,0 +1,24 @@
+{
+  "artifact": null,
+  "domain": null,
+  "fasteners": null,
+  "kindCompatibility": null,
+  "meta": null,
+  "parts": {
+    "inserted": [],
+    "modified": [
+      {
+        "id": "part-a",
+        "patch": {
+          "3d": {
+            "representationId": "detailed"
+          }
+        }
+      }
+    ],
+    "moved": [],
+    "removed": []
+  },
+  "schema": null,
+  "targetVolumes": null
+}

@@ -55,3 +55,4 @@ pub fn retire_granted_typed_operation_run<A: ArtifactApp>(
         }
         Ok(spent != before)
 }
+

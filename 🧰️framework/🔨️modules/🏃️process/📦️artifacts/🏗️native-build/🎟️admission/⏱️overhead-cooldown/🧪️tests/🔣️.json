@@ -46,5 +46,32 @@
     "extra": 50,
     "wait": 100,
     "skip": false
+  },
+  {
+    "name": "smaller still constrained",
+    "now": 101,
+    "allowance": 1024,
+    "extra": 49,
+    "room": 20,
+    "wait": 100,
+    "skip": true
+  },
+  {
+    "name": "smaller room recovered",
+    "now": 101,
+    "allowance": 1024,
+    "extra": 49,
+    "room": 49,
+    "wait": 100,
+    "skip": false
+  },
+  {
+    "name": "smaller room unknown",
+    "now": 101,
+    "allowance": 1024,
+    "extra": 49,
+    "room": null,
+    "wait": 100,
+    "skip": false
   }
 ]

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { Box3, BufferAttribute, Matrix4, Object3D, SphereGeometry } from "three";
+import { Box3, BufferAttribute, Matrix4, Mesh, MeshBasicMaterial, Object3D, SphereGeometry } from "three";
 import { Slices } from "../../⏱️slices/🟦️.ts";
 import { certifiedEdgeBounds } from "./🟦️.ts";
 import unitSphere from "../../../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-sphere.json" with { type: "json" };
@@ -32,5 +32,34 @@ test("certified sphere fit encloses an independently tessellated affine sphere",
     } finally { geometry.dispose(); }
     const hidden = await certifiedEdgeBounds([source], new Set([""]), new Slices());
     expect(hidden.isEmpty()).toBe(true);
+    const hiddenParent = new Object3D();
+    hiddenParent.visible = false;
+    hiddenParent.add(source.source);
+    expect((await certifiedEdgeBounds([source], new Set(), new Slices())).isEmpty()).toBe(true);
   }
+});
+
+
+test("filled solid bounds exclude unrelated analytic edges and line-only sources", async () => {
+  const payload = decodePayload(new TextEncoder().encode(JSON.stringify(unitSphere)));
+  const source = new Mesh(new SphereGeometry(1, 8, 4), new MeshBasicMaterial());
+  const detached = { source, payload: { ...payload, edges: [...payload.edges, { id: "outside", curve: { kind: "line" as const, origin: [100, 0, 0] as [number, number, number], direction: [1, 0, 0] as [number, number, number], range: [0, 1] as [number, number] } }] }, matrixWorld: () => new Matrix4().toArray() };
+  const bounds = await certifiedEdgeBounds([detached], new Set(), new Slices(), false);
+  expect(bounds.min.toArray()).toEqual([-1, -1, -1]);
+  expect(bounds.max.toArray()).toEqual([1, 1, 1]);
+  expect((await certifiedEdgeBounds([{ ...detached, source: new Object3D() }], new Set(), new Slices(), false)).isEmpty()).toBe(true);
+  expect((await certifiedEdgeBounds([detached], new Set([""]), new Slices(), false)).isEmpty()).toBe(true);
+  source.visible = false;
+  expect((await certifiedEdgeBounds([detached], new Set(), new Slices(), false)).isEmpty()).toBe(true);
+  source.visible = true;
+  source.material.visible = false;
+  expect((await certifiedEdgeBounds([detached], new Set(), new Slices(), false)).isEmpty()).toBe(true);
+  const visible = new MeshBasicMaterial(), hidden = new MeshBasicMaterial({ visible: false });
+  const grouped = new Mesh(source.geometry, [hidden, visible]);
+  grouped.geometry.clearGroups();
+  grouped.geometry.addGroup(0, 3, 0);
+  expect((await certifiedEdgeBounds([{ ...detached, source: grouped }], new Set(), new Slices(), false)).isEmpty()).toBe(true);
+  grouped.geometry.addGroup(3, 3, 1);
+  expect((await certifiedEdgeBounds([{ ...detached, source: grouped }], new Set(), new Slices(), false)).isEmpty()).toBe(false);
+  visible.dispose(); hidden.dispose(); source.material.dispose(); source.geometry.dispose();
 });

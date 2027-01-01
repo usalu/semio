@@ -1,0 +1,11 @@
+[package]
+name = "semio-acoustic-auralization"
+version = "0.1.0"
+edition = "2021"
+workspace = "../../../.."
+
+[dependencies]
+semio-acoustic-simulation = { path = "../🦀️rust" }
+
+[dev-dependencies]
+serde_json = "1"

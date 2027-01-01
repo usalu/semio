@@ -1,0 +1,29 @@
+{
+  "wallWidthM": 15.24,
+  "wallHeightM": 4.572,
+  "doorRingM": [
+    [
+      1,
+      0,
+      2
+    ],
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      2
+    ]
+  ],
+  "wallResistanceM2KW": 2.290965,
+  "doorResistanceM2KW": 0.4,
+  "zoneSetpointC": 20
+}

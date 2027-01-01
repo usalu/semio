@@ -1,0 +1,7 @@
+"""🎲️ Asks Cargo anew for every n-th lock of waiting-locks-stage over live as it is now, and says whether its result is the lock in the stage, byte for byte. With --live, after the landing: asks for five of them, over live without any stage, whether live's own lock fits. Usage, from the checkout root: python3 -I sample-locks.py [every, 20] [from, 0] | --live"""
+import json,os,subprocess,sys
+B=os.path.dirname(os.path.abspath(__file__))+"/🗑️generated/";A="/private/tmp/claude-501/s/660433929186/scratchpad/";LIVE="--live" in sys.argv;n,f=(32,0) if LIVE else (list(map(int,sys.argv[1:]))+[20,0][len(sys.argv)-1:])[:2];W=json.load(open(B+"waiting-locks-order.json"))["order"][f::n];S=os.path.expanduser("~/.local/share/semio/waiting-locks-stage/tree/");lock=lambda w:"Cargo.lock" if w=="." else w+"/Cargo.lock"
+o=subprocess.run([sys.executable,"-I",A+"ask.py","empty-CHECK-ONLY-stage" if LIVE else "waiting-locks-stage",*W],capture_output=True,text=True);print(o.stderr[-300:]);out=o.stdout;good=0
+for w in W:
+    line=next((l for l in out.split("\n") if l.startswith(w[-40:])),"no answer");p=A+"lock-"+w.replace("/","_");same="fits unchanged" in line if LIVE else "fits" in line and os.path.isfile(p) and open(p,encoding="utf8").read()==open(S+lock(w),encoding="utf8").read();good+=same;print(("LIVE FITS" if LIVE else "CARGO = STAGE") if same else "OTHERWISE: "+line[-160:],w)
+print(good,"of",len(W))

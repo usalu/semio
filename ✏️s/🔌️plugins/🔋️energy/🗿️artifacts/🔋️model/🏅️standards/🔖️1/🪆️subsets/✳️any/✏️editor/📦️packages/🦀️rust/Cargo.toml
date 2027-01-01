@@ -24,6 +24,14 @@ name = "portable_weather_law"
 path = "../../🧪️tests/🌦️portable-weather-law/🦀️.rs"
 
 [[test]]
+name = "mounted_dispatch_law"
+path = "../../🧪️tests/🧵️mounted-dispatch-law/🦀️.rs"
+
+[[test]]
+name = "definition_law"
+path = "../../🧪️tests/📜️definition-law/🦀️.rs"
+
+[[test]]
 name = "natural_file_law"
 path = "../../🧪️tests/🚪️natural-file-law/🦀️.rs"
 

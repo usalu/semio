@@ -2,6 +2,7 @@
 from contextlib import redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -78,3 +79,24 @@ with TemporaryDirectory(dir=generated) as work:
     assert consumer.startswith("http://127.0.0.1:") and consumer != smoke.args[0][7], consumer
     report = json.loads(output.getvalue().splitlines()[-1])
     assert report["puzzle3dReceiptSha256"], report
+
+with TemporaryDirectory(dir=generated) as work:
+    candidate = Path(work) / "site"
+    candidate.mkdir()
+    (candidate / ".semio-site.json").write_text("{}")
+    arguments = [str(candidate), "--scenario", "mesh"]
+
+    def mixed_obj_mount(command, **options):
+        """🎯️ Confirm the mounted OBJ companion check has its independent GLB."""
+        assert command[6].endswith("mesh-picker-smoke.ts"), command
+        fixtures = Path(options["env"]["SEMIO_MESH_PICK_FIXTURES"])
+        data = (fixtures / "triangle.glb").read_bytes()
+        assert data[:4] == b"glTF" and int.from_bytes(data[4:8], "little") == 2
+        assert int.from_bytes(data[8:12], "little") == len(data)
+        return subprocess.CompletedProcess(command, 0)
+
+    with patch.object(sys, "argv", ["verify-pages-candidate.py", *arguments]):
+        with patch.dict(os.environ, {"SEMIO_MESH_PICK_FORMAT": "obj", "SEMIO_MESH_PICK_VARIANT": "obj-companions"}):
+            with patch.object(subprocess, "run", side_effect=mixed_obj_mount) as mocked, redirect_stdout(io.StringIO()):
+                verifier["main"]()
+    assert mocked.call_count == 1

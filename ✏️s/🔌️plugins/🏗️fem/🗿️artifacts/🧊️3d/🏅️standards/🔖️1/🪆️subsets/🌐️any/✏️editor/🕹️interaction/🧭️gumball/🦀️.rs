@@ -186,6 +186,10 @@ fn yield_tick(_context: &mut Fem3dGumballContext, event: Option<&gumball_tool::E
     sink.push(Command::Effect(ToolYield::Commit));
 }
 
+fn tick_admits(_context: &Fem3dGumballContext, event: Option<&gumball_tool::Event>) -> bool {
+    matches!(event, Some(gumball_tool::Event::Stream(request)) if request.tick.as_ref().is_some_and(fem3d_gumball_admits))
+}
+
 fn begin_stream(context: &mut Fem3dGumballContext, event: Option<&gumball_tool::Event>, sink: &mut Vec<Command<gumball_tool::GumballTool>>) {
     let Some(gumball_tool::Event::Stream(Fem3dGumballRequest { tick: Some(tick) })) = event else { return };
     sink.push(Command::Effect(ToolYield::upsert(FEM3D_GUMBALL_LEAF_KEY, Fem3dMutation::MoveSelection(tick.clone()))));
@@ -226,7 +230,7 @@ machine::statechart! {
         initial: idle;
         state idle {
             on Records if tick_moves => idle do yield_tick;
-            on Stream if tick_moves => streaming do begin_stream;
+            on Stream if tick_admits => streaming do begin_stream;
         }
         state streaming {
             on Stream => streaming do continue_stream;
@@ -320,7 +324,7 @@ pub fn fem3d_gumball_active(doc: &Fem3dSnapshot, interaction: &Fem3dInteractionS
 /// 🕹️ The host's `WorldSelectionRecord` for a fem3d window: the framework-owned `fem3d` selection
 /// and hover projected onto the field names `World3dHost`'s `parseSelection` reads, plus — while the
 /// transform utility is armed — the gumball descriptor. `gumballLiveDispatch` asks the host to stream
-/// every drag step as an incremental `translateSelection`/`rotateSelection`/`scaleSelection` with
+/// the grab and every drag step as a cumulative `translateSelection`/`rotateSelection`/`scaleSelection` with
 /// `phase: "stream"`, then `phase: "commit"` on release (or `phase: "abort"` on blur or a lost capture),
 /// instead of previewing locally: the gumball tool's open transaction IS the preview, painted by both
 /// windows while the results window re-solves it, and the release commits it as ONE edit.
@@ -351,6 +355,7 @@ pub fn fem3d_selection_json(doc: &Fem3dSnapshot, interaction: &Fem3dInteractionS
             );
             object.insert("gumballLiveDispatch", semio_framework_pack_json::json!(true));
             object.insert("gumballCumulative", semio_framework_pack_json::json!(true));
+            object.insert("gumballGrab", semio_framework_pack_json::json!(true));
             if active {
                 if let Some(pivot) = targets.as_ref().and_then(|targets| fem3d_transform_pivot(doc, targets)) {
                     object.insert("gumballTarget", semio_framework_pack_json::json!(pivot));

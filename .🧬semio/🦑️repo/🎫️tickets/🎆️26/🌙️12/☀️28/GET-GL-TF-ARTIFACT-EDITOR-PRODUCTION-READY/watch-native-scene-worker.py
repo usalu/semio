@@ -1,5 +1,7 @@
 """🛰️ Submit focused glTF tests when a matching fleet worker is ready."""
 import argparse
+import base64
+import binascii
 import hashlib
 import json
 import os
@@ -42,22 +44,47 @@ def eligible_workers():
     ))]
 
 
-def mismatches(worker, paths):
+def compare_mesh_rows(paths, rows, rest):
+    """🧮 Compare every requested regular file with its authenticated mesh response."""
+    requested = set(paths)
+    if len(requested) != len(paths) or not isinstance(rows, list) or not isinstance(rest, list):
+        raise ValueError("Invalid mesh read response")
     remote = {}
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("path"), str) or row["path"] not in requested or row["path"] in remote:
+            raise ValueError("Unexpected or duplicate mesh read path")
+        remote[row["path"]] = row
+    if any(not isinstance(path, str) or path not in requested or path in remote for path in rest) or len(set(rest)) != len(rest):
+        raise ValueError("Invalid mesh read remainder")
+    differences = []
+    for path in paths:
+        row = remote.get(path, {})
+        local = Path(path)
+        try:
+            if not local.is_file() or "error" in row:
+                raise ValueError("Missing or non-file source")
+            content = base64.b64decode(row["base64"], validate=True)
+            if type(row["bytes"]) is not int or row["bytes"] != len(content) or row["sha256"] != hashlib.sha256(content).hexdigest():
+                raise ValueError("Invalid mesh read content")
+            if local.read_bytes() != content:
+                raise ValueError("Different source")
+        except (OSError, KeyError, TypeError, ValueError, binascii.Error):
+            differences.append(path)
+    return differences
+
+
+def mismatches(worker, paths):
+    differences = []
     for start in range(0, len(paths), 12):
         batch = paths[start:start + 12]
         result = repo_json(
             "fleet", "mesh", "call", worker, "read",
             "--input=" + json.dumps({"paths": batch}, ensure_ascii=False), "--language=en", "--json",
         )
-        if not result.get("ok"):
+        if result.get("ok") is not True:
             raise RuntimeError("The authenticated worker source read was refused")
-        remote.update((row["path"], row["sha256"]) for row in result["result"]["rows"])
-    differences = []
-    for path in paths:
-        with Path(path).open("rb") as source:
-            if remote.get(path) != hashlib.file_digest(source, "sha256").hexdigest():
-                differences.append(path)
+        payload = result["result"]
+        differences.extend(compare_mesh_rows(batch, payload["rows"], payload["rest"]))
     return differences
 
 
@@ -334,7 +361,7 @@ def main():
                 print(json.dumps(report, ensure_ascii=False), flush=True)
             previous = reports
         if args.check:
-            return 0 if all("observationError" not in report for report in reports) else 2
+            return 0 if all(report.get("admission") == "ready" and report.get("sourceDifferences") == [] for report in reports) else 2
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             print("The native worker did not reach matching admission before the observation deadline", flush=True)

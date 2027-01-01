@@ -1,6 +1,6 @@
 //! 🧪️ Original picker pages remain owned while every read rechecks its document loan.
 use super::*;
-use super::super::{OriginalMediaFormatInput, PreviewSlot};
+use super::super::{OriginalMediaFormatInput, PreviewSlot, PreviewState};
 use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
 use semio_framework_value::{RetainedCloneGrant, paged::PagedBytes, retirement::controlled::ControlledRetirement};
 
@@ -84,14 +84,14 @@ fn preview_page_is_bounded_backpressured_and_bound_to_the_original_loan() {
     let owner=ControlledRetirement::new(bytes).unwrap_or_else(|_|panic!("fixture original owner"));
     let binding=caller.turn(grant(),|cx|Ok(OriginalSourceBinding::borrow(cx))).unwrap();
     let format=OriginalMediaFormatInput::fixture(loan,0u8,owner).unwrap();
-    let slot=PreviewSlot(std::sync::Arc::new(std::sync::Mutex::new(None)));
+    let slot=PreviewSlot(std::sync::Arc::new(PreviewState::new()));
     let mut input=OriginalGuestMediaInput{source:binding,input:format,cancelled:false,preview:ControlledRetirement::empty()};
     assert!(!input.preview_requested());
     assert!(!caller.turn(grant(),|cx|input.publish_preview_page(loan,3,0,&[4,5,6],cx)).unwrap());
     input.preview=ControlledRetirement::retain(slot.clone());
     assert!(input.preview_requested());
     let body=[4,5,6];
-    let held=slot.0.lock().unwrap();
+    let held=slot.0.page.lock().unwrap();
     assert!(caller.turn(grant(),|cx|input.preview_page_pending(loan,cx)).unwrap());
     assert!(!caller.turn(grant(),|cx|input.publish_preview_page(loan,3,0,&body,cx)).unwrap());
     drop(held);
@@ -105,7 +105,7 @@ fn preview_page_is_bounded_backpressured_and_bound_to_the_original_loan() {
     assert!(caller.turn(small,|cx|cx.with_original_work_loan(1,u64::MAX,|cx|input.publish_preview_page(loan,3,0,&body,cx))).unwrap());
     assert!(caller.turn(grant(),|cx|input.preview_page_pending(loan,cx)).unwrap());
     assert!(!caller.turn(grant(),|cx|input.publish_preview_page(loan,3,0,&body,cx)).unwrap());
-    let page=slot.0.lock().unwrap().take().unwrap();assert_eq!((page.extent,page.offset,page.bytes.as_slice()),(3,0,&[4,5,6][..]));
+    let page=slot.0.page.lock().unwrap().take().unwrap();assert_eq!((page.extent,page.offset,page.bytes.as_slice()),(3,0,&[4,5,6][..]));
     let mut delivered=ControlledRetirement::retain(page);
     for _ in 0..10000 {
         if delivered.terminal_is_empty(){break}

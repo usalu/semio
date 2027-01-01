@@ -16,6 +16,9 @@ where
     if base.model.surfaces.iter().any(|item| item.outside_boundary_condition.interzone_partner() == Some(payload.id)) {
         return Vec::new();
     }
+    if base.model.doors.iter().any(|door| door.surface_id == payload.id) {
+        return Vec::new();
+    }
     let mut steps = vec![vocabulary::create_surface(
         existing.id,
         existing.name.clone(),

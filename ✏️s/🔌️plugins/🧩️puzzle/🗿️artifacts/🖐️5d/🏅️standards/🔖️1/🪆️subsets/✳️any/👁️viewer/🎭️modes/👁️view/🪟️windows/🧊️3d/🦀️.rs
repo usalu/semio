@@ -14,7 +14,7 @@ use semio_plugin::app::MeshView;
 use semio_plugin::app::MeshWindowKit;
 use semio_plugin::app::WindowKit;
 use semio_plugin::world3d_mesh_id_from_url;
-use semio_plugin::world3d_meshes_json_from_urls;
+use semio_plugin::world3d_meshes_json_from_kinds_and_urls;
 use semio_plugin::world3d_selection_json;
 use semio_plugin::WindowKindDefinition;
 
@@ -51,20 +51,23 @@ fn scale_json(scale: Option<Puzzle5dScale>) -> semio_framework_pack_json::Value 
 
 const FALLBACK_MESH_ID: &str = "box";
 
-fn mesh_id_for(part: &Puzzle5dPart) -> String {
-    part.part_3d.mesh_url.as_deref().map_or_else(|| FALLBACK_MESH_ID.into(), world3d_mesh_id_from_url)
+fn mesh_id_for(document: &Puzzle5dSnapshot, part: &Puzzle5dPart) -> String {
+    document.part_mesh_url(part).map_or_else(|| FALLBACK_MESH_ID.into(), world3d_mesh_id_from_url)
 }
 
 fn meshes_json(document: &Puzzle5dSnapshot) -> String {
-    let urls: Vec<String> = document.parts.iter().filter_map(|part| part.part_3d.mesh_url.clone()).collect();
-    if urls.is_empty() {
-        let fallback = semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::object([
-            ("id".to_string(), semio_framework_value::DslValue::String(FALLBACK_MESH_ID.to_string())),
-            ("data".to_string(), semio_framework_value::ToValue::to_value(&semio_plugin::mesh_from_kind(FALLBACK_MESH_ID))),
-        ])]);
-        return semio_framework_pack_json::to_json_string(&fallback);
+    let mut urls = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut fallback = false;
+    for part in document.parts.iter() {
+        match document.part_mesh_url(part) {
+            Some(url) if seen.insert(url) => urls.push(url.to_string()),
+            Some(_) => {},
+            None => fallback = true,
+        }
     }
-    world3d_meshes_json_from_urls(&urls)
+    let kinds = if fallback { vec![FALLBACK_MESH_ID.to_string()] } else { Vec::new() };
+    world3d_meshes_json_from_kinds_and_urls(&kinds, &urls)
 }
 
 pub fn instances_json(document: &Puzzle5dSnapshot) -> String {
@@ -74,7 +77,7 @@ pub fn instances_json(document: &Puzzle5dSnapshot) -> String {
         .map(|part| {
             semio_framework_pack_json::json!({
                 "id": part.id,
-                "meshId": mesh_id_for(part),
+                "meshId": mesh_id_for(document, part),
                 "position": part.part_3d.origin,
                 "rotation": part.part_3d.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]),
                 "scale": scale_json(part.part_3d.scale),

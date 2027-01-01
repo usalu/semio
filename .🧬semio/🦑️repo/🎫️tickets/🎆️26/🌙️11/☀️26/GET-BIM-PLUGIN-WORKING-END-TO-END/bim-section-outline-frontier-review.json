@@ -1,0 +1,26 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs",
+      "before": "17756c9fcbe635f2192300914c114923963c7bcce6fcc8b40f2424089636c1e8",
+      "after": "53884ba9954cbfbe4ae534146b814dce8a01a0bcf0e38b883de17d5d466b66f4",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "c3a66b5815c777c902baee56589ac4c13ac8ebe8170b2c5d3b58c5740a1506fe",
+      "after": "3e8bbd1d237ab0b9f19d0ac8bd674ab98c2cb82bfcdbe06864fdd13c6409aaa5",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🧫️outline-frontier.json",
+      "before": null,
+      "after": "2d96b6e62e53110e590ace1e6040a984de1684fc0ea913f4e23b58e722de3f9d",
+      "source": "object"
+    }
+  ]
+}

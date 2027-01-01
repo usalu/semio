@@ -23,10 +23,10 @@ export async function inspectResidentStock(page, { startupTimeout = 90000, dimen
   }
   const start = page.getByRole("button", { name: "Start", exact: true });
   if (!await start.isVisible()) await page.getByRole("button", { name: "Tool runs", exact: true }).click();
+  const previous = await page.locator('[data-ui-node-key^="framework.toolRun."][data-ui-node-key$=".status"]').evaluateAll(nodes => nodes.map(node => node.getAttribute("data-ui-node-key")));
   await start.click();
-  const initial = page.locator('[data-ui-node-key^="framework.toolRun."][data-ui-node-key$=".status"]:not([data-ui-node-key="framework.toolRun.ready.status"]):visible').first();
-  await initial.waitFor({ state: "visible", timeout: startupTimeout });
-  evidence.runStatusKey = await initial.getAttribute("data-ui-node-key");
+  await page.waitForFunction(previous => [...document.querySelectorAll('[data-ui-node-key^="framework.toolRun."][data-ui-node-key$=".status"]')].some(node => /^framework\.toolRun\.\d+\.status$/.test(node.getAttribute("data-ui-node-key") ?? "") && !previous.includes(node.getAttribute("data-ui-node-key"))), previous, { timeout: startupTimeout });
+  evidence.runStatusKey = await page.evaluate(previous => [...document.querySelectorAll('[data-ui-node-key^="framework.toolRun."][data-ui-node-key$=".status"]')].map(node => node.getAttribute("data-ui-node-key")).find(key => /^framework\.toolRun\.\d+\.status$/.test(key ?? "") && !previous.includes(key)), previous);
   assert.match(evidence.runStatusKey ?? "", /^framework\.toolRun\.\d+\.status$/);
   const status = page.locator(`[data-ui-node-key="${evidence.runStatusKey}"]`);
   const running = async (label) => {

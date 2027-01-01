@@ -105,12 +105,14 @@ function observeWindowPanes(body: HTMLElement) {
   const observer = new ResizeObserver(() => frames.schedule());
   const frames = paneFrameSyncV1(() => {
     const upper = Array.from(body.querySelectorAll<HTMLElement>(':scope > [data-anchor^="top-"]'));
-    utility = body.querySelector<HTMLElement>(':scope > [data-slot="utility-bar-overlay"] [data-slot="utility-bar-body"]');
+    const utilityPane = body.querySelector<HTMLElement>(':scope > [data-slot="utility-bar-overlay"]');
+    utility = utilityPane?.querySelector<HTMLElement>('[data-slot="utility-bar-body"]') ?? null;
     const line = body.querySelector<HTMLElement>(':scope > [data-slot="window-tool-band"] [data-slot="window-interaction-line"]');
     const interaction = line?.parentElement;
-    const overlaps = (a: DOMRect, b: DOMRect | undefined) => !!b && a.left < b.right && a.right > b.left;
+    const prompt = interaction?.querySelector('[data-slot="window-tool-prompt-scroll"]');
+    const overlaps = (a: DOMRect | undefined, b: DOMRect | undefined) => !!a && !!b && a.left < b.right && a.right > b.left;
     const chips = upper.map(pane => pane.querySelector('[data-slot="window-pane-chrome-toggle"]'));
-    const next = new Set<Element>([body, ...upper, ...chips, interaction, line, utility, ...Array.from(utility?.children ?? [])].filter((node): node is Element => !!node));
+    const next = new Set<Element>([body, ...upper, ...chips, interaction, line, prompt, utilityPane, utility, ...Array.from(utility?.children ?? [])].filter((node): node is Element => !!node));
     for (const node of observed) if (!next.has(node)) observer.unobserve(node);
     for (const node of next) if (!observed.has(node)) observer.observe(node);
     observed = next;
@@ -119,32 +121,36 @@ function observeWindowPanes(body: HTMLElement) {
     const rail = utility?.getBoundingClientRect();
     const band = interaction?.getBoundingClientRect();
     const baseline = interaction?.parentElement?.getBoundingClientRect().bottom ?? frame.bottom;
-    const stacked = band && overlaps(band, rail);
-    const lift = stacked && rail ? Math.max(0, baseline - rail.top) : 0;
-    const reserve = rail && utility ? frame.bottom - rail.bottom + Math.min(utility.scrollHeight, (rail.bottom - frame.top) / 2) : 0;
-    let bandTop = frame.top;
-    let top = frame.top;
-    const offsets = upper.map((pane, index) => {
-      const rect = pane.getBoundingClientRect();
-      const aboveBand = overlaps(rect, band);
-      const aboveRail = overlaps(rect, rail);
-      if (aboveBand) bandTop = Math.max(bandTop, chips[index]?.getBoundingClientRect().bottom ?? rect.top);
-      if (aboveRail) top = Math.max(top, rect.bottom);
-      const bandReserve = aboveBand && band ? band.height + Math.max(frame.bottom - baseline, stacked ? reserve : 0) : 0;
-      return Math.max(bandReserve, aboveRail ? reserve : 0);
+    const stacked = overlaps(band, rail);
+    const upperBoxes = upper.map((pane, index) => {
+      const area = pane.getBoundingClientRect();
+      return { area, capBottom: chips[index]?.getBoundingClientRect().bottom ?? area.top };
     });
+    const firstFree = (area: DOMRect | undefined) => Math.max(frame.top, ...upperBoxes.filter(box => overlaps(box.area, area)).map(box => box.capBottom));
+    const bandTop = firstFree(band);
+    const railFloor = utilityPane?.getBoundingClientRect().bottom ?? frame.bottom;
     const fieldHeight = line?.getBoundingClientRect().height ?? 0;
+    const railTopLimit = Math.max(firstFree(rail), stacked ? bandTop + fieldHeight : frame.top);
+    const railLimit = Math.max(0, Math.min(railFloor - railTopLimit, frame.height / 2));
+    const railTop = railFloor - Math.min(utility?.scrollHeight ?? 0, railLimit);
+    const bandBottom = stacked ? Math.min(baseline, railTop) : baseline;
+    const bandLimit = Math.max(fieldHeight, Math.min(bandBottom - bandTop, frame.height / 2));
+    const bandHeight = Math.min(bandLimit, fieldHeight + (prompt?.scrollHeight ?? 0));
     for (const key of [windowChromeScrollClearanceVar, windowContentDeadLineVar]) {
       if (clearance > 0) body.style.setProperty(key, `${clearance}px`);
       else body.style.removeProperty(key);
     }
-    upper.forEach((pane, i) => pane.style.setProperty("--window-utility-reserve", `${offsets[i]}px`));
-    if (interaction && band) {
-      const available = baseline - bandTop - (stacked ? fieldHeight : 0);
-      interaction.style.maxHeight = `${Math.max(fieldHeight, Math.min(available, frame.height / 2))}px`;
-      interaction.style.bottom = `${lift}px`;
+    upper.forEach((pane, index) => {
+      const area = upperBoxes[index]!.area;
+      const toolReserve = overlaps(area, band) ? frame.bottom - bandBottom + bandHeight : 0;
+      const utilityReserve = overlaps(area, rail) ? frame.bottom - railTop : 0;
+      pane.style.setProperty("--window-utility-reserve", `${Math.max(toolReserve, utilityReserve)}px`);
+    });
+    if (interaction) {
+      interaction.style.maxHeight = `${bandLimit}px`;
+      interaction.style.bottom = `${baseline - bandBottom}px`;
     }
-    if (utility && rail) utility.style.maxHeight = `${Math.max(0, rail.bottom - top - (stacked ? band.height : 0))}px`;
+    if (utility) utility.style.maxHeight = `${railLimit}px`;
   }, owner.requestAnimationFrame.bind(owner), owner.cancelAnimationFrame.bind(owner));
   const mutations = new MutationObserver(records => {
     if (windowPaneMutationRelevantV1(body, utility, records)) frames.schedule();
@@ -245,7 +251,7 @@ export const WindowToolBand: React.FC<{ readonly engagement?: EngagementSpec; re
         {children ? (
           <SharedBorderRow orientation="vertical" data-shared-border-state="active" className="pointer-events-auto w-full max-w-[22rem]">
             {children}
-            {prompt ? <div data-shared-border-cell="" className="min-h-0 overflow-y-auto bg-background @lg:h-6 [&>[data-slot=window-tool-step]]:w-full [&>[data-slot=window-tool-step]]:border-0">{prompt}</div> : null}
+            {prompt ? <div data-slot="window-tool-prompt-scroll" data-shared-border-cell="" className="min-h-0 overflow-y-auto bg-background @lg:h-6 [&>[data-slot=window-tool-step]]:w-full [&>[data-slot=window-tool-step]]:border-0">{prompt}</div> : null}
           </SharedBorderRow>
         ) : prompt}
       </div>
@@ -373,14 +379,17 @@ const Window: React.FC<WindowProps> = ({
   reactHostPort.useLayoutEffect(() => {
     const body = windowBodyRef.current;
     if (!body || typeof ResizeObserver === "undefined") return;
-    const sync = () => {
-      const bodyRect = body.getBoundingClientRect();
-      setBottomDockPx(windowBottomDockReservePx(bodyRect, chromePanels.map((panel) => panel.box)));
-    };
-    sync();
-    const ro = new ResizeObserver(sync);
+    const owner = body.ownerDocument.defaultView ?? window;
+    const boxes = chromePanels.map((panel) => panel.box);
+    const frames = paneFrameSyncV1(() => {
+      setBottomDockPx(windowBottomDockReservePx(body.getBoundingClientRect(), boxes));
+    }, owner.requestAnimationFrame.bind(owner), owner.cancelAnimationFrame.bind(owner));
+    const ro = new ResizeObserver(frames.schedule);
     ro.observe(body);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      frames.dispose();
+    };
   }, [isVisible, chromePanels, fill]);
   const paneBlockEndReserve = bottomDockPx > 0 ? `calc(${windowBottomChipReserve} + ${bottomDockPx}px)` : windowBottomChipReserve;
   const topPaneReserve = interactionInput || (utilityExpanded && bodyWidthPx > 0) ? `max(${paneBlockEndReserve}, var(--window-utility-reserve, 0px))` : paneBlockEndReserve;
@@ -632,7 +641,7 @@ const Window: React.FC<WindowProps> = ({
             {controlsContent}
           </div>
         ) : null}
-        <div ref={windowBodyRef} data-slot="window-body" className={cn("relative flex min-w-0 flex-col overflow-hidden", fill ? "min-h-0 flex-1" : "h-auto shrink-0")}>
+        <div ref={windowBodyRef} data-slot="window-body" className={cn("relative flex min-w-0 flex-col overflow-clip", fill ? "min-h-0 flex-1" : "h-auto shrink-0")}>
           <PaneHost className={cn("flex min-w-0 flex-col", fill ? "min-h-0 flex-1" : undefined)}>{mobile && searchVisible ? <div data-slot="window-mobile-content" className={cn("relative min-w-0", fill && "min-h-0 flex-1")} style={{ marginBlockStart: "calc(var(--chip-row-height) + var(--window-frame-top-clearance, 0px))" }}>{error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</div> : error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</PaneHost>
           {engagementVisible || interactionInput ? (
             <WindowToolBand engagement={engagementExpanded ? undefined : engagement} result={engagementExpanded ? undefined : checkResult?.content}>

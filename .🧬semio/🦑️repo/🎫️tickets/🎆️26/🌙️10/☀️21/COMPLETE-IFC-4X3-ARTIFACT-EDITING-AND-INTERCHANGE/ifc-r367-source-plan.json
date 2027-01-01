@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "scope": "ifc-standalone-liveness-and-adaptive-preview",
+  "files": [
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+      "before": "f4bfb777a14cf3ec3614e6b440cba003dc7530e8e1dae2b108a3b9a4bb11b0f3",
+      "after": "6bde16351723d5e4775869045c01016d974b6885b47942046f29d49ca12c50b6",
+      "bytes": 438220
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-panel.ts",
+      "before": "42117813f10c43248770e808154e08ece614239d01122aad39e8798e464c6b66",
+      "after": "dd0b4ac7a91cf2a1bdad116a438287a4b5193579c7e9e9cea13b515ef9361135",
+      "bytes": 47390
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+      "before": "efd447146022479994569bf9183c2cd864738745b02aa10b9b8dd2070d9206d7",
+      "after": "d7f5515af8a90532e75fa876da3875f95ef6c7419b9d38d854542e8d0e32fbd9",
+      "bytes": 81866
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+      "before": "13932c1389fe0eddceb8c9553f99115d17696e6071699380241ce99a1f42db8d",
+      "after": "a85e3850401afe2ce813365c1a47e632ff8bb8e04d0d723557f614fc327ab3c9",
+      "bytes": 67031
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts",
+      "before": "7ea9dd9eec6aa56c45e30bf4b4ac78a0672f923a18881b83818fd0518092693e",
+      "after": "1e4e2c2a91e67c7dabf7b292953ac208422a14b8143530bc728ee686ac09046b",
+      "bytes": 63458
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/selected-owned.ts",
+      "before": null,
+      "after": "19438fdc192e8177bed794cbf582e260e8f55b00f901a1ff5d84f36469e85655",
+      "bytes": 3750
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/owned-bucket.ts",
+      "before": null,
+      "after": "5ba9a1a0a004354d066549d538f57239bb5d18f57876184f23e5235aed6df82d",
+      "bytes": 6911
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/held-label-session.ts",
+      "before": null,
+      "after": "5f66fcede65161ce5463b695d9339b1783b9155d3d1201cbb3d73ba32d10748f",
+      "bytes": 5427
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/held-label-equivalence.ts",
+      "before": null,
+      "after": "0926b41f1c16df30de1c04986f6af9ff18cc3fb7d07b02c6538a536f28ba4f25",
+      "bytes": 4745
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/held-label-source.ts",
+      "before": null,
+      "after": "b2183d02d69f0473602b4cc638560fbb75df56df0db8de39f019f70e9763b767",
+      "bytes": 1894
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/geometry/straight-advanced-boundary.ts",
+      "before": null,
+      "after": "44afbd7b7a2001b6cc55fd24fe4f18454a27ee65e4c2b59b8ef14f9d0cbfd638",
+      "bytes": 4125
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/geometry/authored-cap.ts",
+      "before": null,
+      "after": "ed21c0cdddd90cd082a027135cf990bf00ee05ffe1586c3a3de38b420160f902",
+      "bytes": 2871
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/geometry/authored-cap-world.ts",
+      "before": null,
+      "after": "f66675a7740ac2b62fa5db5aed7c2db51d43cf5822c3af2b00b6a4e1e4798739",
+      "bytes": 5717
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/ifc-cap-panel-source.ts",
+      "before": "19c2ca68d05386cfe064f7249e844ce29a8d008e9b797bc4e6b9985321967261",
+      "after": "490660a46b79b2cb1ed082410b39c974a44fc9d891b9c6af370988661b9b98b7",
+      "bytes": 2988
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/ifc-worker-liveness.ts",
+      "before": null,
+      "after": "053a1c880ca8a261da221554644d103885f08ca3a2925195a8d076d5dc70d658",
+      "bytes": 1295
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/🧊️boolean/🟦️.ts",
+      "before": "7c8bcd0dbf779c09f5b98cbc96624c78a632593453e0f0a80b018fa0bf0d4056",
+      "after": "09f6476cbc6347dcc683dd45e7fb55957873eab06d5cc23e3e7bf050b029102b",
+      "bytes": 49384
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/geometry/triangulated.ts",
+      "before": "d42669752794abf0b542f97b4fe10869f3f3e827deed9f5f94c97544f042dc4d",
+      "after": "3428b7a46ea46acd4216702299cf0962acbf79516a396339c9544ac0291fa301",
+      "bytes": 16814
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/ifc-axis-aligned-advanced-cap.ts",
+      "before": "4775e472dcb4595f16723aca0ecb5376cb66d7d002e493777cc1749ef382b4df",
+      "after": null,
+      "bytes": 0
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/ifc-straight-advanced-boundary.ts",
+      "before": "31d6a842b4276378d0b42d3f4375ecff2db79d0bf124b3dad091fe359a3680a6",
+      "after": null,
+      "bytes": 0
+    }
+  ]
+}

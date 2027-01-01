@@ -39,10 +39,12 @@ opt-hex = "[" "0" "]" | "[" "1" "," hex "]"
 removed-idx-list = {INT {"," INT}*}?
 
 # `enc_vertex`/`dec_vertex` (lines 986-993): `[x,y,z,w_opt]`.
-vertex-value = "[" number "," number "," number "," opt-number "]"
+color = "[" number "," number "," number "]"
+opt-color = "[" "0" "]" | "[" "1" "," color "]"
+vertex-value = "[" number "," number "," number "," opt-number "," opt-color "]"
 # `enc_vertex_diff`/`dec_vertex_diff` (lines 1071-1094): single-uppercase-letter `TAG:value`
 # entries inside `[...]`, comma-joined.
-vertex-diff-entry = "X" ":" number | "Y" ":" number | "Z" ":" number | "W" ":" opt-number
+vertex-diff-entry = "X" ":" number | "Y" ":" number | "Z" ":" number | "W" ":" opt-number | "C" ":" opt-color
 vertex-diff-value = "[" {vertex-diff-entry {"," vertex-diff-entry}*}? "]"
 vertex-modified = INT ":" vertex-diff-value
 vertex-added = INT ":" vertex-value

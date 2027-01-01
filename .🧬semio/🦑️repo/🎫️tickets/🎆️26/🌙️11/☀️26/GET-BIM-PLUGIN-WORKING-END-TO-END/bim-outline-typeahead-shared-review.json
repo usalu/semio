@@ -1,0 +1,12 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "host",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🌳️outline/🟦️.tsx",
+      "before": "e2adfae9f92565a066706aaa2b9f6b20295f59d74f50f891266b917f3c21d44f",
+      "after": "1415fe117e363fff9f0589252a63f31067074dff92c47f7e4fdf2fe14bb48175",
+      "source": "object"
+    }
+  ]
+}

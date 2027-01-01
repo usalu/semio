@@ -1,0 +1,32 @@
+[
+  {
+    "events": [
+      "move",
+      "lost",
+      "turn",
+      "typed",
+      "move"
+    ],
+    "visible": [
+      true,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  {
+    "events": [
+      "move",
+      "escape",
+      "turn",
+      "move"
+    ],
+    "visible": [
+      true,
+      false,
+      false,
+      true
+    ]
+  }
+]

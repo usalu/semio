@@ -16,6 +16,8 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-framework-pack-json-output-receiving = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/📦️packages/🦀️rust" }
+semio-framework-job-native-decode = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust" }
 machine = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🔄️machine/📦️packages/🦀️rust", package = "semio-framework-machine" }
 pack = { workspace = true }
 semio-framework = { workspace = true }
@@ -45,6 +47,7 @@ semio-ui-locale = { path = "../../../../../../../../../../../../../🧰️framew
 semio-ui-scene = { workspace = true }
 semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-derive = { workspace = true }
+semio-framework-value-persistent = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-3d = { workspace = true }
 semio-s-artifact-puzzle-3d-editor = { workspace = true }
 semio-s-artifact-puzzle-3d-editor-config = { workspace = true }
@@ -67,6 +70,7 @@ semio-s-artifact-puzzle-5d-mut-any-5 = { path = "../../../../🧬️schema/🧬�
 semio-s-artifact-puzzle-5d-mut-any-8 = { path = "../../../../🧬️schema/🧬️mutations/🔐change-target-volume-locked/🧪️tests/🚫️rejects/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-5d-store-preparation = { path = "../../../🧰️kit/💾️store-preparation/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-5d-tests = { path = "../../../../🧬️schema/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-gltf-model = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-obj = { workspace = true }
 semio-s-artifact-stdio-png = { workspace = true }
@@ -76,6 +80,7 @@ semio-s-artifact-stdio-semio-kit = { workspace = true }
 semio-s-artifact-stdio-stl = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
+semio-s-plugin-puzzle-assembly = { workspace = true }
 semio-s-plugin-puzzle-board-scene = { workspace = true }
 semio-s-plugin-puzzle-jobs = { workspace = true }
 semio-s-plugin-puzzle-retained = { workspace = true }
@@ -83,6 +88,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }
 rstar = "0.12"
 semio-framework-async-macros = { workspace = true }
 semio-framework-io-base64 = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }

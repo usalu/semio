@@ -187,7 +187,7 @@ impl ArtifactEditor for ObjAnyEditor {
     }
 
     fn encode_natural_file(snapshot: &Self::Snapshot) -> Result<Vec<u8>, semio_plugin::MediaError> {
-        Ok(semio_s_artifact_stdio_obj_inferences::natural_file::encode_obj(snapshot).into_bytes())
+        Ok(semio_s_artifact_stdio_obj_inferences::natural_file::encode_obj(snapshot).map_err(|error| semio_plugin::MediaError::Payload("artifact:native".into(), error))?.into_bytes())
     }
 
     fn decode_natural_file(bytes: &[u8]) -> Result<Self::Snapshot, semio_plugin::MediaError> {
@@ -286,7 +286,7 @@ impl editing::SnapshotEditingEditor for ObjAnyEditor {
             let transform = transform?;
             let vertices = snapshot.vertices.iter().enumerate().map(|(index, vertex)| {
                 let [x, y, z] = transform.point([vertex.x, vertex.y, vertex.z]);
-                ObjMutation::SetVertex(set_vertex::SetVertex { index, vertex: ObjVertex { x, y, z, w: vertex.w } })
+                ObjMutation::SetVertex(set_vertex::SetVertex { index, vertex: ObjVertex { x, y, z, w: vertex.w , color: vertex.color } })
             });
             let normals = snapshot.normals.iter().enumerate().map(|(index, normal)| {
                 let [x, y, z] = transform.direction([normal.x, normal.y, normal.z]);

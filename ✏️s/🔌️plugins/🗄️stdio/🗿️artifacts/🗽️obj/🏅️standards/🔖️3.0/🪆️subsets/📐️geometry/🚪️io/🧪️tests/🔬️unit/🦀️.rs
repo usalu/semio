@@ -83,7 +83,7 @@ async fn multi_group_multi_material_negative_index_round_trip() {
     assert_eq!(snap.faces[1].vertices[0].normal, Some(0));
     assert_eq!(snap.faces[3].vertices[0].vertex, 0);
 
-    let text2 = encode_obj(&snap);
+    let text2 = encode_obj(&snap).unwrap();
     let snap2 = decode_obj(&text2).expect("re-parse");
     assert_eq!(snap2, snap, "round trip through encode/decode must be lossless");
 }
@@ -125,7 +125,7 @@ async fn codec_retention_law() {
     assert_eq!(snap1.texcoords[1].w, Some(0.5));
     assert_eq!(snap1.unknown_statements.len(), 3, "leading comment + trailing comment + weird_directive");
 
-    let text2 = encode_obj(&snap1);
+    let text2 = encode_obj(&snap1).unwrap();
     let snap2 = decode_obj(&text2).expect("re-decode");
 
     assert_eq!(snap1.vertices, snap2.vertices);
@@ -139,7 +139,7 @@ async fn codec_retention_law() {
     assert_eq!(snap1.smoothing_groups, snap2.smoothing_groups);
     assert_eq!(snap1.unknown_statements.iter().map(|u| u.raw.clone()).collect::<Vec<_>>(), snap2.unknown_statements.iter().map(|u| u.raw.clone()).collect::<Vec<_>>(), "unknown-statement content and relative order must be retained");
 
-    let text3 = encode_obj(&snap2);
+    let text3 = encode_obj(&snap2).unwrap();
     let snap3 = decode_obj(&text3).expect("re-decode 2");
     assert_eq!(snap2, snap3, "decode/encode must be a fixed point from the second generation onward");
 }
@@ -157,7 +157,7 @@ fn an_object_run_that_ends_is_closed_with_a_bare_o() {
     assert_eq!(snap.objects[0].faces, vec![0, 1, 2], "the fixture's own o run covers every face");
 
     snap.objects[0].faces = vec![0];
-    let text = encode_obj(&snap);
+    let text = encode_obj(&snap).unwrap();
     assert!(text.contains("\no\n"), "the end of the o run must be written as a bare `o`: {text}");
     let reread = decode_obj(&text).expect("re-decode");
     assert_eq!(reread.objects.len(), 1, "no second object may be invented: {:?}", reread.objects);
@@ -200,7 +200,7 @@ mod conformance_laws {
         let recognizer = semio_framework_dsl::Recognizer::compile(&grammar, &semio_os_kernel::os_dsl::grammar::family_fragments().expect("OS family grammar"), semio_os_kernel::os_dsl::grammar::product_macros()).expect("selected grammar fragments");
         let mut intermediate=crate::engine::empty_obj_snapshot();
         intermediate.schema="nondefault owned state".into();
-        intermediate.vertices.push(ObjVertex{x:f64::from_bits(0x7ff0000000000001),y:-0.0,z:f64::INFINITY,w:Some(f64::NEG_INFINITY)});
+        intermediate.vertices.push(ObjVertex{x:f64::from_bits(0x7ff0000000000001),y:-0.0,z:f64::INFINITY,w:Some(f64::NEG_INFINITY), color: None });
         intermediate.faces.push(ObjFace{vertices:vec![]});
         intermediate.groups.push(ObjGroup{name:"Unresolved".into(),faces:vec![u64::MAX]});
         intermediate.usemtl.push(ObjUsemtlRange{face_index_from:u64::MAX,material:"M".into()});

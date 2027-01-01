@@ -1,5 +1,5 @@
 import sessionSchema from "./🧬️schema/🔣️.json";
-import { isExactPreviewLabel, MAX_EXACT_CUTTERS, type ExactCutWorkerResult, type ExactPreviewLabel } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts";
+import { isExactPreviewLabel, MAX_EXACT_CUTTERS, validateExactPreviewIdentity, type ExactCutWorkerResult, type ExactPreviewLabel, type ExactSphereRim } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts";
 
 /** 🌐️ One CAD engine owns one concrete Rust geometry session and its bounded retirement cursor. */
 export interface BrowserGeometrySession {
@@ -80,17 +80,32 @@ export class SemioGeometrySession {
     return raw as T;
   }
   /** 📥️ Admits exact GLB bytes through the native owner and returns a session-local handle. */
-  async importExactGlb(bytes: Uint8Array): Promise<string> {
-    const { minimum, maximum } = sessionSchema.$defs.SemioExactGlbByteLengthV1;
-    if (bytes.byteLength < minimum || bytes.byteLength > maximum) throw new Error("geometry.exact-glb-size");
+  importExactGlb(bytes: Uint8Array): Promise<string> {
+    return this.importExactSource(bytes, "glb", sessionSchema.$defs.SemioExactGlbByteLengthV1);
+  }
+  /** 🧬️ Admits original canonical topology bytes directly into the native session. */
+  importExactTopology(bytes: Uint8Array): Promise<string> {
+    return this.importExactSource(bytes, "topology", sessionSchema.$defs.SemioExactTopologyByteLengthV1);
+  }
+  /** 📦️ Admits topology only when its original bounded Pack source independently corresponds. */
+  importExactTopologyWithSource(topology: Uint8Array, source: Uint8Array): Promise<string> {
+    const { minimum, maximum } = sessionSchema.$defs.SemioExactSourceCarrierByteLengthV1;
+    if (!(source instanceof Uint8Array) || source.byteLength < minimum || source.byteLength > maximum) {
+      return Promise.reject(new Error("geometry.exact-source-carrier-size"));
+    }
+    return this.importExactSource(topology, "topology-with-source", sessionSchema.$defs.SemioExactTopologyByteLengthV1, source);
+  }
+  private async importExactSource(bytes: Uint8Array, format: "glb" | "topology" | "topology-with-source", { minimum, maximum }: { minimum: number; maximum: number }, source?: Uint8Array): Promise<string> {
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength < minimum || bytes.byteLength > maximum) throw new Error("geometry.exact-" + format + "-size");
+    const inputs = source ? [new Uint8Array(bytes), new Uint8Array(source)] : [bytes];
     const session = await this.session;
     if (this.lifecycle.closed) throw new Error("geometry.session-closed");
-    const importExact: unknown = Reflect.get(session, "import_exact_glb");
-    if (typeof importExact !== "function") throw new Error("geometry.exact-glb-binding-required");
+    const importExact: unknown = Reflect.get(session, "import_exact_" + format.replaceAll("-", "_"));
+    if (typeof importExact !== "function") throw new Error("geometry.exact-" + format + "-binding-required");
     try {
-      const handle: unknown = importExact.call(session, bytes);
+      const handle: unknown = importExact.apply(session, inputs);
       if (typeof handle !== "string" || handle.length < sessionSchema.$defs.SemioExactSolidHandleV1.minLength) {
-        throw new Error("geometry.exact-glb-handle");
+        throw new Error("geometry.exact-" + format + "-handle");
       }
       return handle;
     } catch (error) {
@@ -107,6 +122,16 @@ export class SemioGeometrySession {
       return Promise.reject(new Error("geometry.exact-affine"));
     }
     return this.startExactSolid({ kind: "placement", source, affine: affine.slice() }, options);
+  }
+  /** 📐️ Asks the current native owner to certify strict separation of two claimed solids. */
+  exactSolidsDisjoint(stock: string, cutter: string, options: Pick<ExactSolidOptions, "signal"> = {}): Promise<boolean> {
+    return this.startExactWork(async stop => {
+      const session = await this.session;
+      if (stop.aborted || options.signal?.aborted) throw new Error("geometry.exact-solid-cancelled");
+      const prove: unknown = Reflect.get(session, "exact_solids_disjoint");
+      if (typeof prove !== "function") throw new Error("geometry.exact-separation-binding-required");
+      return prove.call(session, stock, cutter) === true;
+    });
   }
   private startExactSolid(request: ExactSolidRequest, options: ExactSolidOptions): Promise<string> {
     return this.startExactWork(stop => this.runExactSolid(request, options, stop));
@@ -228,9 +253,9 @@ export class SemioGeometrySession {
       if (positions.length !== normals.length || positions.length !== vertexIds.length * 3 || indices.length !== faceIds.length * 3
         || edgePositions.length !== edgeIds.length * 6 || indices.some(point => point >= vertexIds.length)) throw new Error("geometry.exact-preview-layout");
       const family = previewFamily(), solidLabel = previewSourceLabel(), cutterCount = previewCutterCount();
-      if ((family !== "bore" && family !== "orthogonal") || !isExactPreviewLabel(solidLabel)
+      if ((family !== "bore" && family !== "orthogonal" && family !== "sphere") || !isExactPreviewLabel(solidLabel)
         || typeof cutterCount !== "number" || !Number.isInteger(cutterCount) || cutterCount < 1 || cutterCount > MAX_EXACT_CUTTERS
-        || (family === "bore" && cutterCount !== 1)) {
+        || (family !== "orthogonal" && cutterCount !== 1)) {
         throw new Error("geometry.exact-preview-certificate");
       }
       const readLabel = (domain: "face" | "edge", id: number): ExactPreviewLabel => {
@@ -283,11 +308,21 @@ export class SemioGeometrySession {
           edgeFeatures[at] = proof.feature;
         }
       }
-      return {
+      let sphereRim: ExactSphereRim | undefined;
+      if (family === "sphere") {
+        check();
+        const rim = binding("exact_preview_sphere_rim")();
+        if (!(rim instanceof Float64Array) || rim.length !== 8) throw new Error("geometry.exact-preview-sphere-rim");
+        sphereRim = { edgeId: rim[0]!, center: [rim[1]!, rim[2]!, rim[3]!], normal: [rim[4]!, rim[5]!, rim[6]!], radius: rim[7]! };
+      }
+      const result: ExactPreviewMesh = {
         positions, normals, indices, faceIds, triangleSources, edgePositions, edgeIds, edgeSeams, vertexIds,
         certificate: { family, solidLabel, cutterCount }, labels: { faces, edges },
         ...(edgeSources && edgeFeatures ? { edgeSources, edgeFeatures } : {}),
+        ...(sphereRim ? { sphereRim } : {}),
       };
+      if (sphereRim) validateExactPreviewIdentity(result);
+      return result;
     } catch (error) {
       throw error instanceof Error ? error : new Error(String(error));
     } finally {

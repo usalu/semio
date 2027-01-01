@@ -1,0 +1,94 @@
+{
+  "size": 617,
+  "sources": [
+    "missing",
+    "short",
+    "exact"
+  ],
+  "events": [
+    {
+      "action": "foreign",
+      "opened": [],
+      "state": "Probe",
+      "openError": false,
+      "verifier": false
+    },
+    {
+      "action": "denied",
+      "opened": [],
+      "state": "Probe",
+      "openError": false,
+      "verifier": false
+    },
+    {
+      "action": "revoked-open",
+      "opened": [],
+      "state": "Probe",
+      "openError": false,
+      "verifier": false
+    },
+    {
+      "action": "open",
+      "opened": [
+        0
+      ],
+      "state": "Probe",
+      "openError": false,
+      "verifier": false
+    },
+    {
+      "action": "open",
+      "opened": [
+        0,
+        1
+      ],
+      "state": "Probe",
+      "openError": true,
+      "verifier": false
+    },
+    {
+      "action": "open",
+      "opened": [
+        0,
+        1,
+        2
+      ],
+      "state": "Admit",
+      "openError": true,
+      "verifier": false
+    },
+    {
+      "action": "open",
+      "opened": [
+        0,
+        1,
+        2
+      ],
+      "state": "Admit",
+      "openError": true,
+      "verifier": false
+    },
+    {
+      "action": "revoked-admit",
+      "opened": [
+        0,
+        1,
+        2
+      ],
+      "state": "Admit",
+      "openError": true,
+      "verifier": false
+    },
+    {
+      "action": "admit",
+      "opened": [
+        0,
+        1,
+        2
+      ],
+      "state": "HandedOff",
+      "openError": true,
+      "verifier": true
+    }
+  ]
+}

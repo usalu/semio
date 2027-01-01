@@ -16,9 +16,11 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-job = { workspace = true }
 semio-framework-pixels-image = { path = "../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
 semio-framework-async = { workspace = true }
+semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-plugin = { workspace = true }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
@@ -27,6 +29,7 @@ semio-s-artifact-stdio-semio-mesh-export = { workspace = true }
 semio-s-artifact-stdio-semio-mesh-import = { workspace = true }
 
 [dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }
 gltf = "1"
 tobj = "4"
 stl_io = "0.8"

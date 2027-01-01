@@ -105,8 +105,8 @@ pub fn sample_scene() -> SceneDescriptor {
             scale: None,
         }].into(),
         handles: vec![
-            HandleDescriptor { id: "a:h0".into(), node_id: "a".into(), angle: 0.0, radius: None, selected: None, style: None, handle_kind: Some("port".into()), color: None, icon_kind: None, user_data: None, visible: None, locked: None, scale: None },
-            HandleDescriptor {
+            HandleDescriptor { label: None, id: "a:h0".into(), node_id: "a".into(), angle: 0.0, radius: None, selected: None, style: None, handle_kind: Some("port".into()), color: None, icon_kind: None, user_data: None, visible: None, locked: None, scale: None },
+            HandleDescriptor { label: None,
                 id: "b:h0".into(),
                 node_id: "b".into(),
                 angle: std::f64::consts::PI,
@@ -122,7 +122,7 @@ pub fn sample_scene() -> SceneDescriptor {
                 scale: None,
             },
         ].into(),
-        edges: vec![EdgeDescriptor { id: "e1".into(), source: "a:h0".into(), target: "b:h0".into(), edge_kind: None, source_tip: None, target_tip: None, selected: None, style: None, user_data: None, visible: None, locked: None }].into(),
+        edges: vec![EdgeDescriptor { label: None, id: "e1".into(), source: "a:h0".into(), target: "b:h0".into(), edge_kind: None, source_tip: None, target_tip: None, selected: None, style: None, user_data: None, visible: None, locked: None }].into(),
         wires: vec![].into(),
         regions: vec![],
         selection_exit_highlight_ids: vec![],
@@ -174,8 +174,8 @@ pub fn link_test_scene_no_edge() -> SceneDescriptor {
             },
         ].into(),
         handles: vec![
-            HandleDescriptor { id: "a:h0".into(), node_id: "a".into(), angle: 0.0, radius: None, selected: None, style: None, handle_kind: Some("parent".into()), color: None, icon_kind: None, user_data: None, visible: None, locked: None, scale: None },
-            HandleDescriptor {
+            HandleDescriptor { label: None, id: "a:h0".into(), node_id: "a".into(), angle: 0.0, radius: None, selected: None, style: None, handle_kind: Some("parent".into()), color: None, icon_kind: None, user_data: None, visible: None, locked: None, scale: None },
+            HandleDescriptor { label: None,
                 id: "b:h0".into(),
                 node_id: "b".into(),
                 angle: std::f64::consts::PI,
@@ -208,7 +208,7 @@ pub fn link_test_scene_no_edge_non_draggable_nodes() -> SceneDescriptor {
 
 pub fn link_test_scene_node_a_two_free_handles() -> SceneDescriptor {
     let mut s = link_test_scene_no_edge();
-    s.handles.push(HandleDescriptor {
+    s.handles.push(HandleDescriptor { label: None,
         id: "a:h1".into(),
         node_id: "a".into(),
         angle: std::f64::consts::FRAC_PI_2,
@@ -228,7 +228,7 @@ pub fn link_test_scene_node_a_two_free_handles() -> SceneDescriptor {
 
 pub fn link_test_scene_b_two_free_child_handles() -> SceneDescriptor {
     let mut s = link_test_scene_no_edge();
-    s.handles.push(HandleDescriptor {
+    s.handles.push(HandleDescriptor { label: None,
         id: "b:h1".into(),
         node_id: "b".into(),
         angle: 0.0,
@@ -268,7 +268,7 @@ pub fn link_test_scene_target_b_handle_busy() -> SceneDescriptor {
         height: None,
         scale: None,
     });
-    s.handles.push(HandleDescriptor {
+    s.handles.push(HandleDescriptor { label: None,
         id: "c:h0".into(),
         node_id: "c".into(),
         angle: std::f64::consts::PI,
@@ -283,19 +283,19 @@ pub fn link_test_scene_target_b_handle_busy() -> SceneDescriptor {
         locked: None,
         scale: None,
     });
-    s.edges.push(EdgeDescriptor { id: "e-bc".into(), source: "b:h0".into(), target: "c:h0".into(), edge_kind: None, source_tip: None, target_tip: None, selected: None, style: None, user_data: None, visible: None, locked: None });
+    s.edges.push(EdgeDescriptor { label: None, id: "e-bc".into(), source: "b:h0".into(), target: "c:h0".into(), edge_kind: None, source_tip: None, target_tip: None, selected: None, style: None, user_data: None, visible: None, locked: None });
     s
 }
 
 pub fn link_test_scene_a_to_b_linked() -> SceneDescriptor {
     let mut s = link_test_scene_no_edge();
-    s.edges.push(EdgeDescriptor { id: "e-ab".into(), source: "a:h0".into(), target: "b:h0".into(), edge_kind: None, source_tip: None, target_tip: None, selected: None, style: None, user_data: None, visible: None, locked: None });
+    s.edges.push(EdgeDescriptor { label: None, id: "e-ab".into(), source: "a:h0".into(), target: "b:h0".into(), edge_kind: None, source_tip: None, target_tip: None, selected: None, style: None, user_data: None, visible: None, locked: None });
     s
 }
 
 pub fn link_test_scene_node_a_two_handles_one_busy() -> SceneDescriptor {
     let mut s = link_test_scene_a_to_b_linked();
-    s.handles.push(HandleDescriptor {
+    s.handles.push(HandleDescriptor { label: None,
         id: "a:h1".into(),
         node_id: "a".into(),
         angle: std::f64::consts::FRAC_PI_2,

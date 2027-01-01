@@ -32,7 +32,7 @@ export function projectActivityV1(starts: readonly unknown[], completed: readonl
 /** 📜️ The JSON lines of the tail of a journal. */
 export function readJournalTailV1(file: string, bytes?: number): Record<string, unknown>[];
 /** 💓️ Whether a process lives and started no later than `atMs`. */
-export function processAliveV1(pid: number, atMs: number, platform?: string, nowMs?: number): boolean;
+export function processAliveV1(pid: number, atMs: number, platform?: string, nowMs?: number, ports?: Readonly<{start?: (pid: number, platform: NodeJS.Platform) => number | undefined; table?: (program: string, args: readonly string[], options: object) => Readonly<{status: number | null; stdout: string}>; later?: Set<string>}>): boolean;
 /** 🔎️ Keeps the rows that match every given filter. */
 export function filterActivityV1(rows: readonly WorkerActivityV1[], filter?: WorkerActivityFilterV1, transcript?: (id: string) => WorkerTranscriptV1 | null, policy?: WorkerStatusPolicyV1): WorkerActivityV1[];
 /** 📼️ The stored transcript of `id`, or null. */

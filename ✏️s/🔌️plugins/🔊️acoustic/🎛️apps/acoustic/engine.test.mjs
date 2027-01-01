@@ -255,7 +255,7 @@ test("coverage rows sample cell centres with direct level and room metrics", () 
 test("coverage requests and computed rows match the published schema", async () => {
   const { coverageRow } = await import("./engine.mjs");
   const ajv = new Ajv();
-  ajv.addSchema(schema, "scene.schema.json");
+  ajv.addSchema(schema);
   const validate = ajv.compile(JSON.parse(readFileSync(new URL("./coverage.schema.json", import.meta.url))));
   const { scene } = fixture;
   const sourceId = scene.sources[0].id;

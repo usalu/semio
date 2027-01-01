@@ -1,0 +1,35 @@
+{
+  "schema": "semio.test.ifc-planar-line-shell/v1",
+  "native": "IFC4X3_ADD2",
+  "item": 2600,
+  "owner": 1001,
+  "volume": 32,
+  "edges": 6,
+  "cases": [
+    {
+      "from": "IFCVECTOR(#3100,2.5)",
+      "to": "IFCVECTOR(#3100,0.)",
+      "error": "edge-direction"
+    },
+    {
+      "from": "IFCDIRECTION((0.,-6.,0.))",
+      "to": "IFCDIRECTION((0.,6.,0.))",
+      "error": "edge-direction"
+    },
+    {
+      "from": "IFCLINE(#3102,#3101)",
+      "to": "IFCLINE(#2701,#3101)",
+      "error": "edge-line"
+    },
+    {
+      "from": "IFCAXIS2PLACEMENT3D(#2700,$,$)",
+      "to": "IFCAXIS2PLACEMENT3D(#2700,#2858,$)",
+      "error": "unbound-plane"
+    },
+    {
+      "from": "IFCDIRECTION((4.,12.,0.))",
+      "to": "IFCDIRECTION((0.,12.,0.))",
+      "error": "unbound-plane"
+    }
+  ]
+}

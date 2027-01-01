@@ -1,8 +1,16 @@
 cargo-features = [ "trim-paths" ]
 
 [workspace]
+exclude = [
+
+]
 resolver = "2"
-members = [ "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️decode/🧭️admission/🌳️document/🖼️pixels/📦️packages/🦀️rust", "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️decode/🧭️admission/🌳️document/📦️packages/🦀️rust", "📦️packages/🦀️rust", "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗜️compression/📦️packages/🦀️rust" ]
+members = [
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️decode/🧭️admission/🌳️document/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️decode/🧭️admission/🌳️document/🖼️pixels/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗜️compression/📦️packages/🦀️rust",
+    "📦️packages/🦀️rust",
+]
 
 [workspace.metadata.semio.repository]
 schema-version = 1

@@ -1,6 +1,5 @@
 //! 💡️ `inference` — GIS map inference job routes.
-//!
-//! Carved out of `🏗️bootstrap/🦀️.rs`; mounted from its root with `#[path]`.
+
 
 use axum::body::Bytes;
 use axum::extract::{Path, Query, State};

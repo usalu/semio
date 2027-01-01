@@ -36,6 +36,7 @@ import {processStatesV1,stallLimitsV1,superviseStallV1,type ProcessRowV1,type St
 import {buildRunKeyV1,markBuildScriptIdentityV1} from "./🏗️buildscript/🔑️run-key/🟦️.ts";
 import {announceLinkedUnitV1,canonicalOutDirectoryArgumentsV1,canonicalSourceArgumentsV1,canonicalWorkspaceArgumentsV1,debugMapArgumentsV1,frameDepInfoV1,linkCargoNameV1,linkCargoNamesV1,neutralDirectoryV1,neutralFrameV1,linkRootArgumentsV1,frameRootV1,remappedNameV1,rustSourceRemapArgumentsV1,remappedV1,remapsOfV1,spellCargoDepInfoV1,workspaceFrameV1,type CargoLinkV1} from "./🧭️remap/🟦️.ts";
 import {pathSensitiveV1} from "./🧭️remap/🔍️embedding/🟦️.ts";
+import {unwrittenOutDirectoryEnvironmentV1} from "./🧭️remap/🫥️unwritten/🟦️.ts";
 import {canonicalRequestArgumentsV1} from "./📐️canon/🟦️.ts";
 import {describeDivergenceV1,divergenceReportV1} from "./📊️divergence/🟦️.ts";
 import {externIdentityV1,markExternIdentityV1,markProducerKeyV1,producerKeyV1} from "./🪪️extern/🟦️.ts";
@@ -192,6 +193,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
  argv=withoutCompilerPathV1(argv);const settings=readSettingsV1(environment);
  if(settings&&argv.some(argument=>argument.startsWith("--remap-path-scope")))argv=[...argv.filter(argument=>!argument.startsWith("--remap-path-scope")),...PATH_NEUTRAL_FLAGS_V1];
  if(!settings)return(await run(environment.SEMIO_UNIT_CACHE_INNER?JSON.parse(environment.SEMIO_UNIT_CACHE_INNER):["rustc"],argv,environment,false,attempt)).status;
+ environment=unwrittenOutDirectoryEnvironmentV1(environment);
  assertLaneOwnedV1(settings.root,environment);
  const cargoCwd=cwd,workspace=frameRootV1(snapshotWorkspaceV1(cwd,environment,environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||checkoutRootOfScriptV1()),cwd,environment.CARGO_MANIFEST_DIR),snapshotFramed=workspace!==undefined&&workspace===environment.SEMIO_UNIT_CACHE_SNAPSHOT_ROOT;let framed=false;
  try{

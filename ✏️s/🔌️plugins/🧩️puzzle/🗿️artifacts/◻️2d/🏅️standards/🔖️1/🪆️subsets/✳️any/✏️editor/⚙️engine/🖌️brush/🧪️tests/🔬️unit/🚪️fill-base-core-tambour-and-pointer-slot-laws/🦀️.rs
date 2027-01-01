@@ -35,7 +35,7 @@
                 scale: None,
             }].into(),
             handles: vec![
-                HandleDescriptor {
+                HandleDescriptor { label: None,
                     id: "base:c0".into(),
                     node_id: "base".into(),
                     angle: -2.3561944901923453,
@@ -50,7 +50,7 @@
                     icon_kind: None,
                     user_data: None,
                 },
-                HandleDescriptor {
+                HandleDescriptor { label: None,
                     id: "base:c1".into(),
                     node_id: "base".into(),
                     angle: -0.7853981633974483,
@@ -126,7 +126,7 @@
                 height: None,
                 scale: None,
             }].into(),
-            handles: vec![HandleDescriptor {
+            handles: vec![HandleDescriptor { label: None,
                 id: "tambour:h0".into(),
                 node_id: "tambour".into(),
                 angle: 0.0,

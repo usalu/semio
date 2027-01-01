@@ -739,6 +739,11 @@ impl WebpEncodeJob {
         }
     }
 
+    /// 📏️ Bytes already written into private pages, before the finished file is exposed.
+    pub fn buffered_length(&self) -> usize {
+        self.writer.bytes.len()
+    }
+
     /// 🔢️ Bytes of the finished file; 0 until done.
     pub fn output_length(&self) -> usize {
         if self.finished {

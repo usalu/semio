@@ -224,7 +224,7 @@ test("the running guard refreshes its index before a turn, leaves received files
  const root=temp(),stop=new AbortController(),events:string[]=[];
  mkdirSync(join(root,"a"),{recursive:true});
  let refreshed=0;
- write(root,GUARD_SWITCH_PATH_V1,JSON.stringify({mode:"observe",machines:[]}));
+ write(root,GUARD_SWITCH_PATH_V1,JSON.stringify({mode:"observe",machines:["*"]}));
  const run=runGuardV1(root,typescriptFactsV1,stop.signal,notice=>events.push(`${notice.event} ${notice.path}`),{refresh:async()=>{refreshed++;},received:path=>path==="a/theirs.ts"});
  await Bun.sleep(300);
  write(root,"a/theirs.ts",'import "./gone.ts";\n');await Bun.sleep(200);write(root,"a/mine.ts",'import "./gone.ts";\n');

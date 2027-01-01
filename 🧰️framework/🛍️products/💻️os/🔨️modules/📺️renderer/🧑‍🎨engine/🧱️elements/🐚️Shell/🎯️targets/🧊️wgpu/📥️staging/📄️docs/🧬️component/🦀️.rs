@@ -42,6 +42,7 @@ pub struct DocumentState {
     pub panel_documents: HashMap<String, UiDocumentLease>,
     pub spawned_session: Option<ActiveSession>,
     pub tool_generations: HashMap<(String, String, u32), u64>,
+    pub interaction_selections: HashMap<(String, String, u32), HashMap<String, semio_framework::DomainSelection>>,
     pub app_document_identities: semio_renderer_wgpu_media_slots::DocumentIdentityRegistry,
     pub closing_documents: ShellDocumentRetirementRegistry,
     /// 🎬️ Each live window instance's projected Actions pane document — see
@@ -90,7 +91,9 @@ impl DocumentState {
     /// 🔄️ Replaces the primary session and revokes a displaced owner.
     pub fn replace_session(&mut self, next: Option<ActiveSession>) -> Option<ActiveSession> {
         if let Some(old) = self.session.as_ref().filter(|old| next.as_ref().is_none_or(|new| old.plugin_id != new.plugin_id || old.instance_id != new.instance_id || old.app.id != new.app.id)) {
-            self.tool_generations.remove(&Self::tool_owner_key(old));
+            let key = Self::session_owner_key(old);
+            self.tool_generations.remove(&key);
+            self.interaction_selections.remove(&key);
             self.revoke_native_window_scopes_for(old);
         }
         core::mem::replace(&mut self.session, next)
@@ -99,7 +102,9 @@ impl DocumentState {
     /// 🔄️ Replaces the spawned session and revokes a displaced owner.
     pub fn replace_spawned_session(&mut self, next: Option<ActiveSession>) -> Option<ActiveSession> {
         if let Some(old) = self.spawned_session.as_ref().filter(|old| next.as_ref().is_none_or(|new| old.plugin_id != new.plugin_id || old.instance_id != new.instance_id || old.app.id != new.app.id)) {
-            self.tool_generations.remove(&Self::tool_owner_key(old));
+            let key = Self::session_owner_key(old);
+            self.tool_generations.remove(&key);
+            self.interaction_selections.remove(&key);
             self.revoke_native_window_scopes_for(old);
         }
         core::mem::replace(&mut self.spawned_session, next)

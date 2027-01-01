@@ -13,7 +13,7 @@ import { appCommandTakesPageRun, appOwnsCommand } from "../../🧱️elements/�
 import "../🧰️engine-contract-helpers/🟦️.ts";
 import Ajv from "ajv";
 import dispatchCases from "./dispatch.cases.json";
-import proceduralActionOwners from "./🔣️owners.json";
+import proceduralCommandOwners from "./🔣️owners.json";
 
 
 //#region 📄️ContributionsPushDeclaration
@@ -50,7 +50,7 @@ describe("contributions push declaration", () => {
         continue;
       }
       const receivers = (manifest.apps ?? []).filter((app) => appOwnsCommand(app as never, "setContributions"));
-      expect(receivers.map((app) => app.id).sort()).toEqual(["s.procedural.generation2d@1/*#editor", "s.procedural.generation3d@1/*#editor", "s.procedural.generation3d@1/*#viewer"]);
+      expect(receivers.map((app) => app.id).sort()).toEqual(["s.procedural.generation2d@1/*#editor", "s.procedural.generation2d@1/*#viewer", "s.procedural.generation3d@1/*#editor", "s.procedural.generation3d@1/*#viewer"]);
       for (const app of receivers) {
         expect(`${label}:${app.id}:${appCommandTakesPageRun(app as never, "setContributions")}`).toBe(`${label}:${app.id}:true`);
       }
@@ -62,7 +62,7 @@ describe("contributions push declaration", () => {
 
 //#region 📇️WindowKindActionScoping
 type DescriptorAction = { readonly id: string; readonly kind?: string };
-type DescriptorCommand = { readonly id: string };
+type DescriptorCommand = { readonly id: string; readonly kind?: string };
 type DescriptorWindowKind = { readonly id: string; readonly actions?: readonly DescriptorAction[] };
 
 type DescriptorApp = { readonly id: string; readonly actions?: readonly DescriptorAction[]; readonly commands?: readonly DescriptorCommand[]; readonly modes?: readonly { readonly commands?: readonly DescriptorCommand[] }[]; readonly windowKinds?: readonly DescriptorWindowKind[] };
@@ -106,53 +106,32 @@ describe("window-kind action scoping", () => {
     }
   });
 
-  it("declares procedural example, selection and generation actions in their authored scopes", () => {
+  it("declares procedural example, selection and generation commands exactly once at app scope", () => {
     const manifest = readPluginManifest(PROCEDURAL_SOURCE_DESCRIPTOR) as { readonly apps?: readonly DescriptorApp[] } | undefined;
     const apps = new Map((manifest?.apps ?? []).map((app) => [app.id, app]));
-    for (const { appId, actions } of proceduralActionOwners) {
+    for (const { appId, commands } of proceduralCommandOwners) {
       const app = apps.get(appId) as DescriptorApp;
       expect(app, appId).toBeDefined();
-      for (const { id, kind, windowKind } of actions) {
-        const expected = windowKind ?? appId;
-        const matching = (scope: string, rows: DescriptorApp["actions"]) => (rows ?? []).filter((row) => row.id === id).map((row) => [scope, row.kind]);
-        const declarations = [...matching(appId, app.actions), ...(app.windowKinds ?? []).flatMap((window) => matching(window.id, window.actions))];
-        expect(declarations, `${appId}:${id} action owner and kind`).toEqual([[expected, kind]]);
-        expect([...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])].filter((command) => command.id === id)).toEqual([]);
-        expect(undeclaredActionDiagnostic(appId, id, app.windowKinds ?? [], windowKind, app.actions)).toBeNull();
+      for (const { id, kind } of commands) {
+        expect(app.commands?.filter(row => row.id === id).map(row => row.kind), `${appId}:${id} command kind`).toEqual([kind]);
+        expect(appOwnsCommand(app as never, id), `${appId}:${id} app command route`).toBe(true);
+        expect(app.modes?.flatMap(mode => mode.commands ?? []).filter(command => command.id === id) ?? []).toEqual([]);
+        expect(app.actions?.filter(row => row.id === id) ?? []).toEqual([]);
+        expect(windowKindsDeclaring(app, id)).toEqual([]);
       }
     }
   });
 
-  /** ⚖️ App-scoped verbs have one app declaration and pass the production dispatch gate from every window. */
-  it("declares procedural app-scoped verbs once and accepts them from every window kind", () => {
+  it("keeps procedural undo and redo in the app command history lane", () => {
     const manifest = readPluginManifest(PROCEDURAL_SOURCE_DESCRIPTOR) as { readonly apps?: readonly DescriptorApp[] } | undefined;
-    const apps = new Map((manifest?.apps ?? []).map((app) => [app.id, app]));
-    for (const [appId, actionId] of [
-      ["s.procedural.generation3d@1/*#editor", "addWidget"],
-      ["s.procedural.generation3d@1/*#editor", "undo"],
-      ["s.procedural.generation2d@1/*#editor", "addWidget"],
-      ["s.procedural.generation2d@1/*#editor", "undo"],
-    ] as const) {
-      const app = apps.get(appId) as DescriptorApp;
+    for (const appId of ["s.procedural.generation3d@1/*#editor", "s.procedural.generation2d@1/*#editor"]) {
+      const app = manifest?.apps?.find(candidate => candidate.id === appId);
       expect(app, appId).toBeDefined();
-      expect(
-        app.actions?.filter((action) => action.id === actionId),
-        `${appId}:${actionId} app owner`,
-      ).toHaveLength(1);
-      expect(windowKindsDeclaring(app, actionId), `${appId}:${actionId} explicit window owners`).toEqual([]);
-      expect(app.windowKinds?.length).toBeGreaterThan(0);
-      for (const windowKindId of [null, ...(app.windowKinds ?? []).map((kind) => kind.id)]) {
-        expect(undeclaredActionDiagnostic(appId, actionId, app.windowKinds ?? [], windowKindId, app.actions), `${appId}:${actionId}:${windowKindId}`).toBeNull();
-        if (actionId !== "undo")
-          expect(
-            undeclaredActionDiagnostic(
-              appId,
-              actionId,
-              app.windowKinds ?? [],
-              windowKindId,
-              app.actions?.filter((action) => action.id !== actionId),
-            ),
-          ).not.toBeNull();
+      for (const id of ["undo", "redo"]) {
+        expect(app?.commands?.filter(command => command.id === id).map(command => command.kind)).toEqual(["history"]);
+        expect(appOwnsCommand(app as never, id)).toBe(true);
+        expect(app?.actions?.filter(action => action.id === id) ?? []).toEqual([]);
+        expect(windowKindsDeclaring(app!, id)).toEqual([]);
       }
     }
   });

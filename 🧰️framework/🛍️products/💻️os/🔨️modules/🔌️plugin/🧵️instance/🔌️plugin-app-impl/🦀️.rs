@@ -1595,7 +1595,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn submit_media_export(&mut self,port:&str,receiver:&mut Option<ArtifactMediaExportHandle>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure> { self.submit_media_export(port, receiver, cx).await }
 
-    async fn submit_media_export_checked(&mut self,port:&str,expected_parent_document_id:&str,expected_base_revision:u64,checkpoint_id:Option<&str>,variant:u32,receiver:&mut Option<ArtifactMediaExportHandle>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure> { self.submit_media_export_checked(port, expected_parent_document_id, expected_base_revision, checkpoint_id, variant, receiver, cx).await }
+    async fn submit_media_export_checked(&mut self,port:&str,expected_parent_document_id:&str,expected_base_revision:u64,checkpoint_id:Option<&str>,variant:u32,window_id:Option<&str>,window_config_generation:Option<u64>,receiver:&mut Option<ArtifactMediaExportHandle>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure> { self.submit_media_export_checked(port, expected_parent_document_id, expected_base_revision, checkpoint_id, variant, window_id, window_config_generation, receiver, cx).await }
 
     async fn poll_media_export(&mut self,handle:semio_plugin_decl_media::ArtifactMediaExportHandleLoan<'_>,receiver:&mut Option<ArtifactMediaExportPoll>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure> { self.poll_media_export(handle, receiver, cx).await }
 

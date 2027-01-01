@@ -1,7 +1,9 @@
 //! 📐️ Polygon maths: flattening, orientation, distances, inscribed circles and the two-level edge
 //! hierarchy the collision engine walks.
 
-use crate::problem::{Contour, Point};
+#[cfg(test)]
+use crate::problem::Contour;
+use crate::problem::Point;
 
 /// ▫️ Axis aligned box.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -65,6 +67,7 @@ pub fn flatten<S: ContourSource>(source: S, tolerance: f64) -> (Vec<Point>, bool
 }
 
 /// 📐️ Returns a solver polygon only when the requested chord tolerance fits the subdivision budget.
+#[cfg(test)]
 pub(crate) fn flatten_checked(contour: &Contour, tolerance: f64) -> Option<(Vec<Point>, bool)> {
     let mut cursor = FlattenCursor::checked(contour, tolerance);
     while cursor.advance(usize::MAX) == FlattenStatus::Pending {}
@@ -116,7 +119,8 @@ const LEAF: usize = 8;
 
 #[path = "🏗️polygon/🦀️.rs"]
 mod polygon_preparation;
-pub use polygon_preparation::PolygonPreparation;
+pub use polygon_preparation::{PolygonPreparation, RingPolygonPreparation};
+pub(crate) use polygon_preparation::EdgePolygonPreparation;
 
 /// 🕸️ Rings (outer first, counter-clockwise; holes clockwise) with per-run edge boxes.
 #[derive(Clone, Debug, Default)]
@@ -167,16 +171,17 @@ impl Polygon {
     /// 🎯️ Even-odd containment of a point over all rings.
     #[inline]
     pub fn contains(&self, p: Point) -> bool {
+        (0..self.leaves.len()).fold(false, |inside, leaf| inside ^ self.crosses_ray_in_leaf(leaf, p))
+    }
+
+    fn crosses_ray_in_leaf(&self, chunk: usize, p: Point) -> bool {
+        let leaf = self.leaves[chunk];
+        if p[1] < leaf.min[1] || p[1] > leaf.max[1] || p[0] > leaf.max[0] { return false; }
         let mut inside = false;
-        for (chunk, leaf) in self.leaves.iter().enumerate() {
-            if p[1] < leaf.min[1] || p[1] > leaf.max[1] || p[0] > leaf.max[0] {
-                continue;
-            }
-            for i in chunk * LEAF..((chunk + 1) * LEAF).min(self.from.len()) {
-                let (a, b) = (self.from[i], self.to[i]);
-                if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) {
-                    inside = !inside;
-                }
+        for i in chunk * LEAF..((chunk + 1) * LEAF).min(self.from.len()) {
+            let (a, b) = (self.from[i], self.to[i]);
+            if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) {
+                inside = !inside;
             }
         }
         inside
@@ -226,34 +231,7 @@ pub struct Circle {
     pub radius: f64,
 }
 
-/// 🫧️ Largest inscribed discs, greedily, covering the material of the polygon.
-pub fn poles(polygon: &Polygon, limit: usize) -> Vec<Circle> {
-    const RESOLUTION: usize = 40;
-    let bounds = polygon.aabb();
-    let cell = [bounds.width() / RESOLUTION as f64, bounds.height() / RESOLUTION as f64];
-    let mut samples = Vec::new();
-    for row in 0..RESOLUTION {
-        for column in 0..RESOLUTION {
-            let p = [bounds.min[0] + (column as f64 + 0.5) * cell[0], bounds.min[1] + (row as f64 + 0.5) * cell[1]];
-            if polygon.contains(p) {
-                samples.push(Circle { centre: p, radius: polygon.distance(p) });
-            }
-        }
-    }
-    let mut chosen: Vec<Circle> = Vec::new();
-    let total = samples.len();
-    while chosen.len() < limit && !samples.is_empty() {
-        let mut best = samples[0];
-        for &s in &samples {
-            if s.radius > best.radius {
-                best = s;
-            }
-        }
-        chosen.push(best);
-        samples.retain(|s| (s.centre[0] - best.centre[0]).powi(2) + (s.centre[1] - best.centre[1]).powi(2) > best.radius * best.radius);
-        if samples.len() * 50 < total {
-            break;
-        }
-    }
-    chosen
-}
+#[path = "🫧️poles/🦀️.rs"]
+mod pole_preparation;
+pub use pole_preparation::poles;
+pub(crate) use pole_preparation::PolePreparation;

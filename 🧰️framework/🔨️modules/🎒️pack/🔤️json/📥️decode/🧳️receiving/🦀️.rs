@@ -49,7 +49,7 @@ fn relay<T,F>(effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,pr
  let mut slot=None;{let reply=OriginalEffectReply::borrow(&mut slot)?;drop(produce(effect,reply)?);}Ok(slot.take())
 }
 /// ♻️ Starts or advances one native receiver close under the borrowed original effect.
-pub fn close_native_receiver<M:NativeReceive<DslValue>+Sync>(receiver:&mut NativeReceivingOriginal<DslValue,M>,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneStep,ValueError>{
+pub fn close_native_receiver<M:NativeReceive<DslValue>+Sync,A:semio_framework_value::retirement::RetireOwned+Sync>(receiver:&mut NativeReceivingOriginal<DslValue,M,A>,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneStep,ValueError>{
  use semio_framework_value::retirement::{RetirementCursor,RetirementStep};
  let started=effect.performed_work();
  let answered=if receiver.is_closing(){relay(effect,|effect,reply|RetirementCursor::close_into(receiver,body,effect,reply)).map(|answer|answer.map(|result|result.map(|step|match step{RetirementStep::Progress(progress,_)|RetirementStep::ChildProgress(_,progress,_)=>RetainedCloneStep::Progress(progress),_=>RetainedCloneStep::Progress(Default::default())})))}else{relay(effect,|effect,reply|receiver.begin_close_into(effect,reply))};

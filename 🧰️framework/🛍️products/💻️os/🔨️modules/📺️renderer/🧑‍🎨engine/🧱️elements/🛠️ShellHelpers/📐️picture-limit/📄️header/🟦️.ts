@@ -59,18 +59,26 @@ export function statedPictureSizeV1(head: Uint8Array): PictureSize | undefined {
   return undefined;
 }
 
-/** 🔍️ Reads a fixed prefix, extending it only for JPEG metadata before the frame. */
-export async function readStatedPictureSizeV1(file: Blob): Promise<PictureSize | undefined> {
+/** 🔍️ Reads a fixed prefix, extending it once for JPEG. Returns the bytes already read for metadata consumers. */
+export async function readStatedPictureHeaderV1(file: Blob, current: () => boolean = () => true): Promise<Readonly<{ bytes: Uint8Array; size: PictureSize }> | undefined> {
+  if (!current()) return undefined;
   const prefix = new Uint8Array(await file.slice(0, FIXED_HEADER_BYTES).arrayBuffer());
+  if (!current()) return undefined;
   const view = new DataView(prefix.buffer, prefix.byteOffset, prefix.byteLength);
-  if (prefix.length >= 12 && view.getUint32(0) === 0x52494646 && view.getUint32(8) === 0x57454250) {
-    if (view.getUint32(4, true) + 8 > file.size) return undefined;
-    return statedPictureSizeV1(prefix);
+  if (prefix.length >= 12 && view.getUint32(0) === 0x52494646 && view.getUint32(8) === 0x57454250 && view.getUint32(4, true) + 8 > file.size) return undefined;
+  let bytes = prefix;
+  if (prefix[0] === 0xff && prefix[1] === 0xd8 && file.size > prefix.length) {
+    bytes = new Uint8Array(Math.min(file.size, STILL_RECORDS_MAXIMUM_BYTES));
+    const remaining = new Uint8Array(await file.slice(prefix.length, bytes.length).arrayBuffer());
+    if (!current()) return undefined;
+    bytes.set(prefix);
+    bytes.set(remaining, prefix.length);
   }
-  if (prefix[0] !== 0xff || prefix[1] !== 0xd8 || file.size <= prefix.length) return statedPictureSizeV1(prefix);
-  const bytes = new Uint8Array(Math.min(file.size, STILL_RECORDS_MAXIMUM_BYTES));
-  bytes.set(prefix);
-  const remaining = new Uint8Array(await file.slice(prefix.length, bytes.length).arrayBuffer());
-  bytes.set(remaining, prefix.length);
-  return statedPictureSizeV1(bytes);
+  const size = statedPictureSizeV1(bytes);
+  return size === undefined ? undefined : { bytes, size };
+}
+
+/** 📐️ Reads only the stated dimensions needed by source capacity checks. */
+export async function readStatedPictureSizeV1(file: Blob): Promise<PictureSize | undefined> {
+  return (await readStatedPictureHeaderV1(file))?.size;
 }

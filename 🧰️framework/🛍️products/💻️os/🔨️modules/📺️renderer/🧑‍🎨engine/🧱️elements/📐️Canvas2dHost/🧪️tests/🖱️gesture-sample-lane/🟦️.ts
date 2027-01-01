@@ -13,6 +13,7 @@
  *      items still go out.
  */
 import { describe, expect, it } from "vitest";
+import hoverGeometry from "./hover-geometry.json";
 import { createCanvasPointerGestureLane, type CanvasPointerDispatch } from "../../👆️pointer-lane/🟦️.ts";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 
@@ -61,6 +62,76 @@ function session(dispatch: CanvasPointerDispatch, meta: { releaseAfterMove?: boo
 }
 
 describe("🖱️ Canvas2dHost gesture sample lane", () => {
+  it("publishes and clears the attached picture's geometry witness", async () => {
+    let picture = JSON.stringify([{ role: "meta", hoverGeometry: hoverGeometry.initial }]);
+    const attributes = new Map<string, string>();
+    const surface = { setAttribute: (key: string, value: string) => attributes.set(key, value), removeAttribute: (key: string) => attributes.delete(key) };
+    const canvas = { closest: () => surface, getContext: () => null } as unknown as HTMLCanvasElement;
+    const live = new JsonLayersCanvasSession(() => picture, { x: 0, y: 0, zoom: 1 }, () => undefined);
+    await live.attachCanvas(canvas, 640, 480, 1);
+    expect(attributes.get("data-canvas-hover-geometry")).toBe(hoverGeometry.initial);
+    picture = JSON.stringify([{ role: "meta", hoverGeometry: hoverGeometry.changed }]);
+    live.syncLayersJson();
+    expect(attributes.get("data-canvas-hover-geometry")).toBe(hoverGeometry.changed);
+    picture = "[]"; live.syncLayersJson();
+    expect(attributes.has("data-canvas-hover-geometry")).toBe(false);
+    picture = JSON.stringify([{ role: "meta", hoverGeometry: hoverGeometry.initial }]); live.syncLayersJson();
+    live.detachGpu();
+    expect(attributes.has("data-canvas-hover-geometry")).toBe(false);
+  });
+
+  it("re-hits a stationary pointer only when opted-in geometry changes", async () => {
+    const receiver = manualReceiver();
+    let picture = JSON.stringify([{ role: "meta", hoverGeometry: hoverGeometry.initial }]);
+    const live = new JsonLayersCanvasSession(() => picture, { x: 0, y: 0, zoom: 1 }, () => undefined, receiver.dispatch);
+    live.setSize(640, 480, 1);
+    live.syncLayersJson();
+    live.pointerMove(hoverGeometry.screen[0]!, hoverGeometry.screen[1]!, { shift: true });
+    live.updateCamera({ x: 20, y: 0, zoom: 2 });
+    picture = JSON.stringify([{ role: "meta", hoverGeometry: hoverGeometry.changed }, { role: "overlay" }]);
+    live.syncLayersJson();
+    live.syncLayersJson();
+    await receiver.settleAll();
+    expect(receiver.sent.map(({ action }) => action)).toEqual(["canvasPointerMove", "canvasPointerMove"]);
+    expect(receiver.sent[1]!.args).toMatchObject({ x: 330, y: 250, worldX: hoverGeometry.worldAfterCamera[0], worldY: hoverGeometry.worldAfterCamera[1], shift: true });
+    picture = JSON.stringify([{ role: "meta", hoverGeometry: hoverGeometry.changed }, { role: "overlay", id: "changed" }]);
+    live.syncLayersJson();
+    await receiver.settleAll();
+    expect(receiver.sent).toHaveLength(2);
+    live.pointerHoverLeave();
+    picture = JSON.stringify([{ role: "meta", hoverGeometry: "geometry-c" }]);
+    live.syncLayersJson();
+    await receiver.settleAll();
+    expect(receiver.sent.map(({ action }) => action)).toEqual(["canvasPointerMove", "canvasPointerMove", "canvasPointerLeave"]);
+    live.pointerDown(330, 250, 0, false);
+    picture = JSON.stringify([{ role: "meta", hoverGeometry: "geometry-d" }]);
+    live.syncLayersJson();
+    await receiver.settleAll();
+    expect(receiver.sent.map(({ action }) => action)).toEqual(["canvasPointerMove", "canvasPointerMove", "canvasPointerLeave", "canvasPointerDown"]);
+  });
+
+  it("adopts a new witness under an idle pointer without reentrant replay, and ignores invalid or disabled witnesses", async () => {
+    let picture = JSON.stringify([{ role: "meta" }]);
+    let sends = 0;
+    let live: JsonLayersCanvasSession;
+    live = new JsonLayersCanvasSession(() => picture, { x: 0, y: 0, zoom: 1 }, () => undefined, () => { sends += 1; live.syncLayersJson(); });
+    live.setSize(640, 480, 1);
+    live.pointerMove(330, 250);
+    await Promise.resolve();
+    picture = JSON.stringify([{ role: "meta", hoverGeometry: "" }]);
+    live.syncLayersJson();
+    expect(sends).toBe(1);
+    picture = JSON.stringify([{ role: "meta", hoverGeometry: hoverGeometry.initial }]);
+    live.syncLayersJson();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(sends).toBe(2);
+    picture = JSON.stringify([{ role: "meta", hover: false, hoverGeometry: hoverGeometry.changed }]);
+    live.syncLayersJson();
+    await Promise.resolve();
+    expect(sends).toBe(2);
+  });
+
   it("carries pen pressure on the press and one pressure per batched sample, and none for a mouse", async () => {
     const held = { shift: false, ctrl: false, meta: false, alt: false };
     const receiver = manualReceiver();

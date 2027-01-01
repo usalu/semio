@@ -314,6 +314,7 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
         }
       })().finally(() => {
         running = undefined;
+        if (!failed && (additions.size || removals.size)) void drain();
       }));
     }
 

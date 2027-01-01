@@ -63,7 +63,8 @@
   "outline": [
    "svg group SVG",
    "svg.1 group use m=1 0 0 1 10 20",
-   "svg.1.0 group s m=2 0 0 2 0 0",
+   "svg.1.0 group s m=2 0 0 2 0 0 mask=clip",
+   "svg.1.0.viewport path viewport fill=#ffffffff d=M 0 0 L 10 0 L 10 10 L 0 10 Z",
    "svg.1.0.0 path rect fill=#ff0000ff d=M 0 0 L 10 0 L 10 10 L 0 10 Z",
    "svg.2 group use m=1 0 0 1 50 60",
    "svg.2.0 path r fill=#00ff00ff d=M 0 0 L 5 0 L 5 5 L 0 5 Z"

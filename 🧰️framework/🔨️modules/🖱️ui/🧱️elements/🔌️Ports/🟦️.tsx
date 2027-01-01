@@ -18,7 +18,7 @@ import { PerspectiveCamera } from "@react-three/drei/core/PerspectiveCamera.js";
 import { Text as DreiText } from "@react-three/drei/core/Text.js";
 import { TransformControls } from "@react-three/drei/core/TransformControls.js";
 import { useGLTF } from "@react-three/drei/core/Gltf.js";
-import { Canvas as ThreeCanvas, createPortal as r3fCreatePortal, useFrame, useLoader, useStore, useThree } from "@react-three/fiber";
+import { Canvas as ThreeCanvas, createPortal as r3fCreatePortal, events as r3fEvents, useFrame, useLoader, useStore, useThree } from "@react-three/fiber";
 import { ReactFlow, ReactFlowProvider } from "@xyflow/react";
 // #endregion 🔌️Adapters
 
@@ -39,6 +39,7 @@ export interface SceneHostPort {
   readonly fiber: {
     readonly canvas: typeof ThreeCanvas;
     readonly createPortal: typeof r3fCreatePortal;
+    readonly events: typeof r3fEvents;
     readonly useFrame: typeof useFrame;
     readonly useLoader: typeof useLoader;
     readonly useStore: typeof useStore;
@@ -67,6 +68,7 @@ export let sceneHostPort: SceneHostPort = {
   fiber: {
     canvas: ThreeCanvas,
     createPortal: r3fCreatePortal,
+    events: r3fEvents,
     useFrame,
     useLoader,
     useStore,

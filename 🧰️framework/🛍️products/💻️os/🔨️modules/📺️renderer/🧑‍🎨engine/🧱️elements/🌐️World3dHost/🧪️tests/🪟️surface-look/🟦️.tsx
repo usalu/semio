@@ -5,11 +5,16 @@ import * as three from "three";
 import { describe, expect, it, vi } from "vitest";
 import fixture from "../🧫️fixtures/🪟️surface-look.json";
 import { type MeshStylePalette } from "../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
+import { PaintTexturedMesh } from "../../🎨️mesh-render/🟦️.tsx";
 import { buildMeshVisuals } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { EngagementPreviewLayer } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 import { applyWorldSurfaceTint, worldShadowCastsV1, worldSurfaceTintV1 } from "../../🎨️mesh-render/🪟️surface-look/🟦️.ts";
 import { World3dSectionCapStencils, World3dSectionClip, world3dSectionPlane } from "../../📏️modelling/🟦️.tsx";
 import { WorldInstanceBatchLayer } from "../../🧱️instance-layers/🧩️instance-batch-layer/🟦️.tsx";
+import { createWorldStaticSurfacePickerV1 } from "../../🧱️instance-layers/🧊️instance-node/👷️surface-pick-binding.ts";
+import { createWorldPickGateV1, type WorldPickGateV1, type WorldPickSurfaceV1 } from "../../🛑️pick-gate/🟦️.ts";
+import { WorldPickGateContext } from "../../🛑️pick-gate/🟦️.tsx";
+import staticBinding from "../🌲️raycast/static-binding.json";
 import { partitionWorldInstances } from "../../🧱️instance-layers/🧩️instance-batches/🟦️.ts";
 import { WORLD_NO_COMPONENT_IDS, WorldInstanceNode } from "../../🧱️instance-layers/🧊️instance-node/🟦️.tsx";
 import { createWorldInstanceChromeStore, WorldInstanceChromeContext } from "../../🧱️instance-layers/🪟️instance-chrome-store/🟦️.ts";
@@ -62,41 +67,46 @@ function compiled(material: three.Material) {
   return shader;
 }
 
-async function mountNode(alpha: string, selected: boolean, hovered = false, shading?: string) {
+async function mountNode(alpha: string, selected: boolean, hovered = false, shading?: string, pick?: { geometry: three.BufferGeometry; gate: WorldPickGateV1 }) {
   const data = surfaceOf(alpha);
   const record = { id: "element", data };
   const visuals = buildMeshVisuals(record);
   const chrome = createWorldInstanceChromeStore();
   chrome.setSnapshot({ selectedIds: new Set(selected ? ["element"] : []), hoveredId: hovered ? "element" : null, hoveredIds: null, hoveredKindId: null, previewInstanceIds: null });
-  const node = createElement(WorldInstanceNode, {
-    instance: { id: "element" },
-    index: 0,
-    meshRecord: record,
-    meshData: data,
-    geometry: visuals.geometry!,
-    borderGeometry: visuals.border!,
-    palette: PALETTE,
-    vertexPick: null,
-    edgeGeometry: null,
-    position: [0, 0, 0],
-    scale: [1, 1, 1],
-    targets: { mesh: true, face: false, edge: false, vertex: false },
-    selectionMode: "mesh",
-    selectedComponentIds: WORLD_NO_COMPONENT_IDS,
-    previewComponentIds: WORLD_NO_COMPONENT_IDS,
-    showEdges: true,
-    shading,
-    pickEnabled: true,
-    paintFromHit: () => {},
-    onPaintHover: () => {},
-    onInstancePointerDown: () => {},
-    onInstancePointerMove: () => {},
-    onWorldPick: () => {},
-    onComponentHover: () => {},
-    mergeMode: () => "replace",
-    subElementPaint: {} as never,
-  });
-  return { ...(await mount(createElement(WorldInstanceChromeContext.Provider, { value: chrome }, node))), chrome };
+  const renderNode = (pickEnabled = true, visualCurrent?: boolean) => {
+    const node = createElement(WorldInstanceNode, {
+      instance: { id: "element" },
+      index: 0,
+      meshRecord: record,
+      meshData: data,
+      geometry: pick?.geometry ?? visuals.geometry!,
+      borderGeometry: visuals.border!,
+      palette: PALETTE,
+      vertexPick: null,
+      edgeGeometry: null,
+      position: [0, 0, 0],
+      scale: [1, 1, 1],
+      targets: { mesh: true, face: false, edge: false, vertex: false },
+      selectionMode: "mesh",
+      selectedComponentIds: WORLD_NO_COMPONENT_IDS,
+      previewComponentIds: WORLD_NO_COMPONENT_IDS,
+      showEdges: true,
+      shading,
+      pickEnabled,
+      visualCurrent,
+      paintFromHit: () => {},
+      onPaintHover: () => {},
+      onInstancePointerDown: () => {},
+      onInstancePointerMove: () => {},
+      onWorldPick: () => {},
+      onComponentHover: () => {},
+      mergeMode: () => "replace",
+      subElementPaint: {} as never,
+    });
+    return createElement(WorldPickGateContext.Provider, { value: pick?.gate ?? null },
+      createElement(WorldInstanceChromeContext.Provider, { value: chrome }, node));
+  };
+  return { ...(await mount(renderNode())), chrome, renderNode };
 }
 
 async function mountBatch(alpha: string, count: number, advance = true) {
@@ -390,4 +400,139 @@ describe("📐️ tool previews", () => {
     }
     await act(async () => mounted.root.unmount());
   });
+});
+
+it("publishes the morph-bound outer surface without publishing overlay meshes", async () => {
+  const geometry = new three.BufferGeometry();
+  geometry.setAttribute("position", new three.Float32BufferAttribute([0,0,0, 1,0,0, 0,1,0], 3));
+  geometry.setIndex([0,1,2]);
+  geometry.morphAttributes.position = [new three.Float32BufferAttribute([0,0,1, 0,0,1, 0,0,1], 3)];
+  const onSurfaceMesh = vi.fn();
+  const mounted = await mount(createElement(PaintTexturedMesh, { geometry, style: PALETTE.neutral, styleKind: "neutral", palette: PALETTE, viewShading: "overlay", onSurfaceMesh }));
+  expect(onSurfaceMesh).toHaveBeenCalledTimes(1);
+  const outer = onSurfaceMesh.mock.calls[0]![0] as three.Mesh;
+  expect(outer.isMesh).toBe(true);
+  expect(outer.morphTargetInfluences).toHaveLength(1);
+  expect(outer.children.some(child => (child as three.Mesh).isMesh)).toBe(true);
+  await act(async () => mounted.root.unmount());
+  expect(onSurfaceMesh).toHaveBeenLastCalledWith(null);
+  expect(onSurfaceMesh).toHaveBeenCalledTimes(2);
+  geometry.dispose();
+});
+
+it("binds only the mounted outer surface and retires it when geometry changes", async () => {
+  const { grid, size } = staticBinding.readyHover;
+  const geometry = new three.PlaneGeometry(size, size, grid, grid);
+  const next = new three.PlaneGeometry(size, size, grid, grid);
+  const surfaces = new Set<WorldPickSurfaceV1>();
+  const gate = { register(surface: WorldPickSurfaceV1) {
+    surfaces.add(surface);
+    return () => { surfaces.delete(surface); };
+  } };
+  const make = (owned: three.BufferGeometry) => {
+    const picker = createWorldStaticSurfacePickerV1(gate, owned);
+    return createElement(PaintTexturedMesh, {
+      geometry: owned, style: PALETTE.neutral, styleKind: "neutral", palette: PALETTE, viewShading: "overlay",
+      onSurfaceMesh: picker.onSurfaceMesh, raycast: picker.raycast,
+    });
+  };
+  vi.stubGlobal("Worker", class {
+    constructor() { throw new Error("Mount must not start preparation"); }
+  });
+  let mounted: Awaited<ReturnType<typeof mount>> | undefined;
+  try {
+    mounted = await mount(make(geometry));
+    expect(surfaces.size).toBe(1);
+    const original = [...surfaces][0];
+    const first = solids(mounted.scene)[0]!;
+    expect(first.children.some(child => (child as three.Mesh).isMesh)).toBe(true);
+    await act(async () => void mounted!.root.render(make(next)));
+    expect(solids(mounted.scene)[0]).toBe(first);
+    expect(first.geometry).toBe(next);
+    expect(surfaces.size).toBe(1);
+    expect(surfaces.has(original!)).toBe(false);
+  } finally {
+    if (mounted) await act(async () => mounted!.root.unmount());
+    vi.unstubAllGlobals();
+    geometry.dispose();
+    next.dispose();
+  }
+  expect(surfaces.size).toBe(0);
+});
+
+it("prepares on demand, cancels cleanly, and returns the same indexed hit as Three.js", async () => {
+  const { grid, size } = staticBinding.readyHover;
+  const geometry = new three.PlaneGeometry(size, size, grid, grid);
+  const material = new three.MeshBasicMaterial();
+  const mesh = new three.Mesh(geometry, material);
+  const gate = createWorldPickGateV1();
+  const register = vi.spyOn(gate, "register");
+  const picker = createWorldStaticSurfacePickerV1(gate, geometry);
+  const ray = new three.Raycaster(new three.Vector3().fromArray(staticBinding.ray.origin), new three.Vector3().fromArray(staticBinding.ray.direction));
+  const actual: three.Intersection[] = [];
+  try {
+    picker.onSurfaceMesh(mesh);
+    const surface = register.mock.calls[0]![0];
+    expect(surface.snapshot().state).toBe("idle");
+    picker.raycast.call(mesh, ray, actual);
+    expect(actual).toEqual([]);
+    expect(gate.canCancel()).toBe(true);
+    gate.cancel();
+    expect(surface.snapshot().state).toBe("cancelled");
+    expect(gate.progress()).toBeNull();
+    gate.allow("onPointerDown", new Event("pointerdown"));
+    picker.raycast.call(mesh, ray, actual);
+    await vi.waitFor(() => expect(surface.snapshot().state).toBe("ready"), { timeout: 5000 });
+    expect(gate.canCancel()).toBe(false);
+    picker.raycast.call(mesh, ray, actual);
+    const [expected] = ray.intersectObject(mesh);
+    expect(actual).toHaveLength(1);
+    expect(actual[0]!.faceIndex).toBe(expected!.faceIndex);
+    expect(actual[0]!.distance).toBe(staticBinding.ray.distance);
+    expect(actual[0]!.point.distanceTo(expected!.point)).toBeLessThan(1e-10);
+    expect(actual[0]!.uv!.distanceTo(expected!.uv!)).toBeLessThan(1e-10);
+    ray.set(ray.ray.origin.clone().setZ(-4), ray.ray.direction.clone().negate());
+    const culled: three.Intersection[] = [];
+    picker.raycast.call(mesh, ray, culled);
+    expect(culled).toEqual(ray.intersectObject(mesh));
+  } finally {
+    picker.onSurfaceMesh(null);
+    geometry.dispose();
+    material.dispose();
+  }
+});
+
+it("the ordinary detailed node binds only while its shaded surface can answer picks", async () => {
+  const { grid, size } = staticBinding.readyHover;
+  const geometry = new three.PlaneGeometry(size, size, grid, grid);
+  const gate = createWorldPickGateV1();
+  const register = vi.spyOn(gate, "register");
+  vi.stubGlobal("Worker", class {
+    constructor() { throw new Error("Mount must not start preparation"); }
+  });
+  let node: Awaited<ReturnType<typeof mountNode>> | undefined;
+  try {
+    node = await mountNode("opaque", false, false, undefined, { geometry, gate });
+    expect(register).toHaveBeenCalledTimes(1);
+    const first = register.mock.calls[0]![0];
+    const mesh = solids(node.scene)[0]!;
+    expect(mesh.geometry).toBe(geometry);
+    await act(async () => node!.chrome.setSnapshot(chromeOf(["element"], "element")));
+    expect(register).toHaveBeenCalledTimes(1);
+    await act(async () => void node!.root.render(node!.renderNode(true, false)));
+    expect(first.snapshot().fallback).toBe(true);
+    await act(async () => void node!.root.render(node!.renderNode(false, true)));
+    expect(register).toHaveBeenCalledTimes(1);
+    await act(async () => void node!.root.render(node!.renderNode(true)));
+    expect(solids(node.scene)[0]).toBe(mesh);
+    expect(register).toHaveBeenCalledTimes(2);
+    expect(register.mock.calls[1]![0].snapshot().state).toBe("idle");
+    await act(async () => node!.root.unmount());
+    node = undefined;
+    expect(register.mock.calls[1]![0].snapshot().fallback).toBe(true);
+  } finally {
+    if (node) await act(async () => node!.root.unmount());
+    vi.unstubAllGlobals();
+    geometry.dispose();
+  }
 });

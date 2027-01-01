@@ -4,7 +4,7 @@ use super::*;
 use semio_framework_hash::Sha256;
 use semio_s_artifact_draw_drawing_model::{DrawingSceneEffect, DrawingSceneGroup, DrawingSceneShadow};
 
-const RECORDS: &str = "../../🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🧫️fixtures/🔏️digests.json";
+const RECORDS: &str = "../../🧪️tests/🧫️fixtures/🔏️digests.json";
 
 struct Case { key: String, plan: DocumentScenePlan, limits: PdfWriteLimits, images: Vec<std::sync::Arc<semio_framework_pixels::PagedRaster>> }
 
@@ -35,7 +35,7 @@ fn shapes(prefix: &str, fixture: &str) -> Vec<Case> {
 }
 
 fn strokes() -> Vec<Case> {
- let rows: Vec<Value> = serde_json::from_str(fixture_text!("../../🧵️serializers/🧪️tests/🧫️fixtures/✒️stroke-operators/🔣️.json")).unwrap();
+ let rows: Vec<Value> = serde_json::from_str(fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/✒️stroke-operators/🔣️.json")).unwrap();
  rows.iter().map(|row| {
   let stroke: semio_s_artifact_draw_drawing_model::StrokeStyle = serde_json::from_value(row["stroke"].clone()).unwrap();
   let segments = vec![semio_s_artifact_draw_drawing_model::PathSegment::Move { to: [0.0, 0.5] }, semio_s_artifact_draw_drawing_model::PathSegment::Line { to: [2.0, 0.5] }];

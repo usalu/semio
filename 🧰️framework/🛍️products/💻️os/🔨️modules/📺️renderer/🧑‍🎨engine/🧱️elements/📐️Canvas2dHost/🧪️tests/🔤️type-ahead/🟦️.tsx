@@ -2,13 +2,16 @@
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { afterEach, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
+import imeKeys from "../🧫️fixtures/📝️text/ime-keys.json" with { type: "json" };
+import imeHandoff from "../🧫️fixtures/📝️text/ime-handoff.json" with { type: "json" };
 import handoff from "../🧫️fixtures/📝️text/type-ahead-limit.json" with { type: "json" };
-import pan from "../🧫️fixtures/📝️text/type-ahead-pan.json" with { type: "json" };
 import keyboardPlacement from "../🧫️fixtures/📝️text/keyboard-placement.json" with { type: "json" };
 import { canvasSpaceHeldV1, trackCanvasSpaceV1 } from "../../🧭️navigation/🟦️.ts";
 import { CanvasNavigatorV1 } from "../../🗺️navigator/🟦️.tsx";
 import navigatorFocus from "../🧫️fixtures/📝️text/navigator-focus.json" with { type: "json" };
 import lateFocus from "../🧫️fixtures/📝️text/late-focus.json" with { type: "json" };
+import clipboardDraft from "../🧫️fixtures/📝️text/clipboard-draft.json" with { type: "json" };
+import { writeSystemClipboardText } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import cases from "../../../../🧪️tests/🪢️editor-controls/controls.json";
 import corpus from "../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🔤️text-overlay/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import { useRef } from "../../../⚛️react-port/🟦️.ts";
@@ -21,18 +24,22 @@ afterEach(cleanup);
 
 const layers = (textEdit?: unknown, meta: object = { textAhead: true }) => JSON.stringify([{ id: "meta:utility", role: "meta", ...meta, textEdit }]);
 const camera = observedCameraRefV1({ x: 0, y: 0, zoom: 1 });
-const labels = { name: "Drawing", kept: "kept", tooLong: handoff.notice, late: "late", retry: "retry", copy: "copy", discard: "discard" };
+const labels = { name: "Drawing", kept: "kept", tooLong: handoff.notice, late: "late", retry: "retry", resume: "continue editing", copy: "copy", copied: clipboardDraft.copied, copyFailed: clipboardDraft.failed, discard: "discard" };
 
 function Host({ layersJson, onDispatch, onMove }: { readonly layersJson: string; readonly onDispatch: (action: string, args: Record<string, unknown>) => void; readonly onMove?: (x: number, y: number) => void }) {
   const surface = useRef<HTMLDivElement>(null);
-  const typeAhead = useCanvasTypeAheadV1({ surface, camera, ahead: canvasTextAheadV1(layersJson), editing: !!parseCanvas2dTextOverlay(layersJson), labels });
+  const published = parseCanvas2dTextOverlay(layersJson);
+  const typeAhead = useCanvasTypeAheadV1({ surface, camera, ahead: canvasTextAheadV1(layersJson), editing: published !== null, labels });
   const cursor = useCanvasKeyboardCursorV1({ layersJson, camera, pointer: () => ({ pointerDown: (x, y) => onDispatch("down", { x, y }), pointerMove: (x, y) => onDispatch("move", { x, y }), pointerUp: (x, y) => onDispatch("up", { x, y }), pointerInterrupted: () => {}, moveCamera: () => {} }), onFinish: () => {}, onRelease: typeAhead.keyboardRelease });
   return (
     <div ref={surface} tabIndex={0} onKeyDown={cursor.onKeyDown}>
-      <canvas />{cursor.crosshair}
+      <canvas
+        onPointerUp={event => typeAhead.physicalPress("release", event.clientX ?? 0, event.clientY ?? 0)}
+        onDoubleClick={event => typeAhead.physicalPress("double", event.clientX, event.clientY)}
+      />{cursor.crosshair}
       {typeAhead.element}
       {onMove && <CanvasNavigatorV1 layersJson={layersJson} camera={camera} viewport={navigatorFocus.viewport} onMove={onMove} />}
-      <Canvas2dTextOverlay layersJson={layersJson} camera={{ x: 0, y: 0, zoom: 1 }} viewportWidth={800} viewportHeight={600} surface={surface} onDispatch={onDispatch} prepareTyped={typeAhead.prepare} takeTyped={typeAhead.take} />
+      <Canvas2dTextOverlay published={published} camera={{ x: 0, y: 0, zoom: 1 }} viewportWidth={800} viewportHeight={600} surface={surface} onDispatch={onDispatch} prepareTyped={typeAhead.prepare} takeTyped={typeAhead.take} deferTyped={typeAhead.defer} holdsUnsettledText={typeAhead.holdsUnsettledText} />
     </div>
   );
 }
@@ -78,29 +85,6 @@ it("holds the keyboard for a double press on a text alone", () => {
   expect(document.activeElement).toBe(buffer);
 });
 
-it.each([false, true])("does not open type-ahead for a Space-pan (key released first: %s)", (releaseFirst) => {
-  const view = render(<Host layersJson={layers()} onDispatch={vi.fn()} />);
-  const surface = view.container.firstElementChild as HTMLElement;
-  const canvas = surface.querySelector("canvas")!;
-  const buffer = surface.querySelector<HTMLTextAreaElement>("[data-text-ahead]")!;
-  using sqlite = new DatabaseSync(":memory:");
-  const vector = sqlite.prepare("select json_extract(?, '$.to[0]') - json_extract(?, '$.from[0]') as dx").get(JSON.stringify(pan), JSON.stringify(pan)) as { dx: number };
-  expect(vector.dx).toBe(60);
-  const release = trackCanvasSpaceV1(() => surface);
-  surface.focus();
-  fireEvent.keyDown(surface, { key: pan.key });
-  fireEvent.pointerDown(canvas, { button: pan.button, clientX: pan.from[0], clientY: pan.from[1] });
-  fireEvent.pointerMove(canvas, { buttons: 1, clientX: pan.to[0], clientY: pan.to[1] });
-  view.rerender(<Host layersJson={layers()} onDispatch={vi.fn()} />);
-  if (releaseFirst) fireEvent.keyUp(surface, { key: pan.key });
-  fireEvent.pointerUp(canvas, { button: pan.button, clientX: pan.to[0], clientY: pan.to[1] });
-  expect(document.activeElement).not.toBe(buffer);
-  if (!releaseFirst) fireEvent.keyUp(surface, { key: pan.key });
-  expect(document.activeElement).not.toBe(buffer);
-  expect(buffer.closest<HTMLElement>("[data-text-ahead-frame]")?.style.visibility).toBe("hidden");
-  release();
-});
-
 it.each(keyboardPlacement)("only buffers $key after the keyboard cursor places text", ({ key, presses }) => {
   const dispatch = vi.fn();
   const meta = layers(undefined, { utility: "text", textAhead: true, keyboardCursor: { mode: "click", finish: "canvasCommitDraft", escape: "app" } });
@@ -138,7 +122,7 @@ it("takes focus at the release and hands the typed text to the arriving editor",
   expect(onDispatch.mock.calls).toEqual([["textEditInput", { id: "a", value: "Grüße vp" }]]);
 });
 
-it.each(["escape", "discard"] as const)("keeps refused type-ahead available to copy, then dismisses by %s", (choice) => {
+it.each(["escape", "discard"] as const)("keeps refused type-ahead available to copy, then dismisses by %s", async (choice) => {
   const onDispatch=vi.fn(),writeText=vi.fn(async()=>{});
   Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText}});
   const view=render(<Host layersJson={layers()} onDispatch={onDispatch} />);
@@ -153,7 +137,7 @@ it.each(["escape", "discard"] as const)("keeps refused type-ahead available to c
   expect(buffer.value).toBe(handoff.typed);expect(buffer.closest<HTMLElement>("[data-text-ahead-frame]")?.style.visibility).toBe("visible");
   expect(view.container.querySelector('[role="alert"]')?.textContent).toBe(handoff.notice);
   const copy=[...view.container.querySelectorAll("button")].find(button=>button.textContent==="copy")!;
-  fireEvent.pointerDown(copy,{button:0});copy.focus();fireEvent.click(copy);expect(writeText).toHaveBeenCalledWith(handoff.typed);
+  fireEvent.pointerDown(copy,{button:0});copy.focus();await act(async () => void fireEvent.click(copy));expect(writeText).toHaveBeenCalledWith(handoff.typed);
   expect(view.container.querySelector("[data-canvas-text-overlay]")).toBe(editor);
   expect(onDispatch.mock.calls).toEqual([["textEditInput",{id:"a",value:corpus.overlay.value,refused:true}]]);
   if(choice === "escape") fireEvent.keyDown(copy,{key:"Escape"});
@@ -163,7 +147,7 @@ it.each(["escape", "discard"] as const)("keeps refused type-ahead available to c
   expect(document.activeElement).toBe(editor);
 });
 
-it.each(lateFocus.cases)("respects late editor ownership: $name", ({leave,typed,resume}) => {
+it.each(lateFocus.cases)("respects late editor ownership: $name", ({leave,typed,returnToDraft}) => {
   const onDispatch=vi.fn();
   const tree=(edit?:unknown) => <><Host layersJson={layers(edit)} onDispatch={onDispatch} /><button>{lateFocus.outside}</button></>;
   const view=render(tree());fireEvent.pointerUp(view.container.querySelector("canvas")!,{button:0});
@@ -171,14 +155,15 @@ it.each(lateFocus.cases)("respects late editor ownership: $name", ({leave,typed,
   if(typed)fireEvent.input(buffer,{target:{value:lateFocus.typed}});
   const outside=[...view.container.querySelectorAll("button")].find(button=>button.textContent===lateFocus.outside)!;
   if(leave === "pointer")fireEvent.pointerDown(outside,{button:0});outside.focus();
-  if(resume)buffer.focus();
+  if(returnToDraft === "focus")buffer.focus();
+  if(returnToDraft === "retry")fireEvent.click(view.getByRole("button",{name:"retry"}));
   view.rerender(tree(corpus.overlay));
   const editor=view.container.querySelector<HTMLTextAreaElement>("[data-canvas-text-overlay]")!;
-  if(resume) {
+  if(returnToDraft === "retry") {
     expect(document.activeElement).toBe(editor);expect(buffer.value).toBe("");expect(editor.value).toBe(lateFocus.typed);
     expect(onDispatch.mock.calls).toEqual([["textEditInput",{id:"a",value:lateFocus.typed}]]);
   } else {
-    expect(document.activeElement).toBe(outside);expect(buffer.value).toBe(typed ? lateFocus.typed : "");
+    expect(document.activeElement).toBe(returnToDraft === "focus" ? buffer : outside);expect(buffer.value).toBe(typed ? lateFocus.typed : "");
     expect(buffer.closest<HTMLElement>("[data-text-ahead-frame]")?.style.visibility).toBe(typed ? "visible" : "hidden");
     if(typed)expect(view.container.querySelector('[role="alert"]')?.textContent).toBe("late");
     expect(editor.value).toBe(corpus.overlay.value);expect(onDispatch).not.toHaveBeenCalled();
@@ -202,8 +187,13 @@ it("keeps typed text when no editor arrives, offers to copy it and discards on E
     expect(buffer.value).toBe("kept text");
     const [retry, copy] = [...view.container.querySelectorAll("button")];
     expect(copy?.parentElement?.hasAttribute("data-shared-border-wrap")).toBe(true);
-    fireEvent.click(copy!);
+    await act(async () => void fireEvent.click(copy!));
+    expect(view.getByRole("status").textContent).toBe(clipboardDraft.copied);
     expect(writeText).toHaveBeenCalledWith("kept text");
+    writeText.mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"));
+    await act(async () => void fireEvent.click(copy!));
+    expect(view.getByRole("status").textContent).toBe(clipboardDraft.failed);
+    expect(buffer.value).toBe("kept text");
     fireEvent.click(retry!);
     expect(document.activeElement).toBe(buffer);
     expect(view.container.querySelector('[role="alert"]')).toBeNull();
@@ -263,5 +253,98 @@ it("leaves keyboard focus in another pane after the empty buffer expires", () =>
     expect(view.container.querySelector<HTMLElement>("[data-text-ahead-frame]")!.style.visibility).toBe("hidden");
   } finally {
     vi.useRealTimers();
+  }
+});
+
+it("retires queued clipboard work when the draft is discarded", async () => {
+  vi.useFakeTimers();
+  const started = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>();
+  const writeText = vi.fn(async (text: string) => {
+    if (text === clipboardDraft.held) { started.resolve(); await finish.promise; }
+  });
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  const held = writeSystemClipboardText({ dslText: clipboardDraft.held });
+  try {
+    await started.promise;
+    const view = render(<Host layersJson={layers()} onDispatch={vi.fn()} />);
+    fireEvent.pointerUp(view.container.querySelector("canvas")!, { button: 0 });
+    const buffer = view.container.querySelector<HTMLTextAreaElement>("[data-text-ahead]")!;
+    fireEvent.input(buffer, { target: { value: clipboardDraft.draft } });
+    act(() => void vi.advanceTimersByTime(CANVAS_TYPE_AHEAD_MILLISECONDS));
+    fireEvent.click(view.getByRole("button", { name: labels.copy }));
+    fireEvent.keyDown(buffer, { key: "Escape" });
+    finish.resolve();
+    await held;
+    await writeSystemClipboardText({ dslText: clipboardDraft.next });
+    expect(writeText.mock.calls.flat()).toEqual([clipboardDraft.held, clipboardDraft.next]);
+    expect(view.queryByRole("status")).toBeNull();
+  } finally {
+    finish.resolve();
+    await held;
+    if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+    else Reflect.deleteProperty(navigator, "clipboard");
+    vi.useRealTimers();
+  }
+});
+
+it("leaves Escape to an active input method when its key event omits composition state", () => {
+  const view=render(<Host layersJson={layers()} onDispatch={vi.fn()} />);
+  fireEvent.pointerUp(view.container.querySelector("canvas")!,{button:0});
+  const buffer=view.container.querySelector<HTMLTextAreaElement>("[data-text-ahead]")!;
+  fireEvent.compositionStart(buffer);
+  fireEvent.input(buffer,{target:{value:imeKeys.provisional},isComposing:false});
+  fireEvent.keyDown(buffer,{key:"Escape",isComposing:false});
+  using sqlite=new DatabaseSync(":memory:");
+  const expected=sqlite.prepare("select ? as value").get(imeKeys.provisional) as {value:string};
+  expect(document.activeElement).toBe(buffer);
+  expect(buffer.value).toBe(expected.value);
+  expect(buffer.closest<HTMLElement>("[data-text-ahead-frame]")!.style.visibility).toBe("visible");
+  fireEvent.compositionEnd(buffer);
+  fireEvent.keyDown(buffer,{key:"Escape",isComposing:false});
+  expect(document.activeElement).not.toBe(buffer);
+  expect(buffer.value).toBe(expected.value);
+});
+
+it.each(imeHandoff.cases)("preserves the composing input for $name", ({ interim, intermediate, committed, boundary, live, limit, expected }) => {
+  const onDispatch = vi.fn();
+  const view = render(<Host layersJson={layers()} onDispatch={onDispatch} />);
+  const buffer = view.container.querySelector<HTMLTextAreaElement>("[data-text-ahead]")!;
+  fireEvent.pointerUp(view.container.querySelector("canvas")!, { button: 0 });
+  fireEvent.compositionStart(buffer);
+  fireEvent.input(buffer, { target: { value: interim }, isComposing: true });
+  view.rerender(<Host layersJson={layers({ ...corpus.overlay, live, ...(limit === null ? {} : { limit }) })} onDispatch={onDispatch} />);
+  expect(document.activeElement).toBe(buffer);
+  expect(buffer.value).toBe(interim);
+  expect(onDispatch).not.toHaveBeenCalled();
+
+  if (boundary === "continue") fireEvent.input(buffer, { target: { value: committed }, isComposing: false });
+  fireEvent.compositionEnd(buffer);
+  expect(document.activeElement).toBe(buffer);
+  expect(onDispatch).not.toHaveBeenCalled();
+  if (intermediate) {
+    fireEvent.input(buffer, { target: { value: intermediate }, inputType: "insertCompositionText", isComposing: false });
+    expect(document.activeElement).toBe(buffer);
+    expect(onDispatch).not.toHaveBeenCalled();
+  }
+  if (boundary === "continue") fireEvent.click(view.getByRole("button", { name: labels.resume }));
+  else {
+    if (boundary === "withdrawn") view.rerender(<Host layersJson={layers()} onDispatch={onDispatch} />);
+    if (boundary === "replacement") view.rerender(<Host layersJson={layers({ ...corpus.overlay, id: "replacement" })} onDispatch={onDispatch} />);
+    fireEvent.input(buffer, { target: { value: committed }, isComposing: false });
+  }
+
+  if (expected === null) {
+    expect(buffer.value).toBe(committed);
+    const inputs = onDispatch.mock.calls.filter(([action]) => action === "textEditInput");
+    if (boundary === "refused") expect(inputs).toEqual([["textEditInput", expect.objectContaining({ id: corpus.overlay.id, value: corpus.overlay.value, refused: true })]]);
+    else expect(inputs).toHaveLength(0);
+  } else {
+    const editor = view.container.querySelector<HTMLTextAreaElement>("[data-canvas-text-overlay]")!;
+    expect(document.activeElement).toBe(editor);
+    expect(editor.value).toBe(expected);
+    expect(buffer.value).toBe("");
+    expect(onDispatch.mock.calls).toEqual([["textEditInput", expect.objectContaining({ id: corpus.overlay.id, value: expected })]]);
+    if (live) expect(onDispatch.mock.calls[0]?.[1]).toMatchObject({ typing: corpus.overlay.id, selection: [expected.length, expected.length] });
   }
 });

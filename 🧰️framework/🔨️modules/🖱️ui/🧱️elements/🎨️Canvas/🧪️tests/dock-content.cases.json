@@ -2,7 +2,8 @@
   {
     "layout": "document",
     "start": 24,
-    "end": 18
+    "end": 18,
+    "inactiveTab": "other-document"
   },
   {
     "layout": "edgeless",

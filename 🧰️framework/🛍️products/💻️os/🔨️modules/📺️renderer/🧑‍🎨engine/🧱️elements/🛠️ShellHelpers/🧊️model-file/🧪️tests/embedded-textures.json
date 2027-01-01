@@ -1,0 +1,55 @@
+{
+  "binaryTextureOffset": 1048576,
+  "inlineTextureOffset": 5,
+  "cases": [
+    {
+      "name": "distant PNG in the BIN chunk",
+      "storage": "binary",
+      "mime": "image/png",
+      "extent": null,
+      "accepted": true
+    },
+    {
+      "name": "PNG in BIN declared as JPEG",
+      "storage": "binary",
+      "mime": "image/jpeg",
+      "extent": null,
+      "accepted": false
+    },
+    {
+      "name": "truncated PNG in BIN",
+      "storage": "binary",
+      "mime": "image/png",
+      "extent": 7,
+      "accepted": false
+    },
+    {
+      "name": "PNG at an unaligned offset in a data buffer",
+      "storage": "data-buffer",
+      "mime": "image/png",
+      "extent": null,
+      "accepted": true
+    },
+    {
+      "name": "PNG in a data buffer declared as JPEG",
+      "storage": "data-buffer",
+      "mime": "image/jpeg",
+      "extent": null,
+      "accepted": false
+    },
+    {
+      "name": "PNG in an image data URI",
+      "storage": "data-image",
+      "mime": "image/png",
+      "extent": null,
+      "accepted": true
+    },
+    {
+      "name": "data URI PNG declared as JPEG",
+      "storage": "data-image",
+      "mime": "image/jpeg",
+      "extent": null,
+      "accepted": false
+    }
+  ]
+}

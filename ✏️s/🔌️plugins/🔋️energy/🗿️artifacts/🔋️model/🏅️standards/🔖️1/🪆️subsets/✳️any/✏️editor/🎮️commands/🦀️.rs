@@ -81,6 +81,13 @@ pub const RESULT_EXPORT_FORMATS: &[(&str, &str, &str)] = &[("csv", "stdio.csv", 
 pub const CREATE_ENTITY_ACTION_ID: &str = "create-entity";
 pub const DELETE_ENTITY_ACTION_ID: &str = "delete-entity";
 pub const SET_ENTITY_FIELD_ACTION_ID: &str = "set-entity-field";
+/// 🌡️ A thermostat throttle entry must be a finite number.
+pub const STALE_INPUT_CODE: &str = "energy.input.stale";
+pub const STALE_INPUT_EN: &str = "The value changed. Review it and try again.";
+pub const STALE_INPUT_DE: &str = "Der Wert wurde geändert. Prüfen Sie ihn und versuchen Sie es erneut.";
+pub const THERMOSTAT_THROTTLE_CODE: &str = "energy.thermostat.invalid-throttle";
+pub const THERMOSTAT_THROTTLE_EN: &str = "Enter a finite thermostat throttle range.";
+pub const THERMOSTAT_THROTTLE_DE: &str = "Geben Sie einen endlichen Thermostat-Regelbereich ein.";
 /// 🌬️ The fan efficiency edit cannot be applied outside its model range.
 pub const FAN_EFFICIENCY_CODE: &str = "energy.ventilation.invalid-fan-efficiency";
 /// 🌬️ English guidance for the refused edit.
@@ -367,7 +374,7 @@ pub enum EnergyModelEditorCommand {
     DeleteEntity { target: String },
     /// ✏️ One field of any entity, addressed by target id; `value` is the control's text.
     #[dsl(key = "set-entity-field")]
-    SetEntityField { target: String, field: String, value: String },
+    SetEntityField { target: String, field: String, value: String, typed: Option<String>, held: Option<String>, unit: Option<String>, original: Option<String> },
     /// 📚️ One sourced library entry, named in `language`, into the zone `parent` when it needs one.
     #[dsl(key = "insert-library-item")]
     InsertLibraryItem { item: String, parent: String, language: String },
@@ -592,6 +599,7 @@ pub mod args_bridge {
     }
 
     pub fn command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<Command, Fault> {
+        let raw_args = args;
         let converted = crate::display_units::in_si(args);
         let args = converted.as_ref().or(args);
         let text_or = |key: &str, fallback: &str| text(args, key).unwrap_or_else(|| fallback.to_string());
@@ -619,6 +627,13 @@ pub mod args_bridge {
             }
             super::SET_THERMOSTAT_SETPOINTS_ACTION_ID => {
                 let edited = text(args, "field");
+                let invalid_throttle = ["heatingThrottleRangeK", "coolingThrottleRangeK"].into_iter().any(|key| {
+                    let submitted = if edited.as_deref() == Some(key) { Some("value") } else if edited.is_none() && field(args, key).is_some() { Some(key) } else { None };
+                    submitted.is_some_and(|key| number(args, key).is_none_or(|value| !value.is_finite()))
+                });
+                if invalid_throttle {
+                    return Err(super::refusal(super::THERMOSTAT_THROTTLE_CODE, super::THERMOSTAT_THROTTLE_EN, super::THERMOSTAT_THROTTLE_DE));
+                }
                 let merged = |key: &str, fallback: f64| if edited.as_deref() == Some(key) { number(args, "value").unwrap_or(fallback) } else { f64_or(key, fallback) };
                 Command::SetThermostatSetpoints {
                     thermostat: u32_or("thermostat", u32_or("id", 0)),
@@ -680,7 +695,7 @@ pub mod args_bridge {
             super::SET_CAMERA_ACTION_ID => Command::SetCamera { camera: camera_pose_json(args).unwrap_or_default() },
             super::CREATE_ENTITY_ACTION_ID => Command::CreateEntity { family: text_or("family", ""), name: text_or("name", ""), parent: text_or("parent", "") },
             super::DELETE_ENTITY_ACTION_ID => Command::DeleteEntity { target: text_or("target", "") },
-            super::SET_ENTITY_FIELD_ACTION_ID => Command::SetEntityField { target: text(args, "target").unwrap_or_else(|| text_or("id", "")), field: text_or("field", ""), value: text(args, "value").or_else(|| flag(args, "value").map(|flag| flag.to_string())).unwrap_or_default() },
+            super::SET_ENTITY_FIELD_ACTION_ID => Command::SetEntityField { target: text(args, "target").unwrap_or_else(|| text_or("id", "")), field: text_or("field", ""), value: text(args, "value").or_else(|| flag(args, "value").map(|flag| flag.to_string())).unwrap_or_default(), typed: text(raw_args, "value"), held: text(raw_args, "held"), unit: text(raw_args, "unit"), original: text(raw_args, "original") },
             super::INSERT_LIBRARY_ITEM_ACTION_ID => Command::InsertLibraryItem { item: text_or("item", ""), parent: text_or("parent", ""), language: text_or("language", "") },
             super::POINTER_DOWN_ACTION_ID => {
                 let (x, y, z, units_per_pixel, free) = pointer(args);
@@ -1088,3 +1103,17 @@ impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Ener
  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,semio_framework_value::ValueError>{semio_framework_dsl_record::BorrowedDslVariants::projected_borrowed_variant_key(self,path,index)}
 }
 pub static ENERGY_ORIGINAL_ACTION_FACTORY:original_action::EnergyActionFactory<EnergyModelEditorCommand,semio_s_artifact_energy_model_mutations::EnergyModelMutation>=original_action::EnergyActionFactory::new();
+
+#[cfg(test)]
+#[test]
+fn ip_entity_action_retains_text_and_exact_baseline_in_binary_command() {
+    use protocol::OpBinary;
+    use semio_framework_value::DslValue;
+    let entries = [("field", "design_flow_m3_s"), ("held", "0.4444444408428"), ("id", "64"), ("original", "0.000123456789123"), ("unit", "airFlowHourly"), ("value", "1.25")];
+    let args = DslValue::Object(entries.into_iter().map(|(key, value)| (key.into(), DslValue::String(value.into()))).collect());
+    let command = args_bridge::command_from_action(SET_ENTITY_FIELD_ACTION_ID, Some(&args)).unwrap();
+    let wire = command.encode_op().unwrap();
+    assert_eq!(EnergyModelEditorCommand::decode_op(&wire).unwrap(), command);
+    assert!(matches!(command, EnergyModelEditorCommand::SetEntityField { target, field, value, typed: Some(typed), held: Some(held), unit: Some(unit), original: Some(original) }
+        if value == "2.1237634944" && target == "64" && field == "design_flow_m3_s" && typed == "1.25" && held == "0.4444444408428" && unit == "airFlowHourly" && original == "0.000123456789123"));
+}

@@ -1,3 +1,4 @@
+export { parseMediaExportPort, qualifyMediaExportPort } from "./🎞️media-port-scope/🟦️.ts";
 /** 🧾️ The app channel client: the typed facade over one plugin instance's app channel, a thin composer over the collaborators that own its lifecycle, request correlation, outcome pump, document pack cache and command families.
  *
  * 🧱️ The children own the rest: `🏷️codec-primitives`, `🎛️command-codec`, `🎞️frame-codec`, `📋️report-decoders`, `🔢️request-sequence` (channel version admission and request sequence), `🗃️archive-load-host`, `🔌️channel-lifecycle`, `📮️reply-ledger`, `📦️document-pack-cache`, `📣️unsolicited-feed`, `🏠️local-interaction-query`, `🔁️outcome-pump`, `🧯️reply-faults`, `🪪️document-reads`, `🧳️archive-transfer`, `🎚️interaction-commands`, `🎬️media-commands`, `⚖️replication-commands` and `🎫️transaction-commands`.

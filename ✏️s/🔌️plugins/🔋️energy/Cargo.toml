@@ -17,6 +17,7 @@ members = [
     "🔨️modules/⚡️simulation/⚙️engine/🌫️evaporative/📦️packages/🦀️rust",
     "🔨️modules/⚡️simulation/⚙️engine/🌬️air_system/📦️packages/🦀️rust",
     "🔨️modules/⚡️simulation/⚙️engine/🌰️kernel/📦️packages/🦀️rust",
+    "🔨️modules/⚡️simulation/⚙️engine/🌰️kernel/🧾️coverage/📦️packages/🦀️rust",
     "🔨️modules/⚡️simulation/⚙️engine/🎛️controls/📦️packages/🦀️rust",
     "🔨️modules/⚡️simulation/⚙️engine/🎬️scene/📦️packages/🦀️rust",
     "🔨️modules/⚡️simulation/⚙️engine/🏛️bestest/📦️packages/🦀️rust",
@@ -199,6 +200,9 @@ path = "🔨️modules/⚡️simulation/⚙️engine/💯️ideal_hvac/📦️pa
 
 [workspace.dependencies.semio-s-plugin-energy-engine-kernel]
 path = "🔨️modules/⚡️simulation/⚙️engine/🌰️kernel/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-energy-engine-kernel-coverage]
+path = "🔨️modules/⚡️simulation/⚙️engine/🌰️kernel/🧾️coverage/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-plugin-energy-engine-material]
 path = "🔨️modules/⚡️simulation/⚙️engine/🧱️material/📦️packages/🦀️rust"

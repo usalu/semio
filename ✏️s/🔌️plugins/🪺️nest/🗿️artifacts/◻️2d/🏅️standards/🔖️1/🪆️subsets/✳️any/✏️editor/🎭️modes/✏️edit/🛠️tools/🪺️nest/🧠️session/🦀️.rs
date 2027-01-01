@@ -9,6 +9,10 @@ use semio_s_plugin_nest_engine::planar::{Amendment, InstanceId, NestMetrics, Nes
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+#[path = "🗺️mapping/🦀️.rs"]
+mod mapping;
+use mapping::ProblemMappingPreparation;
+
 #[path = "🔄️rebind/🦀️.rs"]
 mod rebind;
 use rebind::{RebindStep, RetainedRebind, RetainedReplay, RetiringRebind};
@@ -74,24 +78,22 @@ fn same_stock_problem(a: &Nest2dStock, b: &Nest2dStock) -> bool {
         && a.material == b.material && a.thickness == b.thickness && a.grain_degrees == b.grain_degrees && a.remnant == b.remnant && a.margin == b.margin
 }
 
+fn same_model_rules(a: &Nest2dRules, b: &Nest2dRules) -> bool {
+    let Nest2dRules { spacing, kerf, objective, part_in_hole, common_line, guillotine, start_corner, work_limit: _, seed, search_lanes, curve_tolerance, linear } = a;
+    *spacing == b.spacing && *kerf == b.kerf && objective == &b.objective && *part_in_hole == b.part_in_hole
+        && *common_line == b.common_line && *guillotine == b.guillotine && start_corner == &b.start_corner
+        && *seed == b.seed && *search_lanes == b.search_lanes && *curve_tolerance == b.curve_tolerance && linear == &b.linear
+}
+
 fn same_problem(a: &Nest2dSnapshot, b: &Nest2dSnapshot) -> bool {
-    a.rules == b.rules && a.parts.len() == b.parts.len() && a.stock.len() == b.stock.len()
+    same_model_rules(&a.rules, &b.rules) && a.parts.len() == b.parts.len() && a.stock.len() == b.stock.len()
         && a.parts.iter().zip(&b.parts).all(|(old, new)| same_part_problem(old, new))
         && a.stock.iter().zip(&b.stock).all(|(old, new)| same_stock_problem(old, new))
 }
 
 /// 🗺️ Where each part and stock index of `old` lies in `new`, matched by id.
 fn mapping(old: &Nest2dSnapshot, new: &Nest2dSnapshot) -> ProblemMapping {
-    ProblemMapping {
-        parts: map_inventory_ids(old.parts.iter().map(|part| part.id.as_str()), new.parts.iter().map(|part| part.id.as_str())),
-        stock: map_inventory_ids(old.stock.iter().map(|stock| stock.id.as_str()), new.stock.iter().map(|stock| stock.id.as_str())),
-    }
-}
-
-fn map_inventory_ids<'a>(old: impl Iterator<Item = &'a str>, new: impl Iterator<Item = &'a str>) -> Vec<Option<u32>> {
-    let mut indices = BTreeMap::new();
-    for (index, id) in new.enumerate() { indices.entry(id).or_insert_with(|| u32::try_from(index).ok()); }
-    old.map(|id| indices.get(id).copied().flatten()).collect()
+    ProblemMappingPreparation::default().advance(old, new, &mut || false).expect("uncapped catalog mapping finishes")
 }
 
 /// 🧠️ One live run.
@@ -285,7 +287,8 @@ impl Nest2dNestSession {
             same_problem(&self.base, base) && self.base.placements == base.placements && self.base.waiting_reservations == base.waiting_reservations
         });
         let solver_changed = self.pending_held.is_some() || (self.pending_base.is_some() && !same_input);
-        self.done &= !solver_changed;
+        let budget_changed = self.pending_base.as_ref().is_some_and(|base| base.rules.work_limit != self.base.rules.work_limit);
+        self.done &= !(solver_changed || budget_changed);
         if solver_changed && self.retained_start { self.preparing = true; self.refusal = None; }
         if let Some(base) = self.pending_base.take() {
             if same_input {
@@ -352,7 +355,7 @@ impl Nest2dNestSession {
             return true;
         }
         if let Some(nester) = self.nester.as_mut().filter(|_| !self.done) {
-            nester.step(should_yield);
+            nester.step_with_work_limit(self.base.rules.work_limit, should_yield);
             self.done = nester.metrics().phase == NestPhase::Done;
             changed = true;
         }

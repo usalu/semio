@@ -67,5 +67,38 @@
       "import-interrupted:first.png",
       "finish:first.png"
     ]
+  },
+  {
+    "name": "a completed import remains successful when cancellation stops the rest of the batch",
+    "active": true,
+    "retireDuringSend": false,
+    "refused": false,
+    "abortAfterCommit": true,
+    "files": [
+      "first.png",
+      "second.png"
+    ],
+    "events": [
+      "track:first.png",
+      "show:raster.imported",
+      "finish:first.png"
+    ],
+    "noticeHex": "010f7261737465722e696d706f7274656401011110010704636f64650600"
+  },
+  {
+    "name": "an unpublished import interrupts the batch even after cancellation",
+    "active": true,
+    "retireDuringSend": false,
+    "refused": false,
+    "publicationUnavailable": true,
+    "files": [
+      "first.png",
+      "second.png"
+    ],
+    "events": [
+      "track:first.png",
+      "import-interrupted:first.png",
+      "finish:first.png"
+    ]
   }
 ]

@@ -96,6 +96,7 @@ Feature: Apply every typed puzzle5d assembly mutation twice — once in Rust, on
       | rotate-part3d                 | 🔃rotate-part3d/🔄️half-turn-about-z                     |
       | scale-part3d                  | 📏scale-part3d/📏️uniform-double                         |
       | change-part3d-mesh            | 🧱change-part3d-mesh/🕸️repoints-mesh                    |
+      | select-part3d-representation  | 🎯select-part3d-representation/🎯️selects-alternate     |
       | edit-part3d-label             | 🖋️edit-part3d-label/🔤️relabels-part-a                  |
       | change-part-kind              | 🏗️change-part-kind/🏷️reassigns-kind                     |
       | change-part-anchor            | ⚓change-part-anchor/⚓️fixed-to-derived                 |
@@ -156,6 +157,7 @@ Feature: Apply every typed puzzle5d assembly mutation twice — once in Rust, on
       | rotate-part3d                 | 🔃rotate-part3d/🔄️half-turn-about-z                     |
       | scale-part3d                  | 📏scale-part3d/📏️uniform-double                         |
       | change-part3d-mesh            | 🧱change-part3d-mesh/🕸️repoints-mesh                    |
+      | select-part3d-representation  | 🎯select-part3d-representation/🎯️selects-alternate     |
       | edit-part3d-label             | 🖋️edit-part3d-label/🔤️relabels-part-a                  |
       | change-part-kind              | 🏗️change-part-kind/🏷️reassigns-kind                     |
       | change-part-anchor            | ⚓change-part-anchor/⚓️fixed-to-derived                 |

@@ -1,0 +1,1 @@
+{"request":11,"sourceEpoch":4,"sequence":1,"cases":[{"stage":"beforePositive","ready":false},{"stage":"positiveBeforeReturn","ready":false},{"stage":"foreignReturn","ready":false},{"stage":"exactReturn","ready":true},{"stage":"leased","ready":false}]}

@@ -1,0 +1,273 @@
+{
+  "instance": 9,
+  "visual": 43,
+  "layers": [
+    {"revision": 8, "id": "layer", "name": "First name", "recomputed": 1},
+    {"revision": 9, "id": "layer", "name": "Renamed during rebuild", "recomputed": 2},
+    {"revision": 9, "id": "layer", "name": "Renamed during rebuild", "recomputed": 2},
+    {"revision": 10, "id": "replacement", "name": "Replaced during rebuild", "recomputed": 3}
+  ],
+  "pointOption": "canvas-outline-page-down",
+  "textTargets": {
+    "layers": [
+      {
+        "id": "external",
+        "kind": "text",
+        "content": "car",
+        "x": 40,
+        "y": 30,
+        "size": 10,
+        "matrix": [
+          1,
+          0,
+          0,
+          1,
+          100,
+          -10
+        ]
+      },
+      {
+        "id": "group",
+        "kind": "group",
+        "matrix": [
+          0,
+          1,
+          -1,
+          0,
+          100,
+          60
+        ],
+        "children": [
+          {
+            "id": "compose",
+            "kind": "text",
+            "content": "é\n長い",
+            "x": 5,
+            "y": -4,
+            "size": 10,
+            "matrix": [
+              2,
+              0,
+              0,
+              1,
+              6,
+              8
+            ]
+          },
+          {
+            "id": "locked",
+            "kind": "text",
+            "content": "locked",
+            "x": 80,
+            "y": 90,
+            "size": 20,
+            "locked": true
+          }
+        ]
+      },
+      {
+        "id": "hidden",
+        "kind": "group",
+        "visible": false,
+        "children": [
+          {
+            "id": "covered",
+            "kind": "text",
+            "content": "suppressed",
+            "x": 20,
+            "y": 10,
+            "size": 8
+          }
+        ]
+      }
+    ],
+    "first": [
+      [
+        72,
+        48,
+        108,
+        104
+      ],
+      [
+        119,
+        8,
+        161,
+        32
+      ]
+    ],
+    "changed": {
+      "id": "compose",
+      "content": "é\n長い\n"
+    },
+    "after": [
+      [
+        60,
+        48,
+        108,
+        104
+      ],
+      [
+        119,
+        8,
+        161,
+        32
+      ]
+    ]
+  },
+  "transformedExtent": {
+    "outer": [0, 1, -1, 0, 1800, 1200],
+    "inner": [2, 0, 0, 3, 200, 100],
+    "path": [10, 20, 20, 40],
+    "expected": [1640, 1460],
+    "rootCount": 8193,
+    "initial": [
+      [0, 800, 400],
+      [4096, 1500, 300],
+      [8192, 900, 1200]
+    ],
+    "updates": [
+      {
+        "slot": 4096,
+        "corner": [500, 1000],
+        "maximum": [900, 1200]
+      },
+      {
+        "slot": 8192,
+        "corner": [300, 200],
+        "maximum": [800, 1000]
+      },
+      {
+        "slot": 0,
+        "corner": [0, 0],
+        "maximum": [500, 1000]
+      }
+    ]
+  },
+  "viewportMemo": {
+    "frames": [
+      {
+        "build": 1,
+        "roots": [
+          [
+            100,
+            40
+          ],
+          [
+            80,
+            60
+          ]
+        ],
+        "dirty": [],
+        "expected": [
+          100,
+          60
+        ],
+        "measured": 2
+      },
+      {
+        "build": 1,
+        "roots": [
+          [
+            100,
+            40
+          ],
+          [
+            80,
+            60
+          ]
+        ],
+        "dirty": [],
+        "expected": [
+          100,
+          60
+        ],
+        "measured": 2
+      },
+      {
+        "build": 2,
+        "roots": [
+          [
+            30,
+            20
+          ],
+          [
+            80,
+            60
+          ]
+        ],
+        "dirty": [
+          0
+        ],
+        "expected": [
+          80,
+          60
+        ],
+        "measured": 3
+      },
+      {
+        "build": 3,
+        "roots": [
+          [
+            30,
+            20
+          ],
+          [
+            80,
+            60
+          ]
+        ],
+        "dirty": [],
+        "artboard": [
+          200,
+          150
+        ],
+        "expected": [
+          200,
+          150
+        ],
+        "measured": 3
+      },
+      {
+        "build": 4,
+        "roots": [
+          [
+            30,
+            20
+          ],
+          [
+            80,
+            60
+          ]
+        ],
+        "dirty": [],
+        "expected": [
+          80,
+          60
+        ],
+        "measured": 5
+      },
+      {
+        "build": 5,
+        "roots": [],
+        "dirty": [],
+        "expected": [
+          1024,
+          1024
+        ],
+        "measured": 5
+      }
+    ]
+  },
+  "selectionFit": {
+    "artwork": [
+      {"id":"editable", "bounds":[10,20,45,65], "locked":false},
+      {"id":"pinned", "bounds":[240,180,310,230], "locked":true},
+      {"id":"untouched", "bounds":[900,900,1200,1200], "locked":false}
+    ],
+    "cases": [
+      {"selection":["pinned"], "handles":null, "frame":[240,180,310,230]},
+      {"selection":["editable","pinned"], "handles":[10,20,45,65], "frame":[10,20,310,230]},
+      {"selection":["editable"], "handles":[10,20,45,65], "frame":[10,20,45,65]}
+    ]
+  }
+}

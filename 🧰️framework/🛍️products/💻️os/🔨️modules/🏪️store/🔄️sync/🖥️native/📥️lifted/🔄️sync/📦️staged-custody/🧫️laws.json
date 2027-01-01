@@ -1,6 +1,27 @@
 {
-  "scope": {"document": "document-a", "generation": 7, "pick": "pick-1"},
+  "scope": {
+    "document": "document-a",
+    "generation": 7,
+    "pick": "pick-1"
+  },
   "operation": "mutation-1",
   "bytes": "catalog mesh fixture",
-  "events": ["admit", "bind", "secure", "accepted", "persisted"]
+  "events": [
+    "admit",
+    "bind",
+    "secure",
+    "accepted",
+    "persisted"
+  ],
+  "registration": {
+    "foreignBinding": "refuse",
+    "aliasScope": "refuse",
+    "beforePersistence": "retained",
+    "afterExactPersistence": "revoked",
+    "inFlightRead": "retained",
+    "handback": "sameGuard",
+    "orphan": "retained",
+    "unrootedJoin": "refuse",
+    "rootedJoin": "sameGuard"
+  }
 }

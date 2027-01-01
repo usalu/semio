@@ -21,6 +21,28 @@ pub mod archive_roster;
 #[path = "📋️retained-byte-plan.rs"]
 pub mod retained_byte_plan;
 
+#[path = "📥️verified-blob.rs"]
+pub mod verified_blob;
+
+#[path = "📂️range-source-probe.rs"]
+pub mod range_source_probe;
+
+#[path = "🧰️range-read-driver.rs"]
+pub mod range_read_driver;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🧵️range-read-job.rs"]
+pub mod range_read_job;
+
+#[path = "📤️range-collector.rs"]
+pub mod range_collector;
+
+#[path = "📤️range-handback.rs"]
+pub mod range_handback;
+
+#[path = "📥️range-recipient.rs"]
+pub mod range_recipient;
+
 #[cfg(test)]
 #[path = "🔏️committed-evidence.rs"]
 mod committed_evidence;

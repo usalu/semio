@@ -8,7 +8,7 @@ import { landChangesetV1,readLandPolicyV1 } from "../../../../../../../🧰️fr
 import { withStageOverlayV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts";
 import { stageClosedLockInputsV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🧺️batch-input/🟦️.ts";
 import { readCheckoutSnapshotTableV1,withCheckoutSnapshotV1,withExistingCheckoutSnapshotV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
-import { bimCandidateLedgerV1,publishBimCandidateReceiptV1,restoreCandidateDependencyLinksV1 } from "./bim-candidate-ledger.ts";
+import { bimCandidateLedgerV1,publishBimCandidateReceiptV1,withCandidateDependencyLinksV1 } from "./bim-candidate-ledger.ts";
 import { verifyFrozenLockInputsV1 } from "./bim-frozen-lock.ts";
 
 const generated=fileURLToPath(new URL("./🗑️generated/",import.meta.url));
@@ -85,13 +85,12 @@ try {
       {journal:null},async (overlay,changeset)=>{
         const baseline=await readCheckoutSnapshotTableV1(held.root);
         const expected=await bimCandidateLedgerV1(baseline,changeset,signal);
-        await restoreCandidateDependencyLinksV1(overlay,baseline,signal);
-        return withCheckoutSnapshotV1({workspace:overlay,environment,signal,entries:expected.entries,omitGeneratedOutputs:true,settle:false,
+        return withCandidateDependencyLinksV1(overlay,baseline,signal,()=>withCheckoutSnapshotV1({workspace:overlay,environment,signal,entries:expected.entries,omitGeneratedOutputs:true,settle:false,
           expectedDigest:expected.digest,onProgress:event=>console.log(event.text)},async snapshot=>{
           assert.equal(snapshot.digest,expected.digest,"Assembled candidate differs from the exact selected ledger");
           return {schema:"semio.bim.candidate-source/v1",sourceCut:held.digest,closure:anchor.closure,reportPin,reviewPin,
             followups:followups.map(({receipt})=>receipt),origin:snapshot.origin,root:snapshot.root,digest:snapshot.digest,files:snapshot.files,links:snapshot.links};
-        });
+        }));
       },selection);
   });
   if(result){

@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "budget",
+    "main",
+    "other",
+    "bytesPerPixel",
+    "allocations",
+    "expectedDisposalsAfterEviction"
+  ],
+  "properties": {
+    "budget": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "main": {
+      "$ref": "#/definitions/image"
+    },
+    "other": {
+      "$ref": "#/definitions/image"
+    },
+    "bytesPerPixel": {
+      "const": 4
+    },
+    "allocations": {
+      "type": "object",
+      "required": [
+        "immutable",
+        "unownedFrames"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "immutable": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unownedFrames": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "expectedDisposalsAfterEviction": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "definitions": {
+    "image": {
+      "type": "object",
+      "required": [
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

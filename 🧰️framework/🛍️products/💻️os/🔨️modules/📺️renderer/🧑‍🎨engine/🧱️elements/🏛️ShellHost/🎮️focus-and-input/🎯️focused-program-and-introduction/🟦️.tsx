@@ -38,18 +38,18 @@ import type { ShellCoreAfterPluginLifecycle } from "../../🚀️plugin-lifecycl
  */
 export function useFocusedProgramAndIntroductionState({ core }: { readonly core: ShellCoreAfterPluginLifecycle }) {
   const {
-    surfaceSessionFactories, brand, suppressAutoIntroduction, scope, hostMode, shellState, dispatch, utilityGenerationByWindowRef, localInteraction,
+    surfaceSessionFactories, brand, suppressAutoIntroduction, scope, hostMode, shellState, dispatch, utilityGenerationByWindowRef, programInteractions,
     historyStore, historyOrderByProgramRef, loadedPlugins, session, uiLocale, uiTerminology, refreshHistorySnapshot,
     toolMeasuresByToolId, panelBodyStoreByKey, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey,
     activeUtilityByWindowId, activeToolId, expandedCommandId, commandStagedArgsByCommandId, activeWindowId,
-    extraWindowInstances, introductionStepIndex, introductionCompletedInteractions, overlayDialog, tutorialPlaying,
+    extraWindowInstances, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying,
     tutorialRecording, contributorInstancesRef, contributorPassesRef, externalSlotNodesRef, extraWindowInstancesRef,
     dropForRetiredInstance, sessionRef, builtNodeStoreCacheRef, backboneWorkerRef, backboneWorkerStreamsDetachRef,
     setAgentBridgeCensus, identity, identityRef, identityOffline, hubSessionRefused, hubSessionPortRef,
     hubSessionCapability, directoryHomeOwnerRef, directoryHomeRetirementRef, uiLocaleRef, uiTerminologyRef,
     retireDirectoryHomeOwner, backgroundSpaceIndexSessionsRef, closeDocumentRef, documentAttachmentLanesRef,
     spaceArtifactCreationOwnersRef, extensionFetchAbortRef, segmentedDownloadAbortRef, openDocumentSessionsRef,
-    isCurrentDialogOrigin, closeOwnedDialog, browserActorUiByRuntimeKeyRef, loadedPluginsRef, pluginArtifactRebuiltAtRef,
+    browserActorUiByRuntimeKeyRef, loadedPluginsRef, pluginArtifactRebuiltAtRef,
     registry, primaryPluginId, pluginSource, installPlugin, reloadPlugin, uninstallPlugin
   } = core;
   const panel = useMemo(() => (session ? parsePanelState(session.viewState) : null), [session?.viewState.panelJson]);
@@ -58,6 +58,9 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
   const spawnedAppsRef = useRef<readonly SpawnedAppEntry[]>([]);
   core.spawnedAppsRef = spawnedAppsRef;
   spawnedAppsRef.current = panel?.spawnedApps ?? [];
+  useLayoutEffect(() => {
+    programInteractions.retain(session === null ? [] : [session, ...spawnedAppsRef.current]);
+  }, [programInteractions, session, panel]);
   const spawnedWorkspacesRef = core.spawnedWorkspacesRef;
   const workspaceBindingsRef = useRef<readonly SpawnedAppEntry[]>([]);
   const liveBindings = panel?.spawnedApps ?? [];
@@ -322,5 +325,5 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
       delete (globalThis as { __semioInputLedger?: unknown }).__semioInputLedger;
     };
   }, [tutorialRecorderAvailable]);
-  return { toolRegisters, utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef, openDocumentSessionsRef, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, uiLocaleRef, uiTerminologyRef, activeSpawnedEntry, spawnedIds, spawnedRosterKey, activeSpawnedApp, focusedProgram, boardSessionFactory, focusedApp, focusedSpawnedId, focusedPanelBodyStores, toolRunPanelNode, focusedModeId, focusedHistoryV1, historyCanUndo, historyCheckpointId, historyUndoBlock, historyRedoBlock, focusedTimeTravel, focusedReprojection, focusedHistoryEntries, timeTravelIndicator, focusedWindowInstancesRef, activeIntroduction, activeTutorials, tutorialRecorderAvailable, inputLedgerRef, refusalNoticeThrottleRef, hubIdentityGateRef, hubIdentitySettleRef, registerRevision, utilityGenerationFor };
+  return { toolRegisters, utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, session, sessionRef, loadedPluginsRef, programInteractions, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef, openDocumentSessionsRef, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, uiLocaleRef, uiTerminologyRef, activeSpawnedEntry, spawnedIds, spawnedRosterKey, activeSpawnedApp, focusedProgram, boardSessionFactory, focusedApp, focusedSpawnedId, focusedPanelBodyStores, toolRunPanelNode, focusedModeId, focusedHistoryV1, historyCanUndo, historyCheckpointId, historyUndoBlock, historyRedoBlock, focusedTimeTravel, focusedReprojection, focusedHistoryEntries, timeTravelIndicator, focusedWindowInstancesRef, activeIntroduction, activeTutorials, tutorialRecorderAvailable, inputLedgerRef, refusalNoticeThrottleRef, hubIdentityGateRef, hubIdentitySettleRef, registerRevision, utilityGenerationFor };
 }

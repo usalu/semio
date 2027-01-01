@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "snapshot",
+    "row",
+    "generation",
+    "revision",
+    "incarnation",
+    "asset",
+    "alias",
+    "expected"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "snapshot": {
+      "type": "boolean"
+    },
+    "row": {
+      "type": "boolean"
+    },
+    "generation": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "boolean"
+    },
+    "incarnation": {
+      "type": "boolean"
+    },
+    "asset": {
+      "type": "boolean"
+    },
+    "alias": {
+      "type": "boolean"
+    },
+    "expected": {
+      "enum": [
+        "ready",
+        "refused"
+      ]
+    }
+  }
+}

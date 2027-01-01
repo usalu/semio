@@ -164,7 +164,7 @@ export function projectShellStateV1(view: AgentShellViewV1): ShellState {
     introductionStepIndex: overlays.introductionStepIndex,
     introductionAutoStartedKeys: [...overlays.introductionAutoStartedKeys],
     introductionCompletedInteractions: [...overlays.introductionCompletedInteractions],
-    dialogStack: overlays.dialog === null ? [] : [{ dialogId: overlays.dialog.dialogId, seedArgs: overlays.dialog.seedArgs ?? null }],
+    dialogStack: overlays.dialogs.map(dialog => ({ dialogId: dialog.dialogId, seedArgs: dialog.seedArgs ?? null })),
     transientNotice: overlays.transientNotice === null ? null : { message: overlays.transientNotice.message, kind: overlays.transientNotice.kind === "fatal" ? "error" : overlays.transientNotice.kind, expiresAtMs: null },
     openWithFocusRole: overlays.openWithFocusRole,
     activeTutorialId: tutorial.activeTutorialId,
@@ -365,9 +365,15 @@ export function executeAgentShellCommandV1(command: ShellCommand, host: AgentShe
     case "openDialog":
       return host.openDialog(command);
     case "closeDialog": {
-      const dialog = view.store.overlays.dialog;
-      if (dialog === null || (command.dialogId !== null && command.dialogId !== dialog.dialogId)) return AGENT_SHELL_TARGET_FAULT;
-      dispatch({ type: "CLOSE_DIALOG", openingId: dialog.openingId });
+      const dialogs = view.store.overlays.dialogs;
+      if (command.dialogId === null) {
+        const top = dialogs.at(-1);
+        if (top !== undefined) dispatch({ type: "CLOSE_DIALOG", openingId: top.openingId });
+        return null;
+      }
+      const dialog = dialogs.findLast(entry => entry.dialogId === command.dialogId);
+      if (dialog === undefined) return AGENT_SHELL_TARGET_FAULT;
+      dispatch({ type: "RETIRE_DIALOGS", openingIds: [dialog.openingId] });
       return null;
     }
     case "showTransientNotice":

@@ -133,6 +133,59 @@ async function page(withImage = false, missingImage = false) {
 }
 
 describe("a forcibly displaced editor", () => {
+  it("opens the displaced save picker in the original click before encoding the archive", async () => {
+    const at = await page(true);
+    renderHook(() => at.shell.useHeldUpdateV1(true));
+    at.editLocal({ name: "Unsaved", count: 99 });
+    at.lose();
+    await waitFor(() => expect(at.shell.documentLibraryViewV1.snapshot().handover).toBe("lost"));
+    await at.claim();
+    const write = vi.fn(async (_blob: Blob) => {});
+    const close = vi.fn(async () => {});
+    const picker = vi.fn(async () => ({ createWritable: async () => ({ write, close }) }));
+    vi.stubGlobal("showSaveFilePicker", picker);
+    const read = vi.spyOn(at.handle, "readAppDocumentArchive");
+    render(createElement(at.shell.ShellDocumentSaveStateV1, { locale: "en" }));
+    const button = await screen.findByRole("button", { name: "Save as file" });
+    fireEvent.click(button);
+    expect.soft(picker).toHaveBeenCalledOnce();
+    expect.soft(picker).toHaveBeenCalledWith(expect.objectContaining({ suggestedName: expect.stringMatching(/^Recovered drawing \d{4}-\d{2}-\d{2}\.semio-document$/u) }));
+    expect.soft(read).not.toHaveBeenCalled();
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(new TextDecoder().decode(await write.mock.calls[0]![0].arrayBuffer())).toContain("Unsaved");
+    expect((await at.saved(at.first)).count).toBe(12);
+  });
+
+  it("keeps one recovery action in flight and restores both controls after cancelling", async () => {
+    const at = await page(true);
+    renderHook(() => at.shell.useHeldUpdateV1(true));
+    at.editLocal({ name: "Unsaved", count: 99 });
+    at.lose();
+    await waitFor(() => expect(at.shell.documentLibraryViewV1.snapshot().handover).toBe("lost"));
+    await at.claim();
+    const destination = Promise.withResolvers<never>();
+    const picker = vi.fn(() => destination.promise);
+    vi.stubGlobal("showSaveFilePicker", picker);
+    const read = vi.spyOn(at.handle, "readAppDocumentArchive");
+    render(createElement(at.shell.ShellDocumentSaveStateV1, { locale: "en" }));
+    const save = await screen.findByRole("button", { name: "Save as file" });
+    const copy = screen.getByRole("button", { name: "Open as a copy" });
+    fireEvent.click(save);
+    try {
+      expect.soft((save as HTMLButtonElement).disabled).toBe(false);
+      expect.soft(save.getAttribute("aria-disabled")).toBe("true");
+      expect.soft((copy as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(save);
+      expect.soft(picker).toHaveBeenCalledOnce();
+    } finally { destination.reject(new DOMException("cancelled", "AbortError")); }
+    await waitFor(() => expect(save.hasAttribute("aria-disabled")).toBe(false));
+    expect((copy as HTMLButtonElement).disabled).toBe(false);
+    expect(read).not.toHaveBeenCalled();
+    expect(at.screen().count).toBe(99);
+    expect((await at.saved(at.first)).count).toBe(12);
+    expect(at.notices).toEqual([]);
+  });
+
   it("saves the displaced unsaved archive and image without writing the original", async () => {
     const at = await page(true); const captured: Blob[] = [];
     const OriginalURL = URL; vi.stubGlobal("URL", class extends OriginalURL { static createObjectURL(blob: Blob) { captured.push(blob); return "blob:fixture"; } static revokeObjectURL() {} });
@@ -222,6 +275,7 @@ describe("cancelled normal twin opening", () => {
     expect(programContentAbandonedV1(at.handle, 1)).toBe(normalOpenCancel.originalAbandoned);
     expect(at.shell.documentLibraryViewV1.snapshot().activeId).toBe(at.first);
     expect(restore).toHaveBeenCalledTimes(restoreCalls);
+    expect(restore.mock.calls.every(([, instance]) => instance !== 1)).toBe(true);
     expect((await at.saved(copy)).count).toBe(12);
   });
 });

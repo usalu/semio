@@ -25,3 +25,18 @@ export function observeUnavailableDrawCustodyV1(prefix) {
     });
   };
 }
+
+/** 💾️ Observes the native picker contract without opening an OS dialog. */
+export function captureDrawRecoveryFileV1() {
+  Object.defineProperty(window, "showSaveFilePicker", { configurable: true, value: async ({ suggestedName }) => {
+    if (!navigator.userActivation.isActive) throw new DOMException("The picker requires a click", "SecurityError");
+    return { async createWritable() {
+      let file;
+      return {
+        async write(value) { file = value; },
+        async close() { window.__drawRecoveryFile = { name: suggestedName, file }; },
+        async abort() { file = undefined; },
+      };
+    } };
+  } });
+}

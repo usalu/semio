@@ -111,10 +111,13 @@ export class TextOverlaySession {
     };
   }
 
-  /** 🔄️ Adopts the latest published overlay. Echoed values of the open session are ignored so native undo and composition survive. */
-  sync(published: TextOverlay | null): TextOverlayEvent[] {
+  /** 🔄️ Adopts the latest overlay. A displaced editor still waiting for its input handoff never commits. */
+  sync(published: TextOverlay | null, awaitingHandoff?: string): TextOverlayEvent[] {
     const events: TextOverlayEvent[] = [];
-    if (this.open && published?.id !== this.open.overlay.id) events.push(...this.commit());
+    if (this.open && published?.id !== this.open.overlay.id) {
+      if (this.open.overlay.id === awaitingHandoff) this.open = null;
+      else events.push(...this.commit());
+    }
     if (!published) {
       this.closed = null;
       return events;

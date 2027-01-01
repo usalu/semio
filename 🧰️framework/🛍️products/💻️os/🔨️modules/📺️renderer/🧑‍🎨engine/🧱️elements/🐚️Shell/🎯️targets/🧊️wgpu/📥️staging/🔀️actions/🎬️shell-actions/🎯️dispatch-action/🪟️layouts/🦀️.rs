@@ -3,12 +3,6 @@
 use super::*;
 use semio_renderer_wgpu_shell_input::PendingRowControlFocus;
 
-/// 🔊️ Notice code of a focused or opened window announcement.
-pub const WINDOW_FOCUS_ANNOUNCED_CODE: &str = "shell.window-focus.announced";
-
-/// 🔊️ Notice code of a refused window focus.
-pub const WINDOW_FOCUS_REFUSED_CODE: &str = "shell.window-focus.refused";
-
 /// 🔊️ Notice code of a refused `fitGraph` (the window presents no live node graph).
 pub const NODE_GRAPH_FIT_REFUSED_CODE: &str = "shell.node-graph-fit.refused";
 
@@ -32,38 +26,37 @@ impl<'ctx> ActionsCtx<'ctx> {
         let session = hosted.or(self.docs.session.as_ref());
         let kind_name = |kind_id: &str| session.and_then(|session| session.app.window_kinds.iter().find(|kind| kind.id == kind_id)).map_or_else(|| kind_id.to_string(), |kind| kind.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string());
         let device = self.focus_device();
-        let target = match hosted {
-            Some(session) if session.app.window_kinds.iter().any(|kind| kind.id == window_kind_id) => {
-                let declared: Vec<String> = session.app.window_kinds.iter().map(|kind| kind.id.clone()).collect();
-                semio_renderer_wgpu_shell_dock::resolve_device_window_kind(Some(&declared), &window_kind_id, fallback.as_deref())
-            }
-            Some(_) => None,
-            None => self.dock.resolve_window_kind_for_device(self.docs, &window_kind_id, fallback.as_deref(), device),
-        };
+        let declared = session.filter(|session| session.app.window_kinds.iter().any(|kind| kind.id == window_kind_id));
+        let target = declared.and_then(|session| {
+            let available = semio_renderer_wgpu_shell_dock::device_layout_window_kinds(&session.app.named_layouts, device);
+            semio_renderer_wgpu_shell_dock::resolve_device_window_kind(available.as_deref(), &window_kind_id, fallback.as_deref())
+        });
         let Some(target_kind_id) = target else {
-            let message = shell_chrome_string("window.focus.unavailable", is_de).replace("{name}", &kind_name(&window_kind_id)).replace("{device}", shell_chrome_string(device.vocab_key(), is_de));
-            self.chrome.show_transient_notice(message, semio_framework::Severity::Warning, Some(WINDOW_FOCUS_REFUSED_CODE));
-            return Err(format!("window kind {window_kind_id} is not part of the {} layout", device.id()));
+            let key = if declared.is_some() { "window.focus.unavailable" } else { "window.focus.refused" };
+            let message = shell_chrome_string(key, is_de).replace("{name}", &kind_name(&window_kind_id)).replace("{device}", shell_chrome_string(device.vocab_key(), is_de));
+            self.chrome.show_window_focus_notice(message, false);
+            return Err(format!("window kind {window_kind_id} is unavailable for the active app on {}", device.id()));
         };
         let name = kind_name(&target_kind_id);
         let outcome = if let Some(hosted) = hosted {
-            let outcome = self.dock.stage_hosted_window(self.docs, hosted, &target_kind_id)?;
-            if let WindowKindFocus::Raised { window_id } = &outcome { self.windows.active_window_id = Some(window_id.clone()); }
-            self.settle.owe_refresh(UiDirtyScope::Full);
-            self.settle.owe_settle();
-            Ok(outcome)
+            self.dock.stage_hosted_window(self.docs, hosted, &target_kind_id).inspect(|outcome| {
+                if let WindowKindFocus::Raised { window_id } = outcome { self.windows.active_window_id = Some(window_id.clone()); }
+                self.settle.owe_refresh(UiDirtyScope::Full);
+                self.settle.owe_settle();
+            })
         } else {
             self.dock.focus_window_of_kind(self.docs, &target_kind_id, self.windows, self.settle)
         };
         match outcome {
+            Ok(WindowKindFocus::Opened { .. }) if hosted.is_some() => Ok(()),
             Ok(outcome) => {
                 self.input.accessibility_focused_control_id = None;
                 let key = if matches!(outcome, WindowKindFocus::Opened { .. }) { "window.focus.opened" } else { "window.focus.raised" };
-                self.chrome.show_transient_notice(shell_chrome_string(key, is_de).replace("{name}", &name), semio_framework::Severity::Info, Some(WINDOW_FOCUS_ANNOUNCED_CODE));
+                self.chrome.show_window_focus_notice(shell_chrome_string(key, is_de).replace("{name}", &name), true);
                 Ok(())
             }
             Err(reason) => {
-                self.chrome.show_transient_notice(shell_chrome_string("window.focus.refused", is_de).replace("{name}", &name), semio_framework::Severity::Warning, Some(WINDOW_FOCUS_REFUSED_CODE));
+                self.chrome.show_window_focus_notice(shell_chrome_string("window.focus.refused", is_de).replace("{name}", &name), false);
                 Err(reason)
             }
         }

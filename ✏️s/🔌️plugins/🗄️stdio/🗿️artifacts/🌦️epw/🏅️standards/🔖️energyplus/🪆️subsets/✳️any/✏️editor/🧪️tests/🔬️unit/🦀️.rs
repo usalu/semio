@@ -169,3 +169,26 @@ fn natural_file_matches_the_independent_csv_oracle() {
 async fn every_declared_action_has_a_handler() {
     semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<EpwEditor>>(create_epw_editor).await;
 }
+
+
+#[test]
+fn epw_editor_declares_revision_bound_snapshot_pack_export() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📸️snapshot-export.json")).unwrap();
+    let definition = create_epw_editor();
+    let commands: Vec<_> = definition.commands.iter().filter(|command| command.id == law["action"].as_str().unwrap()).collect();
+    assert_eq!(commands.len(), 1);
+    let command = commands[0];
+    assert!(command.in_palette);
+    assert_eq!(command.category, law["category"].as_str().unwrap());
+    assert_eq!(command.kind, semio_plugin::plugin_app_close_prelude::ActionKind::Shell);
+    for (argument, key) in [("outputPort", "port"), ("filename", "filename"), ("mediaType", "mediaType"), ("formatKind", "formatKind")] {
+        let args: Vec<_> = command.args.iter().filter(|arg| arg.id == argument).collect();
+        assert_eq!(args.len(), 1);
+        assert_eq!(args[0].default.as_ref().and_then(|value| value.as_str()), law[key].as_str());
+    }
+    let ports: Vec<_> = definition.io.ports.iter().filter(|port| port.id == law["port"].as_str().unwrap()).collect();
+    assert_eq!(ports.len(), 1);
+    let expected = semio_plugin::native_snapshot_export::snapshot_pack_output_port();
+    assert_eq!(ports[0].direction, expected.direction);
+    assert_eq!(ports[0].media_type, expected.media_type);
+}

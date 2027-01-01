@@ -1,0 +1,37 @@
+{
+  "id": "shared-dialog",
+  "primaryAction": "confirmPrimary",
+  "hostedAction": "confirmHosted",
+  "steps": [
+    {
+      "open": "hosted",
+      "press": null,
+      "expected": null
+    },
+    {
+      "open": "primary",
+      "press": "hosted",
+      "expected": null
+    },
+    {
+      "open": null,
+      "press": "primary",
+      "expected": "primary"
+    },
+    {
+      "open": null,
+      "press": "hosted",
+      "expected": "hosted"
+    },
+    {
+      "open": "hosted",
+      "press": "originalHosted",
+      "expected": null
+    },
+    {
+      "open": null,
+      "press": "hosted",
+      "expected": "hosted"
+    }
+  ]
+}

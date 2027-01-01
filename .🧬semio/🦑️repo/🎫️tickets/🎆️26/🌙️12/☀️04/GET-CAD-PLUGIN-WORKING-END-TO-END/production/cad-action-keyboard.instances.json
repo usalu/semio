@@ -1,0 +1,12 @@
+{
+  "ordinaryCommand": "Set Locale",
+  "catalogueAction": "Line",
+  "startPrompt": "Click or drag from the start point",
+  "searchCases": [
+    { "positive": ["Set Locale…"], "negative": [], "passes": true },
+    { "positive": ["Set Locale..."], "negative": ["Line Width", "Polyline"], "passes": true },
+    { "positive": [], "negative": [], "passes": false },
+    { "positive": ["Set Locale…"], "negative": ["Line"], "passes": false },
+    { "positive": ["Set Locale…"], "negative": ["Line…"], "passes": false }
+  ]
+}

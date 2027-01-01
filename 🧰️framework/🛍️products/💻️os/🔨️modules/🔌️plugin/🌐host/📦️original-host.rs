@@ -36,6 +36,11 @@ impl Host {
 /// 📏️ One bounded request against the current document byte authority.
 pub struct CurrentByteRangeRequest { pub operation: u64, pub generation: u64, pub revision: [u8; 32], pub url: String, pub offset: u64, pub length: u32 }
 
+impl CurrentByteRangeRequest {
+    /// 📏️ The maximum length of one bounded range receipt.
+    pub const MAXIMUM_BYTES: u32 = 65_536;
+}
+
 /// 🛂️ A retained worker can issue original requests while the actor still owns the same instance epoch.
 pub struct RetainedOriginalHost(RetainedRegistryScope);
 

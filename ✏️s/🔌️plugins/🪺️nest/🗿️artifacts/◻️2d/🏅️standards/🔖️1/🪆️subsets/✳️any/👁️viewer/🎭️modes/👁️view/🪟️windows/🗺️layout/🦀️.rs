@@ -35,5 +35,5 @@ pub fn render(document: &Nest2dSnapshot, locale: Locale) -> UiAssemblyResult<Bui
     let linear = super::super::super::linear_result(document);
     let marks = crate::scene::paint::Marks { labels: true, linear, ..Default::default() };
     let scene = semio_plugin::Canvas2dScene::base(0.0, 0.0, 1.0, crate::scene::paint::layers(document, &marks, locale));
-    semio_plugin::scene_surface(WINDOW, semio_ui_contract::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Nesting layout", "Verschachtelung"), None)
+    crate::scene::paint::canvas_surface(WINDOW, &scene, semio_plugin::surface_name(locale, "Nesting layout", "Verschachtelung"))
 }

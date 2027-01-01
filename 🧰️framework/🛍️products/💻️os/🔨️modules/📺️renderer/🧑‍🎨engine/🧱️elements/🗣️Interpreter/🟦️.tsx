@@ -93,13 +93,13 @@ export const InterpretedUiNode = memo(function InterpretedUiNode({ store, window
   const ownedIntent = useCallback((intent: UiIntent) => {
     if (intent.action.scope === "framework" && intent.action.name === "setFormPage") {
       const args = intent.args as { readonly windowId?: unknown; readonly page?: unknown } | null;
-      if (intent.trigger === "activate" && intent.action.version === 1 && windowId !== undefined && args?.windowId === windowId && typeof args.page === "number") {
+      if (intent.trigger === "activate" && intent.action.version === 1 && windowId !== undefined && args !== null && args.windowId === guestWindowId && typeof args.page === "number") {
         treeWindows?.setFormPage?.(windowId, args.page);
       }
       return;
     }
     return onIntent(intent, windowId);
-  }, [onIntent, treeWindows, windowId]);
+  }, [onIntent, treeWindows, windowId, guestWindowId]);
   if (root === null) return null;
   const windowUtility = windowId === undefined ? null : { surfaceId: String(store.getState().surface), utilityId: windowUtilityId, read: readWindowUtility, readTool, readChosenTool };
   return <LocalDocumentOwnerContext.Provider value={localDocumentOwner}><LocalDocumentWindowContext.Provider value={windowId ?? null}><GuestDocumentWindowContext.Provider value={guestWindowId ?? null}><WindowActiveUtilityContext.Provider value={windowUtility}><UiNodeView store={store} id={root} context={{ store, localDocumentOwner, historyControllerId: historyBody ? historySettings?.controllerId : undefined, onAction: ownedAction, onIntent: ownedIntent, queryDraft, requestContextMenu: requestContextMenu ?? surfaceActions }} /></WindowActiveUtilityContext.Provider></GuestDocumentWindowContext.Provider></LocalDocumentWindowContext.Provider></LocalDocumentOwnerContext.Provider>;

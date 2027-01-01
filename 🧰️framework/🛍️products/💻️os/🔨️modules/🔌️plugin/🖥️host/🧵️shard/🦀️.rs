@@ -23,14 +23,21 @@
 
 extern crate semio_os_kernel as store;
 
+/// 📏️ Fixed OriginalRange packet extent.
+pub const ORIGINAL_RANGE_SOURCE_BYTES: usize = 156;
+#[path = "🎟️grant/📨️event/range-wire.rs"]
+mod range_wire;
+
 #[path = "🔁️lifecycle/🦀️.rs"]
 mod lifecycle;
 use lifecycle::AdmittedAuthority;
 #[path="🎟️grant/📨️event/🦀️.rs"]
 mod original_event;
 use original_event::OriginalShardEvent;
-use semio_framework_actor::{OriginalActorInput,OriginalActorGuestReturn,ActorGuestPhase,RetainedTurnInput};
-use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress};
+use semio_framework_actor::{OriginalActorInput,OriginalActorGuestReturn,ActorGuestPhase};
+pub use semio_framework_actor::RetainedTurnInput;
+use semio_framework_value::RetainedCloneGrant;
+pub use semio_framework_value::RetainedCloneProgress;
 #[path="🪪️identity/🦀️.rs"]
 pub mod identity;
 
@@ -44,7 +51,8 @@ use semio_plugin_guest_contract::{JobStep, PluginHostError, TurnFault};
 #[cfg(any(test, feature = "testkit"))]
 use semio_framework_actor::{PackageHash, PackageId};
 use semio_framework::kernel::{Budget, Effect, Event, JobPlacement, RequestOutcome, TurnResult};
-use semio_framework_actor::{ActorId, Envelope, JobCheckpoint, JobCommitCandidate, JobOperation, JobPublication, JobReplayRequest, JobStepOutcome, JobTurn, Payload, ShardTransport};
+pub use semio_framework_actor::ActorId;
+use semio_framework_actor::{Envelope, JobCheckpoint, JobCommitCandidate, JobOperation, JobPublication, JobReplayRequest, JobStepOutcome, JobTurn, Payload, ShardTransport};
 use semio_framework_trace::{Generation, InteractiveStage, OperationId, Watchdog};
 use std::collections::{BTreeSet, HashMap};
 use std::mem::{MaybeUninit, size_of};
@@ -60,7 +68,7 @@ use shard_frame_and_budget_bridge::{SHARD_TURN_ADMITTED_JOBS_MAXIMUM, to_actor_t
 
 #[path = "📊️shard-outcome-and-loop-state/🦀️.rs"]
 mod shard_outcome_and_loop_state;
-pub use shard_outcome_and_loop_state::{JobAuthority, ShardLoop, ShardOutcome};
+pub use shard_outcome_and_loop_state::{FixedNativeRangeCloseStep, JobAuthority, ShardLoop, ShardOutcome};
 
 pub use semio_plugin_job_ledger::*;
 

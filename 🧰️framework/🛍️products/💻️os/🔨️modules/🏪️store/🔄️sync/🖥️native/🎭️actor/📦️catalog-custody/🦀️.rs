@@ -7,12 +7,21 @@ impl ArtifactActor {
         use semio_os_store_sync::CatalogMailboxMessage;
         match message {
             CatalogMailboxMessage::Backbone { scope, source, allowed, message } => {
-                let Ok(envelopes) = decode_document_backbone_message_exact(&message) else { return };
+                let Ok(envelopes) = decode_document_backbone_message_exact(&message) else {
+                    if let (Some(custody), Some(source)) = (self.catalog_sources.as_mut(), source) { custody.quarantine(scope.clone(), source); }
+                    return;
+                };
+                let known = CatalogSourceCustody::has_known_operations(&envelopes, &self.known_op_ids);
+                if known {
+                    if let (Some(custody), Some(source)) = (self.catalog_sources.as_mut(), source) { custody.quarantine(scope.clone(), source); }
+                    self.emit(ArtifactEvent::Conflict(MutationMessage { level: semio_framework_diagnostic::Severity::Error, code: semio_framework_diagnostic::FaultCode::new("catalog.ambiguous-mutation"), message: "catalog mutation cannot replace an existing operation".into(), target: vec![self.document_id.clone()], op_index: None }));
+                    return;
+                }
                 let Some(custody) = self.catalog_sources.as_mut() else { return };
                 if let Some(source) = source {
-                    if let Err(source) = custody.admit(scope.clone(), source, allowed.into_iter().map(Into::into).collect()) { custody.quarantine(source); return; }
+                    if let Err(source) = custody.admit(scope.clone(), source, allowed.into_iter().map(Into::into).collect()) { custody.quarantine(scope.clone(), source); return; }
                 }
-                if custody.bind_envelopes(&scope, &envelopes).is_none() || envelopes.iter().any(|envelope| self.known_op_ids.contains(&envelope.mutation_id.0)) {
+                if custody.bind_envelopes(&scope, &envelopes).is_none() {
                     self.emit(ArtifactEvent::Conflict(MutationMessage { level: semio_framework_diagnostic::Severity::Error, code: semio_framework_diagnostic::FaultCode::new("catalog.ambiguous-mutation"), message: "catalog mutation cannot replace an existing operation".into(), target: vec![self.document_id.clone()], op_index: None }));
                     return;
                 }

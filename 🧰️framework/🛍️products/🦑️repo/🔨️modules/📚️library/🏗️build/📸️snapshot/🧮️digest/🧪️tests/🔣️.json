@@ -1,3 +1,21 @@
 {
-  "hashes":{"10":"first","2":"second","__proto__":"prototype","🐙":"octopus","\ue000":"private","a\nline":"link:@root/inside"}
+  "hashes": {
+    "2": "second",
+    "10": "first",
+    "__proto__": "prototype",
+    "🐙": "octopus",
+    "": "private",
+    "a\nline": "link:@root/inside"
+  },
+  "sealedDigest": {
+    "order": [
+      "10",
+      "2",
+      "__proto__",
+      "a\nline",
+      "",
+      "🐙"
+    ],
+    "executable": "10"
+  }
 }

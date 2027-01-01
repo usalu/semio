@@ -15,7 +15,7 @@ export function canvasMetaV1(layersJson: string | undefined): readonly CanvasMet
   if (read !== undefined) return read;
   const records = canvas2dLayerRecords(layersJson) as readonly (CanvasMetaV1 & { readonly role?: string })[];
   if (records.length === 0) return none;
-  const metas = records.filter((record) => record.role === "meta");
+  const metas = records.filter((record) => record?.role === "meta");
   held.set(layersJson, metas);
   if (held.size > PICTURES_HELD) held.delete(held.keys().next().value!);
   return metas;
@@ -31,6 +31,7 @@ function resolveCanvasInteraction(metas: readonly CanvasMetaV1[]) {
   const shape = value("localDrag");
   const pickDrag = value("pickDrag");
   const keepsView = value("keepsView");
+  const hoverGeometry = value("hoverGeometry");
   const nudge = value("nudge") as { readonly step?: unknown; readonly large?: unknown } | undefined;
   return {
     utility: typeof utility === "string" ? utility : undefined,
@@ -38,6 +39,7 @@ function resolveCanvasInteraction(metas: readonly CanvasMetaV1[]) {
     cycle: enabled("gestureCycle"),
     effectDraft: enabled("effectDraft"),
     hover: value("hover") !== false,
+    hoverGeometry: typeof hoverGeometry === "string" && hoverGeometry.length > 0 ? hoverGeometry : null,
     leftDragPans: enabled("leftDragPans"),
     rightDragPans: enabled("rightDragPans"),
     releaseAfterMove: enabled("releaseAfterMove"),

@@ -1,0 +1,6 @@
+valid=representation-18446744073709551615
+empty=refuse
+oversized=refuse
+wrong-operation=refuse
+stale-source=refuse
+uncommitted=refuse

@@ -1,0 +1,58 @@
+{
+  "ports": [
+    {
+      "id": "kit:in",
+      "kind": "kit.catalog"
+    },
+    {
+      "id": "catalog5d:in",
+      "kind": "kit.catalog.5d"
+    },
+    {
+      "id": "catalog-bundle:in",
+      "kind": "kit.catalog.5d.bundle"
+    }
+  ],
+  "structured": [
+    {
+      "port": "kit:in",
+      "schema": "kit.catalog",
+      "accepted": true
+    },
+    {
+      "port": "kit:in",
+      "schema": "block5d.catalog.geometry.v2",
+      "accepted": true
+    },
+    {
+      "port": "catalog5d:in",
+      "schema": "block5d.catalog.geometry.v2",
+      "accepted": true
+    },
+    {
+      "port": "catalog5d:in",
+      "schema": "kit.catalog",
+      "accepted": false
+    },
+    {
+      "port": "catalog5d:in",
+      "schema": "block5d.catalog.geometry.bundle.v1",
+      "accepted": false
+    },
+    {
+      "port": "unknown:in",
+      "schema": "block5d.catalog.geometry.v2",
+      "accepted": false
+    },
+    {
+      "port": "catalog-bundle:in",
+      "schema": "block5d.catalog.geometry.v2",
+      "accepted": false
+    },
+    {
+      "port": "catalog-bundle:in",
+      "schema": "block5d.catalog.geometry.bundle.v1",
+      "accepted": false
+    }
+  ]
+}

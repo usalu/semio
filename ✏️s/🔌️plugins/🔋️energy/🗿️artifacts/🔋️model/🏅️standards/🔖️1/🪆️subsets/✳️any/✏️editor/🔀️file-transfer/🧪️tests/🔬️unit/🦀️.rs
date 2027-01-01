@@ -137,6 +137,28 @@ fn central_air_export_keeps_format_specific_guidance_and_native_json() {
 }
 
 #[test]
+fn energyplus_export_returns_the_same_file_with_bilingual_notices() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("energyplus-notices.json")).unwrap();
+    let weather = crate::session::EnergyWeatherSource::HeatingDesignDay.link();
+    let mut document: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&bestest())).unwrap();
+    document["weatherLink"] = serde_json::from_str(&semio_framework_pack_json::to_json_string(&weather)).unwrap();
+    let snapshot: EnergyModelSnapshot = semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for row in fixture["formats"].as_array().unwrap() {
+        let format = row["id"].as_str().unwrap();
+        let baseline = export_model(&snapshot, "model", format, None).unwrap();
+        let (name, bytes) = download(&baseline);
+        assert!(name.ends_with(row["extension"].as_str().unwrap()));
+        assert!(!bytes.is_empty());
+        for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+            let effects = export_model(&snapshot, "model", format, Some(locale)).unwrap();
+            assert_eq!(download(&effects), (name.clone(), bytes.clone()));
+            let notice = fixture["notices"][key].as_str().unwrap();
+            assert!(effects.iter().any(|effect| matches!(effect, Effect::Notify { message } if message.contains(notice))));
+        }
+    }
+}
+
+#[test]
 fn external_weather_export_discloses_the_missing_bytes_without_changing_the_download() {
     use crate::session::EnergyWeatherSource;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("weather-export.json")).unwrap();
@@ -193,6 +215,9 @@ fn svg_preview_exports_the_fixture_geometry_and_rejects_excess_work() {
         row.vertices_m = serde_json::from_value(item["vertices"].clone()).unwrap();
         model.surfaces.push(row);
     }
+    let door: serde_json::Value = serde_json::from_str(include_str!("preview-doors.json")).unwrap();
+    let host = &model.surfaces[0];
+    model.doors = vec![crate::model::Door { id: crate::model::EntityId(950_003), name: "Entry".into(), surface_id: host.id, construction_id: host.construction_id, area_m2: 1.75, height_m: 1.75, sill_height_m: 0.0, vertices_m: serde_json::from_value(door["doorVerticesMeters"].clone()).unwrap() }];
     let snapshot = EnergyModelSnapshot::from_model(&model).unwrap();
     let effects = export_model(&snapshot, "model", "svg", None).unwrap();
     assert!(matches!(&effects[0], Effect::DownloadMediaExport { mime_type, encoding: None, .. } if mime_type == "image/svg+xml"));
@@ -288,7 +313,9 @@ fn svg_preview_exports_the_fixture_geometry_and_rejects_excess_work() {
     }
     assert!(root);
     let expected = fixture["states"][1]["expectedProjectedPolygons"].as_array().unwrap();
-    assert_eq!(polygons.len(), expected.len());
+    assert_eq!(polygons.len(), expected.len() + 1);
+    let door_points: Vec<[f64; 2]> = serde_json::from_value(door["expectedSvgPoints"].clone()).unwrap();
+    assert_eq!(polygons.pop().unwrap(), door_points);
     for (polygon, actual) in expected.iter().zip(&polygons) {
         let points = polygon["vertices"].as_array().unwrap().iter().map(|point| [point[0].as_f64().unwrap(), -point[1].as_f64().unwrap()]).collect::<Vec<_>>();
         assert_eq!(*actual, points);
@@ -338,4 +365,13 @@ fn svg_preview_ignores_undrawn_single_point_for_bounds() {
     let mut model = semio_s_plugin_energy_engine_bestest::model(ADDRESS_MODEL).unwrap();
     model.fenestrations[0].vertices_m = vec![[f64::NAN, 0.0, 0.0]];
     if let Ok(snapshot) = EnergyModelSnapshot::from_model(&model) { assert!(model_preview(&snapshot).is_err()); }
+}
+
+#[test]
+fn the_open_file_notice_names_each_entry_with_its_reason_in_both_languages() {
+    let skipped = semio_s_artifact_energy_model_export::report::notice("idf.object.unknown-type", "Boiler:HotWater", "Main Boiler", "skipped", "übersprungen");
+    let notice = crate::natural_file::report_notice(&[skipped]).expect("a lossy import is told");
+    let param = |name: &str| notice.params.iter().find(|(known, _)| known == name).map(|(_, value)| value.as_str());
+    assert_eq!((param("count"), param("objects.en"), param("objects.de")), (Some("1"), Some("Boiler:HotWater \"Main Boiler\": skipped"), Some("Boiler:HotWater \"Main Boiler\": übersprungen")));
+    assert!(crate::natural_file::report_notice(&[]).is_none());
 }

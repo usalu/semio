@@ -1,10 +1,22 @@
 //! 🔤 Incremental canonical text token emission over an immutable borrowed string.
 use super::*;
 use semio_framework_value::RetainedCloneProgress;
+use semio_framework_dsl_record_emission::native_encoding::{IndexedText, IndexedTextIdentity};
 #[derive(Clone,Copy,PartialEq,Eq)]
 enum Phase{Scan,Open,Body,Close,Done,Closed}
 /// 🧵️ Retains text validation and byte frontier without an owned text copy.
-pub struct BorrowedTextToken{phase:Phase,identity:Option<(usize,usize)>,offset:usize,unit_offset:usize,quoted:bool,written:usize}
+pub struct BorrowedTextToken {
+    phase: Phase,
+    identity: Option<(usize, usize)>,
+    indexed_identity: Option<IndexedTextIdentity>,
+    utf8: [u8; 4],
+    utf8_len: usize,
+    scalar: Option<char>,
+    offset: usize,
+    unit_offset: usize,
+    quoted: bool,
+    written: usize,
+}
 /// 🧾️ Carries the bytes initialized in a single turn.
 #[derive(Default,Debug)]
 pub struct BorrowedTextTokenProgress{pub written_bytes:usize,pub complete:bool}
@@ -13,11 +25,11 @@ pub struct BorrowedTextTokenProgress{pub written_bytes:usize,pub complete:bool}
 pub struct BorrowedTextTokenFailure{pub reason:ValueError,pub written_bytes:usize,pub settlement:Option<ValueError>}
 impl BorrowedTextToken{
     /// 🌱️ Starts a token; intrinsic strings require quotation.
-    pub fn new(force_quote:bool)->Self{Self{phase:if force_quote{Phase::Open}else{Phase::Scan},identity:None,offset:0,unit_offset:0,quoted:force_quote,written:0}}
+    pub fn new(force_quote:bool)->Self{Self{phase:if force_quote{Phase::Open}else{Phase::Scan},identity:None,indexed_identity:None,utf8:[0;4],utf8_len:0,scalar:None,offset:0,unit_offset:0,quoted:force_quote,written:0}}
     /// 📍️ Reports the cumulative initialized output.
     pub fn emitted_bytes(&self)->usize{self.written}
     /// 📏️ Quotes the next output span without visiting the source.
-    pub fn next_output_byte_demand(&self)->usize{usize::from(match self.phase{Phase::Open|Phase::Close=>self.quoted,Phase::Body=>self.identity.is_some_and(|(_,length)|self.offset<length),_=>false})}
+    pub fn next_output_byte_demand(&self)->usize{usize::from(match self.phase{Phase::Open|Phase::Close=>self.quoted,Phase::Body=>self.scalar.is_some()||self.identity.is_some_and(|(_,length)|self.offset<length),_=>false})}
     /// ✅️ Reports completion after the final output byte.
     pub fn is_complete(&self)->bool{self.phase==Phase::Done}
     /// 🍂️ Reports retirement of the inline cursor state.
@@ -41,7 +53,7 @@ impl BorrowedTextToken{
         if self.phase==Phase::Closed{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"borrowed text token is closed"))}
         if self.is_complete(){return Ok(BorrowedTextTokenProgress{complete:true,..Default::default()})}
         let identity=(text.as_ptr() as usize,text.len());
-        if self.identity.is_some_and(|old|old!=identity){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"borrowed text token source changed"))}
+        if self.indexed_identity.is_some()||self.identity.is_some_and(|old|old!=identity){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"borrowed text token source changed"))}
         if self.next_output_byte_demand()!=0&&output.is_empty(){return Ok(Default::default())}
         let mut byte=None;let mut next_phase=self.phase;let mut next_offset=self.offset;let mut next_unit=self.unit_offset;let mut quoted=self.quoted;
         match self.phase{
@@ -68,7 +80,7 @@ impl BorrowedTextToken{
     pub fn advance(&mut self,text:&str,output:&mut[u8],control:&mut NativeEncodeControl<'_>)->Result<BorrowedTextTokenProgress,BorrowedTextTokenFailure>{
         if self.is_complete(){return Ok(BorrowedTextTokenProgress{complete:true,..Default::default()})}
         if self.terminal_is_empty(){return Err(Self::failure(ValueError::literal(ValueRefusalKind::InvariantViolated,"borrowed text token is closed"),0,None))}
-        if self.identity.is_some_and(|old|old!=(text.as_ptr() as usize,text.len())){return Err(Self::failure(ValueError::literal(ValueRefusalKind::InvariantViolated,"borrowed text token source changed"),0,None))}
+        if self.indexed_identity.is_some()||self.identity.is_some_and(|old|old!=(text.as_ptr() as usize,text.len())){return Err(Self::failure(ValueError::literal(ValueRefusalKind::InvariantViolated,"borrowed text token source changed"),0,None))}
         if self.next_output_byte_demand()!=0&&output.is_empty(){return Ok(Default::default())}
         control.checkpoint().map_err(|error|Self::failure(error,0,None))?;
         if !control.prepare_work(1).map_err(|error|Self::failure(error,0,None))?{return Ok(Default::default())}
@@ -76,10 +88,89 @@ impl BorrowedTextToken{
         let settlement=if performed{control.commit_work(1)}else{control.cancel_work()};
         match result{Ok(progress)=>{settlement.map_err(|error|Self::failure(error,progress.written_bytes,None))?;Ok(progress)},Err(reason)=>Err(Self::failure(reason,receipt.copied_bytes,settlement.err()))}
     }
+    /// 📇️ Emits one funded read or write from a sealed, quoted indexed text source.
+    pub fn advance_indexed(&mut self, text: IndexedText<'_>, output: &mut [u8], control: &mut NativeEncodeControl<'_>) -> Result<BorrowedTextTokenProgress, BorrowedTextTokenFailure> {
+        if self.is_complete() {
+            return Ok(BorrowedTextTokenProgress { complete: true, ..Default::default() });
+        }
+        let identity = text.identity();
+        if !self.quoted || self.terminal_is_empty() || self.identity.is_some() || self.indexed_identity.is_some_and(|old| old != identity) {
+            return Err(Self::failure(ValueError::literal(ValueRefusalKind::InvariantViolated, "indexed borrowed text token is closed, unquoted, or its source changed"), 0, None));
+        }
+        if self.next_output_byte_demand() != 0 && output.is_empty() {
+            return Ok(Default::default());
+        }
+        control.checkpoint().map_err(|error| Self::failure(error, 0, None))?;
+        if !control.prepare_work(1).map_err(|error| Self::failure(error, 0, None))? {
+            return Ok(Default::default());
+        }
+        self.indexed_identity = Some(identity);
+        let turn = self.indexed_step(text, output);
+        let settlement = control.commit_work(1);
+        match turn {
+            Ok(progress) => {
+                settlement.map_err(|error| Self::failure(error, progress.written_bytes, None))?;
+                Ok(progress)
+            }
+            Err(error) => Err(Self::failure(error, 0, settlement.err())),
+        }
+    }
+
+    fn indexed_step(&mut self, text: IndexedText<'_>, output: &mut [u8]) -> Result<BorrowedTextTokenProgress, ValueError> {
+        let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "indexed borrowed text is missing a byte or contains invalid UTF-8");
+        let byte = match self.phase {
+            Phase::Open => {
+                self.phase = Phase::Body;
+                Some(b'"')
+            }
+            Phase::Body => {
+                if let Some(ch) = self.scalar {
+                    let (byte, width) = Self::word_byte(ch, true, self.unit_offset);
+                    self.unit_offset += 1;
+                    if self.unit_offset == width {
+                        self.unit_offset = 0;
+                        self.scalar = None;
+                        self.utf8_len = 0;
+                    }
+                    Some(byte)
+                } else if self.offset == text.len() {
+                    if self.utf8_len != 0 {
+                        return Err(invalid());
+                    }
+                    self.phase = Phase::Close;
+                    None
+                } else {
+                    let byte = text.byte_at(self.offset)?.ok_or_else(invalid)?;
+                    let slot = self.utf8.get_mut(self.utf8_len).ok_or_else(invalid)?;
+                    *slot = byte;
+                    self.utf8_len += 1;
+                    self.offset += 1;
+                    match std::str::from_utf8(&self.utf8[..self.utf8_len]) {
+                        Ok(scalar) => self.scalar = scalar.chars().next(),
+                        Err(error) if error.error_len().is_none() && self.utf8_len < self.utf8.len() => {}
+                        Err(_) => return Err(invalid()),
+                    }
+                    None
+                }
+            }
+            Phase::Close => {
+                self.phase = Phase::Done;
+                Some(b'"')
+            }
+            Phase::Scan | Phase::Done | Phase::Closed => unreachable!(),
+        };
+        let written_bytes = usize::from(byte.is_some());
+        if let Some(byte) = byte {
+            self.written = self.written.checked_add(1).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "borrowed text output length overflow"))?;
+            output[0] = byte;
+        }
+        Ok(BorrowedTextTokenProgress { written_bytes, complete: self.is_complete() })
+    }
+
     /// 🍂️ Retires inline state through a caller-owned effect marker.
     pub fn close_effect(&mut self,performed:&mut bool,receipt:&mut RetainedCloneProgress)->Result<bool,ValueError>{
         if self.terminal_is_empty(){return Ok(true)}
-        self.phase=Phase::Closed;self.identity=None;self.offset=0;self.unit_offset=0;
+        self.phase=Phase::Closed;self.identity=None;self.indexed_identity=None;self.scalar=None;self.utf8_len=0;self.offset=0;self.unit_offset=0;
         *receipt=RetainedCloneProgress::default();*performed=true;Ok(true)
     }
     /// 🍂️ Retires inline state under the actual caller work loan.

@@ -4,6 +4,51 @@
   "mediaType": "application/octet-stream",
   "maximumBytes": 20
  },
+ "pickerFilters": [
+   {
+     "declared": ".png,.jpg,.jpeg,.svg",
+     "mediaType": "application/octet-stream",
+     "requested": "image/*",
+     "expected": "image/png,.png,image/jpeg,.jpg,.jpeg,image/svg+xml,.svg"
+   },
+   {
+     "declared": ".png,.jpg,.svg,.pdf",
+     "mediaType": "application/octet-stream",
+     "requested": " .PDF,IMAGE/*,.png,image/png ",
+     "expected": ".pdf,image/png,.png,image/jpeg,.jpg,image/svg+xml,.svg"
+   },
+   {
+     "declared": ".png,.webp,.svg",
+     "mediaType": "application/octet-stream",
+     "requested": "image/*",
+     "expected": "image/png,.png,image/webp,.webp,image/svg+xml,.svg"
+   },
+   {
+     "declared": ".png,.svg",
+     "mediaType": "application/octet-stream",
+     "requested": "image/webp",
+     "expected": ".png,.svg"
+   },
+   {
+     "declared": ".obj,.stl",
+     "mediaType": "application/octet-stream",
+     "requested": "model/*",
+     "expected": "model/obj,.obj,model/stl,.stl"
+   },
+   {
+     "declared": ".obj,.stl",
+     "mediaType": "model/obj",
+     "requested": ".obj",
+     "expected": ".obj,model/obj"
+   },
+   {
+     "declared": ".opus",
+     "mediaType": "application/octet-stream",
+     "requested": "audio/*",
+     "expected": ".opus"
+   }
+ ],
+ "arguments": { "expectedRevision": 17, "lengthUnit": "mm", "upAxis": "z" },
  "cases": [
   {
    "name": "several files make one operation in order",

@@ -30,11 +30,11 @@ function setup(count = 1) {
   const kinds = Array.from({ length: count }, (_, i) => ({ id: "w" + i, bodyKey: "body", label: { en: "Window", de: "Fenster" } }));
   const layout = { kind: "stack", children: kinds.map(kind => ({ kind: "window", windowKindId: kind.id, instanceId: "guest::" + kind.id })) };
   const app = { id: "host", modes: [], breadcrumb: ["Host"], label: { en: "Host" }, windowKinds: [], defaultLayout: {} };
-  const sessionRef = { current: { app, viewState: { panelJson: panelJsonFromState(panel) } } };
+  const sessionRef = { current: { pluginId: "host", instanceId: 1, app, viewState: { panelJson: panelJsonFromState(panel) } } };
   const destroyApp = vi.fn(async () => { trace.push("destroy"); });
   const requestCloseDocument = vi.fn(async () => "close" as "close" | "stay");
   const release = vi.fn();
-  const admit = vi.fn(async (_owners: unknown, current: () => boolean) => ({ current, release, retire: async () => { trace.push("attachment-close"); await destroyApp(); return true; } }));
+  const admit = vi.fn(async (_owners: unknown, current: () => boolean) => ({ current, release, retire: async (publish: () => void) => { trace.push("attachment-close"); await destroyApp(); publish(); return true; } }));
   const updateSpacePanelFrom = vi.fn(compute => {
     trace.push("panel-remove");
     const next = compute(parsePanelState(sessionRef.current.viewState));
@@ -47,12 +47,12 @@ function setup(count = 1) {
   const options = {
     hostMode: true, notFoundPath: null, primaryPluginId: "host", pluginSupervisorById: {}, error: null, sessionFault: null,
     session: sessionRef.current, sessionRef, initialExampleReady: true, uiTerminology: {}, hostAppId: "host", panel, uiLocale: "en",
-    appLabelsOverlay: { modeLabels: {}, windowKindLabels: {} }, openSpaceIdRef: { current: null }, loadedPlugins: [{ handle: { pluginId: "stdio", destroyApp }, manifest: { apps: [{ id: "txt", windowKinds: kinds, defaultLayout: {} }] } }],
+    appLabelsOverlay: { modeLabels: {}, windowKindLabels: {} }, openSpaceIdRef: { current: null }, loadedPlugins: [{ handle: { pluginId: "stdio", destroyApp }, manifest: { apps: [{ id: "txt", controllerId: "txt", windowKinds: kinds, defaultLayout: {} }] } }],
     effectiveModeLayout: layout, effectiveModeLayoutRef: { current: layout }, modeWindows: [], activeWindowId: "guest::w0",
     localCatalog: { documents: [] }, shellState: { sync: { syncStatusByDocumentId: {} } }, mountedWindowOwnersRef, currentDocumentRuntimeKey: null, openKeptFile: vi.fn(async () => {}),
     admitProgramRetirementRef: { current: admit }, requestCloseDocument, openDocumentSessionsRef: { current: new Map([["doc", { session: { pluginId: "stdio", app: { id: "txt" }, instanceId: 7 } }]]) },
     updateSpacePanelFrom, noteShellCommand, world3dWindowViewRegistry: { retireOwner: vi.fn(), retireWindow: vi.fn() },
-    writeUtilityRegister: vi.fn(), dispatch: vi.fn(), extraWindowInstancesRef: { current: [] },
+    onAction: vi.fn(async () => ({ kind: "applied" })), writeUtilityRegister: vi.fn(), dispatch: vi.fn(), extraWindowInstancesRef: { current: [] },
     spawnedWorkspacesRef: { current: { read: () => ({ windows: kinds.map((kind) => ({ id: kind.id, windowKindId: kind.id })) }), retire: vi.fn() } },
   } as unknown as Parameters<typeof useCanvas>[0];
   const view = renderHook(() => useCanvas(options), { wrapper: ({ children }: { children: ReactNode }) => <ShellScopeProvider scope={scope}>{children}</ShellScopeProvider> });

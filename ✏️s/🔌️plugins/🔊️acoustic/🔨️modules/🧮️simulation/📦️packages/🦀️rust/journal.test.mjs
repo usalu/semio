@@ -8,9 +8,9 @@ const fixture = JSON.parse(readFileSync(new URL("./journal.fixture.json",import.
 test("shared fixture commands and events follow the independent schema", () => {
   const ajv = new Ajv();
   const sceneSchema = JSON.parse(readFileSync(new URL("../../../../🎛️apps/acoustic/scene.schema.json",import.meta.url)));
-  ajv.addSchema(sceneSchema, "scene.schema.json");
+  ajv.addSchema(sceneSchema);
   const valid = ajv.compile(schema);
-  assert.equal(ajv.getSchema("scene.schema.json")(fixture.initialScene),true);
+  assert.equal(ajv.getSchema(sceneSchema.$id)(fixture.initialScene),true);
   let revision = fixture.initialRevision;
   for (const {command,event} of fixture.steps) {
     assert.equal(valid(command),true,JSON.stringify(valid.errors));

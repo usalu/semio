@@ -141,3 +141,46 @@ fn a_held_press_writes_one_change_of_the_whole_distance() {
         for (axis,at) in [(0,4),(1,5)] {assert!((moved[at]-original[at]-case["moved"][axis].as_f64().unwrap()).abs()<1e-10,"{}",case["name"]);}
     }
 }
+
+#[test]
+fn a_zero_net_node_nudge_clears_its_preview_without_a_transaction() {
+    let segments=vec![semio_s_artifact_draw_drawing_model::PathSegment::Move {to:[0.0,0.0]},semio_s_artifact_draw_drawing_model::PathSegment::Line {to:[10.0,0.0]}];
+    let mut path=semio_s_artifact_draw_drawing_model::create_drawing_path_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit("Path".to_string().into()).unwrap(), "Path",segments.clone().into());
+    semio_s_artifact_draw_drawing_model::layer_base_mut(&mut path).id="path".into();
+    let source=DrawingSnapshot {layers:vec![path].into(),..Default::default()};
+    let mut session=semio_s_artifact_draw_drawing_editor::identity_test::session("editNodes", "");
+    session.interaction.ids=vec!["path".into()];
+    session.interaction.points=vec![points::point_id("path", &points::geometry_id(&segments).unwrap(),1,semio_s_artifact_draw_drawing_geometry::editing::PathPoint::Anchor).unwrap()];
+    let selected=session.interaction.points.clone();
+    let history=semio_plugin::HistoryView::empty();
+    let view=ArtifactView::with_operation(&source,&history,semio_s_artifact_draw_drawing_editor::identity_test::operation());
+    nudge(&view,&mut session,"nudgeSelectionRight",[1.0,0.0],Some("step"),Some(1)).unwrap();
+    nudge(&view,&mut session,"nudgeSelectionLeft",[-1.0,0.0],Some("step"),Some(1)).unwrap();
+    let emit=nudge(&view,&mut session,"nudgeSelectionLeft",[-1.0,0.0],Some("commit"),None).unwrap();
+    assert!(emit.artifact_mutations.is_empty());
+    assert!(emit.transaction.is_none());
+    assert!(emit.effects.is_empty());
+    assert!(session.held_nudge.is_none());
+    assert_eq!(session.interaction.points,selected);
+}
+
+#[test]
+fn a_refused_held_commit_drops_its_local_preview_and_a_new_press_starts_fresh() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/⏸️hold.json")).unwrap();
+    let history=semio_plugin::HistoryView::empty();
+    for case in fixture["failure_cases"].as_array().unwrap() {
+        let before=document();let mut changed=before.clone();
+        let mut session=DrawingSession::default();session.interaction.ids=vec!["parent".into()];session.active_utility_id="selectDirect".into();
+        let delta=[case["step"][0].as_f64().unwrap(),case["step"][1].as_f64().unwrap()];let verb=case["verb"].as_str().unwrap();
+        let view=ArtifactView::with_operation(&before,&history,semio_s_artifact_draw_drawing_editor::identity_test::operation());
+        nudge(&view,&mut session,verb,delta,Some("step"),Some(case["times"].as_u64().unwrap() as u32)).unwrap();
+        assert!(session.held_nudge.is_some());
+        let base=semio_s_artifact_draw_drawing_model::layer_base_mut(&mut changed.layers[0]);
+        if case["locked"]==true {base.locked=true;}if case["visible"]==false {base.visible=false;}
+        let saved=changed.clone();let rejected=ArtifactView::with_operation(&changed,&history,semio_s_artifact_draw_drawing_editor::identity_test::operation());
+        assert!(nudge(&rejected,&mut session,verb,delta,Some("commit"),None).is_err(),"{}",case["name"]);
+        assert!(session.held_nudge.is_none());assert_eq!(changed,saved);
+        nudge(&view,&mut session,verb,delta,Some("step"),Some(1)).unwrap();
+        let expected:[f64;2]=serde_json::from_value(case["freshTotal"].clone()).unwrap();assert_eq!(session.held_nudge.as_ref().unwrap().total,expected);
+    }
+}

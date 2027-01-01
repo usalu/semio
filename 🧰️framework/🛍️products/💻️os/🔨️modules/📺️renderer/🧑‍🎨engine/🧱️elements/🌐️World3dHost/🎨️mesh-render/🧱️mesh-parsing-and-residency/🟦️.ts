@@ -157,13 +157,22 @@ export function worldMeshPreviewSourceV1(record: WorldMeshRecord): string | unde
   return record.content ?? worldMeshDeclarationByRecord.get(record);
 }
 
+const worldMeshContentByRecord = new WeakMap<WorldMeshRecord, { declaration: WorldMeshRecord; body: unknown }>();
+
 function resolveArrivedMeshRecord(record: WorldMeshRecord, contents?: ReadonlyMap<string, unknown>): WorldMeshRecord {
-  if (!record.content || record.data || record.image || contents?.get(record.content) === undefined) return record;
+  const previous = worldMeshContentByRecord.get(record);
+  const declaration = previous?.declaration ?? record;
+  if (!declaration.content || declaration.data || declaration.image) return record;
+  const body = contents?.get(declaration.content);
+  if (previous && previous.body === body) return record;
+  let resolved = declaration;
   try {
-    return resolveMeshRecord(record, contents);
+    if (body !== undefined) resolved = resolveMeshRecord(declaration, contents);
   } catch {
-    return record;
+    resolved = declaration;
   }
+  worldMeshContentByRecord.set(resolved, { declaration, body });
+  return resolved;
 }
 
 /** 🧊️ Advances a retained mesh set to `meshesJson`, keeping the object IDENTITY of every mesh
@@ -199,7 +208,8 @@ export function advanceWorldMeshResidency(previous: WorldMeshResidencyV1 | null,
     return { sourceText: meshesJson, sources, records: sources.map((source) => {
       const record = retained.get(source);
       if (record) return resolveArrivedMeshRecord(record, contents);
-      const decoded = resolveMeshRecord(JSON.parse(source) as WorldMeshRecord, contents);
+      const declaration = JSON.parse(source) as WorldMeshRecord;
+      const decoded = declaration.content && !declaration.data ? resolveArrivedMeshRecord(declaration, contents) : resolveMeshRecord(declaration, contents);
       worldMeshDeclarationByRecord.set(decoded, source);
       return decoded;
     }) };

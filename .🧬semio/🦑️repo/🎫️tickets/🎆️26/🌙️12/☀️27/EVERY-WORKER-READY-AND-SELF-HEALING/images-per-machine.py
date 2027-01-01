@@ -1,7 +1,8 @@
 """💿️ How many disk images each worker has mounted, from its newest saved `mesh status` answer in 🗑️generated/mesh: all, build lanes, other images of ours, images of others. Images attached without a volume are not in it. Reads only. Usage: images-per-machine.py"""
-import glob,json,time
+import glob,json,time,sys,os
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../FAST-LANDINGS-AND-TESTS'));import macs
 S='/Users/Shared/semio-store/v1/origins/g1-';print('| machine | images | lanes | ours besides | others | at | Rust store |')
-for m in 'm02 m03 m06 m07 m08 m10 m11 m14 m15 m16 m17 m18 m20 m21 m22'.split():
+for m in macs.asked():
     best=None
     for f in glob.glob(f'🗑️generated/mesh/{m}*.txt'):
         t=open(f).read()

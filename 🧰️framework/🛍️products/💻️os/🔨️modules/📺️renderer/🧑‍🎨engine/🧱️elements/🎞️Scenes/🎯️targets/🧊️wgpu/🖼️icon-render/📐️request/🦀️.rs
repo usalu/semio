@@ -208,6 +208,10 @@ pub struct IconRenderRequestFields {
     #[serde(default)]
     pub shadow_enabled: Option<bool>,
     #[serde(default)]
+    pub shadow_opacity: Option<f64>,
+    #[serde(default)]
+    pub shadow_softness: Option<f64>,
+    #[serde(default)]
     pub drawing: Option<IconRenderDrawingFields>,
     #[serde(default)]
     pub section: Option<IconRenderSectionFields>,
@@ -474,6 +478,10 @@ pub fn icon_render_environment_json(request: &IconRenderRequestFields) -> String
         },
         "shadow": { "enabled": request.shadow_enabled.unwrap_or(false) },
     });
+    if let Some(shadow) = value.get_mut("shadow").and_then(serde_json::Value::as_object_mut) {
+        if let Some(opacity) = request.shadow_opacity { shadow.insert("opacity".into(), json!(opacity)); }
+        if let Some(softness) = request.shadow_softness { shadow.insert("softness".into(), json!(softness)); }
+    }
     if let Some(object) = value.as_object_mut() {
         let material = request.material.as_ref();
         object.insert(

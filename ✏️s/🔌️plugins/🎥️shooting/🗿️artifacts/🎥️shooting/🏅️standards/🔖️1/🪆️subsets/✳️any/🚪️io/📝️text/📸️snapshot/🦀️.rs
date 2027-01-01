@@ -365,6 +365,7 @@ pub fn shooting_icon_render_request_json(snapshot: &ShootingSnapshot, shot: &Sho
     let sources = shooting_shot_assets(snapshot, shot)?;
     let camera = crate::shooting_resolve_shot_camera(snapshot, shot, fallback_camera);
     let scene = &snapshot.scene;
+    let shadow_value = |value: f64| if value.is_finite() { value.clamp(0.0, 1.0) } else { value };
     let mut camera_value = json!({
         "position": vec3_value(camera.position),
         "target": vec3_value(camera.target),
@@ -391,6 +392,8 @@ pub fn shooting_icon_render_request_json(snapshot: &ShootingSnapshot, shot: &Sho
         "format": shot.format.as_str(),
         "shape": if shot.shape == "ellipse" { "ellipse" } else { "rectangle" },
         "shadowEnabled": scene.shadow.enabled,
+        "shadowOpacity": shadow_value(scene.shadow.opacity),
+        "shadowSoftness": shadow_value(scene.shadow.softness),
         "material": {
             "color": scene.material.color.as_str(),
             "metalness": scene.material.metalness,

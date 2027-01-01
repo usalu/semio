@@ -297,10 +297,16 @@ export function overlayReducer(state: OverlayState, action: ShellAction): Overla
         : { ...state, introductionCompletedInteractions: [...state.introductionCompletedInteractions, action.index] };
     case "SET_TUTORIAL":
       return action.value != null && state.introductionStepIndex != null ? { ...state, introductionStepIndex: null, introductionCompletedInteractions: [] } : state;
-    case "SET_DIALOG":
-      return withField(state, "dialog", action.value);
+    case "OPEN_DIALOG":
+      return { ...state, dialogs: [...state.dialogs, action.value] };
+    case "RESTORE_TUTORIAL_DIALOG":
+      return { ...state, dialogs: action.value === null ? [] : [action.value] };
     case "CLOSE_DIALOG":
-      return state.dialog?.openingId === action.openingId ? { ...state, dialog: null } : state;
+      return state.dialogs.at(-1)?.openingId === action.openingId ? { ...state, dialogs: state.dialogs.slice(0, -1) } : state;
+    case "RETIRE_DIALOGS": {
+      const dialogs = state.dialogs.filter(dialog => !action.openingIds.includes(dialog.openingId));
+      return dialogs.length === state.dialogs.length ? state : { ...state, dialogs };
+    }
     case "SET_TRANSIENT_NOTICE":
       return withField(state, "transientNotice", action.value);
     case "WITHDRAW_TRANSIENT_NOTICE":
@@ -308,7 +314,7 @@ export function overlayReducer(state: OverlayState, action: ShellAction): Overla
     case "SET_OPEN_WITH_FOCUS_ROLE":
       return withField(state, "openWithFocusRole", action.value);
     case "APPLY_TUTORIAL_UI_SNAPSHOT":
-      return { ...state, dialog: action.snapshot.dialog, searchOpen: action.snapshot.commandPanelOpen };
+      return { ...state, dialogs: action.snapshot.dialog === null ? [] : [action.snapshot.dialog], searchOpen: action.snapshot.commandPanelOpen };
     default:
       return state;
   }

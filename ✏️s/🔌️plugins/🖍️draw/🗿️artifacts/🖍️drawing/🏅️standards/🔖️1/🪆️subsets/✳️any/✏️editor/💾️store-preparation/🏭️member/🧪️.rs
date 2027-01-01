@@ -325,3 +325,13 @@ fn original_drawing_wire_receives_actual_mutations_without_a_cold_decoder() {
         });
     }
 }
+
+#[test]
+fn member_snapshot_asset_integrity_is_bounded_and_rejects_bad_hash(){
+ use store::os_store::MemberSnapshotVerifier;
+ use semio_s_artifact_draw_drawing_model::{DrawingImageAsset,DrawingImageSource};
+ let mut snapshot=DrawingSnapshot::default();
+ snapshot.assets.insert("asset".into(),DrawingImageAsset{width:1,height:1,media_type:"image/png".into(),source:DrawingImageSource::Inline{hash:"bd50e12c55dda3ee443c1cb6d71c7bcf6351c4ec96f7bc8d6adec015d1192eea".into(),data:vec![0;600]}});
+ let mut v=DrawingMemberSnapshotVerifier::default();assert!(!v.advance(&snapshot).unwrap());assert!(!v.advance(&snapshot).unwrap());assert!(v.advance(&snapshot).unwrap());
+ let mut bad=DrawingSnapshot::default();bad.assets.insert("asset".into(),DrawingImageAsset{width:1,height:1,media_type:"image/png".into(),source:DrawingImageSource::Inline{hash:"0000000000000000000000000000000000000000000000000000000000000000".into(),data:vec![0;600]}});let mut v=DrawingMemberSnapshotVerifier::default();assert!(!v.advance(&bad).unwrap());assert!(!v.advance(&bad).unwrap());assert!(v.advance(&bad).is_err());
+}

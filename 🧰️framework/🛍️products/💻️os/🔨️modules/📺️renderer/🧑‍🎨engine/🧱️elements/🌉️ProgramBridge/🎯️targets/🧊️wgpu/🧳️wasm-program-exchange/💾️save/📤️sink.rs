@@ -89,6 +89,37 @@ impl NativeDownloadSink {
     }
 }
 
+pub(super) struct NativeMemorySink {
+    bytes: Vec<u8>,
+    expected: usize,
+    failed: bool,
+}
+
+impl NativeMemorySink {
+    pub(super) fn new(expected: usize, maximum: usize) -> io::Result<Self> {
+        if expected > maximum { return Err(io::ErrorKind::InvalidData.into()); }
+        let mut bytes = Vec::new();
+        bytes.try_reserve_exact(expected).map_err(|_| io::ErrorKind::OutOfMemory)?;
+        Ok(Self { bytes, expected, failed: false })
+    }
+
+    pub(super) fn write_page(&mut self, bytes: &[u8]) -> io::Result<()> {
+        if self.failed { return Err(io::ErrorKind::BrokenPipe.into()); }
+        if self.bytes.len().checked_add(bytes.len()).is_none_or(|end| end > self.expected) {
+            self.failed = true;
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        self.bytes.extend_from_slice(bytes);
+        Ok(())
+    }
+
+    pub(super) fn finish(self) -> io::Result<Vec<u8>> {
+        if self.failed { return Err(io::ErrorKind::BrokenPipe.into()); }
+        if self.bytes.len() != self.expected { return Err(io::ErrorKind::UnexpectedEof.into()); }
+        Ok(self.bytes)
+    }
+}
+
 impl Write for NativeDownloadSink {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         self.write_page(bytes)?;
@@ -110,6 +141,22 @@ impl PreparedNativeDownload {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn memory_capture_requires_exact_length_and_rejects_overflow() -> io::Result<()> {
+        let mut capture = NativeMemorySink::new(4, 4)?;
+        capture.write_page(b"ab")?;
+        capture.write_page(b"cd")?;
+        assert_eq!(capture.finish()?, b"abcd");
+        let mut short = NativeMemorySink::new(4, 4)?;
+        short.write_page(b"abc")?;
+        assert_eq!(short.finish().unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
+        let mut overflow = NativeMemorySink::new(4, 4)?;
+        assert_eq!(overflow.write_page(b"abcde").unwrap_err().kind(), io::ErrorKind::InvalidData);
+        assert!(overflow.finish().is_err());
+        assert!(NativeMemorySink::new(5, 4).is_err());
+        Ok(())
+    }
 
     #[test]
     fn bounded_save_never_publishes_an_overflow_or_replaces_existing_bytes() -> io::Result<()> {

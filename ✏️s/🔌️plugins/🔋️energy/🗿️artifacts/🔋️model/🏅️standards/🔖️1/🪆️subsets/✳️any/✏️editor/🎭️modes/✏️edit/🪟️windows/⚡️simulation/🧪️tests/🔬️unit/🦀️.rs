@@ -173,7 +173,7 @@ fn the_exact_portable_station_previews_and_enables_a_run_without_a_link_reply() 
         for (link, usable) in [(&selected, true), (&different, false)] {
             let identity = semio_framework_pack_json::to_json_string(link);
             let refused = epw_binding::Station::refused(&identity, "unresolved");
-            let station = transient::EnergySimulationWindowTransient { station: semio_framework_pack_json::to_json_string(&refused) };
+            let station = transient::EnergySimulationWindowTransient { station: semio_framework_pack_json::to_json_string(&refused), ..Default::default() };
             let rendered = text(render(None, &EnergyModelConfig::default(), &model.run_period, Some(link), Some(&capture), None, &station, locale));
             assert_eq!(rendered.contains(rule["label"][tag].as_str().unwrap()), usable, "{rendered}");
             let storage = if usable { "included" } else { "separate" };
@@ -184,7 +184,7 @@ fn the_exact_portable_station_previews_and_enables_a_run_without_a_link_reply() 
         }
         let identity = semio_framework_pack_json::to_json_string(&selected);
         let reading = epw_binding::Station::reading(&identity);
-        let station = transient::EnergySimulationWindowTransient { station: semio_framework_pack_json::to_json_string(&reading) };
+        let station = transient::EnergySimulationWindowTransient { station: semio_framework_pack_json::to_json_string(&reading), ..Default::default() };
         let rendered = text(render(None, &EnergyModelConfig::default(), &model.run_period, Some(&selected), Some(&capture), None, &station, locale));
         assert!(rendered.contains("energy-weather-station-reading"), "{rendered}");
         assert!(rendered.contains("energy-run-start"), "{rendered}");
@@ -269,5 +269,56 @@ fn every_control_sits_inside_a_tree_section() {
     for control in law["controls"].as_array().unwrap() {
         let key = control.as_str().unwrap();
         assert!(sections.iter().any(|section| holds(section, key)), "{key} is outside every section: {rendered}");
+    }
+}
+
+
+#[test]
+fn getting_started_uses_localized_tree_nodes_and_actual_run_actions() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("getting-started.json")).unwrap();
+    let model = crate::model::Model::default();
+    for (locale, tag) in [(Locale::En, "en"), (Locale::De, "de")] {
+        let guide = getting_started::node(locale);
+        assert_eq!(guide.id, fixture["id"].as_str().unwrap()); assert_eq!(guide.label, fixture["title"][tag].as_str().unwrap());
+        let steps = fixture["steps"].as_array().unwrap(); assert_eq!(guide.children.len(), steps.len());
+        for (node, expected) in guide.children.iter().zip(steps) { assert_eq!(node.id, expected["id"].as_str().unwrap()); assert!(node.label.starts_with(expected[tag].as_str().unwrap())); }
+        let run = &guide.children[2].label;
+        for action in [ToolRunAction::Start, ToolRunAction::Abort] { assert!(run.contains(action.chord())); assert!(run.contains(action.label().text(locale))); }
+        let projected = text(render(None, &EnergyModelConfig::default(), &model.run_period, None, None, None, &Default::default(), locale));
+        assert!(projected.contains(fixture["id"].as_str().unwrap()));
+        for step in steps { assert!(projected.contains(step["id"].as_str().unwrap())); }
+    }
+}
+
+#[test]
+fn captured_station_is_rendered_only_for_its_selected_revision() {
+    let station: transient::CapturedStation = semio_framework_pack_json::from_json_str(include_str!("captured-station.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("portable-preview.json")).unwrap();
+    let selected = store::ArtifactLink {
+        target: semio_framework_artifact_reference::ArtifactRef::parse_uri(fixture["target"].as_str().unwrap()).unwrap(),
+        pin: store::LinkPin::Checkpoint { id: fixture["pin"].as_str().unwrap().into() },
+        role: "weather".into(),
+    };
+    let capture = crate::snapshot::portable_weather::PortableWeather {
+        link: selected.clone(),
+        source: semio_framework_value::paged::PagedUtf8::try_from_str(fixture["source"].as_str().unwrap()).unwrap(),
+    };
+    let mut linked_weather = crate::session::denver_summary().unwrap().clone();
+    linked_weather.location = "Wrong linked station".into();
+    let linked = epw_binding::Station::ready(semio_framework_pack_json::to_json_string(&selected), linked_weather);
+    let view = transient::EnergySimulationWindowTransient { station: semio_framework_pack_json::to_json_string(&linked), captured_station: Some(station) };
+    let model = crate::model::Model::default();
+    for locale in [Locale::En, Locale::De] {
+        let show = |revision| text(render(None, &EnergyModelConfig::default(), &model.run_period, Some(&selected), Some(&capture), revision, &view, locale));
+        let current = show(Some([7; 32]));
+        assert!(current.contains("energy-weather-temperature"), "{current}");
+        let stale = show(Some([8; 32]));
+        assert!(!stale.contains("energy-weather-temperature"), "{stale}");
+        assert!(!show(None).contains("energy-weather-temperature"));
+        assert!(!stale.contains("Wrong linked station"));
+        let mut other = selected.clone();
+        other.pin = store::LinkPin::Head;
+        let other_view = text(render(None, &EnergyModelConfig::default(), &model.run_period, Some(&other), Some(&capture), Some([7; 32]), &view, locale));
+        assert!(!other_view.contains("energy-weather-temperature"));
     }
 }

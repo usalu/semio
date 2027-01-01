@@ -289,6 +289,8 @@ pub struct WorldGumballState {
     /// ⚡️ `selection_json.gumballLiveDispatch`: the guest owns the mid-drag pose — a gesture streams its ticks and the host
     /// draws the guest's answer instead of a local preview (`🌐️World3dHost` `worldGumballStep`, live branch).
     pub gumball_live_dispatch: bool,
+    pub gumball_cumulative: bool,
+    pub gumball_grab: bool,
 
     /// 🧭️ `selection_json.gumballFrame`: the orientation of the gumball axes, identity when the scene states none.
     pub gumball_frame: [f32; 4],
@@ -575,6 +577,8 @@ impl WorldGumballState {
             transform_mode: "translate".into(),
             gumball_config: None,
             gumball_live_dispatch: false,
+            gumball_cumulative: false,
+            gumball_grab: false,
             gumball_frame: [0.0, 0.0, 0.0, 1.0],
             #[cfg(any(test, feature = "testkit"))]
                         gumball_handle: None,

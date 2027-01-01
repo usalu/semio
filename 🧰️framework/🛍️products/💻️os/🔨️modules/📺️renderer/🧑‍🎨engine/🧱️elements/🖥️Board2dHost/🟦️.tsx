@@ -1,3 +1,6 @@
+import { SelectionOutlineV1 } from "../📐️Canvas2dHost/🌳️outline/🟦️.tsx";
+import { useBoardOutline } from "./🌳️outline/⚛️view.tsx";
+import { BoardAnnotations } from "./🏷️annotations/🟦️.tsx";
 import { useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { GpuUnavailableNotice } from "../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { gpuFailureOfV1 } from "../🛠️ShellHelpers/🏷️labels/🎮️gpu-unavailable/🟦️.ts";
@@ -31,13 +34,15 @@ import { useBoardContextMenuAndDrop, type BoardCore5 } from "./🖱️board-cont
 export function Board2dHost(props: ComponentSceneHostProps) {
   const surfaceLabel = useLabel("ui.host.boardSurface");
   const snapshotErrorLabel = useLabel("ui.host.boardSnapshotRefused");
+  const loadingLabel = useLabel("ui.common.loading");
   const core = {} as BoardCore5;
   Object.assign(core, useBoardSessionState(props));
   Object.assign(core, useBoardSuggestionsAndEvents(core));
   Object.assign(core, useBoardLifecycleAndSync(core));
   Object.assign(core, useBoardPointerAndKeyboard(core));
   Object.assign(core, useBoardContextMenuAndDrop(core));
-  const { snapshotRefused, boardStatusRef, boardVitals, canvasRef, closeSuggestionMenu, containerRef, readUtility, contextMenu, contextMenuTitleLabel, emptySceneLabel, interactionDomainId, localPresenceActor, localSelectionJson, node, onContextMenu, onDragLeave, onDragOver, onDrop, onToolRunTraceCursor, presenceWindowId, readContainerSize, scene, sessionError, setContextMenu, suggestionFocus, suggestionMenu, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, toolRunTraceCamera, toolRunTracePathForShape, windowInstanceId , presenceRuntimeKey } = core;
+  const boardOutline = useBoardOutline(core);
+  const { annotationFrame, snapshotRefused, snapshotPending, boardStatusRef, boardVitals, canvasRef, closeSuggestionMenu, containerRef, readUtility, contextMenu, contextMenuTitleLabel, emptySceneLabel, interactionDomainId, localPresenceActor, effectiveSelectionJson, node, onContextMenu, onContextMenuKey, onOutlineContextMenu, onDragLeave, onDragOver, onDrop, onToolRunTraceCursor, presenceWindowId, presentedViewport, scene, sessionError, setContextMenu, suggestionFocus, suggestionMenu, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, overlayCamera, toolRunTracePathForShape, windowInstanceId , presenceRuntimeKey } = core;
 
   if (sessionError) {
     const gpu = gpuFailureOfV1(sessionError);
@@ -57,7 +62,7 @@ export function Board2dHost(props: ComponentSceneHostProps) {
       data-board-edges={boardVitals.edges}
       data-board-handles={boardVitals.handles}
       data-board-positions-json={boardVitals.positionsJson}
-      data-board-selection-json={localSelectionJson ?? scene.selectionJson}
+      data-board-selection-json={effectiveSelectionJson}
       data-board-guest-selection-json={scene.selectionJson}
       data-board-camera-json={scene.cameraJson}
       data-board-hovered-id={scene.hoveredId ?? ""}
@@ -66,15 +71,22 @@ export function Board2dHost(props: ComponentSceneHostProps) {
       data-board-suggestion-menu-json={scene.suggestionMenuJson ?? ""}
       data-suggestion-focus={suggestionFocus === null ? undefined : String(suggestionFocus)}
       data-board-status-json={board2dStatusJson(boardStatusRef.current)}
-      style={{ touchAction: "none" }}
+      style={{ touchAction: scene.browse && !scene.interactive ? "pan-y" : "none" }}
       onContextMenu={onContextMenu}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
       {snapshotRefused ? <SharedBorderRow role="alert" className="absolute top-0 left-0 z-10 bg-background text-sm text-foreground"><span data-shared-border-cell="" className="px-single py-single">{snapshotErrorLabel}</span></SharedBorderRow> : null}
-      <canvas ref={canvasRef} tabIndex={scene.interactive ? 0 : undefined} aria-label={surfaceLabel} className="absolute inset-0 block size-full touch-none" />
-      <ToolRunTrace2dLayer lane={scene.toolRunTrace} camera={toolRunTraceCamera} pathForShape={toolRunTracePathForShape} onCursor={onToolRunTraceCursor} focus={suggestionFocus} />
+      <div role="status" className="sr-only">{snapshotPending ? loadingLabel : ""}</div>
+      {snapshotPending ? <SharedBorderRow aria-hidden="true" className="absolute top-0 right-0 z-10 bg-background text-sm text-foreground"><span data-shared-border-cell="" className="px-single py-single">{loadingLabel}</span></SharedBorderRow> : null}
+      <canvas ref={canvasRef} aria-busy={snapshotPending} tabIndex={scene.interactive || scene.browse ? 0 : undefined} aria-label={surfaceLabel}
+        aria-haspopup={scene.interactive && props.requestContextMenu ? "menu" : undefined}
+        aria-keyshortcuts={scene.interactive && props.requestContextMenu ? "ContextMenu Shift+F10" : scene.browse && !scene.interactive ? "ArrowUp ArrowDown ArrowLeft ArrowRight" : undefined}
+        onKeyDown={onContextMenuKey} style={{touchAction: scene.browse && !scene.interactive ? "pan-y" : "none"}} className="absolute inset-0 block size-full touch-none" />
+      <div onKeyDown={onContextMenuKey} onContextMenu={onOutlineContextMenu}><SelectionOutlineV1 {...boardOutline} /></div>
+      <BoardAnnotations frame={annotationFrame} />
+      <ToolRunTrace2dLayer lane={scene.toolRunTrace} camera={overlayCamera} pathForShape={toolRunTracePathForShape} onCursor={onToolRunTraceCursor} focus={suggestionFocus} />
       <ContextMenuController
         title={contextMenuTitleLabel}
         open={contextMenu != null && !suggestionPopupOwnsThisWindow}
@@ -101,8 +113,8 @@ export function Board2dHost(props: ComponentSceneHostProps) {
         windowId={presenceWindowId}
         space="canvas"
         myActor={localPresenceActor ?? ""}
-        localCanvas={toolRunTraceCamera}
-        localSizePx={[readContainerSize().w, readContainerSize().h]}
+        localCanvas={overlayCamera}
+        localSizePx={presentedViewport?.size}
         domain={interactionDomainId}
         scenePath={`board/${presenceWindowId}`}
       />
@@ -111,3 +123,6 @@ export function Board2dHost(props: ComponentSceneHostProps) {
 }
 //#endregion Board2dHost
 //#endregion 🔖️Board2dHost
+
+/** 🏷️ Paints the board engine’s per-frame annotation projection without intercepting input. */
+export { BoardAnnotations } from "./🏷️annotations/🟦️.tsx";

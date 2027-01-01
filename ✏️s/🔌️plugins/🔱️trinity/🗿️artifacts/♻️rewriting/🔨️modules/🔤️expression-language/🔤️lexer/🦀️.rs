@@ -96,7 +96,8 @@ fn number(text: &str, start: usize) -> (usize, Option<SyntaxError>) {
         }
     }
     let tail = run(bytes, end, |byte| word_byte(byte) || byte == b'.');
-    let finite = tail == end && text[start..end].parse::<f64>().is_ok_and(f64::is_finite);
+    let token = &text[start..end];
+    let finite = tail == end && (token.bytes().all(|byte| byte.is_ascii_digit()) || token.parse::<f64>().is_ok_and(f64::is_finite));
     (tail, (!finite).then_some(SyntaxError { code: Code::InvalidNumber, start, end: tail }))
 }
 

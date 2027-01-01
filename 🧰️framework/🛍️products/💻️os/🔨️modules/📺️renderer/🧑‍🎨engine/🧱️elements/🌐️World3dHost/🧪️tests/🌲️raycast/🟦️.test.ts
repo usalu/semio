@@ -1,8 +1,9 @@
 /** 🌲️ Picking through the instance hierarchy and over a held pose, compared with three.js's own raycasts. */
 import { expect, test } from "bun:test";
-import { BoxGeometry, BufferGeometry, GLBufferAttribute, InstancedMesh, LineSegments, Points, Matrix4, Mesh, MeshBasicMaterial, Raycaster, SphereGeometry, Vector3 } from "three";
+import { BackSide, BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, FrontSide, GLBufferAttribute, InstancedMesh, InterleavedBuffer, InterleavedBufferAttribute, LineSegments, Points, Matrix4, Mesh, MeshBasicMaterial, Raycaster, SphereGeometry, Vector3 } from "three";
 import { WorldInstancePickIndex, worldInstanceCandidates, worldInstancedRaycast, worldSurfaceRaycast } from "../../🎨️mesh-render/🌲️surface-raycast/🟦️.ts";
 import progressive from "./progressive-instances.json";
+import sideFixture from "./deformed-sides.json";
 import { markWorldDeformed, raycastWorldDeformed, raycastWorldMorphLine, raycastWorldMorphPoints } from "../../🎨️mesh-render/🌲️surface-raycast/🧭️deformed/🟦️.ts";
 
 const grid = () => {
@@ -120,4 +121,156 @@ test("deformed GPU-only positions are not read on the CPU", () => {
   raycastWorldMorphLine.call(new LineSegments(geometry), ray, hits);
   raycastWorldMorphPoints.call(new Points(geometry), ray, hits);
   expect(hits).toEqual([]);
+});
+
+for (const deformed of [false, true]) test(`${deformed ? "held deformed" : "static"} surfaces honor per-face sides like Three.js`, () => {
+  const geometry = new BufferGeometry();
+  const a = sideFixture.triangle;
+  const b = a.map((value, i) => value + (i % 3 === 0 ? sideFixture.secondOffset : 0));
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array([...a, ...b]), 3));
+  if (deformed) {
+    geometry.morphAttributes.position = [new BufferAttribute(new Float32Array(18), 3)];
+    geometry.morphTargetsRelative = true;
+    markWorldDeformed(geometry, "held");
+  }
+  const indices = new Uint32Array(sideFixture.trianglesPerGroup * 6);
+  for (let i = 0; i < sideFixture.trianglesPerGroup; i++) {
+    indices.set([0, 1, 2], i * 3);
+    indices.set([3, 4, 5], (i + sideFixture.trianglesPerGroup) * 3);
+  }
+  geometry.setIndex(new BufferAttribute(indices, 1));
+  geometry.addGroup(0, sideFixture.trianglesPerGroup * 3, 0);
+  geometry.addGroup(sideFixture.trianglesPerGroup * 3, sideFixture.trianglesPerGroup * 3, 1);
+  const sides = { front: FrontSide, back: BackSide, double: DoubleSide };
+  for (const first of sideFixture.sides) for (const second of sideFixture.sides) for (const scale of sideFixture.scalesX) {
+    const materials = [new MeshBasicMaterial({ side: sides[first as keyof typeof sides] }), new MeshBasicMaterial({ side: sides[second as keyof typeof sides] })];
+    const mesh = new Mesh(geometry, materials);
+    mesh.scale.x = scale;
+    mesh.updateMatrixWorld(true);
+    for (const x of [sideFixture.rayXY[0]!, sideFixture.rayXY[0]! + sideFixture.secondOffset]) for (const z of [-sideFixture.rayHeight, sideFixture.rayHeight]) {
+      const ray = new Raycaster(new Vector3(x * scale, sideFixture.rayXY[1]!, z), new Vector3(0, 0, -Math.sign(z)));
+      const expected: Parameters<Mesh["raycast"]>[1] = [];
+      const actual: Parameters<Mesh["raycast"]>[1] = [];
+      Mesh.prototype.raycast.call(mesh, ray, expected);
+      worldSurfaceRaycast.call(mesh, ray, actual);
+      expect(actual.length > 0).toBe(expected.length > 0);
+      if (expected.length) expect(actual[0]!.distance).toBeCloseTo(expected[0]!.distance, 5);
+    }
+    materials.forEach(material => material.dispose());
+  }
+  geometry.dispose();
+});
+
+test("held pose honors group changes and near clipping", () => {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array([0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+  geometry.setAttribute("uv", new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 2));
+  geometry.setIndex([0, 1, 2, 3, 4, 5]);
+  geometry.addGroup(0, 3, 0);
+  geometry.addGroup(3, 3, 1);
+  const mesh = new Mesh(geometry, [new MeshBasicMaterial({ side: FrontSide }), new MeshBasicMaterial({ side: FrontSide })]);
+  mesh.scale.set(2, 1, 2);
+  mesh.updateMatrixWorld(true);
+  markWorldDeformed(geometry, "held");
+  const ray = new Raycaster(new Vector3(0.4, 0.2, 6), new Vector3(0, 0, -1), 5, 10);
+  const expected: Parameters<Mesh["raycast"]>[1] = [];
+  const actual: Parameters<Mesh["raycast"]>[1] = [];
+  Mesh.prototype.raycast.call(mesh, ray, expected);
+  raycastWorldDeformed(mesh, ray, actual);
+  expect(actual[0]!.distance).toBeCloseTo(expected[0]!.distance, 5);
+  expect(actual[0]!.uv!.x).toBeCloseTo(expected[0]!.uv!.x, 5);
+  geometry.groups[1]!.materialIndex = 0;
+  mesh.material[0]!.side = BackSide;
+  const changed: Parameters<Mesh["raycast"]>[1] = [];
+  const oracle: Parameters<Mesh["raycast"]>[1] = [];
+  Mesh.prototype.raycast.call(mesh, ray, oracle);
+  raycastWorldDeformed(mesh, ray, changed);
+  expect(changed.length).toBe(oracle.length);
+  mesh.material.forEach(material => material.dispose());
+  geometry.dispose();
+});
+
+test("static hierarchy honors distance, UV and changed topology", () => {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array([0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+  geometry.setAttribute("uv", new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 2));
+  geometry.setAttribute("normal", new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
+  const count = sideFixture.trianglesPerGroup;
+  const indices = new Uint32Array(count * 6);
+  for (let i = 0; i < count; i++) {
+    indices.set([0, 1, 2], i * 3);
+    indices.set([3, 4, 5], (i + count) * 3);
+  }
+  geometry.setIndex(new BufferAttribute(indices, 1));
+  geometry.addGroup(0, count * 3, 0);
+  geometry.addGroup(count * 3, count * 3, 1);
+  const materials = [new MeshBasicMaterial({ side: FrontSide }), new MeshBasicMaterial({ side: FrontSide })];
+  const mesh = new Mesh(geometry, materials);
+  mesh.position.set(1e12, 0, 1e12);
+  mesh.scale.set(2, 1, 2);
+  mesh.updateMatrixWorld(true);
+  const ray = new Raycaster(new Vector3(1e12 + 0.5, 0.25, 1e12 + 6), new Vector3(0, 0, -1), 5, 10);
+  const compare = () => {
+    const expected: Parameters<Mesh["raycast"]>[1] = [];
+    const actual: Parameters<Mesh["raycast"]>[1] = [];
+    Mesh.prototype.raycast.call(mesh, ray, expected);
+    worldSurfaceRaycast.call(mesh, ray, actual);
+    expect(actual.length > 0).toBe(expected.length > 0);
+    if (expected.length) {
+      expect(actual[0]!.distance).toBeCloseTo(expected[0]!.distance, 5);
+      expect(actual[0]!.uv!.x).toBeCloseTo(expected[0]!.uv!.x, 5);
+      expect(actual[0]!.normal!.z).toBeCloseTo(expected[0]!.normal!.z, 5);
+      expect(actual[0]!.face!.materialIndex).toBe(expected[0]!.face!.materialIndex);
+    }
+  };
+  compare();
+  geometry.groups[1]!.materialIndex = 0;
+  materials[0]!.side = BackSide;
+  compare();
+  materials[0]!.side = FrontSide;
+  geometry.setDrawRange(0, count * 3);
+  compare();
+  materials.forEach(material => material.dispose());
+  geometry.dispose();
+});
+
+for (const interleaved of [false, true]) test(`static hierarchy follows published ${interleaved ? "interleaved" : "packed"} position and index edits`, () => {
+  const { triangle, secondOffset, rayXY, rayHeight, trianglesPerGroup } = sideFixture;
+  const points = [0, 2, 3, 10].flatMap(offset => triangle.map((value, i) => value + (i % 3 === 0 ? offset * secondOffset : 0)));
+  const position = interleaved
+    ? new InterleavedBufferAttribute(new InterleavedBuffer(new Float32Array(points.flatMap((value, i) => i % 3 === 2 ? [value, 0] : [value])), 4), 3, 0)
+    : new BufferAttribute(new Float32Array(points), 3);
+  const indices = new Uint32Array(trianglesPerGroup * 6);
+  for (let offset = 0; offset < indices.length; offset += 3) indices.set([9, 10, 11], offset);
+  indices.set([0, 1, 2]);
+  const index = new BufferAttribute(indices, 1);
+  const geometry = new BufferGeometry().setAttribute("position", position).setIndex(index);
+  const mesh = new Mesh(geometry, new MeshBasicMaterial());
+  const verify = (offset: number, found: boolean) => {
+    const ray = new Raycaster(new Vector3(rayXY[0]! + offset * secondOffset, rayXY[1]!, rayHeight), new Vector3(0, 0, -1));
+    const expected: Parameters<Mesh["raycast"]>[1] = [];
+    const actual: Parameters<Mesh["raycast"]>[1] = [];
+    Mesh.prototype.raycast.call(mesh, ray, expected);
+    worldSurfaceRaycast.call(mesh, ray, actual);
+    expect(expected.length > 0).toBe(found);
+    expect(actual[0]?.faceIndex).toBe(expected[0]?.faceIndex);
+    expect(actual[0]?.distance).toBe(expected[0]?.distance);
+  };
+  verify(0, true);
+  for (let vertex = 0; vertex < 3; vertex++) position.setX(vertex, position.getX(vertex) + secondOffset);
+  position.needsUpdate = true;
+  verify(1, true);
+  verify(0, false);
+  for (let vertex = 0; vertex < 3; vertex++) index.setX(vertex, vertex + 3);
+  index.needsUpdate = true;
+  verify(2, true);
+  verify(1, false);
+  const replacement = index.clone();
+  for (let vertex = 0; vertex < 3; vertex++) replacement.setX(vertex, vertex + 6);
+  replacement.needsUpdate = true;
+  geometry.setIndex(replacement);
+  verify(3, true);
+  verify(2, false);
+  mesh.material.dispose();
+  geometry.dispose();
 });

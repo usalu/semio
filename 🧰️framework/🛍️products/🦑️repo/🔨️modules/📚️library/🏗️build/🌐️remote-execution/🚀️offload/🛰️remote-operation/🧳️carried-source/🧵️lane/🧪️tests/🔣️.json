@@ -1,0 +1,56 @@
+{
+ "announcements": [
+  {"name": "both languages on one line", "chunks": ["[repo cargo] building in lane p0a56b (new), 1 of 32 lanes held / [repo cargo] Build in Spur p0a56b (new), 1 von 32 Spuren belegt\n"], "lanes": ["p0a56b"]},
+  {"name": "German alone", "chunks": ["[repo cargo] Build in Spur pa5605 (new), 4 von 32 Spuren belegt\n"], "lanes": ["pa5605"]},
+  {"name": "cut between two chunks", "chunks": ["[repo cargo] building in lane pa56", "05 (new), 4 of 32 lanes held\n"], "lanes": ["pa5605"]},
+  {"name": "without a final line break", "chunks": ["[repo cargo] building in lane pa5605 (new), 4 of 32 lanes held"], "lanes": ["pa5605"]},
+  {"name": "a warm lane is not new", "chunks": ["[repo cargo] building in lane pa5605 (warm), 4 of 32 lanes held\n"], "lanes": []},
+  {"name": "not the declared sentence", "chunks": ["building in lane pa5605 (new)\n"], "lanes": []},
+  {"name": "two new lanes", "chunks": ["[repo cargo] building in lane p111 (new), 1 of 32 lanes held\n", "[repo cargo] building in lane p222 (new), 2 of 32 lanes held\n"], "lanes": ["p111", "p222"]},
+  {"name": "a foreign form", "chunks": ["[repo cargo] building in lane ../p111 (new), 1 of 32 lanes held\n"], "lanes": ["../p111"]}
+ ],
+ "listings": [
+  {"name": "no lane before the job, one made during it", "before": [], "after": ["p00a11"], "stood": null, "vanished": null},
+  {"name": "the lanes of before still stand, sorted", "before": ["p00b22", "p00a11"], "after": ["p00a11", "p00b22"], "stood": "p00a11, p00b22", "vanished": null},
+  {"name": "a lane made during the job is not named", "before": ["p00a11"], "after": ["p00a11", "p00c33"], "stood": "p00a11", "vanished": null},
+  {"name": "a lane of before is gone", "before": ["p00a11", "p00b22"], "after": ["p00b22"], "stood": "p00b22", "vanished": "p00a11"},
+  {"name": "every lane of before is gone", "before": ["p00a11"], "after": [], "stood": null, "vanished": "p00a11"},
+  {"name": "a name that is no lane identifier is not named", "before": ["p00a11", "Notes", "a-b"], "after": ["p00a11", "Notes"], "stood": "p00a11", "vanished": null},
+  {"name": "more lanes than are listed", "before": ["p00000", "p00001", "p00002", "p00003", "p00004", "p00005", "p00006", "p00007", "p00008", "p00009", "p0000a", "p0000b", "p0000c", "p0000d", "p0000e", "p0000f", "p00010", "p00011", "p00012", "p00013", "p00014", "p00015", "p00016", "p00017", "p00018", "p00019", "p0001a", "p0001b", "p0001c", "p0001d", "p0001e", "p0001f", "p00020", "p00021"], "after": ["p00000", "p00001", "p00002", "p00003", "p00004", "p00005", "p00006", "p00007", "p00008", "p00009", "p0000a", "p0000b", "p0000c", "p0000d", "p0000e", "p0000f", "p00010", "p00011", "p00012", "p00013", "p00014", "p00015", "p00016", "p00017", "p00018", "p00019", "p0001a", "p0001b", "p0001c", "p0001d", "p0001e", "p0001f", "p00020", "p00021"], "stood": "p00000, p00001, p00002, p00003, p00004, p00005, p00006, p00007, p00008, p00009, p0000a, p0000b, p0000c, p0000d, p0000e, p0000f, p00010, p00011, p00012, p00013, p00014, p00015, p00016, p00017, p00018, p00019, p0001a, p0001b, p0001c, p0001d, p0001e, p0001f +2", "vanished": null},
+  {"name": "the lanes could not be listed before the job", "before": null, "after": ["p00a11"], "stood": null, "vanished": null},
+  {"name": "the lanes cannot be listed at the end", "before": ["p00a11"], "after": null, "stood": null, "vanished": null}
+ ],
+ "takings": [
+  {"name": "nothing changed", "announced": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "namedAgain": null, "atEnd": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "mark": "own", "kind": "removed", "maintenance": true},
+  {"name": "only the use stamp and a hold changed", "announced": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "namedAgain": null, "atEnd": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p", "usedMs": 9, "holdUntilMs": 2}, "mark": "own", "kind": "removed", "maintenance": true},
+  {"name": "the job built again with other crates and named the lane", "announced": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "namedAgain": {"createdMs": 1, "workspace": "job", "crateKey": "k2", "flavour": "p"}, "atEnd": {"createdMs": 1, "workspace": "job", "crateKey": "k2", "flavour": "p"}, "mark": "own", "kind": "removed", "maintenance": true},
+  {"name": "handed to another workspace", "announced": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "namedAgain": null, "atEnd": {"createdMs": 1, "workspace": "person", "crateKey": "k1", "flavour": "p"}, "mark": "own", "kind": "unproven", "maintenance": false},
+  {"name": "handed to another owner", "announced": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "namedAgain": null, "atEnd": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p", "session": "s", "agent": "a"}, "mark": "own", "kind": "unproven", "maintenance": false},
+  {"name": "other crates and the job did not name it again", "announced": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "namedAgain": null, "atEnd": {"createdMs": 1, "workspace": "job", "crateKey": "k2", "flavour": "p"}, "mark": "own", "kind": "unproven", "maintenance": false},
+  {"name": "another flavour and the job did not name it again", "announced": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "namedAgain": null, "atEnd": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "r"}, "mark": "own", "kind": "unproven", "maintenance": false},
+  {"name": "born anew under the same identifier", "announced": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "namedAgain": null, "atEnd": {"createdMs": 2, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "mark": "own", "kind": "unproven", "maintenance": false},
+  {"name": "another took it before the job's output named it again", "announced": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "namedAgain": {"createdMs": 1, "workspace": "person", "crateKey": "k1", "flavour": "p"}, "atEnd": {"createdMs": 1, "workspace": "person", "crateKey": "k1", "flavour": "p"}, "mark": "own", "kind": "unproven", "maintenance": false},
+  {"name": "no readable record at the announcement", "announced": null, "namedAgain": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "atEnd": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "mark": "own", "kind": "unproven", "maintenance": false},
+  {"name": "no readable record at the end", "announced": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "namedAgain": null, "atEnd": null, "mark": "own", "kind": "unproven", "maintenance": false},
+  {"name": "the mark is another job's", "announced": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "namedAgain": null, "atEnd": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "mark": "other", "kind": "unproven", "maintenance": null},
+  {"name": "the mark is gone", "announced": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "namedAgain": null, "atEnd": {"createdMs": 1, "workspace": "job", "crateKey": "k1", "flavour": "p"}, "mark": "none", "kind": "unproven", "maintenance": null}
+ ],
+ "endings": [
+  {"name": "its own new lane goes", "announced": [["own", "new"], ["other", "warm"]], "blocks": {}, "kinds": ["removed"], "left": ["other", "second"]},
+  {"name": "no announcement", "announced": [], "blocks": {}, "kinds": ["none"], "left": ["other", "own", "second"]},
+  {"name": "a lane of before the job", "announced": [["other", "new"]], "blocks": {}, "kinds": ["older"], "left": ["other", "own", "second"]},
+  {"name": "a foreign form", "announced": [["../own", "new"]], "blocks": {}, "kinds": ["form"], "left": ["other", "own", "second"]},
+  {"name": "a product lane", "announced": [["qabc", "new"]], "blocks": {}, "kinds": ["form"], "left": ["other", "own", "second"]},
+  {"name": "a lane that is already gone", "announced": [["pfff", "new"]], "blocks": {}, "kinds": ["gone"], "left": ["other", "own", "second"]},
+  {"name": "claimed", "announced": [["own", "new"]], "blocks": {"own": "claimed"}, "kinds": ["claimed"], "left": ["other", "own", "second"]},
+  {"name": "held for a restart", "announced": [["own", "new"]], "blocks": {"own": "held"}, "kinds": ["held"], "left": ["other", "own", "second"]},
+  {"name": "a live holder", "announced": [["own", "new"]], "blocks": {"own": "live"}, "kinds": ["live"], "left": ["other", "own", "second"]},
+  {"name": "a conflicting receipt", "announced": [["own", "new"]], "blocks": {"own": "conflict"}, "kinds": ["conflict"], "left": ["other", "own", "second"]},
+  {"name": "two new lanes of one job both go", "announced": [["own", "new"], ["second", "new"]], "blocks": {}, "kinds": ["removed", "removed"], "left": ["other"]},
+  {"name": "a claimed lane keeps no other", "announced": [["own", "new"], ["second", "new"]], "blocks": {"own": "claimed"}, "kinds": ["claimed", "removed"], "left": ["other", "own"]},
+  {"name": "two lanes that both have to stay", "announced": [["own", "new"], ["second", "new"]], "blocks": {"own": "held", "second": "live"}, "kinds": ["held", "live"], "left": ["other", "own", "second"]},
+  {"name": "a lane of before the job beside a new one", "announced": [["other", "new"], ["second", "new"]], "blocks": {}, "kinds": ["older", "removed"], "left": ["other", "own"]},
+  {"name": "a foreign form beside a new lane", "announced": [["../own", "new"], ["own", "new"]], "blocks": {}, "kinds": ["form", "removed"], "left": ["other", "second"]},
+  {"name": "a lane named twice counts once", "announced": [["own", "new"], ["own", "new"]], "blocks": {}, "kinds": ["removed"], "left": ["other", "second"]}
+ ]
+}

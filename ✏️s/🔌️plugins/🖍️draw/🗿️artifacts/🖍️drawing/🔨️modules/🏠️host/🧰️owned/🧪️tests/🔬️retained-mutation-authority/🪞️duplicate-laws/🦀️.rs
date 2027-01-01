@@ -256,3 +256,26 @@ fn retained_drawing_committed_candidate_finishes_exact_owner_return_after_late_c
         drain_snapshot(source);
     }
 }
+
+#[test]
+fn retained_duplicate_matches_cold_reference_rewrites() {
+    let fixture:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::repo_text!("✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🪪️identity/🧪️tests/🧫️fixtures/references.json")).unwrap();
+    let identity=|id:&str|semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(id.to_string().into()).unwrap();
+    let mut children=vec![semio_s_artifact_draw_drawing_model::create_drawing_path_layer(identity("path"),"Path",Vec::new().into())];
+    for row in fixture["text"].as_array().unwrap() {
+        let id=row["id"].as_str().unwrap();let mut node=semio_s_artifact_draw_drawing_model::create_drawing_text_layer(identity(id),id);
+        let DrawingLayerNode::Text(text)=&mut node else {unreachable!()};text.path=Some(semio_s_artifact_draw_drawing_model::text_path::DrawingTextPath {layer_id:row["reference"].as_str().unwrap().into(),..Default::default()});children.push(node);
+    }
+    let operands=fixture["boolean"].as_array().unwrap().iter().map(|id|id.as_str().unwrap().into()).collect();
+    children.push(semio_s_artifact_draw_drawing_model::create_drawing_boolean_layer(identity("boolean"),"Boolean","union",operands));
+    let mut group=semio_s_artifact_draw_drawing_model::create_drawing_group_layer(identity("group"),"Group");
+    let DrawingLayerNode::Group(body)=&mut group else {unreachable!()};body.children=children.into();
+    body.base.attributes.compositing=Some(semio_s_artifact_draw_drawing_model::compositing::DrawingCompositing {mask:Some(semio_s_artifact_draw_drawing_model::compositing::DrawingMask {mode:Default::default(),source:Some(fixture["mask"].as_str().unwrap().into())}),..Default::default()});
+    admit_layer_string_destinations(&mut group);
+    let mut source=semio_s_artifact_draw_drawing_model::default_drawing_document("duplicate-reference",None);source.layers.clear();reserve_native_layer_slots(&mut source.layers,2);source.layers.push(group);
+    let id=semio_s_artifact_draw_drawing_model::layer_id(&source.layers[0]).clone();let identities=duplicate_assignments(&source,&id);
+    let cold=semio_s_artifact_draw_drawing_model::clone_drawing_layer_node(&source.layers[0]," copy",&identities).unwrap();let expected=serde_json::to_value(&cold).unwrap();
+    let mutation=DrawingMutation::DuplicateLayer(DuplicateLayer {identities,layer_id:id,name_suffix:" copy".into()});
+    let actual=apply(source,&mutation).expect("owned duplicate completes");assert_eq!(serde_json::to_value(&actual.layers[1]).unwrap(),expected);
+    drain_mutation(mutation);drain_snapshot(actual);
+}

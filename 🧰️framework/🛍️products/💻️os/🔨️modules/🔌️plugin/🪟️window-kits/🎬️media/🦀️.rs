@@ -87,6 +87,29 @@ pub struct MediaView {
 pub struct MediaWindowKit;
 
 impl MediaWindowKit {
+    /// 🎧️ Renders a save control for the same resource as the mounted transport.
+    pub fn render_exportable(view: &MediaView, window: Option<&str>, label: &str) -> UiAssemblyResult<BuiltNode> {
+        let media = Self::render(view)?;
+        let (Some(window), Some(resource)) = (window, &view.resource) else { return Ok(media); };
+        let mut args = UiMapBuilder::try_new().ok_or_else(|| ui_assembly_error("media-window.export"))?;
+        for (key, value) in [("windowId", window), ("parentDocumentId", &resource.parent_document_id),
+            ("revision", &resource.revision), ("generation", &resource.generation)] {
+            Self::put(&mut args, key, Self::value_text(value, "media-window.export")?)?;
+        }
+        Self::put(&mut args, "variant", UiValue::Number(f64::from(resource.variant)))?;
+        let action = ActionId::try_v1(&resource.controller_id, semio_framework::EXPORT_PLAYBACK_FILE_ACTION_ID)
+            .ok_or_else(|| ui_assembly_error("media-window.export"))?;
+        let export = button(Label(UiText::clipped(label))).try_id("media.playback.export")
+            .map_err(|_| ui_assembly_error("media-window.export"))?
+            .try_on_with(Trigger::Activate, action, UiValue::Map(args.finish()))
+            .map_err(|_| ui_assembly_error("media-window.export"))?.try_build()
+            .map_err(|_| ui_assembly_error("media-window.export"))?;
+        column().try_id("media.playback.exportable").map_err(|_| ui_assembly_error("media-window.export"))?
+            .try_child(media).map_err(|_| ui_assembly_error("media-window.export"))?
+            .try_child(export).map_err(|_| ui_assembly_error("media-window.export"))?
+            .try_build().map_err(|_| ui_assembly_error("media-window.export"))
+    }
+
     pub fn render(view: &MediaView) -> UiAssemblyResult<BuiltNode> {
         const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
         let parsed_revision = view.revision.parse::<u64>().ok().filter(|revision| revision.to_string() == view.revision).ok_or_else(|| ui_assembly_error("media-window.revision"))?;

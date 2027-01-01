@@ -1,8 +1,19 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { requireCargoMembersArrivedV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts";
 import { readRustSourceClosureV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🟦️.ts";
 
 const root = process.cwd();
+const manifest = "🌎️hub/Cargo.toml";
+const cargoWorkspace = (() => {
+  const identity = { entry: manifest, target: "cargo-workspace-members" };
+  try {
+    requireCargoMembersArrivedV1(root, manifest);
+    return { ...identity, ready: true };
+  } catch (error) {
+    return { ...identity, ready: false, error: String(error) };
+  }
+})();
 const store = "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store";
 const roots = [
   `${store}/🔗️backbone/🦀️.rs`,
@@ -57,6 +68,7 @@ if (!descriptorsOnly && browser.every(result => result.ready)) {
     browser.push({ entry, target: "browser-import", ready: false, error: String(error) });
   }
 }
-const preflight = [...results, ...browser];
+const descriptorPreflight = [cargoWorkspace, ...results];
+const preflight = [...descriptorPreflight, ...browser];
 console.log(JSON.stringify(preflight, null, 2));
-if ((descriptorsOnly ? results : preflight).some(result => !result.ready)) process.exitCode = 1;
+if ((descriptorsOnly ? descriptorPreflight : preflight).some(result => !result.ready)) process.exitCode = 1;

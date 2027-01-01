@@ -1,0 +1,46 @@
+{
+  "page": 65536,
+  "aggregate": 262144,
+  "cases": [
+    {
+      "total": 0,
+      "length": 2400,
+      "acceptedTotal": 2400
+    },
+    {
+      "total": 2400,
+      "length": 3200,
+      "acceptedTotal": 5600
+    },
+    {
+      "total": 196608,
+      "length": 65536,
+      "acceptedTotal": 262144
+    },
+    {
+      "total": 196609,
+      "length": 65536,
+      "acceptedTotal": null
+    },
+    {
+      "total": 0,
+      "length": 65537,
+      "acceptedTotal": null
+    },
+    {
+      "total": 0,
+      "length": 0,
+      "acceptedTotal": null
+    },
+    {
+      "total": 262143,
+      "length": 1,
+      "acceptedTotal": 262144
+    },
+    {
+      "total": 262144,
+      "length": 1,
+      "acceptedTotal": null
+    }
+  ]
+}

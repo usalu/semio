@@ -127,6 +127,10 @@ semio_ui_locale::app_labels! {
         kind: native_en "Kind", native_de "Art", reuse_en "Kind", reuse_de "Art";
         label: native_en "Label", native_de "Bezeichnung", reuse_en "Label", reuse_de "Bezeichnung";
         flat_text: native_en "Flat text", native_de "Flachtext", reuse_en "Flat text", reuse_de "Flachtext";
+        representations: native_en "Representations", native_de "Darstellungen", reuse_en "Representations", reuse_de "Darstellungen";
+        catalog_default: native_en "Catalog default", native_de "Katalogstandard", reuse_en "Catalog default", reuse_de "Katalogstandard";
+        representation_selected: native_en "Selected", native_de "Ausgewählt", reuse_en "Selected", reuse_de "Ausgewählt";
+        representation_unavailable: native_en "Unavailable", native_de "Nicht verfügbar", reuse_en "Unavailable", reuse_de "Nicht verfügbar";
         flat_x: native_en "Flat x", native_de "Flach-X", reuse_en "Flat x", reuse_de "Flach-X";
         flat_y: native_en "Flat y", native_de "Flach-Y", reuse_en "Flat y", reuse_de "Flach-Y";
         volume_origin: native_en "Volume origin", native_de "Volumenursprung", reuse_en "Volume origin", reuse_de "Volumenursprung";
@@ -150,6 +154,8 @@ semio_ui_locale::app_labels! {
         export: native_en "Export", native_de "Exportieren", reuse_en "Export", reuse_de "Exportieren";
         import: native_en "Import", native_de "Importieren", reuse_en "Import", reuse_de "Importieren";
         export_too_large: native_en "This document is larger than one export may stream", native_de "Dieses Dokument ist größer als ein Export übertragen kann", reuse_en "This document is larger than one export may stream", reuse_de "Dieses Dokument ist größer als ein Export übertragen kann";
+        stl_surface_export_notice: native_en "STL exports surfaces only. Lines and materials are omitted.", native_de "STL exportiert nur Flächen. Linien und Materialien werden weggelassen.", reuse_en "STL exports surfaces only. Lines and materials are omitted.", reuse_de "STL exportiert nur Flächen. Linien und Materialien werden weggelassen.";
+        export_mesh_unavailable: native_en "The selected mesh could not be read from this document", native_de "Das ausgewählte Netz konnte aus diesem Dokument nicht gelesen werden", reuse_en "The selected mesh could not be read from this document", reuse_de "Das ausgewählte Netz konnte aus diesem Dokument nicht gelesen werden";
         import_invalid: native_en "That file is not a puzzle 5d document", native_de "Diese Datei ist kein Puzzle-5d-Dokument", reuse_en "That file is not a puzzle 5d document", reuse_de "Diese Datei ist kein Puzzle-5d-Dokument";
         import_too_large: native_en "That file is larger than one import may carry", native_de "Diese Datei ist größer als ein Import tragen kann", reuse_en "That file is larger than one import may carry", reuse_de "Diese Datei ist größer als ein Import tragen kann";
         add: native_en "Add", native_de "Hinzufügen", reuse_en "Add", reuse_de "Hinzufügen";

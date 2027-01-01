@@ -79,7 +79,7 @@ semio_s_artifact_energy_model_native_mutations::std_cursor!([S:RowBirthSpec,F:Ro
 
 #[path="🪡️fields/🦀️.rs"]mod fields;pub use fields::{RowFieldSource,SealedRowField,RowFieldsPair,FixedRowFields,CopyRowField,OwnedRowField};
 
-#[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
+
 
 #[path="🧱️create/🦀️.rs"]mod create;pub use create::{RowCreationValidation,CreateRowPath,CreateRowPreparation,NamedCreationRule,NamedRowCreationValidation,FixedCreationRule,FixedRowCreationValidation,CreationRule,CreationRuleSource,RuleRowCreationValidation};
 

@@ -19,3 +19,6 @@ pub mod io {
 
 #[path = "../../../🧮️problem/🦀️.rs"]
 pub mod problem;
+
+#[path = "../../../🗃️document-store/🦀️.rs"]
+pub mod document_store;

@@ -1,0 +1,7 @@
+# Ordinary Hub acknowledgement release retry
+
+The mounted ordinary Hub acknowledgement removed its pending batch before attempting durable ownership release. A release refusal therefore lost the in-memory acknowledgement target; on rejection, queued dependents also disappeared before release completed. The actual Hub acknowledgement and durable writer regression showed the missing batch in 20261231T204206523Z-99976-qjc4s0.
+
+For terminal outcomes the owner now calculates the same affected rows, releases them first, and only then retires the batch and rejected dependents or notes image acceptance. Transient and missing-blob refusals keep their existing separate requeue paths. The actual-owner test verifies accepted and terminal-rejected outcomes, preserves both stored rows, batch and dependent on refusal without any event, and retries the same batch successfully. It passed 21 assertions in 20261231T204224067Z-4959-dl9uc5. The existing outbox suite passed 23 tests and 85 assertions in 20261231T204234335Z-7544-rdtk96. A schema-backed fixture and independent SQLite dependent-selection oracle passed in 20261231T204234331Z-7545-zbngwk.
+
+Tests use the in-repository IndexedDB double, not a simultaneous real-browser predecessor. The source retains a frame on refusal but does not prove that the transport automatically replays it after an exception. Lost-ack committed-echo settlement remains a separate path and was not changed.

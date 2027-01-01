@@ -51,7 +51,6 @@ export function registerRendersWorld3dEmptyTests(): void {
     expect(markup).toContain("semio-world-3d-host");
     expect(markup).toContain('data-orbit-view-gizmo=""');
     expect(markup).toContain('data-surface-id="puzzle.3d.play.viewport"');
-    expect(markup).toContain("data-world-projection-kind-switch");
   });
   it("mirrors the world-3d camera pose into a stable rounded dom json attribute", () => {
     const pose = { position: [1.000004, 2, 3], target: [0, 0, 0], zoom: 1, up: [0, 0, 1], projection: "perspective", fov: 50 } as const;

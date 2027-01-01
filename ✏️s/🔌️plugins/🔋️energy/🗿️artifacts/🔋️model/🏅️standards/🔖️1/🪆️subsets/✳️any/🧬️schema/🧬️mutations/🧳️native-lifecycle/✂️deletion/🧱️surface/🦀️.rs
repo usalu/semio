@@ -38,7 +38,7 @@ impl<S:SurfaceDeletePath>SurfaceDeletePreparation<S>{
    3=>{let l=self.lookup.as_ref().ok_or_else(invalid)?;let rows=ge.project(0,|g|&g.surfaces);Ok((nested(l.demand(rows,S::key(p))?,1)?,l.advance_work_demand(rows,S::key(p))?))},
    4=>{let l=self.lookup.as_ref().ok_or_else(invalid)?;if l.result()==Some(None){Ok((scalar(2*size_of::<Option<RowOutcome>>()+1),1))}else{let mut d=nested(l.take_demand()?,retained_row_extra::<StateSurface>(2*size_of::<Option<usize>>()+1))?;d.capacity_bytes=d.capacity_bytes.checked_add(size_of::<RetainedOwnedProjection<StateSurface>>()).ok_or_else(invalid)?;Ok((d,1))}},
    5=>Ok((Cursor::demand(&self.lookup,b)?,Cursor::work(&self.lookup,b)?)),
-   6=>Ok((scalar(size_of::<StateSurface>()+4*size_of::<usize>()+2*size_of::<Option<RowOutcome>>()+size_of::<u32>()+1),1)),
+   6|33=>Ok((scalar(size_of::<StateSurface>()+4*size_of::<usize>()+2*size_of::<Option<RowOutcome>>()+size_of::<u32>()+1),1)),
    7=>Ok((birth::<RetainedFieldPreparation<GeometryAlias>>(),1)),
    8=>{let s=self.alias_stage.as_ref().ok_or_else(invalid)?;let src=o.project(3,|o|&o.model.geometry);Ok((nested(s.demand(src,nb,max)?,1)?,s.advance_work_demand(src,nb,max)?))},
    9=>Ok((nested(self.alias_stage.as_ref().ok_or_else(invalid)?.exchange_demand()?,2*size_of::<Option<GeometryAlias>>()+1)?,1)),
@@ -89,7 +89,8 @@ impl<S:SurfaceDeletePath>SurfaceDeletePreparation<S>{
      let(row,paid)=c.take(&mut effect.nested(RetainedCloneGrant{maximum_capacity_bytes:g.maximum_capacity_bytes.saturating_sub(cap),..child(g,extra)}))?.ok_or_else(invalid)?;
      self.row=Some(Box::new(row));self.rank=c.result().ok_or_else(invalid)?;c.begin_close();self.phase=5;p=add(paid,extra)?;p.retained_capacity_bytes=p.retained_capacity_bytes.checked_add(cap).ok_or_else(invalid)?;}},
     5=>{let step=custody::finish(&mut self.flight,&mut self.lookup,b,effect,&mut work,recover)?;p=step.progress();if self.lookup.is_none(){self.phase=6;}},
-    6=>{p=receipt(scalar(1));let rows=&ge.get().surfaces;if self.scan==rows.len(){self.phase=7;}else{let row=rows.get(self.scan).ok_or_else(invalid)?;if row.outside_boundary_condition.get().interzone_partner().is_some_and(|id|id.0==self.key){self.outcome=Some(RowOutcome::Referenced);self.phase=99;}else{self.scan+=1;}}},
+    6=>{p=receipt(scalar(1));let rows=&ge.get().surfaces;if self.scan==rows.len(){self.scan=0;self.phase=33;}else{let row=rows.get(self.scan).ok_or_else(invalid)?;if row.outside_boundary_condition.get().interzone_partner().is_some_and(|id|id.0==self.key){self.outcome=Some(RowOutcome::Referenced);self.phase=99;}else{self.scan+=1;}}},
+    33=>{p=receipt(scalar(1));let rows=&ge.get().doors;if self.scan==rows.len(){self.phase=7;}else{let door=rows.get(self.scan).ok_or_else(invalid)?;if door.surface_id.0==self.key{self.outcome=Some(RowOutcome::Referenced);self.phase=99;}else{self.scan+=1;}}},
     7=>{self.alias_stage=Some(Box::default());self.phase=8;p=receipt(birth::<RetainedFieldPreparation<GeometryAlias>>());},
     8=>{let src=o.project(3,|o|&o.model.geometry);let c=self.alias_stage.as_mut().ok_or_else(invalid)?;let step=protocol::retained_routed!(self.flight,effect,recover,1,b,max,None,work,|r| c.advance_into(src,nb,max,&mut effect.nested(child(g,1)),r),c.recover_advance_into(src,nb,max,&mut effect.nested(child(g,1)),r));p=add(step?.progress(),1)?;if c.value().is_some(){self.phase=9;}},
     9=>{let extra=2*size_of::<Option<GeometryAlias>>()+1;let Self{alias_stage,alias,..}=self;let c=alias_stage.as_deref_mut().ok_or_else(invalid)?;let slot=alias.slot();let step=native_child(effect,&mut work,|e,r|c.take_into(slot,&mut e.nested(child(g,extra)),r))??;p=add(step.progress(),extra)?;self.phase=10;},

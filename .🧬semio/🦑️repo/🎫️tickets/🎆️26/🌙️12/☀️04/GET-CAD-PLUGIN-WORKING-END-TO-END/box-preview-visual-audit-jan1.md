@@ -1,0 +1,9 @@
+# CAD Box preview on the packed site
+
+The existing production preview gate now requires the Shape canvas to visibly draw the ground-plane Box footprint, update it on a second trusted pointer move and clear it on Escape. Previously the gate only checked the shape and identity of the editor's serialized preview lane. That lane can remain correct when its separate viewport rendering layer stops drawing.
+
+`production/preview-commit-run.mjs` takes four small Chromium compositor captures covering the authored pointer points. Screenshot styling hides prompts and other HTML overlays without changing layout. The snapshots sample the initial and moved footprints and then two frames after Escape with the pointer held in place. The viewport camera must agree across all four captures. `production/box-preview-pixels.mjs` tests RGB changes in filled 3 × 3 neighborhoods, suppressing narrow guide lines and low-amplitude raster noise. The original origin, footprint, cancellation, commit, undo, redo and reload checks still run.
+
+`production/box-preview-pixels.json` describes deterministic RGBA input rectangles, policy and expected interior pixel counts. The test decodes independently generated PNGs through pngjs and checks an independently calculated Sharp/libvips difference image. It also checks refusal for missing, stale and line-only previews and an unsettled cancellation. All five focused tests passed, including three existing Box geometry tests. Node syntax verification passed for the browser gate.
+
+The exact packed-site Chromium run remains pending. The added pixel witness covers the ground-plane Box footprint. The authored Boolean preview and volumetric Box height still use their existing scene and interaction assertions. The logged movement wait measures observation after the pointer call and supplies no interaction latency budget.

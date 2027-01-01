@@ -22,3 +22,6 @@ pub mod panels {
 
 #[path = "../../🧮️operations/🦀️.rs"]
 pub mod operations;
+
+#[path = "../../📋️actions/🦀️.rs"]
+pub mod actions;

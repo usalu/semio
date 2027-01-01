@@ -217,7 +217,8 @@ impl ArtifactEditor for Puzzle5dPlayApp {
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller_id = registry.controller_id().to_string();
-        registry.register(Puzzle5dRetainedCommandJobFactory::new(&controller_id))
+        registry.register(Puzzle5dRetainedCommandJobFactory::new(&controller_id))?;
+        registry.register(Puzzle5dExportCommandJobFactory::new(&controller_id))
     }
 
     fn build_tool_job(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_framework::ErasedToolJob>, _construction:&mut semio_framework_job::OriginalConstructionAdmission,cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
@@ -459,6 +460,24 @@ impl ArtifactEditor for Puzzle5dPlayApp {
                 multiplicity: PortMultiplicity::Many,
             },
             MediaPortSpec {
+                id: crate::editor::puzzle5d::session::geometry::media::GEOMETRY_5D_PORT.into(),
+                label: LocalizedLabel::native("5D Kit Catalog", "5D-Kit-Katalog"),
+                direction: MediaPortDirection::In,
+                media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type },
+                kind_id: Some("kit.catalog.5d".into()),
+                required: false,
+                multiplicity: PortMultiplicity::Many,
+            },
+            MediaPortSpec {
+                id: crate::editor::puzzle5d::session::geometry::media::GEOMETRY_BUNDLE_PORT.into(),
+                label: LocalizedLabel::native("5D Kit Catalog Bundle", "5D-Kit-Katalogpaket"),
+                direction: MediaPortDirection::In,
+                media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type },
+                kind_id: Some("kit.catalog.5d.bundle".into()),
+                required: false,
+                multiplicity: PortMultiplicity::Many,
+            },
+            MediaPortSpec {
                 id: crate::editor::puzzle5d::session::PUZZLE5D_REWRITE_INPUT_PORT.into(),
                 label: LocalizedLabel::native("Rewrite Rule", "Umschreibregel"),
                 direction: MediaPortDirection::In,
@@ -484,6 +503,8 @@ impl ArtifactEditor for Puzzle5dPlayApp {
         match port {
             crate::editor::puzzle5d::session::PUZZLE5D_REWRITE_INPUT_PORT => schema == REWRITE_MEDIA_SCHEMA && media_type == &REWRITE_MEDIA_TYPE,
             "kit:in" => matches!(schema, "kit.catalog" | crate::editor::puzzle5d::session::geometry::media::GEOMETRY_MEDIA_SCHEMA)
+                && media_type == &(MediaType { class: MediaClass::Kit, form: MediaForm::Type }),
+            crate::editor::puzzle5d::session::geometry::media::GEOMETRY_5D_PORT => schema == crate::editor::puzzle5d::session::geometry::media::GEOMETRY_MEDIA_SCHEMA
                 && media_type == &(MediaType { class: MediaClass::Kit, form: MediaForm::Type }),
             _ => false,
         }

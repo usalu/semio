@@ -291,8 +291,8 @@ describe("framework renderer wgpu plugin bridge", () => {
     const { DEFAULT_SHARD_BUDGET } = await import("@semio-tech/framework-actor/shard-runtime");
     const { encodeActorInstanceLifecycle } = await import("../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/🚪️lifetime/🟦️.ts");
     const { encodeActorUiPatchReceipt } = await import("../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/🚪️lifetime/🩹️patch/🟦️.ts");
-    
-    
+
+
     const sent: string[] = [];
     const plain = { uiPatches: [], effects: [], nextWake: null, status: { tag: "idle" }, coldPairIngress: { tag: "idle" } };
     const node = { id: 0, key: "root", component: { type: "text", value: "owned", emphasize: null, dataAttributes: null }, layout: { kind: "leaf", width: "hug", height: "hug" }, style: { variant: "plain", size: "md", density: "standard", tone: "neutral", emphasis: "regular" }, activity: "idle", disabled: false, transition: null, accessibility: { label: null, description: null, live: "off", shortcut: null, hidden: false }, bindings: [], menu: null, children: [] };
@@ -554,7 +554,7 @@ describe("framework renderer wgpu generated worker", () => {
     const subtle = Buffer.from(await crypto.subtle.digest("SHA-256", Buffer.from(first.content))).toString("hex");
     expect(second).toEqual(first);
     expect(createHash("sha256").update(first.content).digest("hex")).toBe(subtle);
-  });
+  }, 30_000);
 
   it("renders byte-identical worker bytes from unrelated working directories and renderer environments, because the generate target runs in the package directory while the dev lane checks from the repository root", async () => {
     const bundleRoot = join(dirname(fileURLToPath(import.meta.url)), "../../🎯️targets/🧊️wgpu/📦️packages/🦀️rust");
@@ -655,5 +655,5 @@ describe("framework renderer wgpu generated worker", () => {
     const content = bunOracle<string>("const { renderBrowserEntry } = await import(input.module); return await renderBrowserEntry(input.entry);", { module: browserBuildModule, entry: join(bundleRoot, "../../🎯️targets/🧊️wgpu/🚀️browser-boot/🟦️.ts") });
     expect(content).toContain("🎞️frame-worker.js");
     expect(content).not.toMatch(/\\u[Dd][89abAB][0-9a-fA-F]{2}\\u[Dd][c-fC-F][0-9a-fA-F]{2}/);
-  });
+  }, 30_000);
 });

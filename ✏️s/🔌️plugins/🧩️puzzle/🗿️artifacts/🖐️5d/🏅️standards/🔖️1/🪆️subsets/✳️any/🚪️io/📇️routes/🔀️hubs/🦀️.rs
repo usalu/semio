@@ -69,6 +69,7 @@ pub fn snapshot(assembly: &Assembly) -> Snapshot {
             part_3d: Puzzle5dPart3d {
                 origin: piece.position,
                 mesh_url: Some(piece.mesh.clone()).filter(|url| !url.is_empty()),
+                representation_id: None,
                 orientation: Some(piece.rotation).filter(|rotation| *rotation != [0.0, 0.0, 0.0, 1.0]),
                 scale: Some(piece.scale).filter(|scale| *scale != [1.0; 3]).map(|scale| if scale[0] == scale[1] && scale[1] == scale[2] { Puzzle5dScale::Uniform(scale[0]) } else { Puzzle5dScale::Vec3(scale) }),
                 label: Some(piece.label.clone()).filter(|label| !label.is_empty()),
@@ -173,10 +174,27 @@ pub fn block(snapshot: &Snapshot) -> Result<(Block5dSnapshot, Vec<HubDiagnostic>
     if block.representations.is_empty() {
         block.representations = part.and_then(|part| part.part_3d.mesh_url.clone()).map(|url| BlockRepresentation { id: format!("{id}:rep0"), name: "default".into(), mesh_url: Some(url), tags: Vec::new(), lod: None, description: String::new(), attributes: Vec::new() }).into_iter().collect();
     }
-    block.grips = part.map(|part| part.grips.iter().map(|g| Block5dGripTemplate { id: g.id.clone(), grip_kind: g.grip_kind.clone().unwrap_or_default(), angle: g.grip_2d.angle, radius_2d: g.grip_2d.radius.unwrap_or_default(), position: g.grip_3d.position, direction: g.grip_3d.direction.unwrap_or([0.0, 0.0, 1.0]), radius_3d: g.grip_3d.radius.unwrap_or_default() }).collect()).unwrap_or_default();
-    if block.grips.is_empty() {
-        block.grips = kind.into_iter().flat_map(|kind| &kind.grips).map(|g| Block5dGripTemplate { id: g.id.clone(), grip_kind: g.grip_kind.clone().unwrap_or_default(), angle: g.angle_2d.unwrap_or_default(), radius_2d: g.radius_2d.unwrap_or_default(), position: g.point, direction: g.direction, radius_3d: g.radius.unwrap_or_default() }).collect();
-    }
+    block.grips = if let Some(kind) = kind.filter(|kind| !kind.grips.is_empty()) {
+        kind.grips.iter().map(|grip| Block5dGripTemplate {
+            id: grip.id.clone(),
+            grip_kind: grip.grip_kind.clone().unwrap_or_default(),
+            angle: grip.angle_2d.unwrap_or_default(),
+            radius_2d: grip.radius_2d.unwrap_or_default(),
+            position: grip.point,
+            direction: grip.direction,
+            radius_3d: grip.radius.unwrap_or_default(),
+        }).collect()
+    } else {
+        part.into_iter().flat_map(|part| &part.grips).map(|grip| Block5dGripTemplate {
+            id: grip.id.clone(),
+            grip_kind: grip.grip_kind.clone().unwrap_or_default(),
+            angle: grip.grip_2d.angle,
+            radius_2d: grip.grip_2d.radius.unwrap_or_default(),
+            position: grip.grip_3d.position,
+            direction: grip.grip_3d.direction.unwrap_or([0.0, 0.0, 1.0]),
+            radius_3d: grip.grip_3d.radius.unwrap_or_default(),
+        }).collect()
+    };
     block.grip_kinds = catalogs.grips.iter()
         .filter(|row| catalogs.parts.len() == 1 || block.grips.iter().any(|grip| grip.grip_kind == row.id))
         .map(|row| Block5dGripKind {

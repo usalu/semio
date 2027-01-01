@@ -1,0 +1,8 @@
+{
+  "bytes": "private-catalog-handback",
+  "wrongScope": "retain",
+  "wrongSource": "retain",
+  "admittedAlias": "retain",
+  "occupiedRecipient": "retain",
+  "exact": "transfer"
+}

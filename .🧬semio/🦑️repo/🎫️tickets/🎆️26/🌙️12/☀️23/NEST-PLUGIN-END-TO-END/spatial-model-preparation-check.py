@@ -84,5 +84,6 @@ with tempfile.TemporaryDirectory(dir=generated) as d:
  native=d/"native-test"; solid=root/"🔷️solid/📦️packages/🦀️rust/🦀️.rs"
  subprocess.run(rust+["--test","--crate-name","semio_s_plugin_nest_solid",str(solid),"--extern",f"semio_s_plugin_nest_foundation={libs['semio_s_plugin_nest_foundation']}","-o",str(native)],check=True)
  subprocess.run([str(native),"--exact","model::tests::retained_model_preparation_yields_and_reuses_geometry"],check=True)
+ subprocess.run([str(native),"--exact","model::tests::retarget_instances_are_enumerated_one_credit_at_a_time"],check=True)
  subprocess.run([str(native),"--exact","model::tests::mesh_volume_is_computed_once_for_all_orientations"],check=True)
 print("Real spatial model preparation matches SQLite volume reference, batch reuse and per-item resumption")

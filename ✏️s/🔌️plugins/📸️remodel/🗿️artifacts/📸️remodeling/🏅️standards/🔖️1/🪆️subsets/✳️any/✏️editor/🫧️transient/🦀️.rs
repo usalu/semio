@@ -115,6 +115,9 @@ pub struct RemodelingTransient {
     pub point_colours: String,
     /// 🖼️ What the Frames window shows: `""` or `photo`, `depth`, `confidence`, `matches`.
     pub frame_picture: String,
+    pub export_unit: String,
+    pub export_up: String,
+    pub export_texture: String,
     /// 👯️ The matched pair the match view shows.
     pub match_pair: u32,
     /// 🔬️ The correspondence the match view looks at closely, from 1; `0` shows the whole pictures.
@@ -138,7 +141,7 @@ semio_plugin::transient_root! {
     envelope: "s.remodel.remodeling.transient",
     extension: "remodelingtransient",
     retained: true,
-    fields: { stream_id: Option<String>, frame_index: u32, selected_camera: Option<String>, playing_window: Option<String>, playback: u32, align_tool: Option<String>, align_points: Vec<f64>, align_unit: Option<String>, point_colours: String, frame_picture: String, match_pair: u32, match_number: u32, face_mesh: String, faces: String, face_stroke: Vec<f64> },
+    fields: { stream_id: Option<String>, frame_index: u32, selected_camera: Option<String>, playing_window: Option<String>, playback: u32, align_tool: Option<String>, align_points: Vec<f64>, align_unit: Option<String>, point_colours: String, frame_picture: String, export_unit: String, export_up: String, export_texture: String, match_pair: u32, match_number: u32, face_mesh: String, faces: String, face_stroke: Vec<f64> },
 }
 
 semio_os_kernel::original_decoded_operation_receiving!(RemodelingTransientMutation);

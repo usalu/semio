@@ -1,0 +1,100 @@
+[
+ {
+  "id": "the kernel names the start, before the command",
+  "start": 1000,
+  "atMs": 5000,
+  "table": [],
+  "alive": [
+   true,
+   true
+  ],
+  "asked": 0
+ },
+ {
+  "id": "the kernel names a later process with this number",
+  "start": 9000,
+  "atMs": 5000,
+  "table": [],
+  "alive": [
+   false,
+   false
+  ],
+  "asked": 0
+ },
+ {
+  "id": "another account's process, started before",
+  "start": null,
+  "atMs": 5000,
+  "table": [
+   {
+    "status": 0,
+    "stdout": "  01:40\n"
+   },
+   {
+    "status": 0,
+    "stdout": "  01:40\n"
+   }
+  ],
+  "alive": [
+   true,
+   true
+  ],
+  "asked": 2
+ },
+ {
+  "id": "another account's process, started later, is asked once",
+  "start": null,
+  "atMs": 5000,
+  "table": [
+   {
+    "status": 0,
+    "stdout": "  00:01\n"
+   }
+  ],
+  "alive": [
+   false,
+   false
+  ],
+  "asked": 1
+ },
+ {
+  "id": "ps timed out, then names a start before the command",
+  "start": null,
+  "atMs": 5000,
+  "table": [
+   {
+    "status": null,
+    "stdout": ""
+   },
+   {
+    "status": 0,
+    "stdout": "  01:40\n"
+   }
+  ],
+  "alive": [
+   false,
+   true
+  ],
+  "asked": 2
+ },
+ {
+  "id": "ps said nothing, then names a start before the command",
+  "start": null,
+  "atMs": 5000,
+  "table": [
+   {
+    "status": 1,
+    "stdout": ""
+   },
+   {
+    "status": 0,
+    "stdout": "  01:40\n"
+   }
+  ],
+  "alive": [
+   false,
+   true
+  ],
+  "asked": 2
+ }
+]

@@ -1,3 +1,4 @@
+import { isMediaFileExportActionV1, playbackFileSelectionV1 } from "../../../../🎬️media/📤️file/🟦️.ts";
 import { appFindV1, keybindingControlIdV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
 import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { quiesceSessionWorkV1 } from "../../🔀️surface-switch/🟦️.ts";
@@ -14,7 +15,7 @@ import { ownedCallerViewContextV1 } from "../../📨️program-invocation/🟦�
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useShellActions}: the body of the shell input funnel (`onAction`) after its ledger entry is issued, moved verbatim. */
 import { shellDialogSessionIsCurrentV1, type ShellDialogOriginV1 } from "../../🗨️dialog-origin/🟦️.ts";
-import { type ActionDispatchLifecycleV1, SURFACE_FAULT_CODES, RECORD_TUTORIAL_ACTION_ID, resolveModeTools, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, FOCUS_ROW_CONTROL_ACTION_ID, NODE_GRAPH_FIT_ACTION_ID, FOCUS_WINDOW_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, START_INTRODUCTION_ACTION_ID, START_TUTORIAL_ACTION_ID, hostArmedViewContext } from "@semio-tech/framework";
+import { type ActionDispatchLifecycleV1, SURFACE_FAULT_CODES, RECORD_TUTORIAL_ACTION_ID, resolveModeTools, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_PLAYBACK_FILE_ACTION_ID, FOCUS_ROW_CONTROL_ACTION_ID, NODE_GRAPH_FIT_ACTION_ID, FOCUS_WINDOW_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, START_INTRODUCTION_ACTION_ID, START_TUTORIAL_ACTION_ID, hostArmedViewContext } from "@semio-tech/framework";
 import { chooseClipboardSourceV1 } from "../../🧭️open-with/🟦️.tsx";
 import { focusWindowFindV1 } from "../../🔎️app-find/🟦️.ts";
 import { FRAMEWORK_SYNC_CONTROLLER_ID } from "@semio-tech/framework/backbone";
@@ -130,6 +131,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
   if (clipboard && !windowIsCurrent()) return refuse("owner-mismatch", "clipboard command outlived its original window");
   const dropped = takePastedMediaV1((addressed.args as Readonly<Record<string, unknown>> | null | undefined)?.[DROPPED_FILE_ARG]) ?? [];
   const firstDropped = dropped[0];
+  if (lifecycle?.isCurrent?.() === false) return refuse("owner-mismatch", "input owner retired");
   const heldApp = dispatchTarget.targetSession.app;
   const localInput = !addressed.commandAddress && (addressed.action === SET_ACTIVE_UTILITY_ACTION_ID ||
     heldApp.windowKinds.some(kind => kind.actions?.some(candidate => candidate.id === addressed.action)));
@@ -456,13 +458,26 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
   if (!plugin) return refuse("dispatch-failed", `no loaded program for "${targetSession.pluginId}"`);
   if (dropForSealedInstance(plugin, targetSession, "action", action.action)) return refuse("instance-sealed", `${targetSession.pluginId}#${targetSession.instanceId}`);
   const actionOwner = captureEffectOwner(targetSession, actionOrigin, entry.provenance.inputSeq);
+  if (hostWindowId !== undefined) actionOwner.dialogWindow = {
+    id: hostWindowId,
+    mount: windowIsCurrent() ? core.mountedWindowOwnersRef.current.get(hostWindowId) ?? null : null,
+  };
   if (!isCurrentEffectOwner(actionOwner)) {
     return refuse("owner-mismatch", `effect owner is not current: target ${targetSession.pluginId}#${targetSession.instanceId}, primary ${core.shellStateRef.current.pluginRuntime.session?.pluginId}#${core.shellStateRef.current.pluginRuntime.session?.instanceId}, spawned ${JSON.stringify((panel?.spawnedApps ?? []).map((entry) => `${entry.id}:${entry.instanceId}`))}`);
   }
 
-  if ((verb === EXPORT_MEDIA_FILE_ACTION_ID || verb === EXPORT_SNAPSHOT_FILE_ACTION_ID) && (!action.commandAddress || ("app" in action.commandAddress.owner && command?.kind === "shell"))) {
+  if (isMediaFileExportActionV1(verb) && (!action.commandAddress || ("app" in action.commandAddress.owner && command?.kind === "shell"))) {
     if (action.controllerId !== targetSession.app.controllerId) return refuse("owner-mismatch", "media export controller is not current");
-    await core.documentTransferRef.current.exportMediaFile(targetSession, () => isCurrentEffectOwner(actionOwner), verb);
+    const selected = verb === EXPORT_PLAYBACK_FILE_ACTION_ID;
+    let selection;
+    if (selected) {
+      if (!hostWindowId || !windowIsCurrent()) return refuse("owner-mismatch", "playback window is not current");
+      selection = playbackFileSelectionV1(action.args, { windowId: hostWindowId, instanceId: targetSession.instanceId, controllerId: targetSession.app.controllerId });
+      if (selection === null) return refuse("owner-mismatch", "playback selection does not belong to this window");
+    }
+    const current = () => isCurrentEffectOwner(actionOwner) && (!selected || windowIsCurrent());
+    if (selected) await core.documentTransferRef.current.exportMediaFile(targetSession, current, verb, selection);
+    else await core.documentTransferRef.current.exportMediaFile(targetSession, current, verb, undefined, action.args);
     return applied();
   }
 
@@ -559,7 +574,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
       if (waits === "drop") return applied();
       if (waits === "defer" && await loadGate.settled(targetSession.pluginId, targetSession.instanceId, stagedSignal) === "queue-full") return refuse("queue-full", DOCUMENT_LOADING_CODE_V1);
     }
-    if (!isCurrentEffectOwner(actionOwner) || !isCurrentDialogOrigin(actionOrigin) || uiLocaleRef.current !== uiLocale) return refuse("owner-mismatch", "staged action scope retired");
+    if (lifecycle?.isCurrent?.() === false || !isCurrentEffectOwner(actionOwner) || !isCurrentDialogOrigin(actionOrigin) || uiLocaleRef.current !== uiLocale) return refuse("owner-mismatch", "staged action scope retired");
     if (!modeCommandIsCurrent()) return refuse("undeclared-action", "command mode is no longer active");
     if (localInput && !windowIsCurrent()) return refuse("owner-mismatch", "input window was replaced");
     let actor = directBrowserActor;

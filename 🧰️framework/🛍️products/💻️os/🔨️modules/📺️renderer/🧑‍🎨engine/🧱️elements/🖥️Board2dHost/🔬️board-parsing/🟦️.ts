@@ -20,20 +20,56 @@ export type BoardDropPayload = {
 /** 🩺️ The document vitals this host publishes as `data-board-*` attributes on its container — node/edge counts
  * and every node's world position — so a headless probe (and the shell's own tests) can read what the guest last
  * painted without a guest round trip, the board twin of `World3dHost`'s `data-instances-json`. */
-export function board2dVitals(snapshotJson: string): { readonly nodes: number; readonly edges: number; readonly handles: number; readonly positionsJson: string } {
+export type BoardOutlineRow = { readonly id: string; readonly granularity: "node" | "edge" | "handle"; readonly label: string };
+
+export function projectBoard2dSnapshot(snapshotJson: string): Board2dSnapshotProjection {
   try {
-    const snapshot = JSON.parse(snapshotJson) as { nodes?: { id?: string; x?: number; y?: number; handles?: unknown[] }[]; edges?: unknown[] };
-    const positions: Record<string, [number, number]> = {};
+    const snapshot = JSON.parse(snapshotJson) as { nodes?: { id?: string; text?: unknown; x?: number; y?: number; handles?: { id?: unknown; label?: unknown }[] }[]; edges?: { id?: unknown; label?: unknown }[] };
+    const positions: Record<string, [number, number]> = Object.create(null);
+    const granularityById = new Map<string, string>();
+    const candidates: BoardOutlineRow[] = [];
+    const identify = (id: string, domain: string) => {
+      const earlier = granularityById.get(id);
+      granularityById.set(id, earlier ? "ambiguous" : domain);
+    };
     let handles = 0;
     for (const node of snapshot.nodes ?? []) {
-      if (typeof node.id === "string" && typeof node.x === "number" && typeof node.y === "number") positions[node.id] = [node.x, node.y];
-      handles += node.handles?.length ?? 0;
+      if (typeof node.id === "string") {
+        identify(node.id, "node");
+        if (node.id) candidates.push({ id: node.id, granularity: "node", label: typeof node.text === "string" && node.text ? node.text : node.id });
+        if (typeof node.x === "number" && typeof node.y === "number") positions[node.id] = [node.x, node.y];
+      }
+      for (const handle of node.handles ?? []) {
+        handles += 1;
+        if (typeof handle?.id === "string" && handle.id) { identify(handle.id, "handle"); candidates.push({ id: handle.id, granularity: "handle", label: typeof handle.label === "string" && handle.label ? handle.label : handle.id }); }
+      }
     }
-    return { nodes: snapshot.nodes?.length ?? 0, edges: snapshot.edges?.length ?? 0, handles, positionsJson: JSON.stringify(positions) };
+    for (const edge of snapshot.edges ?? []) {
+      if (typeof edge?.id === "string" && edge.id) { identify(edge.id, "edge"); candidates.push({ id: edge.id, granularity: "edge", label: typeof edge.label === "string" && edge.label ? edge.label : edge.id }); }
+    }
+    return { nodes: snapshot.nodes?.length ?? 0, edges: snapshot.edges?.length ?? 0, handles, positionsJson: JSON.stringify(positions), granularityById, outlineRows: candidates.filter(row => granularityById.get(row.id) === row.granularity) };
   } catch {
-    return { nodes: -1, edges: -1, handles: -1, positionsJson: "{}" };
+    return EMPTY_BOARD2D_SNAPSHOT;
   }
 }
+
+type Board2dSnapshotProjection = {
+  readonly nodes: number;
+  readonly edges: number;
+  readonly handles: number;
+  readonly positionsJson: string;
+  readonly granularityById: ReadonlyMap<string, string>;
+  readonly outlineRows: readonly BoardOutlineRow[];
+};
+
+export const EMPTY_BOARD2D_SNAPSHOT: Board2dSnapshotProjection = {
+  nodes: -1,
+  edges: -1,
+  handles: -1,
+  positionsJson: "{}",
+  granularityById: new Map(),
+  outlineRows: [],
+};
 
 /** 🗂️ The kind ids this board knows, by the engine's own hover domain (`resolveElementKindHover`
  * answers `"node" | "handle" | "edge" | "wire"`). Read straight off the scene's kind catalogs, so the
@@ -167,16 +203,7 @@ export function parseBoard2dAreaBrushSize(encoded: string | null | undefined): {
  * (including an id the document does not carry yet) is a `node`, so a just-painted entity is never
  * dropped on the way to the framework. */
 export function board2dGranularityById(snapshotJson: string): ReadonlyMap<string, string> {
-  const byId = new Map<string, string>();
-  try {
-    const snapshot = JSON.parse(snapshotJson) as { nodes?: { id?: unknown; handles?: { id?: unknown }[] }[]; edges?: { id?: unknown }[] };
-    for (const node of snapshot.nodes ?? []) {
-      if (typeof node.id === "string") byId.set(node.id, "node");
-      for (const handle of node.handles ?? []) if (typeof handle.id === "string") byId.set(handle.id, "handle");
-    }
-    for (const edge of snapshot.edges ?? []) if (typeof edge.id === "string") byId.set(edge.id, "edge");
-  } catch {}
-  return byId;
+  return projectBoard2dSnapshot(snapshotJson).granularityById;
 }
 
 /** 🐁️ The `interactionHover` wire shape — mirrors `world3dHoverActionArgs`, so one id and one

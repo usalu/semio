@@ -12,6 +12,7 @@ use semio_plugin_interaction::retirement;
 
 #[path="📖️read/🦀️.rs"]mod original_read;
 pub use original_read::{media_original_read_capture_demand,media_original_read_matches};
+pub use semio_plugin_window_config::{WindowConfigAuthorityIdentity, WindowConfigBorrow, WindowConfigSnapshot};
 
 /// 🎞️ Exact live-instance and operation authority for one resumable media export.
 pub struct ArtifactMediaExportJobRequest<A: ArtifactApp> {
@@ -26,6 +27,9 @@ pub struct ArtifactMediaExportJobRequest<A: ArtifactApp> {
     pub snapshot_read: store::os_store::snapshot_read::SnapshotRead<A::Snapshot>,
     pub children: semio_plugin_decl_views::ChildContentView,
     pub operation_context: semio_plugin_decl_views::AppOperationContext,
+    pub window_config: Option<semio_plugin_window_config::WindowConfigSnapshot>,
+    /// 📦️ Pack bytes owned by this request after the initiating actor receipt retired.
+    pub linked_input_pack: Option<Vec<u8>>,
     pub port: String,
     pub variant: u32,
     pub output_credit: ArtifactMediaExportCredit,
@@ -33,15 +37,53 @@ pub struct ArtifactMediaExportJobRequest<A: ArtifactApp> {
     pub completion: ArtifactMediaExportCompletion,
 }
 
+/// 📤️ The retained owners a media producer uses directly after request admission.
+pub struct ArtifactMediaExportProducerParts<S: Send + Sync + 'static> {
+    pub source_identity: (semio_framework_job::OperationId, semio_framework_job::Generation),
+    pub operation: semio_framework_job::Operation,
+    pub snapshot: std::sync::Arc<S>,
+    pub snapshot_close: ArtifactSnapshotCloseLease<S>,
+    pub output_credit: ArtifactMediaExportCredit,
+    pub output_chunks: ArtifactOutputChunks,
+    pub completion: ArtifactMediaExportCompletion,
+}
+
+impl<A: ArtifactApp> ArtifactMediaExportJobRequest<A> {
+    /// 🔀️ Transfers media owners and retains every other request field for paid retirement.
+    pub fn into_producer_parts(self) -> (ArtifactMediaExportProducerParts<A::Snapshot>, ArtifactMediaExportRequestRetirement<A>) {
+        use semio_framework_value::retirement::controlled::ControlledRetirement;
+        use std::mem::ManuallyDrop;
+        let parts = ArtifactMediaExportProducerParts {
+            source_identity: self.source_identity, operation: self.operation, snapshot: self.snapshot,
+            snapshot_close: self.snapshot_close, output_credit: self.output_credit,
+            output_chunks: self.output_chunks, completion: self.completion,
+        };
+        let retiring = ArtifactMediaExportRequestRetirement {
+            original: ManuallyDrop::new(Some(ControlledRetirement::retain((self.snapshot_read, self.children, (self.operation_context, self.window_config, self.linked_input_pack))))),
+            snapshot: ManuallyDrop::new(None), lease: ManuallyDrop::new(None),
+            outputs: ManuallyDrop::new(None), outputs_close: ManuallyDrop::new(None),
+            metadata: ManuallyDrop::new(Some((self.tool_id, self.parent_document_id, self.port))),
+            metadata_close: ManuallyDrop::new(None),
+        };
+        (parts, retiring)
+    }
+}
+
 pub struct ArtifactMediaExportRequestRetirement<A:ArtifactApp>{
- original:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<(store::os_store::snapshot_read::SnapshotRead<A::Snapshot>,semio_plugin_decl_views::ChildContentView,semio_plugin_decl_views::AppOperationContext)>>>,
+ original:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<(store::os_store::snapshot_read::SnapshotRead<A::Snapshot>,semio_plugin_decl_views::ChildContentView,(semio_plugin_decl_views::AppOperationContext,Option<semio_plugin_window_config::WindowConfigSnapshot>,Option<Vec<u8>>))>>>,
  snapshot:std::mem::ManuallyDrop<Option<std::sync::Arc<A::Snapshot>>>,lease:std::mem::ManuallyDrop<Option<ArtifactSnapshotCloseLease<A::Snapshot>>>,
  outputs:std::mem::ManuallyDrop<Option<(ArtifactMediaExportCredit,ArtifactOutputChunks,ArtifactMediaExportCompletion)>>,outputs_close:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<(ArtifactMediaExportCredit,ArtifactOutputChunks,ArtifactMediaExportCompletion)>>>,
  metadata:std::mem::ManuallyDrop<Option<(String,String,String)>>,metadata_close:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<(String,String,String)>>>,
 }
 
 impl<A:ArtifactApp> ArtifactMediaExportRequestRetirement<A>{
- pub fn new(source:ArtifactMediaExportJobRequest<A>)->Self{Self{original:std::mem::ManuallyDrop::new(Some(semio_framework_value::retirement::controlled::ControlledRetirement::retain((source.snapshot_read,source.children,source.operation_context)))),snapshot:std::mem::ManuallyDrop::new(Some(source.snapshot)),lease:std::mem::ManuallyDrop::new(Some(source.snapshot_close)),outputs:std::mem::ManuallyDrop::new(Some((source.output_credit,source.output_chunks,source.completion))),outputs_close:std::mem::ManuallyDrop::new(None),metadata:std::mem::ManuallyDrop::new(Some((source.tool_id,source.parent_document_id,source.port))),metadata_close:std::mem::ManuallyDrop::new(None)}}
+ pub fn new(source:ArtifactMediaExportJobRequest<A>)->Self{
+  let (parts, mut retiring) = source.into_producer_parts();
+  *retiring.snapshot = Some(parts.snapshot);
+  *retiring.lease = Some(parts.snapshot_close);
+  *retiring.outputs = Some((parts.output_credit, parts.output_chunks, parts.completion));
+  retiring
+ }
  pub fn terminal_is_empty(&self)->bool{self.original.is_none()&&self.snapshot.is_none()&&self.lease.is_none()&&self.outputs.is_none()&&self.outputs_close.is_none()&&self.metadata.is_none()&&self.metadata_close.is_none()}
  pub fn retirement_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
   let one=semio_framework_value::RetirementDemand{depth:1,..Default::default()};if let Some(original)=self.original.as_ref(){return if original.terminal_is_empty(){Ok(one)}else{original.next_demand(body)}}if self.snapshot.is_some(){return Ok(semio_framework_value::RetirementDemand{copy_bytes:size_of::<std::sync::Arc<A::Snapshot>>(),..one})}if let Some(lease)=self.lease.as_ref(){return Ok(if lease.terminal_is_empty(){one}else{lease.retirement_demands()})}

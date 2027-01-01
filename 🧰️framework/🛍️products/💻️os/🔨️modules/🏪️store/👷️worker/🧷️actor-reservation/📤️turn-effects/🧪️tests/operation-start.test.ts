@@ -5,8 +5,10 @@ import { encodeAppFrame, encodePackValue } from "../../../../../../🟦️";
 import type { BrowserActorActionPublication } from "../../../🧩️actor-wire-helpers/🟦️.ts";
 import { ReservationTurnEffects } from "../🟦️.ts";
 import { OperationCompletionRegistry } from "../operation-completions.ts";
+import { ReservationUiPatches } from "../../🩹️ui-patch-reconciliation/🟦️.ts";
 import { ActorMutationBarrierV1 } from "../../🛑️mutation-barrier/🟦️.ts";
 import { TYPED_OPERATION_LANE_FAULT, TYPED_OPERATION_LANE_TERMINAL } from "@semio-tech/framework-actor/wire-turn/turn-result";
+import frontier from "./operation-artifact-frontier.json";
 
 const started = { operationId: "18446744073709551615", generation: "2" };
 const frame = (sequence: number, output: typeof started | null, invocationId: string) => encodeAppFrame({ Invocation: {
@@ -136,4 +138,78 @@ test("browser drops a bound drained fence before causal decoding", async () => {
   authored.effects[0]!.val.origin.disposition = "message";
   expect((await effects.routeTurnEffects(authored, "ordinary")).mutations).toBe(0);
   expect(sent).toEqual([wire]);
+});
+
+test("an acknowledged Draw terminal follows only its own artifact receipt across a generation change", async () => {
+  const child = {}, registry = new OperationCompletionRegistry();
+  const session = { child, operationCompletions: registry, localEffectTail: Promise.resolve(), localEffectFailure: null };
+  const effects = new ReservationTurnEffects({ session } as never);
+  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, activationGeneration: "2", instanceId: 0, surfaceRevision: 3, actionSequence: 7 } as const;
+  const born = { ...started, generation: frontier.start };
+  const source = { child: child as never, assertCurrent: () => {} };
+  const page = (lane: number, generation: string, sequence: number, body = "", receiver = 0, operation = born.operationId) => {
+    const header = Buffer.alloc(30), bytes = Buffer.from(body);
+    header.writeUInt32LE(receiver, 0);
+    header.writeBigUInt64LE(BigInt(operation), 4);
+    header.writeBigUInt64LE(BigInt(generation), 12);
+    header.writeUInt32LE(sequence, 20);
+    header[24] = 1;
+    header[25] = lane;
+    header.writeUInt32LE(bytes.length, 26);
+    return Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"), header, bytes]);
+  };
+  const reply = { ...owner, kind: "browser-actor-action-result", outcome: "guest-applied", started: born } as const;
+  const receipt = `{"generationBefore":${frontier.start},"generationAfter":${frontier.end}}`;
+  const proof = page(frontier.artifactLane, frontier.end, frontier.pageSequence, receipt);
+  const terminal = page(TYPED_OPERATION_LANE_TERMINAL, frontier.end, frontier.terminalSequence);
+  const route = (value: Uint8Array, hold = source) => effects.routeTurnEffects(turn(value), "ordinary", undefined, hold);
+  await effects.routeTurnEffects(turn(frame(7, born, `operation:${born.operationId}:${born.generation}`)), { ...publication(), owner: owner as never }, undefined, source);
+  expect(registry.markPosted(child, reply as never)).toBeUndefined();
+  const absent = async () => {
+    const routed = await route(terminal);
+    expect(registry.confirm(child, routed.acknowledgements[0] as object)).toBeUndefined();
+  };
+  await absent();
+  await route(proof, { ...source, child: {} as never });
+  await route(page(frontier.artifactLane, frontier.end, frontier.pageSequence, receipt, 0, "4"));
+  await route(page(frontier.artifactLane, frontier.end, frontier.pageSequence, `{"generationBefore":${frontier.other},"generationAfter":${frontier.end}}`));
+  await absent();
+  const accepted = await route(proof);
+  await absent();
+  expect(registry.confirm({}, accepted.acknowledgements[0] as object)).toBeUndefined();
+  await absent();
+  expect(registry.confirm(child, accepted.acknowledgements[0] as object)).toBeUndefined();
+  await route(proof);
+  for (const [generation, sequence] of [[frontier.start, frontier.terminalSequence], [frontier.end, frontier.pageSequence]] as const) {
+    const stale = await route(page(TYPED_OPERATION_LANE_TERMINAL, generation, sequence));
+    expect(registry.confirm(child, stale.acknowledgements[0] as object)).toBeUndefined();
+  }
+  const exact = await route(terminal);
+  expect(registry.confirm(child, exact.acknowledgements[0] as object)).toEqual({
+    ...owner, kind: "browser-actor-operation-completion", started: born, artifactPublished: true,
+  });
+  expect(registry.confirm(child, exact.acknowledgements[0] as object)).toBeUndefined();
+
+  const native = new OperationCompletionRegistry(), emitted: unknown[] = [];
+  native.started(child, owner, born);
+  native.markPosted(child, reply as never);
+  const owning = { ...session, lifetime: {}, operationCompletions: native, postOperationCompletion: (_child: object, event: unknown) => {
+    if (event !== undefined) emitted.push(event);
+  } };
+  const hostEffects = new ReservationTurnEffects({ session: owning } as never);
+  let acknowledged = 0;
+  const patches = new ReservationUiPatches({
+    session: owning, effects: hostEffects, lanes: {
+      driveSpawnedJobs: async () => [],
+      invokePoll: async (_child: object, requests: unknown[]) => {
+        expect(requests).toHaveLength(1);
+        expect(emitted).toEqual([]);
+        return ++acknowledged === 1 ? turn(terminal) : turn();
+      },
+    },
+  } as never);
+  patches.captureUiPatch = () => null;
+  await expect(patches.reconcileUiPatches(turn(proof), child as never, () => {})).resolves.toMatchObject({ moreWork: false });
+  expect(acknowledged).toBe(2);
+  expect(emitted).toEqual([{ ...owner, kind: "browser-actor-operation-completion", started: born, artifactPublished: true }]);
 });

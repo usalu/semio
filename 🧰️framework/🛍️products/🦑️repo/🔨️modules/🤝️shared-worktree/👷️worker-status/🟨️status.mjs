@@ -5,6 +5,7 @@ import {createConnection,createServer} from "node:net";
 import {homedir,userInfo} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
+import {readDarwinProcessStartV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {readTopologyV1} from "./🟨️topology.mjs";
 import {readMachinesV1} from "./🟨️machines.mjs";
 import {startIdentityPublisherV1} from "./🟨️identity.mjs";
@@ -102,15 +103,26 @@ export function readJournalTailV1(file,bytes=workerStatusPolicyV1.tailBytes){
  finally{if(handle!==undefined)closeSync(handle);}
 }
 
-/** 💓️ Whether the process `pid` lives and was started no later than `atMs` (a reused pid of a later process is not the command that started then). */
-export function processAliveV1(pid,atMs,platform=process.platform,nowMs=Date.now()){
+const laterProcesses=new Set(),LATER_MAXIMUM=4096;
+/** 💓️ Whether the process `pid` lives and was started no later than `atMs` (a reused pid of a later process is not the command that started then). The kernel tells the start where it can; only where it does not (another account's process) the process table is asked. A number that was read as belonging to a later process never returns to the command, so that answer is kept; a look that read no start (`ps` timed out or said nothing) is not kept, and the next one decides.
+ * @see ./🧪️process-alive.json */
+export function processAliveV1(pid,atMs,platform=process.platform,nowMs=Date.now(),{start=readDarwinProcessStartV1,table=spawnSync,later=laterProcesses}={}){
+ const key=pid+":"+atMs;
+ if(later.has(key))return false;
  try{process.kill(pid,0);}catch(error){if(error?.code!=="EPERM")return false;}
  if(platform==="win32")return true;
- const out=spawnSync("ps",["-o","etime=","-p",String(pid)],{encoding:"utf8",timeout:2000});
+ const judge=startMs=>{
+  if(startMs<=atMs+1000)return true;
+  if(later.size>=LATER_MAXIMUM)later.clear();
+  later.add(key);
+  return false;
+ };
+ const startMs=start(pid,platform);
+ if(startMs!==undefined)return judge(startMs);
+ const out=table("ps",["-o","etime=","-p",String(pid)],{encoding:"utf8",timeout:2000});
  const match=/^\s*(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)\s*$/u.exec(out.stdout??"");
  if(match===null)return out.status===0;
- const seconds=((Number(match[1]??0)*24+Number(match[2]??0))*60+Number(match[3]))*60+Number(match[4]);
- return nowMs-seconds*1000<=atMs+1000;
+ return judge(nowMs-(((Number(match[1]??0)*24+Number(match[2]??0))*60+Number(match[3]))*60+Number(match[4]))*1000);
 }
 
 const readJson=file=>{try{return JSON.parse(readFileSync(file,"utf8"));}catch{return undefined;}};

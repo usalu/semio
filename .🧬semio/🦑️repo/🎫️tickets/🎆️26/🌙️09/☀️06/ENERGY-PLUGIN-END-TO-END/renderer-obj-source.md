@@ -1,0 +1,5 @@
+# OBJ source attachment import
+
+The converter imported a missing sibling module. The restored SEMIO_obj_source v1 validator checks a closed version/files shape, 2–64 files with exactly one OBJ and one MTL, unique safe relative paths, lower-case SHA-256 text, 1–8 MiB file sizes, appropriate texture media types, and embedded uncompressed, unstrided buffer views whose lengths and spans fit the binary chunk. It does not claim to verify the digest against the bytes: the validator receives only view metadata and binary length.
+
+The schema derives the file restrictions from the existing explicit OBJ companion manifest. The language-neutral fixture covers metadata and span acceptance, including exact maximum file size. The independent Ajv and writer-to-GLB-reader check passed run 20261231T191321844Z-64504-3q3pis (2 tests, 43 assertions). The repo-native renderer test is queued separately. The existing writer omits media type for OBJ and MTL and includes it only for texture, and an actual two-source GLB roundtrip passed.

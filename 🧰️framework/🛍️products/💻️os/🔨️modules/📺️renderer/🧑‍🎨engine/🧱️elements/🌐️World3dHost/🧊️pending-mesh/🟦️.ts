@@ -6,22 +6,35 @@ import { PENDING_WORLD_MESH } from "../../🛠️ShellHelpers/🧊️pending-mes
 
 type PendingWorldSurface = Readonly<{ scene: Object3D; release(): void }>;
 
+async function waitPendingV1<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  let cancel = () => {};
+  return new Promise<T>((resolve, reject) => {
+    cancel = () => reject(signal.reason);
+    signal.addEventListener("abort", cancel, { once: true });
+    void work.then(resolve, reject);
+    if (signal.aborted) cancel();
+  }).finally(() => signal.removeEventListener("abort", cancel));
+}
+
 /** 🧊️ Decodes a self-contained mesh into an isolated, noninteractive World surface. */
 export async function openPendingWorldSurfaceV1(file: File, signal: AbortSignal): Promise<PendingWorldSurface> {
   signal.throwIfAborted();
-  const bytes = await file.arrayBuffer();
+  const bytes = await waitPendingV1(file.arrayBuffer(), signal);
   signal.throwIfAborted();
   const manager = new LoadingManager().setURLModifier(url => {
     if (/^(data|blob):/iu.test(url)) return url;
     throw new Error("A pending World mesh cannot load external resources");
   });
-  const result = await new WorldGlbLoader(manager).parseAsync(bytes, "");
-  const surface = ownPendingWorldSurfaceV1(result.scene, result.scenes);
-  if (signal.aborted) {
-    surface.release();
-    signal.throwIfAborted();
+  const pending = new WorldGlbLoader(manager).parseAsync(bytes, "")
+    .then(result => ownPendingWorldSurfaceV1(result.scene, result.scenes));
+  try {
+    const surface = await waitPendingV1(pending, signal);
+    if (signal.aborted) { surface.release(); signal.throwIfAborted(); }
+    return surface;
+  } catch (error) {
+    void pending.then(surface => surface.release(), () => {}).catch(failure => console.warn("[world] late preview could not be retired", failure));
+    throw error;
   }
-  return surface;
 }
 
 /** 🪶️ Styles the exclusively owned decode and keeps its resources until the preview retires. */

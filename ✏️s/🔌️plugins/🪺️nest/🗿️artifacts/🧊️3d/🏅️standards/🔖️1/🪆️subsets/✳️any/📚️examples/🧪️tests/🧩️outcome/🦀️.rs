@@ -39,7 +39,9 @@ fn every_example_matches_its_committed_outcome() {
 #[test]
 fn the_bundled_roster_is_exactly_the_committed_set() {
     let ids: Vec<String> = super::sources().iter().map(|source| source.id().to_string()).collect();
-    assert_eq!(ids, OUTCOMES.map(|(id, _, _)| id.to_string()));
+    let mut expected: Vec<_> = OUTCOMES.map(|(id, _, _)| id.to_string()).into();
+    expected.push(super::linked_mesh::ID.to_string());
+    assert_eq!(ids, expected);
 }
 
 #[test]

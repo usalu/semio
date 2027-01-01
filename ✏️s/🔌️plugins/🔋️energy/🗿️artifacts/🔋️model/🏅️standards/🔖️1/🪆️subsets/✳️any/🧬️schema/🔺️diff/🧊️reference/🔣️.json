@@ -1106,6 +1106,7 @@
           "enum": [
             "ScheduledAch",
             "PerExteriorArea",
+            "PerExteriorWallArea",
             "EffectiveLeakageArea",
             "WindAndStack"
           ]
@@ -3811,6 +3812,7 @@
           "enum": [
             "ScheduledAch",
             "PerExteriorArea",
+            "PerExteriorWallArea",
             "EffectiveLeakageArea",
             "WindAndStack"
           ]

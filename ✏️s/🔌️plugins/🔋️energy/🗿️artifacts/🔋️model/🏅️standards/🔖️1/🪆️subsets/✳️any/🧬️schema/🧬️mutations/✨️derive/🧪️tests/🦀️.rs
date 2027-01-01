@@ -41,3 +41,19 @@ fn original_creation_rules_preserve_typed_foreign_sources_and_actual_failed_targ
 #[test]fn authored_capacity_facet_preserves_actual_presence_zero_semantics_and_shared_optional_field(){let schema:Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../💯️ideal-loads/⛽️change-max-heating-capacity/🧬️schema/🔣️.json")).unwrap();let input:DeriveInput=syn::parse_str("pub struct ChangeIdealLoadsSystemMaxHeatingCapacity{pub id:crate::model::EntityId,pub new_capacity_present:bool,pub new_max_heating_capacity_w:f64}").unwrap();let output=super::compile(&input,&schema,&syn::parse_str("::protocol").unwrap(),&syn::parse_str("crate::snapshot").unwrap(),&syn::parse_str("crate::diff").unwrap()).unwrap();syn::parse2::<syn::File>(output.clone()).unwrap();for symbol in["TransformedScalarPreparation","OriginalScalarTransform","SharedScalar","new_capacity_present","max_heating_capacity_w"]{assert!(output.to_string().contains(symbol));}}
 
 #[test]fn original_empty_creation_fields_never_claim_lossy_row_recreation(){let schema:Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../📆️year-schedule/📚️create/🧬️schema/🔣️.json")).unwrap();let input:DeriveInput=syn::parse_str("pub struct CreateAnnualSchedule{pub index:u32,pub id:crate::schedule::ScheduleId,pub default_daily_schedule_id:crate::schedule::ScheduleId,pub holiday_daily_schedule_id:Option<crate::schedule::ScheduleId>}").unwrap();let output=row_birth::compile(&input,&schema).unwrap();syn::parse2::<syn::File>(output.clone()).unwrap();assert!(!output.to_string().contains("RowRecreation"));let mut invalid=schema;invalid["x-semio-energy-row-birth"]["recreation"]="exact".into();assert!(row_birth::compile(&input,&invalid).is_err());}
+
+#[test]
+fn door_creation_compiles_a_bounded_ring_rule() {
+    let source = semio_framework_test_fixtures::fixture_text!("../../../🚪️door/🛎️create/🦀️.rs");
+    let schema: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🚪️door/🛎️create/🧬️schema/🔣️.json")).unwrap();
+    let parsed = syn::parse_file(source).unwrap();
+    let input = parsed.items.into_iter().find_map(|item| if let syn::Item::Struct(item) = item {
+        Some(DeriveInput { attrs: item.attrs, vis: item.vis, ident: item.ident, generics: item.generics, data: syn::Data::Struct(syn::DataStruct { struct_token: item.struct_token, fields: item.fields, semi_token: item.semi_token }) })
+    } else { None }).unwrap();
+    let output = compile(&input, &schema, &syn::parse_str("::protocol").unwrap(), &syn::parse_str("crate::snapshot").unwrap(), &syn::parse_str("crate::diff").unwrap()).unwrap();
+    syn::parse2::<syn::File>(output.clone()).unwrap();
+    let tokens = output.to_string();
+    for fragment in ["vertices_m", "is_empty", "is_finite", "offset - 1", "checked_add"] {
+        assert!(tokens.contains(fragment), "door ring source lacks {fragment}");
+    }
+}

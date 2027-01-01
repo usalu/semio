@@ -11,8 +11,23 @@ impl<'ctx> SessionCtx<'ctx> {
     pub fn poll_shell_io(&mut self) -> bool {
         const MAX_COMPLETIONS_PER_FRAME: usize = 8;
         let mut changed = false;
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let channel = self.sync.sync_channel.as_ref();
+            changed |= self.opening.observe_native_catalog_reads(|owner| channel?.native_catalog_document_for(owner));
+        }
         for _ in 0..MAX_COMPLETIONS_PER_FRAME {
-            match self.settle.take_shell_io_answer() {
+            let (answer, task_id) = (self.settle.take_shell_io_answer(), None);
+            #[cfg(not(target_arch = "wasm32"))]
+            let (answer, task_id) = if answer.is_none() {
+                let channel = self.sync.sync_channel.as_ref();
+                if let Some((id, picked)) = self.opening.take_native_catalog_read(|owner| channel?.native_catalog_document_for(owner)) {
+                    changed = true;
+                    let Some(picked) = picked else { continue };
+                    (Some(ShellIoCompletion::Import(picked)), Some(id))
+                } else { (answer, task_id) }
+            } else { (answer, task_id) };
+            match answer {
                 Some(ShellIoCompletion::Actions(actions)) => {
                     changed |= !actions.is_empty();
                     self.settle.deferred_actions.extend(actions);
@@ -29,12 +44,54 @@ impl<'ctx> SessionCtx<'ctx> {
                     let action = ActionDescriptor { controller_id: picked.controller_id.clone(), action: picked.import_action.clone(), args: None };
                     let owner = Some((picked.owner.0.as_str(), picked.owner.1));
                     if self.docs.action_session_for_owner(&action, self.plugins, owner).is_some() {
-                        changed |= self.opening.begin_import_transfer(picked, &mut self.chrome, self.prefs.active_locale());
+                        changed |= self.opening.begin_import_transfer(picked, task_id, &mut self.chrome, self.prefs.active_locale());
                     }
                 }
                 #[cfg(target_arch = "wasm32")]
                 Some(ShellIoCompletion::PickSelection(selection)) => { self.opening.pending_pick_selections.push(selection); changed = true; }
                 Some(ShellIoCompletion::MediaFrames { owner, controller_id, frames }) => changed |= self.opening.begin_media_frames_transfer(controller_id, frames, owner),
+                #[cfg(not(target_arch = "wasm32"))]
+                Some(ShellIoCompletion::LinkedArtifactRead { requester, owner, capture, controller_id, request, answer }) => {
+                    if !self.plugins.plugins.iter().any(|entry| entry.same_native_identity(&requester) && entry.owns_native_app_instance(owner.1)) {
+                        continue;
+                    }
+                    let mounted = self.docs.activation_owner(|session| {
+                        session.plugin_id == owner.0 && session.instance_id == owner.1 && session.app.controller_id == controller_id
+                    }).is_some();
+                    let current = self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id));
+                    let answer = if mounted && capture == current { answer } else { Err("link-read.cancelled") };
+                    self.settle.submit_shell_io_future(async move {
+                        let answer = requester.complete_linked_artifact_request(owner.1, request, answer).await;
+                        ShellIoCompletion::LinkedArtifact { owner, capture, controller_id, answer }
+                    });
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                Some(ShellIoCompletion::LinkedArtifact { owner, capture, controller_id, answer }) => {
+                    if self.docs.activation_owner(|session| session.plugin_id == owner.0 && session.instance_id == owner.1 && session.app.controller_id == controller_id).is_none() {
+                        continue;
+                    }
+                    if !self.plugins.plugins.iter().any(|entry| entry.plugin_id == owner.0 && entry.owns_native_app_instance(owner.1)) {
+                        continue;
+                    }
+                    if capture != self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id)) {
+                        continue;
+                    }
+                    match answer {
+                        Ok(invocation) => {
+                            let effects = invocation.requested_effects;
+                            self.settle.owe_refresh(invocation.ui_scope.merged_with(self.docs.host_effect_earned_scope(&effects)));
+                            if !effects.is_empty() {
+                                self.settle.held_host_effects.push_back(DeferredHostEffects {
+                                    operation: None, command_receipt: None, backbone_binding: None, backbone_retry: None,
+                                    session: capture, action_owner: Some(owner), dialog_origin: None,
+                                    controller_id, effects: effects.into_iter(), cause: None,
+                                });
+                            }
+                            changed = true;
+                        }
+                        Err(error) => debug_log(&format!("[TRACE] native linked artifact completion refused: {error}")),
+                    }
+                }
                 Some(ShellIoCompletion::Program(Err(refusal))) => {
                     self.prefs.note_refused_open(refusal, &mut self.chrome);
                     changed = true;
@@ -78,7 +135,9 @@ impl<'ctx> SessionCtx<'ctx> {
             self.plugins.surface_faults.retain(|fault| fault.surface_id != surface_id);
             self.chrome.error = self.prefs.fault_status(&self.plugins);
         }
-        self.dock.observe_table_selection(surface_id, self.docs, self.plugins, &self.input.interaction_selection);
+        let owner = self.dock.mounted_window(self.docs, self.plugins, surface_id).map(|(owner, _)| owner);
+        let selection = self.docs.interaction_selection_for(owner);
+        self.dock.observe_table_selection(surface_id, self.docs, self.plugins, selection);
         self.dock.observe_tree_windows(surface_id, self.docs, self.plugins);
     }
 

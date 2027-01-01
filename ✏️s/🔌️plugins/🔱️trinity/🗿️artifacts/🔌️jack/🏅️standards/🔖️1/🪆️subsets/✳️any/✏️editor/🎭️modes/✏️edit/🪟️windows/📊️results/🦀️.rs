@@ -7,7 +7,9 @@ use semio_ui_contract::SurfaceKind;
 
 fn property_value_to_string(value: &PropertyValue) -> String {
     match value {
-        PropertyValue::String(text) => text.clone(),
+        PropertyValue::String(text) | PropertyValue::Integer(text) => text.clone(),
+        PropertyValue::Bytes(bytes) => format!("{bytes:02x?}"),
+        PropertyValue::Ref(id) => format!("ref({id:?})"),
         PropertyValue::Number(number) => number.to_string(),
         PropertyValue::Bool(flag) => flag.to_string(),
         PropertyValue::Null => "null".into(),

@@ -42,10 +42,16 @@ for(const [file,withDevelopment] of [[resolve(workspace,"Cargo.lock"),true],[res
   assert.ok(!editorRow.dependencies?.includes("semio-framework-io-base64"));
   const transferRow=packages.find(row=>row.name===name)!;
   assert.ok(transferRow);
-  assert.deepEqual(transferRow.dependencies!.map(edge=>edge.split(" ")[0]!).sort(),[
-    ...Object.keys(transferManifest.dependencies!),
-    ...Object.keys(withDevelopment?transferManifest["dev-dependencies"]!:{}),
-  ].sort());
+  const runtime = transferManifest.dependencies!;
+  const development = withDevelopment ? transferManifest["dev-dependencies"]! : {};
+  for (const [dependency, pin] of Object.entries(development)) {
+    if (!(dependency in runtime)) continue;
+    const runtimePin = runtime[dependency];
+    assert.ok(typeof pin === "object" && pin.workspace && typeof runtimePin === "object" && runtimePin.workspace,
+      `${dependency} must resolve to one workspace package when used for runtime and tests`);
+  }
+  const expected = [...new Set([...Object.keys(runtime), ...Object.keys(development)])].sort();
+  assert.deepEqual(transferRow.dependencies!.map(edge=>edge.split(" ")[0]!).sort(), expected, relative(resolve("."), file));
   assert.ok(!transferRow.dependencies!.includes(editorRow.name));
 }
 const editorSource=await Bun.file(resolve(editor,"🦀️.rs")).text();

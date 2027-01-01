@@ -264,5 +264,10 @@
       "accepted": false,
       "phase": "final"
     }
-  ]
+  ],
+  "streaming": {
+    "line": "repo:compiler-writer:headroom waiting / Wartet\n",
+    "tail": "final diagnostic",
+    "admission": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"open\"}\n"
+  }
 }

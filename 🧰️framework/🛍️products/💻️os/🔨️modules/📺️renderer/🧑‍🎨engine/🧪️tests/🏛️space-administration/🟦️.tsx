@@ -305,15 +305,15 @@ describe("SpaceAdministrationPane", () => {
     expect(screen.getByRole("button", { name: "Remove member: user-a" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(remove);
     expect(intents).toEqual([{ kind: "remove-member", userId: "user-b" }]);
-    const select = container.querySelector<HTMLSelectElement>("#os-space-administration-role-user-b");
-    expect(select).not.toBeNull();
-    expect(container.querySelector(`label[for="os-space-administration-role-user-b"]`)?.textContent).toBe("Role");
-    fireEvent.change(select as HTMLSelectElement, { target: { value: "author" } });
+    const row = remove.closest("li")!;
+    const select = screen.getAllByRole("combobox", { name: "Role" }).find(control => row.contains(control)) as HTMLSelectElement;
+    expect(select.labels?.[0]?.textContent).toBe("Role");
+    fireEvent.change(select, { target: { value: "author" } });
     expect(intents.at(-1)).toEqual({ kind: "set-role", userId: "user-b", role: "author" });
     expect(screen.getByRole("button", { name: "Revoke invitation: invite-dead" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Revoke invitation: invite-live" }).hasAttribute("disabled")).toBe(false);
     expect(container.querySelector(`[aria-label="Copy invitation link"]`)).toBeNull();
-    expect(container.querySelector("#os-space-administration-title")?.getAttribute("tabindex")).toBe("-1");
+    expect(screen.getByRole("heading", { name: new RegExp(SPACE, "u") }).getAttribute("tabindex")).toBe("-1");
   });
 
   it("shows the member notice without any administration control and no invite window", () => {
@@ -322,7 +322,8 @@ describe("SpaceAdministrationPane", () => {
     expect(screen.getByText(/You can view this space but not administer it\./u)).toBeTruthy();
     expect(container.querySelector(`[aria-label="Issue invitation"]`)).toBeNull();
     expect(screen.getByRole("button", { name: "Remove member: user-b" }).hasAttribute("disabled")).toBe(true);
-    expect((container.querySelector<HTMLSelectElement>("#os-space-administration-role-user-b"))?.disabled).toBe(true);
+    const row = screen.getByRole("button", { name: "Remove member: user-b" }).closest("li")!;
+    expect((screen.getAllByRole("combobox", { name: "Role" }).find(control => row.contains(control)) as HTMLSelectElement).disabled).toBe(true);
   });
 
   it("offers the one-shot copy only while the worker still holds the capability", () => {
@@ -362,7 +363,7 @@ describe("SpaceAdministrationPane", () => {
         rerender(<SpaceAdministrationPane spaceId={SPACE} phase="deleted" page={null} receiptSha256={"d".repeat(64)} onIntent={(intent) => intents.push(intent)} />);
         expect(screen.getByRole("status").textContent).toContain(labels.deleted);
         expect(container.querySelector(`[aria-label="${labels.delete}"]`)).toBeNull();
-        expect(document.activeElement?.id).toBe("os-space-administration-title");
+        expect(document.activeElement).toBe(screen.getByRole("heading", { name: new RegExp(SPACE, "u") }));
       } finally {
         cleanup();
         await setUiLocale("en");
@@ -378,7 +379,7 @@ describe("SpaceAdministrationPane", () => {
     expect(screen.getByRole("status").textContent).toContain("forbidden");
     expect(container.querySelector(`[aria-label="Issue invitation"]`)).toBeNull();
     expect(container.querySelectorAll("select")).toHaveLength(0);
-    expect(document.activeElement?.id).toBe("os-space-administration-title");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: new RegExp(SPACE, "u") }));
   });
 
   it("renders the German spectator status and restores keyboard focus without exposing an invite", async () => {
@@ -391,7 +392,7 @@ describe("SpaceAdministrationPane", () => {
       expect(container.textContent).not.toContain("invite.v1");
       rerender(<SpaceAdministrationPane spaceId={SPACE} phase="denied" page={null} code="forbidden" onIntent={() => {}} />);
       expect(screen.getByRole("status").textContent).toContain("Der Zugriff auf diesen Space wurde entzogen.");
-      expect(document.activeElement?.id).toBe("os-space-administration-title");
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: new RegExp(SPACE, "u") }));
     } finally {
       await setUiLocale("en");
     }

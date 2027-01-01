@@ -1,5 +1,6 @@
 import { receiveArchiveApplicationV1 } from "./📁️folder/📬️archive-receipt/🟦️.ts";
 import { sameBrowserDocumentQuery, type BrowserDocumentQueryOwner } from "@semio-tech/framework/browser-bundle/document-query";
+import { DOCUMENT_CHECKPOINT_OBSERVE_CAPABILITY_V1 } from "./🔍️checkpoint-observation/🟦️.ts";
 import { installStockWorker } from "./🧷️actor-reservation/📥️original-media/🪙️stock-port/🟦️.ts";
 import { unavailableOriginalMediaReply } from "./🧷️actor-reservation/📥️original-media/unavailable.ts";
 import { originalUploadRequest } from "./📤️original-upload/🟦️.ts";
@@ -569,10 +570,17 @@ function handleTsRequest(request: BackboneWorkerRequest): void {
       const timer = setTimeout(() => controller.abort(), 30_000);
       const active = { owner: request.owner, controller };
       documentQueries.set(key, active);
-      void reservation.queryDocument(request, controller.signal).then(answer => {
+      const observed = request.capability === DOCUMENT_CHECKPOINT_OBSERVE_CAPABILITY_V1
+        ? reservation.observeCheckpoint(request, controller.signal)
+        : reservation.queryDocument(request, controller.signal).then(answer => answer === undefined ? undefined : { answer, assertCurrent: () => {} });
+      void observed.then(result => {
         const current = artifactState(request.owner.documentId, request.owner.spaceId);
         if (controller.signal.aborted) post({ kind: "browser-actor-document-query-result", owner: request.owner, sequence: request.sequence, outcome: "cancelled" });
-        else if (current?.openClientInstanceId === request.owner.clientInstanceId && current.browserActorReservation === reservation && answer !== undefined) post({ kind: "browser-actor-document-query-result", owner: request.owner, sequence: request.sequence, outcome: "answered", answer });
+        else if (current?.openClientInstanceId === request.owner.clientInstanceId && current.browserActorReservation === reservation && result !== undefined) {
+          try { result.assertCurrent(); }
+          catch { post({ kind: "browser-actor-document-query-result", owner: request.owner, sequence: request.sequence, outcome: "refused" }); return; }
+          post({ kind: "browser-actor-document-query-result", owner: request.owner, sequence: request.sequence, outcome: "answered", answer: result.answer });
+        }
         else post({ kind: "browser-actor-document-query-result", owner: request.owner, sequence: request.sequence, outcome: "refused" });
       }, () => post({ kind: "browser-actor-document-query-result", owner: request.owner, sequence: request.sequence, outcome: controller.signal.aborted ? "cancelled" : "refused" })).finally(() => {
         clearTimeout(timer);

@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["product","face","sourceRepresentation","map","shapeRepresentation","mappedItem","operator"],"properties":{"product":{"const":1001},"face":{"const":172},"sourceRepresentation":{"const":46},"map":{"const":44},"shapeRepresentation":{"const":2006},"mappedItem":{"const":2007},"operator":{"const":2008}}}

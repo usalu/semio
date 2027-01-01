@@ -18,9 +18,12 @@ def main():
     ticket = Path(__file__).parent
     verify_path = ticket / "🐍️verify-next-block-release.py"
     verify = runpy.run_path(str(verify_path))
+    workspace = Path.cwd()
+    protocol = verify["verify_signed_protocol"](workspace)
     prerequisites = [Path(".cache/f/runs") / run / "run.json" for run in args.after]
     print(f"Waiting for in-flight release prerequisites {args.after}", flush=True)
     verify["wait_for_builds"](prerequisites, 10800)
+    verify["verify_signed_protocol"](workspace, protocol)
     environment = {**os.environ, "SEMIO_OFFLOAD": "never", "SEMIO_STATIC_SITE": "1", "SEMIO_BUILD_MODE": "release"}
     environment.pop("SEMIO_REPO_SEAL", None)
     root_command = ["repo", "./📜️script.ts"]
@@ -30,10 +33,12 @@ def main():
     content = receipt.read_bytes()
     guest = verify["read_guest_receipt"](content)
     destination = ticket / "🗑️generated" / ("b-" + sha256(content).hexdigest()[:10])
+    verify["verify_signed_protocol"](workspace, protocol)
     verify["stage_block_browser"](content, destination, environment)
     if receipt.read_bytes() != content:
         raise RuntimeError("The current Block guest changed during browser staging")
     verify["verify_guest"](destination, content)
+    verify["verify_signed_protocol"](workspace, protocol)
     site_receipt = sha256((destination / ".semio-site.json").read_bytes()).hexdigest()
     print(json.dumps({"site": str(destination), "guestWasm": guest["wasmSha256"], "siteReceipt": site_receipt}), flush=True)
     if args.smoke:

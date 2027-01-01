@@ -118,10 +118,12 @@ describe("matrix", () => {
     expect(ajv.errorsText()).toBe("No errors");
     expect(valid).toBe(true);
   });
-  test("covers every artifact directory exactly once", () => {
+  test("covers every artifact directory and uniquely names each editor journey", () => {
     const directories = readdirSync(ARTIFACTS_ROOT).filter((name) => statSync(join(ARTIFACTS_ROOT, name)).isDirectory());
     const defined = directories.filter((name) => { try { definitionOf(name); return true; } catch { return false; } });
-    expect(matrix.artifacts.map((row) => row.directory).sort()).toEqual(defined.sort());
+    expect([...new Set(matrix.artifacts.map(row => row.directory))].sort()).toEqual(defined.sort());
+    expect(new Set(matrix.artifacts.map(row => row.artifact)).size).toBe(matrix.artifacts.length);
+    expect(new Set(matrix.artifacts.map(row => JSON.stringify([row.kind, row.plugin, row.ownerApp]))).size).toBe(matrix.artifacts.length);
     expect(matrix.nonArtifacts.slice().sort()).toEqual(readdirSync(ARTIFACTS_ROOT).filter((name) => !defined.includes(name)).sort());
   });
   test("sample manifest validates against its schema and lists every row", () => {
@@ -161,6 +163,85 @@ describe("matrix", () => {
     const correct = { pluginId: row.plugin!, appId: row.ownerApp };
     expect(selectEditorProgram(row, [wrong, correct])).toBe(correct);
     expect(selectEditorProgram(row, [wrong])).toBeUndefined();
+  });
+  test("the browser Mesh witness accepts only the mounted window's current visible draw", async () => {
+    const { JSDOM } = await import("jsdom");
+    const { nativeMeshDrawnV1 } = await import("../🏃️browser/🧊️mesh.ts");
+    const rows = JSON.parse(readFileSync(new URL("../🧫️fixtures/🧊️mesh.json", import.meta.url), "utf8"));
+    for (const row of rows) {
+      const fixture = new JSDOM("<section><div><canvas></canvas></div></section>", { runScripts: "outside-only" });
+      try {
+        const { document } = fixture.window;
+        const shell = document.querySelector("section")!;
+        shell.id = row.owner;
+        shell.dataset.slot = row.slot;
+        const surface = document.querySelector("div")!;
+        surface.dataset.worldGeometryRevision = row.current;
+        const canvas = document.querySelector("canvas")!;
+        if (row.drawn) canvas.dataset.worldGeometryDrawn = "mesh";
+        canvas.dataset.worldGeometryRevision = row.drawn;
+        canvas.dataset.worldGeometryVertices = row.vertices;
+        canvas.style.visibility = row.visible ? "visible" : "hidden";
+        canvas.getBoundingClientRect = () => new fixture.window.DOMRect(0, 0, 480, 320);
+        const browser = new fixture.window.Function("windowId", "return (" + nativeMeshDrawnV1.toString() + ")(windowId)");
+        expect(browser("target")).toBe(row.pass);
+      } finally { fixture.window.close(); }
+    }
+  });
+  test("requires a native Mesh preview for every IFC edition", () => {
+    const rows = matrix.artifacts.filter(row => row.kind === "s.stdio.ifc");
+    expect(rows.map(row => row.artifact).sort()).toEqual(["ifc", "ifc2x3", "ifc4x3"]);
+    for (const row of rows) expect(row.meshWindow).toBe("framework.window.mesh");
+    const wrong = structuredClone(matrix);
+    (wrong.artifacts.find(row => row.artifact === "ifc4x3") as { meshWindow?: string }).meshWindow = "";
+    expect(new Ajv2020({ strict: false }).compile(readSchema())(wrong)).toBe(false);
+  });
+  test("opens the pinned IFC4 Details window and checks the exact file-name substitution", () => {
+    const row = matrix.artifacts.find(entry => entry.artifact === "ifc")!;
+    expect(row.ownerApp).toBe("s.stdio.ifc@4/*#editor");
+    expect(row.edit.window).toBe("s.stdio.window.snapshot-details");
+    expect(row.export.textChange).toEqual({ before: "'/dev/null'", after: "'Matrix.ifc'" });
+    const text = readFileSync(join(REPO_ROOT, row.sample), "utf8");
+    expect(text).toContain("FILE_SCHEMA(('IFC4'))");
+    expect(text.split(row.export.textChange!.before)).toHaveLength(2);
+  });
+  test("selects the shipped IFC4X3 editor and native Details window for the wall fixture", () => {
+    const row = matrix.artifacts.find(entry => entry.artifact === "ifc4x3");
+    expect(row).toBeDefined();
+    if (row === undefined) throw Error("missing IFC4X3 mounted browser journey");
+    const previous = matrix.artifacts.find(entry => entry.artifact === "ifc")!;
+    expect(previous.ownerApp).toBe("s.stdio.ifc@4/*#editor");
+    const editor = { pluginId: "stdio-bim", appId: "s.stdio.ifc@4x3/*#editor" };
+    expect(selectEditorProgram(row, [{pluginId: previous.plugin!, appId: previous.ownerApp}, editor])).toBe(editor);
+    const sample = resolveSample(row, bytes => judgeBytes(row.oracle, bytes).ok);
+    expect(sample).not.toBeNull();
+    expect(readFileSync(sample!, "utf8")).toContain("FILE_SCHEMA(('IFC4X3_ADD2'))");
+    expect(row.edit).toMatchObject({ window: "s.stdio.window.snapshot-details", path: "details", field: "/entities/15/args/2/value", value: "Renovated Wall" });
+  });
+  test("selects the shipped IFC2X3 editor and preserves the exact native file-name edit", () => {
+    const row = matrix.artifacts.find(entry => entry.artifact === "ifc2x3");
+    expect(row).toBeDefined();
+    if (row === undefined) throw Error("missing IFC2X3 mounted browser journey");
+    const editor = { pluginId: "stdio-bim", appId: "s.stdio.ifc@2x3/*#editor" };
+    expect(selectEditorProgram(row, [{pluginId: editor.pluginId, appId: "s.stdio.ifc@2x3/cv20#editor"}, editor])).toBe(editor);
+    const sample = resolveSample(row, bytes => judgeBytes(row.oracle, bytes).ok);
+    expect(sample).not.toBeNull();
+    expect(readFileSync(sample!, "utf8")).toContain("FILE_SCHEMA(('IFC2X3'))");
+    expect(row.edit).toMatchObject({ window: "s.stdio.window.snapshot-details", path: "details", field: "/document/header/fileName/0/value", value: "renamed-demo.ifc" });
+    expect(row.export.textChange).toEqual({ before: "'geometry.ifc'", after: "'renamed-demo.ifc'" });
+  });
+  test("requires one exact Name substitution in the native IFC4X3 export", async () => {
+    const { exactExportTextChange } = await import("../🔬️oracles/🟦️.ts");
+    const row = matrix.artifacts.find(entry => entry.artifact === "ifc4x3")!;
+    const change = row.export.textChange!;
+    const bytes = readFileSync(join(REPO_ROOT, row.sample));
+    const baseline = bytes.toString("utf8"), encode = (value: string) => new TextEncoder().encode(value);
+    const edited = baseline.replace(change.before, change.after);
+    expect(exactExportTextChange(bytes, encode(edited), change)).toBe(true);
+    expect(exactExportTextChange(bytes, bytes, change)).toBe(false);
+    expect(exactExportTextChange(bytes, encode(edited.replace("wall.ifc", "extra.ifc")), change)).toBe(false);
+    expect(exactExportTextChange(encode(baseline + change.before), encode(edited + change.before), change)).toBe(false);
+    expect(exactExportTextChange(new Uint8Array([0xff]), encode(edited), change)).toBe(false);
   });
   test("does not substitute another subset when a pinned sample is missing or refused", () => {
     const row = matrix.artifacts.find(row => row.artifact === "gif")!;
@@ -250,4 +331,33 @@ describe.each(matrix.artifacts.map((row) => [`${row.batch}/${row.artifact}`, row
     if (LENIENT.has(row.oracle)) return;
     expect(judgeBytes(row.oracle, hexBytes(row.invalid.bytes)).ok).toBe(false);
   });
+});
+
+test("uses the owned actionable Semiotic dock controls", async () => {
+  const { JSDOM } = await import("jsdom");
+  const { journeyDockControlV1 } = await import("../🏃️browser/⚓️dock.ts");
+  const { default: vectors } = await import("../🧫️fixtures/⚓️dock.json");
+  const browser = new JSDOM("<main></main>");
+  try {
+    const { document } = browser.window;
+    let action: string | null = null;
+    for (const id of vectors.windows) {
+      const row = document.createElement("div");
+      row.setAttribute("data-slot", "mode-dock-tab");
+      row.setAttribute("data-window-id", id);
+      row.innerHTML = '<button role="tab"></button><button data-slot="mode-dock-tab-focus"></button><button data-slot="mode-dock-tab-close"></button>';
+      row.querySelector('[role="tab"]')!.addEventListener("click", () => { action = id + ":activate"; });
+      row.querySelector('[data-slot="mode-dock-tab-close"]')!.addEventListener("click", () => { action = id + ":close"; });
+      document.querySelector("main")!.append(row);
+    }
+    for (const step of vectors.steps) {
+      action = null;
+      if (step.control !== "activate" && step.control !== "close") throw new Error("invalid dock vector");
+      const matches = document.querySelectorAll<HTMLButtonElement>(journeyDockControlV1(step.window, step.control));
+      expect(matches.length).toBe(step.target ? 1 : 0);
+      matches[0]?.click();
+      expect(matches[0]?.localName ?? null).toBe(step.target);
+      expect(action).toBe(step.indication);
+    }
+  } finally { browser.window.close(); }
 });

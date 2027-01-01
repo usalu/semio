@@ -22,7 +22,7 @@ pub(super) fn io() -> semio_plugin::AppIo {
     semio_plugin::AppIo {
         artifact_schema: crate::ENERGY_MODEL_DOCUMENT_SCHEMA.into(),
         artifact_media_type: MediaType { class: MediaClass::Data, form: MediaForm::Value },
-        ports: vec![semio_plugin::MediaPortSpec { id: PORT.into(), label: semio_plugin::LocalizedLabel::native("Elevation", "Ansicht"), direction: semio_plugin::MediaPortDirection::Out, media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Vector }, kind_id: Some(SCHEMA.into()), required: false, multiplicity: semio_framework::PortMultiplicity::Many }, semio_plugin::native_snapshot_export::snapshot_pack_output_port()],
+        ports: vec![semio_plugin::MediaPortSpec { id: PORT.into(), label: semio_plugin::LocalizedLabel::native("Elevation", "Ansicht"), direction: semio_plugin::MediaPortDirection::Out, media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Vector }, kind_id: Some(SCHEMA.into()), required: false, multiplicity: semio_framework::PortMultiplicity::Many }, semio_plugin::native_snapshot_export::snapshot_pack_output_port(), semio_plugin::MediaPortSpec { id: crate::file_transfer::weather::PORT.into(), label: semio_plugin::LocalizedLabel::native("Embedded EPW", "Eingebettete EPW-Datei"), direction: semio_plugin::MediaPortDirection::Out, media_type: MediaType { class: MediaClass::Data, form: MediaForm::Document }, kind_id: Some(crate::file_transfer::weather::SCHEMA.into()), required: false, multiplicity: semio_framework::PortMultiplicity::Many }],
         export_formats: Vec::new(),
         import_formats: Vec::new(),
         artifact: semio_plugin::ArtifactPresentation { id: "data.model".into(), name: "Energy Model".into(), dimension: "data".into(), component_kind: "energy".into() },

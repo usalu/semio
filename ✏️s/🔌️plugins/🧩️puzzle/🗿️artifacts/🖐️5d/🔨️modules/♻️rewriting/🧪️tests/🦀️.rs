@@ -81,6 +81,7 @@ fn rejects_an_entire_effect_batch_if_an_endpoint_cannot_be_resolved() {
             source: Endpoint { node: "a".into(), port: Some("rim".into()) },
             target: Endpoint { node: "b".into(), port: Some("missing".into()) },
             properties: Properties::new(),
+            ..Edge::default()
         }),
     ];
     assert!(prepare_puzzle5d_effects(&snapshot, &Puzzle5dKindCatalogs::default(), &effects).is_err());

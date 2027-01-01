@@ -1,7 +1,7 @@
 /** 🧲️ Dragging a marker over the mesh surface: where the pointer's ray meets it, how the markers preview it and what the release dispatches. */
 import { Ray } from "three";
 import { Matrix4, Vector3, type BufferGeometry, type Mesh, type Object3D, type ThreePlane } from "@semio-tech/ui-react";
-import { raycastWorldSurfaceIndexV1, worldSurfaceIndexV1, type WorldTrianglesV1 } from "../../../🎨️mesh-render/🌲️surface-raycast/🍰️sliced-index/🟦️.ts";
+import { raycastWorldSurfaceIndexV1, worldAffineLocalRayV1, worldSurfaceIndexV1, type WorldTrianglesV1 } from "../../../🎨️mesh-render/🌲️surface-raycast/🍰️sliced-index/🟦️.ts";
 import { worldInstanceCandidates } from "../../../🎨️mesh-render/🌲️surface-raycast/🟦️.ts";
 import { SECTION_CUT_TOLERANCE } from "../../../📐️working-plane/🧱️surface/🟦️.ts";
 import type { WorldVortexRecord } from "../../../🔭️scene-schema/🟦️.ts";
@@ -57,30 +57,31 @@ function drawnSurfaces(root: Object3D, ray: Ray): DrawnSurface[] {
 }
 
 /** 🎯️ The nearest point of the drawn surfaces under the ray, with the normal of the face that was hit turned toward the viewer. A surface whose index is still being built is not met yet. */
-export function worldMarkerSurfaceHitV1(root: Object3D, ray: { readonly origin: Vector3; readonly direction: Vector3 }, cut: ThreePlane | null): WorldMarkerSurfaceReadV1 {
+export function worldMarkerSurfaceHitV1(root: Object3D, ray: { readonly origin: Vector3; readonly direction: Vector3 }, cut: ThreePlane | null, signal?: AbortSignal): WorldMarkerSurfaceReadV1 {
   root.updateWorldMatrix(true, true);
   let hit: WorldMarkerSurfaceHitV1 | null = null;
   let nearest = Infinity;
   const shares: number[] = [];
   const waiting: (() => Promise<unknown>)[] = [];
+  const world = { origin: [ray.origin.x, ray.origin.y, ray.origin.z], direction: [ray.direction.x, ray.direction.y, ray.direction.z] } as const;
+  const sectionPoint = new Vector3();
+  const kept = cut ? (distance: number) => distance < nearest && cut.distanceToPoint(sectionPoint.copy(ray.direction).multiplyScalar(distance).add(ray.origin)) >= -SECTION_CUT_TOLERANCE : undefined;
   for (const { mesh, matrix, objectId } of drawnSurfaces(root, new Ray(ray.origin, ray.direction))) {
+    const local = worldAffineLocalRayV1(matrix.elements, world);
+    if (!local) continue;
     const position = mesh.geometry.getAttribute("position");
-    const held = worldSurfaceIndexV1(mesh.geometry, "version" in position ? position.version : position.data.version, () => drawnTriangles(mesh.geometry));
+    const held = worldSurfaceIndexV1(mesh.geometry, "version" in position ? position.version : position.data.version, () => drawnTriangles(mesh.geometry), signal);
     shares.push(held.share);
     if (!held.index) {
       waiting.push(held.ready);
       continue;
     }
-    const inverse = matrix.clone().invert();
-    const origin = ray.origin.clone().applyMatrix4(inverse);
-    const direction = ray.origin.clone().add(ray.direction).applyMatrix4(inverse).sub(origin);
-    const kept = cut ? (distance: number) => distance < nearest && cut.distanceToPoint(ray.direction.clone().multiplyScalar(distance).add(ray.origin)) >= -SECTION_CUT_TOLERANCE : undefined;
-    const found = raycastWorldSurfaceIndexV1(held.index, { origin: [origin.x, origin.y, origin.z], direction: [direction.x, direction.y, direction.z] }, kept);
+    const found = raycastWorldSurfaceIndexV1(held.index, local, kept);
     if (!found || found.distance >= nearest) continue;
     nearest = found.distance;
     const { positions, indices } = held.index.triangles;
-    const [a, b, c] = [0, 1, 2].map((corner) => new Vector3().fromArray(positions as number[], (indices ? indices[found.triangle * 3 + corner]! : found.triangle * 3 + corner) * 3).applyMatrix4(matrix));
-    const normal = b!.sub(a!).cross(c!.sub(a!)).normalize();
+    const [a, b, c] = [0, 1, 2].map((corner) => new Vector3().fromArray(positions as number[], (indices ? indices[found.triangle * 3 + corner]! : found.triangle * 3 + corner) * 3));
+    const normal = b!.sub(a!).transformDirection(matrix).cross(c!.sub(a!).transformDirection(matrix)).normalize();
     if (normal.dot(ray.direction) > 0) normal.negate();
     const point = ray.direction.clone().multiplyScalar(nearest).add(ray.origin);
     hit = { position: [point.x, point.y, point.z], normal: [normal.x, normal.y, normal.z], objectId };

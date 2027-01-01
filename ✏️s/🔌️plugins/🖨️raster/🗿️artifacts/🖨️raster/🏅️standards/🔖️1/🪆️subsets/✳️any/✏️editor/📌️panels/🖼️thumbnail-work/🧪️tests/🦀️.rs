@@ -17,7 +17,7 @@ fn certified_result_keeps_source_and_rejects_stale_publication() {
     for i in 0..4 { pixels[i] = pixel[i].as_u64().unwrap() as u8; }
     let image = Arc::new(semio_image_from_rgba8(width, height, pixels));
     let replacement = Arc::new(semio_image_from_rgba8(1, 1, vec![0; 4]));
-    let version = RasterThumbnailVersion { base_revision: 4, generation: 3, canonical_revision: [7;32], asset_digest: [9;32] };
+    let version = RasterThumbnailVersion { generation: 3, canonical_revision: [7;32] };
     let alias = || RasterImagePayload::from_shared(image.clone(), grant(0)).result.ok().unwrap().0;
     let demand = RasterThumbnailWork::demands();
     let refused = RasterThumbnailWork::admit(alias(), version, grant(demand.copy_bytes - 1));

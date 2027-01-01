@@ -29,7 +29,7 @@ describe("withOpenSecretV1 envelope", () => {
 });
 
 describe("isOpenSecretRefusalV1", () => {
-  it("detects the marker inside an Error message only", () => {
+  it("detects the marker in an Error message or its typed fault bytes", () => {
     expect(isOpenSecretRefusalV1(refusal())).toBe(true);
     expect(isOpenSecretRefusalV1(new SemioFaultError({origin:"plugin",code:"media.payload",severity:"error",message:OPEN_SECRET_REFUSED_MARKER_V1,scope:{},retryable:false}))).toBe(true);
     expect(isOpenSecretRefusalV1(Object.assign(new Error("natural-source.refused"), { fault: new TextEncoder().encode(OPEN_SECRET_REFUSED_MARKER_V1) }))).toBe(true);

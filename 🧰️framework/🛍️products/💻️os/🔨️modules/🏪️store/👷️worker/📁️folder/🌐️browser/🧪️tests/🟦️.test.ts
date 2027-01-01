@@ -15,6 +15,7 @@ function memory() {
   const records: BrowserDocumentRecordsV1 = {
     head: async (key) => heads.get(key),
     heads: async () => [...heads.values()],
+    headPage: async (after, limit) => [...heads.values()].sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0).filter(head => after === null || head.key > after).slice(0, limit),
     archive: async (key) => archives.get(key),
     commit: async (head, archive) => {
       if (fault.full) throw new DOMException("full", "QuotaExceededError");
@@ -24,6 +25,17 @@ function memory() {
       }
       heads.set(head.key, head);
       archives.set(head.key, archive);
+    },
+    commitIfAbsent: async (head, archive) => {
+      if (heads.has(head.key) || archives.has(head.key)) return false;
+      heads.set(head.key, head); archives.set(head.key, archive.slice()); return true;
+    },
+    advancePublication: async (key, generation, payload, state) => {
+      const head = heads.get(key);
+      if (!head || head.generation !== generation || head.pendingPublication !== payload || head.publicationState !== state) return false;
+      if (state === "prepared") heads.set(key, { ...head, publicationState: "pending" });
+      else { const { pendingPublication: _pending, publicationState: _state, ...completed } = head; heads.set(key, completed); }
+      return true;
     },
     remove: async (event) => void (heads.delete(event.key), archives.delete(event.key), events.push(event)),
     removeIfUnchanged: async (event, expected) => {
@@ -173,4 +185,138 @@ test("a bounded confirmed backup is removed only unchanged and unlocked", async 
     expect(store.archives.has(key),row.name).toBe(!row.removed);
     a.release(key);
   }
+});
+
+
+test("fresh folder admission protects collisions, cancellation and exact receipt compensation", async () => {
+  const store = memory(), shared = origin();
+  const folder = browserFolderV1({ records: store.records, locks: shared.locks, channel: shared.channel("admit"), now: () => 1 });
+  const bytes = Uint8Array.of(1, 2, 3), signal = new AbortController().signal;
+  const receipt = await folder.admitFresh(PATH, "fresh", bytes, signal, async () => {});
+  expect(receipt).not.toBeNull();
+  expect(await folder.admitFresh(PATH, "fresh", Uint8Array.of(9), signal, async () => {})).toBeNull();
+  expect(await folder.read(browserDocumentKeyV1(PATH, "fresh"))).toEqual(bytes);
+  await store.records.commit({ ...receipt!.head, generation: "replacement" }, bytes);
+  expect(await folder.removeFresh(receipt!)).toBe(false);
+  expect(await folder.read(receipt!.head.key)).toEqual(bytes);
+  const removable = await folder.admitFresh(PATH, "removable", bytes, signal, async () => {});
+  expect(await folder.removeFresh(removable!)).toBe(true);
+  expect(await folder.read(browserDocumentKeyV1(PATH, "removable"))).toBeUndefined();
+  const cancelled = new AbortController(); cancelled.abort();
+  await expect(folder.admitFresh(PATH, "cancelled", bytes, cancelled.signal, async () => {})).rejects.toThrow();
+  expect(await folder.read(browserDocumentKeyV1(PATH, "cancelled"))).toBeUndefined();
+  await expect(folder.admitFresh(PATH, "refused", bytes, signal, async () => { throw new Error("source changed"); })).rejects.toThrow("source changed");
+  expect(await folder.read(browserDocumentKeyV1(PATH, "refused"))).toBeUndefined();
+  let calls = 0;
+  await expect(folder.admitFresh(PATH, "changed", bytes, signal, async () => { if (++calls === 2) throw new Error("source changed"); })).rejects.toThrow("source changed");
+  expect(await folder.read(browserDocumentKeyV1(PATH, "changed"))).toBeUndefined();
+  const unlocked = browserFolderV1({ records: store.records, locks: undefined, channel: shared.channel("unlocked"), now: () => 1 });
+  expect(await unlocked.admitFresh(PATH, "other", bytes, signal, async () => {})).toBeNull();
+});
+
+
+test("fresh admission compensates cancellation after commit and refuses another writer", async () => {
+  const store = memory(), shared = origin(), cancelled = new AbortController();
+  const records = { ...store.records, commitIfAbsent: async (head: BrowserDocumentHeadV1, archive: Uint8Array) => {
+    const result = await store.records.commitIfAbsent!(head, archive); cancelled.abort(); return result;
+  } };
+  const folder = browserFolderV1({ records, locks: shared.locks, channel: shared.channel("admit"), now: () => 1 });
+  await expect(folder.admitFresh(PATH, "cancelled-after-write", Uint8Array.of(1), cancelled.signal, async () => {})).rejects.toThrow();
+  expect(await folder.read(browserDocumentKeyV1(PATH, "cancelled-after-write"))).toBeUndefined();
+  const other = browserFolderV1({ records: store.records, locks: shared.locks, channel: shared.channel("other"), now: () => 1 });
+  expect((await other.request(url("held"), { method: "PUT", body: Uint8Array.of(4).buffer }, "other")).status).toBe(200);
+  expect(await folder.admitFresh(PATH, "held", Uint8Array.of(7), new AbortController().signal, async () => {})).toBeNull();
+  expect(await folder.read(browserDocumentKeyV1(PATH, "held"))).toEqual(Uint8Array.of(4));
+  other.release(browserDocumentKeyV1(PATH, "held"));
+});
+
+
+test("pending fresh publication survives until its exact generation is completed", async () => {
+  const store = memory(), shared = origin();
+  const folder = browserFolderV1({ records: store.records, locks: shared.locks, channel: shared.channel("pending"), now: () => 1 });
+  const receipt = await folder.admitFresh(PATH, "pending", Uint8Array.of(1), new AbortController().signal, async () => {}, "catalog-metadata");
+  expect(receipt).not.toBeNull();
+  const prepared = { ...receipt!.head, key: browserDocumentKeyV1(PATH, "prepared"), documentId: "prepared", generation: "prepared-generation", publicationState: "prepared" as const };
+  await store.records.commit(prepared, Uint8Array.of(3));
+  expect(await folder.pendingPublications(BROWSER_DATA_DIR + "/os")).toEqual([receipt!.head]);
+  expect((await folder.request(url("prepared"), { method: "PUT", body: Uint8Array.of(2).buffer }, "client")).status).toBe(423);
+  expect((await folder.request(url("pending"), undefined, "client")).status).toBe(423);
+  expect((await folder.request(url("pending"), { method: "PUT", body: Uint8Array.of(2).buffer }, "client")).status).toBe(423);
+  folder.release(receipt!.head.key);
+  expect(await folder.completePublication({ head: { ...receipt!.head, generation: "other" } })).toBe(false);
+  expect(await folder.pendingPublications(PATH)).toEqual([receipt!.head]);
+  expect(await folder.completePublication(receipt!)).toBe(true);
+  expect(await folder.pendingPublications(PATH)).toEqual([]);
+  expect((await folder.request(url("pending"), { method: "PUT", body: Uint8Array.of(2).buffer }, "client")).status).toBe(200);
+  folder.release(receipt!.head.key);
+});
+
+
+test("pending publication wins over cancellation during its committed transition", async () => {
+  const store = memory(), shared = origin(), cancelled = new AbortController();
+  const records = { ...store.records, advancePublication: async (key: string, generation: string, payload: string, state: "prepared" | "pending") => {
+    const advanced = await store.records.advancePublication!(key, generation, payload, state);
+    if (state === "prepared") cancelled.abort();
+    return advanced;
+  } };
+  const folder = browserFolderV1({ records, locks: shared.locks, channel: shared.channel("commit"), now: () => 1 });
+  const receipt = await folder.admitFresh(PATH, "commit", Uint8Array.of(1), cancelled.signal, async () => {}, "catalog");
+  expect(receipt?.head.publicationState).toBe("pending");
+  expect(await folder.pendingPublications(PATH)).toEqual([receipt!.head]);
+});
+
+
+test("prepared cleanup is paged, exact and skips active admissions and pending records", async () => {
+  const store = memory(), shared = origin();
+  const folder = browserFolderV1({ records: store.records, locks: shared.locks, channel: shared.channel("cleanup"), now: () => 1 });
+  const archive = Uint8Array.of(1), signal = new AbortController().signal;
+  const old = { key: browserDocumentKeyV1(PATH, "old"), path: PATH, documentId: "old", format: BROWSER_DOCUMENT_FORMAT, bytes: 1, savedAtMs: 1, generation: "old-generation", pendingPublication: "catalog", publicationState: "prepared" as const };
+  await store.records.commit(old, archive);
+  const pending = await folder.admitFresh(PATH, "pending-cleanup", archive, signal, async () => {}, "catalog");
+  let release!: () => void, entered!: () => void, checks = 0;
+  const started = new Promise<void>(resolve => { entered = resolve; });
+  const barrier = new Promise<void>(resolve => { release = resolve; });
+  const other = browserFolderV1({ records: store.records, locks: shared.locks, channel: shared.channel("other-active"), now: () => 1 });
+  const active = other.admitFresh(PATH, "active", archive, signal, async () => { if (++checks === 2) { entered(); await barrier; } }, "catalog");
+  await started;
+  let cursor: string | null = null, examined = 0, removed = 0;
+  do {
+    const page = await folder.cleanupPrepared(BROWSER_DATA_DIR + "/os", cursor, 1, signal);
+    expect(page.examined).toBeLessThanOrEqual(1);
+    cursor = page.next; examined += page.examined; removed += page.removed;
+  } while (cursor !== null);
+  expect(examined).toBe(3);
+  expect(removed).toBe(1);
+  expect(await folder.read(old.key)).toBeUndefined();
+  expect(await folder.read(pending!.head.key)).toEqual(archive);
+  release();
+  expect((await active)?.head.publicationState).toBe("pending");
+});
+
+
+test("prepared cleanup refuses a generation changed after enumeration", async () => {
+  const store = memory(), shared = origin();
+  const old = { key: browserDocumentKeyV1(PATH, "replaced"), path: PATH, documentId: "replaced", format: BROWSER_DOCUMENT_FORMAT, bytes: 1, savedAtMs: 1, generation: "first", pendingPublication: "catalog", publicationState: "prepared" as const };
+  await store.records.commit(old, Uint8Array.of(1));
+  const records = { ...store.records, headPage: async (after: string | null, limit: number) => {
+    const page = await store.records.headPage!(after, limit);
+    await store.records.commit({ ...old, generation: "second" }, Uint8Array.of(1));
+    return page;
+  } };
+  const folder = browserFolderV1({ records, locks: shared.locks, channel: shared.channel("replace"), now: () => 1 });
+  const result = await folder.cleanupPrepared(PATH, null, 8, new AbortController().signal);
+  expect(result.removed).toBe(0);
+  expect((await store.records.head(old.key))?.generation).toBe("second");
+});
+
+
+test("a pending marker appearing during a claim does not retain the refused client", async () => {
+  const store = memory(), shared = origin();
+  const writer = browserFolderV1({ records: store.records, locks: shared.locks, channel: shared.channel("writer"), now: () => 1 });
+  const receipt = await writer.admitFresh(PATH, "claim-race", Uint8Array.of(1), new AbortController().signal, async () => {}, "catalog");
+  let first = true;
+  const records = { ...store.records, head: async (key: string) => { if (first) { first = false; return undefined; } return store.records.head(key); } };
+  const reader = browserFolderV1({ records, locks: shared.locks, channel: shared.channel("reader"), now: () => 1 });
+  expect((await reader.request(url("claim-race"), undefined, "refused")).status).toBe(423);
+  expect(await reader.completePublication(receipt!)).toBe(true);
 });

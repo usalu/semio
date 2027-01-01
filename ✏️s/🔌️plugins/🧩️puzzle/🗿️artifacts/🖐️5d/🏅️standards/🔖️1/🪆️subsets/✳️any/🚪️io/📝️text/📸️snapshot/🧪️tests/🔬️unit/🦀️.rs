@@ -28,6 +28,7 @@ fn puzzle5d_projection_dsl_round_trips() {
         part_3d: Puzzle5dPart3d {
             origin: [0.0, 0.0, 0.0],
             mesh_url: Some("/mesh/🧊️hexagonal-cut-concrete-forest-left.glb".into()),
+            representation_id: Some("secondary".into()),
             orientation: Some([0.0, 0.0, 0.0, 1.0]),
             scale: Some(Puzzle5dScale::Vec3([1.0, 1.0, 1.5])),
             label: Some("Hexagonal Cut Concrete Forest Left".into()),
@@ -44,7 +45,7 @@ fn puzzle5d_projection_dsl_round_trips() {
         anchor: Puzzle5dPartAnchor::Fixed,
         part_kind: Some("Hexagonal Cut Concrete Forest Right".into()),
         part_2d: Puzzle5dPart2d::default(),
-        part_3d: Puzzle5dPart3d { origin: [6.0, 0.0, 0.0], mesh_url: None, orientation: None, scale: Some(Puzzle5dScale::Uniform(1.25)), label: None },
+        part_3d: Puzzle5dPart3d { origin: [6.0, 0.0, 0.0], mesh_url: None, representation_id: None, orientation: None, scale: Some(Puzzle5dScale::Uniform(1.25)), label: None },
         grips: vec![Puzzle5dGrip {
             id: "v0".into(),
             grip_kind: Some("b-l".into()),

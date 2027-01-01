@@ -1,0 +1,23 @@
+{
+  "schema": "semio.test.ifc-certified-solid-appearance/v1",
+  "style": {
+    "target": 2600,
+    "rgb": [
+      0.125,
+      0.5,
+      0.875
+    ],
+    "transparency": 0.25,
+    "side": "BOTH",
+    "expectedRgba": [
+      0.125,
+      0.5,
+      0.875,
+      0.75
+    ]
+  },
+  "rejections": [
+    "conflicting-direct-style",
+    "one-sided-style"
+  ]
+}

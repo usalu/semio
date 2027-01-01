@@ -1,6 +1,7 @@
 //! 👆️ Touch word selection of the text editor: React's `createTouchSelectionV1` (`🧱️elements/✏️TextEditor/👆️touch-selection/🟦️.ts`). A finger held still for [`LONG_PRESS_MS`], or a second tap close to the first in time and place, selects the word under it; a drag past the slop, a cancel or an early lift disarms the hold. Mouse and pen keep their own click-count path. Coordinates are window-local, so the slop and the selection share one frame.
 
 use super::*;
+use semio_renderer_wgpu_contracts::ScenePointerTarget;
 use std::{cell::RefCell, collections::BTreeMap};
 
 pub(super) const LONG_PRESS_MS: f64 = 500.0;
@@ -75,23 +76,36 @@ thread_local! {
 }
 
 /// ✊️ The wait of one canvas-2d host: its recognizer, the shell point of the finger and how many fingers are down.
-#[derive(Default)]
 struct CanvasHold {
+    target: ScenePointerTarget,
     recognizer: Recognizer,
     at: (f32, f32),
     fingers: u8,
 }
 
 thread_local! {
-    static CANVAS_HOLDS: RefCell<BTreeMap<String, CanvasHold>> = RefCell::new(BTreeMap::new());
+    static CANVAS_HOLDS: RefCell<Vec<CanvasHold>> = const { RefCell::new(Vec::new()) };
 }
 
 /// ✊️ One contact on the canvas-2d host `host_id` at shell point `(x, y)`. Only the first finger of an idle host waits:
 /// a second one starts a pinch, which ends the wait until every finger is up again.
-fn canvas_contact(host_id: &str, now: f64, touch: Touch) {
+fn canvas_contact(target: &ScenePointerTarget, now: f64, touch: Touch) {
     CANVAS_HOLDS.with(|holds| {
         let mut holds = holds.borrow_mut();
-        let hold = holds.entry(host_id.to_owned()).or_default();
+        let index = holds.iter().position(|hold| hold.target.window_id == target.window_id && hold.target.host_id == target.host_id);
+        let index = match (index, touch) {
+            (Some(index), Touch::Down { .. }) if holds[index].target != *target => {
+                holds[index] = CanvasHold { target: target.clone(), recognizer: Recognizer::default(), at: (0.0, 0.0), fingers: 0 };
+                index
+            }
+            (Some(index), _) if holds[index].target == *target => index,
+            (None, Touch::Down { .. }) => {
+                holds.push(CanvasHold { target: target.clone(), recognizer: Recognizer::default(), at: (0.0, 0.0), fingers: 0 });
+                holds.len() - 1
+            }
+            _ => return,
+        };
+        let hold = &mut holds[index];
         let fed = match touch {
             Touch::Down { x, y } => {
                 hold.fingers = hold.fingers.saturating_add(1);
@@ -114,26 +128,35 @@ fn canvas_contact(host_id: &str, now: f64, touch: Touch) {
             }
         };
         hold.recognizer.feed(now, fed);
+        if hold.fingers == 0 { holds.remove(index); }
     });
 }
 
-/// ⏱️ The shell points whose finger was held still past the long-press deadline, each reported once.
-pub(super) fn due_canvas_holds(now: f64) -> Vec<(f32, f32)> {
-    CANVAS_HOLDS.with(|holds| holds.borrow_mut().values_mut().filter_map(|hold| hold.recognizer.due(now).map(|_| hold.at)).collect())
+/// ⏱️ The surface owner and shell point of each newly due canvas hold.
+pub(super) fn due_canvas_holds(now: f64) -> Vec<(ScenePointerTarget, f32, f32)> {
+    CANVAS_HOLDS.with(|holds| holds.borrow_mut().iter_mut().filter_map(|hold| {
+        hold.recognizer.due(now).map(|_| (hold.target.clone(), hold.at.0, hold.at.1))
+    }).collect())
+}
+
+/// 🫥️ Retires all held touches after the native host loses focus.
+pub(super) fn clear_touch_holds() {
+    CANVAS_HOLDS.with(|holds| holds.borrow_mut().clear());
+    RECOGNIZERS.with(|recognizers| recognizers.borrow_mut().clear());
 }
 
 /// ⏳️ The wall-clock time (milliseconds of [`app_now_ms`]) at which the earliest held finger of any text editor selects its word, or `None` without one.
 pub(super) fn next_deadline_ms() -> Option<f64> {
     let text = RECOGNIZERS.with(|recognizers| recognizers.borrow().values().filter_map(Recognizer::deadline).min_by(f64::total_cmp));
-    let canvas = CANVAS_HOLDS.with(|holds| holds.borrow().values().filter_map(|hold| hold.recognizer.deadline()).min_by(f64::total_cmp));
+    let canvas = CANVAS_HOLDS.with(|holds| holds.borrow().iter().filter_map(|hold| hold.recognizer.deadline()).min_by(f64::total_cmp));
     text.into_iter().chain(canvas).min_by(f64::total_cmp)
 }
 
 impl AppInteractionState {
     /// ✊️ Feeds the canvas long press; the text field of an open canvas draft answers its own.
-    pub(super) fn canvas_touch(&mut self, host_id: &str, touch: Touch) {
-        if !semio_renderer_wgpu_scene_state::canvas_text_active() {
-            canvas_contact(host_id, app_now_ms(), touch);
+    pub(super) fn canvas_touch(&mut self, target: &ScenePointerTarget, touch: Touch) {
+        if !matches!(touch, Touch::Down { .. }) || !semio_renderer_wgpu_scene_state::canvas_text_active() {
+            canvas_contact(target, app_now_ms(), touch);
         }
     }
 
@@ -182,24 +205,60 @@ mod tests {
         recognizer.feed(now, touch)
     }
 
+    fn canvas(window: &str, host: &str) -> ScenePointerTarget {
+        let mut target = semio_renderer_wgpu_contracts::fixture_scene_pointer_target(window, host, host);
+        target.kind = semio_ui_declaration::ui::SurfaceKind::Canvas2d;
+        target
+    }
+
     #[test]
     fn a_held_canvas_finger_is_due_once_and_a_second_finger_ends_the_wait() {
-        canvas_contact("held", 0.0, Touch::Down { x: 40.0, y: 50.0 });
+        let held = canvas("first", "held");
+        let pinch = canvas("first", "pinch");
+        canvas_contact(&held, 0.0, Touch::Down { x: 40.0, y: 50.0 });
         assert_eq!(due_canvas_holds(LONG_PRESS_MS - 1.0), Vec::new());
-        assert_eq!(due_canvas_holds(LONG_PRESS_MS), vec![(40.0, 50.0)]);
+        assert_eq!(due_canvas_holds(LONG_PRESS_MS), vec![(held.clone(), 40.0, 50.0)]);
         assert_eq!(due_canvas_holds(LONG_PRESS_MS + 1.0), Vec::new());
-        canvas_contact("held", 600.0, Touch::Up);
-        canvas_contact("pinch", 700.0, Touch::Down { x: 1.0, y: 1.0 });
-        canvas_contact("pinch", 710.0, Touch::Down { x: 90.0, y: 90.0 });
+        canvas_contact(&held, 600.0, Touch::Up);
+        canvas_contact(&pinch, 700.0, Touch::Down { x: 1.0, y: 1.0 });
+        canvas_contact(&pinch, 710.0, Touch::Down { x: 90.0, y: 90.0 });
         assert_eq!(due_canvas_holds(700.0 + 2.0 * LONG_PRESS_MS), Vec::new());
-        canvas_contact("pinch", 2_000.0, Touch::Up);
-        canvas_contact("pinch", 2_010.0, Touch::Down { x: 5.0, y: 5.0 });
+        canvas_contact(&pinch, 2_000.0, Touch::Up);
+        canvas_contact(&pinch, 2_010.0, Touch::Down { x: 5.0, y: 5.0 });
         assert_eq!(due_canvas_holds(2_010.0 + 2.0 * LONG_PRESS_MS), Vec::new(), "a finger joining a pinch never waits");
-        canvas_contact("pinch", 4_000.0, Touch::Up);
-        canvas_contact("pinch", 4_010.0, Touch::Up);
-        canvas_contact("pinch", 4_020.0, Touch::Down { x: 7.0, y: 8.0 });
-        canvas_contact("pinch", 4_030.0, Touch::Move { x: 7.0 + SLOP_PX * 2.0, y: 8.0 });
+        canvas_contact(&pinch, 4_000.0, Touch::Up);
+        canvas_contact(&pinch, 4_010.0, Touch::Up);
+        canvas_contact(&pinch, 4_020.0, Touch::Down { x: 7.0, y: 8.0 });
+        canvas_contact(&pinch, 4_030.0, Touch::Move { x: 7.0 + SLOP_PX * 2.0, y: 8.0 });
         assert_eq!(due_canvas_holds(4_020.0 + 2.0 * LONG_PRESS_MS), Vec::new(), "a drag is no hold");
+    }
+
+    #[test]
+    fn a_hold_keeps_its_generation_and_leaves_other_windows_armed() {
+        let fixture = include_str!("🧪️tests/🧫️fixtures/owned-holds.tsv");
+        for row in fixture.lines() {
+            let mut fields = row.split_ascii_whitespace();
+            let action = fields.next().unwrap();
+            let owner = fields.next().unwrap();
+            let mut target = canvas(owner, "shared-canvas");
+            target.component_generation = fields.next().unwrap().parse().unwrap();
+            let now = fields.next().unwrap().parse().unwrap();
+            match action {
+                "down" | "due" => {
+                    let x = fields.next().unwrap().parse().unwrap();
+                    let y = fields.next().unwrap().parse().unwrap();
+                    if action == "down" { canvas_contact(&target, now, Touch::Down { x, y }); }
+                    else { assert_eq!(due_canvas_holds(now), vec![(target, x, y)], "{row}"); }
+                }
+                "up" => canvas_contact(&target, now, Touch::Up),
+                "none" => assert!(due_canvas_holds(now).is_empty(), "{row}"),
+                "clear" => {
+                    clear_touch_holds();
+                    assert!(next_deadline_ms().is_none(), "{row}");
+                }
+                _ => panic!("unknown hold action: {row}"),
+            }
+        }
     }
 
     #[test]

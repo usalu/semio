@@ -1,0 +1,13 @@
+{
+  "wrap": true,
+  "en": [
+    "Bold (inherited)",
+    "Italic (direct on)",
+    "Underline (inherited)"
+  ],
+  "de": [
+    "Fett (geerbt)",
+    "Kursiv (direkt an)",
+    "Unterstrichen (geerbt)"
+  ]
+}

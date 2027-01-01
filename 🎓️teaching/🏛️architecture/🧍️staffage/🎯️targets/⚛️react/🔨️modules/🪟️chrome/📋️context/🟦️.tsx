@@ -1,6 +1,7 @@
 /** 📋️ Accessible contextual action surfaces for the archive and playground. */
 import { useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
+import { SharedBorderRow } from "@semio-tech/ui-react/chrome";
 
 type Point = { readonly x: number; readonly y: number };
 type Size = { readonly width: number; readonly height: number };
@@ -31,15 +32,15 @@ export function ContextActions({ id, label, anchor, trigger, actions, close }: {
     window.addEventListener("scroll", update, true);
     return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("resize", update); window.removeEventListener("scroll", update, true); };
   }, [anchor.x, anchor.y, trigger]);
-  return createPortal(<div id={id} ref={menu} role="menu" aria-label={label} className="fixed z-[40000] flex flex-col overflow-auto border border-current bg-background p-1 shadow-lg" style={{ left: position.x, top: position.y, maxWidth: "calc(100vw - 8px)", maxHeight: "calc(100vh - 8px)" }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) closeRef.current(false); }} onKeyDown={(event) => {
+  return createPortal(<SharedBorderRow id={id} ref={menu} orientation="vertical" role="menu" aria-label={label} className="fixed z-[40000] overflow-auto bg-background shadow-lg" style={{ left: position.x, top: position.y, maxWidth: "calc(100vw - 8px)", maxHeight: "calc(100vh - 8px)" }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) closeRef.current(false); }} onKeyDown={(event) => {
     const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
     if (event.key === "Escape") { event.preventDefault(); closeRef.current(true); }
     else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) { event.preventDefault(); const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (index + (event.key === "ArrowDown" ? 1 : buttons.length - 1)) % buttons.length; buttons[next]?.focus(); }
-  }}>{actions.map((action, index) => <button key={action.label} type="button" role="menuitem" aria-label={action.unavailable ? action.label : undefined} aria-describedby={action.unavailable ? `${descriptions}-${index}` : undefined} aria-disabled={action.unavailable ? true : undefined} className={`min-h-11 px-3 py-2 text-left focus-visible:outline-2 ${action.unavailable ? "cursor-not-allowed text-muted-foreground" : "hover:bg-current/10"}`}
+  }}>{actions.map((action, index) => <button key={action.label} type="button" role="menuitem" data-shared-border-cell="" aria-label={action.unavailable ? action.label : undefined} aria-describedby={action.unavailable ? `${descriptions}-${index}` : undefined} aria-disabled={action.unavailable ? true : undefined} className={`min-h-11 px-3 py-2 text-left focus-visible:outline-2 ${action.unavailable ? "cursor-not-allowed text-muted-foreground" : "hover:bg-current/10"}`}
     onPointerDown={(event) => event.currentTarget.focus({ preventScroll: true })}
     onMouseDown={(event) => event.preventDefault()}
     onClick={() => { if (!action.unavailable) { action.run(); closeRef.current(trigger !== undefined); } }}>
     {action.label}{action.unavailable ? <span id={`${descriptions}-${index}`} className="block max-w-64 text-xs text-muted-foreground">{action.unavailable}</span> : null}
-  </button>)}</div>, document.body);
+  </button>)}</SharedBorderRow>, document.body);
 }

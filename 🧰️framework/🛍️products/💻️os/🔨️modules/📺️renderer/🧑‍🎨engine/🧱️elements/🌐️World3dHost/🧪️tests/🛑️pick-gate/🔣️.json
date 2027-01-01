@@ -1,0 +1,135 @@
+{
+  "viewport": [
+    10,
+    20,
+    200,
+    100
+  ],
+  "cameraZ": 5,
+  "bounds": [
+    -1,
+    -1,
+    -1,
+    1,
+    1,
+    1
+  ],
+  "interactions": [
+    {
+      "name": "onPointerDown",
+      "pointer": 1,
+      "xy": [
+        5,
+        65
+      ],
+      "allow": true
+    },
+    {
+      "name": "onPointerDown",
+      "pointer": 2,
+      "xy": [
+        110,
+        70
+      ],
+      "allow": false
+    },
+    {
+      "name": "onPointerDown",
+      "pointer": 3,
+      "xy": [
+        20,
+        30
+      ],
+      "allow": true
+    },
+    {
+      "name": "onPointerUp",
+      "pointer": 2,
+      "xy": [
+        20,
+        30
+      ],
+      "allow": false
+    },
+    {
+      "name": "onClick",
+      "pointer": 2,
+      "xy": [
+        20,
+        30
+      ],
+      "allow": false
+    },
+    {
+      "name": "onPointerUp",
+      "pointer": 3,
+      "xy": [
+        20,
+        30
+      ],
+      "allow": true
+    }
+  ],
+  "largeSurface": {
+    "vertices": [
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      1,
+      0,
+      1,
+      1,
+      -1,
+      -1,
+      0,
+      1,
+      -1,
+      0,
+      0,
+      1,
+      0,
+      9,
+      0,
+      0,
+      11,
+      0,
+      0,
+      10,
+      1,
+      0
+    ],
+    "head": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "filler": [
+      6,
+      7,
+      8
+    ],
+    "groups": [
+      [
+        0,
+        3,
+        0
+      ],
+      [
+        3,
+        3,
+        1
+      ]
+    ],
+    "scale": [
+      1.25,
+      2,
+      0.5
+    ],
+    "expectedFace": 1
+  }
+}

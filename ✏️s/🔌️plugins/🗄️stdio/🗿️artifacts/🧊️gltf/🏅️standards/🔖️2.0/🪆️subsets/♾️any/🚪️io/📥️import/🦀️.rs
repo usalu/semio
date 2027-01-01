@@ -133,6 +133,12 @@ pub fn parse_gltf_file_set(bytes: &[u8], files: &[GltfCompanionFile<'_>], limits
             None if lower.ends_with(".jpg") || lower.ends_with(".jpeg") => "image/jpeg",
             _ => return Err(format!("glTF image {uri:?} has an unsupported media type")),
         };
+        let matching_encoding = match mime {
+            "image/png" => file.bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+            "image/jpeg" => matches!(file.bytes, [0xff, 0xd8, 0xff, _, ..]),
+            _ => false,
+        };
+        if !matching_encoding { return Err(format!("glTF image {uri:?} does not match {mime}")); }
         let length = file.bytes.len().div_ceil(3).checked_mul(4).and_then(|length| length.checked_add(mime.len() + 13)).ok_or("glTF image byte count overflow")?;
         resolved = resolved.checked_add(length).ok_or("glTF resolved byte count overflow")?;
         if resolved > limits.maximum_resolved_bytes { return Err("glTF file set exceeds the resolved byte limit".into()); }

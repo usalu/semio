@@ -53,3 +53,18 @@ test("published cores match the selected rows exactly", () => {
   expect(() => verifyPublishedCoresV1(fixture, [{ ...selected[0]!, bytes: 10 }])).toThrow();
   expect(() => verifyPublishedCoresV1(fixture, [{ ...selected[0]!, sha256: "0".repeat(64) }])).toThrow();
 });
+
+test("an applied optimization identifies its Binaryen tool", async () => {
+  const cases = (await import("./🧫️fixtures/optimizer-tools.json", { with: { type: "json" } })).default.cases;
+  const { stageKeyDigestV1 } = await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts");
+  const validate = new Ajv().compile({ ...schema, $ref: "#/definitions/Receipt" });
+  for (const row of cases) {
+    const receipt: any = structuredClone(fixture), observation = receipt.optimized[0].observation;
+    observation.key.tools = row.tools;
+    if (row.canonicalKey === false) expect(() => stageKeyDigestV1(observation.key)).toThrow();
+    else observation.digest = stageKeyDigestV1(observation.key);
+    expect(Boolean(validate(receipt))).toBe(row.valid);
+    if (row.valid) expect(() => admitTranspileReceiptV1(receipt)).not.toThrow();
+    else expect(() => admitTranspileReceiptV1(receipt)).toThrow();
+  }
+});

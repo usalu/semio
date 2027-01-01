@@ -8,10 +8,10 @@ export type Target = Readonly<{ shell: object; owner: Readonly<{ plugin: string;
 export const PendingPictureTargetContext = createContext<Target | null>(null);
 const shells = new WeakMap<object, ReturnType<typeof createPendingPicturesV1>>();
 
-function pictureSlot({ shell, owner }: Target) {
+function pictureSlot({ shell, owner, document }: Target) {
   let store = shells.get(shell);
   if (!store) shells.set(shell, store = createPendingPicturesV1());
-  return { store, key: JSON.stringify([owner.plugin, owner.app, owner.instance, owner.window]) };
+  return { store, key: JSON.stringify([owner.plugin, owner.app, owner.instance, owner.window, document ?? null]) };
 }
 
 /** 🖼️ Each transfer owns its bitmap and retires it only on settlement or cancellation. */

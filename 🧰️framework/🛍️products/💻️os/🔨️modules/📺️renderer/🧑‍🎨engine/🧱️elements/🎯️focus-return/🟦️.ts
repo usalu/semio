@@ -4,8 +4,14 @@ export function restoreFocusAfterCommitV1(root: Pick<Document, "getElementById" 
     const active = root.activeElement;
     if (active !== null && active !== root.body) return;
     const field = root.getElementById(id);
-    if (field instanceof HTMLElement) field.focus();
+    if (typeof field?.focus === "function") field.focus();
   });
+}
+
+/** 🍔️ Returns a dismissed document view to the shell menu when focus fell back to the body. */
+export function restoreShellMenuFocusV1(root: Pick<HTMLElement, "ownerDocument" | "querySelector">, schedule?: Parameters<typeof restoreFocusAfterCommitV1>[2]): void {
+  const trigger = root.querySelector<HTMLElement>('[data-slot="shell-menu-bar"] [role="menuitem"][tabindex="0"], [data-slot="shell-compact-menu"]');
+  if (trigger?.id) restoreFocusAfterCommitV1(root.ownerDocument, trigger.id, schedule);
 }
 
 /** ⌨️ Whether blur should still commit: a draft already committed by Enter is not committed a second time when focus later leaves unchanged. */

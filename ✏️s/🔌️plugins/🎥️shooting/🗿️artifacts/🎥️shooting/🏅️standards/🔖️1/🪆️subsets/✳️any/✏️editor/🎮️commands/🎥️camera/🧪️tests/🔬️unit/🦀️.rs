@@ -166,3 +166,27 @@ async fn camera_sync_does_not_pose_a_fitted_scene() {
     dispatch(&mut app, ShootingCommand::UseCurrentView(use_current_view::UseCurrentView { shot_ids: Vec::new() })).await;
     assert_eq!(crate::active_shot(&app.snapshot().expect("snapshot")).unwrap().auto_fit, Some(true));
 }
+
+/// 💾️ Loading a saved pose restores its composition even after the scene has been fitted.
+#[semio_framework_async_macros::async_test]
+async fn loading_a_saved_camera_preserves_its_composition() {
+    use crate::editor::shooting::unit_tests::context::world_scene;
+    let mut app = shooting_app().await;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📷️saved-composition/🔣️.json")).unwrap();
+    let camera = ShootingCamera { position: serde_json::from_value(fixture["position"].clone()).unwrap(), target: serde_json::from_value(fixture["target"].clone()).unwrap(), zoom: fixture["zoom"].as_f64().unwrap(), ..ShootingCamera::default() };
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: camera.clone(), viewport: vec![800.0, 600.0], resized: false, synchronized: false })).await;
+    dispatch(&mut app, ShootingCommand::SaveCamera(save_camera::SaveCamera { label: "Composition".into() })).await;
+    let id = app.snapshot().unwrap().saved_cameras.last().unwrap().id.clone();
+    dispatch(&mut app, ShootingCommand::SetStandardView(set_standard_view::SetStandardView { view: "front".into() })).await;
+    let result = dispatch(&mut app, ShootingCommand::LoadSavedCamera(load_saved_camera::LoadSavedCamera { id })).await;
+    assert!(!result.edited_document());
+    let scene = world_scene(&mut app).await;
+    let actual: serde_json::Value = serde_json::from_str(&scene.camera_json).unwrap();
+    let fit: serde_json::Value = serde_json::from_str(scene.fit_json.as_deref().unwrap()).unwrap();
+    assert_eq!(actual["position"], fixture["position"]);
+    assert_eq!(actual["target"], fixture["target"]);
+    assert_eq!(actual["zoom"], fixture["zoom"]);
+    assert_eq!(fit["enabled"], fixture["fitEnabled"]);
+    dispatch(&mut app, ShootingCommand::UseCurrentView(use_current_view::UseCurrentView { shot_ids: Vec::new() })).await;
+    assert_eq!(crate::active_shot(&app.snapshot().unwrap()).unwrap().auto_fit, Some(false));
+}

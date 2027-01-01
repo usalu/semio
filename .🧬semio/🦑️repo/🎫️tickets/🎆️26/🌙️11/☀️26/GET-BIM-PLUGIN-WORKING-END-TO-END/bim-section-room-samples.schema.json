@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "outer",
+    "holes",
+    "curvedBulge",
+    "expected",
+    "maxTurns"
+  ],
+  "properties": {
+    "outer": {
+      "type": "array",
+      "minItems": 3
+    },
+    "holes": {
+      "type": "array"
+    },
+    "curvedBulge": {
+      "type": "number"
+    },
+    "expected": {
+      "type": "array"
+    },
+    "maxTurns": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

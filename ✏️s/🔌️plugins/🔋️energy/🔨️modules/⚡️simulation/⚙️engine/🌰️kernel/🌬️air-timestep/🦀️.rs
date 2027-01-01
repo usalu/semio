@@ -85,7 +85,7 @@ impl TimestepWork {
         match result {
             Ok((true,progress))=>{self.air_work=Some(work);self.stage=TimestepStage::Balance;TimestepStep{progress,fault:None}},
             Ok((false,progress))=>{self.air_work=Some(work);TimestepStep{progress,fault:None}},
-            Err(())=>{self.air_work=Some(work);TimestepStep{progress:Default::default(),fault:Some(DenseSolveFault::InvalidSnapshot)}},
+            Err(())=>{self.air_work=Some(work);TimestepStep{progress:Default::default(),fault:Some(TimestepFault::Dense(DenseSolveFault::InvalidSnapshot))}},
         }
     }
 

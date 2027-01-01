@@ -49,7 +49,7 @@ pub fn tree_row_has_chevron(input: &InputState<ActionDescriptor>, item_id: &str)
 //#region 🫥️HostWindowBlur
 /// 🫥️ Whether a host window blur waits for the shell's drain.
 pub fn host_window_blur_pending() -> bool {
-    *HOST_WINDOW_BLUR_PENDING.borrow()
+    semio_renderer_wgpu_shell_window_actions::host_window_blur_is_pending()
 }
 //#endregion 🫥️HostWindowBlur
 

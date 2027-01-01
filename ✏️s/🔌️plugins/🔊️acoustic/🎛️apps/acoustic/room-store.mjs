@@ -7,27 +7,50 @@ export function createRoomStore(indexedDB) {
   let connection;
 
   function open() {
-    connection ??= new Promise((resolve, reject) => {
+    if (connection) return connection;
+    const opening = new Promise((resolve, reject) => {
       const request = indexedDB.open(roomDatabaseName, 1);
       request.onupgradeneeded = () => request.result.createObjectStore(roomObjectStore);
       request.onerror = () => reject(request.error);
       request.onblocked = () => reject(new Error("Room database is blocked."));
       request.onsuccess = () => {
         const database = request.result;
-        database.onversionchange = () => {
+        if (connection !== opening) {
           database.close();
-          connection = undefined;
+          return;
+        }
+        database.onclose = () => clear(opening);
+        database.onversionchange = () => {
+          clear(opening);
+          database.close();
         };
         resolve(database);
       };
     });
-    return connection;
+    connection = opening;
+    opening.catch(() => clear(opening));
+    return opening;
+  }
+
+  function clear(opening) {
+    if (connection === opening) connection = undefined;
+  }
+
+  async function beginTransaction(mode) {
+    const opening = open();
+    const database = await opening;
+    try {
+      return database.transaction(roomObjectStore, mode);
+    } catch (error) {
+      if (error?.name !== "InvalidStateError") throw error;
+      clear(opening);
+      return (await open()).transaction(roomObjectStore, mode);
+    }
   }
 
   async function transaction(mode, update) {
-    const database = await open();
+    const transaction = await beginTransaction(mode);
     return new Promise((resolve, reject) => {
-      const transaction = database.transaction(roomObjectStore, mode);
       const ledger = transaction.objectStore(roomObjectStore);
       let result, failure;
       transaction.oncomplete = () => resolve(result);

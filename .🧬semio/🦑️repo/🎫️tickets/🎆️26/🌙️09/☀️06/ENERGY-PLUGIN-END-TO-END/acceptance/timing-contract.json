@@ -12,7 +12,10 @@
     {"name": "annual simulation BESTEST 900", "unit": "ms"},
     {"name": "large model open", "unit": "ms"},
     {"name": "large model edit to visible", "unit": "ms"},
-    {"name": "large model reload", "unit": "ms"}
+    {"name": "large model reload", "unit": "ms"},
+    {"name": "IDF import to visible", "unit": "ms"},
+    {"name": "native Energy JSON import to visible", "unit": "ms"},
+    {"name": "gbXML import to visible", "unit": "ms"}
   ],
   "cases": [
     {"name": "complete", "change": "none", "valid": true},

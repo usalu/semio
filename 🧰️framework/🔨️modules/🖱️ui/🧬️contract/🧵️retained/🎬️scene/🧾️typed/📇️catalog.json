@@ -582,6 +582,10 @@
           "bool"
         ],
         [
+          "browse",
+          "bool"
+        ],
+        [
           "hoveredId",
           "?text"
         ],
@@ -616,8 +620,16 @@
         [
           "lodMode",
           "text"
+        ],
+        [
+          "pageResolution",
+          "?#BoardPageResolution"
         ]
-      ]
+      ],
+      "defaults": { "browse": false }
+    },
+    "BoardPageResolution": {
+      "fields": [["requested", "u32"], ["resolved", "u32"]]
     },
     "IconRenderScene": {
       "fields": [

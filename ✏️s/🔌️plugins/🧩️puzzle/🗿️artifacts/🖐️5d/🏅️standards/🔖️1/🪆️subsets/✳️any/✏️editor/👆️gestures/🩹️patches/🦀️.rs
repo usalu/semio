@@ -72,7 +72,11 @@ impl Default for Puzzle5dPatchPartWork {
 impl Puzzle5dPatchPartWork {
     /// 🪙️ The original output buffer has one slot per admitted target.
     pub fn original_birth_demands(command: &Puzzle5dCommand) -> semio_framework_value::RetirementDemand {
-        patch_output_demand(Self::source_len(command))
+        let mut demand = patch_output_demand(Self::source_len(command));
+        if matches!(Self::field(command), "representationId" | "partKind") {
+            demand.capacity_bytes = demand.capacity_bytes.saturating_mul(2);
+        }
+        demand
     }
 
     /// 🏭️ Original scope custody precedes allocation and receives the actual native capacity.
@@ -97,6 +101,44 @@ impl Puzzle5dPatchPartWork {
             return (!id.is_empty()).then_some(id);
         }
         (index == ids.map_or(0, Vec::len)).then(|| args.get("partId").and_then(Value::as_str)).flatten().filter(|id| !id.is_empty())
+    }
+
+    fn field(command: &Puzzle5dCommand) -> &str {
+        command.args().and_then(|args| args.get("field")).and_then(Value::as_str).unwrap_or_default()
+    }
+
+    fn select_representation(
+        &mut self,
+        command: &Puzzle5dCommand,
+        snapshot: &crate::standards::v1::subsets::any::schema::snapshot::Puzzle5dSnapshot,
+        part: &crate::standards::v1::subsets::any::schema::document_records::Puzzle5dPart,
+    ) -> Result<(), Fault> {
+        let Some(args) = command.args() else { return Ok(()) };
+        let Some(kind) = part.part_kind.as_deref() else { return Ok(()) };
+        if self.selection_cursor != 1 || args.get("partKind").and_then(Value::as_str) != Some(kind) {
+            return Ok(());
+        }
+        let Some(value) = args.get("value").and_then(Value::as_str) else { return Ok(()) };
+        let Some(entry) = snapshot.kind_catalogs_extra.as_ref().and_then(|catalogs| catalogs.parts.iter().find(|row| row.id == kind)) else { return Ok(()) };
+        if entry.representations.len() > crate::retained_command::PUZZLE_COMMAND_DECODED_ITEMS {
+            return Err(Fault::from("puzzle5d-patch-part-representation-capacity"));
+        }
+        let mut available = entry.representations.iter().filter(|row| value.is_empty() || row.id == value);
+        if value.is_empty() {
+            if !available.any(|row| !row.url.trim().is_empty()) { return Ok(()) }
+        } else {
+            let Some(representation) = available.next() else { return Ok(()) };
+            if representation.url.trim().is_empty() || available.next().is_some() { return Ok(()) }
+        }
+        let value = (!value.is_empty()).then_some(value);
+        use crate::standards::v1::subsets::any::schema::mutations::{change_part_3d_mesh, select_part_3d_representation};
+        if part.part_3d.mesh_url.is_some() {
+            append_patch(&mut self.mutations, change_part_3d_mesh(part.id.clone(), None))?;
+        }
+        if part.part_3d.representation_id.as_deref() != value {
+            append_patch(&mut self.mutations, select_part_3d_representation(part.id.clone(), value.map(str::to_string)))?;
+        }
+        Ok(())
     }
 
     pub fn mutation(command: &Puzzle5dCommand, part: &Puzzle5dPart) -> Option<Puzzle5dMutation> {
@@ -137,8 +179,12 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
     }
 
     fn extent(&self, command: &Puzzle5dCommand, snapshot: &Puzzle5dPlaySnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<A>>>) -> Option<usize> {
-        let projection = puzzle5d_editor_projection(snapshot);
-        let items = Self::source_len(command).checked_add(projection.get("parts").and_then(Value::as_array).map_or(0, Vec::len))?.max(1);
+        let parts = if Self::field(command) == "representationId" {
+            snapshot.typed().parts.len()
+        } else {
+            puzzle5d_editor_projection(snapshot).get("parts").and_then(Value::as_array).map_or(0, Vec::len)
+        };
+        let items = Self::source_len(command).checked_add(parts)?.max(1);
         (items <= crate::retained_command::PUZZLE_COMMAND_WORK_ITEMS).then_some(items)
     }
 
@@ -151,7 +197,6 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
         let original: Result<_, Fault> = (|| {
         let semio_plugin::retained_command::ArtifactCommandInputs { command, snapshot, config: _config, interaction: _interaction, hover: _hover, context, .. } = *input;
         let view_state = context.and_then(|context| context.view_state.as_deref());
-        let projection = puzzle5d_editor_projection(snapshot);
         match self.stage {
             Puzzle5dPatchPartStage::Selection => {
                 if Self::source_id(command, self.selection_cursor).is_some() {
@@ -165,18 +210,35 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                 Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-patch-part", "Patching part", "Teil wird geändert"))
             }
             Puzzle5dPatchPartStage::Parts => {
-                let Some(row) = projection.get("parts").and_then(Value::as_array).and_then(|parts| parts.get(self.part_cursor)).cloned() else {
+                let typed = snapshot.typed();
+                let representation = Self::field(command) == "representationId";
+                let typed_part = if representation { typed.parts.get(self.part_cursor) } else { None };
+                let row = if representation { None } else {
+                    puzzle5d_editor_projection(snapshot).get("parts").and_then(Value::as_array).and_then(|parts| parts.get(self.part_cursor)).cloned()
+                };
+                if typed_part.is_none() && row.is_none() {
                     self.stage = Puzzle5dPatchPartStage::Complete;
                     if self.mutations.is_empty() {
                         return Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(puzzle5d_notice_emit(view_state, |labels| labels.edit_not_applicable.as_str())));
                     }
                     return Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit { artifact_mutations: std::mem::take(&mut self.mutations), ui_scope: UiDirtyScope::Full, ..Default::default() }));
-                };
+                }
                 self.part_cursor += 1;
-                let part: Puzzle5dPart = puzzle5d_record_from_projection(row).map_err(|_| Fault::from("puzzle5d-patch-part-malformed"))?;
-                if self.targets(command, &part.id) {
-                    if let Some(mutation) = Self::mutation(command, &part) {
-                        append_patch(&mut self.mutations, mutation)?;
+                if let Some(part) = typed_part {
+                    if self.targets(command, &part.id) {
+                        self.select_representation(command, typed, part)?;
+                    }
+                } else if let Some(row) = row {
+                    let part: Puzzle5dPart = puzzle5d_record_from_projection(row).map_err(|_| Fault::from("puzzle5d-patch-part-malformed"))?;
+                    if self.targets(command, &part.id) {
+                        if let Some(mutation) = Self::mutation(command, &part) {
+                            if let Puzzle5dMutation::ChangePartKind(change) = &mutation {
+                                if part.part_3d.representation_id.is_some() && change.new_part_kind != part.part_kind {
+                                    append_patch(&mut self.mutations, crate::standards::v1::subsets::any::schema::mutations::select_part_3d_representation(part.id.clone(), None))?;
+                                }
+                            }
+                            append_patch(&mut self.mutations, mutation)?;
+                        }
                     }
                 }
                 Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-patch-part", "Patching part", "Teil wird geändert"))

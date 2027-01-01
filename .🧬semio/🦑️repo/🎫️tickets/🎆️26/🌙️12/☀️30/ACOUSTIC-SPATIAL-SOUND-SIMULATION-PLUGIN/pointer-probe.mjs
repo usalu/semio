@@ -8,9 +8,12 @@ const {chromium,webkit}=await import('playwright');
 const root=resolve(process.argv[2]||'✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic');
 const server=createServer(async(req,res)=>{try{const path=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname==='/'?'/index.html':new URL(req.url,'http://localhost').pathname));if(!path.startsWith(root+'/'))throw Error();res.setHeader('content-type',{'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.css':'text/css'}[extname(path)]||'application/octet-stream');res.end(await readFile(path))}catch{res.statusCode=404;res.end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
+let browser;
 try{
  for(const [name,type] of Object.entries({chromium,webkit})){
-  const browser=await type.launch(name==='chromium'?{channel:'chromium',headless:true}:{headless:true}),context=await browser.newContext({locale:'en',viewport:{width:1280,height:720}}),page=await context.newPage(),errors=[];
+  browser = await type.launch(name === 'chromium' ? { channel: 'chromium', headless: true } : { headless: true });
+  const context = await browser.newContext({ locale: 'en', viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage(), errors = [];
   page.on('pageerror',e=>errors.push(e.message));
   const url = 'http://127.0.0.1:'+server.address().port+'/';
   const unsupportedContext = await browser.newContext({locale:'fr-CH'});
@@ -61,10 +64,49 @@ try{
   const outside=await xValue();await page.reload();assert.equal(await xValue(),outside,'outside release persists');
   await page.locator('[data-action="view-3d"]').click();
   const svg=page.locator('[data-orbit]'),before=await svg.innerHTML(),box=await svg.boundingBox();
-  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+40,box.y+box.height/2+10);
+  const dragX = box.x + box.width * 0.2, dragY = box.y + box.height * 0.25;
+  await page.mouse.move(dragX, dragY);await page.mouse.down();await page.mouse.move(dragX + 40, dragY + 10);
   assert.notEqual(await svg.innerHTML(),before,'orbit moves');
   await page.keyboard.press('Escape');assert.equal(await svg.innerHTML(),before,'Escape restores orbit');await page.mouse.up();
-  assert.deepEqual(errors,[]);console.log(JSON.stringify({browser:name,result:'pass'}));
-  await context.close();await browser.close();
+  const previousRoom = await readLedger(page);
+   await page.locator('[data-action="add-source"]').click();
+   await waitLedger(page, record => record?.revision === previousRoom.revision + 1, 'add a source');
+   await page.locator('[data-path="source.position.x"]').fill('2');
+   await page.locator('[data-path="source.position.x"]').dispatchEvent('change');
+   const authored = await waitLedger(page, record => record?.revision === previousRoom.revision + 2, 'separate sources');
+   const first = page.getByRole('button', { name: 'Source 1', exact: true });
+   const second = page.getByRole('button', { name: 'Source 2', exact: true });
+   await first.locator('circle').first().click();
+   assert.equal(await first.getAttribute('aria-pressed'), 'true');
+   await second.focus();
+   await page.keyboard.press('Enter');
+   assert.equal(await second.getAttribute('aria-pressed'), 'true');
+   assert.equal(await second.evaluate(node => node === document.activeElement), true);
+   assert.deepEqual(await readLedger(page), authored);
+   await page.locator('[data-select="mode"]').selectOption('dry');
+   const wav = page.getByRole('button', { name: 'Export impulse response', exact: true });
+   await wav.scrollIntoViewIfNeeded();
+   const wavBox = await wav.boundingBox();
+   await page.mouse.move(wavBox.x + wavBox.width / 2, wavBox.y + wavBox.height / 2);
+   await page.mouse.down();
+   assert.equal(await page.evaluate(() => {
+     const button = document.querySelector('[data-action="wav"]');
+     document.querySelector('[data-action="paths"]').click();
+     return button === document.querySelector('[data-action="wav"]');
+   }), true, 'redraw retains the pressed WAV button');
+   const [wave] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.mouse.up()]);
+   assert.equal(wave.suggestedFilename(), 'semio-impulse-response.wav');
+   await page.setViewportSize({ width: 390, height: 844 });
+   await page.locator('[data-language-select]').selectOption('de');
+   const firstGerman = page.getByRole('button', { name: 'Quelle 1', exact: true });
+   await firstGerman.locator('circle').first().click();
+   assert.equal(await firstGerman.getAttribute('aria-pressed'), 'true');
+   assert.deepEqual(await readLedger(page), authored);
+   assert.deepEqual(errors,[]);console.log(JSON.stringify({browser:name,result:'pass'}));
+  await browser.close();
+  browser = undefined;
  }
-}finally{server.close()}
+} finally {
+  try { await browser?.close(); }
+  finally { await new Promise(resolve => server.close(resolve)); }
+}

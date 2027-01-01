@@ -1,15 +1,17 @@
 /** 🔶️ The scope phase of useDocumentTransferAndTabs. */
+import { restoreShellMenuFocusV1 } from "../../../🎯️focus-return/🟦️.ts";
 import { exportByteReferencesV1 } from "../📤️export-references/🟦️.ts";
 import { boundOpenRefusedV1, documentLibraryModeV1, folderListedDocumentV1, folderStoreRefusedV1 } from "../../🗂️local-documents/🚧️library-mode/🟦️.ts";
 import { boundPickedFileFlowV1, type NaturalBindV1 } from "../../📥️open-and-bind/🟦️.ts";
 import { dispatchNaturalBindV1 } from "../../📥️open-and-bind/receipt.ts";
-import { verifyKeptArtifactV1 } from "../../🔗️linked-artifact-source/🟦️.ts";
+import { hashArchivedArtifactV1, hashKeptArtifactV1, verifyKeptArtifactV1 } from "../../🔗️linked-artifact-source/🟦️.ts";
 import { unthrottledPause } from "@semio-tech/framework/async/continuation";
 import { programContentAbandonedV1, programRetirementKeepsDocumentV1, retirementSkipPersistenceV1, settleProgramRetirementsV1, type ProgramRetirementOwnerV1 } from "../../🚪️program-retirement/🟦️.ts";
 import { examplesForApp, NATURAL_FILE_PORT_ID, parseSurfaceAppId, type AppDefinition, type Severity } from "@semio-tech/framework";
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import { openPortableArchiveBlobV1 } from "../../../../../../📡️spr/🧵️channel/📦️archive/📦️portable/🌐️browser/🟦️.ts";
+import { createBlobPageAccumulator } from "../../../../../../🏪️store/📦️blob/📄️pages/🟦️.ts";
 import { BYTE_CONTENT_TREE } from "../../../../../../🏪️store/📦️blob/🌳️closure/🧱️bytes/🟦️.ts";
 import { archiveByteFileRootsV1, archiveByteFileStoreV1, keepRestoredArchiveFilesV1, restoreArchiveByteFilesV1 } from "../🫧️byte-files/🟦️.ts";
 import { archiveByteFileLinesV1, inspectArchiveByteReferencesV1, inspectPortableArchiveV1, knownByteReferencesV1, readCurrentByteReferencesV1, PortableArchiveReadbackErrorV1 } from "../📦️archive-byte-references/🟦️.ts";
@@ -20,8 +22,8 @@ import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRu
 import { archiveExcessV1, documentTooLargeLabelV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, tellDocumentTooLargeV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
 import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, documentTransferProgressTextV1, documentExportFailureNoticeV1, documentLoadCancelledV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
-import { naturalFileEntryV1, naturalFileRefusalV1, naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
-import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { invokeNaturalFileActionV1, naturalFileEntryV1, naturalFileRefusalV1, naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+import { appFaultNoticeV1, settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { isOpenSecretRefusalV1, naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, readBlobBytesBoundedV1, requestFileSelectionV1, downloadMediaExportBlob, downloadMediaExportBytes, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { staticSiteV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🟦️.ts";
@@ -38,7 +40,7 @@ import { openPickedFileV1, type PickedFileFlowPortV1, pickedFileOtherEntryTextV1
 import { spacePanelOwnerLeafIdV1 } from "../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
 import { admitLocalDocument, retireLocalDocument, type LocalDocument } from "@semio-tech/framework/config/mutations";
-import { createNewDocumentV1, rememberNewDocumentFallbackV1, emptyDocumentArchiveV1, NEW_DOCUMENT_COMMAND_V1, newDocumentViewStateV1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
+import { createNewDocumentV1, rememberNewDocumentFallbackV1, emptyDocumentArchiveV1, settleNewDocumentActionV1, NEW_DOCUMENT_COMMAND_V1, newDocumentViewStateV1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
 import { encodeWindowActionInvocation } from "../../📨️window-invocation/🟦️.ts";
 import { appOffersRegisteredExamples, buildActiveExampleAction, EMPTY_EXAMPLE_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
@@ -47,7 +49,7 @@ import { autosaveReleaseV1, releasedDocumentsV1, documentNameV1, freeDocumentNam
 import { keepArtifactOpeningV1 } from "../../🗂️local-catalog/📥️artifact/💾️opening/🟦️.ts";
 import { uniqueLibraryAttachmentV1 } from "../../🪟️spawned-program/document-owner.ts";
 import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1, spawnedProgramViewStateV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
-import { shellUncommittedEditCountV1 } from "../../🏁️operation-settle/🟦️.ts";
+import { shellUncommittedEditCountV1, typedOperationCancellationActionV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { openedProgramPublicationV1 } from "../../📂️opened-program/🟦️.ts";
@@ -62,7 +64,7 @@ import { readSignedDocumentArchiveSnapshotV1, readSignedDocumentArchiveV1 } from
 import { documentHeldByAnotherInstanceV1, readDetachedDocumentArchiveV1 } from "../../🗂️local-catalog/🪞️detached-copy/🟦️.ts";
 import { readOwnedDocumentArchiveV1, sameOwnedArchiveV1 } from "../../🗄️shell-uri-documents/🔸️open-document/🔏️archive-owner/🟦️.ts";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
-import { declaredMediaFileExportV1, declaredNaturalMediaFileExportV1, downloadDeclaredMediaFileV1, deliverNaturalMediaFileV1, type MediaFileExportActionIdV1 } from "../../../../🎬️media/📤️file/🟦️.ts";
+import { selectedMediaFileVariantV1, type MediaFileExportOperationV1, declaredMediaFileExportV1, declaredNaturalMediaFileExportV1, downloadDeclaredMediaFileV1, deliverNaturalMediaFileV1, type MediaFileExportActionIdV1 } from "../../../../🎬️media/📤️file/🟦️.ts";
 import { shellBrowserDocumentsV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import { quiesceSessionWorkV1 } from "../../🔀️surface-switch/🟦️.ts";
 import { awaitSnapshotGestureReleaseV1, runAfterGestureLanesV1 } from "../../🎯️input-ledger/🟦️.ts";
@@ -684,7 +686,10 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     }
   };
   /** 📤️ Downloads one declared output from the exact app and saved revision captured by the input funnel. */
-  const exportMediaFile = async (target: ActiveSession, current: () => boolean, actionId: MediaFileExportActionIdV1): Promise<void> => {
+  const exportMediaFile = async (target: ActiveSession, current: () => boolean, actionId: MediaFileExportActionIdV1, selection?: MediaFileExportOperationV1["selection"], args?: unknown): Promise<void> => {
+    if ((actionId === "exportPlaybackFile" || actionId === "keepPlaybackArtifact") && selection === undefined) throw new Error("media-export.selection-mismatch");
+    const variant = actionId === "exportPlaybackFile" || actionId === "keepPlaybackArtifact" ? 0 : selectedMediaFileVariantV1(target.app, actionId, args);
+    if (variant === null) throw new Error("media-export.variant-invalid");
     const declaration = declaredMediaFileExportV1(target.app, actionId);
     const handle = core.loadedPluginsRef.current.find(entry => entry.handle.pluginId === target.pluginId)?.handle;
     const file = declaration?.filename ?? "";
@@ -695,13 +700,36 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       available: () => successorOf(handle, target) !== null,
       retry: () => {
         const successor = successorOf(handle, target);
-        if (successor !== null) void exportMediaFile(successor, successor === target ? current : () => successorOf(handle, successor) === successor && programShown(successor), actionId);
+        if (successor !== null) void exportMediaFile(successor, successor === target ? current : () => successorOf(handle, successor) === successor && programShown(successor), actionId, selection, args);
       },
     };
     const held = (): boolean => current() && core.loadedPluginsRef.current.some(entry => entry.handle === handle) && !core.pluginOpInFlightRef.current.has(handle.pluginId);
     try {
       await awaitSnapshotGestureReleaseV1(core.scope.rootRef, task.signal);
-      if (await downloadDeclaredMediaFileV1({ instanceId: target.instanceId, declaration, port: handle, signal: task.signal, current: held, progress: task.progress, sinkFactory: shellSegmentedDownloadSinkFactory })) notifyDocumentTransfer("exported", file, "info");
+      const keeping = actionId === "keepPlaybackArtifact";
+      if (keeping && !documentLibraryModeV1(core.localDataDir)) throw new Error("media-export.catalog-unavailable");
+      const verifySource = async () => {
+        task.signal.throwIfAborted();
+        if (!held() || selection === undefined) throw new Error("media-export.source-changed");
+        const identity = await handle.readAppDocumentIdentity(target.instanceId);
+        task.signal.throwIfAborted();
+        if (!held() || identity.app_instance_id !== target.instanceId || identity.parent_document_id !== selection.parentDocumentId || String(identity.base_revision) !== selection.revision) throw new Error("media-export.source-changed");
+      };
+      const sinkFactory = keeping ? async (name: string, mime: string) => {
+        const pages = createBlobPageAccumulator();
+        return {
+          write: async (chunk: Uint8Array) => pages.write(chunk),
+          abort: async () => pages.discard(),
+          close: async () => {
+            await verifySource();
+            const blob = pages.finish(mime);
+            let outcome = false;
+            await openNaturalFile(new File([blob], name, { type: mime }), null, undefined, { task, verifySource, sourceDocumentId: selection!.parentDocumentId, completed: () => { outcome = true; } });
+            if (!outcome) throw new Error("media-export.catalog-admission-failed");
+          },
+        };
+      } : shellSegmentedDownloadSinkFactory;
+      if (await downloadDeclaredMediaFileV1({ instanceId: target.instanceId, declaration, port: handle, signal: task.signal, current: held, progress: task.progress, sinkFactory, variant, ...(selection === undefined ? {} : { selection }) })) notifyDocumentTransfer(keeping ? "artifact-kept" : "exported", file, "info");
       else if (task.signal.aborted) notifyDocumentTransfer("export-cancelled", file, "info", again);
       else notifyDocumentTransfer("export-failed", file, "error", again);
     } catch (error) {
@@ -732,7 +760,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     if (blocked !== undefined) return notifyDocumentTransfer(blocked, file, "info");
     const declaration = format === null ? null : declaredNaturalMediaFileExportV1(owned.target.app, format, file);
     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", file, "info");
-    const task = trackDocumentTransfer(file, owned.target.pluginId);
+    const task = trackDocumentTransfer(file, owned.target.pluginId, "documentExport");
     try {
       if (format === null || (declaration === null && exportMedia === undefined)) throw new Error("natural-file.exporter-unavailable");
       await awaitSnapshotGestureReleaseV1(core.scope.rootRef, task.signal);
@@ -800,7 +828,12 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     } catch (error) {
       const blocked = saveBlock();
       if (blocked !== undefined) return notifyDocumentTransfer(blocked, file, "info");
-      if (!documentLoadCancelledV1(error, task.signal)) console.error(`[os-shell] ${documentTransferNoticeCodeV1("file-save-failed")} ${owned.target.pluginId}#${owned.target.instanceId}`, error);
+      if (!documentLoadCancelledV1(error, task.signal)) {
+        const refusal = naturalFileRefusalV1(error);
+        const notice = refusal === null ? null : appFaultNoticeV1(refusal, target.app, core.uiTerminologyRef.current);
+        if (notice !== null) return showTransientNoticeRef.current(notice.text, notice.kind, notice.code);
+        console.error(`[os-shell] ${documentTransferNoticeCodeV1("file-save-failed")} ${target.pluginId}#${target.instanceId}`, error);
+      }
       notifyDocumentTransfer(task.signal.aborted ? "file-save-cancelled" : "file-save-failed", file, task.signal.aborted ? "info" : "error");
     } finally {
       task.finish();
@@ -815,7 +848,27 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     if (replacing && entry === null) throw new Error("document-switch.unsaved");
     return entry ? { session, runtimeKey: entry[0], entry: entry[1] } : undefined;
   };
+  const initializeNewDocument = async (handle: PluginWasmHandle, app: AppDefinition, instanceId: number, task: Readonly<{ signal: AbortSignal; progress: (completed: number, total: number | null) => void }>): Promise<void> => {
+    const manifest = core.loadedPluginsRef.current.find((entry) => entry.handle === handle)?.manifest;
+    if (!appOffersRegisteredExamples(app, examplesForApp(manifest?.examples ?? [], app).length)) return;
+    const base = core.sessionRef.current?.viewState ?? { locale: core.uiLocaleRef.current, terminology: core.uiTerminologyRef.current };
+    const viewState = newDocumentViewStateV1(spawnedProgramViewStateV1(base, app), app.windowKinds, core.uiLocaleRef.current, core.uiTerminologyRef.current);
+    const fresh: ActiveSession = { pluginId: handle.pluginId, instanceId, app, viewState };
+    const action = buildActiveExampleAction(app.controllerId, EMPTY_EXAMPLE_ID);
+    const effects = await settleNewDocumentActionV1({
+      signal: task.signal,
+      subscribe: listener => handle.subscribeOperationCompletions(instanceId, listener),
+      dispatch: () => handle.handleAction(instanceId, encodeWindowActionInvocation(fresh, action), viewState),
+      cancel: operation => handle.handleAction(instanceId, encodeWindowActionInvocation(fresh, typedOperationCancellationActionV1(action, operation)), viewState),
+    });
+    const archive = emptyDocumentArchiveV1(effects, coerceWireBytes);
+    if (archive === null) return;
+    if (!handle.loadAppDocumentArchive) throw new Error("new-document.archive-loader-unavailable");
+    await handle.loadAppDocumentArchive(instanceId, archive, task.signal, (progress) => task.progress(progress.completed, progress.total));
+  };
   if (scope.ownsPage) core.documents.documentLibraryViewV1.bind(shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"), core.localDataDir) ? {
+    initializeNew: initializeNewDocument,
+    restoreMenuFocus: () => { const root = core.scope.rootRef.current; if (root) restoreShellMenuFocusV1(root); },
     programs: () => core.loadedPluginsRef.current.flatMap(({ handle, manifest }) => manifest.apps.map((app) => ({ handle, app }))),
     primaryApp: () => core.sessionRef.current?.app ?? null,
     instance: () => core.sessionRef.current?.instanceId ?? null,
@@ -1115,17 +1168,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
           });
           return instanceId;
         },
-        empty: async (instanceId) => {
-          const manifest = core.loadedPluginsRef.current.find((entry) => entry.handle === handle)?.manifest;
-          if (!appOffersRegisteredExamples(app, examplesForApp(manifest?.examples ?? [], app).length)) return;
-          const viewState = newDocumentViewStateV1(spawnedProgramViewStateV1(hostSession.viewState, app), app.windowKinds, core.uiLocaleRef.current, core.uiTerminologyRef.current);
-          const fresh: ActiveSession = { pluginId: handle.pluginId, instanceId, app, viewState };
-          const response = await handle.handleAction(instanceId, encodeWindowActionInvocation(fresh, buildActiveExampleAction(app.controllerId, EMPTY_EXAMPLE_ID)), viewState);
-          const archive = emptyDocumentArchiveV1(response.requestedEffects, coerceWireBytes);
-          if (archive === null) return;
-          if (!handle.loadAppDocumentArchive) throw new Error("new-document.archive-loader-unavailable");
-          await handle.loadAppDocumentArchive(instanceId, archive, signal, (progress) => task.progress(progress.completed, progress.total));
-        },
+        empty: (instanceId) => initializeNewDocument(handle, app, instanceId, opening),
         keep: (instanceId) => keepProgramDocument({ handle, app }, instanceId, "", opening, hostSession, held, (current) => publishOpenedProgram({ handle, app, instanceId, label: name, breadcrumb: app.breadcrumb }, opening, current)),
         destroy: (instanceId) => handle.destroyApp(instanceId),
       });
@@ -1143,11 +1186,12 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     const primary = core.sessionRef.current;
     if (program !== null && program.instanceId !== primary?.instanceId) focusSpawnedProgram({ pluginId: program.pluginId, appId: program.app.id, instanceId: program.instanceId, label: undefined, breadcrumb: undefined });
   };
-  const openNaturalFile = (dropped?: File, bind: NaturalBindV1 | null = null, origin?: NonNullable<ReturnType<typeof documentTransferTarget>>): Promise<void> => {
+  const openNaturalFile = (dropped?: File, bind: NaturalBindV1 | null = null, origin?: NonNullable<ReturnType<typeof documentTransferTarget>>, keeping?: Readonly<{ task: ReturnType<typeof trackDocumentTransfer>; verifySource: () => Promise<void>; sourceDocumentId: string; completed: () => void }>): Promise<void> => {
     const catalog = core.hostPorts?.formatCatalog;
     const acceptedExtensions = catalog === undefined ? "" : openFileExtensionsV1(catalog.descriptors().flatMap((descriptor) => descriptor.extensions), core.loadedPluginsRef.current.flatMap((entry) => entry.manifest.apps)).join(",");
     if (session === null) return Promise.resolve(notifyDocumentTransfer("no-document", "", "info"));
-    const refused = boundOpenRefusedV1(documentLibraryModeV1(core.localDataDir), bind !== null, uiLocaleRef.current);
+    const library = documentLibraryModeV1(core.localDataDir);
+    const refused = boundOpenRefusedV1(library, bind !== null && bind.captureAction === undefined, uiLocaleRef.current);
     if (refused !== null) return Promise.resolve(showTransientNoticeRef.current(refused, "warning"));
     const hostSession = core.sessionRef.current;
     let pickedName = "";
@@ -1159,12 +1203,12 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     const flow: PickedFileFlowPortV1<{ readonly handle: PluginWasmHandle; readonly app: AppDefinition }, File> = {
       select: async () => {
         const picked = dropped ?? (await requestFileSelectionV1(bind?.extensions.join(",") ?? acceptedExtensions))[0];
-        if (picked !== undefined && !(await supersedeGateV1(core.sessionRef).allow())) return undefined;
+        if (picked !== undefined && keeping === undefined && !(await supersedeGateV1(core.sessionRef).allow())) return undefined;
         return picked;
       },
-      claim: () => beginDocumentTransferV1(transferInFlightRef),
-      release: () => { transferInFlightRef.current = false; },
-      track: (name) => trackDocumentTransfer(name, "open-file"),
+      claim: () => keeping !== undefined || beginDocumentTransferV1(transferInFlightRef),
+      release: () => { if (keeping === undefined) transferInFlightRef.current = false; },
+      track: (name) => keeping === undefined ? trackDocumentTransfer(name, "open-file") : { ...keeping.task, finish: () => {} },
       route: async (picked, signal) => {
         await settleProgramRetirements(signal);
         const route = await routePickedFileV1(catalog, picked, (bytes) => readPickedFileHeadV1(picked, bytes, signal), { source: { size: picked.size, read: (start, end) => readPickedFileRangeV1(picked, start, end, signal) }, signal });
@@ -1217,10 +1261,11 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
               showTransientNoticeRef.current(words.text, words.kind, words.code);
             };
             const opened = await owner.handle.openNaturalSource!(owner.app.id, format, picked, { signal: task.signal, progress: task.progress, notice: (packed) => tell(naturalFileToldV1(packed)) }).catch((error: unknown) => {
-              if (!isOpenSecretRefusalV1(error)) tell(naturalFileRefusalV1(error));
+              const told = naturalFileRefusalV1(error);
+              if (told !== null && !isOpenSecretRefusalV1(error)) refusal = settledFaultNoticeV1(told, owner.app, core.uiTerminologyRef.current);
               throw error;
             });
-            if (opened === null) throw new PickedFileRefusedV1("file-too-large");
+            if (opened === null) throw new Error("natural-file.paged-source-refused");
             return opened;
           } catch (error) {
             if (isOpenSecretRefusalV1(error)) throw new PickedFileRefusedV1("password-file-too-large");
@@ -1249,6 +1294,16 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       },
       commit: async (owner, instanceId, task, adopted) => {
         if (core.pluginOpInFlightRef.current.has(owner.handle.pluginId)) throw new Error("natural-file.program-retiring");
+        if (keeping !== undefined) {
+          await keeping.verifySource();
+          const identity = await owner.handle.readAppDocumentIdentity(instanceId);
+          if (identity.parent_document_id === null || identity.parent_document_id === keeping.sourceDocumentId) throw new Error("media-export.destination-identity");
+          await core.documents.keepVerifiedImportedProgramV1(owner.handle, owner.app, instanceId, importedDocumentNameV1(pickedName), task.signal, async () => { await keeping.verifySource(); }, keeping.verifySource);
+          adopted();
+          keeping.completed();
+          await owner.handle.destroyApp(instanceId).catch((error: unknown) => console.warn("[os-shell] imported instance retirement failed", error));
+          return true;
+        }
         const program = spacePrograms.find((entry) => entry.pluginId === owner.handle.pluginId && entry.appId === owner.app.id);
         const held = (): boolean => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId);
         const publish = (current: () => boolean) => publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current, adopted);
@@ -1272,6 +1327,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       destroy: (owner, instanceId) => owner.handle.destroyApp(instanceId),
       report: (message, error) => console.warn(`[os-shell] ${documentTransferNoticeCodeV1("file-open-failed")} ${message}`, error),
       notify: (outcome) => {
+        if (keeping !== undefined) return;
         if (outcome.kind === "failed" && refusal !== null) return showTransientNoticeRef.current(refusal.text, refusal.kind, refusal.code);
         if (outcome.kind === "opened" && viewOnly) return showTransientNoticeRef.current(documentTooLargeLabelV1("viewOnly", outcome.name, uiLocaleRef.current), "warning", "shell.document-view-only");
         if (outcome.kind === "refused") {
@@ -1288,10 +1344,23 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
         invokingAlive: () => invokingOwner !== null && core.isCurrentEffectOwner(invokingOwner),
         keep: async (owner, instanceId, task) => {
           const identity = await owner.handle.readAppDocumentIdentity(instanceId);
-          const documentId = identity.parent_document_id;
+          const artifactId = identity.parent_document_id;
+          if (artifactId === null) throw new Error("natural-file.no-document-identity");
+          let snapshot: Readonly<{ hash: string; size: number }> | undefined;
+          if (library) {
+            await core.documents.keepVerifiedImportedProgramV1(owner.handle, owner.app, instanceId, importedDocumentNameV1(pickedName), task.signal, async (archive) => {
+              snapshot = await hashArchivedArtifactV1({
+                handle: owner.handle, appId: owner.app.id,
+                drain: (hidden) => core.documentAttachmentLane(owner.handle, hidden).drain(),
+              }, artifactId, archive, task.signal, identity.base_revision);
+              const current = await owner.handle.readAppDocumentIdentity(instanceId);
+              if (current.parent_document_id !== artifactId || current.base_revision !== identity.base_revision || current.app_instance_id !== instanceId) throw new Error("natural-file.archive-owner-changed");
+            });
+            if (snapshot === undefined) throw new Error("natural-file.capture-source-unavailable");
+            return { artifactId, snapshot, retireImportedInstance: true } as const;
+          }
           const kept = await keepProgramDocument(owner, instanceId, pickedName, task, hostSession, () => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId), async () => {
-            if (documentId === null) throw new Error("natural-file.no-document-identity");
-            await verifyKeptArtifactV1({
+            const port: Parameters<typeof verifyKeptArtifactV1>[0] = {
               openPrograms: () => [],
               plugin: (pluginId) => pluginId === owner.handle.pluginId ? { handle: owner.handle, apps: [owner.app] } : undefined,
               loadPlugin: async () => { throw new Error("link-read.target-unavailable"); },
@@ -1299,12 +1368,14 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
               readKept: (document) => core.readLocalDocumentRef.current(document),
               drain: (handle, hidden) => core.documentAttachmentLane(handle as PluginWasmHandle, hidden).drain(),
               blob: async () => undefined,
-            }, documentId, owner.app.dialect, task.signal, identity.base_revision);
+            };
+            if (bind.captureAction === undefined) await verifyKeptArtifactV1(port, artifactId, owner.app.dialect, task.signal, identity.base_revision);
+            else snapshot = await hashKeptArtifactV1(port, artifactId, owner.app.dialect, task.signal, identity.base_revision);
             const current = await owner.handle.readAppDocumentIdentity(instanceId);
-            if (current.parent_document_id !== documentId || current.base_revision !== identity.base_revision || current.app_instance_id !== instanceId) throw new Error("natural-file.archive-owner-changed");
+            if (current.parent_document_id !== artifactId || current.base_revision !== identity.base_revision || current.app_instance_id !== instanceId) throw new Error("natural-file.archive-owner-changed");
             return true;
           });
-          return kept ? documentId : null;
+          return kept ? { artifactId, snapshot } : null;
         },
         show: async (owner, instanceId, task) => {
           if (!hostMode) return false;
@@ -1315,6 +1386,10 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
         dispatch: async (action, args) => {
           if (invoking === null || invokingOwner === null) throw new Error("natural-file.source-editor-closed");
           await dispatchNaturalBindV1(invokingOwner, action, args, (owner, verb, values) => core.onActionRef.current({ controllerId: invoking.app.controllerId, action: verb, args: values }, undefined, false, undefined, owner));
+        },
+        capture: async (actionId, file, args, task) => {
+          if (invoking === null || invokingOwner === null) throw new Error("natural-file.source-editor-closed");
+          await invokeNaturalFileActionV1({ core, effectOwner: invokingOwner, app: invoking.app, actionId, file, args, task });
         },
         tell: (text, kind) => showTransientNoticeRef.current(text, kind),
         report: (message, error) => console.warn(`[os-shell] ${message}`, error),

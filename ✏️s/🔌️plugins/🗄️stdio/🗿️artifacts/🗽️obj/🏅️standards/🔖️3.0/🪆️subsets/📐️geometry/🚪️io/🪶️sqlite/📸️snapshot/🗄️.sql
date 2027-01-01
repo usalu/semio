@@ -11,6 +11,9 @@ CREATE TABLE obj_vertex (
   y REAL,
   z REAL,
   w REAL,
+  color_r REAL,
+  color_g REAL,
+  color_b REAL,
   x_ieee754_bits INTEGER NOT NULL,
   x_numeric_class TEXT NOT NULL CHECK(x_numeric_class IN ('finite','positiveInfinity','negativeInfinity','nan')),
   y_ieee754_bits INTEGER NOT NULL,
@@ -19,7 +22,19 @@ CREATE TABLE obj_vertex (
   z_numeric_class TEXT NOT NULL CHECK(z_numeric_class IN ('finite','positiveInfinity','negativeInfinity','nan')),
   w_ieee754_bits INTEGER,
   w_numeric_class TEXT CHECK(w_numeric_class IN ('finite','positiveInfinity','negativeInfinity','nan')),
-  CHECK((w_ieee754_bits IS NULL AND w_numeric_class IS NULL AND w IS NULL) OR (w_ieee754_bits IS NOT NULL AND w_numeric_class IS NOT NULL))
+  color_r_ieee754_bits INTEGER,
+  color_r_numeric_class TEXT CHECK(color_r_numeric_class IN ('finite','positiveInfinity','negativeInfinity','nan')),
+  color_g_ieee754_bits INTEGER,
+  color_g_numeric_class TEXT CHECK(color_g_numeric_class IN ('finite','positiveInfinity','negativeInfinity','nan')),
+  color_b_ieee754_bits INTEGER,
+  color_b_numeric_class TEXT CHECK(color_b_numeric_class IN ('finite','positiveInfinity','negativeInfinity','nan')),
+  CHECK((w_ieee754_bits IS NULL AND w_numeric_class IS NULL AND w IS NULL) OR (w_ieee754_bits IS NOT NULL AND w_numeric_class IS NOT NULL)),
+  CHECK((color_r_ieee754_bits IS NULL AND color_r_numeric_class IS NULL AND color_r IS NULL) OR (color_r_ieee754_bits IS NOT NULL AND color_r_numeric_class IS NOT NULL)),
+  CHECK((color_g_ieee754_bits IS NULL AND color_g_numeric_class IS NULL AND color_g IS NULL) OR (color_g_ieee754_bits IS NOT NULL AND color_g_numeric_class IS NOT NULL)),
+  CHECK((color_b_ieee754_bits IS NULL AND color_b_numeric_class IS NULL AND color_b IS NULL) OR (color_b_ieee754_bits IS NOT NULL AND color_b_numeric_class IS NOT NULL)),
+  CHECK((color_r_ieee754_bits IS NULL AND color_g_ieee754_bits IS NULL AND color_b_ieee754_bits IS NULL) OR (color_r_ieee754_bits IS NOT NULL AND color_g_ieee754_bits IS NOT NULL AND color_b_ieee754_bits IS NOT NULL)),
+  CHECK(w_ieee754_bits IS NULL OR color_r_ieee754_bits IS NULL),
+  CHECK(color_r_ieee754_bits IS NULL OR (color_r_numeric_class = 'finite' AND color_g_numeric_class = 'finite' AND color_b_numeric_class = 'finite' AND color_r BETWEEN 0 AND 1 AND color_g BETWEEN 0 AND 1 AND color_b BETWEEN 0 AND 1))
 );
 CREATE TABLE obj_texcoord (
   id INTEGER PRIMARY KEY,

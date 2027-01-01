@@ -137,13 +137,13 @@ fn gradient_coordinates_and_stops_have_labeled_rows() {
         for disabled in [false, true] {
             for case in fixture["cases"].as_array().unwrap() {
                 let fill: FillStyle = serde_json::from_value(case["fill"].clone()).unwrap();
-                let row = fill_controls("path", Some(&fill), disabled, labels).unwrap();
+                let row = paint_controls(PaintSlot::Fill, "path", Some(&fill), disabled, labels).unwrap();
                 let json = project_and_retire_fixture_tree(built_to_component_tree(row)).unwrap();
                 let mut actual = Vec::new();
                 inspector_input_rows(&serde_json::from_str(&json).unwrap(), &mut actual);
                 assert_eq!(serde_json::Value::Array(actual), case["rows"]);
                 let stop = semio_s_artifact_draw_drawing_model::fill::stops(&fill).first().unwrap();
-                let row = stop_row("path", 0, stop, true, disabled, labels).unwrap();
+                let row = stop_row(PaintSlot::Fill, "path", 0, stop, true, disabled, labels).unwrap();
                 let json = project_and_retire_fixture_tree(built_to_component_tree(row)).unwrap();
                 let mut actual = Vec::new();
                 inspector_input_rows(&serde_json::from_str(&json).unwrap(), &mut actual);
@@ -170,6 +170,88 @@ fn inspector_exposes_localized_shape_conversion_only_for_editable_shapes() {
     let tree=render(&document,&["shape".into()],&DrawingPlayLabels::NATIVE_EN,&TreeWindows::for_body(&view,DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
     let json=project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
     assert!(!json.contains("toPath"));
+}
+
+#[test]
+fn inspector_offers_document_images_as_editable_pattern_fills() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../📌️panels/🔍️properties/🧪️tests/🧫️fixtures/🎛️selection/pattern.json")).unwrap();
+    let asset = fixture["image"]["key"].as_str().unwrap();
+    let rgba: [u8; 4] = serde_json::from_value(fixture["image"]["rgba"].clone()).unwrap();
+    let mut shape = create_drawing_shape_layer_rect(DrawingIdentity::admit("pattern-target".to_string().into()).unwrap(), "Pattern target");
+    let id = layer_base(&shape).id.to_string_owner();
+    let source = semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1, 1, vec![rgba]).unwrap();
+    let mut document = DrawingSnapshot::default();
+    document.assets.insert(asset, source);
+    let view = ViewModel {
+        tree_windows: vec![semio_plugin::TreeWindowRequest { body_key: DRAWING_PLAY_BODY_PROPERTIES.into(), node_key: "drawing-inspector.fill.pattern".into(), open: Some(true), offset: 0, rows: 4 }],
+        ..tall_view(semio_ui_locale::Locale::En)
+    };
+    for case in fixture["cases"].as_array().unwrap() {
+        layer_base_mut(&mut shape).locked = case["locked"].as_bool().unwrap();
+        document.layers = vec![shape.clone()].into();
+        let tree = render(&document, &[id.clone()], &DrawingPlayLabels::NATIVE_EN, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
+        let json = project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
+        let shown = case["showPattern"].as_bool().unwrap();
+        assert_eq!(json.contains("drawing-inspector.fill.pattern.0.apply"), shown);
+        assert_eq!(json.contains(asset), shown);
+    }
+    let replacement = &fixture["replacement"];
+    let key = replacement["key"].as_str().unwrap();
+    let rgba: [u8; 4] = serde_json::from_value(replacement["rgba"].clone()).unwrap();
+    let [width, height]: [f64; 2] = serde_json::from_value(replacement["tile"].clone()).unwrap();
+    let alternate = semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1, 1, vec![rgba]).unwrap();
+    document.assets.insert(key, alternate);
+    let base = layer_base_mut(&mut shape);
+    base.locked = false;
+    base.attributes.fill = Some(semio_s_artifact_draw_drawing_model::FillStyle::Pattern {
+        asset: asset.into(), width, height, transform: [1.0, 0.0, 0.0, 1.0, 5.0, 8.0], opacity: Some(0.5),
+    });
+    document.layers = vec![shape].into();
+    let tree = render(&document, &[id], &DrawingPlayLabels::NATIVE_EN, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
+    let json = project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
+    assert!(json.contains(DrawingPlayLabels::NATIVE_EN.pattern_current.as_str()));
+    assert!(!json.contains("drawing-inspector.fill.pattern.0.apply"));
+    assert!(json.contains("drawing-inspector.fill.pattern.1.apply"));
+    assert!(json.contains(&format!("\"asset\":\"{key}\"")));
+    assert!(json.contains(&format!("\"width\":{width}")));
+    assert!(json.contains(&format!("\"height\":{height}")));
+}
+
+#[test]
+fn inspector_routes_enabled_stroke_paint_independently_of_fill() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../📌️panels/🔍️properties/🧪️tests/🧫️fixtures/🎛️selection/stroke-paint.json")).unwrap();
+    let asset = fixture["asset"]["key"].as_str().unwrap();
+    let rgba: [u8; 4] = serde_json::from_value(fixture["asset"]["rgba"].clone()).unwrap();
+    let picture = semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1, 1, vec![rgba]).unwrap();
+    let mut document = DrawingSnapshot::default();
+    document.assets.insert(asset, picture);
+    let mut layer = create_drawing_shape_layer_rect(DrawingIdentity::admit("stroke-target".to_string().into()).unwrap(), "Stroke target");
+    let id = layer_base(&layer).id.to_string_owner();
+    for (locale, labels) in [(semio_ui_locale::Locale::En, &DrawingPlayLabels::NATIVE_EN), (semio_ui_locale::Locale::De, &DrawingPlayLabels::NATIVE_DE)] {
+        let view = ViewModel {
+            tree_windows: vec![semio_plugin::TreeWindowRequest { body_key: DRAWING_PLAY_BODY_PROPERTIES.into(), node_key: "drawing-inspector.stroke.pattern".into(), open: Some(true), offset: 0, rows: 4 }],
+            ..tall_view(locale)
+        };
+        for case in fixture["cases"].as_array().unwrap() {
+            let base = layer_base_mut(&mut layer);
+            base.locked = case["locked"].as_bool().unwrap();
+            let mut stroke = fixture["stroke"].clone();
+            if case["gradient"] == true { stroke["paint"] = fixture["gradient"].clone(); }
+            base.attributes.stroke = (case["enabled"] == true).then(|| serde_json::from_value(stroke).unwrap());
+            document.layers = vec![layer.clone()].into();
+            let tree = render(&document, &[id.clone()], labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
+            let projection = project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
+            assert!(projection.contains("drawing-inspector.fill.type"));
+            assert!(projection.contains("editFill"));
+            for (key, expected) in [("drawing-inspector.stroke.paint.type", "controls"), ("drawing-inspector.stroke.paint.stop.0.color", "stops"), ("drawing-inspector.stroke.pattern.0.apply", "pattern")] {
+                assert_eq!(projection.contains(key), case[expected].as_bool().unwrap(), "{key}: {case}");
+            }
+            assert_eq!(projection.contains("editStrokePaint"), case["controls"].as_bool().unwrap());
+        }
+        retire_inspector_view(view);
+    }
 }
 
 #[test]
@@ -718,12 +800,102 @@ fn path_operation_sections_match_the_shared_cases() {
         let preview = case.get("preview").map(|preview| PathPreview { operation: preview["operation"].as_str().unwrap(), distance: preview["distance"].as_f64().unwrap(), join: preview["join"].as_str().unwrap() });
         for (locale, labels) in [(semio_ui_locale::Locale::En, &DrawingPlayLabels::NATIVE_EN), (semio_ui_locale::Locale::De, &DrawingPlayLabels::NATIVE_DE)] {
             let view = tall_view(locale);
-            let tree = render_with_preview(&document, &ids, &[], &[], preview.as_ref(), &Default::default(), labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
+            let tree = render_with_preview(&document, &ids, &[], &[], preview.as_ref(), &Default::default(), None, labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
             let json: serde_json::Value = serde_json::from_str(&project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap()).unwrap();
             for (section, expected) in case["sections"].as_object().unwrap() {
                 let actual = section_rows(&json, section).unwrap_or_default();
                 assert_eq!(serde_json::json!(actual), *expected, "{}: {section}", case["name"]);
             }
         }
+    }
+}
+
+#[test]
+fn gradient_stop_controls_have_distinct_localized_names() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../📌️panels/🔍️properties/🧪️tests/🧫️fixtures/🎛️selection/stop-accessible-names.json")).unwrap();
+    let fill_fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../📌️panels/🔍️properties/🧪️tests/🧫️fixtures/🎨️fill-rows/🔣️.json")).unwrap();
+    let fill: FillStyle = serde_json::from_value(fill_fixture["cases"][0]["fill"].clone()).unwrap();
+    let stop = semio_s_artifact_draw_drawing_model::fill::stops(&fill).first().unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let labels = if case["locale"] == "en" { &DrawingPlayLabels::NATIVE_EN } else { &DrawingPlayLabels::NATIVE_DE };
+        let slot = if case["slot"] == "fill" { PaintSlot::Fill } else { PaintSlot::Stroke };
+        for (index, names) in case["names"].as_array().unwrap().iter().enumerate() {
+            let tree = stop_row(slot, "path", index, stop, true, false, labels).unwrap();
+            let json = project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
+            for name in names.as_array().unwrap() { assert!(json.contains(name.as_str().unwrap()), "missing {name}: {json}"); }
+        }
+    }
+}
+
+#[test]
+fn pattern_sections_render_localized_preview_states() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../📌️panels/🔍️properties/🧪️tests/🧫️fixtures/🎛️selection/stroke-paint.json")).unwrap();
+    let picture = semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1, 1, vec![[83, 176, 69, 137]]).unwrap();
+    let mut document = DrawingSnapshot::default();
+    document.assets.insert("preview-shared", picture);
+    let mut layer = create_drawing_shape_layer_rect(DrawingIdentity::admit("preview-shared-target".to_owned().into()).unwrap(), "Preview");
+    let id = layer_base(&layer).id.to_string_owner();
+    let paint = FillStyle::Pattern { asset: "preview-shared".into(), width: 1.0, height: 1.0, transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: None };
+    let base = layer_base_mut(&mut layer);
+    base.attributes.fill = Some(paint.clone());
+    let mut stroke: semio_s_artifact_draw_drawing_model::StrokeStyle = serde_json::from_value(fixture["stroke"].clone()).unwrap();
+    stroke.paint = Some(paint);
+    base.attributes.stroke = Some(stroke);
+    document.layers = vec![layer].into();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../📌️panels/🔍️properties/🧪️tests/🧫️fixtures/🎛️selection/pattern-preview-states.json")).unwrap();
+    let request = |node_key: &str| semio_plugin::TreeWindowRequest { body_key: DRAWING_PLAY_BODY_PROPERTIES.into(), node_key: node_key.into(), open: Some(true), offset: 0, rows: 4 };
+    for case in fixture["cases"].as_array().unwrap() {
+        let (locale, labels) = match case["locale"].as_str().unwrap() {
+            "en" => (semio_ui_locale::Locale::En, &DrawingPlayLabels::NATIVE_EN),
+            "de" => (semio_ui_locale::Locale::De, &DrawingPlayLabels::NATIVE_DE),
+            _ => panic!("unsupported fixture locale"),
+        };
+        let view = ViewModel { tree_windows: vec![request("drawing-inspector.fill.pattern"), request("drawing-inspector.stroke.pattern")], ..tall_view(locale) };
+        let calls = std::cell::Cell::new(0);
+        let state = case["state"].as_str().unwrap();
+        let expected = case["expected"].as_str().unwrap();
+        let preview = |_: usize, key: &semio_framework_value::paged::PagedUtf8<{ usize::MAX }>, id: &str, alt: ui::Label| {
+            assert!(key.eq_str("shared"));
+            calls.set(calls.get() + 1);
+            match state {
+                "pending" => Ok(PatternPreviewPresentation::Pending),
+                "unavailable" => Ok(PatternPreviewPresentation::Unavailable),
+                "ready" => semio_plugin::image_with_source(id, expected, alt).map(PatternPreviewPresentation::Ready),
+                _ => panic!("unsupported fixture state"),
+            }
+        };
+        let tree = render_with_preview(&document, std::slice::from_ref(&id), &[], &[], None, &Default::default(), Some(&preview), labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
+        let json = project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
+        let suffix = if state == "ready" { "preview" } else { "preview-status" };
+        assert!(json.contains(&format!("drawing-inspector.fill.pattern.0.{suffix}")));
+        assert!(json.contains(&format!("drawing-inspector.stroke.pattern.0.{suffix}")));
+        assert!(json.contains(expected));
+        assert_eq!(calls.get(), 2);
+        retire_inspector_view(view);
+    }
+}
+
+
+#[test]
+fn mixed_boolean_and_path_reaches_boolean_inspector() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let law: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../🎮️commands/🎛️edit-selection/🧵️region-job/🧪️tests/🧫️fixtures/♻️shared.json")).unwrap();
+    let layers: Vec<DrawingLayerNode> = serde_json::from_value(law["layers"].clone()).unwrap();
+    let document = DrawingSnapshot { layers: layers.into(), ..Default::default() };
+    let ids = vec!["middle".to_owned(), "d".to_owned()];
+    let selected = selected_drawing_layers(&document, &ids);
+    let eligibility = semio_s_artifact_draw_drawing_editor_interaction::panels::properties::selection_actions::SelectionActionEligibility::from_selection(&document, &selected, &ids);
+    assert!(eligibility.allows("combineBoolean"));
+    assert!(!eligibility.allows("offsetPath"));
+    assert!(!eligibility.allows("combinePaths"));
+    for (locale, labels) in [(semio_ui_locale::Locale::En, &DrawingPlayLabels::NATIVE_EN), (semio_ui_locale::Locale::De, &DrawingPlayLabels::NATIVE_DE)] {
+        let view = tall_view(locale);
+        let tree = render(&document, &ids, labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
+        let json = project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
+        assert!(json.contains("drawing-inspector.boolean"), "{json}");
+        assert!(json.contains("previewPathOperation"), "{json}");
+        retire_inspector_view(view);
     }
 }

@@ -10,14 +10,12 @@ const setup = () => {
   return { gestures, elapse: () => { for (const [id, run] of [...timers]) { timers.delete(id); run(); } }, said: () => said };
 };
 
-test("kept is silent; refused, unanswered and answered without an entry are said once", () => {
+test("kept is silent, and refused or unanswered releases are said once", () => {
   const cases: readonly (readonly [(watch: ReturnType<ReturnType<typeof setup>["gestures"]["watch"]>) => void, number])[] = [
     [(watch) => watch.kept(), 0],
     [(watch) => watch.lost(), 1],
     [() => {}, 1],
-    [(watch) => watch.answered(() => true), 0],
-    [(watch) => watch.answered(() => false), 1],
-    [(watch) => { watch.lost(); watch.lost(); watch.answered(() => false); }, 1],
+    [(watch) => { watch.lost(); watch.lost(); watch.kept(); }, 1],
   ];
   for (const [act, expected] of cases) {
     const run = setup();

@@ -98,7 +98,7 @@ test("peers that never stop editing source leave the cut graph-consistent; an en
 test("a digest-mode run binds the graph read of an inconsistent cut only when its graph is consistent, keyed by the graph identity",scratch(async directory=>{
  const root=realpathSync(live(directory));let counter=0;
  const receiptOf=async(lane:string,path:string)=>{
-  const receipt=await snapshotCaptureV1({root,lane,mode:"digest"},ports(directory,{beforeRound:()=>{write(root,path,`${++counter}`);}})),file=join(directory,lane+".receipt.json");
+  const receipt=await snapshotCaptureV1({root,lane,mode:"digest"},ports(directory,{beforeRound:()=>{write(root,path,`${++counter}`);}})),file=join(dirname(receipt.snapshotRoot),lane+".receipt.json");
   writeFileSync(file,JSON.stringify(receipt));
   return {receipt,environment:{SEMIO_SOURCE_SNAPSHOT:receipt.digest,SEMIO_SOURCE_SNAPSHOT_RECEIPT:file,SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT:root}};
  };

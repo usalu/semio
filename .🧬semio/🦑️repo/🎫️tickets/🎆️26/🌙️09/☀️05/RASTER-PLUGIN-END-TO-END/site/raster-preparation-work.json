@@ -1,0 +1,42 @@
+[
+  {
+    "fuel": 50,
+    "items": 50,
+    "copied": 1,
+    "work": 40,
+    "accepted": true,
+    "remaining": 9
+  },
+  {
+    "fuel": 40,
+    "items": 50,
+    "copied": 1,
+    "work": 40,
+    "accepted": false,
+    "remaining": 40
+  },
+  {
+    "fuel": 50,
+    "items": 1,
+    "copied": 1,
+    "work": 40,
+    "accepted": true,
+    "remaining": 9
+  },
+  {
+    "fuel": 8,
+    "items": 8,
+    "copied": 2,
+    "work": 0,
+    "accepted": true,
+    "remaining": 6
+  },
+  {
+    "fuel": 50,
+    "items": 0,
+    "copied": 1,
+    "work": 40,
+    "accepted": false,
+    "remaining": 50
+  }
+]

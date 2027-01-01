@@ -348,6 +348,7 @@ pub async fn plugin_refresh_ui<PA: PluginApp>(runtime: &PluginRuntime<PA>, insta
             let (hash, value) = ::semio_framework_async::poll::resolve_ready(ui_refresh_section(&node.root, entry.hash.as_deref()));
             response.panels.push(SectionResponse { key: entry.key.clone(), hash, value });
         }
+        if instance.app.take_mounted_pending_effects_retry(instance_id) { instance.cell.pending_effects.retain(); }
         let _ = &request.utilities;
         if let Some(requested) = &request.engagements {
             let engagements = ::semio_framework_async::poll::resolve_ready(instance.app.window_engagements(&request.view_state));

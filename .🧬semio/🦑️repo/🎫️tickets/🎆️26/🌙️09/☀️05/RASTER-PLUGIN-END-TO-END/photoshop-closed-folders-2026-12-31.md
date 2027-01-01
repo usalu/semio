@@ -1,0 +1,7 @@
+# Photoshop closed folders
+
+The editable semantic validator now maps section-divider type 2 to the same group-start event as type 1, while leaving the source visibility bit and opacity independent. The stdio batch reader already interprets 1/2 as the same group hierarchy with separate open/closed state. Raster's group document model has no corresponding open field; the layer tree uses session/window tree state and its own default-open policy. The authored Photoshop caret state is therefore not persisted by this import and is not conflated with visibility; exported Raster folders currently use their normal open default.
+
+The language-neutral marker table now includes accepted section types 1/2/3 and rejected 0/4. An authored Rust regression checks type 1 and 2 produce the same parent/child event sequence, preserve a hidden group and a visible child, and retain group opacity. It has not been compiled or run in this turn.
+
+An independent psd-tools 1.10.8 reader parsed the generated fixture in all four combinations of open/closed marker and visible/hidden group, confirmed the hierarchy, exact marker and separate visibility (run 20261231T200516284Z-17364-x5sjw9). The reader emitted four `Invalid signature (b'\x00\x00\x00\x00')` warnings for existing fixture padding but completed successfully. This confirms fixture interpretation, not the Rust validator or mounted product. A targeted `repo limits` check reported nothing near or over for the semantic compile unit. Temporary generated fixtures and test dependencies were removed.

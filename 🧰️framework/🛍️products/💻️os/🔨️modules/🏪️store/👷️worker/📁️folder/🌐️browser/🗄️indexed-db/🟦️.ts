@@ -51,12 +51,60 @@ export function indexedDbDocumentRecordsV1(factory: IDBFactory): BrowserDocument
   return {
     head: (key) => read<BrowserDocumentHeadV1 | undefined>(HEADS, (store) => store.get(key)),
     heads: () => read<BrowserDocumentHeadV1[]>(HEADS, (store) => store.getAll()),
+    headPage: async (after, limit) => {
+      const transaction = (await open()).transaction(HEADS, "readonly");
+      return await new Promise<readonly BrowserDocumentHeadV1[]>((resolve, reject) => {
+        const heads: BrowserDocumentHeadV1[] = [];
+        transaction.oncomplete = () => resolve(heads);
+        transaction.onabort = () => reject(transaction.error ?? new DOMException("transaction aborted", "AbortError"));
+        const cursor = transaction.objectStore(HEADS).openCursor(after === null ? undefined : IDBKeyRange.lowerBound(after, true));
+        cursor.onsuccess = () => {
+          const row = cursor.result;
+          if (!row) return;
+          heads.push(row.value as BrowserDocumentHeadV1);
+          if (heads.length < limit) row.continue();
+        };
+      });
+    },
     archive: (key) => read<Uint8Array | undefined>(ARCHIVES, (store) => store.get(key)),
     commit: (head, archive) =>
       write([HEADS, ARCHIVES], (transaction) => {
         transaction.objectStore(HEADS).put(head);
         transaction.objectStore(ARCHIVES).put(archive, head.key);
       }),
+    commitIfAbsent: async (head, archive) => {
+      const transaction = (await open()).transaction([HEADS, ARCHIVES], "readwrite", { durability: "strict" });
+      return await new Promise<boolean>((resolve, reject) => {
+        let admitted = false, headReady = false, archiveReady = false, existingHead: unknown, existingArchive: unknown;
+        const check = (): void => {
+          if (!headReady || !archiveReady || existingHead !== undefined || existingArchive !== undefined) return;
+          transaction.objectStore(HEADS).add(head);
+          transaction.objectStore(ARCHIVES).add(archive, head.key);
+          admitted = true;
+        };
+        transaction.oncomplete = () => resolve(admitted);
+        transaction.onabort = () => reject(transaction.error ?? new DOMException("transaction aborted", "AbortError"));
+        const headRequest = transaction.objectStore(HEADS).get(head.key), archiveRequest = transaction.objectStore(ARCHIVES).get(head.key);
+        headRequest.onsuccess = () => { existingHead = headRequest.result; headReady = true; check(); };
+        archiveRequest.onsuccess = () => { existingArchive = archiveRequest.result; archiveReady = true; check(); };
+      });
+    },
+    advancePublication: async (key, generation, payload, state) => {
+      const transaction = (await open()).transaction([HEADS], "readwrite", { durability: "strict" });
+      return await new Promise<boolean>((resolve, reject) => {
+        let advanced = false;
+        transaction.oncomplete = () => resolve(advanced);
+        transaction.onabort = () => reject(transaction.error ?? new DOMException("transaction aborted", "AbortError"));
+        const store = transaction.objectStore(HEADS), lookup = store.get(key);
+        lookup.onsuccess = () => {
+          const head = lookup.result as BrowserDocumentHeadV1 | undefined;
+          if (!head || head.generation !== generation || head.pendingPublication !== payload || head.publicationState !== state) return;
+          if (state === "prepared") store.put({ ...head, publicationState: "pending" });
+          else { const { pendingPublication: _pending, publicationState: _state, ...completed } = head; store.put(completed); }
+          advanced = true;
+        };
+      });
+    },
     remove: (event) =>
       write([HEADS, ARCHIVES, EVENTS], (transaction) => {
         transaction.objectStore(HEADS).delete(event.key);

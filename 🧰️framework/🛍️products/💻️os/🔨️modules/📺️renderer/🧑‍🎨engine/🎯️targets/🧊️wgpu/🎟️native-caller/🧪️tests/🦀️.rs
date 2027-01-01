@@ -1,6 +1,8 @@
 //! 🧪️ Actual native root callbacks preserve one source through semantic failure and paid closure.
 #[path="../🦀️.rs"]
 mod native_caller;
+#[path = "🛰️range-pump.rs"]
+mod range_pump;
 use native_caller::{NativeFrameCaller,NativeFrameEventIssuer,NativeFrameRootPolicyV1};
 use semio_framework_job::{Generation,OperationId,OriginalCallerSourceLoan,OriginalTurnFailure,OriginalTurnPrimary};
 use semio_plugin_guest_contract::original_actor_context::OriginalActorEntryFailure;

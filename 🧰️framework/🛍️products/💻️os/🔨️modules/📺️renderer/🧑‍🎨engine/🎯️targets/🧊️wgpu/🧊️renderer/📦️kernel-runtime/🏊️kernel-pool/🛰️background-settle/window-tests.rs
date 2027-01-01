@@ -36,3 +36,52 @@ fn revocation_keeps_other_programs_with_the_same_receiver_live() {
     assert!(!second.matches("plugin-b", 7, "editor", "second"));
     assert!(other_app.is_live());
 }
+
+#[test]
+fn range_document_binding_obeys_neutral_cases() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("window-document-cases.json")).unwrap();
+    let binding = &fixture["binding"];
+    let generation = binding["generation"].as_u64().unwrap();
+    let actor = binding["actor"].as_str().unwrap();
+    let document = binding["document"].as_str().unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let registry = WindowRegistry::default();
+        let original = registry.issue("plugin", 7, "app", "world").unwrap();
+        let original = if row["unbound"].as_bool().unwrap_or(false) {
+            original
+        } else {
+            original.with_document(generation, actor, document).unwrap()
+        };
+        let held = original.clone();
+        if row["revoked"].as_bool().unwrap_or(false) {
+            registry.revoke_window("world");
+        }
+        let current_generation = row["generation"].as_u64().unwrap_or(generation);
+        let current_actor = row["actor"].as_str().unwrap_or(actor);
+        let current_document = row["document"].as_str().unwrap_or(document);
+        assert_eq!(
+            held.matches_document(current_generation, current_actor, current_document),
+            row["accepted"].as_bool().unwrap(),
+            "{row}",
+        );
+    }
+    let registry = WindowRegistry::default();
+    let window = || registry.issue("plugin", 7, "app", "world").unwrap();
+    assert!(window().with_document(0, actor, document).is_none());
+    assert!(window().with_document(4, "", document).is_none());
+    assert!(window().with_document(4, actor, &"x".repeat(513)).is_none());
+    assert!(window().with_document(generation, actor, document).unwrap()
+        .with_document(generation + 1, actor, document).is_none());
+}
+
+#[test]
+fn witness_clones_share_the_issued_window_identity() {
+    let registry = WindowRegistry::default();
+    let live = registry.issue("block", 31, "editor", "world").unwrap();
+    let cloned = live.clone();
+    assert!(Arc::ptr_eq(&live.window, &cloned.window));
+    registry.revoke_program("block", 31, "viewer");
+    assert!(live.is_live() && cloned.is_live());
+    registry.revoke_window("world");
+    assert!(!live.is_live() && !cloned.is_live());
+}

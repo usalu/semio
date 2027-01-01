@@ -1,0 +1,15 @@
+# Door model and EnergyPlus exchange
+
+The engine mounts its existing typed Door entity into Model and checks host, construction, geometry, area and paired-opening ownership. The native document and retained snapshot carry door rows and exact vertex order. The SQLite schema and both codec implementations now include the door rows.
+
+The shared epJSON encoder also serves IDF. It exports opaque and layered glazed doors, validates authored geometry, preserves concave area through triangles, and pairs an interzone opening with a reciprocal record carrying reverse winding and a reversed construction when needed. It rejects competing ownership on both hosts and omitted constructions in strict mode. Door and window bay counts share model order in the exporter. The gbXML and direct EnergyPlus imports recognize compatible types and preserve aggregate-optics values through the disclosed window approximation when no pane stack was provided.
+
+An independent EnergyPlus 25.2.0 run generated the two-sided concave door from the checked-in geometry law and solved the two-zone building. It reported twelve reciprocal opaque door objects, 1.49 m² from per-face rounded EIO areas per side, 48 hourly temperatures and zero warnings or severe errors in `20261231T175342363Z-82923-jm80fw`. This directly checks EnergyPlus geometry and reciprocity. It does not execute the BEM exporter. The native exporter test checks the same ring through epJSON and IDF and verifies refusal of competing ownership, but it has not executed.
+
+The model and exporter test source closures passed in `20261231T175111952Z-76912-xkgjjc` and `20261231T175111950Z-76911-9ndteo`. Importer library and focused import test closures passed; all selected current editor production source closures passed in `20261231T175442413Z-85198-vq1278`. Eight changed model/export Rust sources parsed successfully. Live SQLite independent evidence is in [SQLite door storage](door-sqlite-mounted.md), and native carrier evidence is in [Door snapshot mount](door-snapshot-mounted.md).
+
+The numerical BEM solver still needs verified door heat-balance terms. Direct and retained numerical entry points now issue a bilingual typed refusal on the first door rather than produce a host-only result. Door authoring and mounted preview remain in progress. Native compilation, native transport and candidate browser execution remain pending. [Door simulation admission](door-thermal-admission-mounted.md)
+
+## Authored opening containment
+
+The Door model now rejects authored polygons that cross or extend beyond their host. Strict export checks the placed door ring on its original host and checks each reciprocal piece against the other host before writing a pair. It uses the geometry engine's existing interval containment cursor. The independent polygon-clipping oracle passed all five shared boundary, outside and concave host cases in `20261231T175944234Z-97276-9m51z1`. Geometry, model and export test source limits passed in `20261231T175944234Z-97277-bw34g6`, and all four changed Rust sources parsed in `20261231T180003946Z-98087-7xce7e`. Native assertions remain unexecuted.

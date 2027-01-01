@@ -1,6 +1,7 @@
 {
   "ChangeLinear": {
     "expected": {
+      "priority": "Input",
       "curve": [
         [
           0,
@@ -52,6 +53,7 @@
       "gap": 0.5
     },
     "replacement": {
+      "priority": "ShortestFirst",
       "curve": [
         [
           0,

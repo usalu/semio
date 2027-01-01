@@ -10,7 +10,9 @@ import {boot,ready,shows,until,type Context,type Scenario} from "../lib.ts";
 import {command,families,listed} from "../model.ts";
 import {language} from "./90-weather.ts";
 
-const first="Recovery copy prior zone",second="Recovery copy later zone",family=families().find(row=>row.family==="zones")!;
+import historyContent from "../../readable-history-content.fixture.json";
+
+const first=`Recovery copy ${historyContent.text}`,second="Recovery copy later zone",family=families().find(row=>row.family==="zones")!;
 const has=async(c:Context,name:string)=>(await listed(c,family)).some(row=>row.text.includes(name));
 const recent=async(c:Context)=>await library(c).isVisible()||await menu(c,"file",/^Recent Documents/u);
 const snapshot=(c:Context,document:string,expected?:RecoverySnapshot):Promise<RecoverySnapshot>=>c.page.evaluate(recoveryCheckpoint,{database:store.definitions.Policy.const.name,document,...(expected?{fault:true,expected}:{})});
@@ -31,7 +33,7 @@ export const scenario:Scenario={id:"stored-version-copy",title:"A real previous 
   if(!check("library closes before editing",await closeLibrary(c)))return;
   if(!check("prior BEM zone appears",await command(c,"draw-zone",{...sample.offlineReload.zone,name:first})&&await until(()=>has(c,first),40000,250)))return;
   const prior=(await until(async()=>{const s=await snapshot(c,id);return s.head.revision>blank.revision&&s.head.hash!==blank.hash?s.head:null},30000,250))?.value;if(!check("prior BEM revision is saved",prior)||!prior)return;
-  if(!check("first BEM revision reopens",await boot(c)!==null&&await until(()=>has(c,first),60000,250)))return;
+  if(!check("first BEM revision reopens with the exact zone name",await boot(c)!==null&&await until(()=>has(c,first),60000,250)))return;
   const proof=await until(async()=>{const s=await snapshot(c,id);return s.proven?.revision===prior.revision&&s.proven.hash===prior.hash&&s.proven.savedAt===prior.savedAt},30000,250);
   if(!check("the first revision is actually proven",proof))return;
   if(!check("later BEM revision is saved",await command(c,"draw-zone",{...sample.offlineReload.offlineZone,name:second})&&await until(()=>has(c,second),40000,250)))return;

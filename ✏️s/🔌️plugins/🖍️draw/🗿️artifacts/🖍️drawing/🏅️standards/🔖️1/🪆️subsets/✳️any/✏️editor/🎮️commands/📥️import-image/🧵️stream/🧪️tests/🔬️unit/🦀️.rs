@@ -163,3 +163,109 @@ fn a_file_that_is_no_picture_is_refused_with_its_code() {
         assert!(format!("{:?}", run("importImage", "notes.png", file).err().unwrap()).contains("drawing.import.image-type"));
     }
 }
+
+#[test]
+fn streamed_svg_resolves_shared_element_namespaces() {
+    fn count(node: &DrawingLayerNode) -> usize { match node { DrawingLayerNode::Path(_) => 1, DrawingLayerNode::Group(group) => group.children.iter().map(count).sum(), _ => 0 } }
+    fn images(node: &DrawingLayerNode) -> usize { match node { DrawingLayerNode::Image(_) => 1, DrawingLayerNode::Group(group) => group.children.iter().map(images).sum(), _ => 0 } }
+    fn gradients(node: &DrawingLayerNode) -> usize { match node { DrawingLayerNode::Path(path) => usize::from(matches!(&path.base.attributes.fill, Some(semio_s_artifact_draw_drawing_model::FillStyle::LinearGradient { .. }))), DrawingLayerNode::Group(group) => group.children.iter().map(gradients).sum(), _ => 0 } }
+    fn red(node: &DrawingLayerNode) -> usize { match node { DrawingLayerNode::Path(path) => usize::from(matches!(&path.base.attributes.fill, Some(semio_s_artifact_draw_drawing_model::FillStyle::Solid { color }) if *color == [1.0,0.0,0.0,1.0])), DrawingLayerNode::Group(group) => group.children.iter().map(red).sum(), _ => 0 } }
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🪪️namespace.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let source = row["source"].as_str().unwrap();
+        for action in ["importDocument", "importImage"] {
+            let snapshot = applied(&run(action, "namespaced.svg", source.as_bytes()).expect("SVG stream").mutations);
+            assert_eq!(snapshot.layers.iter().map(count).sum::<usize>(), row["paths"].as_u64().unwrap() as usize, "{action}: {}", row["name"]);
+            if let Some(expected) = row["images"].as_u64() { assert_eq!(snapshot.layers.iter().map(images).sum::<usize>(), expected as usize, "{action}: {}", row["name"]); }
+            if let Some(expected) = row["gradients"].as_u64() { assert_eq!(snapshot.layers.iter().map(gradients).sum::<usize>(), expected as usize, "{action}: {}", row["name"]); }
+            if let Some(expected) = row["solidRed"].as_u64() { assert_eq!(snapshot.layers.iter().map(red).sum::<usize>(), expected as usize, "{action}: {}", row["name"]); }
+        }
+    }
+}
+
+#[test]
+fn streamed_svg_text_run_visibility_matches_shared_fixture() {
+    fn collect(node: &DrawingLayerNode, parent: bool, visible: &mut Vec<bool>) {
+        match node {
+            DrawingLayerNode::Text(text) => visible.push(parent && text.base.visible),
+            DrawingLayerNode::Group(group) => for child in group.children.iter() { collect(child, parent && group.base.visible, visible); },
+            _ => {}
+        }
+    }
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/📝️text-visibility.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        for action in ["importDocument", "importImage"] {
+            let snapshot = applied(&run(action, "text.svg", row["source"].as_str().unwrap().as_bytes()).expect("SVG stream").mutations);
+            let mut visible = Vec::new();
+            for node in snapshot.layers.iter() { collect(node, true, &mut visible); }
+            assert_eq!(visible, serde_json::from_value::<Vec<bool>>(row["visible"].clone()).unwrap(), "{action}: {}", row["name"]);
+        }
+    }
+}
+
+#[test]
+fn streamed_svg_depth_authority_matches_shared_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📏️depth.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let depth = case["depth"].as_u64().unwrap() as usize;
+        let source = format!("<svg>{}{}{}</svg>", fixture["open"].as_str().unwrap().repeat(depth - 1), fixture["content"].as_str().unwrap(), fixture["close"].as_str().unwrap().repeat(depth - 1));
+        for action in ["importDocument", "importImage"] {
+            assert_eq!(run(action, "depth.svg", source.as_bytes()).is_ok(), case["admitted"].as_bool().unwrap(), "{action}: {}", case["name"]);
+        }
+    }
+}
+
+#[test]
+fn streamed_svg_identity_matches_shared_chunk_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔏️svg-digest.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let source = case["source"].as_str().unwrap().as_bytes();
+        for chunk in fixture["chunks"].as_array().unwrap() {
+            let args = DslValue::object([("fileName".to_string(), DslValue::String("identity.svg".into()))]);
+            let mut stream = image_stream::stream(Some(&args), &DrawingSnapshot::default()).unwrap();
+            for part in source.chunks(chunk.as_u64().unwrap() as usize) { stream.push(part).unwrap(); }
+            let mutations = loop { if let Some(result) = stream.finish().unwrap() { break result; } };
+            let snapshot = applied(&mutations);
+            let root = snapshot.layers.get(0).expect("imported root");
+            assert_eq!(semio_s_artifact_draw_drawing_model::layer_id(root).to_string_owner(), case["rootId"].as_str().unwrap());
+            let mut hash = semio_s_artifact_draw_drawing_editor_commands::import_image::place::ContentHasher::default();
+            for part in source.chunks(chunk.as_u64().unwrap() as usize) { hash.update(part); }
+            assert_eq!(hash.finish(), case["sha256"].as_str().unwrap());
+        }
+    }
+}
+
+#[test]
+fn streamed_binary_image_identity_survives_split_signature() {
+    for (name, source) in [("image.png", noise_png(2, 2)), ("image.jpg", padded_jpeg(0))] {
+        let mut baseline = None;
+        for chunk in [1, 2, 65_536] {
+            let args = DslValue::object([("fileName".to_string(), DslValue::String(name.into()))]);
+            let mut stream = image_stream::stream(Some(&args), &DrawingSnapshot::default()).unwrap();
+            for part in source.chunks(chunk) { stream.push(part).unwrap(); }
+            let mutations = loop { if let Some(result) = stream.finish().unwrap() { break result; } };
+            let snapshot = applied(&mutations);
+            if let Some(original) = &baseline { assert_eq!(snapshot, *original, "{name} chunk {chunk}"); } else { baseline = Some(snapshot); }
+        }
+    }
+}
+
+#[test]
+fn streamed_svg_failure_does_not_publish_success_warning() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🚫️notice.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let source = format!("{}{}{}{}", fixture["prefix"].as_str().unwrap(), fixture["rectangle"].as_str().unwrap().repeat(case["rectangles"].as_u64().unwrap() as usize), fixture["unsupported"].as_str().unwrap(), fixture["suffix"].as_str().unwrap());
+        for action in ["importImage", "importDocument"] {
+            let args = DslValue::object([("fileName".to_string(), DslValue::String("notice.svg".into()))]);
+            let mut stream = if action == "importImage" { image_stream::stream(Some(&args), &DrawingSnapshot::default()).unwrap() } else { document_stream::stream(Some(&args), &DrawingSnapshot::default()).unwrap() };
+            for part in source.as_bytes().chunks(4096) { stream.push(part).unwrap(); }
+            let outcome = loop { match stream.finish() { Ok(None) => {}, result => break result } };
+            assert_eq!(outcome.is_ok(), case["success"].as_bool().unwrap(), "{action}: {}", case["name"]);
+            if !case["success"].as_bool().unwrap() { assert!(matches!(&outcome, Err(MediaError::Payload(_, code)) if code == "drawing.import.size")); }
+            let notice = stream.take_notice().map(|notice| notice.code);
+            assert_eq!(notice.as_deref(), case["notice"].as_str(), "{action}: {}", case["name"]);
+            assert!(stream.take_notice().is_none());
+            assert!(stream.finish().is_err());
+        }
+    }
+}

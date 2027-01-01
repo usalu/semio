@@ -1,0 +1,7 @@
+{
+  "held": "first publication",
+  "retired": "<svg id='retired'/>",
+  "next": "next publication",
+  "pngFallback": "{\"version\":1}",
+  "expectedTextWrites": ["first publication", "next publication"]
+}

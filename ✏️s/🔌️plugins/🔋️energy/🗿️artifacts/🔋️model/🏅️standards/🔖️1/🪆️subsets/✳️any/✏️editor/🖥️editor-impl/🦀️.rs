@@ -93,7 +93,7 @@ impl ArtifactEditor for EnergyModelEditor {
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
         ENERGY_MODEL_RETAINED_TOOL_IDS.iter().map(|tool| semio_plugin::ArtifactBoundedFirstStepProof::new::<EditorApp<EnergyModelEditor>>(
             "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-            "s.energy.model@1/*#editor", "EnergyModelCommandJobFactory", tool, "energy.model", energy_model_contract(),
+            "s.energy.model@1/*#editor", "EnergyModelCommandJobFactory", tool, "energy.model", energy_model_contract_for(tool),
         ).with_factory_type::<EditorApp<EnergyModelEditor>, EnergyModelCommandJobFactory>()).collect()
     }
 
@@ -137,6 +137,7 @@ impl ArtifactEditor for EnergyModelEditor {
         let controller = registry.controller_id().to_string();
         registry.register(EnergyModelCommandJobFactory::new(&controller))?;
         registry.register(media_export::Factory::new(&controller))?;
+        registry.register(crate::file_transfer::weather::Factory::<EditorApp<Self>>::new(&controller))?;
         registry.register(semio_plugin::native_snapshot_export::NativeSnapshotPackExportFactory::<EditorApp<Self>>::new(&controller))
     }
 
@@ -145,6 +146,7 @@ impl ArtifactEditor for EnergyModelEditor {
     fn build_media_export_job(request: &mut Option<semio_plugin::ArtifactMediaExportJobRequest<EditorApp<Self>>>, output: &mut Option<Box<dyn semio_plugin::ArtifactReservedJob + Send>>, construction: &mut semio_plugin::MediaConstruction, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         match request.as_ref().map(|request| request.port.as_str()) {
             Some("image:out") => media_export::Export::admit(request, output, construction, cx),
+            Some(crate::file_transfer::weather::PORT) => crate::file_transfer::weather::Export::<EditorApp<Self>>::admit(request, output, construction, cx),
             Some(semio_plugin::native_snapshot_export::SNAPSHOT_PACK_PORT) | None => semio_plugin::native_snapshot_export::NativeSnapshotPackExportJob::<EditorApp<Self>>::admit_original(request, output, construction, cx),
             _ => Err(semio_framework_value::ValueError::invariant("energy media port has no producer").into()),
         }

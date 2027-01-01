@@ -1,0 +1,9 @@
+# Camera orbit and selection
+
+World3dHost now remembers whether a contact travelled beyond the click tolerance at any point in the gesture. On mouse or touch, an orbit that comes back to the press point no longer selects an opening, wall, or empty space on release. The same guard covers projected release picks, mesh clicks, and background clicks. Mouse motion outside the viewport is observed under the original pointer release owner. A fresh primary press resets the decision.
+
+The three mounted renderer preview and focus suites passed in `20261231T185441909Z-82711-xo8wcm`, including four fixture rows for returned mouse and touch travel, outside motion, and a quiet tap. The tests dispatch pointer events through the actual host, using its mocked WebGL seam, and require a subsequent independent tap to select normally. SQLite independently classified all four paths in `20261231T184922393Z-91565-gal74z`.
+
+The first renderer run stopped before executing tests because the keyboard dock lookup module was missing. Restoring the scoped active-tab and panel lookup exposed the missing command form ID module and two missing focus fixtures. Both production owners are mounted again. Existing form IDs, the required-field issue row, and its disabled Execute state pass all 34 command tests in `20261231T185702167Z-22251-4yfykg`. The real focus suites check reused window and panel IDs across separate shells, mounted Mode docks, and stale row ownership.
+
+Browser receipt version 25 requires the trusted mobile orbit and pinch to preserve selection after each gesture. The 30 independent acceptance and payload tests passed `20261231T185633754Z-14118-qhcqfg`, the current publisher cut passed `20261231T185537438Z-98401-3dwcsz`, and the isolated stager passed `20261231T185633934Z-14119-7n991u`. The Pages candidate and its native/browser verification are still pending.

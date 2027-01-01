@@ -473,6 +473,10 @@ pub struct World3dSceneSelectionRecord {
     /// ⚡️ `selection_json.gumballLiveDispatch` — React's `WorldSelectionRecord.gumballLiveDispatch`.
     #[serde(default)]
     pub gumball_live_dispatch: Option<bool>,
+    #[serde(default)]
+    pub gumball_cumulative: bool,
+    #[serde(default)]
+    pub gumball_grab: bool,
     /// 🧭️ `selection_json.gumballFrame` — React's `WorldSelectionRecord.gumballFrame`.
     #[serde(default)]
     pub gumball_frame: Option<[f32; 4]>,
@@ -917,6 +921,7 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
         || instance_hover_changed || selection_state.component_ids!=component_ids || selection_state.component_selection_ids!=record.component_selection_ids
         || selection_state.hovered_component_object_id!=hovered_object || selection_state.hovered_component_mode!=hovered_mode || selection_state.hovered_component_id!=hovered_id
         || selection_state.active_object_id!=record.active_object_id || gumball_state.gumball_config!=record.gumball_config || gumball_state.gumball_live_dispatch!=record.gumball_live_dispatch.unwrap_or(false)
+        || gumball_state.gumball_cumulative != record.gumball_cumulative || gumball_state.gumball_grab != record.gumball_grab
         || gumball_state.gumball_frame!=record.gumball_frame.unwrap_or([0.0, 0.0, 0.0, 1.0])
         || selection_state.marquee_visible_only!=record.marquee_visible_only || selection_state.double_click_action!=record.double_click_action
         || record.method.as_ref().is_some_and(|method|selection_state.selection_method!=*method) || record.granularity.as_ref().is_some_and(|granularity|selection_state.granularity!=*granularity)
@@ -983,6 +988,8 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
     }
     gumball_state.gumball_config = record.gumball_config;
     gumball_state.gumball_live_dispatch = record.gumball_live_dispatch.unwrap_or(false);
+    gumball_state.gumball_cumulative = record.gumball_cumulative;
+    gumball_state.gumball_grab = record.gumball_grab;
     gumball_state.gumball_frame = record.gumball_frame.unwrap_or([0.0, 0.0, 0.0, 1.0]);
     selection_state.marquee_visible_only = record.marquee_visible_only;
     selection_state.double_click_action = record.double_click_action;

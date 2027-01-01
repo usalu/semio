@@ -3,14 +3,15 @@
 use semio_s_artifact_stdio_zip::schema::snapshot::{ZipEntry, ZipEntryMetadata};
 use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::{close_zip_directory, crc32, encode_zip, open_zip_directory, plan_zip_entry};
 use semio_s_artifact_stdio_zip::ZipSnapshot;
+pub(super) use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::portable_catalog;
 use std::collections::BTreeMap;
 
-pub const PUZZLE3D_MANIFEST_BYTES: usize = 256 * 1024;
+pub const PUZZLE3D_MANIFEST_BYTES: usize = portable_catalog::MANIFEST_3D_BYTES;
 pub const BLOCK5D_SCHEMA: &str = "block5d.catalog.geometry.bundle.v1";
-pub const MAX_BYTES: usize = 3 * 1024 * 1024;
+pub const MAX_BYTES: usize = portable_catalog::BUFFERED_ARCHIVE_BYTES;
 pub const MAX_INLINE_GLB_BYTES: usize = 750_000;
 pub const MAX_ARCHIVE_GLB_BYTES: usize = MAX_BYTES;
-pub const MAX_SOURCES: usize = 32;
+pub const MAX_SOURCES: usize = portable_catalog::MESH_COUNT;
 pub const JSON_ENTRY: &str = "catalog.json";
 pub const GLB_DATA_PREFIX: &str = "data:model/gltf-binary;base64,";
 const REFERENCE_PREFIX: &str = "semio-catalog:";

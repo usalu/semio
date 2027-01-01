@@ -4,6 +4,8 @@ import { Document, NodeIO } from "@gltf-transform/core";
 import { KHRTextureTransform, type Transform } from "@gltf-transform/extensions";
 import { validateBytes } from "gltf-validator";
 import sharp from "sharp";
+import { Box3, Matrix4, Vector3 } from "three";
+import focus from "./pages-stroke-focus.json";
 
 const fixturePath = resolve("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🧶️surface-material/🧫️fixtures/stroke-textures.json");
 const textureTransform = "KHR_texture_transform";
@@ -41,8 +43,8 @@ export async function makeTexturedStrokes() {
       .setAttribute("TEXCOORD_1", accessor("VEC2", Array.from({ length: count }, () => fixture.uv1s).flat()));
   };
   const mesh = doc.createMesh("Textured strokes")
-    .addPrimitive(primitive(0, [-0.7, 0.1, 0, -0.5, 0.2, 0, -0.35, 0.05, 0]))
-    .addPrimitive(primitive(1, [0.1, -0.25, 0, 0.8, 0.25, 0]));
+    .addPrimitive(primitive(0, focus.points))
+    .addPrimitive(primitive(1, focus.lines));
   const name = "Textured points and lines";
   const scene = doc.createScene().addChild(doc.createNode(name).setMesh(mesh));
   doc.getRoot().setDefaultScene(scene);
@@ -68,5 +70,15 @@ export async function makeTexturedStrokes() {
   };
   const glb = await io.writeBinary(doc);
   await verify(glb);
-  return { glb, name, verify };
+  const frame = new Matrix4().makeRotationX(Math.PI / 2);
+  const bounds = new Box3();
+  for (const vertices of [focus.points, focus.lines]) {
+    const values = Float32Array.from(vertices);
+    for (let at = 0; at < values.length; at += 3) bounds.expandByPoint(new Vector3(values[at], values[at + 1], values[at + 2]).applyMatrix4(frame));
+  }
+  for (const [actual, expected] of [[bounds.min.toArray(), focus.sceneBounds[0]!], [bounds.max.toArray(), focus.sceneBounds[1]!]] as const) {
+    actual.forEach((value, axis) => assert.ok(Math.abs(value - expected[axis]!) < 1e-6));
+  }
+  const focusTarget = bounds.getCenter(new Vector3()).toArray();
+  return { glb, name, verify, focusTarget, baseBytes };
 }

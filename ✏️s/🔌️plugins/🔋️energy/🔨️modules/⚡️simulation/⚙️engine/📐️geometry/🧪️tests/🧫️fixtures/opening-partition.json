@@ -1,0 +1,300 @@
+{
+  "cases": [
+    {
+      "name": "different-families-same-id",
+      "host": {
+        "min": [
+          0,
+          0
+        ],
+        "max": [
+          4,
+          3
+        ]
+      },
+      "openings": [
+        {
+          "family": 0,
+          "id": 1,
+          "bounds": {
+            "min": [
+              0,
+              0
+            ],
+            "max": [
+              1,
+              2
+            ]
+          },
+          "area": 2
+        },
+        {
+          "family": 1,
+          "id": 1,
+          "bounds": {
+            "min": [
+              2,
+              1
+            ],
+            "max": [
+              3,
+              2
+            ]
+          },
+          "area": 1
+        }
+      ],
+      "gross": 12,
+      "net": 9
+    },
+    {
+      "name": "touching",
+      "host": {
+        "min": [
+          0,
+          0
+        ],
+        "max": [
+          4,
+          3
+        ]
+      },
+      "openings": [
+        {
+          "family": 0,
+          "id": 1,
+          "bounds": {
+            "min": [
+              0,
+              0
+            ],
+            "max": [
+              1,
+              1
+            ]
+          },
+          "area": 1
+        },
+        {
+          "family": 1,
+          "id": 2,
+          "bounds": {
+            "min": [
+              1,
+              0
+            ],
+            "max": [
+              2,
+              1
+            ]
+          },
+          "area": 1
+        }
+      ],
+      "gross": 12,
+      "net": 10
+    },
+    {
+      "name": "full-cover",
+      "host": {
+        "min": [
+          0,
+          0
+        ],
+        "max": [
+          4,
+          3
+        ]
+      },
+      "openings": [
+        {
+          "family": 1,
+          "id": 2,
+          "bounds": {
+            "min": [
+              0,
+              0
+            ],
+            "max": [
+              4,
+              3
+            ]
+          },
+          "area": 12
+        }
+      ],
+      "gross": 12,
+      "net": 0
+    },
+    {
+      "name": "overlap",
+      "host": {
+        "min": [
+          0,
+          0
+        ],
+        "max": [
+          4,
+          3
+        ]
+      },
+      "openings": [
+        {
+          "family": 0,
+          "id": 1,
+          "bounds": {
+            "min": [
+              0,
+              0
+            ],
+            "max": [
+              2,
+              2
+            ]
+          },
+          "area": 4
+        },
+        {
+          "family": 1,
+          "id": 2,
+          "bounds": {
+            "min": [
+              1,
+              1
+            ],
+            "max": [
+              3,
+              2
+            ]
+          },
+          "area": 2
+        }
+      ],
+      "error": "overlap"
+    },
+    {
+      "name": "outside",
+      "host": {
+        "min": [
+          0,
+          0
+        ],
+        "max": [
+          4,
+          3
+        ]
+      },
+      "openings": [
+        {
+          "family": 1,
+          "id": 3,
+          "bounds": {
+            "min": [
+              3,
+              0
+            ],
+            "max": [
+              5,
+              1
+            ]
+          },
+          "area": 2
+        }
+      ],
+      "error": "outside"
+    },
+    {
+      "name": "duplicate",
+      "host": {
+        "min": [
+          0,
+          0
+        ],
+        "max": [
+          4,
+          3
+        ]
+      },
+      "openings": [
+        {
+          "family": 1,
+          "id": 4,
+          "bounds": {
+            "min": [
+              0,
+              0
+            ],
+            "max": [
+              1,
+              1
+            ]
+          },
+          "area": 1
+        },
+        {
+          "family": 1,
+          "id": 4,
+          "bounds": {
+            "min": [
+              1,
+              0
+            ],
+            "max": [
+              2,
+              1
+            ]
+          },
+          "area": 1
+        }
+      ],
+      "error": "duplicate"
+    },
+    {
+      "name": "invalid-area",
+      "host": {
+        "min": [
+          0,
+          0
+        ],
+        "max": [
+          4,
+          3
+        ]
+      },
+      "openings": [
+        {
+          "family": 1,
+          "id": 5,
+          "bounds": {
+            "min": [
+              0,
+              0
+            ],
+            "max": [
+              1,
+              2
+            ]
+          },
+          "area": 3
+        }
+      ],
+      "error": "area"
+    },
+    {
+      "name": "empty",
+      "host": {
+        "min": [
+          0,
+          0
+        ],
+        "max": [
+          4,
+          3
+        ]
+      },
+      "openings": [],
+      "gross": 12,
+      "net": 12
+    }
+  ]
+}

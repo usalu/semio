@@ -2,25 +2,29 @@
  * Each row imports its exact sample, edits the declared native control, proves exported undo/redo,
  * saves with a durable kept UUID acknowledgment, closes, reopens that UUID before and after reload,
  * compares edited content, and verifies refusal preserves both the document and its windows.
- * run --serve <url> --out <ticket generated directory> [--only <artifact,…>] --entry natural-file|authored-example --locale en|de
+ * run [--serve <url> | --candidate <folder> --receipt-sha256 <digest>] --out <ticket generated directory> [--only <artifact,…>] --entry natural-file|authored-example --locale en|de
  * @see ../🧫️fixtures/🔣️.json */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { Browser, Download, FileChooser, Page } from "playwright";
-import { PLAYWRIGHT_MODULE_SPECIFIER } from "../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+import { browserLaunchOptionsV1, launchBrowserV1 } from "../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { ensureRepositoryBrowserPathV1 } from "../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🟦️.ts";
 import { FAULT, NOISE, awaitBeacon, click, clickCommandRow, clickUncovered, dismissIntroduction, fillStagedArgument, mutateUndoRedo, raiseHistory, readShell, seatLocale, unfoldActionsRail, windowIds, withDevServe, witness } from "@semio-tech/framework-os-dev/testing/program-matrix";
 import { REPO_ROOT, hexBytes, readMatrix, resolveSample, selectEditorProgram, type AcceptanceRow } from "../📇️matrix/🟦️.ts";
-import { judgeBytes, persistedContent } from "../🔬️oracles/🟦️.ts";
+import { exactExportTextChange, judgeBytes, persistedContent } from "../🔬️oracles/🟦️.ts";
 import { detailsControlSelector } from "./🎯️details/🟦️.ts";
-import {validateJourneyOutput,parseEntryMode,parseJourneyLocale,assertActualLocale,assertSeatedLocale,selectJourneyRows,assertOwnedProgram,type EntryMode} from "./🚪️entry/🟦️.ts";
+import { nativeMeshDrawnV1 } from "./🧊️mesh.ts";
+import { journeyDockControlV1 } from "./⚓️dock.ts";
+import { parseJourneySiteV1, withReceiptSiteV1 } from "./🌐️candidate.ts";
+import { nativeProgramOwnersV1, NATIVE_PROGRAM_TAB, type ObservedProgramV1 } from "./🪪️owner.ts";
+import {validateJourneyOutput,parseEntryMode,parseJourneyLocale,assertActualLocale,assertSeatedLocale,selectJourneyRows,assertOwnedProgram,ownedJourneyWindow,type EntryMode} from "./🚪️entry/🟦️.ts";
 
 //#region 🔖️Report
 export type StepVerdict = Readonly<{ status: "pass" | "fail" | "skipped"; detail: string }>;
 export const STEPS = ["open", "render", "edit", "save", "close", "reopen", "reload-reopen", "export", "invalid"] as const;
 export type StepName = (typeof STEPS)[number];
 export type RowReport = { entry:EntryMode; artifact: string; batch: string; kind: string; steps: Partial<Record<StepName, StepVerdict>>; faults: string[]; pass: boolean };
-export type JourneyReport = { entry:EntryMode; actualLocale?:string; baseUrl: string; tag: string; locale: string; started: string; finished?: string; rows: RowReport[]; fatal?: string };
+export type JourneyReport = { entry:EntryMode; actualLocale?:string; baseUrl: string; candidateReceiptSha256?: string; tag: string; locale: string; started: string; finished?: string; rows: RowReport[]; fatal?: string };
 
 /** 📋️ Markdown matrix: one line per artifact, one column per step. */
 export function journeyTable(report: JourneyReport): string {
@@ -38,10 +42,12 @@ const ok = (detail: string): StepVerdict => ({ status: "pass", detail });
 const no = (detail: string): StepVerdict => ({ status: "fail", detail });
 const skipped = (detail: string): StepVerdict => ({ status: "skipped", detail });
 
-async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:EntryMode, outDir: string, faults: string[], refusals: string[], downloads: Download[], choosers: PickerState, steps: Partial<Record<StepName, StepVerdict>> = {}, signal: AbortSignal = new AbortController().signal): Promise<Partial<Record<StepName, StepVerdict>>> {
+async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:EntryMode, candidate: boolean, outDir: string, faults: string[], refusals: string[], downloads: Download[], choosers: PickerState, steps: Partial<Record<StepName, StepVerdict>> = {}, signal: AbortSignal = new AbortController().signal): Promise<Partial<Record<StepName, StepVerdict>>> {
   const faultMark = faults.length;
   const notices = (): Promise<string[]> => page.evaluate(() => (window as unknown as { __stdioAcceptanceNotices: string[] }).__stdioAcceptanceNotices ?? []);
-  const programs = await page.evaluate(() => ((window as unknown as { __semioOsCatalogProbe?: { programs: Program[] } }).__semioOsCatalogProbe?.programs ?? []) as Program[]);
+  const programs = candidate
+    ? row.plugin === null ? [] : [{ pluginId: row.plugin, appId: row.ownerApp }]
+    : await page.evaluate(() => (window as unknown as { __semioOsCatalogProbe?: { programs: Program[] } }).__semioOsCatalogProbe?.programs ?? []);
   const program = selectEditorProgram(row, programs);
   const openProgram = async (): Promise<string | null> => {
     const before = await windowIds(page);
@@ -51,7 +57,7 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     const input = page.locator("[role='dialog'] [data-slot='command-input']").first();
     await input.waitFor({ state: "visible", timeout: 15_000 }).catch(() => undefined);
     if ((await input.count()) === 0) return "command palette never opened";
-    await input.fill(row.artifact);
+    await input.fill(row.kind.startsWith("s.stdio.") ? row.kind.slice("s.stdio.".length) : row.artifact);
     const item = page.locator(`[data-slot="command-item"][data-command-item-id="spawn.${program!.pluginId}.${program!.appId}"]`).first();
     await item.waitFor({ state: "visible", timeout: 8_000 }).catch(() => undefined);
     if ((await item.count()) === 0) { await page.keyboard.press("Escape"); return `no palette row spawn.${program!.pluginId}.${program!.appId}`; }
@@ -76,7 +82,11 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     return painted ? null : `no owned document body painted (${ids.join(",")})`;
   };
   const closeNewest = async (ids: readonly string[]): Promise<string[]> => {
-    for (const id of ids) await page.evaluate((windowId) => { const tab = [...document.querySelectorAll('[data-slot="mode-dock-tab"]')].find((element) => element.getAttribute("data-window-id") === windowId); const button = tab?.querySelector('[data-slot="mode-dock-tab-close"]') ?? tab?.parentElement?.querySelector('[data-slot="mode-dock-tab-close"]'); if (button instanceof HTMLElement) button.click(); }, id);
+    for (const id of ids) {
+      signal.throwIfAborted();
+      const button = page.locator(journeyDockControlV1(id, "close")).first();
+      if (await button.count()) await button.click({ timeout: 15_000 });
+    }
     const deadline = Date.now() + 35_000;
     while (Date.now() < deadline && (await windowIds(page)).some((id) => ids.includes(id))) { signal.throwIfAborted(); await page.waitForTimeout(250); }
     return (await windowIds(page)).filter((id) => ids.includes(id));
@@ -104,10 +114,26 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     if ((await railIds()).includes(verb)) await clickUncovered(page, `[data-slot="window-action-pane"] [id="action.${verb}"]`);
     else if (await clickCommandRow(page, verb) === "absent") throw new Error(`no ${verb} command in the owner editor`);
   };
-  const spawnedPrograms = (): Promise<(Program & { id: string })[]> => page.evaluate(() => (window as unknown as { __semioOsCatalogProbe?: { spawned: (Program & { id: string })[] } }).__semioOsCatalogProbe?.spawned ?? []);
+  const spawnedPrograms = (): Promise<ObservedProgramV1[]> => candidate
+    ? page.locator(NATIVE_PROGRAM_TAB).evaluateAll(nativeProgramOwnersV1)
+    : page.evaluate(() => (window as unknown as { __semioOsCatalogProbe?: { spawned: ObservedProgramV1[] } }).__semioOsCatalogProbe?.spawned ?? []);
   const focusDocument = async (ids: readonly string[]): Promise<void> => {
-    await page.evaluate((owned) => (Array.from(document.querySelectorAll('[data-slot="mode-dock-tab"]')).find((tab) => owned.includes(tab.getAttribute("data-window-id") ?? "")) as HTMLElement | undefined)?.click(), ids);
-    await page.waitForTimeout(250);
+    signal.throwIfAborted();
+    const tab = page.locator(ids.map(id => journeyDockControlV1(id, "activate")).join(",")).first();
+    await tab.waitFor({ state: "visible", timeout: 15_000 });
+    const tabId = await tab.getAttribute("id");
+    if (!tabId) throw new Error("owned dock tab has no identity");
+    await tab.click({ timeout: 15_000 });
+    await page.locator('[id=' + JSON.stringify(tabId) + '][aria-selected="true"]').waitFor({ state: "visible", timeout: 15_000 });
+    signal.throwIfAborted();
+  };
+  const confirmRender = async (ids: readonly string[]): Promise<string | null> => {
+    if (row.meshWindow === undefined) return bodyRendered(ids);
+    const id = ownedJourneyWindow(ids, await spawnedPrograms(), program!, row.meshWindow);
+    await focusDocument([id]);
+    const confirmed = await page.waitForFunction(nativeMeshDrawnV1, id, { timeout: 60_000 }).then(async handle => { await handle.dispose(); return true; }, () => false);
+    signal.throwIfAborted();
+    return confirmed ? null : "no current native mesh draw from " + id;
   };
   const activeKeptDocument = (): Promise<string | null> => page.evaluate(() => document.querySelector('[data-semio-local-document-id][aria-current="true"]')?.getAttribute("data-semio-local-document-id") ?? null);
   const keptDocument = (id: string) => page.locator(`[data-semio-local-document-id=${JSON.stringify(id)}]`).first();
@@ -170,8 +196,8 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
           correctOwner = (await spawnedPrograms()).some((owner) => !beforeOwners.has(owner.id) && owner.pluginId === program!.pluginId && owner.appId === program!.appId);
           if (!correctOwner) await page.waitForTimeout(100);
         }
-        assertOwnedProgram(opened,await spawnedPrograms(),program!);
-        if (!correctOwner) throw new Error(`natural file opened outside declared owner ${program!.appId}`);
+        const openedOwner=assertOwnedProgram(opened,await spawnedPrograms(),program!);
+        if (!correctOwner || beforeOwners.has(openedOwner)) throw new Error(`natural file opened outside declared owner ${program!.appId}`);
         return opened;
       }
       if (events.some((notice) => notice.startsWith("shell.openFile.") || notice.startsWith("shell.documentTransfer.file-open-failed|"))) throw new Error(`natural open refused: ${events.join(" | ")}`);
@@ -202,7 +228,7 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     return bytes;
   };
 
-  if (program === undefined) { steps.open = no(`no #editor program of ${row.kind} in the shell catalog probe (surface ${row.surface})`); return steps; }
+  if (program === undefined) { steps.open = no(`no #editor program of ${row.kind} available to the journey (surface ${row.surface})`); return steps; }
   let opened:string[];
   let entryDetail:string;
   if(entry==="natural-file"){
@@ -246,12 +272,13 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
   const documentId=await activeKeptDocument();
   if(documentId===null||documentId.length===0)throw new Error("document did not attach a kept-document UUID");
   steps.open=ok(`${entryDetail} into ${program.pluginId} ${program.appId}; kept UUID ${documentId}; actual locale ${locale}`);
-  const unpainted = await bodyRendered(opened);
-  steps.render = unpainted === null && faults.length === faultMark ? ok("body painted, no fault") : no(unpainted ?? faults.slice(faultMark).slice(-2).join(" | "));
-  const baseline = persistedContent(await naturalExport("baseline"), row.persistence.comparison);
+  const unpainted = await confirmRender(opened);
+  steps.render = unpainted === null && faults.length === faultMark ? ok(row.meshWindow === undefined ? "body painted, no fault" : "native Mesh window painted current geometry without a fault") : no(unpainted ?? faults.slice(faultMark).slice(-2).join(" | "));
+  const baselineBytes = await naturalExport("baseline");
+  const baseline = persistedContent(baselineBytes, row.persistence.comparison);
   let editedProof: string | null = null;
 
-  const ownedControl = (selector: string) => page.locator(opened.map((id) => `[data-slot="window"][id=${JSON.stringify(id)}] [data-slot="window-body"] ${selector}`).join(",")).first();
+  const ownedControl = (selector: string, ids = opened) => page.locator(ids.map((id) => `[data-slot="window"][id=${JSON.stringify(id)}] [data-slot="window-body"] ${selector}`).join(",")).first();
   let historyRaised = false;
   if (row.edit.mode === "rendered" && (row.edit.verb === "textEdit" || row.edit.verb === "set-page")) {
     const control = ownedControl(row.edit.control ?? ".semio-text-editor-host textarea:not([data-read-only])");
@@ -279,11 +306,14 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
   else if (row.edit.mode === "rendered") {
     const selector = row.edit.path === "details" && row.edit.field && row.edit.valueKind ? detailsControlSelector(row.edit.field, row.edit.valueKind) : row.edit.control;
     if (selector === undefined) throw new Error("rendered edit has no deterministic native control");
-    const control = ownedControl(selector);
+    const target = row.edit.window === undefined ? opened : [ownedJourneyWindow(opened, await spawnedPrograms(), program, row.edit.window)];
+    const control = ownedControl(selector, target);
+    if (row.edit.window !== undefined) await focusDocument(target);
+    await control.waitFor({ state: "visible", timeout: 15_000 });
     const originalValue = await control.inputValue();
     historyRaised = (await raiseHistory(page)) !== "already-open";
     const before = witness(await readShell(page));
-    await control.click({ force: true });
+    await control.click({ force: row.edit.window === undefined });
     await control.fill(row.edit.value ?? "");
     await control.press("Enter");
     await control.blur();
@@ -308,7 +338,9 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     await page.waitForTimeout(500);
   }
   if (steps.edit?.status === "pass") {
-    editedProof = persistedContent(await naturalExport("mutation"), row.persistence.comparison);
+    const editedBytes = await naturalExport("mutation");
+    const exactExport = row.export.textChange === undefined || exactExportTextChange(baselineBytes, editedBytes, row.export.textChange);
+    editedProof = persistedContent(editedBytes, row.persistence.comparison);
     await railIds();
     await clickUncovered(page, '[data-slot="window-action-pane"] [id="action.undo"]');
     await page.waitForTimeout(1_000);
@@ -317,7 +349,7 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     await clickUncovered(page, '[data-slot="window-action-pane"] [id="action.redo"]');
     await page.waitForTimeout(1_000);
     const redone = persistedContent(await naturalExport("redo"), row.persistence.comparison);
-    steps.edit = undone === baseline && redone === editedProof && editedProof !== baseline ? ok(`${steps.edit.detail}; exported undo restores baseline and redo restores edited content`) : no("exported content failed edit/undo/redo round trip");
+    steps.edit = exactExport && undone === baseline && redone === editedProof && editedProof !== baseline ? ok(`${steps.edit.detail}; exported undo restores baseline and redo restores edited content`) : no(exactExport ? "exported content failed edit/undo/redo round trip" : "native export changed bytes outside the declared edit");
   }
   if (steps.edit?.status !== "pass") { steps.save = skipped("no proven edit to persist"); return steps; }
   const saved = await naturalExport("edited");
@@ -330,7 +362,7 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
   steps.close = stuck.length === 0 ? ok("dock tab closed") : no(`still open: ${stuck.join(",")}`);
   if (stuck.length > 0) return steps;
   const reopened = await reopenKept(documentId);
-  const reopenPainted = await bodyRendered(reopened);
+  const reopenPainted = await confirmRender(reopened);
   const reopenedValue = persistedContent(await naturalExport("reopened"), row.persistence.comparison);
   if(entry==="authored-example"){const selector=detailsControlSelector(row.authoredExample!.field,"text");const control=page.locator(reopened.map(id=>`[data-slot="window"][id=${JSON.stringify(id)}] ${selector}`).join(",")).first();if(await control.inputValue()!==row.edit.value)throw new Error("reopened authored document did not retain its exact edited field");}
   steps.reopen = reopenPainted === null && reopenedValue === expected ? ok(`reopened kept UUID ${documentId}; edited content fingerprint ${expected}`) : no(reopenPainted ?? "reopened kept document lost the saved edit");
@@ -346,7 +378,7 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
   }
   const retained = await reopenKept(documentId);
   await focusDocument(retained);
-  const reloadPainted = await bodyRendered(retained);
+  const reloadPainted = await confirmRender(retained);
   const reloadValue = persistedContent(await naturalExport("reloaded"), row.persistence.comparison);
   if(entry==="authored-example"){const selector=detailsControlSelector(row.authoredExample!.field,"text");const control=page.locator(retained.map(id=>`[data-slot="window"][id=${JSON.stringify(id)}] ${selector}`).join(",")).first();if(await control.inputValue()!==row.edit.value)throw new Error("reloaded authored document did not retain its exact edited field");}
   steps["reload-reopen"] = reloadPainted === null && reloadValue === expected && await activeKeptDocument() === documentId ? ok(`same persisted UUID ${documentId} reopened after reload with edited content fingerprint ${expected}`) : no(reloadPainted ?? "restored document identity or saved edit changed");
@@ -376,18 +408,15 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
 }
 
 /** 🧭️ Runs the selected rows against the shell at `baseUrl`. */
-export async function runJourney(options: Readonly<{ baseUrl: string; tag: string; locale: "en"|"de"; entry:EntryMode; only: readonly string[]; batches: readonly string[]; outDir: string; headed: boolean; signal: AbortSignal }>): Promise<JourneyReport> {
+export async function runJourney(options: Readonly<{ baseUrl: string; candidateReceiptSha256?:string; tag: string; locale: "en"|"de"; entry:EntryMode; only: readonly string[]; batches: readonly string[]; outDir: string; headed: boolean; signal: AbortSignal }>): Promise<JourneyReport> {
   const outDir=validateJourneyOutput(REPO_ROOT,options.outDir,options.tag,selectJourneyRows(readMatrix().artifacts,options.entry,options.only));
   mkdirSync(outDir, { recursive: true });
-  const report: JourneyReport = { entry:options.entry, baseUrl: options.baseUrl, tag: options.tag, locale: options.locale, started: new Date().toISOString(), rows: [] };
+  const report: JourneyReport = { entry:options.entry, baseUrl: options.baseUrl, ...(options.candidateReceiptSha256 ? {candidateReceiptSha256:options.candidateReceiptSha256} : {}), tag: options.tag, locale: options.locale, started: new Date().toISOString(), rows: [] };
   const flush = (): void => writeFileSync(join(outDir, "journey.json"), JSON.stringify(report, null, 1));
   ensureRepositoryBrowserPathV1(REPO_ROOT, process.env);
-  const { chromium }: typeof import("playwright") = await import(PLAYWRIGHT_MODULE_SPECIFIER);
   const scratch = resolve(outDir, "browser-tmp");
   mkdirSync(scratch, { recursive: true });
-  const args = ["--use-angle=swiftshader"];
-  if (!options.headed && process.platform === "darwin") args.push("--in-process-gpu", "--disable-accelerated-2d-canvas");
-  const browser: Browser = await chromium.launch({ headless: !options.headed, args, env: { ...process.env, TMPDIR: scratch, TMP: scratch, TEMP: scratch } });
+  const browser: Browser = await launchBrowserV1({ ...browserLaunchOptionsV1(), headless: !options.headed, env: { ...process.env, TMPDIR: scratch, TMP: scratch, TEMP: scratch } });
   const abort = (): void => { void browser.close(); };
   options.signal.addEventListener("abort", abort, { once: true });
   if (options.signal.aborted) abort();
@@ -435,7 +464,7 @@ export async function runJourney(options: Readonly<{ baseUrl: string; tag: strin
       const faultMark = faults.length;
       const entry: RowReport = { entry:options.entry, artifact: row.artifact, batch: row.batch, kind: row.kind, steps: {}, faults: [], pass: false };
       try {
-        entry.steps = await drive(page, row, options.locale, options.entry, outDir, faults, refusals, downloads, choosers, entry.steps, options.signal);
+        entry.steps = await drive(page, row, options.locale, options.entry, options.candidateReceiptSha256 !== undefined, outDir, faults, refusals, downloads, choosers, entry.steps, options.signal);
       } catch (error) {
         entry.steps[STEPS.find((step) => entry.steps[step] === undefined) ?? "open"] = no(`journey threw: ${String(error).split("\n")[0]!.slice(0, 200)}`);
       }
@@ -464,22 +493,24 @@ const flag = (segments: readonly string[], name: string): string | undefined => 
 
 /** 🚪️ CLI entry: `run --serve <url> …`; exits non-zero unless every selected row passes every step. */
 export async function runJourneyCli(segments: readonly string[]): Promise<void> {
-  const serveUrl = flag(segments, "--serve");
-  if (!serveUrl) throw new Error("usage: run --serve <url> --entry natural-file|authored-example --locale en|de --out <dir> [--only <artifact,…>] [--batch A,B] [--tag <t>] [--headed]");
+  const site = parseJourneySiteV1(segments);
   const locale=parseJourneyLocale(flag(segments,"--locale"));
   const entry=parseEntryMode(flag(segments,"--entry"));
   const output=flag(segments,"--out");if(!output)throw new Error("--out must name the ticket generated directory");
   const plannedRows=selectJourneyRows(readMatrix().artifacts,entry,(flag(segments,"--only")??"").split(",").filter(Boolean));
-  validateJourneyOutput(REPO_ROOT,output,flag(segments,"--tag")??`${entry}-${locale}`,plannedRows);
+  const tag=flag(segments,"--tag")??`${entry}-${locale}`;
+  const outDir=dirname(validateJourneyOutput(REPO_ROOT,output,tag,plannedRows));
   const controller = new AbortController();
   process.once("SIGINT", () => controller.abort());
   process.once("SIGTERM", () => controller.abort());
-  await withDevServe(REPO_ROOT, "stdio-artifact-acceptance", { serveUrl, locale, signal: controller.signal, startedAt: new Date() }, async (baseUrl) => {
-    const report = await runJourney({ baseUrl, tag: flag(segments, "--tag") ?? `${entry}-${locale}`, locale, entry, only: (flag(segments, "--only") ?? "").split(",").filter(Boolean), batches: (flag(segments, "--batch") ?? "").split(",").filter(Boolean), outDir: resolve(output), headed: segments.includes("--headed"), signal: controller.signal });
+  const perform = async (baseUrl:string) => {
+    const report = await runJourney({ baseUrl, ...(site.mode==="candidate"?{candidateReceiptSha256:site.receiptSha256}:{}), tag, locale, entry, only: (flag(segments, "--only") ?? "").split(",").filter(Boolean), batches: (flag(segments, "--batch") ?? "").split(",").filter(Boolean), outDir, headed: segments.includes("--headed"), signal: controller.signal });
     const failed = report.rows.filter((row) => !row.pass).map((row) => row.artifact);
     console.log(`[artifact-acceptance] ${report.rows.length - failed.length}/${report.rows.length} artifacts pass${report.fatal ? `; fatal: ${report.fatal}` : ""}${failed.length ? `; failing: ${failed.join(", ")}` : ""}`);
     if (report.fatal || failed.length > 0 || report.rows.length === 0) process.exitCode = 1;
-  });
+  };
+  if(site.mode==="candidate")await withReceiptSiteV1(site.candidate,site.receiptSha256,outDir,controller.signal,perform);
+  else await withDevServe(REPO_ROOT, "stdio-artifact-acceptance", { serveUrl:site.serveUrl, locale, signal:controller.signal, startedAt:new Date() },perform);
 }
 
 if (import.meta.main) await runJourneyCli(process.argv.slice(2).filter((segment, index) => !(index === 0 && segment === "run")));

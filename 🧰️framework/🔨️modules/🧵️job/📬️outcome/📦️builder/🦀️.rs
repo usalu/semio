@@ -52,6 +52,8 @@ impl RetainedPayloadBuilder{
  pub fn original(&self)->Option<&RetainedJobPayload>{self.ready.then(||unsafe{self.original.assume_init_ref()})}
  pub fn published(&self)->Option<&RetainedJobPayload>{if self.sealed{self.original()}else{None}}
  pub fn is_initialized(&self)->bool{self.ready}
+ /// 🪹️ Confirms the initialized original has no published, staged, reserved or incoming payload.
+ pub fn is_pristine_original(&self)->bool{self.ready&&!self.sealed&&self.staged.is_none()&&self.reservation.is_none()&&self.incoming.is_none()&&self.original().is_some_and(RetainedJobPayload::terminal_is_empty)}
  /// 🧲️ Observes this live storage location; moving its enclosing owner changes the observation.
  pub fn native_header_identity(&self)->OriginalPayloadBuilderIdentity{OriginalPayloadBuilderIdentity(self.original.as_ptr()as usize)}
  /// 🏷️ Rebinds only an empty original carrier on one caller-funded metadata turn.

@@ -50,6 +50,25 @@ test("missing and corrupt alias responses fall through to a verified alias", asy
   assert.equal(run.progress.at(-1), result.total);
 });
 
+test("an available verified alias recovers a transient HTTP refusal", async () => {
+  for (const status of fixture.httpFallback.paths) {
+    const run = setup(path => path === fixture.paths[0] ? new Response(null, { status }) : new Response(fixture.body));
+    const result = await fillReleaseV1({ files }, run.options);
+    assert.deepEqual(run.requests, fixture.paths.slice(0, 2), String(status));
+    assert.deepEqual(await Promise.all(run.writes.map(response => response.text())), [fixture.body]);
+    assert.equal(run.progress.at(-1), result.total);
+  }
+});
+
+test("authorization and rate-limit responses stop the alias group", async () => {
+  for (const status of fixture.httpFallback.stop) {
+    const run = setup(path => path === fixture.paths[0] ? new Response(null, { status }) : new Response(fixture.body));
+    await assert.rejects(fillReleaseV1({ files }, run.options), new RegExp("release.fetch-failed " + status));
+    assert.deepEqual(run.requests, fixture.paths.slice(0, 1));
+    assert.equal(run.writes.length, 0);
+  }
+});
+
 test("different decoded identities do not share a transfer", async () => {
   const encoded = identity(gzipSync(payload));
   const alternatives = fixture.alternateBodies.map(body => identity(Buffer.from(body)));
@@ -84,4 +103,70 @@ test("a cancelled publication does not deliver a verified response to its caller
   finish();
   await outcome;
   assert.equal(delivered, 0);
+});
+
+
+test("an equivalent foreground alias reuses verified bytes while the startup cache write is pending", async () => {
+  const aliases = fixture.verifiedOverlap.map(alias => ({ ...alias, ...identity(payload) }));
+  const run = setup(() => new Response(fixture.body));
+  const flights = new Map();
+  let started!: () => void, finish!: () => void;
+  const entered = new Promise<void>(resolve => { started = resolve; });
+  const held = new Promise<void>(resolve => { finish = resolve; });
+  const published = run.options.store.put;
+  run.options.store.put = async (key, response) => {
+    started();
+    await held;
+    return published(key, response);
+  };
+  const first = fillReleaseV1({ files: [aliases[0]!] }, { ...run.options, flights });
+  await entered;
+  const observed: Response[] = [];
+  let available!: () => void;
+  const joined = new Promise<void>(resolve => { available = resolve; });
+  const second = fillReleaseV1({ files: [aliases[1]!] }, {
+    ...run.options, flights,
+    onAvailable: (_file, fresh) => { observed.push(fresh()); available(); },
+    onVerified: (_file, fresh) => observed.push(fresh()),
+  });
+  await joined;
+  finish();
+  await Promise.all([first, second]);
+  assert.deepEqual(run.requests, [aliases[0]!.path]);
+  assert.equal(run.writes.length, 1);
+  assert.deepEqual(observed.map(item => item.headers.get("content-type")), [aliases[1]!.mime, aliases[1]!.mime]);
+  assert.deepEqual(await Promise.all(observed.map(item => item.text())), [fixture.body, fixture.body]);
+  assert.equal(flights.size, 0);
+});
+
+
+test("stored decoded bytes match only releases that admit that exact representation", async () => {
+  const values = new Map<string, Response>();
+  const compressed = identity(gzipSync(payload));
+  const alternatives = fixture.alternateBodies.map(body => identity(Buffer.from(body)));
+  const variants = files.slice(0, 2).map((file, i) => ({ ...file, ...compressed, content: alternatives[i] }));
+  const run = setup(path => new Response(fixture.alternateBodies[fixture.paths.indexOf(path)]));
+  const store = {
+    match: async (key: string) => values.get(key)?.clone(),
+    put: async (key: string, value: Response) => { values.set(key, value); },
+  };
+  for (const file of variants) await fillReleaseV1({ files: [file] }, { ...run.options, store });
+  assert.deepEqual(run.requests, fixture.paths.slice(0, 2));
+  assert.deepEqual(await Promise.all([...values.values()].map(response => response.text())), fixture.alternateBodies);
+});
+
+test("repacking an unchanged decoded asset reuses its verified bytes", async () => {
+  const first = identity(gzipSync(payload, { level: 1 }));
+  const second = identity(gzipSync(payload, { level: 9 }));
+  assert.notEqual(first.sha256, second.sha256);
+  const variants = [first, second].map((encoded, i) => ({ path: fixture.paths[i]!, ...encoded, content: identity(payload) }));
+  const values = new Map<string, Response>();
+  const store = {
+    match: async (key: string) => values.get(key)?.clone(),
+    put: async (key: string, value: Response) => { values.set(key, value); },
+  };
+  const run = setup(() => new Response(payload));
+  for (const file of variants) await fillReleaseV1({ files: [file] }, { ...run.options, store });
+  assert.deepEqual(run.requests, [variants[0]!.path]);
+  assert.deepEqual(await Promise.all([...values.values()].map(response => response.text())), [fixture.body]);
 });

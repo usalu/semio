@@ -483,6 +483,9 @@ export type UiTranslationSchema = {
       readonly example: UiLabelValue;
       readonly noExample: UiLabelValue;
       readonly loadingSurface: UiLabelValue;
+      readonly loadingSurfaceFailed: UiLabelValue;
+      readonly loadingSurfaceCancelled: UiLabelValue;
+      readonly restartSurfaceLoading: UiLabelValue;
       readonly unknownComponent: UiLabelValue;
       readonly extensionUnavailable: UiLabelValue;
       readonly select: UiLabelValue;
@@ -573,6 +576,8 @@ export type UiTranslationSchema = {
     readonly map: UiMapLabels;
     readonly host: {
       readonly boardSurface: UiLabelValue;
+      readonly boardOutline: UiLabelValue;
+      readonly boardOutlineHint: UiLabelValue;
       readonly boardSnapshotRefused: UiLabelValue;
       readonly emptyScene: UiLabelValue;
       readonly diffProgress: UiLabelValue;
@@ -588,7 +593,10 @@ export type UiTranslationSchema = {
       readonly textInputLate: UiLabelValue;
       readonly textInputDiscard: UiLabelValue;
       readonly textInputRetry: UiLabelValue;
+      readonly textInputResume: UiLabelValue;
       readonly textInputCopy: UiLabelValue;
+      readonly textInputCopied: UiLabelValue;
+      readonly textInputCopyFailed: UiLabelValue;
       readonly gestureBar: UiLabelValue;
       readonly gestureAdd: UiLabelValue;
       readonly gestureClear: UiLabelValue;
@@ -675,6 +683,7 @@ export type UiTranslationSchema = {
       readonly iconRenderCancelled: UiLabelValue;
       readonly iconRenderApproximation: UiLabelValue;
       readonly iconRenderNativeBoreFallback: UiLabelValue;
+      readonly iconRenderTextureMaskApproximation: UiLabelValue;
       readonly documentPlaceholder: UiLabelValue;
       readonly languageDocument: UiLabelValue;
       readonly sourcePage: UiLabelValue;

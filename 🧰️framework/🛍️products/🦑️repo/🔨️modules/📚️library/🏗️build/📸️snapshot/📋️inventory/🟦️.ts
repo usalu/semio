@@ -60,7 +60,7 @@ export async function snapshotUnmaterializedEntriesV1(directory:string,entries:R
  return incomplete;
 }
 
-async function observe(request:RequestV1,executable:string,signal:AbortSignal|undefined,compare:((relative:string)=>string|undefined)|undefined,cut?:string,adjustments?:SnapshotAdjustmentsV1,progress?:SnapshotProgressV1):Promise<{entries:Map<string,string>;removed:string[]}|undefined>{
+async function observe(request:RequestV1,executable:string,signal:AbortSignal|undefined,compare:((relative:string)=>string|undefined)|undefined,cut?:string,adjustments?:SnapshotAdjustmentsV1,progress?:SnapshotProgressV1,pathsOnly=false):Promise<{entries:Map<string,string>;paths:Set<string>|undefined;removed:string[]}|undefined>{
  signal?.throwIfAborted();
  const input=JSON.stringify({version:transport.definitions.Request.properties.version.const,...request,cut,...adjustments?.size?{adjustments:[...adjustments]}:{}});
  if(Buffer.byteLength(input)>protocol.maximumRequestBytes)return undefined;
@@ -80,7 +80,7 @@ async function observe(request:RequestV1,executable:string,signal:AbortSignal|un
   }
  }catch(error){clearTimeout(timeout);if(active.aborted)throw active.reason;if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}
  const closed=command.closed;
- const decoder=new StringDecoder("utf8"),entries=new Map<string,string>(),removed:string[]=[];
+ const decoder=new StringDecoder("utf8"),entries=new Map<string,string>(),paths=pathsOnly?new Set<string>():undefined,removed:string[]=[];
  let pending="",bytes=0,rows=0,bulkDirectories=0,ready=false,finished=false,mismatch=false,checked=0;
  function accept(line:string){
   if(!ready){if(line!==(cut?protocol.deltaReady:protocol.ready))throw invalid();ready=true;return;}
@@ -97,9 +97,10 @@ async function observe(request:RequestV1,executable:string,signal:AbortSignal|un
   const [path,size,modified,inode,executable,link]=row;
   if(typeof path!=="string"||!relative(path)||typeof size!=="string"||!unsigned.test(size)||typeof modified!=="string"||!mtime.test(modified)
     ||typeof inode!=="string"||!unsigned.test(inode)||typeof executable!=="boolean"||(link!==null&&typeof link!=="string"))throw invalid();
-  const identity=snapshotIdentityV1(size,modified,inode,executable,link);
-  if(compare&&(checked<16||link!==null)){checked++;if(compare(path)!==identity)mismatch=true;}
-  entries.set(path,identity);
+  const checking=compare&&(checked<16||link!==null);
+  const identity=checking||!paths?snapshotIdentityV1(size,modified,inode,executable,link):undefined;
+  if(compare&&checking){checked++;if(compare(path)!==identity)mismatch=true;}
+  if(paths)paths.add(path);else entries.set(path,identity!);
  }
  try{
   for await(const chunk of command.stdout){
@@ -123,7 +124,7 @@ async function observe(request:RequestV1,executable:string,signal:AbortSignal|un
   if(spawnError)throw spawnError;
   if(code!==0||!finished||pending+decoder.end()!=="")throw invalid();
   profileMarkV1(cut?"snapshot.native-delta.complete":"snapshot.native-enumeration.complete",JSON.stringify({rows,bulkDirectories,...adjustments?.size?{adjusted:adjustments.size}:{}}));
-  return {entries,removed};
+  return {entries,paths,removed};
  }catch(error){
   if(active.aborted)throw active.reason;
   const code=(error as NodeJS.ErrnoException).code;
@@ -142,6 +143,13 @@ export function snapshotNativeFingerprintsV1(request:RequestV1,signal?:AbortSign
  return profilePhaseV1("snapshot.native-enumeration",async()=>(await observe(request,executable,signal,compare,undefined,undefined,progress))?.entries);
 }
 
+
+/** 🧺️ Collects the first occurrence of each validated path without retaining fingerprints. */
+export async function snapshotNativePathsV1(request:RequestV1,signal?:AbortSignal,compare?:(relative:string)=>string|undefined,executable=process.env[protocol.environment],progress?:SnapshotProgressV1):Promise<string[]|undefined>{
+ if(!executable||!isAbsolute(executable))return undefined;
+ const result=await profilePhaseV1("snapshot.native-enumeration",()=>observe(request,executable,signal,compare,undefined,undefined,progress,true));
+ return result&&[...result.paths!];
+}
 
 /** 🌓️ Compares a current physical closure with its leased, closed manifest. */
 export async function snapshotNativeDeltaV1(request:RequestV1,cut:string,signal?:AbortSignal,compare?:(relative:string)=>string|undefined,executable=process.env[protocol.environment],adjustments?:SnapshotAdjustmentsV1,progress?:SnapshotProgressV1):Promise<{todo:string[];gone:string[]}|undefined>{

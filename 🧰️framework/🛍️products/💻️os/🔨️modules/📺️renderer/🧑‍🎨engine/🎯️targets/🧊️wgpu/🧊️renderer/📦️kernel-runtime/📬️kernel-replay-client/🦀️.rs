@@ -189,6 +189,9 @@ impl KernelClient {
             pool: crate::renderer_worker_pool(),
             registry: Arc::downgrade(&self.close_submissions),
             phase: std::sync::atomic::AtomicU8::new(KERNEL_CLOSE_UNADMITTED),
+            retry_woken: std::sync::atomic::AtomicBool::new(false),
+            reservation: std::sync::Mutex::new(None),
+            completion_waker: std::sync::Mutex::new(None),
         });
         reservation.commit()?;
         let handle = KernelCloseHandle { owner };
@@ -206,6 +209,9 @@ impl KernelClient {
             pool: crate::renderer_worker_pool(),
             registry: Arc::downgrade(&self.close_submissions),
             phase: std::sync::atomic::AtomicU8::new(KERNEL_CLOSE_UNADMITTED),
+            retry_woken: std::sync::atomic::AtomicBool::new(false),
+            reservation: std::sync::Mutex::new(None),
+            completion_waker: std::sync::Mutex::new(None),
         });
         reservation.commit()?;
         let handle = KernelCloseHandle { owner };

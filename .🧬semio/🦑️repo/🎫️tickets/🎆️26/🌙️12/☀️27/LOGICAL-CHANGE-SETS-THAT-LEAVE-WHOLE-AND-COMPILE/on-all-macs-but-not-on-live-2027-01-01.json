@@ -1,0 +1,167 @@
+[
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🌦️update-climate/🚫rule/🔣️.mutation.json",
+  "sum": "1c801729121a16ab1f845e486914aa3e9cb15142dae251d07525bde17dd2cf37",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⬆️change-uplift-var-destabilizing/↩️inverse/🦀️.rs",
+  "sum": "fc209715509b09e79cfd9859574e322dc935031be34ac924ed7bd382cf5b3b62",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⬆️change-uplift-var-destabilizing/🔣️.json",
+  "sum": "8bf2e65344098899fd04b891ae76631d64c4856487bb1ece7dbaada77b135625",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⬆️change-uplift-var-destabilizing/🔺️diff/🦀️.rs",
+  "sum": "e54f945013775ce200ac52dc5c6b10159c4f122bcaf0ad54852ddb4bed5b586f",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⬆️change-uplift-var-destabilizing/🦀️.rs",
+  "sum": "3d7a8e54f02d8ae56ceb09f19318e1ccdc20dd5110eb14b39cdcfc0b5384f1b8",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⬆️change-uplift-var-destabilizing/🧬️schema/🔣️.json",
+  "sum": "67e6bb626051cda9b57af7749477ac243a9a2351c1e553cda8b32e289c7b1662",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-horiz-variable/↩️inverse/🦀️.rs",
+  "sum": "b15e4487186f33f938ec2ac5cc29477a2b454afe66c519dc9b721eb9e7380c2e",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-horiz-variable/🔣️.json",
+  "sum": "698345caf36489e40fa5a9af5d85f6d800934a8adc439ded2faf0f4af39c104e",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-horiz-variable/🔺️diff/🦀️.rs",
+  "sum": "d120311e92527dc0cb3b0ea51d766e9b5578e7d44b67842f04df59d8a49a25c9",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-horiz-variable/🦀️.rs",
+  "sum": "d080bffec5273183518927efbf1dffb63cab0e8a5272b16c746496b6bfd38be3",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-horiz-variable/🧬️schema/🔣️.json",
+  "sum": "216910252d70c817af052eaee39a30f44af160e182438544a42b45aa49e478cc",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-moment-variable/↩️inverse/🦀️.rs",
+  "sum": "54bf2be7d6aea3449fa93965eb628d2b11015fcd0143cdb341288c0cb6abc6ce",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-moment-variable/🔣️.json",
+  "sum": "a2f06ddf92dc0c4cadcb30d21bcd91675b9e6a24afe2e2d6efaf32ab09f8b50b",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-moment-variable/🔺️diff/🦀️.rs",
+  "sum": "0ad95897c45bb859337f6be1463cf760d0d9a9ebfcf4fa345f690d771aabdd62",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-moment-variable/🦀️.rs",
+  "sum": "de9d2a757b0a80879c835a750806387f38afcdc7c0a5ba6c53c447c5376de0b8",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-moment-variable/🧬️schema/🔣️.json",
+  "sum": "1f07596a2c34cd1d2d9825ed93e3bc3302c5f82e03cba8a203481b31f373a687",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-vertical-var/🔣️.json",
+  "sum": "2521f721f65917f0ad025c2757a4ae6c2d3fad923cefd48f56b6904c83ddf176",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-vertical-var/🦀️.rs",
+  "sum": "02d9a95a4fd645bc12345e33cad59fc575189b0d0800c183c76f5ce8f977e985",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️change-pile-compression-variable/↩️inverse/🦀️.rs",
+  "sum": "99d990028ae15dd56c08f499b7f9727635b14a1fea41ca3cbd44d0a521b12d9d",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️change-pile-compression-variable/🔣️.json",
+  "sum": "6c74c1cf0205e247d73e50014568e1d2e17f03b5925a2c00fc5401923026e720",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️change-pile-compression-variable/🔺️diff/🦀️.rs",
+  "sum": "207b4999150a715eada7257bf35c11003d2eb8b5611bdf3ce7e5306cae5f4fca",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️change-pile-compression-variable/🦀️.rs",
+  "sum": "3cbfef5d290279bde9a8be29a534fbe308d24b145a2bdf99c944c0f7a13db6fd",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️change-pile-compression-variable/🧬️schema/🔣️.json",
+  "sum": "90924f9a9912c65689eca306641fc1be9c371186696395eb76de770d48d2cf5d",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️change-pile-tension-variable/↩️inverse/🦀️.rs",
+  "sum": "8973bbf26ba95d02938f54f6ec0019168c580579a56e07679b77640274247afa",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️change-pile-tension-variable/🔣️.json",
+  "sum": "b08c9a3552f26b1c34eddda162ebd499cf073e0c9991ba24452ae73dad4631d7",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️change-pile-tension-variable/🔺️diff/🦀️.rs",
+  "sum": "a0a39bfb4f6c365b3cfd24eb3a5303774c11dc5f8aa075eb9f444a2a15e3ae78",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️change-pile-tension-variable/🦀️.rs",
+  "sum": "b1312f097928c1dfaf0e302b7ba6ff767337c68e0b5837f7378d1f945507479f",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️change-pile-tension-variable/🧬️schema/🔣️.json",
+  "sum": "cc014e87c04e703c113f1d1905495da10017c322392bb0ff55ee0abe2ff19ff5",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🖐️handcrafted/🧪️tests/🦀️.rs",
+  "sum": "de052c2bf04cb9bfe313f5c30e0f5f2569d955e19e0046eb9caeb5bb2f017ab7",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/📦️packages/🦀️rust/bins/regenerate_example_assets.rs",
+  "sum": "9ff805ca507cf1c76710da2f5956b1da78e3a6499bef7d32238a3e8ce08b0980",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/✏️change-bridge-correlated-occupancy/✅apply/🔣️.mutation.json",
+  "sum": "0711e2739220e01c554769616d8967368147712c4d1c4497e5115b2fa08eafc6",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️change-bridge-correlated-occupancy/🔣️.json",
+  "sum": "35270a7018b2945d4b93864eb3261641db6b3381f43322063974bab9880a5eac",
+  "journal": []
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️change-bridge-correlated-occupancy/🦀️.rs",
+  "sum": "0ca76649e937cf2de86a9b691383a723ef4b04fe275c930565d4f93d1a057519",
+  "journal": []
+ }
+]

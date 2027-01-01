@@ -8,8 +8,7 @@
 #![allow(async_fn_in_trait)]
 
 #[cfg(feature = "brep")]
-#[path = "🧊️brep/🦀️.rs"]
-pub mod brep;
+pub use semio_s_stdio_brep_preview::brep;
 #[path = "🖊️drawing/🦀️.rs"]
 pub mod drawing;
 #[cfg(feature = "mesh")]

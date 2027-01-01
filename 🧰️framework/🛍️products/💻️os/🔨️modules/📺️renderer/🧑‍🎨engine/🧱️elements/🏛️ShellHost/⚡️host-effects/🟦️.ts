@@ -96,7 +96,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
   const {
     catalog, hostMode, dispatch, historyStore, loadedPlugins,
     session, applyHistoryPatch, leftoverReplaceRefreshBodiesV1, applyLeftoverInteractionView, refreshHistorySnapshot,
-    spacePrograms, liveDialogRef, clipboardFragmentRef, settleOperation, sessionWorkRef, sealedInstancesRef,
+    spacePrograms, clipboardFragmentRef, settleOperation, sessionWorkRef, sealedInstancesRef,
     dropForSealedInstance, dropForRetiredInstance, openSpaceIdRef, openInstanceIdRef, sessionRef, identityRef,
     uiLocaleRef, uiTerminologyRef, showTransientNoticeRef, replayShellOwnedCommandRef, openDocumentRef,
     openResolvedArtifactRef, resolveArtifactOpeningWithActivationRef, spaceArtifactCreationOwnersRef,
@@ -173,7 +173,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         }
         if ("clipboardWrite" in effect) {
           clipboardFragmentRef.current = clipboardWriteFragmentFromEffect(effect);
-          void writeSystemClipboardText(clipboardFragmentRef.current, (notice) => showTransientNoticeRef.current(mediaClipboardNoticeTextV1(notice, uiLocaleRef.current), "warning", mediaClipboardNoticeCodeV1(notice)));
+          void writeSystemClipboardText(clipboardFragmentRef.current, (notice) => showTransientNoticeRef.current(mediaClipboardNoticeTextV1(notice, uiLocaleRef.current), "warning", mediaClipboardNoticeCodeV1(notice)), () => isCurrentEffectOwner(passOwner));
           continue;
         }
         if ("setPanel" in effect) {
@@ -211,7 +211,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("openDialog" in effect) {
-          applyOpenDialogEffect({ shellStateRef, spawnedAppsRef, makeOwnedDialog, liveDialogRef, dispatch, effect, baseSession, effectOrigin });
+          applyOpenDialogEffect({ shellStateRef, spawnedAppsRef, makeOwnedDialog, dispatch, effect, baseSession, effectOwner: passOwner });
           continue;
         }
         if ("publishEvent" in effect && effect.publishEvent.topic === ARTIFACT_REQUEST_TOPIC_V1) {
@@ -253,7 +253,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("iconRenderExport" in effect) {
-          void applyIconRenderExportEffect({ effect, baseSession, notices, uiLocaleRef, showTransientNoticeRef });
+          void applyIconRenderExportEffect({ effect, baseSession, notices, uiLocaleRef, showTransientNoticeRef, current: () => isCurrentEffectOwner(passOwner) });
           continue;
         }
         if ("requestFileOpen" in effect) {

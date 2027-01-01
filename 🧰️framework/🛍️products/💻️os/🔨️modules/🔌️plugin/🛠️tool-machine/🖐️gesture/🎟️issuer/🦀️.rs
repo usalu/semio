@@ -14,7 +14,7 @@ impl<M:Send+'static> GestureOperation<M>{pub fn request_cancellation(&mut self){
 /// 🪙️ Funds one live gesture issuance (empty birth, publication and strong-only handoff) as the sum of its two host limits.
 #[doc(hidden)]
 pub fn gesture_issuance_grant(birth:RetainedCloneGrant,handoff:RetainedCloneGrant)->RetainedCloneGrant{
- RetainedCloneGrant{maximum_items:birth.maximum_items+handoff.maximum_items,maximum_copy_bytes:birth.maximum_copy_bytes+handoff.maximum_copy_bytes,maximum_capacity_bytes:birth.maximum_capacity_bytes+handoff.maximum_capacity_bytes,maximum_release_bytes:birth.maximum_release_bytes+handoff.maximum_release_bytes,maximum_depth:birth.maximum_depth.max(handoff.maximum_depth)}
+ RetainedCloneGrant{maximum_items:birth.maximum_items+handoff.maximum_items+1,maximum_copy_bytes:birth.maximum_copy_bytes+handoff.maximum_copy_bytes+std::mem::size_of::<u64>(),maximum_capacity_bytes:birth.maximum_capacity_bytes+handoff.maximum_capacity_bytes,maximum_release_bytes:birth.maximum_release_bytes+handoff.maximum_release_bytes,maximum_depth:birth.maximum_depth.max(handoff.maximum_depth)}
 }
 
 /// 🧱️ Publishes one actual empty sealed backing for the next live gesture inside the caller's original effect.

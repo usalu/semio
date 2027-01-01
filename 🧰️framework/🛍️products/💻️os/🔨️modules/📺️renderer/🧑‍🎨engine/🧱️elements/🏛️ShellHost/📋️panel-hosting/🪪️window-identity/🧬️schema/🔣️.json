@@ -58,6 +58,24 @@
             }
           }
         ]
+      },
+      "program": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "plugin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "plugin": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
       }
     }
   }

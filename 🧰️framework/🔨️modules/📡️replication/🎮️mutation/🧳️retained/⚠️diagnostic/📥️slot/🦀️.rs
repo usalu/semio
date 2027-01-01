@@ -8,7 +8,7 @@ use std::{mem::{ManuallyDrop, size_of}, task::Poll};
 const WINDOW:usize=1024;
 
 #[derive(Clone,Copy,PartialEq,Eq)]
-enum SourceIdentity { Text((u8,usize,usize)), Number(u64) }
+enum SourceIdentity { Text(semio_framework_value_paged_text::paged_text::TextReadIdentity), Number(u64) }
 
 /// 🔑 Identifies one typed source without storing a borrowed argument in the slot.
 #[derive(Clone,Copy)]

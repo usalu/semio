@@ -82,14 +82,43 @@ fn bounded_file_set_embeds_images_and_refuses_missing_or_escaping_resources() {
     document["images"] = serde_json::json!([{ "uri": "textures/a%20b.png" }]);
     let document = document.to_string();
     let bytes: Vec<u8> = fixture["resources"][0]["bytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
-    let image = [137, 80, 78, 71];
+    let texture: serde_json::Value = serde_json::from_str(include_str!("file-set-texture.json")).unwrap();
+    let image = texture["resources"][1]["bytes"].as_array().unwrap().iter().map(|value| u8::try_from(value.as_u64().unwrap()).unwrap()).collect::<Vec<_>>();
     let files = [GltfCompanionFile { path: "mesh data.bin", bytes: &bytes }, GltfCompanionFile { path: "textures/a b.png", bytes: &image }];
     let limits = GltfFileSetLimits { maximum_files: 3, maximum_total_bytes: document.len() + bytes.len() + image.len() + files.iter().map(|file| file.path.len()).sum::<usize>(), maximum_resolved_bytes: 256 };
     let snapshot = parse_gltf_file_set(document.as_bytes(), &files, limits).unwrap();
-    assert_eq!(snapshot.document.images[0].uri.as_deref(), Some("data:image/png;base64,iVBORw=="));
+    assert!(snapshot.document.images[0].uri.as_deref().unwrap().starts_with("data:image/png;base64,iVBORw0KGgo"));
     assert!(parse_gltf_file_set(document.as_bytes(), &files[..1], limits).is_err());
     let escaping = document.replace("textures/a%20b.png", "%2e%2e/a.png");
     assert!(parse_gltf_file_set(escaping.as_bytes(), &files, GltfFileSetLimits { maximum_total_bytes: usize::MAX, ..limits }).is_err());
+}
+
+#[test]
+fn bounded_file_set_checks_the_selected_image_encoding() {
+    let source: serde_json::Value = serde_json::from_str(include_str!("file-set-texture.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("file-set-image-encoding.json")).unwrap();
+    let resources = source["resources"].as_array().unwrap().iter().map(|entry| {
+        entry["bytes"].as_array().unwrap().iter().map(|byte| u8::try_from(byte.as_u64().unwrap()).unwrap()).collect::<Vec<_>>()
+    }).collect::<Vec<_>>();
+    let limits = GltfFileSetLimits { maximum_files: 3, maximum_total_bytes: 4096, maximum_resolved_bytes: 4096 };
+    for law in fixture.as_array().unwrap() {
+        let path = law["file"].as_str().unwrap();
+        let image = &resources[1][..law["take"].as_u64().map_or(resources[1].len(), |take| take as usize)];
+        let mut document = source["document"].clone();
+        let mut entry = serde_json::json!({ "uri": path });
+        if !law["mime"].is_null() { entry["mimeType"] = law["mime"].clone(); }
+        document["images"][0] = entry;
+        let files = [
+            GltfCompanionFile { path: source["resources"][0]["path"].as_str().unwrap(), bytes: &resources[0] },
+            GltfCompanionFile { path, bytes: image },
+        ];
+        let result = encode_gltf_file_set(document.to_string().as_bytes(), &files, limits, 4096);
+        assert_eq!(result.is_ok(), law["accepted"].as_bool().unwrap(), "{}: {result:?}", law["name"]);
+        if let Ok(glb) = result {
+            let (_, _, images) = gltf::import_slice(&glb).unwrap();
+            assert_eq!(images[0].pixels, source["image"]["rgba"].as_array().unwrap().iter().map(|byte| u8::try_from(byte.as_u64().unwrap()).unwrap()).collect::<Vec<_>>());
+        }
+    }
 }
 
 #[test]

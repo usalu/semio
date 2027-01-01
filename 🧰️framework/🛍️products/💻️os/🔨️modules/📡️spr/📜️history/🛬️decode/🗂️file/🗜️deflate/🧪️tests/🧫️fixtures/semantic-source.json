@@ -1,0 +1,9 @@
+{
+  "prefixByte": 170,
+  "wrongRangeStart": 0,
+  "wrongLengthDelta": 1,
+  "foreignAuthority": [
+    43,
+    8
+  ]
+}

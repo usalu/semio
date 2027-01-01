@@ -12,6 +12,9 @@ use semio_s_artifact_energy_model_snapshot as snapshot;
 use semio_s_plugin_energy_engine_model as model;
 use snapshot::EnergyModelSnapshot;
 
+#[path = "🌧️weather.rs"]
+pub mod weather;
+
 #[path = "../📄️natural-file/🦀️.rs"]
 pub mod natural_file;
 
@@ -52,16 +55,14 @@ fn binary_download(filename: String, mime_type: &str, bytes: &[u8]) -> Effect {
     Effect::DownloadMediaExport { filename, mime_type: mime_type.into(), data: semio_framework_io_base64::base64_standard_encode(bytes), encoding: Some(MEDIA_EXPORT_BASE64_ENCODING.into()) }
 }
 
-/// 📝️ What an EnergyPlus format does not keep of this model.
-fn energyplus_notes(snapshot: &EnergyModelSnapshot, locale: Locale) -> Result<Vec<String>, Fault> {
-    let model = <crate::model::Model as semio_framework_value::FromValue>::from_value(semio_framework_value::ToValue::to_value(&snapshot.model))
-        .map_err(|error| refusal("energy.export.model", format!("The model cannot be read: {error}"), format!("Das Modell kann nicht gelesen werden: {error}")))?;
-    let (_, diagnostics) = export::epjson::encode_model_with_diagnostics(&model);
+/// 📝️ Formats the notices emitted by the same codec that wrote the download.
+fn energyplus_notes(snapshot: &EnergyModelSnapshot, diagnostics: &[semio_framework_diagnostic::notice::Notice], locale: Option<Locale>) -> Vec<String> {
+    let Some(locale) = locale else { return Vec::new() };
     let mut notes: Vec<String> = diagnostics.iter().map(|notice| export::report::line(notice, locale == Locale::De)).collect();
     if snapshot.weather_link.get().is_some() {
         notes.push(say(locale, "the weather link is not part of the file", "die Wetterverknüpfung ist nicht Teil der Datei").into());
     }
-    Ok(notes)
+    notes
 }
 
 const PREVIEW_MAX_RINGS: usize = 1024;
@@ -97,9 +98,10 @@ impl ModelPreview {
     pub(crate) fn advance(&mut self, snapshot: &EnergyModelSnapshot, budget: usize) -> Result<bool, &'static str> {
         use std::fmt::Write;
         let model = snapshot.model.read();
-        let surfaces = model.surfaces.len();
-        let windows = model.fenestrations.len();
-        let total = surfaces.checked_add(windows).and_then(|n| n.checked_add(model.shading_surfaces.len())).ok_or("preview geometry exceeds its limit")?;
+        let windows_start = model.surfaces.len();
+        let doors_start = windows_start.checked_add(model.fenestrations.len()).ok_or("preview geometry exceeds its limit")?;
+        let shades_start = doors_start.checked_add(model.doors.len()).ok_or("preview geometry exceeds its limit")?;
+        let total = shades_start.checked_add(model.shading_surfaces.len()).ok_or("preview geometry exceeds its limit")?;
         if total > PREVIEW_MAX_RINGS { return Err("preview geometry exceeds its limit"); }
         for _ in 0..budget {
             let before = self.svg.len();
@@ -121,7 +123,15 @@ impl ModelPreview {
                 if self.output_bytes > PREVIEW_MAX_OUTPUT { return Err("preview output exceeds its limit"); }
                 continue;
             }
-            let ring = if self.ring < surfaces { &model.surfaces[self.ring].vertices_m } else if self.ring < surfaces + windows { &model.fenestrations[self.ring - surfaces].vertices_m } else { &model.shading_surfaces[self.ring - surfaces - windows].vertices_m };
+            let ring = if self.ring < windows_start {
+                &model.surfaces[self.ring].vertices_m
+            } else if self.ring < doors_start {
+                &model.fenestrations[self.ring - windows_start].vertices_m
+            } else if self.ring < shades_start {
+                &model.doors[self.ring - doors_start].vertices_m
+            } else {
+                &model.shading_surfaces[self.ring - shades_start].vertices_m
+            };
             if self.vertex == 0 {
                 if self.phase == 0 {
                     if ring.len() > PREVIEW_MAX_VERTICES - self.vertices { return Err("preview geometry exceeds its limit"); }
@@ -218,12 +228,14 @@ pub fn export_model(snapshot: &EnergyModelSnapshot, name: &str, format: &str, lo
     let download = match format {
         "svg" => text_download(format!("{stem}.svg"), "image/svg+xml", model_preview(snapshot).map_err(|error| written(&error))?)?,
         "idf" => {
-            notes = locale.map(|locale| energyplus_notes(snapshot, locale)).transpose()?.unwrap_or_default();
-            text_download(format!("{stem}.idf"), "text/plain", export::idf::serialize_bytes(snapshot).map_err(|error| written(&error))?)?
+            let file = export::idf::serialize_noticed(snapshot).map_err(|error| written(&error))?;
+            notes = energyplus_notes(snapshot, &file.notices, locale);
+            text_download(format!("{stem}.idf"), "text/plain", file.value.into_bytes())?
         }
         "epjson" => {
-            notes = locale.map(|locale| energyplus_notes(snapshot, locale)).transpose()?.unwrap_or_default();
-            text_download(format!("{stem}.epjson"), "application/json", export::epjson::serialize_bytes(snapshot).map_err(|error| written(&error))?)?
+            let file = export::epjson::serialize_bytes_noticed(snapshot).map_err(|error| written(&error))?;
+            notes = energyplus_notes(snapshot, &file.notices, locale);
+            text_download(format!("{stem}.epjson"), "application/json", file.value)?
         }
         "json" => text_download(format!("{stem}.json"), "application/json", export::json::serialize_bytes(snapshot).map_err(|error| written(&error))?)?,
         "txt" => text_download(format!("{stem}.energy"), "text/plain", export::txt::serialize_bytes(snapshot).map_err(|error| written(&error))?)?,

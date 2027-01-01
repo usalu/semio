@@ -6,5 +6,6 @@
   { "name": "a pointer action receives the camera that still waits for its quiet time", "steps": [["move"], ["wait", 10], ["flush"], ["wait", 500], ["flush"]], "commits": [[10, true]] },
   { "name": "a queued camera is pushed ahead of the next action", "steps": [["move"], ["wait", 120], ["wait", 30], ["flush"], ["flush"]], "commits": [[120, false], [150, true]] },
   { "name": "losing the window releases the press", "steps": [["down", "surface"], ["move"], ["wait", 200], ["blur"], ["move"], ["wait", 120]], "commits": [[200, true], [320, false]] },
-  { "name": "an abandoned camera never commits", "steps": [["move"], ["abandon"], ["wait", 500], ["flush"]], "commits": [] }
+  { "name": "an abandoned camera never commits", "steps": [["move"], ["abandon"], ["wait", 500], ["flush"]], "commits": [] },
+  { "name": "a stale release cannot flush a newly held drag", "steps": [["down", "surface"], ["move"], ["up"], ["down", "surface"], ["move"], ["wait", 0], ["wait", 500], ["up"], ["wait", 0]], "commits": [[0, true], [500, true]] }
 ]

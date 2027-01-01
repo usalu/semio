@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "canonical explicit axes",
+      "axes": "#59,#900001",
+      "scale": "1.",
+      "axis1": "1.,0.",
+      "axis2": "0.,1.",
+      "origin": "0.,0.E-300",
+      "admitted": true
+    },
+    {
+      "name": "omitted optional axes and scale",
+      "axes": "$,$",
+      "scale": "$",
+      "axis1": "1.,0.",
+      "axis2": "0.,1.",
+      "origin": "0.,-0.",
+      "admitted": true
+    },
+    {
+      "name": "exact unit decimal with exponent",
+      "axes": "#59,$",
+      "scale": "10.0E-1",
+      "axis1": "100.E-2,0.",
+      "axis2": "0.,1.",
+      "origin": "0.,0.",
+      "admitted": true
+    },
+    {
+      "name": "rounds to binary64 one",
+      "axes": "#59,$",
+      "scale": "1.000000000000000000001",
+      "axis1": "1.,0.",
+      "axis2": "0.,1.",
+      "origin": "0.,0.",
+      "admitted": false
+    },
+    {
+      "name": "underflowing nonzero translation",
+      "axes": "#59,$",
+      "scale": "1.",
+      "axis1": "1.,0.",
+      "axis2": "0.,1.",
+      "origin": "0.,1.E-400",
+      "admitted": false
+    },
+    {
+      "name": "reflection",
+      "axes": "#59,#900001",
+      "scale": "1.",
+      "axis1": "1.,0.",
+      "axis2": "0.,-1.",
+      "origin": "0.,0.",
+      "admitted": false
+    },
+    {
+      "name": "original fixture nonidentity scale",
+      "axes": "#59,$",
+      "scale": "48.",
+      "axis1": "1.0,0.",
+      "axis2": "0.,1.",
+      "origin": "0.,0.",
+      "admitted": false
+    }
+  ]
+}

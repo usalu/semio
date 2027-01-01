@@ -6,9 +6,27 @@ use super::*;
 
 //#region ShellInput
 //#region 🫥️HostWindowBlur
-/// 🫥️ Whether the host window lost the system focus since the shell last looked (native winit `Focused(false)`, the browser
-/// page's `window` blur through the `semioWgpuHostWindowBlur` door). A worker cell, so a law's thread owns its own.
-pub static HOST_WINDOW_BLUR_PENDING: semio_renderer_wgpu_contracts::WorkerCell<bool> = semio_renderer_wgpu_contracts::WorkerCell::new(Default::default);
+#[derive(Default)]
+struct HostWindowBlur {
+    pending: bool,
+    generation: u64,
+}
+
+static HOST_WINDOW_BLUR: semio_renderer_wgpu_contracts::WorkerCell<HostWindowBlur> = semio_renderer_wgpu_contracts::WorkerCell::new(Default::default);
+
+/// 🫥️ Reports the blur that the shell still owes to the active program.
+pub fn host_window_blur_is_pending() -> bool {
+    HOST_WINDOW_BLUR.borrow().pending
+}
+
+pub(crate) fn take_host_window_blur() -> bool {
+    std::mem::take(&mut HOST_WINDOW_BLUR.borrow_mut().pending)
+}
+
+/// 🧭️ Records the latest blur even after the shell delivered it to the active program.
+pub fn host_window_blur_generation() -> u64 {
+    HOST_WINDOW_BLUR.borrow().generation
+}
 
 //#endregion 🫥️HostWindowBlur
 //#endregion ShellInput
@@ -181,7 +199,9 @@ pub fn retained_router_owns_pointer(kind: HitKind) -> bool {
 /// ([`ShellState::arm_host_window_blur`]) — what React's pane `onBlur` does when the page loses focus.
 pub fn note_host_window_blur() {
     semio_renderer_wgpu_engine_text::text_editor::end_every_text_editor_typing(semio_renderer_wgpu_engine_registry::engine_surface_registry::TextEditorTypingEnd::Blur);
-    *HOST_WINDOW_BLUR_PENDING.borrow_mut() = true;
+    let mut blur = HOST_WINDOW_BLUR.borrow_mut();
+    blur.pending = true;
+    blur.generation = blur.generation.wrapping_add(1);
 }
 //#endregion 🫥️HostWindowBlur
 //#endregion ShellInput

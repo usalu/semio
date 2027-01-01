@@ -17,8 +17,8 @@ const pending:CompileStateV1=Object.freeze({state:"pending",reason:"pending",pro
 /** ⚖️ What a verdict of the gate means for a release: a stale one says nothing, a red one keeps its problems, marked as compile findings; those of the names check keep their importer. */
 export function compileStateV1(verdict:GateVerdictV1):CompileStateV1{
  if(verdict.kind==="stale")return pending;
- const named=verdict.reason==="names";
- return{state:verdict.kind,reason:verdict.reason,problems:verdict.kind!=="red"?[]:verdict.problems.map(({path,reason})=>({path,reason:`compile:${named?reason:reason.replace(/\s+/gu," ").replaceAll(" <- "," ").slice(0,200)}`}))};
+ const named=verdict.reason==="names"||verdict.reason==="taxonomy"||verdict.reason==="frozen",mark=verdict.reason==="lockUnfit"?"lock":"compile";
+ return{state:verdict.kind,reason:verdict.reason,problems:verdict.kind!=="red"?[]:verdict.problems.map(({path,reason})=>({path,reason:`${mark}:${named?reason:reason.replace(/\s+/gu," ").replaceAll(" <- "," ").slice(0,200)}`}))};
 }
 
 /** 🏷️ How a set that the gate lets go is counted: `passed`, or `unchecked` with why; `undefined` while it stays. */
@@ -27,9 +27,9 @@ export const compileHowV1=(found:CompileStateV1):Readonly<{how:GroupHowV1;reason
 type Answer=CompileStateV1&Readonly<{seen:string;named:readonly string[]}>;
 type Run=Readonly<{members:readonly string[];controller:AbortController;done:Promise<void>;listeners:Set<(event:GateProgressV1)=>void>}>;
 
-/** 🏗️ Opens the compile gate of one worktree over the ports of each set; answers are kept in memory, so a restart asks again. */
-export function compileGateV1(root:string,portsFor:(members:readonly string[])=>GatePortsV1,now:()=>number=Date.now):CompileGateV1{
- const answers=new Map<string,Answer>(),running=new Map<string,Run>(),failed=new Map<string,number>();
+/** 🏗️ Opens the compile gate of one worktree over the ports of each set; answers are kept in memory, so a restart asks again. A gate that `insists` takes no missing verdict for an answer: the set stays `pending` with the cause as its reason and is asked for again. */
+export function compileGateV1(root:string,portsFor:(members:readonly string[])=>GatePortsV1,now:()=>number=Date.now,insists=false):CompileGateV1{
+ const answers=new Map<string,Answer>(),running=new Map<string,Run>(),failed=new Map<string,number>(),causes=new Map<string,string>();
  let listener=():void=>{};
  const digest=(paths:readonly string[]):string=>createHash("sha256").update(JSON.stringify([...paths].sort().map(path=>{try{return [path,createHash("sha256").update(readFileSync(join(root,path))).digest("hex")];}catch{return [path,null];}}))).digest("hex");
  const start=(key:string,members:readonly string[]):void=>{
@@ -39,7 +39,8 @@ export function compileGateV1(root:string,portsFor:(members:readonly string[])=>
    if(signal.aborted)return;
    running.delete(key);
    const found=compileStateV1(verdict),named=found.problems.flatMap(row=>[row.path,...row.reason.split(" <- ").slice(1)]);
-   if(found.state!=="pending")answers.set(key,{...found,named,seen:digest(named)});
+   if(insists&&found.state==="unchecked"&&found.reason!=="uncheckedTaxonomy"){failed.set(key,now());causes.set(key,found.reason);}
+   else if(found.state!=="pending")answers.set(key,{...found,named,seen:digest(named)});
    listener();
   },()=>{if(!signal.aborted){running.delete(key);failed.set(key,now());listener();}});
   running.set(key,{members,controller,done,listeners});
@@ -49,7 +50,8 @@ export function compileGateV1(root:string,portsFor:(members:readonly string[])=>
   if(answer!==undefined&&(answer.state!=="red"||digest(answer.named)===answer.seen))return{state:answer.state,reason:answer.reason,problems:answer.problems};
   answers.delete(key);
   if(run&&!running.has(key)&&now()-(failed.get(key)??-Infinity)>=GATE_POLICY_V1.retryMs)start(key,members);
-  return pending;
+  const reason=causes.get(key);
+  return reason===undefined?pending:{...pending,reason};
  };
  return{
   peek:members=>look(members,true),

@@ -1,13 +1,7 @@
-const readBlobSliceV1 = (blob: Blob, signal: AbortSignal): Promise<ArrayBuffer> => {
-  if (typeof FileReader === "undefined") {
-    let onAbort: (() => void) | undefined;
-    const aborted = new Promise<never>((_, reject) => {
-      onAbort = () => reject(signal.reason ?? new DOMException("The operation was aborted", "AbortError"));
-      signal.addEventListener("abort", onAbort, { once: true });
-    });
-    return Promise.race([blob.arrayBuffer(), aborted]).finally(() => {
-      if (onAbort !== undefined) signal.removeEventListener("abort", onAbort);
-    });
+/** 📖️ Reads one file slice and lets its owning task stop waiting immediately if cancelled. */
+export function readBlobSliceV1(blob: Pick<Blob, "arrayBuffer">, signal: AbortSignal): Promise<ArrayBuffer> {
+  if (typeof FileReader === "undefined" || typeof Blob === "undefined" || !(blob instanceof Blob)) {
+    return awaitAbortableFileWorkV1(signal, () => blob.arrayBuffer());
   }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -37,7 +31,26 @@ const readBlobSliceV1 = (blob: Blob, signal: AbortSignal): Promise<ArrayBuffer> 
       finish({ ok: false, error });
     }
   });
-};
+}
+
+/** 🛑 Stops waiting for a browser file operation while its registered completion can still release resources. */
+export async function awaitAbortableFileWorkV1<T>(signal: AbortSignal, start: () => Promise<T>): Promise<T> {
+  signal.throwIfAborted();
+  const aborted = Promise.withResolvers<never>();
+  const onAbort = () => aborted.reject(signal.reason);
+  signal.addEventListener("abort", onAbort, { once: true });
+  try {
+    const work = Promise.resolve().then(() => {
+      signal.throwIfAborted();
+      return start();
+    });
+    const result = await Promise.race([work, aborted.promise]);
+    signal.throwIfAborted();
+    return result;
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
+}
 
 /** 🌊 Reads one Blob through bounded slices with exact byte progress and cancellation between every
  * slice. The final contiguous owner is admitted before any slice is read. */

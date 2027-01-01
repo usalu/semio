@@ -42,7 +42,7 @@ pub(crate) fn arena_test_gate() -> std::sync::MutexGuard<'static, ()> {
 
 #[path="📊️table-cell-pick/🦀️.rs"]
 mod table_cell_pick;
-pub use table_cell_pick::{table_column_window_key, TableBandAxis, TableCellPick, WindowTableProjection, TABLE_COLUMN_WIDTH_PX, TABLE_ROW_HEADER_WIDTH_PX};
+pub use table_cell_pick::{table_column_window_key, table_pinned_columns, table_pinned_rows, TableBandAxis, TableCellPick, WindowTableProjection, TABLE_COLUMN_WIDTH_PX, TABLE_ROW_HEADER_WIDTH_PX};
 
 #[path = "external-link.rs"]
 mod external_link;

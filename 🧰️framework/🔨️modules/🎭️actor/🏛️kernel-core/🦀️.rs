@@ -74,6 +74,11 @@ impl Kernel {
     pub fn retained_turn_loan(&self,actor:ActorId)->Option<OriginalActorTurnLoan>{self.scheduler.actors.get(&actor).map(|entry|entry.loan)}
     pub fn original_call_work_received(&self,actor:ActorId)->Option<u128>{self.scheduler.actors.get(&actor).map(|entry|entry.actual_received_work)}
 
+    /// 🎫️ Borrows the scheduler's still-issued input without returning its turn.
+    pub fn issued_original_input(&self, actor: ActorId) -> Option<RetainedTurnInput> {
+        self.scheduler.actors.get(&actor).filter(|entry| entry.refused_return.is_none())?.issued
+    }
+
     /// 📥️ Adopts one actual raw export receipt before another input or semantic result is admitted.
     pub fn receive_original_call(&mut self,actor:ActorId,returned:retained_turn::OriginalActorGuestReturn,continuation:bool)->Result<RetainedTurnReceipt,KernelError>{
         let entry=self.scheduler.actors.get_mut(&actor).ok_or(KernelError::UnknownActor)?;

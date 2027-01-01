@@ -8,7 +8,7 @@ import type { WindowLayoutNode } from "@semio-tech/ui-layout";
 import { sessionProgramsV1 } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { flattenPanelTabLeaves } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
-import { applyUiRefreshResponseToCache, buildUiRefreshRequest, mergeRecordPreservingIdentity, treeRefreshRequestsForOwnersV1, refreshTreeOwnersV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { applyUiRefreshResponseToCache, buildUiRefreshRequest, mergeRecordPreservingIdentity, treeRefreshRequestsForOwnersV1, refreshTreeOwnersV1, filterSupersededWindowPagesV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { type SpawnedAppEntry } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { isPluginInstanceRetiredV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { liveInstanceWindowFaultV1 } from "../../🩺️fault/🟦️.ts";
@@ -88,15 +88,25 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
       if (!seedIsCurrent()) return;
       const request = buildUiRefreshRequest({ kind: "full" }, windowKinds, panelTabLeaves, fullViewState, cache);
       if (request) {
-        const ownerRequests = treeRefreshRequestsForOwnersV1(request, owner => treeWindowSchedulerRef.current!.viewStateFields(owner), id => `window:${spawnedWindowInstanceIdV1(spawned.id, id)}`, body => `panel:${spawnedPanelBodyKeyV1(spawned.id, body)}`);
+        const guestWindowByHost = new Map(windowKinds.map(window => [spawnedWindowInstanceIdV1(spawned.id, window.id), window.id]));
+        const ownerRequests = treeRefreshRequestsForOwnersV1(request, owner => {
+          const hostId = owner.startsWith("window:") ? owner.slice("window:".length) : "";
+          const guestId = guestWindowByHost.get(hostId);
+          return treeWindowSchedulerRef.current!.viewStateFields(owner, guestId === undefined ? undefined : { hostId, guestId });
+        }, id => `window:${spawnedWindowInstanceIdV1(spawned.id, id)}`, body => `panel:${spawnedPanelBodyKeyV1(spawned.id, body)}`);
         const response = await refreshTreeOwnersV1(ownerRequests, ownerRequest => plugin.refreshUi(spawned.instanceId, ownerRequest));
         if (!seedIsCurrent()) return;
-        applyUiRefreshResponseToCache(cache, response);
+        const currentFields = (id: string) => {
+          const hostId = spawnedWindowInstanceIdV1(spawned.id, id);
+          return treeWindowSchedulerRef.current!.viewStateFields(`window:${hostId}`, { hostId, guestId: id });
+        };
+        const accepted = ownerRequests.reduce((reply, ownerRequest) => filterSupersededWindowPagesV1(ownerRequest, reply, currentFields), response);
+        applyUiRefreshResponseToCache(cache, accepted);
       }
       const uiByWindowId = Object.fromEntries(windowKinds.map((kind) => [spawnedWindowInstanceIdV1(spawned.id, kind.id), (cache.get(`window:${kind.id}`)?.value as BuiltNode | undefined) ?? pendingWindowUiNode()] as const));
       const spawnedKeyed = <T,>(byGuestWindowId: Readonly<Record<string, T>>): Readonly<Record<string, T>> =>
         Object.fromEntries(windowKinds.flatMap(({ id }) => Object.hasOwn(byGuestWindowId, id) ? [[spawnedWindowInstanceIdV1(spawned.id, id), byGuestWindowId[id]!] as const] : []));
-      const dynamicEngagements = spawnedKeyed(applyProgramUtilitiesV1(cache, app, windowKinds, spawned.id, writeUtilityRegister));
+      const dynamicEngagements = spawnedKeyed(applyProgramUtilitiesV1(cache, app, windowKinds, spawned.id, writeUtilityRegister, declared));
       const dynamicMeasures = spawnedKeyed((cache.get("measures")?.value as Readonly<Record<string, readonly WindowMeasure[]>> | undefined) ?? {});
       publishBuiltNodesV1(builtNodeStoreCacheRef.current, Object.entries(uiByWindowId).map(([windowId, node]) => [`spawned:${windowId}`, node] as const));
       dispatch({ type: "SET_SPAWNED_WINDOW_ACTIVITY", faults: (current) => replace(current, []), value: (current) => replace(current, Object.entries(uiByWindowId).map(([windowId, node]) => [windowId, node.activity] as const)) });

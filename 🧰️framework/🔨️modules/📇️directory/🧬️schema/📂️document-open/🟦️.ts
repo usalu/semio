@@ -2,6 +2,7 @@
 
 import { type DocumentOpenBrowserActorV1 } from "../🌐️browser-actor/🟦️.ts";
 import type { ComponentReceiptV1 } from "../../../🏷️component-receipt/🟦️.ts";
+import { APP_CHANNEL_VERSION } from "../../../🧾️app-channel/🔢️request-sequence/🟦️.ts";
 import { type ArtifactFrontier, type DocumentScope } from "../../../📄️document/🪪️scope/🟦️.ts";
 
 //#region 🔖️Views
@@ -23,7 +24,7 @@ export interface DocumentOpenCatalogV1 {
   generationId: string;
 }
 
-export const DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 = 29;
+export const DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 = APP_CHANNEL_VERSION;
 
 export interface DocumentExecutionProtocolV1 {
   appChannelVersion: typeof DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1;

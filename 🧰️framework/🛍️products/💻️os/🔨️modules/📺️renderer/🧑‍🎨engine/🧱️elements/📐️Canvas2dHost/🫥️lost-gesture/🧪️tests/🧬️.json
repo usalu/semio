@@ -18,11 +18,8 @@
         "items": {
           "enum": [
             "advance:30000",
-            "advance:3000",
             "kept",
-            "lost",
-            "answered-present",
-            "answered-absent"
+            "lost"
           ]
         }
       },

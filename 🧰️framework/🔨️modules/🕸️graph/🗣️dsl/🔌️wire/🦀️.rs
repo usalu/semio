@@ -33,53 +33,63 @@ pub struct WireEdge {
 // #endregion 🔖️WireTypes
 
 // #region 🔖️PropertyBridge
-/// 🌉️ `semio_framework_graph_manifest::PropertyValue` <-> `dsl_core::DslValue` — the two crates'
-/// dynamic-JSON-equivalent literal types are structurally identical, so this is a pure reshape.
+/// 🌉️ Converts containers iteratively and delegates scalar encoding to the value owner.
 fn dsl_value_from_property_value(value: &PropertyValue) -> semio_framework_value::DslValue {
-    match value {
-        PropertyValue::Null => semio_framework_value::DslValue::Null,
-        PropertyValue::Bool(b) => semio_framework_value::DslValue::Bool(*b),
-        PropertyValue::Number(n) => semio_framework_value::DslValue::float(*n),
-        PropertyValue::String(s) => semio_framework_value::DslValue::String(s.clone()),
-        PropertyValue::Array(items) => {
-            let mut out = Vec::with_capacity(items.len());
-            for item in items {
-                out.push(dsl_value_from_property_value(item));
+    use semio_framework_value::{DslValue, ToValue};
+    enum Task<'a> { Value(&'a PropertyValue), Array(usize), Object(Vec<String>) }
+    let mut tasks = vec![Task::Value(value)];
+    let mut values = Vec::new();
+    while let Some(task) = tasks.pop() {
+        match task {
+            Task::Value(PropertyValue::Array(items)) => {
+                tasks.push(Task::Array(items.len()));
+                tasks.extend(items.iter().rev().map(Task::Value));
             }
-            semio_framework_value::DslValue::Array(out)
-        }
-        PropertyValue::Object(map) => {
-            let mut out = Vec::with_capacity(map.len());
-            for (k, v) in map {
-                out.push((k.clone(), dsl_value_from_property_value(v)));
+            Task::Value(PropertyValue::Object(items)) => {
+                tasks.push(Task::Object(items.keys().cloned().collect()));
+                tasks.extend(items.values().rev().map(Task::Value));
             }
-            semio_framework_value::DslValue::Object(out)
+            Task::Value(scalar) => values.push(scalar.to_value()),
+            Task::Array(len) => {
+                let children = values.split_off(values.len() - len);
+                values.push(DslValue::Array(children));
+            }
+            Task::Object(keys) => {
+                let children = values.split_off(values.len() - keys.len());
+                values.push(DslValue::Object(keys.into_iter().zip(children).collect()));
+            }
         }
     }
+    values.pop().expect("property conversion root")
 }
 
-fn property_value_from_dsl_value(value: &semio_framework_value::DslValue) -> PropertyValue {
-    match value {
-        semio_framework_value::DslValue::Null => PropertyValue::Null,
-        semio_framework_value::DslValue::Bool(b) => PropertyValue::Bool(*b),
-        semio_framework_value::DslValue::Number(n) => PropertyValue::Number(n.as_f64()),
-        semio_framework_value::DslValue::String(s) => PropertyValue::String(s.clone()),
-        semio_framework_value::DslValue::Bytes(bytes) => PropertyValue::Array(bytes.iter().map(|byte| PropertyValue::Number(f64::from(*byte))).collect()),
-        semio_framework_value::DslValue::Array(items) => {
-            let mut out = Vec::with_capacity(items.len());
-            for item in items {
-                out.push(property_value_from_dsl_value(item));
+fn property_value_from_dsl_value(value: &semio_framework_value::DslValue) -> Result<PropertyValue, GraphDslError> {
+    use semio_framework_value::{DslValue, FromValue};
+    enum Task<'a> { Value(&'a DslValue), Array(usize), Object(Vec<String>) }
+    let mut tasks = vec![Task::Value(value)];
+    let mut values = Vec::new();
+    while let Some(task) = tasks.pop() {
+        match task {
+            Task::Value(DslValue::Array(items)) => {
+                tasks.push(Task::Array(items.len()));
+                tasks.extend(items.iter().rev().map(Task::Value));
             }
-            PropertyValue::Array(out)
-        }
-        semio_framework_value::DslValue::Object(entries) => {
-            let mut out = PropertyBag::new();
-            for (k, v) in entries {
-                out.insert(k.clone(), property_value_from_dsl_value(v));
+            Task::Value(DslValue::Object(items)) => {
+                tasks.push(Task::Object(items.iter().map(|(key, _)| key.clone()).collect()));
+                tasks.extend(items.iter().rev().map(|(_, value)| Task::Value(value)));
             }
-            PropertyValue::Object(out)
+            Task::Value(scalar) => values.push(PropertyValue::from_value(scalar.clone()).map_err(|error| GraphDslError::UnexpectedToken { expected: "valid property value".into(), found: error.to_string() })?),
+            Task::Array(len) => {
+                let children = values.split_off(values.len() - len);
+                values.push(PropertyValue::Array(children));
+            }
+            Task::Object(keys) => {
+                let children = values.split_off(values.len() - keys.len());
+                values.push(PropertyValue::Object(keys.into_iter().zip(children).collect()));
+            }
         }
     }
+    Ok(values.pop().expect("property conversion root"))
 }
 
 fn properties_to_dsl_object(properties: &PropertyBag) -> semio_framework_value::DslValue {
@@ -90,24 +100,24 @@ fn properties_to_dsl_object(properties: &PropertyBag) -> semio_framework_value::
     semio_framework_value::DslValue::Object(out)
 }
 
-fn properties_from_dsl_value(value: &semio_framework_value::DslValue) -> PropertyBag {
+fn properties_from_dsl_value(value: &semio_framework_value::DslValue) -> Result<PropertyBag, GraphDslError> {
     match value {
         semio_framework_value::DslValue::Object(entries) => {
             let mut out = PropertyBag::new();
             for (k, v) in entries {
-                out.insert(k.clone(), property_value_from_dsl_value(v));
+                out.insert(k.clone(), property_value_from_dsl_value(v)?);
             }
-            out
+            Ok(out)
         }
-        _ => PropertyBag::new(),
+        _ => Ok(PropertyBag::new()),
     }
 }
 // #endregion 🔖️PropertyBridge
 
 // #region 🔖️WireLiteral
-fn render_wire_line(value: &semio_framework_dsl_record::WireValue) -> String {
+fn render_wire_line(value: semio_framework_dsl_record::WireValue) -> String {
     let mut writer = semio_framework_dsl_record::Writer::new();
-    semio_framework_dsl_record::print_shape(&semio_framework_dsl_record::FieldValue::Wire(value.clone()), &semio_framework_dsl_record::Shape::Wire, &mut writer);
+    semio_framework_dsl_record::print_shape(&semio_framework_dsl_record::FieldValue::Wire(value), &semio_framework_dsl_record::Shape::Wire, &mut writer);
     writer.render(semio_framework_dsl_record::JoinMode::Inline)
 }
 
@@ -122,7 +132,7 @@ pub fn wire_literal_from_dag(nodes: &[WireNode], edges: &[WireEdge]) -> String {
             edge_label: semio_framework_dsl_record::WireEdgeLabel::default(),
             properties: properties_to_dsl_object(&node.properties),
         };
-        lines.push(render_wire_line(&value));
+        lines.push(render_wire_line(value));
     }
     for edge in edges {
         let from_kind = nodes.iter().find(|n| n.id == edge.from).map_or("node", |n| n.kind.as_str());
@@ -133,7 +143,7 @@ pub fn wire_literal_from_dag(nodes: &[WireNode], edges: &[WireEdge]) -> String {
             edge_label: semio_framework_dsl_record::WireEdgeLabel::default(),
             properties: properties_to_dsl_object(&edge.properties),
         };
-        lines.push(render_wire_line(&value));
+        lines.push(render_wire_line(value));
     }
     lines.join("\n")
 }
@@ -154,11 +164,11 @@ pub fn dag_from_wire_literal(text: &str) -> Result<(Vec<WireNode>, Vec<WireEdge>
         }
         let value = semio_framework_dsl_record::parse_wire_text(line)?;
         match value.edge {
-            None => nodes.push(WireNode { id: value.from.id, kind: value.from.kind.unwrap_or_else(|| "node".to_string()), port: value.from.port, properties: properties_from_dsl_value(&value.properties) }),
+            None => nodes.push(WireNode { id: value.from.id, kind: value.from.kind.unwrap_or_else(|| "node".to_string()), port: value.from.port, properties: properties_from_dsl_value(&value.properties)? }),
             Some((directed, to)) => {
                 let from_port = value.from.port.ok_or(GraphDslError::EdgeTargetMissingPort)?;
                 let to_port = to.port.ok_or(GraphDslError::EdgeTargetMissingPort)?;
-                edges.push(WireEdge { from: value.from.id, from_port, to: to.id, to_port, directed, properties: properties_from_dsl_value(&value.properties) });
+                edges.push(WireEdge { from: value.from.id, from_port, to: to.id, to_port, directed, properties: properties_from_dsl_value(&value.properties)? });
             }
         }
     }

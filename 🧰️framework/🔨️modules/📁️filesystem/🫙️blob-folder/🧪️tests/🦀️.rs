@@ -511,3 +511,108 @@ fn existing_blob_comparison_reads_only_one_extra_byte() {
     assert!(!super::holds_reader(&b"abcd"[..], b"abc"));
     assert!(!super::holds_reader(&b"abd"[..], b"abc"));
 }
+
+#[test]
+fn exact_blob_fragments_stay_within_the_captured_document() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/exact-fragments.json")).unwrap();
+    let length = contract["length"].as_u64().unwrap() as usize;
+    let input = noise(19, length);
+    let expected_sizes: Vec<usize> = serde_json::from_value(contract["fragments"].clone()).unwrap();
+    let fixture_id = "exact-fragment-document";
+    let owner = NativeBlobBinding {
+        plugin_id: "block".into(), app_id: "editor".into(), instance_id: 379,
+        binding_generation: 88, actor_uri: "local:fragment".into(), document_key: fixture_id.into(),
+    };
+    let folder = Folder::new();
+    let owned = OwnedBlobSource::create(&folder.0).unwrap();
+    let address = owned.write(&input).unwrap();
+    let registration = register_owned_blob_source(owner.clone(), owned.clone()).unwrap();
+    let scope = capture_owned_blob_sources(&owner);
+    let mut other = owner.clone();
+    other.document_key = "wrong-document".into();
+    let foreign = capture_owned_blob_sources(&other);
+    let path = owned.0.folder.path(&address);
+    let mut output = [0; 512];
+    assert_eq!(EXACT_BLOB_FRAGMENT_MAX_BYTES, contract["maximumFragment"].as_u64().unwrap() as usize);
+
+    for row in contract["cases"].as_array().unwrap() {
+        let name = row["name"].as_str().unwrap();
+        fs::write(&path, &input).unwrap();
+        match name {
+            "different document binding" => {
+                assert!(foreign.open_exact_source(0, &address, length).unwrap().is_none());
+                continue;
+            }
+            "short at open" | "long at open" => {
+                let incorrect = if name == "short at open" { length - 1 } else { length + 1 };
+                assert!(matches!(scope.open_exact_source(0, &address, incorrect), Err(BlobError::Malformed(found)) if found == address));
+                continue;
+            }
+            _ => {}
+        }
+        let mut reader = scope.open_exact_source(0, &address, length).unwrap().unwrap();
+        match name {
+            "appended after open" => OpenOptions::new().append(true).open(&path).unwrap().write_all(&[0xAA]).unwrap(),
+            "truncated after open" => OpenOptions::new().write(true).open(&path).unwrap().set_len(length as u64 - 1).unwrap(),
+            _ => {}
+        }
+        let mut bytes = Vec::new();
+        let mut sizes = Vec::new();
+        loop {
+            match reader.read_step(&mut output) {
+                Ok(ExactBlobRead::Bytes(count)) => {
+                    bytes.extend_from_slice(&output[..count]);
+                    sizes.push(count);
+                }
+                Ok(ExactBlobRead::End) => {
+                    assert_eq!(row["expected"], "end", "{row}");
+                    assert_eq!(bytes, input);
+                    assert_eq!(sizes, expected_sizes);
+                    break;
+                }
+                Err(BlobError::Malformed(found)) => {
+                    assert_eq!(row["expected"], "malformed", "{row}");
+                    assert_eq!(found, address);
+                    assert!(matches!(reader.read_step(&mut output), Err(BlobError::Malformed(_))));
+                    break;
+                }
+                Err(error) => panic!("{row}: {error}"),
+            }
+        }
+    }
+
+    fs::write(&path, &input).unwrap();
+    drop(registration);
+    assert!(capture_owned_blob_sources(&owner).is_empty());
+    assert!(scope.open_exact_source(0, &address, length).unwrap().is_some());
+}
+
+#[test]
+fn scoped_preview_reads_exact_durable_bytes_after_private_retirement() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/📥️owned-source.json")).unwrap();
+    let case = fixture["scenarios"].as_array().unwrap().iter().find(|case| case["name"] == "preview-reopen-bounded").unwrap();
+    let binding = NativeBlobBinding { plugin_id: format!("preview-{}", std::process::id()), app_id: "puzzle".into(), instance_id: 7, binding_generation: 1, actor_uri: "actor".into(), document_key: "document".into() };
+    let parent = Folder::new();
+    let private = OwnedBlobSource::create(&parent.0).unwrap();
+    let bytes = case["bytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect::<Vec<_>>();
+    let address = private.write(&bytes).unwrap();
+    let suspect = private.0.folder.path(&address);
+    let registration = register_owned_blob_source(binding.clone(), private).unwrap();
+    let durable = BlobFolder::in_folder(&parent.0.join("saved"));
+    let folders = [durable];
+    let held = capture_owned_blob_sources(&binding);
+    assert_eq!(held.read_with_folders(&address, &folders), Ok(BlobRead::Present(bytes.clone())));
+
+    let over_extent = case["overExtent"].as_u64().unwrap();
+    fs::OpenOptions::new().write(true).open(suspect).unwrap().set_len(over_extent).unwrap();
+    assert_eq!(held.read(&address), Err(BlobError::Extent(over_extent as usize)));
+    assert_eq!(folders[0].write_content(&bytes).unwrap(), hex(&address));
+    assert_eq!(held.read_with_folders(&address, &folders), Ok(BlobRead::Present(bytes.clone())));
+    drop(registration);
+    let mut reopened = binding;
+    reopened.binding_generation += 1;
+    let reopened = capture_owned_blob_sources(&reopened);
+    assert!(reopened.is_empty());
+    assert_eq!(reopened.read(&address), Ok(BlobRead::Pending));
+    assert_eq!(reopened.read_with_folders(&address, &folders), Ok(BlobRead::Present(bytes)));
+}

@@ -34,6 +34,7 @@ export async function runNativeBrowserPackV1(workspace: string, invocation: Scri
   }
   const kind = process.env.SEMIO_RELEASE_KIND ?? "preview";
   if (kind !== "preview" && kind !== "release") throw new Error("Invalid release kind");
+  if (kind === "release" && variant === "stdio-ifc-4x3") throw new Error("IFC direct release requires native component custody");
   const site = releaseSiteV1(variant);
   const control = createIssuedResourceControlV1(invocation, "release:vite-input", 0);
   const candidate = await withReleaseHeldLicencesV1(root, variant, invocation, licences =>

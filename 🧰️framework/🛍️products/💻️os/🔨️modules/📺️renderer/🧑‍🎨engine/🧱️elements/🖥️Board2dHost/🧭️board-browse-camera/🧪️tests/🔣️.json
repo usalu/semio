@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "id": "cursor anchored wheel zoom",
+      "camera": {
+        "x": 12,
+        "y": -3,
+        "zoom": 1.5
+      },
+      "from": {
+        "x": 60,
+        "y": 30
+      },
+      "to": {
+        "x": 60,
+        "y": 30
+      },
+      "viewport": {
+        "w": 200,
+        "h": 100
+      },
+      "scale": 2,
+      "zoom": 3
+    },
+    {
+      "id": "screen-pixel pan at a non-unit zoom",
+      "camera": {
+        "x": -2,
+        "y": 4,
+        "zoom": 0.5
+      },
+      "from": {
+        "x": 5,
+        "y": -7
+      },
+      "to": {
+        "x": 39,
+        "y": 17
+      },
+      "viewport": {
+        "w": 200,
+        "h": 100
+      },
+      "scale": 1,
+      "zoom": 0.5
+    },
+    {
+      "id": "two-contact pan and zoom",
+      "camera": {
+        "x": 40,
+        "y": 20,
+        "zoom": 4
+      },
+      "from": {
+        "x": 80,
+        "y": 60
+      },
+      "to": {
+        "x": 70,
+        "y": 50
+      },
+      "viewport": {
+        "w": 200,
+        "h": 100
+      },
+      "scale": 0.8,
+      "zoom": 3.2
+    }
+  ]
+}

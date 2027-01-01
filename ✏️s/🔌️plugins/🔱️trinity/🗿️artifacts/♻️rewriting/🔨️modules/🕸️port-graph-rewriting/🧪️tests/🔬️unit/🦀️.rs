@@ -55,3 +55,30 @@ fn incremental_indexes_equal_rebuilt_indexes_and_effects_invert() {
         assert_eq!(graph.structural_hash(0), 0);
     }
 }
+
+#[test]
+fn structural_cycles_count_edge_labels_but_not_lineage() {
+    let graph = |label: &str, origin: Option<&str>| PortGraph::from_parts(
+        vec![Node { id: "a".into(), ..Node::default() }, Node { id: "b".into(), ..Node::default() }],
+        vec![Edge { id: "e".into(), label: label.into(), origin: origin.map(str::to_owned), source: Endpoint { node: "a".into(), port: None }, target: Endpoint { node: "b".into(), port: None }, ..Edge::default() }],
+    ).unwrap();
+    use semio_framework_value::{FromValue, ToValue};
+    let encoded = Edge { id: "e".into(), label: "Feed line".into(), origin: Some("e".into()), ..Edge::default() };
+    let value = encoded.to_value();
+    assert_eq!(value.get("label").and_then(|v| v.as_str()), Some("Feed line"));
+    assert_eq!(value.get("origin").and_then(|v| v.as_str()), Some("e"));
+    assert_eq!(Edge::from_value(value).unwrap(), encoded);
+    let empty = Edge::default().to_value();
+    assert!(empty.get("label").is_none() && empty.get("origin").is_none());
+    let left = graph("Feed line", Some("e"));
+    let lineage = graph("Feed line", None);
+    let other = graph("Other", Some("e"));
+    assert_eq!(left.structural_hash(31), lineage.structural_hash(31));
+    assert_ne!(left.structural_hash(31), other.structural_hash(31));
+    let same = |right: &PortGraph| {
+        let mut check = crate::isomorphism::Isomorphism::new(10000, 31);
+        loop { if let (Some(answer), _) = check.tick(&left, right) { break answer; } }
+    };
+    assert!(same(&lineage));
+    assert!(!same(&other));
+}

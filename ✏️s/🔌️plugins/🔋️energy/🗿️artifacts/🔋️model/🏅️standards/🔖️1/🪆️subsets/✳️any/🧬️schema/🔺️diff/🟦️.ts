@@ -2,7 +2,7 @@
 import type {EnergyModel,EnergyModelSnapshot} from "../📸️snapshot/🟦️.ts";
 export interface EnergyModelBranches {
   identity: Pick<EnergyModel,"name"|"version"|"site"|"ground_temperature"|"run_period">;
-  geometry: Pick<EnergyModel,"zones"|"spaces"|"surfaces"|"fenestrations"|"shading_surfaces"|"space_lists"|"thermal_enclosures"|"adjacency_pairs">;
+  geometry: Pick<EnergyModel,"zones"|"spaces"|"surfaces"|"fenestrations"|"doors"|"shading_surfaces"|"space_lists"|"thermal_enclosures"|"adjacency_pairs">;
   materials: Pick<EnergyModel,"materials"|"glazing_materials"|"gas_materials"|"constructions">;
   loads: Pick<EnergyModel,"people"|"lighting"|"equipment"|"infiltrations"|"mechanical_ventilations"|"daylight_zones"|"room_air_models">;
   controls: Pick<EnergyModel,"thermostats"|"humidistats"|"setpoint_managers"|"ideal_loads"|"zone_equipment">;

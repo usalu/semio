@@ -167,3 +167,8 @@ let row=serde_json::json!({"name":"octets-1mib","header":"","canonical":true,"it
 let turns=schedule_mode::<OctetsWire>(&row,None,None,JsonInputPolicy::Canonical);
 assert!(turns<=400,"1 MiB octets took {turns} turns");
 }
+
+#[test]
+fn close_native_receiver_accepts_a_distinct_retained_owner() {
+ let _ = close_native_receiver::<DslValue, Box<DslValue>>;
+}

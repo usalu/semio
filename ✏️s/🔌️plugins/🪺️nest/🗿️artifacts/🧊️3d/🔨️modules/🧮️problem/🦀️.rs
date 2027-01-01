@@ -76,6 +76,65 @@ pub struct Nest3dProblem {
     offsets: Vec<V3>,
 }
 
+/// 🧵️ Retains a document while its target and part kinds are converted between solver turns.
+pub struct Nest3dProblemPreparation {
+    document: std::sync::Arc<Nest3dSnapshot>,
+    parts: Vec<usize>,
+    containers: Vec<usize>,
+    groups: Vec<String>,
+    container_ids: Vec<(String, u32)>,
+    compiled_parts: Vec<SpatialPart>,
+    compiled_containers: Vec<SpatialContainer>,
+}
+
+impl Nest3dProblemPreparation {
+    /// 🆕️ Captures the exact document and deterministic kind order.
+    pub fn new(document: std::sync::Arc<Nest3dSnapshot>) -> Self {
+        let mut parts: Vec<_> = (0..document.parts.len()).collect();
+        parts.sort_by(|&a, &b| document.parts[a].id.cmp(&document.parts[b].id));
+        let mut containers: Vec<_> = (0..document.containers.len()).collect();
+        containers.sort_by(|&a, &b| document.containers[a].id.cmp(&document.containers[b].id));
+        let groups = parts.iter().filter_map(|&i| document.parts[i].group.as_ref()).cloned().collect::<BTreeSet<_>>().into_iter().collect();
+        let container_ids = containers.iter().map(|&i| (document.containers[i].id.clone(), document.containers[i].quantity)).collect();
+        Self { document, parts, containers, groups, container_ids, compiled_parts: Vec::new(), compiled_containers: Vec::new() }
+    }
+
+    /// 📊️ Converted and total authored kinds.
+    pub fn progress(&self) -> (u64, u64) {
+        ((self.compiled_parts.len() + self.compiled_containers.len()) as u64, (self.parts.len() + self.containers.len()) as u64)
+    }
+
+    /// ⏭️ Converts one kind, preserving captured child authority and error order.
+    pub fn advance(&mut self, children: Option<&CapturedLinkedMeshes>) -> Result<bool, Nest3dProblemError> {
+        if self.compiled_containers.len() < self.containers.len() {
+            let source = &self.document.containers[self.containers[self.compiled_containers.len()]];
+            let resolve = |_: LinkedMeshSlot, _: &str| match (&source.shape, children) {
+                (ContainerShape3d::MeshChild { child, .. }, Some(children)) => children.get(LinkedMeshSlot::Container, child).map(|mesh| (mesh.positions.as_slice(), mesh.indices.as_slice())),
+                _ => None,
+            };
+            self.compiled_containers.push(container(source, children.map(|_| &resolve as &MeshResolver<'_>))?);
+        } else if self.compiled_parts.len() < self.parts.len() {
+            let source = &self.document.parts[self.parts[self.compiled_parts.len()]];
+            let resolve = |_: LinkedMeshSlot, _: &str| match (&source.shape, children) {
+                (Shape3d::MeshChild { child }, Some(children)) => children.get(LinkedMeshSlot::Part, child).map(|mesh| (mesh.positions.as_slice(), mesh.indices.as_slice())),
+                _ => None,
+            };
+            let groups: Vec<_> = self.groups.iter().collect();
+            self.compiled_parts.push(part(source, &groups, &self.container_ids, children.map(|_| &resolve as &MeshResolver<'_>))?);
+        }
+        Ok(self.progress().0 == self.progress().1)
+    }
+
+    /// 🏁️ Produces the same document-to-engine mapping after every kind has converted.
+    pub fn finish(self) -> Option<Nest3dProblem> {
+        if self.progress().0 != self.progress().1 { return None; }
+        let rules = rules(&self.document.rules, &self.compiled_containers);
+        let parts = self.parts.iter().map(|&i| (self.document.parts[i].id.clone(), self.document.parts[i].quantity)).collect();
+        let offsets = self.parts.iter().map(|&i| local_offset(&self.document.parts[i].shape)).collect();
+        Some(Nest3dProblem { problem: SpatialProblem { parts: self.compiled_parts, containers: self.compiled_containers, rules }, parts, containers: self.container_ids, offsets })
+    }
+}
+
 fn mesh(positions: &[f64], indices: &[u32]) -> (Vec<V3>, Vec<[u32; 3]>) {
     (positions.chunks_exact(3).map(|v| [v[0], v[1], v[2]]).collect(), indices.chunks_exact(3).map(|t| [t[0], t[1], t[2]]).collect())
 }
@@ -184,6 +243,29 @@ fn balance(limit: semio_s_artifact_nest_3d_mut_any::schema::snapshot::Balance, c
     (largest[0] > 0.0 && largest[1] > 0.0).then(|| Balance { x: limit.max_offset_x / largest[0], y: limit.max_offset_y / largest[1] })
 }
 
+fn rules(source: &Rules3d, containers: &[SpatialContainer]) -> SpatialRules {
+    SpatialRules {
+        clearance: source.clearance,
+        objective: match source.objective {
+            Objective3d::MinimiseExtent => SpatialObjective::MinimiseHeight,
+            Objective3d::MinimiseCount => SpatialObjective::MinimiseContainers,
+            Objective3d::MinimiseCost => SpatialObjective::MinimiseCost,
+            Objective3d::MaximiseValue => SpatialObjective::MaximiseValue,
+            Objective3d::SubsetSum => SpatialObjective::SubsetSum,
+        },
+        min_support: source.min_support_ratio,
+        gravity: source.gravity,
+        balance: source.balance.and_then(|limit| balance(limit, containers)),
+        unload_order: source.lifo_unload,
+        no_interlocking: source.no_interlocking,
+        cavities: source.cavity_nesting,
+        work_limit: source.work_limit,
+        target_volume: source.target_volume,
+        search_lanes: source.search_lanes.unwrap_or(SpatialRules::default().search_lanes),
+        stall_rounds: source.stall_rounds.unwrap_or(SpatialRules::default().stall_rounds),
+    }
+}
+
 fn snapped(value: f64) -> f64 {
     let rounded = (value * SNAP).round() / SNAP;
     if rounded == 0.0 {
@@ -244,29 +326,9 @@ impl Nest3dProblem {
         let groups: Vec<&String> = parts.iter().filter_map(|part| part.group.as_ref()).collect::<BTreeSet<_>>().into_iter().collect();
         let container_ids: Vec<(String, u32)> = containers.iter().map(|c| (c.id.clone(), c.quantity)).collect();
         let compiled: Vec<SpatialContainer> = containers.iter().map(|c| container(c, capture)).collect::<Result<_, _>>()?;
-        let rules = &document.rules;
         let problem = SpatialProblem {
             parts: parts.iter().map(|source| part(source, &groups, &container_ids, capture)).collect::<Result<_, _>>()?,
-            rules: SpatialRules {
-                clearance: rules.clearance,
-                objective: match rules.objective {
-                    Objective3d::MinimiseExtent => SpatialObjective::MinimiseHeight,
-                    Objective3d::MinimiseCount => SpatialObjective::MinimiseContainers,
-                    Objective3d::MinimiseCost => SpatialObjective::MinimiseCost,
-                    Objective3d::MaximiseValue => SpatialObjective::MaximiseValue,
-                    Objective3d::SubsetSum => SpatialObjective::SubsetSum,
-                },
-                min_support: rules.min_support_ratio,
-                gravity: rules.gravity,
-                balance: rules.balance.and_then(|limit| balance(limit, &compiled)),
-                unload_order: rules.lifo_unload,
-                no_interlocking: rules.no_interlocking,
-                cavities: rules.cavity_nesting,
-                work_limit: rules.work_limit,
-                target_volume: rules.target_volume,
-                search_lanes: rules.search_lanes.unwrap_or(SpatialRules::default().search_lanes),
-                stall_rounds: rules.stall_rounds.unwrap_or(SpatialRules::default().stall_rounds),
-            },
+            rules: rules(&document.rules, &compiled),
             containers: compiled,
         };
         Ok(Self { problem, offsets: parts.iter().map(|part| local_offset(&part.shape)).collect(), parts: parts.iter().map(|part| (part.id.clone(), part.quantity)).collect(), containers: container_ids })
@@ -275,6 +337,12 @@ impl Nest3dProblem {
     /// 📋️ The engine problem.
     pub fn problem(&self) -> &SpatialProblem {
         &self.problem
+    }
+
+    /// ⏱️ Keeps the compiled problem's budget in sync after a resident solver accepts a tuning edit.
+    pub fn set_search_budget(&mut self, work_limit: Option<u64>, stall_rounds: u32) {
+        self.problem.rules.work_limit = work_limit;
+        self.problem.rules.stall_rounds = stall_rounds;
     }
 
     /// 🔀️ Where each part and container index of this problem lies in `next`, matched by id.

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ColourPicker } from "../../🟦️.tsx";
 import cases from "./gesture.json";
+import drafts from "./draft-dismissal.json";
 
 afterEach(cleanup);
 
@@ -25,4 +26,26 @@ it.each(cases)("ends the colour preview exactly once on $end", ({ end, reason, c
   expect(onCancel.mock.calls).toEqual(reason ? [[reason]] : []);
   expect(onPick).toHaveBeenCalledTimes(commits);
   if (reason) expect(trigger.textContent?.toLowerCase()).toBe("#ff0000");
+});
+
+
+it.each(drafts.cases)("discards $name on Escape without writing paint", ({ input, submit, invalidBefore }) => {
+  const onPick = vi.fn();
+  const view = render(<ColourPicker id="paint-draft" value={drafts.initial} label="Paint" onPick={onPick} />);
+  const trigger = view.getByRole("button", { name: /Paint/ });
+  fireEvent.click(trigger);
+  const field = view.getByRole("textbox") as HTMLInputElement;
+  const initial = field.value;
+  field.focus();
+  fireEvent.change(field, { target: { value: input } });
+  if (submit) fireEvent.keyDown(field, { key: "Enter" });
+  expect(field.getAttribute("aria-invalid") === "true").toBe(invalidBefore);
+  fireEvent.keyDown(field, { key: "Escape" });
+  expect(view.queryByRole("textbox")).toBeNull();
+  expect(onPick).not.toHaveBeenCalled();
+  fireEvent.click(trigger);
+  const reopened = view.getByRole("textbox") as HTMLInputElement;
+  expect(reopened.value).toBe(initial);
+  expect(reopened.getAttribute("aria-invalid")).toBeNull();
+  expect(view.queryByRole("alert")).toBeNull();
 });

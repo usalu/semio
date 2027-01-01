@@ -1,12 +1,25 @@
 //! 📐️ Budgeted exact tessellation of planar line-bounded topology.
 
-use super::*;
+use std::mem::size_of;
+use semio_framework_3d_brep_curve::Curve3;
+use semio_framework_3d_brep_representation::{arena::{CoedgeId, FaceId, LoopId, ShellId, SolidId}, topology::Body};
+use semio_framework_3d_brep_surface::Surface;
+use semio_framework_3d_brep_vector::{Pnt3, Vec3};
+use semio_framework_mesh_engine::HistoryFoldIndex;
 use semio_framework_3d_brep_spline_trim::{ContourBoundary, ContourSpline};
 use semio_framework_3d_brep_representation::topology::history::PersistentLabel;
 use semio_framework_mesh_engine::{ComponentReferenceTable,MeshData};
 use semio_framework_3d_brep_vector::{Pnt2,predicates::{Orient,orient2d}};
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress as Progress,RetirementDemand,ValueError,ValueRefusalKind};
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
+
+#[path = "🧩️composite-producer/🦀️.rs"]
+mod composite_producer;
+pub use composite_producer::{CompositeFaceProducer, CompositeFaceProducerStep};
+
+#[path = "🧩️composite-solid/🦀️.rs"]
+mod composite_solid;
+pub use composite_solid::CompositeSolidPreview;
 
 const MAXIMUM_CORNERS:usize=200_000;
 const MAXIMUM_TRIANGULATION_EVENTS:usize=8_000_000;
@@ -92,9 +105,9 @@ enum PlanarTurn {Counting,Reserve(usize),Reading,Checking,Writing,Bridging,Clipp
 semio_framework_value::artifact_retire_leaf!(PlanarTurn);
 
 /// 🧾️ One mesh event or an inapplicable preflight before any preview backing was allocated.
-pub(super) enum PlanarPreviewStep {Pending,Unsupported,Ready(MeshData)}
+pub enum PlanarPreviewStep {Pending,Unsupported,Ready(MeshData)}
 
-pub(super) struct PlanarPreview {
+pub struct PlanarPreview {
     root:PlanarPreviewRoot,
     revision:u64,
     deflection:f64,
@@ -158,6 +171,10 @@ fn segment_count(curve:&Curve3,range:(f64,f64),deflection:f64)->Result<Option<us
     };
     let sweep=range.1-range.0;
     if !radius.is_finite()||radius<=0.0||!sweep.is_finite()||sweep<=0.0{return Err(invalid());}
+    if matches!(curve,Curve3::Circle{..}) {
+        return Ok(Some(semio_framework_3d_brep_axial_face_preview::CircularRimPlan::new(
+            radius * 2.0_f64.sqrt(),sweep,deflection,MAXIMUM_CORNERS)?.segments()));
+    }
     let n=(sweep*(radius/(8.0*deflection)).sqrt()).ceil().max(3.0);
     if !n.is_finite()||n>MAXIMUM_CORNERS as f64{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"planar curve exceeds the segment limit"));}
     Ok(Some(n as usize))
@@ -176,7 +193,7 @@ fn own_text(value:&str)->Result<String,ValueError>{
 }
 
 impl PlanarPreview {
-    pub(super) fn new(root:PlanarPreviewRoot,revision:u64,deflection:f64)->Self {
+    pub fn new(root:PlanarPreviewRoot,revision:u64,deflection:f64)->Self {
         Self{root,revision,deflection,walk:Default::default(),ring:None,face_source:None,bridge:PlanarBridges::new(),regions:Vec::new(),ring_start:0,rightmost:0,stage:PlanarTurn::Counting,total_corners:0,total_faces:0,total_holes:0,max_regions:0,max_corners:0,
             corners:Vec::new(),mesh:Default::default(),face:0,label_indices:HistoryFoldIndex::new(),references:Vec::new(),triangulation_events:0,pair:[0,1],normal:Vec3::ZERO,flipped:false,origin:Pnt3::new(0.0,0.0,0.0),u:Vec3::ZERO,v:Vec3::ZERO,
             twice_area:0.0,base:0,cursor:0,candidates:0,remaining:0,probe:None}
@@ -214,9 +231,9 @@ impl PlanarPreview {
 
     fn triangles(&self)->usize{self.total_corners+2*self.total_holes-2*self.total_faces}
 
-    pub(super) fn is_meshing(&self)->bool { !matches!(self.stage,PlanarTurn::Counting) }
+    pub fn is_meshing(&self)->bool { !matches!(self.stage,PlanarTurn::Counting) }
 
-    pub(super) fn demand(&self,body:&Body,members:Option<&[SolidId]>)->Result<RetirementDemand,ValueError>{
+    pub fn demand(&self,body:&Body,members:Option<&[SolidId]>)->Result<RetirementDemand,ValueError>{
         let depths=|label|self.label_indices.next_contains_depth_demand(&label).expect("bounded planar reference depth");
         let mut depth=self.source_depth(body,members)?;
         let (copy_bytes,capacity_bytes)=match self.stage {
@@ -316,7 +333,7 @@ impl PlanarPreview {
     }
 
     /// ⏱️ Advances one original boundary, one allocation, or one triangulation event.
-    pub(super) fn advance(&mut self,body:&Body,root:PlanarPreviewRoot,members:Option<&[SolidId]>,revision:u64,grant:RetainedCloneGrant)
+    pub fn advance(&mut self,body:&Body,root:PlanarPreviewRoot,members:Option<&[SolidId]>,revision:u64,grant:RetainedCloneGrant)
         ->Result<(PlanarPreviewStep,Progress),ValueError>{
         if self.root!=root || self.revision!=revision {return Err(ValueError::invariant("planar preview source changed"));}
         let demand=self.demand(body,members)?;
@@ -366,7 +383,7 @@ impl PlanarPreview {
                             else{
                                 let i=if coedge.forward{ring.segment}else{segments-ring.segment};
                                 let (lo,hi)=edge.range;
-                                (curve.eval(lo+(hi-lo)*i as f64/segments as f64),None)
+                                (curve.eval(semio_framework_3d_brep_axial_face_preview::circular_rim_parameter(lo,hi,i,segments).ok_or_else(invalid)?),None)
                             };
                             ring.segment+=1;
                             (1,ring.segment==segments,Some((point,vertex)))

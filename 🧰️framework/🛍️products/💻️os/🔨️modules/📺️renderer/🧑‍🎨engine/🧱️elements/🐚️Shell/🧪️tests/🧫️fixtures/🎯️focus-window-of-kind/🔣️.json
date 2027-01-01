@@ -34,22 +34,58 @@
       {
         "requested": "a",
         "fallback": null,
-        "raised": true
+        "device": "desktop",
+        "target": "a",
+        "opened": false,
+        "notice": "shell.window-focus.announced"
       },
       {
         "requested": "b",
         "fallback": null,
-        "raised": true
+        "device": "desktop",
+        "target": "b",
+        "opened": true,
+        "notice": null
       },
       {
         "requested": "b",
         "fallback": "a",
-        "raised": true
+        "device": "desktop",
+        "target": "b",
+        "opened": true,
+        "notice": null
       },
       {
         "requested": "unknown",
         "fallback": "a",
-        "raised": false
+        "device": "desktop",
+        "target": null,
+        "opened": false,
+        "notice": "shell.window-focus.refused"
+      },
+      {
+        "requested": "a",
+        "fallback": null,
+        "device": "mobile",
+        "target": null,
+        "opened": false,
+        "notice": "shell.window-focus.refused"
+      },
+      {
+        "requested": "a",
+        "fallback": "c",
+        "device": "mobile",
+        "target": "c",
+        "opened": true,
+        "notice": null
+      },
+      {
+        "requested": "a",
+        "fallback": "b",
+        "device": "tablet",
+        "target": "b",
+        "opened": true,
+        "notice": null
       }
     ]
   },

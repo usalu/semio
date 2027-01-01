@@ -13,7 +13,7 @@ ticket = Path(__file__).resolve().parent
 inventory = runpy.run_path(str(ticket / "verify-pages-inventory-dec28.py"))
 inspect = inventory["inspect"]
 
-with tempfile.TemporaryDirectory(prefix="stage-probe-", dir=ticket / "🗑️generated") as directory:
+with tempfile.TemporaryDirectory(prefix="d", dir=ticket / "🗑️generated") as directory:
     root = Path(directory)
     source, output, issued = root / "vite", root / "pack", root / "issued"
     runtime = source / "🔌️plugin-modules/🖍️draw"
@@ -24,18 +24,29 @@ with tempfile.TemporaryDirectory(prefix="stage-probe-", dir=ticket / "🗑️gen
     core = bytes.fromhex("0061736d01000000")
     core_name = base + ".core.wasm"
     core_digest = hashlib.sha256(core).hexdigest()
-    workspace = root / "workspace"
+    workspace = root / "w"
     source_path = "✏️s/🔌️plugins/🖍️draw/🏭️component/🦀️.rs"
     original_source = workspace / source_path
     original_source.parent.mkdir(parents=True)
     original_source.write_bytes(b"fn draw() {}")
     frontend_paths = tuple(json.loads((ticket / "draw-release-required-sources.json").read_text())["vite"])
     names = tuple(f"value{index}" for index in range(len(frontend_paths)))
+    import_rows = []
     for number, (path, name) in enumerate(zip(frontend_paths, names, strict=True)):
         target = workspace / path
+        assert len(str(target)) <= 256, f"Fixture path exceeds 256 characters: {target}"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(f"export const {name} = {number};")
-    imports = "\n".join(f'import {{ {name} }} from "./{path}";' for name, path in zip(names, frontend_paths, strict=True))
+        if target.suffix == ".json":
+            target.write_text(json.dumps(number), encoding="utf-8")
+            import_rows.append(f'import {name} from "./{path}";')
+        elif target.suffix == ".html":
+            target.write_text(f"<!doctype html><title>Draw fixture {number}</title>", encoding="utf-8")
+            import_rows.append(f'import {name} from "./{path}?raw";')
+        else:
+            assert target.suffix in (".ts", ".tsx"), f"Unexpected Draw fixture input format: {target.suffix}"
+            target.write_text(f"export const {name} = {number};", encoding="utf-8")
+            import_rows.append(f'import {{ {name} }} from "./{path}";')
+    imports = "\n".join(import_rows)
     (workspace / "feature.ts").write_text("export const fixtureFeature = \"Draw fixture\";")
     imports += '\nimport { fixtureFeature } from "./feature.ts";'
     (workspace / "entry.ts").write_text(imports + '\nimport "./fixture.css";\ndocument.body.textContent = fixtureFeature + String(' + " + ".join(names) + ');')
@@ -94,7 +105,7 @@ import { build } from 'vite';
 import { drawSourceWitnessPluginsV2 } from './🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts';
 import { prepareReleaseV1, releaseSiteV1 } from './🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🏷️release/🟦️.ts';
 const root = process.env.SEMIO_DRAW_LAUNCH_PROBE;
-const workspace = join(root, 'workspace'), source = join(root, 'vite');
+const workspace = join(root, 'w'), source = join(root, 'vite');
 const verifyDrawPackVite = await import('./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-pack/🧾️vite-source/🟦️.ts');
 const verifyDrawPackNative = await import('./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-pack/🧾️native-source/🟦️.ts');
 const verify = async () => {
@@ -167,7 +178,11 @@ for (const path of ['feature.ts', 'fixture.css', 'palette.css', 'worker-dep.ts']
     assert report["drawRuntimeStartup"]["files"] == expected_start
     assert report["drawRuntimeStartup"]["bytes"] == sum((output / name).stat().st_size for name in expected_start)
     assert report["bootstrap"] and report["vite"]["entry"] == "assets/entry.js" and report["vite"]["assets"] == 5
-    assert report["viteSources"]["checked"] == len(frontend_paths) + 7
+    witnessed = {row["path"] for row in json.loads((source / ".semio-vite-sources.json").read_text())["inputs"]}
+    fixture_inputs = {"index.html", "entry.ts", "feature.ts", "worker.ts", "worker-dep.ts", "later.ts", "fixture.css", "palette.css"}
+    expected_inputs = set(frontend_paths) | fixture_inputs
+    assert witnessed == expected_inputs, {"missing": sorted(expected_inputs - witnessed), "unexpected": sorted(witnessed - expected_inputs)}
+    assert report["viteSources"]["checked"] == len(expected_inputs)
     initial = report["viteSources"]["startup"]
     assert len(initial) == 3 and "assets/entry.js" in initial
     assert any(path.endswith(".css") for path in initial) and any(path.startswith("assets/eager-") for path in initial)

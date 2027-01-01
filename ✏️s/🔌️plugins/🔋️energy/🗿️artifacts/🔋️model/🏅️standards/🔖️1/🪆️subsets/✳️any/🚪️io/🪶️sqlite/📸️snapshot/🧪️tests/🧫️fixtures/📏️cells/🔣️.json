@@ -125,6 +125,16 @@
           "semanticBytes": 234
         },
         {
+          "table": "energy_door",
+          "rows": 1,
+          "semanticBytes": 118
+        },
+        {
+          "table": "energy_door_vertex",
+          "rows": 3,
+          "semanticBytes": 270
+        },
+        {
           "table": "energy_electrical_battery",
           "rows": 2,
           "semanticBytes": 64
@@ -390,8 +400,8 @@
           "semanticBytes": 39
         }
       ],
-      "rows": 129,
-      "semanticBytes": 8444
+      "rows": 133,
+      "semanticBytes": 8832
     },
     {
       "case": "0000000000000000",
@@ -517,6 +527,16 @@
           "semanticBytes": 234
         },
         {
+          "table": "energy_door",
+          "rows": 1,
+          "semanticBytes": 118
+        },
+        {
+          "table": "energy_door_vertex",
+          "rows": 3,
+          "semanticBytes": 270
+        },
+        {
           "table": "energy_electrical_battery",
           "rows": 2,
           "semanticBytes": 64
@@ -782,8 +802,8 @@
           "semanticBytes": 39
         }
       ],
-      "rows": 129,
-      "semanticBytes": 8444
+      "rows": 133,
+      "semanticBytes": 8832
     },
     {
       "case": "8000000000000000",
@@ -909,6 +929,16 @@
           "semanticBytes": 234
         },
         {
+          "table": "energy_door",
+          "rows": 1,
+          "semanticBytes": 118
+        },
+        {
+          "table": "energy_door_vertex",
+          "rows": 3,
+          "semanticBytes": 270
+        },
+        {
           "table": "energy_electrical_battery",
           "rows": 2,
           "semanticBytes": 64
@@ -1174,8 +1204,8 @@
           "semanticBytes": 39
         }
       ],
-      "rows": 129,
-      "semanticBytes": 8444
+      "rows": 133,
+      "semanticBytes": 8832
     },
     {
       "case": "7ff0000000000000",
@@ -1301,6 +1331,16 @@
           "semanticBytes": 294
         },
         {
+          "table": "energy_door",
+          "rows": 1,
+          "semanticBytes": 148
+        },
+        {
+          "table": "energy_door_vertex",
+          "rows": 3,
+          "semanticBytes": 360
+        },
+        {
           "table": "energy_electrical_battery",
           "rows": 2,
           "semanticBytes": 64
@@ -1566,8 +1606,8 @@
           "semanticBytes": 39
         }
       ],
-      "rows": 129,
-      "semanticBytes": 10204
+      "rows": 133,
+      "semanticBytes": 10712
     },
     {
       "case": "fff0000000000000",
@@ -1693,6 +1733,16 @@
           "semanticBytes": 294
         },
         {
+          "table": "energy_door",
+          "rows": 1,
+          "semanticBytes": 148
+        },
+        {
+          "table": "energy_door_vertex",
+          "rows": 3,
+          "semanticBytes": 360
+        },
+        {
           "table": "energy_electrical_battery",
           "rows": 2,
           "semanticBytes": 64
@@ -1958,8 +2008,8 @@
           "semanticBytes": 39
         }
       ],
-      "rows": 129,
-      "semanticBytes": 10204
+      "rows": 133,
+      "semanticBytes": 10712
     },
     {
       "case": "7ff8000000000042",
@@ -2085,6 +2135,16 @@
           "semanticBytes": 168
         },
         {
+          "table": "energy_door",
+          "rows": 1,
+          "semanticBytes": 85
+        },
+        {
+          "table": "energy_door_vertex",
+          "rows": 3,
+          "semanticBytes": 171
+        },
+        {
           "table": "energy_electrical_battery",
           "rows": 2,
           "semanticBytes": 64
@@ -2350,8 +2410,8 @@
           "semanticBytes": 39
         }
       ],
-      "rows": 129,
-      "semanticBytes": 6508
+      "rows": 133,
+      "semanticBytes": 6764
     },
     {
       "case": "7ff0000000000042",
@@ -2477,6 +2537,16 @@
           "semanticBytes": 168
         },
         {
+          "table": "energy_door",
+          "rows": 1,
+          "semanticBytes": 85
+        },
+        {
+          "table": "energy_door_vertex",
+          "rows": 3,
+          "semanticBytes": 171
+        },
+        {
           "table": "energy_electrical_battery",
           "rows": 2,
           "semanticBytes": 64
@@ -2742,8 +2812,8 @@
           "semanticBytes": 39
         }
       ],
-      "rows": 129,
-      "semanticBytes": 6508
+      "rows": 133,
+      "semanticBytes": 6764
     },
     {
       "case": "0000000000000001",
@@ -2869,6 +2939,16 @@
           "semanticBytes": 234
         },
         {
+          "table": "energy_door",
+          "rows": 1,
+          "semanticBytes": 118
+        },
+        {
+          "table": "energy_door_vertex",
+          "rows": 3,
+          "semanticBytes": 270
+        },
+        {
           "table": "energy_electrical_battery",
           "rows": 2,
           "semanticBytes": 64
@@ -3134,8 +3214,8 @@
           "semanticBytes": 39
         }
       ],
-      "rows": 129,
-      "semanticBytes": 8444
+      "rows": 133,
+      "semanticBytes": 8832
     },
     {
       "case": "7fefffffffffffff",
@@ -3261,6 +3341,16 @@
           "semanticBytes": 234
         },
         {
+          "table": "energy_door",
+          "rows": 1,
+          "semanticBytes": 118
+        },
+        {
+          "table": "energy_door_vertex",
+          "rows": 3,
+          "semanticBytes": 270
+        },
+        {
           "table": "energy_electrical_battery",
           "rows": 2,
           "semanticBytes": 64
@@ -3526,8 +3616,8 @@
           "semanticBytes": 39
         }
       ],
-      "rows": 129,
-      "semanticBytes": 8444
+      "rows": 133,
+      "semanticBytes": 8832
     },
     {
       "case": "head",
@@ -3653,6 +3743,16 @@
           "semanticBytes": 234
         },
         {
+          "table": "energy_door",
+          "rows": 1,
+          "semanticBytes": 118
+        },
+        {
+          "table": "energy_door_vertex",
+          "rows": 3,
+          "semanticBytes": 270
+        },
+        {
           "table": "energy_electrical_battery",
           "rows": 2,
           "semanticBytes": 64
@@ -3918,8 +4018,8 @@
           "semanticBytes": 39
         }
       ],
-      "rows": 131,
-      "semanticBytes": 8518
+      "rows": 135,
+      "semanticBytes": 8906
     },
     {
       "case": "checkpoint",
@@ -4045,6 +4145,16 @@
           "semanticBytes": 234
         },
         {
+          "table": "energy_door",
+          "rows": 1,
+          "semanticBytes": 118
+        },
+        {
+          "table": "energy_door_vertex",
+          "rows": 3,
+          "semanticBytes": 270
+        },
+        {
           "table": "energy_electrical_battery",
           "rows": 2,
           "semanticBytes": 64
@@ -4310,8 +4420,8 @@
           "semanticBytes": 39
         }
       ],
-      "rows": 131,
-      "semanticBytes": 8546
+      "rows": 135,
+      "semanticBytes": 8934
     },
     {
       "case": "snapshot",
@@ -4437,6 +4547,16 @@
           "semanticBytes": 234
         },
         {
+          "table": "energy_door",
+          "rows": 1,
+          "semanticBytes": 118
+        },
+        {
+          "table": "energy_door_vertex",
+          "rows": 3,
+          "semanticBytes": 270
+        },
+        {
           "table": "energy_electrical_battery",
           "rows": 2,
           "semanticBytes": 64
@@ -4702,8 +4822,8 @@
           "semanticBytes": 39
         }
       ],
-      "rows": 131,
-      "semanticBytes": 8582
+      "rows": 135,
+      "semanticBytes": 8970
     }
   ]
 }

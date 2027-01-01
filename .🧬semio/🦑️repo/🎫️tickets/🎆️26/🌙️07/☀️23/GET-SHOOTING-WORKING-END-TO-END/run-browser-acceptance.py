@@ -32,6 +32,8 @@ CASES = {
     "library-handover": ("library-handover-acceptance.ts",),
 }
 DIAGNOSTICS = {
+    "shadow": ("shadow-browser-acceptance.ts",),
+    "dxf-scale": ("dxf-scale-acceptance.ts",),
     "layer-opacity": ("layer-opacity-acceptance.ts",),
     "shot-assembly": ("shot-assembly-acceptance.ts",),
     "shot-cutter": ("shot-assembly-acceptance.ts", "--cutters"),
@@ -56,6 +58,10 @@ def main(argv=None, *, cases=None, timeout=360):
     serving.add_argument("--receipt-sha256", help="Serve only files that match this accepted receipt")
     args = parser.parse_args(argv)
     selected = args.case or cases
+    if "shadow" in selected and args.receipt_sha256 is None:
+        parser.error("The shadow case requires a Pages candidate receipt digest.")
+    if "dxf-scale" in selected and args.receipt_sha256 is None:
+        parser.error("The DXF scale case requires a Pages candidate receipt digest.")
     if args.max_response_bytes is not None and (args.receipt_sha256 is None or len(selected) != 1 or args.max_response_bytes <= 0):
         parser.error("A positive response budget requires a receipt and exactly one case.")
     site = args.site.resolve(strict=True)

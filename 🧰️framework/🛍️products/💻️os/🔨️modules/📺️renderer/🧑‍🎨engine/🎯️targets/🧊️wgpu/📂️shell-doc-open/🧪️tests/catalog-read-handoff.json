@@ -1,0 +1,17 @@
+{
+  "plugin": "block5d",
+  "instance": 2,
+  "file": "catalog.puzzle-catalog.zip",
+  "pick": "1",
+  "states": [
+    "ready",
+    "foreign-owner",
+    "retired-mount",
+    "replacement-mount",
+    "cancelled",
+    "retired-old-witness",
+    "ready-replacement"
+  ],
+  "binding": 1,
+  "replacementBinding": 2
+}

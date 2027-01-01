@@ -5,6 +5,7 @@ import { constants,type BigIntStats } from "node:fs";
 import { lstat,mkdtemp,open,realpath } from "node:fs/promises";
 import { basename,dirname,isAbsolute,join,relative,resolve,sep } from "node:path";
 import { createInterface } from "node:readline";
+import { bimCombinedScheduleIntentV1 } from "./bim-final-source.ts";
 import { collectBimCandidateArtifactsV1 } from "./bim-candidate-artifacts.ts";
 import { publishBimCandidateReceiptV1 } from "./bim-candidate-ledger.ts";
 
@@ -111,10 +112,10 @@ export async function readBimReleaseEvidenceFileV1(path:string,signal:AbortSigna
   }finally{await file.close();}
 }
 
-async function runChild(script:string,args:string[],signal:AbortSignal,capture=false){
+async function runChild(script:string,args:string[],signal:AbortSignal,capture=false,environment:NodeJS.ProcessEnv={}){
   signal.throwIfAborted();
   const child=spawn("repo",["tools","exec","--light","bun","--",join(import.meta.dirname,script),...args],
-    {signal,stdio:["ignore",capture?"pipe":"inherit","inherit"],env:{...process.env,SEMIO_LANGUAGE:"en"}});
+    {signal,stdio:["ignore",capture?"pipe":"inherit","inherit"],env:{...process.env,...environment,SEMIO_LANGUAGE:"en"}});
   const exit=new Promise<number|null>((done,fail)=>{child.once("error",fail);child.once("close",done);});
   const observe=async()=>{
     if(!child.stdout)return undefined;
@@ -135,21 +136,26 @@ async function runChild(script:string,args:string[],signal:AbortSignal,capture=f
   return folder;
 }
 
+/** 🪪 Parses the explicitly selected final source identity. */
+export function parseBimCandidateEvidenceArgumentsV1(args:readonly string[]){
+  const [sourcePin,flag,intent,...extra]=args;
+  assert.ok(sourcePin&&digest.test(sourcePin)&&extra.length===0&&((flag===undefined&&intent===undefined)||(flag==="--source-intent"&&intent===bimCombinedScheduleIntentV1)),"Provide the final BIM source receipt SHA-256 and optional exact source intent");
+  return {sourcePin,...(intent?{sourceIntent:bimCombinedScheduleIntentV1}:{})};
+}
 async function main(args:string[]){
-  const [sourcePin,...extra]=args;
-  assert.ok(sourcePin&&digest.test(sourcePin)&&extra.length===0,"Provide the final BIM source receipt SHA-256");
+  const {sourcePin,sourceIntent}=parseBimCandidateEvidenceArgumentsV1(args);
   const controller=new AbortController(),{signal}=controller,stop=()=>controller.abort(new Error("BIM acceptance interrupted"));
   process.once("SIGINT",stop);process.once("SIGTERM",stop);
   try{
-    const root=join(import.meta.dirname,"🗑️generated"),artifacts=await collectBimCandidateArtifactsV1(sourcePin,signal);
+    const root=join(import.meta.dirname,"🗑️generated"),artifacts=await collectBimCandidateArtifactsV1(sourcePin,signal,{sourceIntent});
     const {runBimCandidateMountedDxfV1}=await import("./bim-candidate-mounted-dxf.ts");
-    const mountedDxf=await runBimCandidateMountedDxfV1(sourcePin,signal);
+    const mountedDxf=await runBimCandidateMountedDxfV1(sourcePin,signal,{sourceIntent});
     const [{browserSuiteIdentityV1},{verifyPagesBrowserProofV1},{preparePagesVisualChecklistV1},
       {verifyBimSpeedProofV1},{verifyUpgradeProofV1}]=await Promise.all([
       import("./bim-browser-suite.mjs"),import("./bim-acceptance-runner.mjs"),import("./bim-pages-visual-authoring.mjs"),
       import("./bim-speed-proof.ts"),import("./site/upgrade-proof.mjs"),
     ]);
-    const suite=await browserSuiteIdentityV1({signal});
+    const suite=await browserSuiteIdentityV1({signal,profile:artifacts.suiteProfile});
     const {candidatePin,candidate,releaseSha256,sourceCut,componentSha256,provenanceSha256,build,historical,sourceOrigin}=artifacts;
     const committed="/Users/ueli/.sbct/pubtest";
     assert.equal(await realpath(committed),committed,"Expected the physical committed Pages cohort");
@@ -162,7 +168,8 @@ async function main(args:string[]){
       async publish(path,receipt){await publishBimCandidateReceiptV1(path,receipt,signal);},
       async produce(phase,browser){
         if(phase==="browser"){
-          const folder=await runChild("bim-acceptance-runner.mjs",artifacts.browserArgs,signal,true);
+          const folder=await runChild("bim-acceptance-runner.mjs",artifacts.browserArgs,signal,true,
+            {BIM_BROWSER_SUITE_PROFILE:artifacts.suiteProfile});
           assert.ok(folder,"Full browser acceptance returned no evidence folder");
           return join(folder,proofName(phase));
         }

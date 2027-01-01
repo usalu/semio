@@ -1,6 +1,32 @@
 {
   "checks": [
     {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🌬️wall-infiltration/🦀️.rs",
+      "markers": [
+        "model_zone_ids",
+        "supports_conditions",
+        "constant_schedules"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📄️natural-file/🦀️.rs",
+      "markers": [
+        "\"epjson.infiltration.invalid-rate\" => 3",
+        "receipt_priority(notice) == priority"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs",
+      "markers": [
+        "\"Flow/ExteriorArea\" => InfiltrationMethod::PerExteriorArea",
+        "epjson.infiltration.method-unsupported",
+        "epjson.infiltration.invalid-rate",
+        "WallInfiltrationExchange::from_document",
+        "raw_frequency.and_then(parse_output_cadence)",
+        "is_contract_output(name, key, frequency)"
+      ]
+    },
+    {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs",
       "markers": [
         "fn admit_paged_file_action(",
@@ -34,6 +60,107 @@
     }
   ],
   "currentEnergyChecks": [
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs",
+      "markers": [
+        "is_contract_output(&requested.name, &requested.key, requested.reporting_frequency)"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/🦀️.rs",
+      "markers": [
+        "figures.hours_filled.saturating_sub(start).min(24)",
+        "format!(\"series{}:{period_id}\", series.spec.quantity.code())",
+        "let label = series_label(series.spec.quantity, cadence, locale);",
+        "let visible = (*first).max(start)",
+        "visible < end.min(first.saturating_add(*count))"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🦀️.rs",
+      "markers": [
+        "pub mod weather;"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️weather.rs",
+      "markers": [
+        "selected_portable_weather().ok_or_else",
+        "request.output_chunks.push_original",
+        "MAXIMUM_WEATHER_SOURCE_BYTES"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs",
+      "markers": [
+        "file_transfer::weather::Factory::<EditorApp<Self>>",
+        "file_transfer::weather::Export::<EditorApp<Self>>::admit"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples-and-manifest/🦀️.rs",
+      "markers": [
+        "file_transfer::weather::PORT, \"weather.epw\""
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/⚡️simulation/🌦️epw-binding/🦀️.rs",
+      "markers": [
+        "if selected_capture {",
+        "energy-weather-embedded-download",
+        "Download embedded EPW"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📚️library/🟦️.ts",
+      "markers": [
+        "async keepLinkedArchive(",
+        "await store.openReserved(id,name,kind,bytes,references,custody,signal)",
+        "saved.head.sha256!==expected"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🟦️.ts",
+      "markers": [
+        "options.expectedDocumentId !== undefined",
+        "browser-document.stored-source-unavailable",
+        "browser-document.identity-mismatch"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+      "markers": [
+        "library.keepLinkedArchive(title, schema, documentId",
+        "expectedDocumentId: documentId"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+      "markers": [
+        "bind !== null && bind.captureAction === undefined",
+        "keepVerifiedImportedProgramV1",
+        "hashArchivedArtifactV1",
+        "retireImportedInstance: true"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts",
+      "markers": [
+        "held?.current() !== false"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/⏳️opening/🟦️.ts",
+      "markers": [
+        "next.choice !== initial.choice"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+      "markers": [
+        "choice: choice.made + Number(choice.running)"
+      ]
+    },
     {
       "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🌦️weather/🦀️.rs",
       "markers": [
@@ -95,14 +222,18 @@
         "SET_ENTITY_FIELD_ACTION_ID, &format!(\"hourly_values:{hour}\"), target",
         "ventilation_estimates(",
         "At full schedule · design estimate",
-        "Bei vollem Zeitplan · Auslegungswert"
+        "Bei vollem Zeitplan · Auslegungswert",
+        "pub(super) fn infiltration_design_section(",
+        "crate::geometry::planar_surface_area_m2(vertices)"
       ]
     },
     {
       "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🗂️catalogue/🦀️.rs",
       "markers": [
         "field.strip_prefix(\"hourly_values:\").filter(|_| key == \"daily\")",
-        "mutation(\"replaceDailyScheduleHourlyValues\""
+        "mutation(\"replaceDailyScheduleHourlyValues\"",
+        "entry(\"reportingFrequency\", current(\"reporting_frequency\"))",
+        "and_then(|leaf| leaf.input(\"reportingFrequency\"))"
       ]
     },
     {
@@ -149,7 +280,10 @@
     {
       "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs",
       "markers": [
-        "entities::air_design_section(builder, windows, &view, id, locale, system)?"
+        "entities::air_design_section(builder, windows, &view, id, locale, system)?",
+        "entities::infiltration_design_section(builder, &view, index, locale, system)?",
+        "InfiltrationMethod::PerExteriorWallArea => \"perExteriorWallArea\"",
+        "let step = if field == \"flowPerExteriorAreaM3SM2\" { 2.777777777777778e-05 }"
       ]
     },
     {
@@ -205,7 +339,8 @@
       "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs",
       "markers": [
         "let (sill, height, area) = doors::extent_on_host(&host, &corners);",
-        "sum[0].hypot(sum[1]).hypot(sum[2]) * 0.5"
+        "sum[0].hypot(sum[1]).hypot(sum[2]) * 0.5",
+        "epjson.output.schedule-unsupported"
       ]
     },
     {
@@ -326,6 +461,50 @@
         "pub doors: Vec<Door>",
         "self.door_refusals()"
       ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-singletons/📊️outputs/🦀️.rs",
+      "markers": [
+        "Self::cadence_scan_demand()",
+        "progress=receipt(Self::cadence_scan_demand())"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📉️remove-output-variable/🧬️schema/🔣️.json",
+      "markers": [
+        "\"reportingFrequency\""
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📈️results/🔎️variation-preview/🦀️.rs",
+      "markers": [
+        "let variants = expand(&axes);",
+        "variation_label(catalog, settings, locale)",
+        "drafts.iter().enumerate().filter_map",
+        "if parameter.needs_target()"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🧵️run-job/🦀️.rs",
+      "markers": [
+        "self.variation_cursor.step(model, &self.variation)",
+        "self.variation_cursor.pending(&self.variation)"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/🆚️parametric/🧾️journal/🦀️.rs",
+      "markers": [
+        "pub fn read_checked(",
+        "queue.can_replay(&decoded)",
+        "basis.to_journal_text()"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/💱️cost-basis/🦀️.rs",
+      "markers": [
+        "pub fn from_journal_text(",
+        "mask.count_ones() as usize * 16"
+      ]
     }
   ],
   "sitePublisherChecks": [
@@ -346,8 +525,16 @@
     {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx",
       "markers": [
-        "function viewportWidgetOwnsInput",
-        "if (viewportWidgetOwnsInput(event.currentTarget, event.target)) return;"
+        "if (isEditorControlTarget(event.target, event.currentTarget)) return;",
+        "if (!core.gestureRecognizer.pointers.some(pointer => pointer.pointerId === event.pointerId)) return;",
+        "if (isEditorControlTarget(event.target, event.currentTarget)) {\n          if (core.handlePointerCaptureLost(event.pointerId)) toolPick.cancel();"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⌨️editor-input/🟦️.ts",
+      "markers": [
+        "const control = target.closest(CONTROL_SELECTOR);",
+        "control !== boundary && boundary.contains(control)"
       ]
     },
     {
@@ -395,8 +582,11 @@
     {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/👆️pointer-and-drop/🔸️handle-pointer-up/🟦️.ts",
       "markers": [
-        "engagementDragged.current || wasMarqueeDragRef.current || selection.toolPick",
-        "if (event.type !== \"pointerup\") return;"
+        "if (wasMarqueeDragRef.current) { wasMarqueeDragRef.current = false; return; }",
+        "if (engagementDragged.current || selection.toolPick) return;",
+        "const released = event.type === \"pointerup\";",
+        "if (released && hostRef.current && cameraRef.current)",
+        "if (released) finalizeMarqueeSelection();"
       ]
     },
     {
@@ -444,7 +634,18 @@
       "path": "🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🗄️browser-storage/storage-worker.ts",
       "markers": [
         "let body: BodyInit | null = reply.body;",
-        "void retained.body?.cancel().catch("
+        "void retained.body?.cancel().catch(",
+        "lookup = cache.keys(key).then(keys => keys.length > 0);",
+        "if (current) await receive(current.done);",
+        "for (const pending of awaitingRelease) if (pending.client === event.source.id && pending.downloadId === event.data.downloadId) pending.stop.abort();"
+      ]
+    },
+    {
+      "path": "🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🗄️browser-storage/page-start.js",
+      "markers": [
+        "for (const file of queue) share.delete(file.path);",
+        "if (store) registration = await within(store.register(",
+        "if (!store?.controller) console.error("
       ]
     }
   ],

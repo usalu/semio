@@ -32,7 +32,7 @@ fn parse_endpoint(endpoint: &str) -> Option<(&str, &str)> {
     endpoint.split_once(':')
 }
 
-fn part_to_object(part: &Puzzle5dPart) -> Puzzle3dObject {
+fn part_to_object(snapshot: &Puzzle5dSnapshot, part: &Puzzle5dPart) -> Puzzle3dObject {
     let anchor = match part.anchor {
         Puzzle5dPartAnchor::Fixed => Puzzle3dObjectAnchor::Fixed,
         Puzzle5dPartAnchor::Derived => Puzzle3dObjectAnchor::Derived,
@@ -48,7 +48,7 @@ fn part_to_object(part: &Puzzle5dPart) -> Puzzle3dObject {
             Puzzle5dScale::Uniform(value) => semio_s_artifact_puzzle_3d_model::Puzzle3dScale::Uniform(*value),
             Puzzle5dScale::Vec3(value) => semio_s_artifact_puzzle_3d_model::Puzzle3dScale::Vec3(*value),
         }),
-        mesh_url: part.part_3d.mesh_url.clone(),
+        mesh_url: snapshot.part_mesh_url(part).map(str::to_owned),
         vortices: part.grips.iter().map(grip_to_vortex).collect(),
         hidden: part.part_2d.hidden.unwrap_or(false),
         locked: part.part_2d.locked.unwrap_or(false),
@@ -92,7 +92,7 @@ fn grip_t(grip: &Puzzle5dGrip) -> f64 {
 //#region 🔖️Flatten
 /// 🌤️ Flatten a 5d snapshot in place: updates part 3d origins/orientations and 2d x/y from the attraction graph.
 pub fn flatten_snapshot_inplace(snapshot: &mut Puzzle5dSnapshot) {
-    let objects: Vec<Puzzle3dObject> = snapshot.parts.iter().map(part_to_object).collect();
+    let objects: Vec<Puzzle3dObject> = snapshot.parts.iter().map(|part| part_to_object(snapshot, part)).collect();
     let attractions: Vec<Puzzle3dAttraction> = snapshot.fasteners.iter().map(fastener_to_attraction).collect();
     let seed_centers: HashMap<String, [f64; 2]> = snapshot.parts.iter().map(|part| (part.id.clone(), [part.part_2d.x, part.part_2d.y])).collect();
     let poses = flatten_objects(&objects, &attractions, Some(&seed_centers));
@@ -115,7 +115,7 @@ pub fn flatten_snapshot(snapshot: &Puzzle5dSnapshot) -> HashMap<String, FlattenP
 
 /// ⏸️ [`flatten_snapshot`] with a cancellation checkpoint before each placed part.
 pub fn flatten_snapshot_checkpointed(snapshot: &Puzzle5dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<HashMap<String, FlattenPose>, semio_framework_value::ValueError> {
-    let objects: Vec<Puzzle3dObject> = snapshot.parts.iter().map(part_to_object).collect();
+    let objects: Vec<Puzzle3dObject> = snapshot.parts.iter().map(|part| part_to_object(snapshot, part)).collect();
     let attractions: Vec<Puzzle3dAttraction> = snapshot.fasteners.iter().map(fastener_to_attraction).collect();
     let seed_centers: HashMap<String, [f64; 2]> = snapshot.parts.iter().map(|part| (part.id.clone(), [part.part_2d.x, part.part_2d.y])).collect();
     let mut poses = flatten_objects_with_assignment_checkpointed(&objects, &attractions, Some(&seed_centers), checkpoint)?.0;

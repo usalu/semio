@@ -1,0 +1,62 @@
+{
+  "cases": [
+    {
+      "name": "verified completion launches source then artifacts",
+      "watcher": "20261231T161052548Z-55134-vdpc9z",
+      "state": {
+        "state": "finished",
+        "exitCode": 0
+      },
+      "report": "accepted",
+      "calls": [
+        "source",
+        "artifacts"
+      ]
+    },
+    {
+      "name": "failed watcher never launches",
+      "watcher": "20261231T161052548Z-55134-vdpc9z",
+      "state": {
+        "state": "finished",
+        "exitCode": 1
+      },
+      "report": "accepted",
+      "error": "watcher",
+      "calls": []
+    },
+    {
+      "name": "absent report never launches",
+      "watcher": "20261231T161052548Z-55134-vdpc9z",
+      "state": {
+        "state": "finished",
+        "exitCode": 0
+      },
+      "report": "missing",
+      "error": "report",
+      "calls": []
+    },
+    {
+      "name": "pending review never launches",
+      "watcher": "20261231T161052548Z-55134-vdpc9z",
+      "state": {
+        "state": "finished",
+        "exitCode": 0
+      },
+      "report": "pending",
+      "error": "report",
+      "calls": []
+    },
+    {
+      "name": "changed source selection never launches",
+      "watcher": "20261231T161052548Z-55134-vdpc9z",
+      "state": {
+        "state": "finished",
+        "exitCode": 0
+      },
+      "report": "accepted",
+      "runnerChanged": true,
+      "error": "selection",
+      "calls": []
+    }
+  ]
+}

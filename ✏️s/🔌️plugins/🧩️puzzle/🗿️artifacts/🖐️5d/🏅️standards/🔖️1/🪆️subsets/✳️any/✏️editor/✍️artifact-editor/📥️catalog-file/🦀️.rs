@@ -26,6 +26,14 @@ fn staged_catalog(args: &Value, name: &str) -> Result<crate::standards::v1::subs
     prepare_staged_block5d_geometry_catalog(payload, assets).map_err(|_| Puzzle5dImportFault::Payload)
 }
 
+fn staged_catalog_refusal(fault: Puzzle5dImportFault) -> Fault {
+    let (code, message) = match fault {
+        Puzzle5dImportFault::Capacity => ("puzzle5d.catalog.capacity", "Catalog exceeds import capacity"),
+        Puzzle5dImportFault::Payload => ("puzzle5d.catalog.invalid", "Invalid catalog"),
+    };
+    Fault::new(semio_plugin::FaultOrigin::App, code, message)
+}
+
 #[derive(Default)]
 pub(super) struct Puzzle5dCatalogFileWork {
     prepared: bool,
@@ -47,30 +55,34 @@ impl ArtifactCommandWork<App> for Puzzle5dCatalogFileWork {
     fn step(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
         if !self.prepared {
             let view = input.context.and_then(|context| context.view_state.as_deref());
-            let refuse = |fault| ArtifactCommandWorkStep::Complete(match fault {
+            let staged = input.command.args().is_some_and(|args| args.get("fileCatalog").is_some() || args.get("fileCatalogAssets").is_some());
+            let refuse = |fault| -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
+                if staged { return Err(staged_catalog_refusal(fault).into()); }
+                Ok(ArtifactCommandWorkStep::Complete(match fault {
                 Puzzle5dImportFault::Capacity => puzzle5d_notice_emit(view, |labels| labels.import_too_large.as_str()),
                 Puzzle5dImportFault::Payload => puzzle5d_notice_emit(view, |labels| labels.import_invalid.as_str()),
-            });
+                }))
+            };
             if !puzzle5d_geometry_catalog_fits(input.snapshot) {
-                return Ok(refuse(Puzzle5dImportFault::Capacity));
+                return refuse(Puzzle5dImportFault::Capacity);
             }
-            let Some(args) = input.command.args() else { return Ok(refuse(Puzzle5dImportFault::Payload)); };
+            let Some(args) = input.command.args() else { return refuse(Puzzle5dImportFault::Payload); };
             let name = args.get("name").and_then(Value::as_str).unwrap_or_default();
             let catalog = if args.get("fileCatalog").is_some() || args.get("fileCatalogAssets").is_some() {
-                match staged_catalog(args, name) { Ok(catalog) => Ok(catalog), Err(fault) => return Ok(refuse(fault)) }
+                match staged_catalog(args, name) { Ok(catalog) => Ok(catalog), Err(fault) => return refuse(fault) }
             } else if is_geometry_bundle_file(name) {
-                let Some(payload) = args.get("payload").and_then(Value::as_str) else { return Ok(refuse(Puzzle5dImportFault::Payload)); };
-                if payload.len() > GEOMETRY_BUNDLE_FILE_LIMIT.div_ceil(3) * 4 + 256 { return Ok(refuse(Puzzle5dImportFault::Capacity)); }
-                let Some(Upload::Archive(bytes)) = upload(name, payload) else { return Ok(refuse(Puzzle5dImportFault::Payload)); };
-                if bytes.len() > GEOMETRY_BUNDLE_FILE_LIMIT { return Ok(refuse(Puzzle5dImportFault::Capacity)); }
+                let Some(payload) = args.get("payload").and_then(Value::as_str) else { return refuse(Puzzle5dImportFault::Payload); };
+                if payload.len() > GEOMETRY_BUNDLE_FILE_LIMIT.div_ceil(3) * 4 + 256 { return refuse(Puzzle5dImportFault::Capacity); }
+                let Some(Upload::Archive(bytes)) = upload(name, payload) else { return refuse(Puzzle5dImportFault::Payload); };
+                if bytes.len() > GEOMETRY_BUNDLE_FILE_LIMIT { return refuse(Puzzle5dImportFault::Capacity); }
                 prepare_block5d_geometry_bundle(&bytes)
             } else {
                 match puzzle5d_picked_json(args, GEOMETRY_FILE_LIMIT) {
                     Ok(text) => prepare_block5d_geometry_catalog(&text),
-                    Err(fault) => return Ok(refuse(fault)),
+                    Err(fault) => return refuse(fault),
                 }
             };
-            let Ok(catalog) = catalog else { return Ok(refuse(Puzzle5dImportFault::Payload)); };
+            let Ok(catalog) = catalog else { return refuse(Puzzle5dImportFault::Payload); };
             self.import.set_input(catalog);
             let current = input.snapshot.typed();
             let base = kind_catalogs_of(&current.kind_catalogs, &current.kind_catalogs_extra).unwrap_or_default();
@@ -107,6 +119,16 @@ impl ArtifactCommandWork<App> for Puzzle5dCatalogFileWork {
 #[cfg(test)]
 mod staged_tests {
     use super::*;
+
+    #[test]
+    fn staged_refusal_is_an_attributed_guest_fault() {
+        let law: semio_framework_pack_json::Value = semio_framework_pack_json::parse(include_str!("🔣️refusal.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for (fault, key) in [(Puzzle5dImportFault::Capacity, "capacity"), (Puzzle5dImportFault::Payload, "payload")] {
+            let refusal = staged_catalog_refusal(fault);
+            assert_eq!(refusal.origin, semio_plugin::FaultOrigin::App);
+            assert_eq!(Some(refusal.code.as_str()), law.get(key).and_then(|row| row.get("code")).and_then(semio_framework_pack_json::Value::as_str));
+        }
+    }
 
     #[test]
     fn staged_picker_requires_matching_name_marker_and_assets() {

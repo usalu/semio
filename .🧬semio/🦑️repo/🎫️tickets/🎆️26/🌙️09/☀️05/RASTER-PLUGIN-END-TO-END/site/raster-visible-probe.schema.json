@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "layers",
+      "offset",
+      "rows",
+      "probes",
+      "expected"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "layers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "image"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "image": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "rows": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "probes": {
+        "const": 8
+      },
+      "expected": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "additionalProperties": false
+  }
+}

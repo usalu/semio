@@ -1,0 +1,44 @@
+[
+  {
+    "name": "90",
+    "axis1": "0.,1.",
+    "axis2": "-1.,0.",
+    "turn": 1,
+    "admit": true
+  },
+  {
+    "name": "180",
+    "axis1": "-1.,0.",
+    "axis2": "0.,-1.",
+    "turn": 2,
+    "admit": true
+  },
+  {
+    "name": "270",
+    "axis1": "0.,-1.",
+    "axis2": "1.,0.",
+    "turn": 3,
+    "admit": true
+  },
+  {
+    "name": "reflection",
+    "axis1": "0.,1.",
+    "axis2": "1.,0.",
+    "turn": 1,
+    "admit": false
+  },
+  {
+    "name": "rounding impostor",
+    "axis1": "0.,1.00000000000000000001",
+    "axis2": "-1.,0.",
+    "turn": 1,
+    "admit": false
+  },
+  {
+    "name": "underflow impostor",
+    "axis1": "1.E-400,1.",
+    "axis2": "-1.,0.",
+    "turn": 1,
+    "admit": false
+  }
+]

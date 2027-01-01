@@ -47,21 +47,27 @@ export function requirePinnedLocalSiteSelectionV1(invocation:ScriptInvocation,pi
  if(Boolean(selected)!==Boolean(pinned))throw Error("Exact selected native component source required");
  if(pinned){const cut=requireFrozenReleaseSourceLaneV1(invocation,pinned.lane,pinned.control);if(authority.repositoryRoot!==authority.originalRoot||authority.sourceRoot!==authority.repositoryRoot||authority.codeRoot!==authority.repositoryRoot||authority.original.buildMode!=="release"||cut.sourceDigest!==selected)throw Error("Exact selected native component source required");return cut;}
 }
-/** 🧊️ Verifies already-retained release models against the issued frozen lane without acquiring model leases again. */
+/** 🧾️ Verifies retained release models against frozen compiler inputs and the checkout's emitted descriptor pair. */
 export async function withFrozenLocalSiteHeldModelsV1<T>(invocation:ScriptInvocation,control:ResourceLeaseControl,lane:FrozenReleaseSourceLaneV1,models:readonly ComponentModelV1[],body:(recheck:()=>Promise<void>)=>Promise<T>):Promise<T>{
  const cut=requirePinnedLocalSiteSelectionV1(invocation,{lane,control})!;
  if(!Array.isArray(models)||!models.length||models.length>256||models.some(model=>model.intent.mode!=="release")||new Set(models.map(model=>model.intent.pluginId)).size!==models.length||new Set(models.map(model=>model.intent.cratePath)).size!==models.length||typeof body!=="function")throw Error("Distinct held release models required");
- return withLocalSiteHeldModelsAtSourceV1(control,cut,async phase=>requireFrozenReleaseSourceLaneV1(invocation,lane,phase),models,body);
+ const publishedDescriptorsRoot=readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot;
+ return withLocalSiteHeldModelsAtSourceV1(control,{...cut,publishedDescriptorsRoot},async phase=>requireFrozenReleaseSourceLaneV1(invocation,lane,phase),models,body);
 }
-async function withLocalSiteHeldModelsAtSourceV1<T>(phase:ResourceLeaseControl,cut:Readonly<{sourceRoot:string;sourceDigest:string}>,source:(control:ResourceLeaseControl)=>Promise<Readonly<{sourceRoot:string;sourceDigest:string}>>,models:readonly ComponentModelV1[],body:(recheck:()=>Promise<void>)=>Promise<T>):Promise<T>{
+async function withLocalSiteHeldModelsAtSourceV1<T>(phase:ResourceLeaseControl,cut:Readonly<{sourceRoot:string;sourceDigest:string;publishedDescriptorsRoot?:string}>,source:(control:ResourceLeaseControl)=>Promise<Readonly<{sourceRoot:string;sourceDigest:string}>>,models:readonly ComponentModelV1[],body:(recheck:()=>Promise<void>)=>Promise<T>):Promise<T>{
   const recheck=async()=>{
    const current=await source(phase);
    if(current.sourceRoot!==cut.sourceRoot||current.sourceDigest!==cut.sourceDigest)throw Error("Exact frozen local-site source required");
-   const root=await realpath(cut.sourceRoot);
+   const descriptorRoot=cut.publishedDescriptorsRoot??cut.sourceRoot;
+   const root=await realpath(descriptorRoot);
    const authored=async(path:string)=>{const physical=await realpath(path),distance=relative(root,physical);if(!distance||distance===".."||distance.startsWith(".."+sep)||isAbsolute(distance))throw Error("Authored descriptor escapes source");return readArtifactBytesV1(path,CATALOG_DESCRIPTOR_MAX_BYTES,phase.signal)};
    for(const model of models){
     await assertComponentCheckoutProvenanceV1(cut.sourceRoot,{sources:model.sources.rows,sourceTreeDigest:model.sources.sourceTreeDigest},phase.signal,"live");
-    const json=join(cut.sourceRoot,model.intent.cratePath,...DESCRIPTOR_JSON_REL_PATH),pack=join(dirname(json),CATALOG_DESCRIPTOR_PACK_FILENAME);
+    const json=join(descriptorRoot,model.intent.cratePath,...DESCRIPTOR_JSON_REL_PATH),pack=join(dirname(json),CATALOG_DESCRIPTOR_PACK_FILENAME);
+    if(cut.publishedDescriptorsRoot!==undefined){
+     const paths=new Set([json,pack].map(path=>relative(descriptorRoot,path).split(sep).join("/").normalize("NFC")));
+     if(model.sources.rows.some(([path])=>paths.has(path)))throw Error("A published local-site descriptor is a compiler input");
+    }
     requireExactLocalSiteDescriptorV1({json:await authored(json),pack:await authored(pack)},{json:await readArtifactBytesV1(model.descriptor,CATALOG_DESCRIPTOR_MAX_BYTES,phase.signal),pack:await readArtifactBytesV1(model.descriptorPack,CATALOG_DESCRIPTOR_MAX_BYTES,phase.signal)});
     await model.recheck();
    }

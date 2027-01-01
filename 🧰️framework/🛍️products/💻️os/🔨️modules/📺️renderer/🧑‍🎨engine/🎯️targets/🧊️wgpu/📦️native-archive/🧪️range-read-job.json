@@ -1,0 +1,16 @@
+{
+  "size": 617,
+  "from": 2,
+  "to": 615,
+  "sources": [
+    "missing",
+    "exact"
+  ],
+  "opened": [
+    0,
+    1
+  ],
+  "bodyBeforeCopy": false,
+  "bodyAfterAcknowledgement": true,
+  "bodyAfterRevocation": false
+}

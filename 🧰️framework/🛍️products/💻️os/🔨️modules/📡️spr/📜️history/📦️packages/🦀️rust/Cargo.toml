@@ -23,9 +23,10 @@ path = "../../🦀️.rs"
 
 [features]
 default = ["deflate"]
-deflate = ["protocol/deflate", "semio-os-pack/deflate"]
+deflate = ["protocol/deflate", "semio-os-pack/deflate", "dep:semio-os-history-deflate"]
 
 [dependencies]
+semio-os-history-deflate = { path = "../../🛬️decode/🗂️file/🗜️deflate/📦️packages/🦀️rust", optional = true }
 semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-pack-source = { path = "../../../../../../../🔨️modules/🎒️pack/🚰️source/📦️packages/🦀️rust" }
 semio-os-history-schema = { path = "../../🧬️schema/📦️packages/🦀️rust" }

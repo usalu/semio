@@ -27,4 +27,10 @@ fn tiled_map_scene_round_trips() {
 fn board2d_scene_round_trips() {
     let board = Board2dScene::base("{}".into(), "{}".into(), true);
     assert_eq!(Board2dScene::from_value(board.to_value()), Ok(board));
+    let browse = Board2dScene { browse: true, ..Board2dScene::base("{}".into(), "{}".into(), false) };
+    assert_eq!(Board2dScene::from_value(browse.to_value()), Ok(browse.clone()));
+    assert_eq!(Board2dScene::decode_pack(&browse.encode_pack().expect("board packs")).expect("board unpacks"), browse);
+    let paged = Board2dScene { page_resolution: Some(BoardPageResolution { requested: 5, resolved: 1, generation: 7 }), ..browse };
+    assert_eq!(Board2dScene::from_value(paged.to_value()), Ok(paged.clone()));
+    assert_eq!(Board2dScene::decode_pack(&paged.encode_pack().expect("paged board packs")).expect("paged board unpacks"), paged);
 }

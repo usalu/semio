@@ -75,6 +75,9 @@ pub enum FillStyle {
         width: f64,
         height: f64,
         transform: [f64; 6],
+        #[value(skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(any(test, feature = "testkit"), serde(skip_serializing_if = "Option::is_none"))]
+        opacity: Option<f64>,
     },
 }
 

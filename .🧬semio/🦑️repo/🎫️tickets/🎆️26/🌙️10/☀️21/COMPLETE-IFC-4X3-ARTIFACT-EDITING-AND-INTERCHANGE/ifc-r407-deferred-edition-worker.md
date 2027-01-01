@@ -1,0 +1,7 @@
+# Demand-loaded IFC worker evaluators
+
+R407 separates the earlier-edition request handlers from the dedicated worker bootstrap. Header detection and native IFC4.3 reading no longer initialize the earlier IFC edit engine. The earlier engine is loaded by a same-origin dynamic import on an earlier-edition request. The worker keeps one active request and receives native snapshot acknowledgements through its existing bootstrap. [Dedicated worker dynamic import](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import) · [Module worker loading](https://developer.mozilla.org/en-US/docs/Web/API/Worker/Worker)
+
+The raw initial worker dependency graph fell from 5,019,227 bytes at R406 to 2,037,655 at R407. The earlier editing entry defers 2,952,668 bytes from that initial graph. Bun import scanning and a separate TypeScript syntax-tree traversal agreed. Receipts `20270101T095800839Z-41123-r7xu5r` and `20270101T095942639Z-65806-280ffx`. Strict TypeScript passed in `20270101T095748412Z-38453-jgzr6g`. The built-worker graph test passed in `20270101T095915165Z-59195-ndhedx`.
+
+Reproducible R407 package `3345bcec76333ea4cdd7324442446f6ff08335677277f8114dae0834480c9a1f`, 12 assets and 7,070,184 bytes. Source plan `599e4878ee76c5167d429be838154b04410ec277e033ed0466e290bb6209aaba`. Browser probe `20270101T095930296Z-62656-khke10`. The integrated R408 candidate also defers native geometry until a preview request.

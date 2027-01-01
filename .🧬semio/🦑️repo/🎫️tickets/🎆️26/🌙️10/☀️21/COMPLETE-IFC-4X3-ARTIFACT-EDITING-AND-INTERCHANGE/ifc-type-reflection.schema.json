@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fixture",
+    "source",
+    "type",
+    "map",
+    "item",
+    "uvMap",
+    "textureVertices",
+    "triangles",
+    "identity",
+    "reflected",
+    "witnessCornerLimit"
+  ],
+  "properties": {
+    "fixture": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "type": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "map": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "item": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "uvMap": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "textureVertices": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "triangles": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "identity": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "uniqueItems": true
+    },
+    "reflected": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "uniqueItems": true
+    },
+    "witnessCornerLimit": {
+      "type": "integer",
+      "minimum": 3
+    }
+  }
+}

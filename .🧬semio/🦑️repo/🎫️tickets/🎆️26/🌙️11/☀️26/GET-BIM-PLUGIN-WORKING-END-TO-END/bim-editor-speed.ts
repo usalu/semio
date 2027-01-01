@@ -293,12 +293,25 @@ export function installProbe(sizeOf: (value: unknown) => number, countBytes: boo
       return { changeMs: at === null || !displayed() ? null : at - event.timeStamp };
     }) : Promise.resolve(null);
   };
-  probe.frames = () => {
+  probe.frames = async () => {
     const gaps: number[] = [];
-    let last = 0, on = true;
-    const tick = (now: number) => { if (last) gaps.push(now - last); last = now; if (on) requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
-    probe.stopFrames = () => { on = false; return gaps; };
+    let last: number | undefined, frame: number;
+    const tick = (now: number) => {
+      if (last !== undefined) gaps.push(now - last);
+      last = now;
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    if (await nextFrame(performance.now() + 1000) === null) {
+      cancelAnimationFrame(frame);
+      throw Error("No starting animation frame");
+    }
+    probe.stopFrames = async () => {
+      try {
+        if (await nextFrame(performance.now() + 1000) === null) throw Error("No ending animation frame");
+        return gaps;
+      } finally { cancelAnimationFrame(frame); }
+    };
   };
 }
 
@@ -374,8 +387,7 @@ async function main(options: Options): Promise<number> {
   const blank: Record<string, number> = {};
   const unseen: Record<string, number> = {};
   const surfaces = new Set<string>();
-  const frames: Record<string, number[]> = {};
-  const navigation: Record<string, { kind: string; before: unknown; after: unknown }[]> = {};
+  const navigation: Record<string, { kind: string; before: unknown; after: unknown; observationsMs: number[] }[]> = {};
   const open: Record<string, number | null> = {};
   let fixture: { id: string; before: number; after: number; fingerprint: string } | null = null;
   let samplingMs = 0, renderer = "", guestPeakBytes: number | null = null;
@@ -486,12 +498,13 @@ async function main(options: Options): Promise<number> {
       const value = await call<{hash:number;blank:boolean}>(page, `__bimSpeed.read(${JSON.stringify(windowId)})`);
       return value.blank ? null : value.hash;
     };
+    let observationsMs: number[] = [];
     const witness = await witnessSpeedGestureV1(kind, read, async () => {
       await call(page, "__bimSpeed.frames()");
-      try { await run(); await page.waitForTimeout(200); }
-      finally { (frames[name] ??= []).push(...(await call<number[]>(page, "__bimSpeed.stopFrames()"))); }
+      try { await run(); }
+      finally { observationsMs = await call<number[]>(page, "__bimSpeed.stopFrames()"); }
     });
-    (navigation[name] ??= []).push(witness);
+    (navigation[name] ??= []).push({ ...witness, observationsMs });
   };
   const step = async (name: string, run: () => Promise<void>) => {
     try { await run(); } catch (error) { failures.push(`${name}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`); }
@@ -632,7 +645,10 @@ async function main(options: Options): Promise<number> {
     model: options.model, fixture, installedSurfaces: [...surfaces], url: options.url, samples: options.samples, renderer, when: new Date().toISOString(), probeSamplingMaxMs: Math.round(samplingMs * 10) / 10,
     open: { ...open, method: options.model === "default" ? "ms since navigation to the first complete frame observed after shell readiness" : METHOD.open },
     actions,
-    frames: Object.fromEntries(Object.entries(frames).map(([name, gaps]) => [name, { ...summarize(gaps, 16.7), observationsMs: gaps, witnesses: navigation[name] ?? [], method: METHOD.frames }])),
+    frames: Object.fromEntries(Object.entries(navigation).map(([name, witnesses]) => {
+      const gaps = witnesses.flatMap(witness => witness.observationsMs);
+      return [name, { ...summarize(gaps, 16.7), observationsMs: gaps, witnesses, method: METHOD.frames }];
+    })),
     perAction: { actions: perAction, trips: METHOD.trips, bytes: options.bytes ? METHOD.bytes : "not measured" },
     guestMemory: { peakBytes: guestPeakBytes, method: METHOD.memory },
     everBlank: Object.entries(blank).filter(([, count]) => count > 0).map(([name, count]) => ({ name, frames: count })),

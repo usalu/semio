@@ -1,9 +1,9 @@
 /** ⏱️ A parent growth request that timed out at a particular allowance and size. */
 export type OverheadGrowthTimeoutV1=Readonly<{at:number;allowance:number;extra:number}>;
 
-/** 🔁️ Reuses a recent timeout only for the same grant and an equally demanding or larger request. */
-export function skipOverheadGrowthV1(timeout:OverheadGrowthTimeoutV1|undefined,now:number,allowance:number,extra:number,retryMilliseconds:number):boolean{
- return timeout!==undefined&&now>=timeout.at&&now-timeout.at<retryMilliseconds&&allowance===timeout.allowance&&extra>=timeout.extra;
+/** 🔁️ Reuses a recent timeout for the same grant when the request is no smaller, or observed room still cannot carry it. */
+export function skipOverheadGrowthV1(timeout:OverheadGrowthTimeoutV1|undefined,now:number,allowance:number,extra:number,retryMilliseconds:number,room?:number):boolean{
+ return timeout!==undefined&&now>=timeout.at&&now-timeout.at<retryMilliseconds&&allowance===timeout.allowance&&(extra>=timeout.extra||(room!==undefined&&room<extra));
 }
 
 /** 🧮️ Leaves unobserved host availability unknown when considering a retry. */

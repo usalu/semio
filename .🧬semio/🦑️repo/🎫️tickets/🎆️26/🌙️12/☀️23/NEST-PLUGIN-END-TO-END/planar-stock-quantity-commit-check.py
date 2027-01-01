@@ -9,16 +9,19 @@ plugin = Path('✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d')
 fixture_path = next(plugin.rglob('stock-quantity-commit.json'))
 fixture = json.loads(fixture_path.read_text())
 inspector = fixture_path.parents[2] / '🦀️.rs'
-binding = re.search(r'let \(mut control, trigger\): .*? = (match .*?\n    \});', inspector.read_text(), re.S)[1]
+inspector_text = inspector.read_text()
+identity = inspector_text[inspector_text.index("    let field = entries.iter()"):inspector_text.index("    let (mut control, trigger)")]
+binding = re.search(r'let \(mut control, trigger\): .*? = (match .*?\n    \});', inspector_text, re.S)[1]
 binding = binding.replace('(input.into(), ui::Trigger::Change)', '(None, "change")')
 binding = binding.replace('(input.commit(text_value("blur")?).into(), ui::Trigger::Commit)', '(Some("blur"), "commit")')
+binding = binding.replace('(input.commit(text_value(ui::UI_EXPECTED_VALUE_COMMIT)?).into(), ui::Trigger::Commit)', '(Some(ui::UI_EXPECTED_VALUE_COMMIT), "commit")')
 prune = {}
 for owner in ('part', 'stock'):
     source = next(path for path in plugin.rglob('🦀️.rs') if path.parent.name.endswith('set-' + owner + '-quantity'))
     prune[owner] = next(line.strip() for line in source.read_text().splitlines() if 'next.placements.retain' in line)
 
 code = '''
-mod ui { pub enum InputKind { Number } }
+mod ui { pub enum InputKind { Number, Text } pub const UI_EXPECTED_VALUE_COMMIT: &str = "blurExpected"; }
 struct Placement { part_id: &'static str, stock_id: &'static str, copy: u32, stock_copy: u32 }
 struct Snapshot { placements: Vec<Placement> }
 struct Edit { id: &'static str, quantity: u32 }
@@ -28,8 +31,9 @@ impl Edit {
 }
 fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    let id = "quantity";
+    let entries = [("field", "quantity")];
     let action = if args[0] == "stock" { "change-stock" } else { "change-part" };
+    IDENTITY
     let kind = ui::InputKind::Number;
     let (commit, trigger) = BINDING;
     println!("{trigger}/{}", commit.unwrap_or("none"));
@@ -51,7 +55,7 @@ fn main() {
     println!("{values:?}");
     println!("{:?}", next.placements.iter().map(|row| row.copy).collect::<Vec<_>>());
 }
-'''.replace('BINDING', binding).replace('PRUNE_PART', prune['part']).replace('PRUNE_STOCK', prune['stock'])
+'''.replace('IDENTITY', identity).replace('BINDING', binding).replace('PRUNE_PART', prune['part']).replace('PRUNE_STOCK', prune['stock'])
 
 def csv(values):
     return ','.join(map(str, values))

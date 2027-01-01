@@ -1,6 +1,7 @@
 /** 🎞️ Bounds visible certified curves independently of their tessellated fallback. */
-import { Box3, Matrix3, Matrix4, Vector3 } from "three";
+import { Box3, Matrix3, Matrix4, Vector3, type Object3D } from "three";
 import type { IconBrepLinework } from "../🟦️.ts";
+import { anchorLayer } from "../../🗂️layers/🟦️.ts";
 import type { Slices } from "../../⏱️slices/🟦️.ts";
 
 type Curve = IconBrepLinework["payload"]["edges"][number]["curve"];
@@ -34,10 +35,16 @@ export async function certifiedEdgeBounds(sources: readonly IconBrepLinework[], 
     point.applyMatrix4(world);
     if ([point.x, point.y, point.z].every(Number.isFinite)) bounds.expandByPoint(point);
   };
-  for (const { payload, matrixWorld } of sources) {
+  for (const { source, payload, matrixWorld, assemblyPart } of sources) {
+    let ancestor: Object3D | null = source;
+    while (ancestor?.visible) ancestor = ancestor.parent;
+    if (ancestor) continue;
+    const ownedLayer = await anchorLayer(source, slices);
+    if (ownedLayer === null || (ownedLayer !== undefined && excluded.has(ownedLayer))) continue;
+    const layerOverride = assemblyPart ? ownedLayer : undefined;
     world.fromArray(matrixWorld());
     const solid = payload.sphere ?? payload.torus;
-    if (solid && !excluded.has("") && world.elements[3] === 0 && world.elements[7] === 0 && world.elements[11] === 0 && world.elements[15] === 1) {
+    if (solid && !excluded.has(layerOverride ?? "") && world.elements[3] === 0 && world.elements[7] === 0 && world.elements[11] === 0 && world.elements[15] === 1) {
       const linear = new Matrix3().setFromMatrix4(world), frame = solid.frame;
       const centre = new Vector3(...frame.origin).applyMatrix4(world);
       const x = new Vector3(...frame.x).applyMatrix3(linear), y = new Vector3(...frame.y).applyMatrix3(linear), z = new Vector3(...frame.z).applyMatrix3(linear);
@@ -51,7 +58,7 @@ export async function certifiedEdgeBounds(sources: readonly IconBrepLinework[], 
     }
     for (const { layer, curve } of payload.edges) {
       if (slices.due()) await slices.pause();
-      if (excluded.has(layer ?? "")) continue;
+      if (excluded.has(layerOverride ?? layer ?? "")) continue;
       if (curve.kind === "ellipse") ellipseBounds(curve, world, bounds);
       else if (curve.kind === "line") {
         direction.fromArray(curve.direction);

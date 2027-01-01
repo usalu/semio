@@ -2,11 +2,10 @@
 import {afterAll,expect,test} from "bun:test";
 import {JSDOM} from "jsdom";
 import {resolve} from "node:path";
-import {registerLabelSessionV1} from "./native-private-label-session-overlay";
-import {registerLabelPanelV1} from "./native-private-label-panel-overlay";
+import {LabelWorkerThread} from "./native-private-label-thread-entry.ts";
 const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype"),fixture=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc"),g=globalThis as any,realWorker=g.Worker,oldDocument=g.document,workers:any[]=[];
-class IsolatedWorker {constructor(){const worker=new realWorker(new URL("./native-private-label-thread-entry.ts",import.meta.url),{type:"module"});workers.push(worker);return worker}}
-g.Worker=IsolatedWorker;registerLabelSessionV1();registerLabelPanelV1();
+class IsolatedWorker {constructor(){const worker=new LabelWorkerThread(root);workers.push(worker);return worker}}
+g.Worker=IsolatedWorker;
 const {EditionSession}=await import(root+"/edition.ts"),{createEarlierPropertyPanel}=await import(root+"/earlier-property-panel.ts");
 afterAll(()=>{for(const w of workers)w.terminate();g.Worker=realWorker;g.document=oldDocument});
 const control=()=>({signal:AbortSignal.timeout(8000)});

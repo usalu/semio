@@ -8,9 +8,16 @@
    "additionalProperties": false,
    "required": [
     "unmeasuredSpentAfterMilliseconds",
-    "minimumFreeDiskBytes"
+    "minimumFreeDiskBytes",
+    "restingOrigins",
+    "crowdedLoadPerCore"
    ],
    "properties": {
+    "crowdedLoadPerCore": {
+     "type": "number",
+     "minimum": 0,
+     "description": "EN: Above this load of the last five minutes for each core the pool runs no child at all, also none that runs already: on a crowded machine a child is slow itself and takes the time of people and of the sync. DE: Über dieser Last der letzten fünf Minuten je Kern läuft kein Kindprozess des Pools, auch kein schon laufender: Auf einer vollen Maschine ist er selbst langsam und nimmt Menschen und der Synchronisierung die Zeit."
+    },
     "unmeasuredSpentAfterMilliseconds": {
      "type": "integer",
      "minimum": 1,
@@ -20,12 +27,20 @@
      "type": "integer",
      "minimum": 0,
      "description": "EN: Below this free space of the checkout's volume the pool runs no child, which stages files there. DE: Unter diesem freien Platz auf dem Laufwerk des Checkouts läuft kein Kindprozess des Pools, der dort Dateien ablegt."
+    },
+    "restingOrigins": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+     "description": "EN: Machines whose checkout holds work the fleet does not have. They work on no owner of a wave: a stored record is judged against the files of the machine that looks at it, so such a machine takes good records for stale, replaces them with records only it can use, and the others compute them again. An origin leaves the list when its work is sent. DE: Maschinen, deren Checkout Arbeit enthält, die die Flotte nicht hat. Sie bearbeiten kein Projekt einer Welle: Ein gespeicherter Eintrag wird an den Dateien der Maschine gemessen, die ihn ansieht; eine solche Maschine hält gute Einträge für veraltet und ersetzt sie durch solche, die nur sie brauchen kann, und die anderen rechnen sie neu. Eine Maschine verlässt die Liste, wenn ihre Arbeit gesendet ist."
     }
    }
   }
  },
  "policy": {
   "unmeasuredSpentAfterMilliseconds": 600000,
-  "minimumFreeDiskBytes": 10737418240
+  "minimumFreeDiskBytes": 10737418240,
+  "crowdedLoadPerCore": 2,
+  "restingOrigins": ["g1-m02", "g1-m03", "g1-m06", "g1-m08", "g1-m11", "g1-m17", "g1-m20", "g1-m22"]
  }
 }

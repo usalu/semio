@@ -178,7 +178,7 @@ impl KernelPoolState {
             if expected == 0 {
                 break;
             }
-            let outcomes = self.runtime.wait_for_outcomes(expected, RUN_TURN_OUTCOME_TIMEOUT);
+            let outcomes = self.runtime.wait_for_turn_outcomes(expected, RUN_TURN_OUTCOME_TIMEOUT).await;
             tally.received += outcomes.len();
             if outcomes.len() < granted.len() {
                 return Err(tally.fault(actor, &format!("timed out after {RUN_TURN_OUTCOME_TIMEOUT:?}, {} of {} granted outcome(s) arrived", outcomes.len(), granted.len())).into());
@@ -201,11 +201,33 @@ impl KernelPoolState {
                     }
                     ShardOutcome::Turn { actor: reported, result, jobs } => {
                         tally.turns += 1;
+                        let issued = self.runtime.kernel().issued_original_input(ActorId(reported));
                         self.runtime.complete_actor(ActorId(reported), &result, self.now_ms).await.map_err(ProgramFault::from)?;
+                        if let Some(issued) = issued { self.observe_native_range_turn_return(ActorId(reported), issued, result.retained_receipt); }
                         if reported == actor.0 {
                             let decoded = decode_actor_turn_result(&result, reported)?;
                             self.admit_reserved_jobs(actor, &decoded.effects, &jobs)?;
                             turn_results.push(decoded);
+                        } else if let Some(instance) = self.instances.iter().find_map(|(&instance, &owner)| (owner.0 == reported).then_some(instance)) {
+                            let foreign = ActorId(reported);
+                            let result = async {
+                                let decoded = decode_actor_turn_result(&result, reported)?;
+                                self.admit_reserved_jobs(foreign, &decoded.effects, &jobs)?;
+                                let mut owed: Vec<Event> = decoded.lifecycle_receipt.map(|receipt| Event::InstanceLifecycleAck(semio_framework::kernel::ActorInstanceLifecycleAck { receipt })).into_iter().collect();
+                                let more = matches!(decoded.status, semio_framework::kernel::TurnStatus::MoreWork)
+                                    && matches!(decoded.command_ingress, semio_framework::kernel::CommandIngressStatus::Idle)
+                                    && matches!(decoded.cold_pair_ingress, semio_framework::kernel::ColdPairIngressStatus::Idle);
+                                let outcome = self.apply_turn_result(foreign, instance, decoded).await?;
+                                owed.extend(outcome.typed_results.iter().map(|page| Event::Message { source: MessageEndpoint::Shell { instance: semio_framework::kernel::PluginInstanceId(instance.to_string()) }, payload: TypedOperationResultPage::encode_ack(page.token) }));
+                                let continuation = if owed.is_empty() { more.then(Vec::new) } else { Some(owed) };
+                                let jobs_live = self.reserved_jobs.iter().flatten().any(|job| job.actor == foreign);
+                                self.accept_foreign_turn(instance, outcome, continuation, jobs_live);
+                                Ok::<(), String>(())
+                            }.await;
+                            if let Err(fault) = result {
+                                self.begin_fault_close(foreign);
+                                self.publish_foreign_fault(instance, fault);
+                            }
                         } else {
                             let _ = semio_framework::kernel::close_ui_turn_patch_transport_session_one(reported);
                             let _ = semio_framework::kernel::close_ui_turn_patch_transport_one();

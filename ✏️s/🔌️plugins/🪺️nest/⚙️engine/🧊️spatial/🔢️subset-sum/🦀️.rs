@@ -29,15 +29,18 @@ pub(crate) fn prioritize(context: &Context, present: &[Body], queue: &mut [Insta
     }
     let mut states = vec![None; BINS + 1];
     states[0] = Some((0.0, 0u128));
+    let mut highest = 0;
     for (index, &(_, volume)) in candidates.iter().enumerate() {
-        for bin in (0..=BINS).rev() {
+        for bin in (0..=highest).rev() {
             let Some((sum, mask)) = states[bin] else { continue };
             let next = sum + volume;
             if next - remaining <= epsilon(limit) {
                 let slot = (next / remaining * BINS as f64).round() as usize;
-                let entry = &mut states[slot.min(BINS)];
+                let slot = slot.min(BINS);
+                let entry = &mut states[slot];
                 if entry.is_none_or(|(old, _)| next > old) {
                     *entry = Some((next, mask | (1 << index)));
+                    highest = highest.max(slot);
                 }
             }
         }

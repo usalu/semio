@@ -1,3 +1,4 @@
+import type { ShellDialogV1 } from "../../../🗨️dialog-origin/🟦️.ts";
 /** 🖱️ The shell's recovery as a mounted hook: a guest that dies in the middle of a drag leaves every window, no captured pointer and no open load; a restart that ends without windows restores the default layout and says so.
  * What else a dead instance can trap: its dialog and menus, typed text, a running load or export, a rearranged second window, and a document not yet written or being saved.
  * @see ../../🪝️hook/🟦️.tsx */
@@ -47,8 +48,8 @@ const app = { id: "editor", controllerId: "editor", windowKinds, namedLayouts: [
 function shell(locale: "en" | "de") {
   let state = {
     plugin: { session: { pluginId: "bim", instanceId: 1, app, viewState: {} } as never, error: null as string | null, sessionFault: null },
-    overlays: { searchOpen: false, findOpen: false },
-    layout: { shellLayout: null as never, activeWindowId: "world" as string | null, extraWindowInstances: [] as never[] },
+    overlays: { searchOpen: false, findOpen: false, dialogs: [] as readonly ShellDialogV1[] },
+    layout: { shellLayout: null as never, activeWindowId: "world" as string | null, recentWindowIds: ["world"], extraWindowInstances: [] as never[] },
   };
   const listeners = new Set<() => void>(), captured = new Map<Element, Set<number>>(), events: string[] = [], notices: string[] = [];
   let history: Record<string, never> = {};
@@ -65,19 +66,17 @@ function shell(locale: "en" | "de") {
   const operationDocumentLoads = createOperationDocumentLoadsV1();
   const documentLoadGateRef = { current: createDocumentLoadGateV1() };
   const historyStore = { get: () => history, update: (change: (current: typeof history) => typeof history) => void (history = change(history)), subscribe: () => () => {} };
-  const liveDialogRef = { current: null as null | { openingId: number; dialogId: string; origin: { pluginId: string; sessionInstanceId: number }; target?: { controllerId: string } } };
   const menu = { current: null as unknown };
   const layoutSeedKeyRef = { current: "bim:editor:1" as string | null }, layoutCarryRef = { current: null as string | null };
   const loaded: unknown[] = [];
   const core = {
-    liveDialogRef, layoutSeedKeyRef, layoutCarryRef,
-    closeOwnedDialog: (openingId: number) => liveDialogRef.current?.openingId === openingId && ((liveDialogRef.current = null), true),
+    layoutSeedKeyRef, layoutCarryRef,
     setShellContextMenu: (value: unknown) => void (menu.current = value),
     sessionRef, dispatch, historyStore, operationDocumentLoads, documentLoadGateRef,
     openDocumentSessionsRef: { current: sessions }, spawnedWorkspacesRef: { current: {} }, refreshUiRef: { current: async () => {} },
     loadedPluginsRef: { current: [{ handle, manifest: { pluginId: "bim", apps: [app] } }] }, loadDocumentArchive: async (_handle: unknown, instanceId: number, archive: unknown) => (loaded.push({ instanceId, archive }), true),
     uiLocaleRef: { current: locale }, uiTerminologyRef: { current: "native" }, extraWindowInstancesRef: { current: [] },
-    shellStateRef: { current: { windowUi: { appLabelsOverlay: { windowKindLabels: {} } } } },
+    shellStateRef: { get current() { return { overlays: state.overlays, windowUi: { appLabelsOverlay: { windowKindLabels: {} } } }; } },
     showTransientNoticeRef: { current: (text: string) => void notices.push(text) },
   };
   const openDocument = async () => {
@@ -89,7 +88,7 @@ function shell(locale: "en" | "de") {
     admitted = new Promise((resolve) => (admit = resolve));
     return admit;
   };
-  return { liveDialogRef, menu, layoutSeedKeyRef, layoutCarryRef, loaded, holdCreation, entry, core, dispatch, events, notices, sessions, captured, operationDocumentLoads, documentLoadGateRef, historyStore, openDocument, read: () => state, subscribe: (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener)) };
+  return { menu, layoutSeedKeyRef, layoutCarryRef, loaded, holdCreation, entry, core, dispatch, events, notices, sessions, captured, operationDocumentLoads, documentLoadGateRef, historyStore, openDocument, read: () => state, subscribe: (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener)) };
 }
 
 const mounted = new Set<() => Promise<void>>();
@@ -254,8 +253,8 @@ describe("guest recovery in the mounted shell", () => {
   });
 
   it.each([
-    ["the program's dialog", { openingId: 7, dialogId: "export", origin: { pluginId: "bim", sessionInstanceId: 1 } }, null],
-    ["a dialog of another program", { openingId: 7, dialogId: "export", origin: { pluginId: "draw", sessionInstanceId: 1 } }, 7],
+    ["the program's dialog", { openingId: 7, dialogId: "export", origin: { pluginId: "bim", appId: app.id, controllerId: app.controllerId, sessionInstanceId: 1, document: null } }, null],
+    ["a dialog of another program", { openingId: 7, dialogId: "export", origin: { pluginId: "draw", appId: app.id, controllerId: app.controllerId, sessionInstanceId: 1, document: null } }, 7],
   ] as const)("closes the menus and the palette even when the program stops for good, and %s only if it is its own", async (_name, dialog, open) => {
     const world = shell("en");
     world.core.loadedPluginsRef.current[0]!.handle.createApp = async () => {
@@ -263,9 +262,9 @@ describe("guest recovery in the mounted shell", () => {
     };
     vi.spyOn(console, "error").mockImplementation(() => {});
     const view = await mount(world);
-    world.liveDialogRef.current = dialog;
     world.menu.current = { x: 1, y: 1, items: [] };
     await act(async () => {
+      world.dispatch({ type: "OPEN_DIALOG", value: dialog } as never);
       world.dispatch({ type: "SET_SEARCH_OPEN", value: true } as never);
       world.dispatch({ type: "SET_FIND_OPEN", value: true } as never);
     });
@@ -274,9 +273,9 @@ describe("guest recovery in the mounted shell", () => {
 
     expect(view.container.querySelector("[data-semio-edit-guard]")?.getAttribute("data-semio-edit-guard")).toBe("stopped");
     expect(guestSuccessorsV1.current(world.core.loadedPluginsRef.current[0]!.handle, 1)).toBeNull();
-    expect(world.liveDialogRef.current?.openingId ?? null).toBe(open);
+    expect(world.read().overlays.dialogs.at(-1)?.openingId ?? null).toBe(open);
     expect(world.menu.current).toBeNull();
-    expect(world.read().overlays).toEqual({ searchOpen: false, findOpen: false });
+    expect(world.read().overlays).toMatchObject({ searchOpen: false, findOpen: false });
     await view.unmount();
   });
 
@@ -447,7 +446,7 @@ describe("guest recovery in the mounted shell", () => {
   const memoryFolder = () => {
     const heads = new Map<string, BrowserDocumentHeadV1>(), archives = new Map<string, Uint8Array>();
     return browserFolderV1({
-      records: { head: async (key) => heads.get(key), heads: async () => [...heads.values()], archive: async (key) => archives.get(key), commit: async (head, bytes) => void (heads.set(head.key, head), archives.set(head.key, bytes)), remove: async () => {}, append: async () => {}, events: async () => [] },
+      records: { head: async (key) => heads.get(key), heads: async () => [...heads.values()], archive: async (key) => archives.get(key), commit: async (head, bytes) => void (heads.set(head.key, head), archives.set(head.key, bytes)), remove: async () => {}, removeIfUnchanged: async () => false, append: async () => {}, events: async () => [] },
       locks: undefined,
       channel: { post: () => {}, listen: () => () => {} },
       now: () => 1,

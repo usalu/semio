@@ -1,5 +1,5 @@
 import { Matrix4, Quaternion, Vector3, type ThreePlane } from "@semio-tech/ui-react";
-import { raycastWorldSurfaceIndexV1, worldSurfaceIndexV1, worldTriangleCountV1 } from "../../🎨️mesh-render/🌲️surface-raycast/🍰️sliced-index/🟦️.ts";
+import { raycastWorldSurfaceIndexV1, raycastWorldTrianglesV1, worldAffineLocalRayV1, worldRayMeetsBoundsV1, worldSurfaceIndexV1, worldTriangleCountV1, type WorldRayV1 } from "../../🎨️mesh-render/🌲️surface-raycast/🍰️sliced-index/🟦️.ts";
 import { WORLD_BVH_TRIANGLES } from "../../🎨️mesh-render/🌲️surface-raycast/🟦️.ts";
 import { worldInstancePoint, type WorldInstanceRecord, type WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
 
@@ -28,27 +28,52 @@ export function rayTriangleDistance(origin: Vector3, direction: Vector3, a: Vect
 export function raycastSurfaceHit(ray: { origin: Vector3; direction: Vector3 }, instances: readonly WorldInstanceRecord[], meshes: readonly WorldMeshRecord[], cut: ThreePlane | null): { id: string; distance: number; normal: [number, number, number] } | null {
   const meshById = new Map(meshes.map((mesh) => [mesh.id, mesh]));
   let nearest = Infinity, id: string | null = null, facing = new Vector3();
+  const sectionPoint = new Vector3();
+  const matrix = new Matrix4();
+  const position = new Vector3();
+  const scale = new Vector3();
+  const rotation = new Quaternion();
+  const worldRay: WorldRayV1 = {
+    origin: [ray.origin.x, ray.origin.y, ray.origin.z],
+    direction: [ray.direction.x, ray.direction.y, ray.direction.z],
+  };
+  const keep = (distance: number) => distance < nearest && (!cut || cut.distanceToPoint(sectionPoint.copy(ray.direction).multiplyScalar(distance).add(ray.origin)) >= -SECTION_CUT_TOLERANCE);
   instances.forEach((instance, index) => {
-    const data = meshById.get(instance.meshId ?? instance.id)?.data;
-    if (instance.disabled || instance.provisional || !data?.positions.length) return;
-    const place = instancePlacer(instance, [instance.x ?? index, instance.y ?? 0, instance.z ?? 0]);
+    const mesh = meshById.get(instance.meshId ?? instance.id);
+    const data = mesh?.data;
+    const mode = mesh?.mode ?? data?.mode ?? "triangles";
+    if (instance.disabled || instance.provisional || mode !== "triangles" || !data?.positions.length) return;
+    if (instance.matrix) {
+      matrix.fromArray(instance.matrix);
+    } else {
+      if (instance.position) position.fromArray(instance.position);
+      else position.set(instance.x ?? index, instance.y ?? 0, instance.z ?? 0);
+      if (instance.rotation) rotation.fromArray(instance.rotation);
+      else rotation.identity();
+      if (instance.scale) scale.fromArray(instance.scale);
+      else scale.set(1, 1, 1);
+      matrix.compose(position, rotation, scale);
+    }
+    const local = worldAffineLocalRayV1(matrix.elements, worldRay);
     const triangles = { positions: data.positions, indices: data.indices.length ? data.indices : null };
-    const indexed = worldTriangleCountV1(triangles) < WORLD_BVH_TRIANGLES ? null : worldSurfaceIndexV1(data.positions, 0, () => triangles).index;
-    if (indexed) {
-      const origin = place([0, 0, 0]);
-      const axes = [place([1, 0, 0]), place([0, 1, 0]), place([0, 0, 1])].map((axis) => axis.sub(origin));
-      const inverse = new Matrix4().makeBasis(axes[0]!, axes[1]!, axes[2]!).setPosition(origin).invert();
-      const from = ray.origin.clone().applyMatrix4(inverse);
-      const along = ray.origin.clone().add(ray.direction).applyMatrix4(inverse).sub(from);
-      const found = raycastWorldSurfaceIndexV1(indexed, { origin: [from.x, from.y, from.z], direction: [along.x, along.y, along.z] }, (distance) => distance < nearest && (!cut || cut.distanceToPoint(ray.direction.clone().multiplyScalar(distance).add(ray.origin)) >= -SECTION_CUT_TOLERANCE));
+    if (local) {
+      const state = worldTriangleCountV1(triangles) < WORLD_BVH_TRIANGLES ? null : worldSurfaceIndexV1(data, 0, () => triangles);
+      if (state?.root && !worldRayMeetsBoundsV1(state.root, local, nearest)) return;
+      const found = state?.index ? raycastWorldSurfaceIndexV1(state.index, local, keep) : raycastWorldTrianglesV1(triangles, local, keep);
       if (!found) return;
       nearest = found.distance;
       id = instance.id;
-      const [a, b, c] = [0, 1, 2].map((corner) => place([0, 1, 2].map((axis) => data.positions[(data.indices.length ? data.indices[found.triangle * 3 + corner]! : found.triangle * 3 + corner) * 3 + axis]!) as [number, number, number]));
-      facing = b!.sub(a!).cross(c!.sub(a!)).normalize();
+      const at = (corner: number) => (data.indices.length ? data.indices[found.triangle * 3 + corner]! : found.triangle * 3 + corner) * 3;
+      const first = at(0), second = at(1), third = at(2), e = matrix.elements;
+      const edge = (from: number) => {
+        const x = data.positions[from]! - data.positions[first]!, y = data.positions[from + 1]! - data.positions[first + 1]!, z = data.positions[from + 2]! - data.positions[first + 2]!;
+        return new Vector3(e[0]! * x + e[4]! * y + e[8]! * z, e[1]! * x + e[5]! * y + e[9]! * z, e[2]! * x + e[6]! * y + e[10]! * z);
+      };
+      facing = edge(second).cross(edge(third)).normalize();
       if (facing.dot(ray.direction) > 0) facing.negate();
       return;
     }
+    const place = instancePlacer(instance, [instance.x ?? index, instance.y ?? 0, instance.z ?? 0]);
     const count = data.indices.length || data.positions.length / 3;
     const corner = (at: number): Vector3 => {
       const from = (data.indices.length ? data.indices[at]! : at) * 3;
@@ -56,8 +81,7 @@ export function raycastSurfaceHit(ray: { origin: Vector3; direction: Vector3 }, 
     };
     for (let at = 0; at + 2 < count; at += 3) {
       const distance = rayTriangleDistance(ray.origin, ray.direction, corner(at), corner(at + 1), corner(at + 2));
-      if (distance === null || distance >= nearest) continue;
-      if (cut && cut.distanceToPoint(ray.direction.clone().multiplyScalar(distance).add(ray.origin)) < -SECTION_CUT_TOLERANCE) continue;
+      if (distance === null || !keep(distance)) continue;
       nearest = distance;
       id = instance.id;
       facing = corner(at + 1).sub(corner(at)).cross(corner(at + 2).sub(corner(at))).normalize();

@@ -1,0 +1,65 @@
+{
+  "schema": "semio.test.ifc-advanced-brep-void/v1",
+  "item": 2600,
+  "outer": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      6,
+      6,
+      6
+    ]
+  ],
+  "inner": [
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      4,
+      4,
+      4
+    ]
+  ],
+  "outerVolume": 216,
+  "voidVolume": 8,
+  "triangles": 24,
+  "misplaced": {
+    "displacement": 5
+  },
+  "crossing": {
+    "displacement": 3
+  },
+  "type": 43,
+  "second": {
+    "separate": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        1.5,
+        1.5,
+        1.5
+      ]
+    ],
+    "nested": [
+      [
+        2.5,
+        2.5,
+        2.5
+      ],
+      [
+        3.5,
+        3.5,
+        3.5
+      ]
+    ],
+    "separateVolume": 0.125
+  }
+}

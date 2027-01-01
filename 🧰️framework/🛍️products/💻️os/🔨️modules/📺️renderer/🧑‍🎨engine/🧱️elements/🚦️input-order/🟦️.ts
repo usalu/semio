@@ -13,6 +13,9 @@ const UNORDERED_ACTIONS: ReadonlySet<string> = new Set(["worldPointerMove", "set
 /** ⌛️ A command still running after this long (a long calculation with its own progress and cancel) no longer holds input back. */
 export const HOLD_LIMIT_MS = 3_000;
 
+/** ⌛️ Inactivity before settling a held keyboard gesture whose release never arrived. */
+export const LOST_KEY_RELEASE_MS = 2_200;
+
 /** 🧭️ Commands whose result decides what the next input means: input waits for them as long as they run. */
 const ROUTING_COMMANDS: ReadonlySet<string> = new Set(["startTool", "setActiveTool", "setActiveUtility", "engagementInput", "engagementSubmit", "engagementPossibleSelect", "engagementAbort", "undo", "redo", "gestureCommit"]);
 /** ⌛️ The longest a routing command holds input: the shell gives up on a completion after this long. */

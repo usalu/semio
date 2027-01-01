@@ -403,10 +403,11 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
     const { container } = renderInShell("en", createElement(Harness, { actions: rows, onExecute: vi.fn() }));
     const pane = container.querySelector('[data-slot="window-action-pane"]');
     expect(pane).toBeTruthy();
-    const paneClass = pane!.className;
-    expect(paneClass).toContain("overflow-y-auto");
-    expect(paneClass).toContain("min-h-0");
-    expect(paneClass).toContain("flex-1");
+    const rowsRegion = pane!.querySelector('[data-slot="tree"]');
+    expect(rowsRegion?.classList.contains("overflow-y-auto")).toBe(true);
+    expect(pane!.classList.contains("overflow-y-auto")).toBe(false);
+    expect(pane!.classList.contains("min-h-0")).toBe(true);
+    expect(pane!.classList.contains("flex-1")).toBe(true);
     expect(container.querySelectorAll('[id^="action.row"]').length).toBeGreaterThanOrEqual(32);
     fireEvent.click(rowByText(container, "Row 31…"));
     const control = pane!.querySelector('[id="action.row31.arg.kind"]');

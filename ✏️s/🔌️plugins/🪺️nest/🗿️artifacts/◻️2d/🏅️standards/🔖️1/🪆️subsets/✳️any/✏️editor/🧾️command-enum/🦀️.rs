@@ -13,15 +13,15 @@ pub enum Nest2dEditorCommand {
     #[dsl(key = "delete-part")]
     DeletePart { id: String },
     #[dsl(key = "change-part")]
-    ChangePart { id: String, field: String, value: String },
+    ChangePart { id: String, field: String, value: String, expected_value: Option<String> },
     #[dsl(key = "add-stock")]
     AddStock { id: String, label: Option<String>, width: f64, height: f64, quantity: u64, cost: f64 },
     #[dsl(key = "delete-stock")]
     DeleteStock { id: String },
     #[dsl(key = "change-stock")]
-    ChangeStock { id: String, field: String, value: String },
+    ChangeStock { id: String, field: String, value: String, expected_value: Option<String> },
     #[dsl(key = "change-rules")]
-    ChangeRules { field: String, value: String },
+    ChangeRules { field: String, value: String, expected_value: Option<String> },
     #[dsl(key = "place-part")]
     PlacePart { id: String, stock: String, sheet: String, copy: Option<String>, x: Option<String>, y: Option<String> },
     #[dsl(key = "move-placements")]

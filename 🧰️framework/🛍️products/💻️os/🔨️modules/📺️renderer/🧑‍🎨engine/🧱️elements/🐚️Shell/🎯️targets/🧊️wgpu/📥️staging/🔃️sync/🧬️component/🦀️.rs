@@ -35,6 +35,12 @@ pub struct SyncState {
     pub document_host: ArtifactHost,
     /// 🧵️ The currently attached document's live actor channel.
     pub sync_channel: Option<ShellSyncChannel>,
+    /// 📥️ A retained native range independent of the I/O that settles older publications.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_range_membership: Option<crate::ShellNativeRangeMembership>,
+    /// 🛰️ One authorized read and its second query for the mounted document.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_range_transfer: Option<crate::ShellNativeRangeTransfer>,
     pub next_sync_binding_generation: u64,
     pub sync_terminal_fault: Option<String>,
     /// 🚦️ Latest sync health for the active document's status badge.

@@ -197,7 +197,7 @@ mod tests {
     #[test]
     fn truncate_rejects_noncontiguous_tail_even_with_matching_digest() {
         let element = |copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None };
-        let plan = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [4.0, 0.0]], elements: vec![element(0), element(1), element(2)], gap: 0.0 };
+        let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [4.0, 0.0]], elements: vec![element(0), element(1), element(2)], gap: 0.0 };
         let source = linear_source_identity(&plan);
         let row = |copy| Nest2dLinearPlacement { instance: Nest2dInstanceKey { part_id: "beam".into(), copy }, distance: 0.5, translation: [0.0, 0.0], angle: 0.0 };
         let placements = vec![row(0), row(2)];
@@ -209,7 +209,7 @@ mod tests {
 
     #[test]
     fn guarded_stage_seals_and_restores_without_touching_other_fields() {
-        let plan = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [4.0, 0.0]], elements: vec![Nest2dLinearElement { part_id: "beam".into(), copy: 0, start: [0.0, 0.0], end: [2.0, 0.0], pinned_distance: None }], gap: 0.0 };
+        let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [4.0, 0.0]], elements: vec![Nest2dLinearElement { part_id: "beam".into(), copy: 0, start: [0.0, 0.0], end: [2.0, 0.0], pinned_distance: None }], gap: 0.0 };
         let source = linear_source_identity(&plan);
         let mut base = Nest2dSnapshot::default(); base.rules.linear = Some(plan);
         let begin_op = BeginLinearResult { run_id: "run".into(), source: source.clone(), placements: 1, unplaced: 0 };

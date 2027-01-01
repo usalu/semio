@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "hovered": [],
+      "selected": [],
+      "regions": [
+        "a",
+        "b"
+      ],
+      "lines": [
+        "c"
+      ],
+      "expected": []
+    },
+    {
+      "hovered": [],
+      "selected": [
+        "a"
+      ],
+      "regions": [
+        "a",
+        "b"
+      ],
+      "lines": [
+        "c"
+      ],
+      "expected": []
+    },
+    {
+      "hovered": [
+        "a",
+        "c"
+      ],
+      "selected": [
+        "a"
+      ],
+      "regions": [
+        "a",
+        "b"
+      ],
+      "lines": [
+        "c"
+      ],
+      "expected": [
+        "c"
+      ]
+    }
+  ]
+}

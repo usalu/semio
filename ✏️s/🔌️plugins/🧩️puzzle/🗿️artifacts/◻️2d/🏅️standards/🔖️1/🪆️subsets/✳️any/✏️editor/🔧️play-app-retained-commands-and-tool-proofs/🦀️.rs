@@ -30,6 +30,11 @@ impl Puzzle2dPlayApp {
         window_transient: &Puzzle2dWindowTransient,
         interaction: Puzzle2dInteractionSnapshot,
     ) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+        if body_key == catalogue::PUZZLE2D_PLAY_BODY_CATALOGUE {
+            let labels = puzzle2d_labels(view_state);
+            let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
+            return Ok(semio_plugin::built_to_component_tree(catalogue::render_snapshot(doc.snapshot.value(), labels, &windows)?));
+        }
         let window_config = window::config_from_view_or_document(cfg, doc.snapshot.value());
         let window_kind = window::kind_for_view(view_state).unwrap_or(crate::editor::puzzle2d::config::PUZZLE2D_OVERVIEW_WINDOW_KIND_ID);
         let runtime = window::runtime(cfg.snapshot, &window_config, window_transient, Some(window_kind));
@@ -44,7 +49,6 @@ impl Puzzle2dPlayApp {
             detail::BODY_KEY => detail::render(&document_json, &envelope, labels)?,
             selection::BODY_KEY => selection::render(&document_json, &envelope, labels)?,
             crate::editor::puzzle2d::config::PUZZLE2D_PLAY_BODY_LAYERS => artifact::render(&envelope, labels, &windows)?,
-            catalogue::PUZZLE2D_PLAY_BODY_CATALOGUE => catalogue::render(&envelope, labels, &windows)?,
             crate::editor::puzzle2d::config::PUZZLE2D_PLAY_BODY_PROPERTIES => inspection::render(&envelope, labels, &windows)?,
             settings::PUZZLE2D_PLAY_BODY_SETTINGS => settings::render(&envelope, labels, settings::panel_window_id(view_state))?,
             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "puzzle2d unknown-body label admission failed"))?,

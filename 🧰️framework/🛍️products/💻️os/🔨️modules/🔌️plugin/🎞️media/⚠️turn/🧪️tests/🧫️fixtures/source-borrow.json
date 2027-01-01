@@ -1,0 +1,31 @@
+{
+  "sameSource": "accept",
+  "foreignSource": "refuse",
+  "loanAfterBorrow": "retained",
+  "capture": "same-operation-and-generation",
+  "intrinsic": {
+    "schema": "block5d.catalog.geometry.bundle.v1",
+    "bytes": [
+      0,
+      1,
+      255,
+      42
+    ],
+    "pages": [
+      [
+        0,
+        1
+      ],
+      [
+        255,
+        42
+      ]
+    ]
+  },
+  "checkpoint": {
+    "denied": "retry",
+    "foreign": "refuse",
+    "eof": "exact",
+    "close": "sameSource"
+  }
+}

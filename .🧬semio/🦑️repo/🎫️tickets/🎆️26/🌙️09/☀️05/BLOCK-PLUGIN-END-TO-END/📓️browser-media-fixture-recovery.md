@@ -1,0 +1,3 @@
+# Browser media fixture recovery
+
+Four missing explicit JSON imports were restored with exclusive writes from authenticated peers after checking their actual importing test hashes (run `20270101T132559382Z-80891-rncrj0`). g1-m10 supplied pending-picture `runtime-owner.json` and media-clipboard `clipboard-owner.json` and `clipboard-publication.json`; g1-m21 supplied `export-media.fixture.json`. The focused pending-window Vitest run in jsdom passed 9/9 (`20270101T132638740Z-83663-dsxwvx`). A preceding default-node test invocation failed due to missing DOM, not fixture behavior. The two nonstandard suite entry files were not discovered by direct Vitest invocation and remain for the repository-managed broader suite.

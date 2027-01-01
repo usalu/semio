@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 6,
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "axis1",
+      "axis2",
+      "turn",
+      "admit"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "axis1": {
+        "type": "string"
+      },
+      "axis2": {
+        "type": "string"
+      },
+      "turn": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "admit": {
+        "type": "boolean"
+      }
+    }
+  }
+}

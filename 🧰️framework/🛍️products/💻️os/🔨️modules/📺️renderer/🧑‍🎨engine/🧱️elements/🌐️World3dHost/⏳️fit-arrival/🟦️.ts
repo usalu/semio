@@ -61,7 +61,7 @@ export function worldAutoFitBoundsV1(instances: readonly WorldInstanceRecord[], 
     }
     const positions = arrivedPositions(mesh, recorded);
     if (!positions) continue;
-    shapes.set(meshId, { id: meshId, data: { positions, normals: [], indices: [] } });
+    shapes.set(meshId, mesh.data ? mesh : { id: meshId, data: { positions, normals: [], indices: [] } });
     arrived.push({ ...instance, meshId });
   }
   return worldFitBoundsV1(arrived, [...shapes.values()], null);

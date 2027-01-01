@@ -246,9 +246,14 @@ test("staged routes load with JavaScript and provision only their declared input
         let provisioning = 0;
         const ports = { ...dependencyProvisionPortsV1, stamp: undefined, write: () => {}, run: async () => { provisioning++; } };
         const gate = dependencyGateV1(workspace, registry, { SEMIO_LANGUAGE: "en" }, ports);
-        const route = row.route === "staged" ? ["mcp", "stdio", "os"] : row.route === "browser-site" ? ["browser-site", "raster", "release"] : [];
-        await run({ workspaceRoot: workspace }, invocation => gate(command, route, invocation));
-        const independent = decide.get(Number(row.javascript), row.route === "browser-site" ? "staged" : row.route, Number(row.python)) as { provision: number };
+        const routes: Readonly<Record<string, string[]>> = {
+          staged: ["mcp", "stdio", "os"],
+          "browser-site": ["browser-site", "raster", "release"],
+          "browser-describe": ["browser-describe", "raster"],
+        };
+        await run({ workspaceRoot: workspace }, invocation => gate(command, routes[row.route] ?? [], invocation));
+        const requirement = row.route === "dependencies" ? "dependencies" : "staged";
+        const independent = decide.get(Number(row.javascript), requirement, Number(row.python)) as { provision: number };
         expect(Boolean(independent.provision)).toBe(row.provisionBeforeLoad);
         expect(provisioning).toBe(Number(row.provisionBeforeLoad));
       } finally {

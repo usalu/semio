@@ -1,0 +1,51 @@
+{
+  "rows": [
+    {
+      "scale": 50,
+      "viewport": "north",
+      "label": "north-framed-50"
+    },
+    {
+      "scale": 100,
+      "viewport": null,
+      "label": "full-100"
+    },
+    {
+      "scale": 50,
+      "viewport": "south",
+      "label": "south-framed-50"
+    },
+    {
+      "scale": 50,
+      "viewport": null,
+      "label": "full-50"
+    }
+  ],
+  "cases": [
+    {
+      "scale": 50,
+      "viewport": "north",
+      "expected": "north-framed-50"
+    },
+    {
+      "scale": 50,
+      "viewport": "south",
+      "expected": "south-framed-50"
+    },
+    {
+      "scale": 50,
+      "viewport": "unknown",
+      "expected": "full-50"
+    },
+    {
+      "scale": 100,
+      "viewport": "north",
+      "expected": "full-100"
+    },
+    {
+      "scale": 25,
+      "viewport": "south",
+      "expected": "default"
+    }
+  ]
+}

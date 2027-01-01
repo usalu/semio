@@ -45,9 +45,9 @@ The historical Pages probe expected 404s when intentionally requesting extension
 
 A neutral fixture covers a clean strict run, both kinds of strict error, the historical non-strict 404, and capped output. The new witness failed before implementation `20261230T013042227Z-18589-4yl321`, then passed with the existing evidence suite `20261230T013107282Z-20702-667gmh`. Independent SQLite verified all five policy rows `20261230T013108687Z-20445-dci4q6`. The updated receipt version is 2 so older weaker receipts are refused. The combined Bun suite passed 25 tests `20261230T013126752Z-22328-kqdldo` and Python promotion verification passed `20261230T013127753Z-22322-16zfzy`. No Chrome or native build ran.
 
-## Current production receipt
+## December 30 camera and B-rep coverage
 
-Use the current version 3 schema and its mandatory ordered roster of 30 gates. The `camera-stability` gate follows `camera` and verifies selection, undo, redo and reload on the exact candidate. The existing `brep-artifact` gate also checks all seven canonical B-rep group counts and coedge incidence. The commands above remain applicable. The guarded installer rejects earlier receipt versions. [Camera coverage and receipts](cad-camera-production-gate-dec30.md) · [B-rep coverage and receipts](cad-brep-production-gate-dec30.md)
+Version 3 introduced the mandatory ordered roster of 30 gates. The `camera-stability` gate follows `camera` and verifies selection, undo, redo and reload on the exact candidate. The existing `brep-artifact` gate also checks all seven canonical B-rep group counts and coedge incidence. The commands above remain applicable. The guarded installer rejects earlier receipt versions. [Camera coverage and receipts](cad-camera-production-gate-dec30.md) · [B-rep coverage and receipts](cad-brep-production-gate-dec30.md)
 
 ## Registered release input
 
@@ -66,8 +66,16 @@ The local Vite configuration reads the held catalog and session, normalizes scop
 
 ## December 31 native roster requirement
 
-Use the version 4 receipt schema and pass the same external `--native-roster` to qualification and promotion. [Exact native CAD roster](cad-native-roster-qualification-dec31.md)
+Version 4 introduced the external `--native-roster` shared by qualification and promotion. [Exact native CAD roster](cad-native-roster-qualification-dec31.md)
 
 ## Exact component custody update
 
-The current qualification schema is version 4. It keeps the same ordered 30 Chromium gates and requires independent evidence for every shipped CAD component core. Produce the roster from the held browser modules and the five frozen model receipts with `collect-cad-native-roster.ts` before qualifying. Pass the same explicit `--native-roster="$native_roster"` to the strict qualifier and the guarded installer. See the [native roster commands and verification](cad-native-roster-qualification-dec31.md).
+The current qualification schema is version 5. It keeps the same ordered 30 Chromium gates and requires independent evidence for every shipped CAD component core. The Box preview gate now measures the compositor while the pointer moves and after Escape. The active import cancellation gate now holds delivery of the second read and checks that trusted Cancel calls abort while the same transfer row is still mounted. [Compositor witness](box-preview-visual-audit-jan1.md) · [Active cancellation witness](production/cad-cancel-active-order.md)
+
+The Actions inventory gate now exercises keyboard activation from Actions and checks that ordinary Search excludes the catalogue action. [Actions keyboard and Search witness](cad-action-keyboard-audit-jan1.md)
+
+Produce the roster from the held browser modules and the five frozen model receipts with `collect-cad-native-roster.ts` before qualifying. Pass the same explicit `--native-roster="$native_roster"` to the strict qualifier and the guarded installer. See the [native roster commands and verification](cad-native-roster-qualification-dec31.md).
+
+## App-channel source admission
+
+Before compiling a newly captured source cut, require the canonical pin, renderer and guest app-channel versions to agree and both sides to declare the same ordered SubmitMediaExport fields. The strict capture checks the live tree before copying and verifies the exact five source claims and parity inside its held snapshot. Run `repo tools exec --light bun -- ./<ticket>/production/preflight-cad-app-channel.mjs <cut> <full-digest>` for an already held cut. Live channel 29/30/29 and unequal fields were reproduced at `20270101T122726758Z-45169-9lz4br`. The current held cut passed at `20270101T122726804Z-45170-icfted` and seven neutral cases passed at `20270101T122726699Z-45171-wym4cr`. [Shared app-channel owner work](../../../🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/📓️app-channel-window-contract.md)

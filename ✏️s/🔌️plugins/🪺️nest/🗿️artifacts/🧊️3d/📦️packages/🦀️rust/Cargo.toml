@@ -60,6 +60,7 @@ semio-s-artifact-nest-3d-transient = { workspace = true }
 semio-s-artifact-nest-3d-presence = { workspace = true }
 
 [dev-dependencies]
+semio-s-artifact-stdio-semio-mesh = { workspace = true }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

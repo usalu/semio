@@ -62,3 +62,24 @@ it.each(cases.layouts)("groups the terrain controls in two bounded rows at $widt
   act(() => status.publish(null));
   expect(slot("load-status").classList.contains("sr-only")).toBe(true);
 });
+
+it.each(cases.layouts)("clears only bottom window chrome under its own column at $width", ({ width, height, locale }) => {
+  const size = Math.min(width, cases.dock.hudInlineSize);
+  const dockWidth = Math.min(width, cases.dock.inlineSize);
+  const getRect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.dataset.slot === "terrain-hud") return new DOMRect(width - size, 20, size, height - 20);
+    if (this.hasAttribute("data-window-frame-chip")) return new DOMRect(0, height - cases.dock.height, dockWidth, cases.dock.height);
+    return new DOMRect(0, 0, width, height);
+  });
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  try {
+    const view = render(<div data-slot="window-body">
+      <WorldTerrainHud locale={locale} anchor={<span>XYZ</span>}><span>{cases.labels[locale as keyof typeof cases.labels]}</span></WorldTerrainHud>
+      <button type="button" data-window-frame-chip="" data-dock="bottom">Dock</button>
+    </div>);
+    const hud = view.container.querySelector<HTMLElement>('[data-slot="terrain-hud"]')!;
+    const expected = dockWidth > width - size ? cases.dock.height : 0;
+    expect(hud.style.paddingBottom).toBe(`${expected}px`);
+    view.unmount();
+  } finally { getRect.mockRestore(); vi.unstubAllGlobals(); }
+});

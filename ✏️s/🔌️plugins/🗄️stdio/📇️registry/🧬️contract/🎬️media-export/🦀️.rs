@@ -25,6 +25,8 @@ pub enum IncrementalMediaAdvance {
 pub trait IncrementalMediaExportSpec: Send + Sync + 'static {
     type Snapshot: Send + Sync + 'static;
     type Cursor: RetireOwned + Send + 'static;
+    const CURSOR_CAPACITY_BYTES: usize = 0;
+    fn cursor_retained_capacity(_: &Self::Cursor) -> usize { 0 }
     const MEDIA_TYPE: MediaType = PLAYBACK_MEDIA_TYPE;
     const DOCUMENT_SCHEMA: &'static str;
     const MEDIA_SCHEMA: &'static str;
@@ -89,6 +91,9 @@ pub struct IncrementalMediaExportJob<S: IncrementalMediaExportSpec> {
 impl<S: IncrementalMediaExportSpec> IncrementalMediaExportJob<S> {
     pub fn admit_original<A:ArtifactApp<Snapshot=S::Snapshot>>(request:&mut Option<ArtifactMediaExportJobRequest<A>>,body:&mut Option<Box<dyn ArtifactReservedJob+Send>>,construction:&mut MediaConstruction,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         cx.original_source_parent()?;if cx.should_yield()||cx.is_cancelled(){return Ok(false)}let grant=cx.retained_grant();
+        if request.as_ref().is_some_and(|source| source.linked_input_pack.is_some()) {
+            return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "media factory requires its linked input producer").into());
+        }
         if body.is_none(){
             let Some(original)=request.as_ref()else{return Ok(false)};let bytes=size_of::<Self>();let(operation,source_identity)=(original.operation,original.source_identity);
             return construction.built(cx,body,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:bytes,release_bytes:0,depth:1},||{
@@ -102,7 +107,17 @@ impl<S: IncrementalMediaExportSpec> IncrementalMediaExportJob<S> {
         let original:&mut dyn std::any::Any=&mut **body.as_mut().unwrap();let original=original.downcast_mut::<Self>().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"Stdio media admission received another concrete body"))?;
         if original.snapshot.is_some(){if request.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"Stdio media producer cannot overwrite its admitted source").into())}return Ok(true)}
         if original.page.is_none(){let bytes=ArtifactOutputChunks::CHUNK_BYTES;return construction.built(cx,&mut original.page,OriginalConstructionDemand{items:1,copy_bytes:size_of::<Vec<u8>>(),capacity_bytes:bytes,release_bytes:0,depth:1},||{let mut page=Vec::new();page.try_reserve_exact(bytes).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"Stdio media page allocation refused"))?;let capacity=page.capacity();Ok((page,RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Vec<u8>>(),retained_capacity_bytes:capacity,..Default::default()}))}).map(|_|false)}
-        if original.cursor.is_none(){let bytes=size_of::<S::Cursor>();let input=request.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"Stdio cursor lost its retained snapshot source"))?;let snapshot=&input.snapshot;return construction.built(cx,&mut original.cursor,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:0,release_bytes:0,depth:1},||Ok((S::cursor_for_variant(snapshot,input.variant)?,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))).map(|_|false)}
+        if original.cursor.is_none() {
+            let bytes = size_of::<S::Cursor>();
+            let input = request.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "Stdio cursor lost its retained snapshot source"))?;
+            return construction.built(cx, &mut original.cursor, OriginalConstructionDemand {
+                items: 1, copy_bytes: bytes, capacity_bytes: S::CURSOR_CAPACITY_BYTES, release_bytes: 0, depth: 1,
+            }, || {
+                let cursor = S::cursor_for_variant(&input.snapshot, input.variant)?;
+                let capacity = S::cursor_retained_capacity(&cursor);
+                Ok((cursor, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: capacity, ..Default::default() }))
+            }).map(|_| false);
+        }
         let bytes=size_of::<ArtifactMediaExportJobRequest<A>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(false)}let input=request.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"Stdio producer lost its original receiving request"))?;
         original.snapshot=Some(input.snapshot);original.snapshot_close=Some(input.snapshot_close);original.chunks=Some(input.output_chunks);original.credit=Some(input.output_credit);original.completion=Some(input.completion);*original.request_metadata=Some((input.tool_id,input.parent_document_id,input.port));
         cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(false)

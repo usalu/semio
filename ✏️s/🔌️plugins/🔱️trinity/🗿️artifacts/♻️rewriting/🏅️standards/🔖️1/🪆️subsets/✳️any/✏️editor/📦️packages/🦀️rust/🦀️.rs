@@ -57,6 +57,8 @@ pub mod editor {
         pub mod ui;
         #[path = "../../🪟️window/🎚️config/🧵️job/🦀️.rs"]
         pub mod window_job;
+        #[path = "../../🪟️window/🫧️transient/🦀️.rs"]
+        pub mod window_selection;
         pub use semio_s_artifact_trinity_rewriting_editor_support::editor::rewriting::{TrinityRewritingCommand, window_config, document, examples, expression_editor, rule_gestures, outcome, preview, apply};
         #[path = "../../🧱️canvases/🦀️.rs"]
         pub mod canvases;

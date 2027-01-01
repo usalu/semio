@@ -672,6 +672,34 @@ fn guarded_obstacle_edits_compose_and_preserve_concurrent_target_changes() {
 }
 
 #[test]
+fn obstacle_axis_edits_merge_and_undo_without_losing_peer_fields() {
+    use crate::schema::mutations::change_obstacle::ChangeObstacle;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/obstacle-axis-concurrency.json")).unwrap();
+    let original: Obstacle = parsed(&fixture["original"]);
+    let (mut base, _) = fixtures();
+    base.containers[0].obstacles = vec![original.clone()];
+    let edit = |replacement: Obstacle| Nest3dMutation::ChangeObstacle(ChangeObstacle { container_id: "c".into(), obstacle_id: original.id.clone(), expected: Some(original.clone()), replacement: Some(replacement), before: None });
+    let x = edit(Obstacle { x: fixture["x"].as_f64().unwrap(), ..original.clone() });
+    let y = edit(Obstacle { y: fixture["y"].as_f64().unwrap(), ..original.clone() });
+    let peer = applied(&base, &y);
+    let merged = applied(&peer, &x);
+    assert_eq!(merged.container("c").unwrap().obstacles[0].x, fixture["x"].as_f64().unwrap());
+    assert_eq!(merged.container("c").unwrap().obstacles[0].y, fixture["y"].as_f64().unwrap());
+    let inverse = x.inverse(&peer).unwrap();
+    let restored = inverse.iter().rev().fold(merged, |head, op| applied(&head, op));
+    assert_eq!(restored, peer);
+    let conflict = edit(Obstacle { x: fixture["conflictX"].as_f64().unwrap(), ..original.clone() });
+    let changed = applied(&base, &conflict);
+    assert!(protocol::DiffAlgebra::is_empty(x.diff(&changed).diff()));
+    assert!(x.inverse(&changed).unwrap().is_empty());
+    let both = edit(Obstacle { x: fixture["x"].as_f64().unwrap(), y: fixture["y"].as_f64().unwrap(), ..original.clone() });
+    assert!(protocol::DiffAlgebra::is_empty(both.diff(&changed).diff()));
+    assert!(both.inverse(&changed).unwrap().is_empty());
+    let delete = Nest3dMutation::ChangeObstacle(ChangeObstacle { container_id: "c".into(), obstacle_id: original.id.clone(), expected: Some(original), replacement: None, before: None });
+    assert!(protocol::DiffAlgebra::is_empty(delete.diff(&peer).diff()));
+}
+
+#[test]
 fn guarded_rule_edits_commute_and_undo_preserves_peer_settings() {
     let (base, _) = fixtures();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/rule-field-concurrency.json")).unwrap();

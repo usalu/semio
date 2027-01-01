@@ -5,7 +5,7 @@ use std::{mem::size_of,task::Poll};
 
 /// 📖️ A paid cursor owns only inline state and never retains its borrowed source.
 #[derive(Default)]
-pub(super) struct DiagnosticTextReader{cursor:TextReadCursor,identity:Option<(u8,usize,usize)>,offset:usize,carry:[u8;4],carried:usize}
+pub(super) struct DiagnosticTextReader{cursor:TextReadCursor,identity:Option<semio_framework_value_paged_text::paged_text::TextReadIdentity>,offset:usize,carry:[u8;4],carried:usize}
 
 /// 📊️ The actual source bytes, work and completion of one admitted turn.
 pub(super) struct DiagnosticTextStep{pub(super) copied:usize,pub(super) work:u64,pub(super) finished:bool}

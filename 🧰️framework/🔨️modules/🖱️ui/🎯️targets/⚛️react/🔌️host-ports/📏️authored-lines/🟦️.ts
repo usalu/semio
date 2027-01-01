@@ -23,3 +23,16 @@ export function* authoredLineSegments(line: THREE.Line): Iterable<readonly [numb
     if ("isLineLoop" in line && line.isLineLoop === true) yield [vertex(end - 1), vertex(start)];
   }
 }
+
+/** 🌐️ Reads both placed endpoints of a finite, nonempty authored segment. */
+export function readAuthoredLineSegment(
+  positions: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+  [start, end]: readonly [number, number], matrix: THREE.Matrix4,
+  from: THREE.Vector3, to: THREE.Vector3,
+): boolean {
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < 0 || start >= positions.count || end >= positions.count || start === end) return false;
+  from.fromBufferAttribute(positions, start).applyMatrix4(matrix);
+  to.fromBufferAttribute(positions, end).applyMatrix4(matrix);
+  return Number.isFinite(from.x) && Number.isFinite(from.y) && Number.isFinite(from.z)
+    && Number.isFinite(to.x) && Number.isFinite(to.y) && Number.isFinite(to.z) && !from.equals(to);
+}

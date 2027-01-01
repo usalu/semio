@@ -105,6 +105,12 @@ pub fn plan_measured(document: &DrawingSnapshot, ids: &[String], operation: &str
                 let mutation=semio_s_artifact_draw_drawing_structure::duplicate_layer::mutation::duplicate_layer(layer_base(layer).id.clone(),identities,if layer_base(layer).name.is_empty() {"".into()} else {copy_suffix.into()});
                 operations.push(mutation);
             }
+            let repairs=duplicate_text_path_repairs(&selected,&operations,control)?;
+            if !repairs.is_empty() {
+                let size=operations.len().checked_add(repairs.len()).ok_or_else(||Fault::from("drawing.internal.invariant"))?;
+                let mut combined=control.allocate_vec(size).map_err(semio_s_artifact_draw_drawing_model::drawing_fault)?;
+                combined.extend(operations);combined.extend(repairs);operations=combined;
+            }
         }
         "group" | "makeClippingMask" => {
             semio_s_artifact_draw_drawing_io::text::identity::creation::validate_operation(admission).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
@@ -135,6 +141,67 @@ pub fn plan_measured(document: &DrawingSnapshot, ids: &[String], operation: &str
         _ => return Err(Fault::from("drawing.operation.unknown-selection-operation")),
     }
     Ok(operations)
+}
+
+/// 🧵️ Rebinds copied text to a separately copied guide after every duplicated root exists.
+fn duplicate_text_path_repairs(selected:&[&DrawingLayerNode],mutations:&[DrawingMutation],control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<Vec<DrawingMutation>,Fault> {
+    if selected.len()<2 {return Ok(Vec::new());}
+    fn count_text(node:&DrawingLayerNode,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<usize,Fault> {
+        control.checkpoint().map_err(semio_s_artifact_draw_drawing_model::drawing_fault)?;
+        match node {
+            DrawingLayerNode::Text(text)=>Ok(usize::from(text.path.is_some())),
+            DrawingLayerNode::Group(group)=>{let mut count=0usize;for child in &group.children {count=count.checked_add(count_text(child,control)?).ok_or_else(||Fault::from("drawing.internal.invariant"))?;}Ok(count)},
+            _=>Ok(0),
+        }
+    }
+    let mut text_count=0usize;
+    for layer in selected {text_count=text_count.checked_add(count_text(layer,control)?).ok_or_else(||Fault::from("drawing.internal.invariant"))?;}
+    if text_count==0 {return Ok(Vec::new());}
+    type Id=semio_framework_value::paged::PagedUtf8<{usize::MAX}>;
+    struct Entry<'a> {source:&'a Id,target:&'a Id,owner:usize,guide:bool}
+    let mut total=0usize;
+    for mutation in mutations {
+        let DrawingMutation::DuplicateLayer(duplicate)=mutation else {return Err(Fault::from("drawing.internal.invariant"));};
+        total=total.checked_add(duplicate.identities.len()).ok_or_else(||Fault::from("drawing.internal.invariant"))?;
+    }
+    let mut entries:Vec<Entry<'_>>=control.allocate_vec(total).map_err(semio_s_artifact_draw_drawing_model::drawing_fault)?;
+    for (owner,mutation) in mutations.iter().enumerate() {
+        let DrawingMutation::DuplicateLayer(duplicate)=mutation else {unreachable!()};
+        for identity in &duplicate.identities {control.checkpoint().map_err(semio_s_artifact_draw_drawing_model::drawing_fault)?;entries.push(Entry {source:&identity.source,target:&identity.target,owner,guide:false});}
+    }
+    entries.sort_unstable_by(|left,right|left.source.cmp(right.source));
+    let mut texts=control.allocate_vec(text_count).map_err(semio_s_artifact_draw_drawing_model::drawing_fault)?;
+    fn walk<'a>(node:&'a DrawingLayerNode,owner:usize,entries:&mut [Entry<'_>],texts:&mut Vec<(usize,&'a semio_s_artifact_draw_drawing_model::DrawingTextBody)>,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<(),Fault> {
+        control.checkpoint().map_err(semio_s_artifact_draw_drawing_model::drawing_fault)?;
+        let index=entries.binary_search_by(|entry|entry.source.cmp(&layer_base(node).id)).map_err(|_|Fault::from("drawing.internal.invariant"))?;
+        if matches!(node,DrawingLayerNode::Path(_)|DrawingLayerNode::Shape(_)) {entries[index].guide=true;}
+        match node {DrawingLayerNode::Text(text) if text.path.is_some()=>texts.push((owner,text)),DrawingLayerNode::Group(group)=>for child in &group.children {walk(child,owner,entries,texts,control)?;},_=>{}}
+        Ok(())
+    }
+    for (owner,layer) in selected.iter().enumerate() {walk(layer,owner,&mut entries,&mut texts,control)?;}
+    let mut repairs=control.allocate_vec(texts.len()).map_err(semio_s_artifact_draw_drawing_model::drawing_fault)?;
+    for (owner,text) in texts {
+        control.checkpoint().map_err(semio_s_artifact_draw_drawing_model::drawing_fault)?;
+        let Some(path)=text.path.as_ref() else {continue};
+        let Ok(guide)=entries.binary_search_by(|entry|entry.source.cmp(&path.layer_id)) else {continue};
+        if entries[guide].owner==owner || !entries[guide].guide {continue;}
+        let copy=entries.binary_search_by(|entry|entry.source.cmp(&text.base.id)).map_err(|_|Fault::from("drawing.internal.invariant"))?;
+        let mut path=path.clone();path.layer_id=(*entries[guide].target).clone();
+        repairs.push(semio_s_artifact_draw_drawing_style::replace_text_path::mutation::replace_text_path((*entries[copy].target).clone(),Some(path)));
+    }
+    Ok(repairs)
+}
+
+/// 📋️ The admitted root identities of a batch of duplicate mutations.
+pub fn duplicate_selection(mutations:&[DrawingMutation],ids:&[String])->Result<Vec<String>,Fault> {
+    let mut copies=std::collections::BTreeMap::new();
+    for mutation in mutations {
+        let duplicate=match mutation {DrawingMutation::DuplicateLayer(duplicate)=>duplicate,DrawingMutation::ReplaceTextPath(_)=>continue,_=>return Err(Fault::from("drawing.internal.invariant"))};
+        let target=duplicate.identities.iter().find(|identity|identity.source==duplicate.layer_id)
+            .map(|identity|identity.target.to_string_owner()).ok_or_else(||Fault::from("drawing.internal.invariant"))?;
+        copies.insert(duplicate.layer_id.to_string_owner(),target);
+    }
+    Ok(ids.iter().filter_map(|id|copies.remove(id)).collect())
 }
 
 /// 🔓️ Unlocks every locked layer, or shows every hidden one, at any depth.
@@ -208,7 +275,7 @@ pub fn handle_measured(payload: &EditSelection, doc: &ArtifactView<'_, DrawingSn
     let admission=doc.operation()?;
     let copy_suffix=session.labels.copy_suffix.as_str();
     let mutations=session.with_identity_control(|control|plan_measured(doc.snapshot,&ids,&payload.operation,admission,control,copy_suffix,texts))?;
-    let made=match (payload.operation.as_str(),mutations.first()) {("group"|"makeClippingMask",Some(DrawingMutation::CreateLayer(create)))=>Some(vec![semio_s_artifact_draw_drawing_model::layer_base(&create.layer).id.to_string_owner()]),("makeClippingMask"|"releaseClippingMask",_)=>Some(ids.clone()),_=>None};
+    let made=match (payload.operation.as_str(),mutations.first()) {("group"|"makeClippingMask",Some(DrawingMutation::CreateLayer(create)))=>Some(vec![semio_s_artifact_draw_drawing_model::layer_base(&create.layer).id.to_string_owner()]),("makeClippingMask"|"releaseClippingMask",_)=>Some(ids.clone()),("duplicate",Some(_))=>Some(duplicate_selection(&mutations,&ids)?),_=>None};
     let mut emit=if mutations.is_empty() { Emit::default() } else { Emit::mutations(mutations) };
     if let Some(made)=made {emit.effects.push(semio_s_artifact_draw_drawing_editor_tool::interaction_select_effect(&made,"replace"));}
     Ok(emit)

@@ -1,12 +1,12 @@
 /** 🌐️ Writes one playground distribution as a self-contained static site for one host, and serves a folder the way GitHub Pages does. */
-import {chmodSync, closeSync, cpSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, statSync, writeFileSync} from "node:fs";
+import {chmodSync, closeSync, cpSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, rmdirSync, statSync, writeFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {createServer, type Server} from "node:http";
 import {basename, dirname, extname, join, relative, resolve, sep} from "node:path";
 import {homedir} from "node:os";
 import {compose} from "node:stream";
 import {Script} from "node:vm";
-import {constants, createGunzip, gzipSync} from "node:zlib";
+import {constants, createGunzip, createGzip} from "node:zlib";
 import type {AppDefinition} from "@semio-tech/framework";
 import {resolveManifestApp} from "../../../../🧰️framework/🔨️modules/🛂️manifest/🧺️action-sets/🟦️.ts";
 import {pageScript} from "./🗄️browser-storage/page-start.js";
@@ -341,63 +341,83 @@ export async function exportStaticSite(bundle: string, destination: string, name
   ];
   const mismatched = componentFindings(bundle);
   if (mismatched.length) throw Error(`The site cannot be published:\n${mismatched.join("\n")}`);
-  const folder = resolve(destination), partial = folder + ".partial";
+  const folder = resolve(destination);
   if (!existsSync(join(bundle, "index.html"))) throw Error(`No bundle at ${bundle}: build it first`);
-  if (existsSync(folder) && readdirSync(folder).length) throw Error(`${folder} is not empty`);
-  rmSync(partial, {recursive: true, force: true});
-  mkdirSync(partial, {recursive: true});
-  const before = previous ? JSON.parse(readFileSync(join(previous, "release.json"), "utf8")) as {trees: string[]; large: Record<string, string>} : null;
-  const typesets = await pack(bundle, partial);
-  scrub(partial, [resolve(bundle), ...sources]);
-  prune(partial, typesets);
-  const roots = [BUNDLES, ...TREES];
-  const named = files(partial).map(path => relative(partial, path).split(sep).join("/")).filter(path => roots.includes(path.split("/")[0]!) || (!path.includes("/") && path.endsWith(".html")));
-  const preview = `site-previews/${selection.variant}.png`, previewSource = resolve(import.meta.dirname, "../../../..", selection.preview.source);
-  const image = readFileSync(previewSource);
-  if (image.length < 24 || image.readBigUInt64BE(0) !== 0x89504e470d0a1a0an || image.toString("ascii", 12, 16) !== "IHDR"
-      || image.readUInt32BE(16) !== selection.preview.width || image.readUInt32BE(20) !== selection.preview.height) {
-    throw Error(`The authored share image has unexpected PNG dimensions: ${selection.preview.source}`);
+  const existing = lstatSync(folder, {throwIfNoEntry: false});
+  if (existing && (!existing.isDirectory() || readdirSync(folder).length)) throw Error(`${folder} is not empty`);
+  mkdirSync(dirname(folder), {recursive: true});
+  const partial = mkdtempSync(folder + ".partial-");
+  let cleanPartial = true;
+  try {
+    const before = previous ? JSON.parse(readFileSync(join(previous, "release.json"), "utf8")) as {trees: string[]; large: Record<string, string>} : null;
+    const typesets = await pack(bundle, partial);
+    scrub(partial, [resolve(bundle), ...sources]);
+    prune(partial, typesets);
+    const roots = [BUNDLES, ...TREES];
+    const named = files(partial).map(path => relative(partial, path).split(sep).join("/")).filter(path => roots.includes(path.split("/")[0]!) || (!path.includes("/") && path.endsWith(".html")));
+    const preview = `site-previews/${selection.variant}.png`, previewSource = resolve(import.meta.dirname, "../../../..", selection.preview.source);
+    const image = readFileSync(previewSource);
+    if (image.length < 24 || image.readBigUInt64BE(0) !== 0x89504e470d0a1a0an || image.toString("ascii", 12, 16) !== "IHDR"
+        || image.readUInt32BE(16) !== selection.preview.width || image.readUInt32BE(20) !== selection.preview.height) {
+      throw Error(`The authored share image has unexpected PNG dimensions: ${selection.preview.source}`);
+    }
+    const previewFile = join(partial, "🖼️assets", preview);
+    if (existsSync(previewFile)) throw Error(`The bundle already supplies the site preview ${preview}`);
+    mkdirSync(dirname(previewFile), {recursive: true});
+    writeFileSync(previewFile, image);
+    named.push(`🖼️assets/${preview}`);
+    const buffer = Buffer.allocUnsafe(64 * 1024);
+    const site = releaseNames(named, {
+      readText: (name: string) => readFileSync(join(partial, name), "utf8"),
+      writeText: (name: string, text: string) => writeFileSync(join(partial, name), text),
+      hash: (name: string) => fileDigest(join(partial, name), buffer),
+      size: (name: string) => statSync(join(partial, name)).size,
+    });
+    const previewTree = site.trees.find((tree: string) => releaseTreeMatches(tree, "🖼️assets"));
+    if (!previewTree) throw Error("The authored share image has no release tree");
+    for (const root of roots) {
+      const tree = site.trees.find((tree: string) => releaseTreeMatches(tree, root));
+      if (tree) renameSync(join(partial, root), join(partial, tree.slice(1, -1)));
+      else rmSync(join(partial, root), {recursive: true, force: true});
+    }
+    const html = readFileSync(join(partial, "index.html"), "utf8"), recipe = starting === "owned-bundle" ? ownedBundleStartupV1(html) : starting;
+    const published = site.trees.flatMap((tree: string) => files(join(partial, tree.slice(1, -1)))).map((path: string) => relative(partial, path).split(sep).join("/"));
+    for (const pattern of recipe) if (!startup(published, [pattern], () => ({})).length) throw Error(`No file of this site matches the start file ${pattern}`);
+    const first: {path: string; size: number; wire: number}[] = [];
+    for (const {path, file} of startup(published, recipe, (name: string) => ({file: join(partial, name)}))) {
+      const size = statSync(file).size;
+      let wire = size;
+      if (!file.endsWith(".bin")) {
+        wire = 0;
+        for await (const chunk of compose(createReadStream(file), createGzip({level: 6}))) wire += chunk.length;
+      }
+      first.push({path, size, wire});
+    }
+    const index = staticSiteIndex(html, selection, first, site.trees, previewTree + preview);
+    writeFileSync(join(partial, "index.html"), index);
+    writeFileSync(join(partial, "404.html"), index);
+    for (const tree of before?.trees ?? []) if (!site.trees.includes(tree)) cpSync(join(previous!, tree.slice(1, -1)), join(partial, tree.slice(1, -1)), {recursive: true});
+    await writeStaticSiteStorageWorker(partial, kept(site, before), index);
+    writeFileSync(join(partial, "release.json"), JSON.stringify({trees: site.trees, large: site.large}) + "\n");
+    writeFileSync(join(partial, ".nojekyll"), "");
+    writeFileSync(join(partial, "CNAME"), selection.host + "\n");
+    const findings = [...staticSiteFindings(partial), ...componentFindings(partial)];
+    if (findings.length) {
+      cleanPartial = false;
+      throw Error(`The site cannot be published (kept at ${partial}):\n${findings.join("\n")}`);
+    }
+    try {
+      rmdirSync(folder);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    renameSync(partial, folder);
+    cleanPartial = false;
+    const all = files(folder);
+    return {folder, bytes: all.reduce((sum, path) => sum + statSync(path).size, 0), count: all.length, firstVisit: first.reduce((sum, file) => sum + file.wire, 0)};
+  } finally {
+    if (cleanPartial) rmSync(partial, {recursive: true, force: true});
   }
-  const previewFile = join(partial, "🖼️assets", preview);
-  if (existsSync(previewFile)) throw Error(`The bundle already supplies the site preview ${preview}`);
-  mkdirSync(dirname(previewFile), {recursive: true});
-  writeFileSync(previewFile, image);
-  named.push(`🖼️assets/${preview}`);
-  const buffer = Buffer.allocUnsafe(64 * 1024);
-  const site = releaseNames(named, {
-    readText: (name: string) => readFileSync(join(partial, name), "utf8"),
-    writeText: (name: string, text: string) => writeFileSync(join(partial, name), text),
-    hash: (name: string) => fileDigest(join(partial, name), buffer),
-    size: (name: string) => statSync(join(partial, name)).size,
-  });
-  const previewTree = site.trees.find((tree: string) => releaseTreeMatches(tree, "🖼️assets"));
-  if (!previewTree) throw Error("The authored share image has no release tree");
-  for (const root of roots) {
-    const tree = site.trees.find((tree: string) => releaseTreeMatches(tree, root));
-    if (tree) renameSync(join(partial, root), join(partial, tree.slice(1, -1)));
-    else rmSync(join(partial, root), {recursive: true, force: true});
-  }
-  const html = readFileSync(join(partial, "index.html"), "utf8"), recipe = starting === "owned-bundle" ? ownedBundleStartupV1(html) : starting;
-  const published = site.trees.flatMap((tree: string) => files(join(partial, tree.slice(1, -1)))).map((path: string) => relative(partial, path).split(sep).join("/"));
-  for (const pattern of recipe) if (!startup(published, [pattern], () => ({})).length) throw Error(`No file of this site matches the start file ${pattern}`);
-  const first = startup(published, recipe, (path: string) => {
-    const file = join(partial, path), size = statSync(file).size;
-    return {size, wire: path.endsWith(".bin") ? size : gzipSync(readFileSync(file), {level: 6}).length};
-  }) as {wire: number}[];
-  const index = staticSiteIndex(html, selection, first, site.trees, previewTree + preview);
-  writeFileSync(join(partial, "index.html"), index);
-  writeFileSync(join(partial, "404.html"), index);
-  for (const tree of before?.trees ?? []) if (!site.trees.includes(tree)) cpSync(join(previous!, tree.slice(1, -1)), join(partial, tree.slice(1, -1)), {recursive: true});
-  await writeStaticSiteStorageWorker(partial, kept(site, before), index);
-  writeFileSync(join(partial, "release.json"), JSON.stringify({trees: site.trees, large: site.large}) + "\n");
-  writeFileSync(join(partial, ".nojekyll"), "");
-  writeFileSync(join(partial, "CNAME"), selection.host + "\n");
-  const findings = [...staticSiteFindings(partial), ...componentFindings(partial)];
-  if (findings.length) throw Error(`The site cannot be published (kept at ${partial}):\n${findings.join("\n")}`);
-  rmSync(folder, {recursive: true, force: true});
-  renameSync(partial, folder);
-  const all = files(folder);
-  return {folder, bytes: all.reduce((sum, path) => sum + statSync(path).size, 0), count: all.length, firstVisit: first.reduce((sum, file) => sum + file.wire, 0)};
 }
 
 const TYPES: Record<string, string> = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".glb": "model/gltf-binary"};

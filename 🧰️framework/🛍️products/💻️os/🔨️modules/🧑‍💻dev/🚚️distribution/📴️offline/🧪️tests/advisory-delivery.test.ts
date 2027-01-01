@@ -113,7 +113,7 @@ for (const row of fixture.conditions) test(`worker ${row.operation} when ${row.f
   if (row.operation === "update") await dispatch("message", { data: { type: "semio.update" }, source: current }).lifetime();
   assert.equal(activations, 0);
   assert.equal(entries.size, row.retained);
-  if (row.retained) assert.equal(await entries.get(base + "__semio/" + file.sha256)!.text(), fixture.payload);
+  if (row.retained) assert.equal(await entries.get(base + "__semio/" + file.sha256 + "/" + file.bytes)!.text(), fixture.payload);
   assert.deepEqual(notices, row.notices);
   if (row.operation === "install" && paused && !cancel) {
     assert.deepEqual(progress, [{ type: "semio.progress", done: file.bytes, total: file.bytes }]);

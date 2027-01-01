@@ -1,0 +1,68 @@
+{
+  "status": "diagnostic-regular-rectangle",
+  "axis": 2,
+  "transverse": 1,
+  "denominator": "10000000000000000",
+  "fixtures": [
+    {
+      "file": "ifc-authored-cubic-edge.ifc",
+      "face": 72,
+      "surface": 73,
+      "derivativeMin": "9000000000000000",
+      "separationMin": "10000000000000000",
+      "controls": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.2,
+          0,
+          0.3
+        ],
+        [
+          0.2,
+          0,
+          0.7
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "width": 1
+    },
+    {
+      "file": "ifc-authored-rectangle-second.ifc",
+      "face": 172,
+      "surface": 173,
+      "derivativeMin": "18000000000000000",
+      "separationMin": "30000000000000000",
+      "controls": [
+        [
+          1,
+          2,
+          -1
+        ],
+        [
+          1.4,
+          2,
+          -0.3
+        ],
+        [
+          1.4,
+          2,
+          0.4
+        ],
+        [
+          1,
+          2,
+          1
+        ]
+      ],
+      "width": 3
+    }
+  ]
+}

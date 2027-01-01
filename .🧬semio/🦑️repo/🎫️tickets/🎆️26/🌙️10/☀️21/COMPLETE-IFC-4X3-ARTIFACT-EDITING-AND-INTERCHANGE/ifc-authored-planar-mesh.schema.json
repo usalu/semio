@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "face",
+    "plane",
+    "axis",
+    "transverse",
+    "area"
+  ],
+  "properties": {
+    "face": {
+      "type": "string"
+    },
+    "plane": {
+      "const": 0
+    },
+    "axis": {
+      "const": 2
+    },
+    "transverse": {
+      "const": 1
+    },
+    "area": {
+      "const": 6
+    }
+  }
+}

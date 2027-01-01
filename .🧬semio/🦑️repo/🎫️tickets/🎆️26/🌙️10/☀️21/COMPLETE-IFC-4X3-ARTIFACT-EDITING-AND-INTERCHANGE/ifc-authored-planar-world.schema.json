@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "product",
+    "face",
+    "axis",
+    "transverse",
+    "plane",
+    "triangles"
+  ],
+  "properties": {
+    "product": {
+      "const": "1001"
+    },
+    "face": {
+      "const": "172"
+    },
+    "axis": {
+      "const": 2
+    },
+    "transverse": {
+      "const": 1
+    },
+    "plane": {
+      "const": 0
+    },
+    "triangles": {
+      "const": 2
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "kind": "integer",
+      "value": "-9223372036854775808",
+      "document": "scalar=\"~semio.property/v1~i:-9223372036854775808\"\n"
+    },
+    {
+      "kind": "reference",
+      "value": "雪",
+      "document": "scalar=\"~semio.property/v1~r:雪\"\n"
+    },
+    {
+      "kind": "string",
+      "value": "é😀",
+      "document": "scalar=\"~semio.property/v1~s:é😀\"\n"
+    },
+    {
+      "kind": "bytes",
+      "value": [],
+      "document": "scalar=\"~semio.property/v1~b:\"\n"
+    },
+    {
+      "kind": "bytes",
+      "value": [
+        1
+      ],
+      "document": "scalar=\"~semio.property/v1~b:AQ==\"\n"
+    },
+    {
+      "kind": "bytes",
+      "value": [
+        1,
+        2
+      ],
+      "document": "scalar=\"~semio.property/v1~b:AQI=\"\n"
+    },
+    {
+      "kind": "bytes",
+      "value": [
+        1,
+        2,
+        3,
+        255
+      ],
+      "document": "scalar=\"~semio.property/v1~b:AQID/w==\"\n"
+    }
+  ]
+}

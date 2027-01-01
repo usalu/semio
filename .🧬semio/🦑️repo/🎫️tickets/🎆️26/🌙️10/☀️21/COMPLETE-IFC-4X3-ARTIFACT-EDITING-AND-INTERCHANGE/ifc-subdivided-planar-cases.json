@@ -1,0 +1,52 @@
+{
+  "schema": "semio.test.ifc-subdivided-planar-shell/v1",
+  "item": 2600,
+  "owner": 1001,
+  "authoredEdges": 7,
+  "triangles": 6,
+  "volume": 32,
+  "points": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      4,
+      0,
+      0
+    ],
+    [
+      0,
+      6,
+      0
+    ],
+    [
+      0,
+      0,
+      8
+    ],
+    [
+      0,
+      3,
+      0
+    ]
+  ],
+  "split": [
+    0,
+    3,
+    0
+  ],
+  "splitEndpoints": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      6,
+      0
+    ]
+  ]
+}

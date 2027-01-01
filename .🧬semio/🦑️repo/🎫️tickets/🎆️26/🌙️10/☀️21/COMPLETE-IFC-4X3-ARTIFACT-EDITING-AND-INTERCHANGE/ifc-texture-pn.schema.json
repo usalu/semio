@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFC indexed texture PnIndex cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "points",
+    "normals",
+    "pn",
+    "triangles",
+    "uv",
+    "uvTriangles",
+    "positionIndices",
+    "normalIndices",
+    "cornerUV"
+  ],
+  "$defs": {
+    "index": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ordinal": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "point": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 3
+    },
+    "pair": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 2
+    },
+    "triangle": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/index"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  },
+  "properties": {
+    "points": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/point"
+      },
+      "minItems": 1
+    },
+    "normals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/point"
+      },
+      "minItems": 1
+    },
+    "pn": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/index"
+      },
+      "minItems": 1
+    },
+    "triangles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/triangle"
+      },
+      "minItems": 1
+    },
+    "uv": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pair"
+      },
+      "minItems": 1
+    },
+    "uvTriangles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/triangle"
+      },
+      "minItems": 1
+    },
+    "positionIndices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ordinal"
+      },
+      "minItems": 1
+    },
+    "normalIndices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ordinal"
+      },
+      "minItems": 1
+    },
+    "cornerUV": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pair"
+      },
+      "minItems": 1
+    }
+  }
+}

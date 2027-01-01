@@ -3,8 +3,6 @@
 
 /** ⏱️ The longest releases may stay unanswered while none of them is answered: strokes queue behind each other. */
 export const GESTURE_ANSWER_BOUND_MS_V1 = 30_000;
-/** ⏱️ How long a new history entry may follow the answer. */
-export const GESTURE_ENTRY_BOUND_MS_V1 = 3_000;
 /** 📏️ The travel from which a release with a drawing tool must leave something. */
 export const GESTURE_TRAVEL_PX_V1 = 6;
 
@@ -17,8 +15,6 @@ export const drawsOnDragV1 = (utility: string): boolean => utility === "pencil" 
 export type GestureWatchV1 = Readonly<{
   /** ✅️ The history holds the gesture. */
   kept(): void;
-  /** 🔎️ The release was answered without a history entry: `entered` is asked once more after the bound. */
-  answered(entered: () => boolean): void;
   /** ❌️ The release was refused. */
   lost(): void;
 }>;
@@ -56,18 +52,12 @@ export function createLostGesturesV1(clock: GestureClockV1) {
       };
       waiting.add(restart);
       const heard = (): void => {
-        waiting.delete(restart);
+        if (!waiting.delete(restart)) return;
         for (const other of [...waiting]) other();
       };
       return Object.freeze({
         kept: () => { heard(); close(false); },
         lost: () => { heard(); close(true); },
-        answered(entered: () => boolean): void {
-          if (!open) return;
-          heard();
-          clock.clearTimer(timer);
-          timer = clock.setTimer(() => close(!entered()), GESTURE_ENTRY_BOUND_MS_V1);
-        },
       });
     },
   });

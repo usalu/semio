@@ -1,5 +1,7 @@
 /** ⌨️ Keys of a canvas: what Escape, Backspace, Delete, Tab and Space do while a gesture runs or Tab has a target. Twin fixture: `🧪️tests/🧫️fixtures/⌨️gesture-keys/🔣️.json`. */
 
+import { editorInputOwner } from "../../⌨️editor-input/🟦️.ts";
+
 /** 🔎️ What a canvas holds right now: a running gesture, and whether Tab has a target on it. */
 export type GestureProbeV1 = () => { readonly running: boolean; readonly cycle: boolean };
 
@@ -132,9 +134,16 @@ export function createGestureTapV1() {
   };
 }
 
-/** 👆️ Focuses a pressed drawing surface, but leaves a focused entry line where the typing goes on. */
+/** 🖼️ Focuses a pressed drawing surface while preserving an active entry in the same window. */
 export function focusDrawingSurfaceV1(surface: HTMLElement): void {
-  if (!surface.ownerDocument.activeElement?.closest(`${GESTURE_ENTRY_SELECTOR}, [data-text-edit]`)) surface.focus({ preventScroll: true });
+  const entry = surface.ownerDocument.activeElement?.closest(`${GESTURE_ENTRY_SELECTOR}, [data-text-edit]`);
+  if (entry) {
+    if (surface.contains(entry)) return;
+    const owner = surface.closest('[data-slot="window"]') ?? editorInputOwner(surface);
+    const entryOwner = entry.closest('[data-slot="window"]') ?? editorInputOwner(entry);
+    if (owner !== null && owner === entryOwner) return;
+  }
+  surface.focus({ preventScroll: true });
 }
 
 /** 🧾️ The typed entry line of a window. */

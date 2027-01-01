@@ -1,0 +1,44 @@
+{
+  "largePayloadBytes": 393216,
+  "positions": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0
+  ],
+  "cases": [
+    {
+      "name": "position buffer decodes just its declared bytes",
+      "source": "large",
+      "declared": 36,
+      "encodedChars": 48,
+      "accept": true
+    },
+    {
+      "name": "buffer extent can end inside a base64 group",
+      "source": "large",
+      "declared": 37,
+      "encodedChars": 52,
+      "accept": true
+    },
+    {
+      "name": "an invalid trailing group is refused without decoding the surplus",
+      "source": "malformed-tail",
+      "declared": 36,
+      "encodedChars": 48,
+      "accept": false
+    },
+    {
+      "name": "short buffer fails before decoding",
+      "source": "short",
+      "declared": 36,
+      "encodedChars": 0,
+      "accept": false
+    }
+  ]
+}

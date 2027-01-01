@@ -1,0 +1,163 @@
+[
+  {
+    "name": "short offer preserves empty",
+    "steps": [
+      {
+        "event": "offer",
+        "grant": false,
+        "candidate": 11,
+        "source": 7,
+        "state": "empty",
+        "result": false
+      },
+      {
+        "event": "offer",
+        "grant": true,
+        "candidate": 11,
+        "source": 7,
+        "state": "held",
+        "result": true
+      }
+    ]
+  },
+  {
+    "name": "foreign source and short take preserve slot",
+    "steps": [
+      {
+        "event": "offer",
+        "grant": true,
+        "candidate": 11,
+        "source": 7,
+        "state": "held",
+        "result": true
+      },
+      {
+        "event": "take",
+        "grant": true,
+        "candidate": 11,
+        "source": 8,
+        "state": "held",
+        "result": false
+      },
+      {
+        "event": "take",
+        "grant": false,
+        "candidate": 11,
+        "source": 7,
+        "state": "held",
+        "result": false
+      },
+      {
+        "event": "take",
+        "grant": true,
+        "candidate": 11,
+        "source": 7,
+        "state": "empty",
+        "result": true
+      }
+    ]
+  },
+  {
+    "name": "different candidate cannot replace",
+    "steps": [
+      {
+        "event": "offer",
+        "grant": true,
+        "candidate": 11,
+        "source": 7,
+        "state": "held",
+        "result": true
+      },
+      {
+        "event": "offer",
+        "grant": true,
+        "candidate": 12,
+        "source": 7,
+        "state": "held",
+        "result": false
+      },
+      {
+        "event": "offer",
+        "grant": true,
+        "candidate": 11,
+        "source": 7,
+        "state": "held",
+        "result": true
+      }
+    ]
+  },
+  {
+    "name": "close retains under short grant",
+    "steps": [
+      {
+        "event": "offer",
+        "grant": true,
+        "candidate": 11,
+        "source": 7,
+        "state": "held",
+        "result": true
+      },
+      {
+        "event": "close",
+        "grant": false,
+        "candidate": 11,
+        "source": 7,
+        "state": "held",
+        "result": false
+      },
+      {
+        "event": "close",
+        "grant": true,
+        "candidate": 11,
+        "source": 7,
+        "state": "closed",
+        "result": true
+      },
+      {
+        "event": "offer",
+        "grant": true,
+        "candidate": 11,
+        "source": 7,
+        "state": "closed",
+        "result": false
+      }
+    ]
+  },
+  {
+    "name": "cancelled stale retirement is funded",
+    "steps": [
+      {
+        "event": "offer",
+        "grant": true,
+        "candidate": 11,
+        "source": 7,
+        "state": "held",
+        "result": true
+      },
+      {
+        "event": "discard",
+        "grant": false,
+        "candidate": 11,
+        "source": 7,
+        "state": "held",
+        "result": false
+      },
+      {
+        "event": "discard",
+        "grant": true,
+        "candidate": 11,
+        "source": 7,
+        "state": "empty",
+        "result": true
+      },
+      {
+        "event": "offer",
+        "grant": true,
+        "candidate": 12,
+        "source": 8,
+        "state": "held",
+        "result": true
+      }
+    ]
+  }
+]

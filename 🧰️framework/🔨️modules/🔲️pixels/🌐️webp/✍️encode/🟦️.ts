@@ -514,6 +514,9 @@ export class WebpEncodeJob {
     this.completed = this.total;
   }
 
+  /** 📏️ Bytes already written into private pages, before the finished file is exposed. */
+  bufferedLength(): number { return this.writer.bytes.length; }
+
   /** 🔢️ Bytes of the finished file; 0 until done. */
   outputLength(): number { return this.finished ? this.writer.bytes.length : 0; }
 

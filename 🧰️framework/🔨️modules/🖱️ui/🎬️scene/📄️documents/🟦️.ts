@@ -141,6 +141,10 @@ export type Board2dScene = {
   /** 🔗️ The ids the board paints highlighted, as a JSON id array — what the open time-travel draft references; absent highlights nothing. */
   readonly highlightedIdsJson?: string;
   readonly interactive: boolean;
+  /** 🧭️ Enables local read-only navigation and inspection. */
+  readonly browse?: boolean;
+  /** 📑️ The requested and actually rendered page for this Board. */
+  readonly pageResolution?: Readonly<{ requested: number; resolved: number; generation: number }>;
   readonly hoveredId?: string;
   readonly activeUtility?: string;
   readonly selectionMethod: string;

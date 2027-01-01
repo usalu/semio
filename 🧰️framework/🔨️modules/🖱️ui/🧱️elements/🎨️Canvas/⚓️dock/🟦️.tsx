@@ -46,7 +46,7 @@ export const ModeDockContext = reactHostPort.createContext<ModeDockContextValue 
 interface ModeDockTabBarProps {
   stackPath: WindowLayoutPath;
   corner: WindowStackCorner;
-  tabs: readonly { id: string; title: string; iconId: IconName }[];
+  tabs: readonly { id: string; title: string; iconId: IconName; dataAttributes?: ModeWindowDescriptor["tabDataAttributes"] }[];
   activeId: string | undefined;
   activeWindowId: string | null;
   onSelectTab: (windowId: string) => void;
@@ -121,6 +121,7 @@ const ModeDockTabBar = reactHostPort.forwardRef<HTMLDivElement, ModeDockTabBarPr
     return (
       <div
         key={tab.id}
+        {...tabs[stackIndex]?.dataAttributes}
         data-slot="mode-dock-tab"
         data-hover-scope
         data-window-id={tab.id}
@@ -294,7 +295,7 @@ const ModeDockTabsClear: React.FC<{ readonly hostRef: React.RefObject<HTMLElemen
 
 /** 🪟️ The shown window of a stack. It renders when its own descriptor or its activity changed, not whenever the mode does. */
 const StackWindow = React.memo(({ descriptor, active, onActivate }: { readonly descriptor: ModeWindowDescriptor; readonly active: boolean; readonly onActivate: (windowId: string) => void }) => {
-  const { children, ...windowProps } = descriptor;
+  const { children, tabDataAttributes, ...windowProps } = descriptor;
   return (
     <Window {...windowProps} fill={descriptor.fill ?? true} active={active} onActivate={() => onActivate(descriptor.id)}>
       {children}
@@ -328,7 +329,8 @@ export const ModeDockStack: React.FC<ModeDockStackProps> = ({ stackPath, node, w
   const mapCornerTabs = (corner: WindowStackCorner) =>
     byCorner[corner].map((child) => {
       const id = windowIdOf(child);
-      return { id, title: child.title ?? windowsById.get(id)?.title ?? id, iconId: windowsById.get(id)?.iconId ?? "app-window" };
+      const descriptor = windowsById.get(id);
+      return { id, title: child.title ?? descriptor?.title ?? id, iconId: descriptor?.iconId ?? "app-window", dataAttributes: descriptor?.tabDataAttributes };
     });
 
   reactHostPort.useLayoutEffect(() => {

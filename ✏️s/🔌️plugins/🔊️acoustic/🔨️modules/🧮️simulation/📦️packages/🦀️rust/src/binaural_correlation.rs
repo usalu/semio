@@ -1,14 +1,17 @@
 //! 🎧️ Binaural interaural cross-correlation from stereo impulse samples.
 
-use std::f64::consts::PI;
-use super::OCTAVE_BANDS;
+#[path = "correlation_cursor.rs"]
+mod cursor;
+
+pub use cursor::{CorrelationCursor, MAX_CORRELATION_WORK_PER_ADVANCE};
+
 
 /// 🎯️ Maximum absolute normalized correlation and its signed delay in seconds.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CorrelationPeak { pub coefficient: f64, pub lag_seconds: f64 }
 
 /// 🎚️ Broadband or one octave's early, late and full-window correlation.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CorrelationBand {
     pub frequency_hz: Option<u32>, pub early: Option<CorrelationPeak>,
     pub late: Option<CorrelationPeak>, pub full: Option<CorrelationPeak>,
@@ -21,101 +24,69 @@ pub struct BinauralCorrelation {
     pub bands: Vec<CorrelationBand>,
 }
 
-fn filter(samples: &mut [f64], frequency: f64, sample_rate: f64, highpass: bool) {
-    let (sin, cos) = (2.0 * PI * frequency / sample_rate).sin_cos();
-    let alpha = sin / std::f64::consts::SQRT_2;
-    let a0 = 1.0 + alpha;
-    let b0 = if highpass { (1.0 + cos) / (2.0 * a0) } else { (1.0 - cos) / (2.0 * a0) };
-    let b1 = if highpass { -2.0 * b0 } else { 2.0 * b0 };
-    let a1 = -2.0 * cos / a0;
-    let a2 = (1.0 - alpha) / a0;
-    let (mut x1, mut x2, mut y1, mut y2) = (0.0, 0.0, 0.0, 0.0);
-    for value in samples {
-        let x = *value;
-        let y = b0 * x + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
-        *value = y;
-        x2 = x1; x1 = x; y2 = y1; y1 = y;
-    }
+/// 🎧️ A borrowed binaural correlation result for bounded publication.
+#[derive(Clone, Copy)]
+pub struct BinauralCorrelationView<'a> {
+    pub sample_rate: f64,
+    pub onset_seconds: f64,
+    pub duration_seconds: f64,
+    pub bands: &'a [CorrelationBand],
 }
 
-fn energy(samples: &[f64]) -> f64 { samples.iter().map(|value| value * value).sum() }
-
-fn dot(left: &[f64], right: &[f64]) -> f64 {
-    left.iter().zip(right).map(|(a, b)| a * b).sum()
-}
-
-fn correlations(left: &[f64], right: &[f64], start: usize, early_end: usize, sample_rate: f64, frequency_hz: Option<u32>) -> CorrelationBand {
-    let n = left.len();
-    let left_early = energy(&left[start..early_end]);
-    let right_early = energy(&right[start..early_end]);
-    let left_late = energy(&left[early_end..n]);
-    let right_late = energy(&right[early_end..n]);
-    let left_full = left_early + left_late;
-    let right_full = right_early + right_late;
-    let denominator = |a:f64, b:f64| if a > 1e-12 * left_full && b > 1e-12 * right_full { Some(a.sqrt() * b.sqrt()) } else { None };
-    let denominators = [denominator(left_early,right_early), denominator(left_late,right_late), denominator(left_full,right_full)];
-    let mut peaks: [Option<CorrelationPeak>;3] = std::array::from_fn(|i| denominators[i].map(|_| CorrelationPeak { coefficient:0.0, lag_seconds:0.0 }));
-    let max_lag = ((sample_rate / 1000.0).floor() as usize).min(n - start - 1);
-    for shift in 0..=max_lag {
-        for side in 0..if shift == 0 { 1 } else { 2 } {
-            let negative = side == 0 && shift != 0;
-            let (left_offset,right_offset) = if negative { (shift,0) } else { (0,shift) };
-            let stop = n - shift;
-            let early_stop = early_end.saturating_sub(shift).clamp(start,stop);
-            let late_start = early_end.clamp(early_stop,stop);
-            let segment = |a:usize,b:usize| dot(&left[a+left_offset..b+left_offset], &right[a+right_offset..b+right_offset]);
-            let early = segment(start,early_stop);
-            let cross = segment(early_stop,late_start);
-            let late = segment(late_start,stop);
-            let values = [early,late,early+cross+late];
-            let lag = (shift as f64) * if negative { -1.0 } else { 1.0 } / sample_rate;
-            for i in 0..3 {
-                if let (Some(peak),Some(denominator)) = (&mut peaks[i],denominators[i]) {
-                    let coefficient = (values[i].abs() / denominator).min(1.0);
-                    if coefficient > peak.coefficient + 1e-12 { *peak = CorrelationPeak { coefficient, lag_seconds:lag }; }
-                }
-            }
-        }
+impl BinauralCorrelation {
+    /// 📑️ Borrows result bands without making a copy.
+    pub fn view(&self) -> BinauralCorrelationView<'_> {
+        BinauralCorrelationView { sample_rate: self.sample_rate, onset_seconds: self.onset_seconds, duration_seconds: self.duration_seconds, bands: &self.bands }
     }
-    let [early,late,full] = peaks;
-    CorrelationBand { frequency_hz, early, late, full }
 }
 
 /// 📐️ Measures absolute normalized cross-correlation in ±1 ms about an impulse onset.
 /// Positive lag means the right ear is later. Filters run causally before windowing.
-/// Runtime is bounded by the sample count and sample-rate-dependent lag range.
-pub fn analyze(left:&[f64], right:&[f64], sample_rate:f64, onset_seconds:f64) -> Result<BinauralCorrelation, &'static str> {
-    if !(8000.0..=192000.0).contains(&sample_rate) { return Err("sample rate must be finite and between 8000 and 192000 Hz"); }
-    if !(2..=524288).contains(&left.len()) || left.len()!=right.len() { return Err("stereo channels must have the same length between 2 and 524288"); }
-    if left.iter().chain(right).any(|value| !value.is_finite()) { return Err("impulse samples must be finite"); }
-    if !onset_seconds.is_finite() || onset_seconds < 0.0 { return Err("onset must be finite and nonnegative"); }
-    let rounded = (onset_seconds * sample_rate).round();
-    if !rounded.is_finite() || rounded >= left.len() as f64 { return Err("onset must occur within the impulse"); }
-    let start = rounded as usize;
-    let early_end = start.saturating_add((0.08 * sample_rate).round() as usize).min(left.len());
-    let scale = |samples:&[f64]| {
-        let peak = samples.iter().fold(0.0_f64, |peak, value| peak.max(value.abs()));
-        samples.iter().map(|value| if peak == 0.0 { 0.0 } else { *value / peak }).collect::<Vec<_>>()
-    };
-    let left = scale(left); let right = scale(right);
-    let mut bands = vec![correlations(&left,&right,start,early_end,sample_rate,None)];
-    for frequency in OCTAVE_BANDS {
-        let lower = frequency as f64 / std::f64::consts::SQRT_2;
-        let upper = frequency as f64 * std::f64::consts::SQRT_2;
-        if upper >= sample_rate / 2.0 { continue; }
-        let mut left = left.clone(); let mut right = right.clone();
-        for samples in [&mut left,&mut right] {
-            filter(samples,lower,sample_rate,true);
-            filter(samples,upper,sample_rate,false);
-        }
-        bands.push(correlations(&left,&right,start,early_end,sample_rate,Some(frequency)));
+pub fn analyze(left: &[f64], right: &[f64], sample_rate: f64, onset_seconds: f64) -> Result<BinauralCorrelation, &'static str> {
+    let mut cursor = CorrelationCursor::new(left, right, sample_rate, onset_seconds)?;
+    loop {
+        cursor.allocate_next(cursor.next_allocation_bytes());
+        if cursor.advance_admitted(MAX_CORRELATION_WORK_PER_ADVANCE)? { break; }
     }
-    Ok(BinauralCorrelation { sample_rate, onset_seconds:start as f64 / sample_rate, duration_seconds:(left.len()-start) as f64 / sample_rate, bands })
+    let result = cursor.result().expect("completed correlation");
+    Ok(BinauralCorrelation {
+        sample_rate: result.sample_rate,
+        onset_seconds: result.onset_seconds,
+        duration_seconds: result.duration_seconds,
+        bands: result.bands.to_vec(),
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cancellation_during_scanning_retires_each_live_page() {
+        let signal = [0.5; 1000];
+        let mut cursor = CorrelationCursor::new(&signal, &signal, 24_000.0, 0.0).unwrap();
+        let mut admitted = 0;
+        while cursor.progress().0 <= 2100 {
+            admitted += cursor.allocate_next(cursor.next_allocation_bytes());
+            assert!(!cursor.advance_admitted(127).unwrap());
+        }
+        let progress = cursor.progress();
+        assert!(cursor.next_release_bytes() > 0);
+        assert_eq!(cursor.release_next(cursor.next_release_bytes()), 0);
+        cursor.begin_retirement();
+        assert_eq!(cursor.next_allocation_bytes(), 0);
+        assert!(cursor.advance_admitted(1).is_err());
+        assert_eq!(cursor.progress(), progress);
+        assert!(cursor.result().is_none());
+        let mut released = 0;
+        while cursor.next_release_bytes() > 0 {
+            let quote = cursor.next_release_bytes();
+            assert_eq!(cursor.release_next(quote - 1), 0);
+            released += cursor.release_next(quote);
+        }
+        assert_eq!(admitted, released);
+        assert_eq!(cursor.into_channels(), (&signal, &signal));
+    }
 
     #[test]
     fn impulse_delay_polarity_windows_and_lag_ties() {

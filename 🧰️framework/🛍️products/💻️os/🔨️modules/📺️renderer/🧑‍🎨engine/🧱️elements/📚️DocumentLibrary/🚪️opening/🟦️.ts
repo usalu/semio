@@ -26,6 +26,7 @@ export function createCreatedDocumentsV1(): Readonly<{ keep(documentId: string, 
 /** 🧩️ One fresh program instance the shell started for a stored document, not yet shown. */
 export type BrowserDocumentProgramV1 = Readonly<{
   load(archive: Uint8Array, signal: AbortSignal, revision: number): Promise<void>;
+  initializeNew?(): Promise<void>;
   archive(): Promise<Uint8Array>;
   identity(): Promise<string | null>;
   attach(documentId: string, key: string): Promise<boolean>;
@@ -59,16 +60,18 @@ export async function awaitBrowserOpeningPhaseV1<T>(signal: AbortSignal, start: 
   }
 }
 
-/** 🚪️ Opens one stored document through the shell's own path: a fresh program, the stored archive, the browser binding, then publication. Anything refused or cancelled discards the program. A document that never held bytes keeps the program's empty one first. */
-export async function openBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, entry: Pick<BrowserEntryV1, "id" | "name" | "schema">, signal: AbortSignal): Promise<void> {
+/** 🚪️ Opens one stored document through the shell's own path: a fresh program, the stored archive, the browser binding, then publication. Anything refused or cancelled discards the program. A new blank document is initialized before its first archive is kept. */
+export async function openBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, entry: Pick<BrowserEntryV1, "id" | "name" | "schema">, signal: AbortSignal, options: Readonly<{ birth?: "blank"; expectedDocumentId?: string }> = {}): Promise<void> {
   const program = await awaitBrowserOpeningPhaseV1(signal, () => port.start(entry.schema), async value => { await value?.discard(); });
   if (program === null) throw new Error("browser-document.program-unavailable");
   try {
     signal.throwIfAborted();
     const stored = await awaitBrowserOpeningPhaseV1(signal, () => port.store.read(entry.id));
     signal.throwIfAborted();
+    if (options.expectedDocumentId !== undefined && (stored === null || stored.recovered)) throw new Error("browser-document.stored-source-unavailable");
     if (stored !== null) await awaitBrowserOpeningPhaseV1(signal, () => program.load(stored.bytes, signal, stored.revision));
     else {
+      if (options.birth === "blank" && program.initializeNew) await awaitBrowserOpeningPhaseV1(signal, program.initializeNew);
       const archive = await awaitBrowserOpeningPhaseV1(signal, () => program.archive());
       signal.throwIfAborted();
       const written = await port.writeInitial(entry.id, archive, entry.schema);
@@ -78,6 +81,7 @@ export async function openBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, 
     const documentId = await awaitBrowserOpeningPhaseV1(signal, () => program.identity());
     signal.throwIfAborted();
     if (documentId === null) throw new Error("browser-document.identity-unavailable");
+    if (options.expectedDocumentId !== undefined && documentId !== options.expectedDocumentId) throw new Error("browser-document.identity-mismatch");
     if (!(await program.attach(documentId, entry.id))) throw new Error("browser-document.attachment-refused");
     signal.throwIfAborted();
     if (!(await program.publish(entry.name))) throw new Error("browser-document.not-shown");
@@ -92,7 +96,7 @@ export async function openBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, 
 export async function createBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, library: Pick<BrowserLibraryV1, "create" | "remove" | "purge">, schema: string, signal: AbortSignal, origin?: string): Promise<string> {
   const id = await library.create("", schema, origin);
   try {
-    await openBrowserDocumentV1(port, { id, name: "", schema }, signal);
+    await openBrowserDocumentV1(port, { id, name: "", schema }, signal, { birth: "blank" });
   } catch (error) {
     await library.remove(id);
     await library.purge(id);

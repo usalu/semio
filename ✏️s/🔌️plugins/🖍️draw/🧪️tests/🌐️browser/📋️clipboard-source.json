@@ -5,7 +5,7 @@
   "discard": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
   "accept": [0,1,1,2,2,0,1,2,0,1,2,0,0,2,2,1,0,1,2,1,0,0,1,2],
   "locales": {
-    "en": {"title":"Choose what to paste","retained":"Workspace clipboard","system":"System clipboard","submit":"Paste","cancel":"Cancel"},
-    "de": {"title":"Einfügequelle wählen","retained":"Zwischenablage des Arbeitsbereichs","system":"Systemzwischenablage","submit":"Einfügen","cancel":"Abbrechen"}
+    "en": {"title":"Choose what to paste","retained":"Workspace clipboard","system":"System clipboard","submit":"Paste","cancel":"Cancel", "svgCopied":"Copied as SVG.", "svgCopyRefused":"Could not copy as SVG to the system clipboard."},
+    "de": {"title":"Einfügequelle wählen","retained":"Zwischenablage des Arbeitsbereichs","system":"Systemzwischenablage","submit":"Einfügen","cancel":"Abbrechen", "svgCopied":"Als SVG kopiert.", "svgCopyRefused":"SVG konnte nicht in die Systemzwischenablage kopiert werden."}
   }
 }

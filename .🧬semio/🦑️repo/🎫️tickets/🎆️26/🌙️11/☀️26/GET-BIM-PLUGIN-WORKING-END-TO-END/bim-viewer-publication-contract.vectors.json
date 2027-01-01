@@ -1,0 +1,73 @@
+{
+  "commands": [
+    {
+      "symbol": "SET_CAMERA",
+      "variant": "SetCamera",
+      "id": "setCamera",
+      "lane": "WindowConfig"
+    },
+    {
+      "symbol": "SET_PROJECTION",
+      "variant": "SetProjection",
+      "id": "setProjection",
+      "lane": "WindowConfig"
+    },
+    {
+      "symbol": "SET_PROJECTION_PARAMETER",
+      "variant": "SetProjectionParameter",
+      "id": "setProjectionParam",
+      "lane": "WindowConfig"
+    },
+    {
+      "symbol": "SET_STOREY_VISIBLE",
+      "variant": "SetStoreyVisible",
+      "id": "setStoreyVisible",
+      "lane": "WindowConfig"
+    },
+    {
+      "symbol": "SET_PLAN_STOREY",
+      "variant": "SetPlanStorey",
+      "id": "setPlanStorey",
+      "lane": "WindowConfig"
+    },
+    {
+      "symbol": "HIDE_ELEMENTS",
+      "variant": "HideElements",
+      "id": "hideElements",
+      "lane": "WindowConfig"
+    },
+    {
+      "symbol": "ISOLATE_ELEMENTS",
+      "variant": "IsolateElements",
+      "id": "isolateElements",
+      "lane": "WindowConfig"
+    },
+    {
+      "symbol": "SHOW_ALL_ELEMENTS",
+      "variant": "ShowAllElements",
+      "id": "showAllElements",
+      "lane": "WindowConfig"
+    },
+    {
+      "symbol": "SET_SUN",
+      "variant": "SetSun",
+      "id": "setSun",
+      "lane": "WindowConfig"
+    },
+    {
+      "symbol": "SET_VISUAL_STYLE",
+      "variant": "SetVisualStyle",
+      "id": "setVisualStyle",
+      "lane": "WindowConfig"
+    }
+  ],
+  "payloads": {
+    "SetSun": {
+      "field": "enabled",
+      "value": "true"
+    },
+    "SetVisualStyle": {
+      "style": "wireframe"
+    }
+  }
+}

@@ -475,3 +475,26 @@ fn only_authoring_tools_continue_unarmed() {
         assert_eq!(session.continues_unarmed_tool(), row["continues"].as_bool().unwrap());
     }
 }
+
+#[test]
+fn failed_nudge_settlement_removes_only_the_observed_press() {
+    let rows:serde_json::Value=serde_json::from_str(include_str!("nudge-failure.json")).unwrap();
+    let instance=0xfedcba01;
+    for row in rows.as_array().unwrap() {
+        let mut turns=std::collections::BTreeMap::new();
+        for entry in row["entries"].as_array().unwrap() {
+            let window=entry[1].as_str().unwrap();let document=entry[2].as_str().unwrap();
+            canvas_pointer_down::keep_held_nudge(instance,Some(window),document,Some(canvas_pointer_down::HeldNudge{total:[entry[4].as_f64().unwrap(),0.0],..Default::default()}));
+            let actual=canvas_pointer_down::held_nudge(instance,Some(window),document).unwrap().1;
+            turns.insert(entry[3].as_u64().unwrap(),actual);
+        }
+        let ended=&row["ended"];let turn=turns.get(&ended[3].as_u64().unwrap()).copied().unwrap_or(u64::MAX);
+        canvas_pointer_down::clear_held_nudge_if_turn(instance,Some(ended[1].as_str().unwrap()),ended[2].as_str().unwrap(),turn);
+        for entry in row["entries"].as_array().unwrap() {
+            let window=entry[1].as_str().unwrap();let document=entry[2].as_str().unwrap();
+            let expected=row["remaining"].as_array().unwrap().iter().find(|remaining|remaining[1]==entry[1] && remaining[2]==entry[2]);
+            assert_eq!(canvas_pointer_down::held_nudge(instance,Some(window),document).map(|held|held.0.total[0]),expected.map(|entry|entry[4].as_f64().unwrap()));
+            canvas_pointer_down::keep_held_nudge(instance,Some(window),document,None);
+        }
+    }
+}

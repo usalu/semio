@@ -171,6 +171,46 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
         self.entries.iter().position(|entry| entry.definition.mutating && !entry.slot.state.is_terminal()).or_else(|| self.entries.iter().enumerate().max_by_key(|(_, entry)| entry.slot.run).map(|(index, _)| index))
     }
 
+    /// 🎫️ Captures the live mutating parent identity for a retained child publication.
+    pub fn child_publication_parent(&self) -> Option<ToolRunIdentity> {
+        self.child_publication_parent_context().map(|(_, parent)| parent)
+    }
+
+    /// 🧭️ Borrows the active mutating tool ID alongside its exact publication identity.
+    pub fn child_publication_parent_context(&self) -> Option<(&str, ToolRunIdentity)> {
+        let entry = self.primary_index().map(|index| &self.entries[index])?;
+        (entry.definition.mutating
+            && entry.identity.id.run == entry.slot.run
+            && entry.identity.generation == entry.slot.generation
+            && matches!(entry.slot.state, ToolRunState::Starting | ToolRunState::Running | ToolRunState::Paused | ToolRunState::Complete))
+            .then_some((entry.tool_id.as_str(), entry.identity))
+    }
+
+    /// 📬️ Wakes the same live run once for its committed child, retaining no receipt payload.
+    pub fn wake_published_child(&self, fence: Option<semio_plugin_decl_app::ChildPublicationFence>, published: (u64,[u8;32]), current: (u64,[u8;32]), settled: &mut bool, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let Some(semio_plugin_decl_app::ChildPublicationFence::Live((instance, run, generation, base, _))) = fence else { return Ok(true) };
+        if *settled { return Ok(true) }
+        cx.with_original_retirement(|cx| {
+            let fuel = u64::from(self.entries.len().max(1).ilog2()) + 2;
+            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<bool>(), ..Default::default() };
+            if cx.fuel_remaining() < fuel || !progress.fits(cx.retained_grant()) || cx.retained_grant().maximum_depth == 0 { return Ok(false) }
+            cx.consume_retained(progress)?;
+            cx.consume_fuel(fuel);
+            *settled = true;
+            if let Ok(index) = self.entries.binary_search_by_key(&run, |entry| entry.slot.run) {
+                let entry = &self.entries[index];
+                let identity = entry.identity;
+                if current == published && entry.definition.mutating && identity.id.app_instance_id == instance && identity.id.run == run && entry.slot.generation == identity.generation && ((identity.generation == generation && identity.base_revision == base) || (identity.generation == generation.wrapping_add(1) && identity.base_revision == published.1)) && matches!(entry.slot.state, ToolRunState::Starting | ToolRunState::Running | ToolRunState::Paused | ToolRunState::Complete) { entry.port.wake(); }
+            }
+            Ok(true)
+        })
+    }
+
+    /// 🔒️ Checks the exact parent again before a retained child publishes.
+    pub fn child_publication_parent_is_current(&self, parent: ToolRunIdentity) -> bool {
+        self.child_publication_parent() == Some(parent)
+    }
+
     /// ↩️ Whether the primary run holds a pending edit that `undo`, `redo` and Escape cancel instead of stepping the history: a
     /// mutating run that a restart rebuilds and that is not yet finalizing.
     pub fn holds_pending_edit(&self) -> bool {

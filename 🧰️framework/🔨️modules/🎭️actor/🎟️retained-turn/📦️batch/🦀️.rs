@@ -22,6 +22,8 @@ impl IssuedRetainedBatch {
         Ok(Self { original, envelopes, next: 0, issued: None, spent: Default::default(), active_progress: Default::default(), work_units_spent: 0, active_work_units_spent: 0, returned: false })
     }
     pub fn original_input(&self) -> &RetainedTurnInput { &self.original }
+    /// 👁️ Borrows the exact outstanding envelope without issuing or settling it.
+    pub fn issued_envelope(&self, index: usize) -> Option<RetainedTurnInput> { if !self.returned && index == self.next && index < self.envelopes { self.issued } else { None } }
     pub fn remaining_input(&self) -> Result<RetainedTurnInput, ValueError> {
         if self.returned { return Err(Self::refusal("issued shard batch has already returned")); }
         let work=self.work_units_spent.checked_add(self.active_work_units_spent).ok_or_else(||Self::refusal("issued batch work counter overflow"))?;
@@ -76,6 +78,8 @@ impl IssuedRetainedRecipient<'_> {
     /// 🧮️ Returns only authority unspent by accepted spans in this envelope.
     pub fn parent_remaining_input(&self) -> Result<RetainedTurnInput, ValueError> { self.turn.remaining_input() }
     pub fn settled_progress(&self) -> RetainedCloneProgress { self.turn.spent }
+    /// 📊️ Reads the exact physical and work deltas held by this issued envelope.
+    pub fn active_receipt(&self) -> (RetainedCloneProgress, u64) { (self.turn.active_progress, self.turn.active_work_units_spent) }
     pub fn remaining_grant(&self) -> Result<RetainedCloneGrant, ValueError> {
         if self.finished { return Err(IssuedRetainedBatch::refusal("issued recipient has already settled")); }
         Ok(self.input.return_original(self.turn.active_progress,self.turn.active_work_units_spent)?.remaining)

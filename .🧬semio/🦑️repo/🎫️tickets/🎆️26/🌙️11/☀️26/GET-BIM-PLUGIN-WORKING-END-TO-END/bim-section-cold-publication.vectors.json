@@ -1,0 +1,98 @@
+[
+  {
+    "name": "pending inference cannot request",
+    "committed": 1,
+    "inferenceReady": 0,
+    "healthy": 1,
+    "hasDrawing": 1,
+    "mounted": 1,
+    "leaseMatches": 1,
+    "complete": 1,
+    "request": false,
+    "publish": false
+  },
+  {
+    "name": "faulted inference cannot request",
+    "committed": 1,
+    "inferenceReady": 1,
+    "healthy": 0,
+    "hasDrawing": 1,
+    "mounted": 1,
+    "leaseMatches": 1,
+    "complete": 1,
+    "request": false,
+    "publish": false
+  },
+  {
+    "name": "draft cannot request",
+    "committed": 0,
+    "inferenceReady": 1,
+    "healthy": 1,
+    "hasDrawing": 1,
+    "mounted": 1,
+    "leaseMatches": 1,
+    "complete": 1,
+    "request": false,
+    "publish": false
+  },
+  {
+    "name": "absent drawing cannot request",
+    "committed": 1,
+    "inferenceReady": 1,
+    "healthy": 1,
+    "hasDrawing": 0,
+    "mounted": 1,
+    "leaseMatches": 1,
+    "complete": 1,
+    "request": false,
+    "publish": false
+  },
+  {
+    "name": "closed window discards claim",
+    "committed": 1,
+    "inferenceReady": 1,
+    "healthy": 1,
+    "hasDrawing": 1,
+    "mounted": 0,
+    "leaseMatches": 1,
+    "complete": 1,
+    "request": true,
+    "publish": false
+  },
+  {
+    "name": "changed visibility or revision rejects old claim",
+    "committed": 1,
+    "inferenceReady": 1,
+    "healthy": 1,
+    "hasDrawing": 1,
+    "mounted": 1,
+    "leaseMatches": 0,
+    "complete": 1,
+    "request": true,
+    "publish": false
+  },
+  {
+    "name": "partial pages stay private",
+    "committed": 1,
+    "inferenceReady": 1,
+    "healthy": 1,
+    "hasDrawing": 1,
+    "mounted": 1,
+    "leaseMatches": 1,
+    "complete": 0,
+    "request": true,
+    "publish": false
+  },
+  {
+    "name": "cold keyboard ready without pointer",
+    "committed": 1,
+    "inferenceReady": 1,
+    "healthy": 1,
+    "hasDrawing": 1,
+    "mounted": 1,
+    "leaseMatches": 1,
+    "complete": 1,
+    "request": true,
+    "publish": true
+  }
+]

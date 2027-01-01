@@ -137,6 +137,7 @@ export class DocumentBrowserActorReservation {
     }
   }
   queryDocument(request: BrowserDocumentQueryRequest, signal: AbortSignal): Promise<string | undefined> { return this.hub.actions.queryDocument(request, signal); }
+  observeCheckpoint(request: BrowserDocumentQueryRequest, signal: AbortSignal) { return this.hub.actions.observeCheckpoint(request, signal); }
   markWitnessReplyPosted(result: BrowserActorActionResultV1): boolean { return this.hub.session.markWitnessReplyPosted(result); }
   settleWitnessAnswer(answer: WitnessAnswerV1): boolean { return this.hub.session.settleWitnessAnswer(answer); }
   cancelWitnessReceiver(owner: BrowserActorActionOwnerV1): void { this.hub.session.cancelWitnessReceiver(owner); }

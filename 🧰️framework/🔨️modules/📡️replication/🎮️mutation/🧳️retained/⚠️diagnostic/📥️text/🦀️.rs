@@ -5,7 +5,7 @@ use semio_framework_value_paged_text::paged_text::{TextReadCursor,TextReadView};
 
 /// 🪟️ Retains only source identity, a cursor and an incomplete UTF-8 scalar.
 #[derive(Default)]
-pub(super) struct DiagnosticTextReader{identity:Option<(u8,usize,usize)>,offset:usize,cursor:TextReadCursor,tail:[u8;4],tail_len:usize}
+pub(super) struct DiagnosticTextReader{identity:Option<semio_framework_value_paged_text::paged_text::TextReadIdentity>,offset:usize,cursor:TextReadCursor,tail:[u8;4],tail_len:usize}
 impl DiagnosticTextReader{
  /// 🔄️ Starts a new independent text segment.
  pub(super) fn reset(&mut self){*self=Self::default()}

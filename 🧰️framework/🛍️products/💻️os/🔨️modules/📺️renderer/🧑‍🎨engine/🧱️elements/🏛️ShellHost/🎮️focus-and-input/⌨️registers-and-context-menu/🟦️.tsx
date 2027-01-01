@@ -1,5 +1,6 @@
 /** ⌨️ The utility and tool registers, the introduction callbacks, the browser actor view state and the context menu of the focus and input hook. */
 import { createRetainedLifetimeV1 } from "./lifetime.ts";
+import { interactionTargetV1 } from "../../🪟️spawned-program/interaction-target.ts";
 import { selectCommandWindowV1 } from "./🪟️command-focus/🟦️.ts";
 import { programInputsV1, spawnedProgramViewStateV1, guestWindowIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { shellDialogSessionIsCurrentV1, shellDialogSessionKeyV1 } from "../../🗨️dialog-origin/🟦️.ts";
@@ -38,7 +39,7 @@ import { readSourceRevisionV1 } from "../../../🛠️ShellHelpers/📝️source
 type LocalInteractionObservation = Readonly<{ plugin: PluginWasmHandle; instanceId: number; owner: LocalDocumentOwnerV1; source: LocalSourceRevisionV1; revision: SourceRevisionObservationV1 }>;
 
 /** 🧰 Builds the utility and tool register cells, the local interaction publishers and the introduction callbacks. */
-export function useUtilityAndToolRegisters({ toolRegisters, utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, core, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef }: Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "utilityRegisterCell" | "bumpRegisterRevision" | "activeUtilityByWindowIdRef" | "dispatch" | "toolRegisters" | "toolRegisterRef" | "activeToolIdRef" | "focusedToolMeasuresByToolId" | "activeWindowId" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "introductionStepIndex" | "introductionCompletedInteractions" | "tutorialPlaying" | "tutorialRecording" | "overlayDialog" | "isCurrentDialogOrigin" | "closeOwnedDialog" | "session" | "sessionRef" | "loadedPluginsRef" | "localInteraction" | "dropForRetiredInstance" | "loadedPlugins" | "scope" | "dismissedIntroductionAppIdsRef" | "persistIntroductionSeen" | "introductionSeenKey" | "activeIntroductionRef" | "expandedCommandId" | "commandStagedArgsByCommandId" | "uiLocale" | "uiTerminology" | "identityRef" | "extraWindowInstancesRef"> & { readonly core: ShellCoreAfterPluginLifecycle }) {
+export function useUtilityAndToolRegisters({ toolRegisters, utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, core, session, sessionRef, loadedPluginsRef, programInteractions, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef }: Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "utilityRegisterCell" | "bumpRegisterRevision" | "activeUtilityByWindowIdRef" | "dispatch" | "toolRegisters" | "toolRegisterRef" | "activeToolIdRef" | "focusedToolMeasuresByToolId" | "activeWindowId" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "introductionStepIndex" | "introductionCompletedInteractions" | "tutorialPlaying" | "tutorialRecording" | "session" | "sessionRef" | "loadedPluginsRef" | "programInteractions" | "dropForRetiredInstance" | "loadedPlugins" | "scope" | "dismissedIntroductionAppIdsRef" | "persistIntroductionSeen" | "introductionSeenKey" | "activeIntroductionRef" | "expandedCommandId" | "commandStagedArgsByCommandId" | "uiLocale" | "uiTerminology" | "identityRef" | "extraWindowInstancesRef"> & { readonly core: ShellCoreAfterPluginLifecycle }) {
   //#endregion 🎯️InputLedger
   /** 🧰️ Dispatch + sync the ref immediately — `refreshUi` reads the ref before the next render, so a
    * bare `dispatch(SET_ACTIVE_UTILITY)` alone leaves the map stale and the gumball never appears. */
@@ -110,9 +111,6 @@ export function useUtilityAndToolRegisters({ toolRegisters, utilityRegisterCell,
   const tutorialRecorderRef = useRef<TutorialRecorder | null>(null);
   const tutorialRecorderStartingRef = useRef(false);
   const shellStateRef = core.shellStateRef;
-  useEffect(() => {
-    if (overlayDialog !== null && !isCurrentDialogOrigin(overlayDialog.origin)) closeOwnedDialog(overlayDialog.openingId);
-  }, [overlayDialog, session, closeOwnedDialog, isCurrentDialogOrigin]);
   const sourceRevisions = core.localSourceRevisions;
   const sourceOwnerRef = core.localSourceOwnerRef;
   const sourcePluginsRef = useRef<readonly PluginWasmHandle[]>([]);
@@ -121,29 +119,32 @@ export function useUtilityAndToolRegisters({ toolRegisters, utilityRegisterCell,
     for (const plugin of sourcePluginsRef.current) if (!current.has(plugin)) sourceRevisions.retirePlugin(plugin);
     sourcePluginsRef.current = [...current];
   }, [loadedPlugins, sourceRevisions]);
+  const localInteractionOwnerIsCurrent = useCallback((owner: LocalDocumentOwnerV1, plugin: PluginWasmHandle, instanceId: number) => {
+    const { pluginId, appId, sessionInstanceId } = owner.identity;
+    return owner.active && sourceOwnerRef.current === owner && pluginId === plugin.pluginId && sessionInstanceId === instanceId
+      && loadedPluginsRef.current.find(entry => entry.handle.pluginId === pluginId)?.handle === plugin
+      && interactionTargetV1(sessionRef.current, core.spawnedAppsRef.current, { pluginId, instanceId, app: { id: appId } }) !== null;
+  }, []);
   const beginLocalInteraction = useCallback((plugin: PluginWasmHandle, instanceId: number): LocalInteractionObservation | null => {
-    const active = sessionRef.current;
-    const currentPlugin = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === active?.pluginId)?.handle;
     const owner = sourceOwnerRef.current;
-    if (!active || active.instanceId !== instanceId || currentPlugin !== plugin || !owner?.active || owner.identity.pluginId !== active.pluginId || owner.identity.appId !== active.app.id || owner.identity.sessionInstanceId !== instanceId) return null;
+    if (owner === null || !localInteractionOwnerIsCurrent(owner, plugin, instanceId)) return null;
     const sourceRevision = sourceRevisions.acquire(owner, plugin);
     if (sourceRevision === null) return null;
     const revision = sourceRevision.begin(owner, plugin);
     return revision === null ? null : { plugin, instanceId, owner, source: sourceRevision, revision };
-  }, []);
+  }, [localInteractionOwnerIsCurrent]);
   const readLocalInteraction = useCallback(async ({ plugin, instanceId, owner, source, revision }: LocalInteractionObservation): Promise<LocalInteractionState | null> => {
     return readSourceRevisionV1({
       source,
       observation: revision,
       capture: signal => plugin.readLocalInteraction(instanceId, signal),
-      current: () => {
-        const active = sessionRef.current;
-        const currentPlugin = loadedPluginsRef.current.find(entry => entry.handle.pluginId === active?.pluginId)?.handle;
-        return active?.instanceId === instanceId && currentPlugin === plugin && sourceOwnerRef.current === owner && owner.active;
+      current: () => localInteractionOwnerIsCurrent(owner, plugin, instanceId),
+      accept: (state) => {
+        const interaction = programInteractions.forProgram({ pluginId: owner.identity.pluginId, appId: owner.identity.appId, instanceId });
+        interaction.observe({ ...state, hover: interaction.get().hover });
       },
-      accept: state => localInteraction.observe({ ...state, hover: localInteraction.get().hover }),
     });
-  }, []);
+  }, [localInteractionOwnerIsCurrent, programInteractions]);
   const publishLocalInteraction = useCallback((plugin: PluginWasmHandle, instanceId: number): Promise<LocalInteractionState | null> => {
     const observation = beginLocalInteraction(plugin, instanceId);
     return observation === null ? Promise.resolve(null) : readLocalInteraction(observation);

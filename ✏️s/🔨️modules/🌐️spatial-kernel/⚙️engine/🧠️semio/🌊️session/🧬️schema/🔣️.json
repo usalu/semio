@@ -136,6 +136,18 @@
         "🔣️jsonschema"
       ]
     },
+    "SemioExactSourceCarrierByteLengthV1": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 66573,
+      "description": "Byte length of a bounded original SBRP carrier used in native topology correspondence."
+    },
+    "SemioExactTopologyByteLengthV1": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 262144,
+      "description": "Byte length of original canonical topology admitted directly to the owned exact-solid session."
+    },
     "SemioExactGlbByteLengthV1": {
       "type": "integer",
       "minimum": 28,

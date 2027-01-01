@@ -1,0 +1,162 @@
+[
+ {
+  "machine": "g1-m03",
+  "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧪️tests/committed-repair.test.ts",
+  "own": "266d81b310c537bc503f90d63ad8b9d002eac71c1b12af8d7a2c810efa4ce8cf",
+  "securedAt": "31 Dec 18:09:46",
+  "landed": "30 Dec 14:20:07",
+  "stage": "m03-cleanup-errors-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m03/266d81b310c537bc503f90d63ad8b9d002eac71c1b12af8d7a2c810efa4ce8cf"
+ },
+ {
+  "machine": "g1-m06",
+  "path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/analysis_buffer.rs",
+  "own": "33efd774fb5ec6bae411291ef26ac0c9cc5609dc3246203a53fcd4130b74cdde",
+  "securedAt": "01 Jan 06:21:51",
+  "landed": "01 Jan 08:57:38",
+  "stage": "acoustic-has-its-buffer-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m06/33efd774fb5ec6bae411291ef26ac0c9cc5609dc3246203a53fcd4130b74cdde"
+ },
+ {
+  "machine": "g1-m11",
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗜️compression/📦️packages/🦀️rust/Cargo.toml",
+  "own": "02ea349212ec2305a808417de52a0d569380c0963f116a4c3e032e0eaa8ffee0",
+  "securedAt": "31 Dec 17:55:27",
+  "landed": "31 Dec 18:00:15",
+  "stage": "psd-compression-has-its-manifest-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m11/02ea349212ec2305a808417de52a0d569380c0963f116a4c3e032e0eaa8ffee0"
+ },
+ {
+  "machine": "g1-m11",
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗜️compression/📦️packages/🦀️rust/Cargo.toml",
+  "own": "02ea349212ec2305a808417de52a0d569380c0963f116a4c3e032e0eaa8ffee0",
+  "securedAt": "31 Dec 17:55:27",
+  "landed": "31 Dec 17:59:39",
+  "stage": "late-new-m18-45891b65-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m11/02ea349212ec2305a808417de52a0d569380c0963f116a4c3e032e0eaa8ffee0"
+ },
+ {
+  "machine": "g1-m11",
+  "path": "🧰️framework/🔨️modules/🖱️ui/🖼️row-thumbnail/🎨️indexed/🦀️.rs",
+  "own": "0ee254efe5d58ce978ce9dd7b6a350fbc4b34de229a37e0b05002eafb6fa5c34",
+  "securedAt": "31 Dec 20:33:07",
+  "landed": "31 Dec 20:50:10",
+  "stage": "row-thumbnail-indexed-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m11/0ee254efe5d58ce978ce9dd7b6a350fbc4b34de229a37e0b05002eafb6fa5c34"
+ },
+ {
+  "machine": "g1-m18",
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️decode/🧭️admission/🌳️document/🧪️tests.rs",
+  "own": "9458fd42338de945826e4550efc5263ba624e8fdfb7699227475ba6682f566c8",
+  "securedAt": "31 Dec 18:09:23",
+  "landed": "31 Dec 19:24:03",
+  "stage": "late-crate-m18-b01dcf37-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m18/9458fd42338de945826e4550efc5263ba624e8fdfb7699227475ba6682f566c8"
+ },
+ {
+  "machine": "g1-m18",
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️decode/🧭️admission/🌳️document/🖼️pixels/🦀️.rs",
+  "own": "ed5fde8138c64494d03a0a4e58c40e78891cd37afe45398dbb6974934590d931",
+  "securedAt": "31 Dec 18:09:23",
+  "landed": "31 Dec 19:24:03",
+  "stage": "late-crate-m18-b01dcf37-stage",
+  "thereNow": "bd69bc605362",
+  "secured": "own-texts-secured/g1-m18/ed5fde8138c64494d03a0a4e58c40e78891cd37afe45398dbb6974934590d931"
+ },
+ {
+  "machine": "g1-m18",
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️decode/🧭️admission/🌳️document/🦀️.rs",
+  "own": "67d2402bec08c4ba28dcfe1f0581a2a1e5f23f3658b68230edc60eb5ef480baa",
+  "securedAt": "31 Dec 18:09:23",
+  "landed": "31 Dec 19:24:03",
+  "stage": "late-crate-m18-b01dcf37-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m18/67d2402bec08c4ba28dcfe1f0581a2a1e5f23f3658b68230edc60eb5ef480baa"
+ },
+ {
+  "machine": "g1-m18",
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️decode/🧭️admission/🌳️document/🖼️pixels/🧪️tests.rs",
+  "own": "fbf2409b8d5ed7c774a8755272773097729806fbb70f110f95cbc47479d71715",
+  "securedAt": "31 Dec 18:09:23",
+  "landed": "31 Dec 19:24:03",
+  "stage": "late-crate-m18-b01dcf37-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m18/fbf2409b8d5ed7c774a8755272773097729806fbb70f110f95cbc47479d71715"
+ },
+ {
+  "machine": "g1-m18",
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️decode/🧭️admission/🌳️document/🖼️pixels/📦️packages/🦀️rust/Cargo.toml",
+  "own": "e3158d1dfdd0e412b505dbd6ed8cb8f7a9c2568e3f6d6b8dc418be915d322d35",
+  "securedAt": "31 Dec 18:09:24",
+  "landed": "31 Dec 19:24:03",
+  "stage": "late-crate-m18-b01dcf37-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m18/e3158d1dfdd0e412b505dbd6ed8cb8f7a9c2568e3f6d6b8dc418be915d322d35"
+ },
+ {
+  "machine": "g1-m20",
+  "path": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧳️receiver/🦀️.rs",
+  "own": "c5d411199c0119afd15cfcabaeebbbaf37fb8aed7aceb4aa713d614c21e1861b",
+  "securedAt": "31 Dec 21:43:56",
+  "landed": "31 Dec 23:01:30",
+  "stage": "late-manifests-of-m15-by-hand-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m20/c5d411199c0119afd15cfcabaeebbbaf37fb8aed7aceb4aa713d614c21e1861b"
+ },
+ {
+  "machine": "g1-m20",
+  "path": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧳️receiver/🦀️.rs",
+  "own": "ac6dd5c5b3fc8f773af15ecd1c5170dc68dc088c17eb564189d48924843c3d04",
+  "securedAt": "31 Dec 20:51:46",
+  "landed": "31 Dec 23:01:30",
+  "stage": "late-manifests-of-m15-by-hand-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m20/ac6dd5c5b3fc8f773af15ecd1c5170dc68dc088c17eb564189d48924843c3d04"
+ },
+ {
+  "machine": "g1-m20",
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗜️compression/📦️packages/🦀️rust/Cargo.toml",
+  "own": "02ea349212ec2305a808417de52a0d569380c0963f116a4c3e032e0eaa8ffee0",
+  "securedAt": "31 Dec 17:55:28",
+  "landed": "31 Dec 18:00:15",
+  "stage": "psd-compression-has-its-manifest-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m20/02ea349212ec2305a808417de52a0d569380c0963f116a4c3e032e0eaa8ffee0"
+ },
+ {
+  "machine": "g1-m20",
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗜️compression/📦️packages/🦀️rust/Cargo.toml",
+  "own": "02ea349212ec2305a808417de52a0d569380c0963f116a4c3e032e0eaa8ffee0",
+  "securedAt": "31 Dec 17:55:28",
+  "landed": "31 Dec 17:59:39",
+  "stage": "late-new-m18-45891b65-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m20/02ea349212ec2305a808417de52a0d569380c0963f116a4c3e032e0eaa8ffee0"
+ },
+ {
+  "machine": "g1-m20",
+  "path": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/🎟️paid-window/🧳️receiver/🦀️.rs",
+  "own": "ec136cd7890f5433bcdd3f71bc106582522338bf3e2ea807ce839635f0b26499",
+  "securedAt": "31 Dec 21:12:35",
+  "landed": "31 Dec 23:01:30",
+  "stage": "late-manifests-of-m15-by-hand-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m20/ec136cd7890f5433bcdd3f71bc106582522338bf3e2ea807ce839635f0b26499"
+ },
+ {
+  "machine": "g1-m21",
+  "path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/analysis_buffer.rs",
+  "own": "c390edbfd8343636e004577520afca79ee6b3349bd8ed6a781bb13e50670c846",
+  "securedAt": "01 Jan 06:21:51",
+  "landed": "01 Jan 08:57:38",
+  "stage": "acoustic-has-its-buffer-stage",
+  "thereNow": "our text",
+  "secured": "own-texts-secured/g1-m21/c390edbfd8343636e004577520afca79ee6b3349bd8ed6a781bb13e50670c846"
+ }
+]

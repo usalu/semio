@@ -1,0 +1,26 @@
+{
+  "before": [
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "ZONE ONE",
+      "reporting_frequency": "Hourly"
+    },
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "ZONE ONE",
+      "reporting_frequency": "Daily"
+    }
+  ],
+  "after": [
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "ZONE ONE",
+      "reporting_frequency": "Monthly"
+    },
+    {
+      "name": "Zone Mean Air Temperature",
+      "key": "ZONE ONE",
+      "reporting_frequency": "Daily"
+    }
+  ]
+}

@@ -7,6 +7,7 @@ use super::*;
 #[path = "🔑️key-and-move/🦀️.rs"]
 mod key_and_move;
 pub use key_and_move::{host_window_blur_pending, tree_row_has_chevron, ui_event_from_key_action};
+pub use semio_renderer_wgpu_shell_window_actions::host_window_blur_generation;
 
 #[path = "🎯️shell-hit/🦀️.rs"]
 mod shell_hit;

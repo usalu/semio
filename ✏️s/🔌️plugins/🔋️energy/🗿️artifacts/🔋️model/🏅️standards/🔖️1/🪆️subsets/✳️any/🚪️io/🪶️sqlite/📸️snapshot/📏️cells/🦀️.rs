@@ -23,6 +23,8 @@ const WIDTHS:&[(&str,usize)]=&[
 ("energy_surface_vertex",12),
 ("energy_fenestration",43),
 ("energy_fenestration_vertex",12),
+("energy_door",16),
+("energy_door_vertex",12),
 ("energy_material",27),
 ("energy_glazing_material",38),
 ("energy_gas_material",9),
@@ -155,6 +157,7 @@ fn envelope(m:&D,c:&mut Census,n:&mut N<'_>)->Result<()>{
   let bytes=fields(v,&[("id",U32),("name",Text),("zone_id",U32),("class",Enum(&["ExteriorWall","InteriorWall","Roof","Ceiling","Floor","Interzone","Adiabatic","Ground"])),("construction_id",U32),("sun_exposed",Bool),("wind_exposed",Bool),("multiplier",U32)],n)?;
   c.row("energy_surface",add(24,add(bytes,extra)?)?,n)?;vertices(member(v,"vertices_m",n)?,"energy_surface_vertex",c,n)?;
  }
+ for v in items(member(m,"doors",n)?)?{entity("energy_door",v,&[("id",U32),("name",Text),("surface_id",U32),("construction_id",U32),("area_m2",Float),("height_m",Float),("sill_height_m",Float)],c,n)?;vertices(member(v,"vertices_m",n)?,"energy_door_vertex",c,n)?;}
  for v in items(member(m,"fenestrations",n)?)?{entity("energy_fenestration",v,&[("id",U32),("name",Text),("surface_id",U32),("u_value_w_m2k",Float),("shgc",Float),("vlt",Float),("area_m2",Float),("height_m",Float),("sill_height_m",Float),("frame_conductance_w_k",Float),("divider_conductance_w_k",Float),("overhang_depth_m",Float),("overhang_offset_m",Float),("fin_depth_m",Float),("fin_offset_m",Float),("glazing_construction_id",OptionalId)],c,n)?;vertices(member(v,"vertices_m",n)?,"energy_fenestration_vertex",c,n)?;}
  collection(m,"materials","energy_material",&[("id",U32),("name",Text),("roughness",Enum(&["VeryRough","Rough","MediumRough","MediumSmooth","Smooth","VerySmooth"])),("thickness_m",Float),("conductivity_w_m_k",Float),("density_kg_m3",Float),("specific_heat_j_kg_k",Float),("thermal_absorptance",Float),("solar_absorptance",Float),("visible_absorptance",Float)],c,n)?;
  collection(m,"glazing_materials","energy_glazing_material",&[("id",U32),("name",Text),("thickness_m",Float),("conductivity_w_m_k",Float),("solar_transmittance",Float),("solar_reflectance_front",Float),("solar_reflectance_back",Float),("visible_transmittance",Float),("visible_reflectance_front",Float),("visible_reflectance_back",Float),("infrared_transmittance",Float),("infrared_emissivity_front",Float),("infrared_emissivity_back",Float)],c,n)?;
@@ -185,7 +188,7 @@ fn systems(m:&D,c:&mut Census,n:&mut N<'_>)->Result<()>{
  }
  for v in items(member(m,"plant_loops",n)?)?{entity("energy_plant_loop",v,&[("id",U32),("name",Text),("loop_type",Enum(&["Heating","Cooling","Condenser"])),("supply_temperature_c",Float),("return_temperature_c",Float),("design_flow_kg_s",Float)],c,n)?;ids(member(v,"equipment_ids",n)?,"energy_plant_loop_equipment",c,n)?;}
  collection(m,"outdoor_air_systems","energy_outdoor_air_system",&[("id",U32),("air_loop_id",U32),("min_oa_flow_m3_s",Float),("economizer_enabled",Bool)],c,n)?;
- collection(m,"infiltrations","energy_infiltration",&[("id",U32),("zone_id",U32),("schedule_id",U32),("method",Enum(&["ScheduledAch","PerExteriorArea","EffectiveLeakageArea","WindAndStack"])),("design_flow_ach",Float),("flow_per_exterior_area_m3_s_m2",Float),("effective_leakage_area_m2",Float),("discharge_coefficient",Float),("stack_height_m",Float),("constant_term_coefficient",Float),("temperature_term_coefficient",Float),("velocity_term_coefficient",Float),("velocity_squared_term_coefficient",Float)],c,n)?;
+ collection(m,"infiltrations","energy_infiltration",&[("id",U32),("zone_id",U32),("schedule_id",U32),("method",Enum(&["ScheduledAch","PerExteriorArea","PerExteriorWallArea","EffectiveLeakageArea","WindAndStack"])),("design_flow_ach",Float),("flow_per_exterior_area_m3_s_m2",Float),("effective_leakage_area_m2",Float),("discharge_coefficient",Float),("stack_height_m",Float),("constant_term_coefficient",Float),("temperature_term_coefficient",Float),("velocity_term_coefficient",Float),("velocity_squared_term_coefficient",Float)],c,n)?;
  collection(m,"mechanical_ventilations","energy_mechanical_ventilation",&[("id",U32),("zone_id",U32),("schedule_id",U32),("design_flow_m3_s",Float),("fan_total_efficiency",Float),("fan_delta_pressure_pa",Float)],c,n)?;
  let network=member(m,"airflow_network",n)?;if !matches!(network,D::Null){c.row("energy_airflow_network",add(8,fields(network,&[("outdoor_node_id",U32)],n)?)?,n)?;for v in items(member(network,"zone_node_ids",n)?)?{let v=fixed(v,2)?;c.row("energy_airflow_zone_node",add(24,add(cost(&v[0],U32,n)?,cost(&v[1],U32,n)?)?)?,n)?;}ids(member(network,"link_ids",n)?,"energy_airflow_link",c,n)?;}
  for v in items(member(m,"electrical_load_centers",n)?)?{entity("energy_electrical_load_center",v,&[("id",U32),("name",Text)],c,n)?;for(key,table)in[("generator_ids","energy_electrical_generator"),("pv_ids","energy_electrical_pv"),("battery_ids","energy_electrical_battery")]{ids(member(v,key,n)?,table,c,n)?;}}

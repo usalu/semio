@@ -5,6 +5,10 @@ import Ajv from "ajv";
 
 import { IndexedDbDouble } from "../../🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
 import replayLaw from "./replay-order.json" with { type: "json" };
+import recoveryNotice from "./🧫️fixtures/recovery-notice.json" with { type: "json" };
+import releasePreflight from "./🧫️fixtures/release-preflight.json" with { type: "json" };
+import releasePreflightSchema from "./🧫️fixtures/release-preflight-schema.json" with { type: "json" };
+import recoveryNoticeSchema from "./🧫️fixtures/recovery-notice-schema.json" with { type: "json" };
 import { durableOutbox, OUTBOX_DATABASE_NAME as DATABASE, OUTBOX_STORE, replayOrder } from "../🗄️durable/🟦️.ts";
 import schema from "../🗄️durable/🧬️schema/🔣️.json";
 import { authorityBody, hubSubmit, openTab, signIn, type HubOperation, type Tab } from "./🧰️harness/🟦️.ts";
@@ -13,7 +17,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 import { newArtifactState } from "../../♻️artifact-lifecycle/🟦️.ts";
 import { relayMutationsToHub } from "../../🛰️hub-relay/🟦️.ts";
 import { restoreFolderOutbox } from "../🔁️restore/🟦️.ts";
-import { releaseDocumentBackboneOwnership, durableOutboxBound } from "../🟦️.ts";
+import { releaseDocumentBackboneOwnership, durableOutboxBound, bindDurableOutbox } from "../🟦️.ts";
 
 const held = new Set<string>();
 const locks = {
@@ -285,4 +289,101 @@ test("durable replay inspects each dependency once in a wide edit", () => {
   const result = replayOrder([{ id: "last", dependencies }, ...prior]);
   expect(result.map(entry => entry.id)).toEqual([...prior.map(entry => entry.id), "last"]);
   expect(reads).toBe(replayLaw.wideDependencyCount);
+});
+
+
+test("a write admitted during the storage recovery notice is drained", async () => {
+  expect(new Ajv().validate(recoveryNoticeSchema, recoveryNotice)).toBe(true);
+  const local = new IndexedDbDouble();
+  const outbox = durableOutbox({ factory: local.factory });
+  let recovered = false;
+  const writer = outbox.writer({ user: "recovery", document: "document" }, state => {
+    if (!state.fault && !recovered) {
+      recovered = true;
+      writer.append([{ id: recoveryNotice.duringNotice, dependencies: [], payload: {} }]);
+    }
+  });
+  local.quota = 0;
+  writer.append([{ id: recoveryNotice.first, dependencies: [], payload: {} }]);
+  await writer.settled();
+  local.quota = Number.POSITIVE_INFINITY;
+  writer.append([{ id: recoveryNotice.afterRecovery, dependencies: [], payload: {} }]);
+  await writer.settled();
+  expect(recovered).toBe(true);
+  expect(draftRows(local).map(row => row.id)).toEqual(recoveryNotice.expected);
+  await writer.close();
+});
+
+
+test("a removal admitted during the recovery notice is drained", async () => {
+  const local = new IndexedDbDouble();
+  const outbox = durableOutbox({ factory: local.factory });
+  let recovered = false;
+  const writer = outbox.writer({ user: "recovery-removal", document: "document" }, state => {
+    if (!state.fault && !recovered) {
+      recovered = true;
+      queueMicrotask(() => writer.remove([recoveryNotice.first]));
+    }
+  });
+  local.quota = 0;
+  writer.append([{ id: recoveryNotice.first, dependencies: [], payload: {} }]);
+  await writer.settled();
+  local.quota = Number.POSITIVE_INFINITY;
+  writer.append([{ id: recoveryNotice.afterRecovery, dependencies: [], payload: {} }]);
+  await writer.settled();
+  expect(recovered).toBe(true);
+  expect(draftRows(local).map(row => row.id)).toEqual([recoveryNotice.afterRecovery]);
+  await writer.close();
+});
+
+
+test("invalid release accounting retains the same durable row and permits a later valid release", async () => {
+  expect(new Ajv().validate(releasePreflightSchema, releasePreflight)).toBe(true);
+  for (const law of releasePreflight.cases) {
+    const local = new IndexedDbDouble();
+    const outbox = durableOutbox({ factory: local.factory });
+    const writer = outbox.writer({ user: "release", document: law.name });
+    const state = newArtifactState({ documentId: law.name, actor: "person", schema: "fixture.schema", bindings: [] } as never, "local/local", { postMessage() {} } as never);
+    bindDurableOutbox(state, writer);
+    const envelope = { id: "local" } as never;
+    const retained = { envelope: { mutation_id: "exact" }, bytes: law.retainedBytes, messages: law.retainedMessages } as never;
+    writer.append([{ id: "exact", dependencies: [], payload: {} }]);
+    await writer.settled();
+    state.exactLocalEnvelopes.set(envelope, retained);
+    state.pendingDocumentBackboneBytes = law.bytes;
+    state.pendingDocumentBackboneMessages = law.messages;
+    expect(() => releaseDocumentBackboneOwnership(state, [envelope, envelope])).toThrow();
+    await writer.settled();
+    expect(draftRows(local).map(row => row.id)).toEqual(["exact"]);
+    expect(state.exactLocalEnvelopes.get(envelope)).toBe(retained);
+    expect([state.pendingDocumentBackboneBytes, state.pendingDocumentBackboneMessages]).toEqual([law.bytes, law.messages]);
+    state.pendingDocumentBackboneBytes = law.retainedBytes;
+    state.pendingDocumentBackboneMessages = law.retainedMessages;
+    releaseDocumentBackboneOwnership(state, [envelope, envelope]);
+    await writer.settled();
+    expect(draftRows(local)).toEqual([]);
+    expect(state.exactLocalEnvelopes.has(envelope)).toBe(false);
+    expect([state.pendingDocumentBackboneBytes, state.pendingDocumentBackboneMessages]).toEqual([0, 0]);
+    await writer.close();
+  }
+});
+
+
+test("a closed writer cannot release retained in-memory ownership", async () => {
+  const local = new IndexedDbDouble();
+  const writer = durableOutbox({ factory: local.factory }).writer({ user: "closed-release", document: "document" });
+  const state = newArtifactState({ documentId: "document", actor: "person", schema: "fixture.schema", bindings: [] } as never, "local/local", { postMessage() {} } as never);
+  const envelope = { id: "local" } as never;
+  const retained = { envelope: { mutation_id: "exact" }, bytes: 3, messages: 1 } as never;
+  bindDurableOutbox(state, writer);
+  writer.append([{ id: "exact", dependencies: [], payload: {} }]);
+  await writer.settled();
+  await writer.close();
+  state.exactLocalEnvelopes.set(envelope, retained);
+  state.pendingDocumentBackboneBytes = 3;
+  state.pendingDocumentBackboneMessages = 1;
+  expect(() => releaseDocumentBackboneOwnership(state, [envelope])).toThrow();
+  expect(draftRows(local).map(row => row.id)).toEqual(["exact"]);
+  expect(state.exactLocalEnvelopes.get(envelope)).toBe(retained);
+  expect([state.pendingDocumentBackboneBytes, state.pendingDocumentBackboneMessages]).toEqual([3, 1]);
 });

@@ -127,6 +127,18 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "SetLinearGroupQuantity"
+      ],
+      "properties": {
+        "SetLinearGroupQuantity": {
+          "$ref": "#/definitions/SetLinearGroupQuantity"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
         "BeginLinearResult"
       ],
       "properties": {
@@ -1352,9 +1364,11 @@
       "required": [
         "curve",
         "elements",
-        "gap"
+        "gap",
+        "priority"
       ],
       "properties": {
+        "priority": { "enum": ["Input", "LongestFirst", "ShortestFirst"] },
         "curve": {
           "type": "array",
           "minItems": 2,
@@ -1447,6 +1461,92 @@
           ]
         }
       ]
+    },
+    "SetLinearGroupQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "expected",
+        "quantity",
+        "expectedTotal",
+        "template",
+        "runs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "expectedTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "template": {
+          "$ref": "#/definitions/LinearElement"
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LinearQuantityRun"
+          }
+        }
+      }
+    },
+    "LinearQuantityRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "firstCopy",
+        "count",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "firstCopy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000
+        },
+        "start": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "end": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
     },
     "BeginLinearResult": {
       "type": "object",
@@ -1577,7 +1677,7 @@
       "properties": {
         "source": {
           "type": "string",
-          "pattern": "^linear-v1:[0-9a-f]{64}$"
+          "pattern": "^linear-v2:[0-9a-f]{64}$"
         },
         "result": {
           "$ref": "#/definitions/LinearResult"

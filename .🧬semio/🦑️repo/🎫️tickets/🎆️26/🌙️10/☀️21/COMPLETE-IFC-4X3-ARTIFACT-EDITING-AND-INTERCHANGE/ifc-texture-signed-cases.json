@@ -1,0 +1,124 @@
+{
+  "cases": [
+    {
+      "coordinates": [
+        [
+          -0.625,
+          -0.375
+        ],
+        [
+          1.125,
+          -0.375
+        ],
+        [
+          -0.625,
+          1.375
+        ],
+        [
+          1.125,
+          1.375
+        ]
+      ],
+      "scale": 2,
+      "repeatT": true,
+      "accepted": true,
+      "pattern": true
+    },
+    {
+      "coordinates": [
+        [
+          -0.625,
+          -0.375
+        ],
+        [
+          1.125,
+          -0.375
+        ],
+        [
+          -0.625,
+          1.375
+        ],
+        [
+          1.125,
+          1.375
+        ]
+      ],
+      "scale": null,
+      "repeatT": true,
+      "accepted": true,
+      "pattern": true
+    },
+    {
+      "coordinates": [
+        [
+          -0.625,
+          -0.375
+        ],
+        [
+          1.125,
+          -0.375
+        ],
+        [
+          -0.625,
+          1.375
+        ],
+        [
+          1.125,
+          1.375
+        ]
+      ],
+      "scale": null,
+      "repeatT": false,
+      "accepted": false,
+      "pattern": false
+    },
+    {
+      "coordinates": [
+        [
+          -32.125,
+          -0.375
+        ],
+        [
+          1,
+          -0.375
+        ],
+        [
+          -32.125,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "scale": 2,
+      "repeatT": true,
+      "accepted": false,
+      "pattern": false
+    },
+    {
+      "coordinates": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "scale": null,
+      "repeatT": true,
+      "accepted": true,
+      "pattern": false
+    }
+  ]
+}

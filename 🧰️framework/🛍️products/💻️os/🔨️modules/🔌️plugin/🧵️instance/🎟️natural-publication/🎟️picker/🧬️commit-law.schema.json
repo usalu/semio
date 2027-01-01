@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Internal picker committed frontier law",
+  "type": "object",
+  "required": [
+    "operation",
+    "generation",
+    "revision"
+  ],
+  "properties": {
+    "operation": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "generation": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "additionalProperties": false
+}

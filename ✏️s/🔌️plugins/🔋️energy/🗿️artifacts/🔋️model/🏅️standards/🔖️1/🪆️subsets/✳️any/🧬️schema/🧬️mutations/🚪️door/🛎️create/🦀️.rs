@@ -28,3 +28,7 @@ pub fn create_door<Op: From<CreateDoor>>(id: crate::model::EntityId, name: Strin
     CreateDoor { id, name, surface_id, construction_id, area_m2, height_m, sill_height_m, vertices_m, index }.into()
 }
 //#endregion 🔖️Mutation
+
+#[cfg(test)]
+#[path = "🧪️native/🦀️.rs"]
+mod native_tests;

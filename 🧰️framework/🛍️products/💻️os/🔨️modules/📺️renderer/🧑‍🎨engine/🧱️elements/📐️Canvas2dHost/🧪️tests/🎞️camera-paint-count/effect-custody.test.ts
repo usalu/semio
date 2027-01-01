@@ -24,6 +24,7 @@ for (const row of fixture.cases) test(`mounted canvas effect custody: ${row.name
       width, height,
       ownerDocument: { defaultView: null, createElement: () => makeCanvas() },
       getContext: () => ctx,
+      closest: () => null,
     };
     const ctx = new Proxy({
       canvas,

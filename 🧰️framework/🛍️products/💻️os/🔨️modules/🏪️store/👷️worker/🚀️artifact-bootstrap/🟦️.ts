@@ -3,7 +3,7 @@ import { atomicHubBackbone } from "../📦️atomic-hub-group/🟦️.ts";
 import { ArtifactBootstrapAssembler, DEFAULT_ARTIFACT_BOOTSTRAP_LIMITS } from "@semio-tech/framework-replication";
 import { sameLeaseFieldsV1 } from "../../../📇️directory/🧬️schema/🔏️document-open/🟦️.ts";
 import { encodeDocumentArchiveBytes } from "../../../../🟦️";
-import { CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE_V1, CANONICAL_CHECKPOINT_PAIR_MAX_PAIR_BYTES, decodeCanonicalCheckpointPairV1 } from "../../../📇️directory/🚪️io/🧱️binary/🪢️checkpoint-pair/🟦️.ts";
+import { CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE_V1, CANONICAL_CHECKPOINT_PAIR_MAX_WIRE_BYTES, decodeCanonicalCheckpointPairV1 } from "../../../📇️directory/🚪️io/🧱️binary/🪢️checkpoint-pair/🟦️.ts";
 import { admitCanonicalCheckpointPairV1 } from "@semio-tech/framework/directory/schema";
 import { admitCheckpointSelectionV1 } from "../../../📇️directory/🚪️io/🧱️binary/🪢️checkpoint-pair/🟦️.ts";
 import { type ArtifactState, artifactScope, artifacts, documentServices, dropVerifiedColdDocumentPair, emitEvent, post } from "../🧾️document-state/🟦️.ts";
@@ -411,7 +411,7 @@ export async function seedColdPairFromCanonicalCheckpoint(state: ArtifactState, 
   if (!response.ok) throw new CanonicalCheckpointPairUnavailableV1(response.status);
   if (response.headers.get("content-type") !== CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE_V1) throw new CanonicalCheckpointPairUnavailableV1(response.status, "media type");
   const control: ExecutionTargetReadControl = { signal: lease.retirement, deadlineAtMs: Date.now() + CANONICAL_CHECKPOINT_PAIR_REQUEST_TIMEOUT_MS, assertCurrent };
-  const body = await readBoundedExecutionTargetBody(response, null, CANONICAL_CHECKPOINT_PAIR_MAX_PAIR_BYTES, control, (completedBytes, totalBytes) =>
+  const body = await readBoundedExecutionTargetBody(response, null, CANONICAL_CHECKPOINT_PAIR_MAX_WIRE_BYTES, control, (completedBytes, totalBytes) =>
     emitExecutionTargetStatus(state, binding, "verifying", { stage: "canonical-pair", completedBytes, totalBytes }),
   );
   assertCurrent();

@@ -1,0 +1,17 @@
+{
+  "schema": "semio.test.ifc-multi-item-body/v1",
+  "owner": 1001,
+  "items": [
+    2600,
+    8600
+  ],
+  "minimumX": [
+    0,
+    0.254
+  ],
+  "triangleIndices": [
+    18,
+    18
+  ],
+  "oneItemValueBudget": 60
+}

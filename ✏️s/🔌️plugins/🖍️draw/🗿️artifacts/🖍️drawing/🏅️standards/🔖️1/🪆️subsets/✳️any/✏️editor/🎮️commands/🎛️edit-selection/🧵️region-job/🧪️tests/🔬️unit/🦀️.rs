@@ -144,6 +144,30 @@ fn run(snapshot: &DrawingSnapshot, command: &DrawingCommand, tool: &'static str)
 }
 
 #[test]
+fn flatten_keeps_transitive_operands_of_a_shared_boolean() {
+    let law: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🎮️commands/🎛️edit-selection/🧵️region-job/🧪️tests/🧫️fixtures/♻️shared.json")).unwrap();
+    let layers: Vec<DrawingLayerNode> = serde_json::from_value(law["layers"].clone()).unwrap();
+    let ids: Vec<String> = serde_json::from_value(law["selected"].clone()).unwrap();
+    let snapshot = DrawingSnapshot { layers: layers.into(), ..Default::default() };
+    let (_, after) = run(&snapshot, &DrawingCommand::FlattenBoolean(flatten_boolean::FlattenBoolean { ids }), "flattenBoolean");
+    for id in law["expectedPresent"].as_array().unwrap() { assert!(find_drawing_layer(&after, id.as_str().unwrap()).is_some(), "{id}"); }
+    for id in law["expectedAbsent"].as_array().unwrap() { assert!(find_drawing_layer(&after, id.as_str().unwrap()).is_none(), "{id}"); }
+    for (id, children) in law["expectedExternal"].as_object().unwrap() {
+        let Some(DrawingLayerNode::Boolean(boolean)) = find_drawing_layer(&after, id) else { panic!("shared Boolean {id} is missing") };
+        let actual: Vec<String> = boolean.children.iter().map(|child| child.to_string_owner()).collect();
+        let expected: Vec<String> = serde_json::from_value(children.clone()).unwrap();
+        assert_eq!(actual, expected);
+    }
+    assert!(matches!(find_drawing_layer(&after, "target"), Some(DrawingLayerNode::Path(_))));
+    let replacement = &law["replacement"];
+    let ids: Vec<String> = serde_json::from_value(replacement["selected"].clone()).unwrap();
+    let (_, after) = run(&snapshot, &DrawingCommand::FlattenBoolean(flatten_boolean::FlattenBoolean { ids }), "flattenBoolean");
+    for id in replacement["expectedPresent"].as_array().unwrap() { assert!(find_drawing_layer(&after, id.as_str().unwrap()).is_some(), "{id}"); }
+    for id in replacement["expectedAbsent"].as_array().unwrap() { assert!(find_drawing_layer(&after, id.as_str().unwrap()).is_none(), "{id}"); }
+    assert!(matches!(find_drawing_layer(&after, "middle"), Some(DrawingLayerNode::Path(_))));
+}
+
+#[test]
 fn text_layers_outline_and_align_by_exact_glyph_bounds() {
     let law: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🎮️commands/🎛️edit-selection/🔤️glyph-outline/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let layers: Vec<DrawingLayerNode> = vec![serde_json::from_value(law["text"].clone()).unwrap(), serde_json::from_value(law["rectangle"].clone()).unwrap()];
@@ -225,4 +249,20 @@ fn erasing_across_two_hundred_shapes_takes_few_work_quanta() {
     let snapshot = DrawingSnapshot { layers: layers.into(), ..Default::default() };
     let turns = quanta(&snapshot, &DrawingCommand::ErasePaths(erase_paths::ErasePaths { trail: vec![[0.0, 0.0], [99_500.0, 0.0]], radius: 4.0, ids: Vec::new() }), "erasePaths");
     assert!(turns <= 32, "{turns} work quanta");
+}
+
+
+#[test]
+fn mixed_boolean_and_path_preview_and_apply_are_supported() {
+    let law: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🎮️commands/🎛️edit-selection/🧵️region-job/🧪️tests/🧫️fixtures/♻️shared.json")).unwrap();
+    let layers: Vec<DrawingLayerNode> = serde_json::from_value(law["layers"].clone()).unwrap();
+    let document = DrawingSnapshot { layers: layers.into(), ..Default::default() };
+    let ids = vec!["middle".to_owned(), "d".to_owned()];
+    let preview = semio_s_artifact_draw_drawing_editor_tool::region_preview::PreviewRequest { operation: "union".into(), ids: ids.clone(), distance: 0.0, join: "miter".into() };
+    assert_eq!(semio_s_artifact_draw_drawing_editor_region_jobs::preview_regions(&document, &preview).unwrap().len(), 1);
+    let operation = semio_s_artifact_draw_drawing_editor::identity_test::operation();
+    let mut observer = |_| true;
+    let mut control = semio_framework_value::NativeEncodeControl::new(1 << 20, &mut observer);
+    let (mutations, _) = semio_s_artifact_draw_drawing_editor_commands::combine_boolean::plan(&document, &ids, "union", &operation, &mut control).unwrap();
+    assert_eq!(mutations.len(), 1);
 }

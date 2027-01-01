@@ -1,3 +1,4 @@
+import { SceneTransferProgress } from "./🚦️transfer-progress.tsx";
 /** 🖼️ The retained surface views: carrier epoch, paged surface and the surface view.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
@@ -44,9 +45,9 @@ function carrierSerial(record: object): number {
  * the spine; the lanes are retained text-leaf subtrees hanging off this very node, so this view — and
  * only this view — subscribes to the whole document's revision: a lane leaf changing does NOT change
  * this node's own record, and a tree larger than one reconcile page arrives across several patches. */
-function surfaceCarrierEpoch(store: UiDocumentStore, record: UiNodeRecord): string {
+function surfaceCarrierEpoch(store: UiDocumentStore, record: UiNodeRecord, excluded: ReadonlySet<string>): string {
   const state = store.getState();
-  const stack = [...(record.children ?? [])];
+  const stack = (record.children ?? []).filter(id => !excluded.has(state.nodes.get(id)?.key ?? ""));
   const parts: string[] = [];
   while (stack.length > 0) {
     const id = stack.pop()!;
@@ -58,13 +59,13 @@ function surfaceCarrierEpoch(store: UiDocumentStore, record: UiNodeRecord): stri
   return parts.join("|");
 }
 
-function useSurfaceCarrierEpoch(store: UiDocumentStore, record: UiNodeRecord): string {
+function useSurfaceCarrierEpoch(store: UiDocumentStore, record: UiNodeRecord, excluded: ReadonlySet<string>): string {
   const childKey = (record.children ?? []).join(",");
   return useSyncExternalStore(
     (onChange) => {
       const state = store.getState();
       const ids: number[] = [];
-      const stack = [...(record.children ?? [])];
+      const stack = (record.children ?? []).filter(id => !excluded.has(state.nodes.get(id)?.key ?? ""));
       while (stack.length > 0) {
         const id = stack.pop()!;
         ids.push(id);
@@ -76,8 +77,8 @@ function useSurfaceCarrierEpoch(store: UiDocumentStore, record: UiNodeRecord): s
         for (const unsub of unsubs) unsub();
       };
     },
-    () => surfaceCarrierEpoch(store, record),
-    () => surfaceCarrierEpoch(store, record),
+    () => surfaceCarrierEpoch(store, record, excluded),
+    () => surfaceCarrierEpoch(store, record, excluded),
   );
 }
 
@@ -96,7 +97,6 @@ type CompleteScene = Readonly<{ store: UiDocumentStore; key: string; docSchema: 
 function PagedSurfaceView({ record, component, context }: { readonly record: UiNodeRecord; readonly component: Extract<Component, { type: "surface" }>; readonly context: UiInterpreterContext }) {
   const store = context.store;
   useUiDocumentRevision(store);
-  useSurfaceCarrierEpoch(store, record);
   const lanes = surfaceKindSceneLanes(component.kind) ?? [];
   const spine = useMemo((): Record<string, unknown> | undefined => {
     try {
@@ -104,10 +104,11 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
     } catch { return undefined; }
   }, [component.doc.bytes]);
   const declared = Array.isArray(spine?.lanes) ? spine.lanes as readonly SceneLaneRef[] : [];
-  const { texts, progress, failed, incompleteMarkers } = useSceneResourceTexts(record, store, declared, lanes);
-  const resolved = new Map(surfaceLaneTexts(record, store.getState(), declared, lanes));
+  const { texts, progress, failed, stalled, incompleteMarkers, retry, canRetry, cancel, canCancel, cancelledBodyKeys, restart, canRestart } = useSceneResourceTexts(record, store, declared, lanes);
+  useSurfaceCarrierEpoch(store, record, cancelledBodyKeys);
+  const resolved = new Map(surfaceLaneTexts(record, store.getState(), declared, lanes.filter(lane => !cancelledBodyKeys.has(lane.bodyKey))));
   for (const [key, text] of texts) resolved.set(key, text);
-  const arrived = spine !== undefined && progress === undefined && !incompleteMarkers && !failed && declared.every((ref) => {
+  const arrived = spine !== undefined && cancelledBodyKeys.size === 0 && progress === undefined && !incompleteMarkers && !failed && declared.every((ref) => {
     const lane = lanes.find((lane) => lane.lane === ref.lane);
     return !lane || lane.optional || ref.bytes === 0 || resolved.has(lane.bodyKey);
   });
@@ -123,11 +124,17 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
   const documentText = raster ? resolved.get(PAINT_DOCUMENT_BODY_KEY) : undefined;
   const images = useMemo(() => (assetsText === undefined ? undefined : paint2dImageReferences(assetsText, documentText)), [assetsText, documentText]);
   const imagery = useSceneImages(record, store, raster, images, spine);
-  const pending = progress !== undefined || incompleteMarkers || (arrived && !raster && !supplied);
+  const selectionPending = declared.some(ref => ref.lane === "selection" && ref.bytes > 0 && lanes.some(lane => lane.lane === ref.lane && !lane.optional && !resolved.has(lane.bodyKey)));
+  const pending = cancelledBodyKeys.size > 0 || progress !== undefined || incompleteMarkers || selectionPending || (arrived && !raster && !supplied);
   const held = useRef<CompleteScene | undefined>(undefined);
   const owned = held.current?.store === store && held.current.key === record.key && held.current.docSchema === component.docSchema;
   if (complete) {
-    const contents = named.length === 0 ? undefined : new Map(named.map((reference) => [reference, content!.contents.get(reference)]));
+    const previousContents = owned && held.current?.references === named ? held.current.contents : undefined;
+    const bodies = content?.contents;
+    let contents = previousContents;
+    if (named.length > 0 && (!previousContents || named.some((reference) => previousContents.get(reference) !== bodies?.get(reference)))) {
+      contents = new Map(named.map((reference) => [reference, bodies?.get(reference)]));
+    }
     held.current = { store, key: record.key, docSchema: component.docSchema, spine, texts: resolved, references: named, contents };
     content?.retain(named);
   } else if (!owned) held.current = undefined;
@@ -148,13 +155,11 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
     const scene = surfaceKindSceneFromLanes(component.kind, shown.spine, paintable(merged));
     return shown.contents && !chunks ? { ...scene, meshContent: shown.contents } : scene;
   };
-  const label = typeof record.accessibility?.label === "string" ? record.accessibility.label : undefined;
-  const bar = shown ? "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1 w-full" : "absolute inset-x-0 bottom-0 w-full";
   return (
     <>
       {shown || (!pending && !failed) ? renderComponentSceneHost(record, component, context.onAction, store.getState().surface, context.requestContextMenu, assemble, surfaceTriggerFor(record, context)) : null}
       {imagery.progress ? <Paint2dImageProgress {...imagery.progress} cancelled={imagery.cancelled} onCancel={imagery.cancel} onResume={imagery.resume} /> : null}
-      {progress ?? contentProgress ? <progress className={bar} aria-label={label} value={(progress ?? contentProgress)!.received} max={(progress ?? contentProgress)!.total} /> : incompleteMarkers ? <progress className={bar} aria-label={label} /> : null}
+      <SceneTransferProgress progress={progress} contentProgress={contentProgress} failed={failed} stalled={stalled} incompleteMarkers={incompleteMarkers || selectionPending} cancelled={cancelledBodyKeys.size > 0} shown={Boolean(shown)} canRetry={canRetry} canCancel={canCancel} canRestart={canRestart} retry={retry} cancel={cancel} restart={restart} />
     </>
   );
 }

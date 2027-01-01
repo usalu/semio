@@ -6,3 +6,14 @@ pub mod artboard;
 pub mod framing;
 #[path = "📦owned-lane/🦀️.rs"]
 pub mod lane;
+#[path = "🖼️candidate-raster/🦀️.rs"]
+pub mod candidate_raster;
+
+#[path = "🚧️excess/🦀️.rs"]
+pub mod excess;
+
+#[path = "🔎️picker-previews/🦀️.rs"]
+pub mod picker_previews;
+
+#[path = "🧲️candidates/🦀️.rs"]
+pub mod candidates;

@@ -102,6 +102,7 @@ mod artifact_host_state_and_core;
 pub use artifact_host_state_and_core::{
     ArtifactChannelsOf, ArtifactHostCore, ArtifactHostState, OpenDocument,
 };
+pub use semio_os_store_codec_registry::{document_codec, document_kind_codec};
 
 use semio_framework_value::DslValue;
 use semio_framework_value::FromValue as FromValueTrait;
@@ -321,4 +322,4 @@ mod command_rejection_tests;
 mod local_only_operation_tests;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use artifact_mailbox::{ArtifactMailboxItem, AtomicFrameSendRefusal, AtomicMailboxFrame, AtomicMailboxSendError, AtomicPortScope, ByteReference, OwnedBlobSource, CatalogFileOutcome, CatalogMailboxMessage, CatalogMailboxSendError, CatalogSourceScope};
+pub use artifact_mailbox::{native_artifact_mailbox_pair, ArtifactNativeMount, ArtifactMailboxItem, AtomicFrameSendRefusal, AtomicMailboxFrame, AtomicMailboxSendError, AtomicPortScope, ByteReference, OwnedBlobSource, CatalogFileOutcome, CatalogMailboxMessage, CatalogMailboxSendError, CatalogSourceScope};

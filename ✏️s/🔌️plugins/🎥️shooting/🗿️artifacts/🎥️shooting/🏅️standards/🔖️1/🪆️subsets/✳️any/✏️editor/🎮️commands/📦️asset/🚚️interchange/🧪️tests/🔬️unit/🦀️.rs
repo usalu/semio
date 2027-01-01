@@ -39,7 +39,7 @@ fn every_model_file_becomes_the_stated_glb() {
         assert_eq!(imported.format, format, "{case}");
         let glb = decode_base64(imported.url.strip_prefix(GLB_URL_PREFIX).expect("a GLB data URL")).expect("base64");
         let (document, binary) = read_glb(&glb).unwrap_or_else(|fault| panic!("{case}: {fault:?}"));
-        assert_eq!(check_document(&document, binary.len()), Ok(()), "{case}");
+        assert_eq!(check_document(&document, binary), Ok(()), "{case}");
         assert_eq!(serde_json::from_str::<serde_json::Value>(&to_string(&document)).expect("GLB JSON"), row["glb"]["document"], "{case}: the document both converters write");
         assert_eq!(encode_base64(&binary.to_vec()), row["glb"]["binary"].as_str().expect("binary"), "{case}: the bytes both converters write");
         let accessors = list(&document, "accessors");
@@ -184,5 +184,49 @@ fn decoded_input_limit_matches_neutral_boundaries() {
         let len=row["bytes"].as_u64().unwrap() as usize;let limit=row["limit"].as_u64().unwrap() as usize;
         let data=format!("{GLB_URL_PREFIX}{}",encode_base64(&vec![0;len]));
         assert_eq!(matches!(import_model("input.glb",&data,limit),Err(ModelFault::TooLarge)),row["tooLarge"].as_bool().unwrap());
+    }
+}
+
+#[test]
+fn brep_carrier_limits_match_browser_cases() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/brep-carrier-limits.json")).unwrap();
+    for row in cases.as_array().unwrap() {
+        let mut attachment = if row["kind"] == "plain" {
+            vec![0; row["length"].as_u64().unwrap() as usize]
+        } else {
+            let id = row["id"].as_str().unwrap().repeat(row["repeat"].as_u64().unwrap_or(1) as usize);
+            let pack = row["pack"].as_u64().unwrap() as usize;
+            let mut bytes = vec![0; 13 + id.len() + pack];
+            bytes[..7].copy_from_slice(b"SBRP\x01\x01\x01");
+            bytes[7..9].copy_from_slice(&(id.len() as u16).to_le_bytes());
+            bytes[9..13].copy_from_slice(&(pack as u32).to_le_bytes());
+            bytes[13..13 + id.len()].copy_from_slice(id.as_bytes());
+            match row["bad"].as_str() {
+                Some("magic") => bytes[0] = 0, Some("version") => bytes[4] = 0, Some("unit") => bytes[5] = 0,
+                Some("frame") => bytes[6] = 0, Some("extent") => bytes[9..13].copy_from_slice(&((pack - 1) as u32).to_le_bytes()),
+                Some("utf8") => bytes[13] = 255, _ => {}
+            }
+            bytes
+        };
+        let len = attachment.len();
+        let mut doc = serde_json::json!({"asset":{"version":"2.0"},"buffers":[{"byteLength":36 + len}],"bufferViews":[{"buffer":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":len}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3"}],"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"extensions":{"SEMIO_brep":{"bufferView":1}}});
+        match row["view"].as_str() {
+            Some("zeroStride") => doc["bufferViews"][1]["byteStride"] = serde_json::json!(0),
+            Some("compressed") => doc["bufferViews"][1]["extensions"] = serde_json::json!({"EXT_meshopt_compression":{}}),
+            Some("invalidExtensions") => doc["bufferViews"][1]["extensions"] = serde_json::json!("invalid"),
+            _ => {}
+        }
+        let doc = parse(&doc.to_string(), JsonMemberPolicy::Reject).unwrap();
+        let mut binary = vec![0; 36];
+        binary.append(&mut attachment);
+        let bytes = write_glb(&doc, &binary);
+        let url = format!("{GLB_URL_PREFIX}{}", encode_base64(&bytes));
+        assert_eq!(import_model("part.glb", &url, 8 * 1024 * 1024).is_ok(), row["ok"].as_bool().unwrap(), "{}", row["name"]);
+        if row["kind"] == "carrier" && row["ok"] == true {
+            let mut topology = serde_json::from_str::<serde_json::Value>(&to_string(&doc)).unwrap();
+            topology["extensions"] = serde_json::json!({"SEMIO_brep_topology":{"bufferView":1}});
+            let topology = parse(&topology.to_string(), JsonMemberPolicy::Reject).unwrap();
+            assert_eq!(check_document(&topology, &binary), Err(DAMAGED), "{} topology limit", row["name"]);
+        }
     }
 }

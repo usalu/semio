@@ -17,6 +17,23 @@ impl DrawingMutationCandidateAuthority {
         if let Some(overlay) = self.overlay.as_ref() {
             overlay.validate(access.read())?;
         }
+        if !self.overlay.as_ref().is_some_and(|overlay| overlay.committed) && self.asset_source.is_some_and(|identity| identity != mutation_ref.reference_identity()) {
+            let copy = size_of::<Option<(u64, usize, usize, usize)>>();
+            let grant = cx.retained_grant();
+            if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy || cx.fuel_remaining() == 0 { return Ok(false); }
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }).map_err(|_| "drawing-store.asset-source-funding")?;
+            cx.consume_fuel(1);
+            return self.fail("drawing-store.asset-source-changed");
+        }
+        if !self.overlay.as_ref().is_some_and(|overlay| overlay.committed) && matches!(mutation, DrawingMutation::ImportImageAsset(_)) && self.asset_source.is_none() {
+            let copy = size_of::<Option<(u64, usize, usize, usize)>>();
+            let grant = cx.retained_grant();
+            if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy || cx.fuel_remaining() == 0 { return Ok(false); }
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }).map_err(|_| "drawing-store.asset-source-funding")?;
+            self.asset_source = Some(mutation_ref.reference_identity());
+            cx.consume_fuel(1);
+            return Ok(false);
+        }
         if let DrawingMutation::SetArtboard(value)=mutation{if self.phase==DrawingMutationCandidatePhase::PreflightSource{
             let copy=2*size_of::<Option<semio_s_artifact_draw_drawing_model::DrawingArtboard>>()+2*size_of::<DrawingMutationOverlayPatch>()+size_of::<DrawingMutationCandidatePhase>();
             let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<copy{return Ok(false)}
@@ -224,6 +241,19 @@ impl DrawingMutationCandidateAuthority {
             }
             DrawingMutation::ImportImageAsset(value)=>{
                 if value.asset_id.is_empty() || value.asset_id.len()>4096 || value.asset.width==0 || value.asset.height==0 || value.asset.bytes().is_empty() || source.assets.get(&value.asset_id).is_some(){return Err("drawing-store.asset-invalid");}
+                if !self.asset_integrity_verified {
+                    let copy = 2 * size_of::<semio_s_artifact_draw_drawing_model::picture_pixels::AssetIntegrityCursor>() + semio_s_artifact_draw_drawing_model::picture_pixels::AssetIntegrityCursor::STEP_BYTES + 64 + size_of::<bool>();
+                    let grant = cx.retained_grant();
+                    if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy || cx.fuel_remaining() == 0 { return Ok(false); }
+                    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }).map_err(|_| "drawing-store.asset-integrity-funding")?;
+                    cx.consume_fuel(1);
+                    match self.asset_integrity.step(&value.asset) {
+                        Some(true) => self.asset_integrity_verified = true,
+                        Some(false) => return self.fail("drawing-store.asset-content-hash"),
+                        None => {}
+                    }
+                    return Ok(false);
+                }
                 if !self.prepare_native_text(mutation_ref.project(1, drawing_mutation_asset_id), cx)?{return Ok(false);}
                 if self.asset_clone.is_none(){self.workset.as_mut().ok_or("drawing-store.mutation-workset-missing")?.admit_clone(2,value.asset.bytes().len().checked_add(size_of::<DrawingImageAsset>()).ok_or("drawing-store.asset-size-overflow")?)?;}
                 let clone=self.asset_clone.get_or_insert_with(DrawingNativeCloneAuthority::new);

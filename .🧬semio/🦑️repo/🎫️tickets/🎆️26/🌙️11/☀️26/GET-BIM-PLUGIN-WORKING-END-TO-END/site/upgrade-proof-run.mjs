@@ -109,12 +109,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const parsed=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
   const browser=verifyPagesBrowserProofV1(bytes,browserPin,parsed);
   if (browser.candidateSha256!==candidateSha256) throw Error("Browser proof identifies a different candidate");
-  await verifyPagesSuiteEvidenceV1(dirname(browserPath),browser.suiteSha256,controller.signal);
+  const profile=await verifyPagesSuiteEvidenceV1(dirname(browserPath),browser.suiteSha256,controller.signal);
   const build=await readGuardedBimBuildV1(buildPath,buildPin,controller.signal);
   if(build.candidateDigest!==browser.sourceCut||build.compiler.componentSha256!==browser.componentSha256||build.compiler.provenanceSha256!==browser.provenanceSha256)throw Error("Guarded build differs from browser proof");
   await withVerifiedCheckoutSnapshotV1({workspace:sourceOrigin,digest:browser.sourceCut,signal:controller.signal,immutableFiles:true},async held=>withBimBrowserRuntimeV1({sourceRoot:held.root,sourceCut:browser.sourceCut,buildPath,buildPin,signal:controller.signal},async runtime=>{
    const ticket=dirname(fileURLToPath(new URL("../bim-browser-suite.mjs",import.meta.url)));
-   const suite=await captureBrowserSuiteV1({folder:join(ticket,"\u{1f5d1}\uFE0Fgenerated"),sourceRoot:held.root,runtime,signal:controller.signal});
+   const suite=await captureBrowserSuiteV1({folder:join(ticket,"\u{1f5d1}\uFE0Fgenerated"),sourceRoot:held.root,runtime,signal:controller.signal,profile});
    try {
     if(suite.digest!==browser.suiteSha256)throw Error("Captured upgrade suite differs from browser acceptance");
     const runner=await import(pathToFileURL(join(suite.root,"site","upgrade-proof-run.mjs")).href);

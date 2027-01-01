@@ -4,5 +4,13 @@
   "chunkTarget": 8192,
   "chunkBytes": 32768,
   "layers": [1024, 10000, 50000],
-  "moved": 3
+  "moved": 3,
+  "vectorPublication": {
+    "layers": 12,
+    "target": 5,
+    "position": 73,
+    "repeatPosition": 101,
+    "recordBytes": 240,
+    "splitBytes": 35000
+  }
 }

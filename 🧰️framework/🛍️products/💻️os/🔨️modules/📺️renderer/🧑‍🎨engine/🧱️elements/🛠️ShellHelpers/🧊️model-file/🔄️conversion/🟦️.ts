@@ -8,6 +8,7 @@ import { GLB_BREP_SOURCE_EXTENSION, GLB_BREP_TOPOLOGY_EXTENSION, MAX_BREP_ASSEMB
 import { triangulateFaceSteps, type FacePoint, type FaceTriangles } from "../../../../../../../../../🔨️modules/📐️geometry/🔺️triangulation/🟦️.ts";
 
 import { OBJ_SOURCE_EXTENSION, validObjSourceViewsV1 } from "./📎️obj-source.ts";
+import { TEXTURE_SIGNATURE_BYTES, textureEncodingV1, textureFileEncodingV1 } from "./🖼️texture-encoding.ts";
 
 export type ModelFormat = "glb" | "gltf" | "obj" | "stl" | "ply";
 const FORMATS: readonly ModelFormat[] = ["glb", "gltf", "obj", "stl", "ply"];
@@ -138,21 +139,54 @@ const number = (value: unknown, key: string): number => {
 };
 const external = (uri: string): ModelFault => new ModelFault("external", [...uri.slice(0, 160)].slice(0, 80).join(""));
 
-function* dataUri(uri: string, mime?: string): Steps<{ media: string; bytes: Uint8Array }> {
+type GltfResourceRequest = Readonly<{ byteLength: number } | { mime: string }>;
+
+function base64Payload(uri: string) {
   if (!uri.startsWith("data:")) throw external(uri);
-  const at = uri.indexOf(";base64,");
-  if (at < 0) throw damaged();
-  const data = uri.slice(at + 8);
-  if (data.length % 4 !== 0) throw damaged();
-  const bytes = new Uint8Array((data.length / 4) * 3 - (data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0));
-  for (let from = 0, to = 0; from < data.length; from += 65_536) {
-    const encoded = data.slice(from, from + 65_536);
-    if (!(from + 65_536 >= data.length ? /^[A-Za-z0-9+/]*={0,2}$/ : /^[A-Za-z0-9+/]*$/).test(encoded)) throw damaged();
-    const chunk = atob(encoded);
-    for (let index = 0; index < chunk.length; index++) bytes[to++] = chunk.charCodeAt(index);
-    yield mime === undefined ? 0.2 : 0.6;
+  const marker = uri.indexOf(";base64,");
+  if (marker < 5) throw damaged();
+  const start = marker + 8;
+  const encoded = uri.length - start;
+  if (encoded % 4 !== 0) throw damaged();
+  const available = encoded / 4 * 3 - (uri.endsWith("==") ? 2 : uri.endsWith("=") ? 1 : 0);
+  return { marker, start, available };
+}
+
+function* dataUri(uri: string, request: GltfResourceRequest): Steps<{ media: string; bytes: Uint8Array }> {
+  const { marker, start, available } = base64Payload(uri);
+  const isBuffer = "byteLength" in request;
+  const length = isBuffer ? request.byteLength : available;
+  if (length > available) throw damaged();
+  const bytes = new Uint8Array(length);
+  for (let from = start, to = 0; from < uri.length; from += 65_536) {
+    const end = Math.min(from + 65_536, uri.length);
+    const encoded = uri.slice(from, end);
+    if (!(end === uri.length ? /^[A-Za-z0-9+/]*={0,2}$/ : /^[A-Za-z0-9+/]*$/).test(encoded)) throw damaged();
+    if (to < length) {
+      const remaining = length - to;
+      const chunk = atob(encoded.slice(0, Math.ceil(remaining / 3) * 4));
+      const count = Math.min(chunk.length, remaining);
+      for (let index = 0; index < count; index++) bytes[to++] = chunk.charCodeAt(index);
+    }
+    yield isBuffer ? 0.2 : 0.6;
   }
-  return { media: uri.slice(5, at), bytes };
+  return { media: uri.slice(5, marker), bytes };
+}
+
+const coreTextureMedia = (media: string | undefined) => media === "image/png" || media === "image/jpeg";
+
+function inlineTextureSignature(uri: string, offset = 0, extent?: number): Uint8Array {
+  const { start, available } = base64Payload(uri);
+  const size = extent ?? available;
+  if (offset > available - size) throw damaged();
+  const length = Math.min(size, TEXTURE_SIGNATURE_BYTES);
+  const first = start + Math.floor(offset / 3) * 4;
+  const last = start + Math.ceil((offset + length) / 3) * 4;
+  const skip = offset % 3;
+  try {
+    const prefix = atob(uri.slice(first, last)).slice(skip, skip + length);
+    return Uint8Array.from(prefix, byte => byte.charCodeAt(0));
+  } catch { throw damaged(); }
 }
 
 const COMPONENTS: Readonly<Record<number, number>> = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
@@ -194,10 +228,10 @@ function* checkDocument(document: Json, binary: number, maximumBytes: number): R
   const meshoptRequired = list(document, "extensionsRequired").includes(MESHOPT);
   const buffers = list(document, "buffers").map((buffer, index) => {
     const size = number(buffer, "byteLength");
-    const noUri = text(buffer, "uri") === undefined;
-    const fallback = noUri && (index !== 0 || binary === 0);
-    if (fallback ? !meshoptRequired || size === 0 : noUri && size > binary) throw damaged();
-    return { size, fallback };
+    const uri = text(buffer, "uri");
+    const fallback = uri === undefined && (index !== 0 || binary === 0);
+    if (fallback ? !meshoptRequired || size === 0 : uri === undefined && size > binary) throw damaged();
+    return { size, fallback, uri };
   });
   const extent = (entry: unknown) => {
     const size = number(entry, "byteLength"), offset = number(entry, "byteOffset"), buffer = buffers[number(entry, "buffer")];
@@ -265,6 +299,27 @@ function* checkDocument(document: Json, binary: number, maximumBytes: number): R
         }
       }
     } catch { throw damaged(); }
+  }
+  for (const image of list(document, "images")) {
+    const uri = text(image, "uri"), declared = text(image, "mimeType");
+    const inlineMedia = uri === undefined ? undefined : /^data:([^;,]*)[;,]/u.exec(uri)?.[1]?.toLowerCase();
+    if (!coreTextureMedia(declared) && !coreTextureMedia(inlineMedia)) continue;
+    const media = declared ?? inlineMedia;
+    const view = record(image).bufferView;
+    let signature: Uint8Array;
+    if (uri !== undefined) {
+      if (view !== undefined || media !== inlineMedia) throw damaged();
+      signature = inlineTextureSignature(uri);
+    } else {
+      const span = view === undefined ? undefined : views[number(image, "bufferView")];
+      if (!span) throw damaged();
+      if (span.compressed) continue;
+      const bufferUri = buffers[span.buffer]!.uri;
+      signature = bufferUri === undefined
+        ? yield* readRange({ offset: span.offset, length: Math.min(span.size, TEXTURE_SIGNATURE_BYTES), extent: span.size })
+        : inlineTextureSignature(bufferUri, span.offset, span.size);
+    }
+    if (textureEncodingV1(signature) !== media) throw damaged();
   }
   const accessors = list(document, "accessors");
   for (const accessor of accessors) {
@@ -389,13 +444,14 @@ export function* modelGltfFileSetStepsV1(files: readonly GltfResource[], maximum
   if (documents.length !== 1) throw damaged();
   const document = documents[0]!;
   const slash = document.name.lastIndexOf("/"), base = slash < 0 ? "" : document.name.slice(0, slash + 1);
-  const resolve = function* (uri: string, mime?: string): Steps<{ media: string; bytes: Uint8Array }> {
-    if (uri.startsWith("data:")) return yield* dataUri(uri, mime);
+  const resolve = function* (uri: string, request: GltfResourceRequest): Steps<{ media: string; bytes: Uint8Array }> {
+    if (uri.startsWith("data:")) return yield* dataUri(uri, request);
+    const mime = "mime" in request ? request.mime : undefined;
     const path = relativeUriPath(uri), bytes = entries.get(base + path);
     if (bytes === undefined) throw external(uri);
     const lower = path.toLowerCase();
     const media = mime === undefined ? "application/octet-stream" : mime || (lower.endsWith(".png") ? "image/png" : lower.endsWith(".jpg") || lower.endsWith(".jpeg") ? "image/jpeg" : "");
-    if (mime !== undefined && media !== "image/png" && media !== "image/jpeg") throw damaged();
+    if (mime !== undefined && textureFileEncodingV1(bytes) !== media) throw new ModelFault("malformed", uri);
     return { media, bytes };
   };
   const glb = yield* packGltf(document.bytes, resolve, maximumBytes);
@@ -403,7 +459,7 @@ export function* modelGltfFileSetStepsV1(files: readonly GltfResource[], maximum
   return glb;
 }
 
-function* packGltf(bytes: Uint8Array, resolve: (uri: string, mime?: string) => Steps<{ media: string; bytes: Uint8Array }> = dataUri, maximumBytes = Number.MAX_SAFE_INTEGER): Steps<Uint8Array<ArrayBuffer>> {
+function* packGltf(bytes: Uint8Array, resolve: (uri: string, request: GltfResourceRequest) => Steps<{ media: string; bytes: Uint8Array }> = dataUri, maximumBytes = Number.MAX_SAFE_INTEGER): Steps<Uint8Array<ArrayBuffer>> {
   const hasBom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
   const document = readJson(hasBom ? bytes.subarray(3) : bytes);
   const binary: Uint8Array[] = [];
@@ -427,7 +483,7 @@ function* packGltf(bytes: Uint8Array, resolve: (uri: string, mime?: string) => S
       fallback.push(buffer);
       bases.push({ buffer: fallback.length, offset: 0, size: length });
     } else {
-      const data = (yield* resolve(uri)).bytes;
+      const data = (yield* resolve(uri, { byteLength: length })).bytes;
       if (length > data.length) throw damaged();
       bases.push({ buffer: 0, offset: append(data.subarray(0, length)), size: length });
     }
@@ -444,15 +500,25 @@ function* packGltf(bytes: Uint8Array, resolve: (uri: string, mime?: string) => S
     return moved;
   });
   const images: unknown[] = [];
+  const sharedImages = new Map<string, Map<string, number>>();
   for (const image of list(document, "images")) {
     yield 0.6;
     const entry = { ...record(image) }, uri = text(image, "uri");
     if (uri !== undefined) {
-      const { media, bytes: data } = yield* resolve(uri, text(image, "mimeType") ?? "");
+      const declared = text(image, "mimeType");
+      const { media, bytes: data } = yield* resolve(uri, { mime: declared ?? "" });
+      if (declared !== undefined && declared !== media && (coreTextureMedia(declared) || coreTextureMedia(media))) throw damaged();
       delete entry.uri;
-      entry.bufferView = views.length;
+      let byMedia = sharedImages.get(uri);
+      if (!byMedia) sharedImages.set(uri, byMedia = new Map());
+      let imageView = byMedia.get(media);
+      if (imageView === undefined) {
+        imageView = views.length;
+        views.push({ buffer: 0, byteOffset: append(data), byteLength: data.length });
+        byMedia.set(media, imageView);
+      }
+      entry.bufferView = imageView;
       entry.mimeType = media;
-      views.push({ buffer: 0, byteOffset: append(data), byteLength: data.length });
     }
     images.push(entry);
   }
@@ -473,7 +539,7 @@ type Part = { name: string; surfaces: Map<number, Surface> };
 export type PreparedObjMaterialV1 = Readonly<{
   baseColor: readonly [number, number, number, number];
   emissive?: readonly [number, number, number];
-  image?: Readonly<{ path: string; bytes: Uint8Array; mediaType: "image/png" | "image/jpeg" }>;
+  image?: Readonly<{ path: string; bytes: Uint8Array; mediaType: "image/png" | "image/jpeg"; clamp?: boolean }>;
 }>;
 export type PreparedObjSetV1 = Readonly<{ primary: Uint8Array; materials: ReadonlyMap<string, PreparedObjMaterialV1> }>;
 export type ObjSourceV1 = Readonly<{ path: string; sha256: string; bytes: Uint8Array }> &
@@ -521,7 +587,8 @@ class Scene {
       if (normal !== undefined) surface.normals.push(normal[0], normal[1], normal[2]);
       if (uv !== undefined && !surface.hasUv) (surface.uvs.length = index * 2), surface.uvs.fill(0), (surface.hasUv = true);
       if (surface.hasUv) surface.uvs.push(...(uv ?? [0, 0]));
-      if (color !== undefined) surface.colors.push(...color);
+      if (color !== undefined && surface.colors.length === 0 && index > 0) (surface.colors.length = index * 3), surface.colors.fill(1);
+      if (color !== undefined || surface.colors.length > 0) surface.colors.push(...(color ?? [1, 1, 1]));
     }
     surface.indices.push(index);
   }
@@ -579,8 +646,8 @@ class Scene {
       meshes.push(mesh), nodes.push(node);
     }
     const colored = parts.some((part) => part.surfaces.some((surface) => surface.colors.length > 0));
-    const images: Json[] = [], textures: Json[] = [];
-    const imageIndices = new Map<string, number>();
+    const images: Json[] = [], textures: Json[] = [], samplers: Json[] = [];
+    const imageIndices = new Map<string, number>(), textureIndices = new Map<string, number>();
     const originalViews = new Map<Uint8Array, number>();
     const addOriginal = (bytes: Uint8Array): number => {
       const known = originalViews.get(bytes);
@@ -595,11 +662,17 @@ class Scene {
       return index;
     };
     const addImage = (image: NonNullable<PreparedObjMaterialV1["image"]>): number => {
-      const known = imageIndices.get(image.path);
+      const key = `${image.clamp === true ? 1 : 0}:${image.path}`;
+      const known = textureIndices.get(key);
       if (known !== undefined) return known;
-      const source = images.push({ mimeType: image.mediaType, bufferView: addOriginal(image.bytes) }) - 1;
-      const texture = textures.push({ source }) - 1;
-      imageIndices.set(image.path, texture);
+      let source = imageIndices.get(image.path);
+      if (source === undefined) {
+        source = images.push({ mimeType: image.mediaType, bufferView: addOriginal(image.bytes) }) - 1;
+        imageIndices.set(image.path, source);
+      }
+      if (image.clamp === true && samplers.length === 0) samplers.push({ wrapS: 33071, wrapT: 33071 });
+      const texture = textures.push({ source, ...(image.clamp === true ? { sampler: 0 } : {}) }) - 1;
+      textureIndices.set(key, texture);
       return texture;
     };
     const materials = [...this.#materials.keys()].map(name => {
@@ -630,7 +703,7 @@ class Scene {
         path, role, sha256, byteLength: bytes.byteLength, bufferView: addOriginal(bytes), ...(mediaType ? { mediaType } : {}),
       }));
     const document = { asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: nodes.map((_, at) => at) }], nodes, meshes, materials, accessors, bufferViews: views, buffers: [{ byteLength: size }],
-      ...(images.length ? { images, textures } : {}),
+      ...(images.length ? { images, textures } : {}), ...(samplers.length ? { samplers } : {}),
       ...(sourceFiles ? { extensionsUsed: [OBJ_SOURCE_EXTENSION], extensions: { [OBJ_SOURCE_EXTENSION]: { version: 1, files: sourceFiles } } } : {}) };
     return yield* writeGlb(document, binary, size, this.#maximumBytes);
   }
@@ -703,7 +776,7 @@ function* readObj(bytes: Uint8Array, maximumBytes: number, materials?: PreparedO
   if (bytes.includes(0)) throw damaged();
   const source = new TextDecoder().decode(bytes);
   const scene = new Scene(maximumBytes, materials);
-  const points: Vector[] = [], normals: Vector[] = [], uvs: [number, number][] = [];
+  const points: Vector[] = [], normals: Vector[] = [], uvs: [number, number][] = [], pointColors: (Vector | undefined)[] = [];
   let object = "", group = "", material = 0, textured = false, held = "", read = 0;
   for (const [line, number] of lines(source)) {
     read += line.length + 1;
@@ -718,13 +791,25 @@ function* readObj(bytes: Uint8Array, maximumBytes: number, materials?: PreparedO
     const [keyword, rest] = split((hash < 0 ? whole : whole.slice(0, hash)).trim());
     const part = group === "" ? object : group;
     if (keyword === "v" || keyword === "vn") {
-      const [x, y, z] = words(rest).slice(0, 3).map((word) => {
+      const fields = words(rest);
+      const [x, y, z] = fields.slice(0, 3).map((word) => {
         const value = coordinate(word);
         return value === undefined ? undefined : finite(value);
       });
       const read = vector(x, y, z);
       if (read === undefined) throw damaged(number);
-      (keyword === "v" ? points : normals).push(read);
+      if (keyword === "vn") normals.push(read);
+      else {
+        let color: Vector | undefined;
+        if (fields.length === 5 || fields.length > 6) throw damaged(number);
+        if (fields.length === 6) {
+          const rgb = fields.slice(3).map(coordinate);
+          if (rgb.some(value => value === undefined || value < 0 || value > 1)) throw damaged(number);
+          color = [linearSrgb(rgb[0]!), linearSrgb(rgb[1]!), linearSrgb(rgb[2]!)];
+        }
+        points.push(read);
+        pointColors.push(color);
+      }
     } else if (keyword === "mtllib" && rest !== "" && materials === undefined) throw external(rest);
     else if (keyword === "vt") {
       const [u, v = "0"] = words(rest);
@@ -759,7 +844,7 @@ function* readObj(bytes: Uint8Array, maximumBytes: number, materials?: PreparedO
       const put = (surface: Surface, entry: { point: number; normal: number; uv: number }): void => {
         const uv = entry.uv < 0 ? undefined : uvs[entry.uv];
         scene.corner(surface, `${entry.point},${entry.normal},${entry.uv}`, points[entry.point]!,
-          entry.normal < 0 ? undefined : unit(normals[entry.normal]!), uv && textured ? [uv[0], 1 - uv[1]] : uv);
+          entry.normal < 0 ? undefined : unit(normals[entry.normal]!), uv && textured ? [uv[0], 1 - uv[1]] : uv, pointColors[entry.point]);
       };
       if (keyword === "l") {
         if (corners.length < 2) throw damaged(number);

@@ -38,6 +38,16 @@ test("the actual issued managed cut stays held through physical source and byte-
     expired=lane;
     expect(()=>requirePinnedLocalSiteSelectionV1(invocation)).toThrow();requirePinnedLocalSiteSelectionV1(invocation,{lane,control});
     await withFrozenLocalSiteHeldModelsV1(invocation,control,lane,[model] as never,async recheck=>{await recheck()});
+    writeFileSync(authored,"{\"fileTypes\":[\"psd\"]}\n");
+    writeFileSync(modelJson,"{\"fileTypes\":[\"psd\"]}\n");
+    await withFrozenLocalSiteHeldModelsV1(invocation,control,lane,[model] as never,async recheck=>{await recheck()});
+    await expect(withFrozenLocalSiteHeldModelsV1(invocation,control,lane,[model] as never,async()=>{writeFileSync(pack,"stale")})).rejects.toThrow("Exact authored local-site descriptor required: pack");
+    writeFileSync(pack,"pack");
+    const jsonPath=relative(workspace,authored).split(sep).join("/");
+    const inputRows=[...rows,[jsonPath,createHash("sha256").update("{}\n").digest("hex")] as const].sort(([left],[right])=>left<right?-1:left>right?1:0);
+    const inputModel={...model,sources:{rows:inputRows,sourceTreeDigest:cargoProvenanceRowsDigestV1(inputRows)}};
+    await expect(withFrozenLocalSiteHeldModelsV1(invocation,control,lane,[inputModel] as never,async()=>{})).rejects.toThrow("A published local-site descriptor is a compiler input");
+    writeFileSync(authored,"{}\n");writeFileSync(modelJson,"{}\n");
     const sibling=createIssuedResourceControlV1(invocation,"other",0);await expect(withFrozenLocalSiteHeldModelsV1(invocation,sibling,lane,[model] as never,async()=>{})).rejects.toThrow();
     const sourceMode=statSync(join(cut.root,source)).mode&0o777,dirMode=statSync(join(cut.root,crate)).mode&0o777;chmodSync(join(cut.root,source),0o600);await expect(withFrozenLocalSiteHeldModelsV1(invocation,control,lane,[model] as never,async()=>{writeFileSync(join(cut.root,source),"tampered")})).rejects.toThrow();writeFileSync(join(cut.root,source),"fn unit() {}\n");chmodSync(join(cut.root,source),sourceMode);
     chmodSync(join(cut.root,crate),0o700);await expect(withFrozenLocalSiteHeldModelsV1(invocation,control,lane,[model] as never,async()=>{writeFileSync(join(cut.root,crate,"absent.rs"),"appeared")})).rejects.toThrow();unlinkSync(join(cut.root,crate,"absent.rs"));chmodSync(join(cut.root,crate),dirMode);

@@ -1,0 +1,9 @@
+# Editable Photoshop opacity
+
+The editable semantic event now retains the original opacity byte; the native layer owner maps it to Raster's f32 opacity as byte / 255. Pixel and folder opacity are represented; divider markers remain required to be fully opaque. PSD export rounds the native value back to a byte for both pixels and folders, with batch export reporting group precision loss for values that did not originate on the byte grid. This adds only inline scalar state, not a runtime dependency or new allocation.
+
+The mandatory neutral fixture now contains a masked editable layer with opacity 102/255, with independently specified before/after RGBA values. The browser witness checks the layer's actual opacity as well as composited pixels, and the PSD byte oracle checks the exported layer byte after Save/export. The authored native tests exercise semantic events, native pixel/group construction, group export, and all 256 byte round trips.
+
+Managed Bun ran `psd-mounted-acceptance.test.ts` successfully: three tests, 16 assertions, including the independent Sharp composite (run 20261231T195855475Z-77922-znwszc). The separate Python structural oracle checked generated pre-edit and edited fixtures, including byte 102 and the correct composite (runs 20261231T195915685Z-95076-x2tbka and 20261231T200003078Z-37368-jm20mu). These are fixture/oracle checks, not a mounted product run. The independent `psd-tools` package was not installed in the current Python environment; no claim is made for a new psd-tools run. No native build or browser proof was launched for this change. Generated fixture files were removed.
+
+Independent IEEE-754 f32 arithmetic checked the byte → f32 / 255 → byte round trip for all 256 values; all matched. The targeted `repo limits` check reported no over-limit rows, with the PSD bridge at 3,978/4,000 active lines and 261,734/262,144 source bytes; it remains near the compile-unit limit.

@@ -155,6 +155,29 @@ fn error<T>(code: Code, lexeme: Lexeme) -> Result<T, SyntaxError> {
     Err(SyntaxError { code, start: lexeme.start, end: lexeme.end })
 }
 
+fn numeric(spelled: &str, negative: bool) -> PropertyValue {
+    let digits = spelled.trim_start_matches('0');
+    let large = spelled.bytes().all(|byte| byte.is_ascii_digit()) && (digits.len() > 16 || digits.len() == 16 && digits > "9007199254740991");
+    if large {
+        let value = if negative { format!("-{digits}") } else { digits.to_string() };
+        PropertyValue::integer(&value).expect("lexed integer")
+    } else {
+        let number: f64 = spelled.parse().unwrap_or_default();
+        PropertyValue::Number(if negative { -number } else { number })
+    }
+}
+
+/// 🔢️ Reads one signed numeric value, without allowing an expression.
+pub fn parse_number(text: &str) -> Option<PropertyValue> {
+    let text = text.trim();
+    let (negative, token) = if let Some(rest) = text.strip_prefix('-') { (true, rest) } else { (false, text.strip_prefix('+').unwrap_or(text)) };
+    let lexeme = lexer::next(token, 0)?;
+    if lexeme.start != 0 || lexeme.end != token.len() || lexeme.class != Class::Number || lexeme.defect.is_some() {
+        return None;
+    }
+    Some(numeric(token, negative))
+}
+
 impl<'a> Parser<'a> {
     pub(crate) fn new(text: &'a str) -> Self {
         Self { text, operands: Vec::new(), frames: Vec::new(), nesting: 0, state: State::Operand, closed_list: false, variables: Vec::new() }
@@ -283,7 +306,7 @@ impl<'a> Parser<'a> {
         self.state = State::Operator;
         self.closed_list = false;
         match lexeme.class {
-            Class::Number => self.atom(literal(PropertyValue::Number(spelled.parse().unwrap_or_default()))),
+            Class::Number => self.atom(literal(numeric(spelled, false))),
             Class::Text => self.atom(literal(PropertyValue::String(content(spelled)))),
             Class::Parameter => self.atom(Expression::Parameter(content(spelled))),
             Class::Word if spelled.eq_ignore_ascii_case("true") => self.atom(literal(PropertyValue::Bool(true))),
@@ -333,8 +356,7 @@ impl<'a> Parser<'a> {
             (State::Signed, _) => {
                 self.state = State::Operator;
                 self.closed_list = false;
-                let number: f64 = self.spelled(lexeme).parse().unwrap_or_default();
-                self.atom(Expression::Literal(PropertyValue::Number(-number)))
+                self.atom(Expression::Literal(numeric(self.spelled(lexeme), true)))
             }
             (State::Member(var, port), Class::Symbol(".")) => {
                 self.pop();

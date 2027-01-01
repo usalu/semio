@@ -1,7 +1,7 @@
 /** 🧭️ Canvas navigation: what a wheel event asks for, the held Space that turns a drag into a pan, and the bounds that fit and fit-to-selection frame. */
 import { canvasInteractionV1, canvasMetaValueV1 } from "../🧾️meta/🟦️.ts";
 import { localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
-import { uiDataLabel, type ContextMenuItem } from "@semio-tech/ui-react";
+import { formatKeybindingShortcut, uiDataLabel, type ContextMenuItem } from "@semio-tech/ui-react";
 import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { editorCanvasOwnsKey } from "../../⌨️editor-input/🟦️.ts";
 import type { CanvasLayerRecord } from "../🖍️layer-paint/🟦️.ts";
@@ -75,19 +75,31 @@ const FIT_ROWS = {
 } as const;
 
 /** 🔍️ The two view rows a canvas adds to its context menu, labelled in the reader's language, with their keys. */
-export function canvasViewMenuRowsV1(locale: string, fit: (scope: "all" | "selection") => void, hasSelection: boolean): ContextMenuItem[] {
+export type CanvasFitShortcutPolicyV1 = Readonly<Record<"all" | "selection", { readonly managed: boolean; readonly shortcut: string | null }>>;
+
+/** ⌨️ Uses app commands where declared, and the canvas defaults elsewhere. */
+export function canvasFitShortcutPolicyV1(declared: ReadonlyMap<string, string>, effective: ReadonlyMap<string, string>, platform?: string): CanvasFitShortcutPolicyV1 {
+  const entry = (action: string, fallback: string) => {
+    const managed = declared.has(action);
+    const keys = managed ? effective.get(action) : undefined;
+    return { managed, shortcut: managed ? keys ? formatKeybindingShortcut(keys, platform) : null : fallback };
+  };
+  return { all: entry("fitDrawing", "Shift+1"), selection: entry("fitSelection", "Shift+2") };
+}
+
+export function canvasViewMenuRowsV1(locale: string, fit: (scope: "all" | "selection") => void, hasSelection: boolean, policy = canvasFitShortcutPolicyV1(new Map(), new Map())): ContextMenuItem[] {
   const text = localizedTextsV1<keyof typeof FIT_ROWS.en>(FIT_ROWS, locale);
   return [
     { id: "canvas.view.separator", separator: true },
-    { id: "canvas.view.fit", label: uiDataLabel(text.fit), shortcut: "Shift+1", onSelect: () => fit("all") },
-    { id: "canvas.view.fit-selection", label: uiDataLabel(text.selection), shortcut: "Shift+2", disabled: !hasSelection, onSelect: () => fit("selection") },
+    { id: "canvas.view.fit", label: uiDataLabel(text.fit), shortcut: policy.all.shortcut ?? undefined, onSelect: () => fit("all") },
+    { id: "canvas.view.fit-selection", label: uiDataLabel(text.selection), shortcut: policy.selection.shortcut ?? undefined, disabled: !hasSelection, onSelect: () => fit("selection") },
   ];
 }
 
 /** ⌨️ Which fit a keydown asks of the canvas in `host`: Shift+1 everything, Shift+2 the selection, only in the addressed canvas. */
-export function canvasFitKeyScopeV1(event: KeyboardEvent, host: HTMLElement | null): "all" | "selection" | null {
+export function canvasFitKeyScopeV1(event: KeyboardEvent, host: HTMLElement | null, policy?: CanvasFitShortcutPolicyV1): "all" | "selection" | null {
   const scope = event.code === "Digit1" ? "all" : event.code === "Digit2" ? "selection" : null;
-  if (!scope || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || !editorCanvasOwnsKey(host, event)) return null;
+  if (!scope || policy?.[scope].managed || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || !editorCanvasOwnsKey(host, event)) return null;
   return scope;
 }
 

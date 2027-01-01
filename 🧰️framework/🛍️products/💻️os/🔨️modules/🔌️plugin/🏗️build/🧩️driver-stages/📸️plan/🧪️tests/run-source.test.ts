@@ -3,6 +3,7 @@ import { Database } from "bun:sqlite";
 import { join, relative, resolve, sep } from "node:path";
 import { readFileSync } from "node:fs";
 import fixture from "./run-source.json" with { type: "json" };
+import { componentDescriptorCargoOwnersV1 } from "../../📸️capture/🟦️.ts";
 import { runSourceComponentPlanV1 } from "../🎯️run-source.ts";
 import { preparedWgpuCargoSelectionV1, runSourceWgpuCargoSelectionV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧊️wgpu/📋️selection/🟦️.ts";
 const { admitNativeBuildPlanV1 } = await import(resolve("🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/📋️contract/🟦️.ts"));
@@ -25,7 +26,7 @@ test("run source admits Cargo-only renderer and preserves component plan refusal
 });
 
 test("the real capture route prepares only the selected renderer and scopes its lock settlement", async () => {
- const path = resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts"), source = readFileSync(path, "utf8");
+ const path = resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️capture/🟦️.ts"), source = readFileSync(path, "utf8");
  const start = source.indexOf("export async function captureComponentRunSourceV1("), end = source.indexOf("\n}\n", start);
  expect(start).toBeGreaterThanOrEqual(0); expect(end).toBeGreaterThan(start);
  const code = new Bun.Transpiler({ loader: "ts" }).transformSync(source.slice(start, end + 2)).replace("export async function", "async function");
@@ -33,7 +34,7 @@ test("the real capture route prepares only the selected renderer and scopes its 
  const bindings = {
   requireIssuedResourceControlInvocationV1: () => {}, readNativeCallerAuthorityV1: () => ({ original: { buildMode: "prototype" }, sourceRoot: root }),
   sameCallerCheckoutV1: () => true, holdRunSourceV1: async (path: string) => ({ root: path, digest: "digest" }),
-  buildModeEnvironment: () => ({}), runSourceComponentPlanV1,
+  buildModeEnvironment: () => ({}), runSourceComponentPlanV1, componentDescriptorCargoOwnersV1,
   componentPassPlanV1: () => { throw Error("empty component plan must not be built"); },
   prepareComponentOwnersV1: async (_root: string, plan: unknown, _invocation: unknown, _environment: unknown, _control: unknown, cargo: readonly unknown[]) => {
    expect(plan).toBeUndefined(); events.push(["cargo", cargo]);

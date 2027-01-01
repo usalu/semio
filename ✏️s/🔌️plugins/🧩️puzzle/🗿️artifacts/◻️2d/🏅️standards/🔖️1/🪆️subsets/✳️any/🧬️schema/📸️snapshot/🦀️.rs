@@ -78,3 +78,6 @@ impl Default for Puzzle2dSnapshot {
 
 
 
+
+#[path = "🎲️board/🦀️.rs"]
+pub mod board;

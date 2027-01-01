@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { exportCatalogFromTransfer } from "./🧪️catalog-transfer-download.ts";
-import { savedDocumentReceipt } from "./🧪️browser-saved-document.ts";
+import { savedDocumentReceipt, verifyOfflineSavedDocument } from "./🧪️browser-saved-document.ts";
+import { assemblyFormats, assertSelectedAssemblyTriangle, type AssemblyFormat } from "./🧪️browser-assembly-geometry.ts";
 import { chromium, type Locator, type Page } from "playwright";
 import { unzipSync, zipSync } from "fflate";
 import validator from "gltf-validator";
 import { blake3 } from "@noble/hashes/blake3.js";
+import { indexedFixtureGlb, DECOY_FACES, SELECTED } from "./🧪️stl-stream-fixture.ts";
+import { writeByteFile } from "../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 
 const origin = new URL(process.argv[2] ?? "");
 assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname));
@@ -38,7 +41,8 @@ scalars(raw.camera2d, ["x", "y", "zoom"]);
 scalars(raw.camera3d, ["zoom"]);
 vectors(raw.camera3d, ["position", "target"]);
 assert.equal(raw.part2d.width.bits, fixture.wire.presentation2d.width.bits);
-const archiveMode = process.env.SEMIO_PUZZLE_CATALOG_BUNDLE === "1";
+const streamMode = process.env.SEMIO_PUZZLE_CATALOG_STREAM_STL === "1";
+const archiveMode = streamMode || process.env.SEMIO_PUZZLE_CATALOG_BUNDLE === "1";
 type Triangle = { readonly vertices: readonly number[]; readonly paddingBytes: number };
 type CatalogAttachment = { readonly index: number; readonly member: string; readonly reference: string };
 type AdditionalRepresentation = { readonly source: NativeObject; readonly wire: NativeObject; readonly attachment?: CatalogAttachment; readonly mesh?: Triangle };
@@ -74,25 +78,25 @@ function triangleGlb(shape: Triangle): Buffer {
   return output;
 }
 const attachments = new Map<string, Buffer>();
+const contentRoot = (body: Buffer) => Buffer.from(blake3(body)).toString("hex");
 const asMeshUrl = (body: Buffer) => "data:model/gltf-binary;base64," + body.toString("base64");
 let meshUrl: string | undefined;
 if (archiveMode) {
-  const addMesh = async (target: CatalogAttachment, shape: Triangle) => {
-    const mesh = triangleGlb(shape);
+  const addMesh = async (target: CatalogAttachment, mesh: Buffer) => {
     const validation = await validator.validateBytes(new Uint8Array(mesh));
     assert.equal(validation.issues.numErrors, 0);
     attachments.set(target.member, mesh);
     raw.representations[target.index].meshUrl = asMeshUrl(mesh);
     return mesh;
   };
-  const primary = await addMesh(attachment, fixture.bundle.mesh);
+  const primary = await addMesh(attachment, triangleGlb(fixture.bundle.mesh));
   assert.ok(primary.length > fixture.download.maximumBytes);
   meshUrl = asMeshUrl(primary);
   for (const row of additions) {
     raw.representations.push(structuredClone(row.source));
     if (row.attachment && row.mesh) {
       assert.equal(row.attachment.index, raw.representations.length - 1);
-      await addMesh(row.attachment, row.mesh);
+      await addMesh(row.attachment, streamMode ? Buffer.from(indexedFixtureGlb()) : triangleGlb(row.mesh));
     }
   }
   assert.equal(attachments.size, 2);
@@ -123,6 +127,7 @@ if (process.env.SEMIO_PUZZLE_CATALOG_CHECK_FIXTURE === "1") {
     zipSync({ [fixture.bundle.manifestMember]: Buffer.from(JSON.stringify(catalog)), ...meshes }, { level: 0 });
   checkArchive(archive(expectedManifest()));
   const [first, second] = [...attachments];
+  assert.notEqual(contentRoot(first[1]), contentRoot(second[1]));
   assert.throws(() => checkArchive(archive(expectedManifest(), { [first[0]]: second[1], [second[0]]: first[1] })));
   const reordered = expectedManifest();
   [reordered.representations[1], reordered.representations[3]] = [reordered.representations[3], reordered.representations[1]];
@@ -171,10 +176,44 @@ async function pickFile(page: Page, item: Locator, file: { name: string; mimeTyp
   await ("value" in first ? first.value : await picker).setFiles(file);
 }
 
-async function verifyPuzzleImport(page: Page, candidate: URL, file: { name: string; mimeType: string; buffer: Buffer }, mesh: Buffer) {
-  assert.ok(mesh.byteLength <= 65_536);
-  const meshRoot = Buffer.from(blake3(mesh)).toString("hex");
-  const retainedMesh = `semio-blob:${meshRoot}:${mesh.byteLength}b`;
+async function downloadAssembly(page: Page, format: AssemblyFormat): Promise<Buffer> {
+  await page.getByRole("menuitem", { name: "File", exact: true }).click({ timeout: 15_000 });
+  await page.getByRole("menuitem", { name: /^\d*\s*Export( Mesh or Block File)?…/u }).first().click({ timeout: 15_000 });
+  await page.getByRole("combobox", { name: /format/iu }).first().click({ timeout: 15_000 });
+  await page.getByRole("option", { name: new RegExp("^" + format + "\\b", "iu") }).first().click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download", { timeout: 60_000 }),
+    page.getByRole("button", { name: /^(Export|Run|Apply|Execute)/u }).last().click(),
+  ]);
+  assert.equal(download.suggestedFilename().split(".").at(-1), format);
+  const stream = await download.createReadStream();
+  assert.ok(stream);
+  const parts: Buffer[] = [];
+  for await (const chunk of stream) parts.push(Buffer.from(chunk));
+  return Buffer.concat(parts);
+}
+
+async function verifyPuzzleImport(page: Page, candidate: URL, file: { name: string; mimeType: string; buffer: Buffer }) {
+  const mesh = attachments.get(attachment.member);
+  assert.ok(mesh && mesh.byteLength <= 65_536);
+  const roots = new Map(await Promise.all(Array.from(attachments, async ([member, body]) => {
+    const reference = await writeByteFile(body.byteLength, async (from, to) => body.subarray(from, to), async () => {});
+    return [member, reference.root] as const;
+  })));
+  const meshRoots = [...roots.values()];
+  assert.equal(new Set(meshRoots).size, 2);
+  const root = roots.get(attachment.member);
+  assert.ok(root);
+  const retainedMesh = `semio-blob:${root}:${mesh.byteLength}b`;
+  const alternate = additions.find(row => row.attachment);
+  assert.ok(alternate?.attachment && alternate.mesh && typeof alternate.wire.id === "string");
+  const alternateVertices = streamMode ? SELECTED.flat() : alternate.mesh.vertices;
+  const alternateMesh = attachments.get(alternate.attachment.member);
+  assert.ok(alternateMesh);
+  assert.equal(alternateMesh.byteLength > 65_536, streamMode);
+  const alternateRoot = roots.get(alternate.attachment.member);
+  assert.ok(alternateRoot);
+  const retainedAlternate = `semio-blob:${alternateRoot}:${alternateMesh.byteLength}b`;
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   const destination = new URL(candidate.href);
@@ -195,6 +234,7 @@ async function verifyPuzzleImport(page: Page, candidate: URL, file: { name: stri
   const positions = async () => JSON.parse((await board.getAttribute("data-board-positions-json")) ?? "{}");
   const baseline = await positions();
   const baselineIds = Object.keys(baseline);
+  if (streamMode) assert.equal(baselineIds.length, 0, "Streamed STL requires an empty starting assembly");
   const importItem = await command(page, world, "openImportSnapshot", "Import");
   await importItem.waitFor({ timeout: 15_000 });
   await pickFile(page, importItem, file);
@@ -206,21 +246,21 @@ async function verifyPuzzleImport(page: Page, candidate: URL, file: { name: stri
   }
   await row.waitFor({ timeout: 30_000 });
   assert.deepEqual(await positions(), baseline, "The catalog import must preserve the board");
-  const imported = await savedDocumentReceipt(page, [meshRoot]);
-  const waitForPlacement = async (id?: string) => {
+  const imported = await savedDocumentReceipt(page, meshRoots);
+  const waitForPlacement = async (id?: string, meshUrl = retainedMesh) => {
     const placed = await page.waitForFunction(({ id, baselineIds, boardSelector, worldSelector, retainedMesh }) => {
       const world = document.querySelector(worldSelector);
       const board = document.querySelector(boardSelector);
       const positions = JSON.parse(board?.getAttribute("data-board-positions-json") ?? "{}");
       const instances = JSON.parse(world?.getAttribute("data-instances-json") ?? "[]") as {
-        id: string; meshId: string; scale: number[]; rotation: number[]; provisional?: boolean;
+        id: string; meshId: string; position: number[]; scale: number[]; rotation: number[]; provisional?: boolean;
       }[];
       const meshes = JSON.parse(world?.getAttribute("data-meshes-json") ?? "[]") as { id: string; url?: string }[];
       const part = instances.find(part => (id ? part.id === id : !baselineIds.includes(part.id)) &&
         part.id in positions && !part.provisional &&
         meshes.some(entry => entry.id === part.meshId && entry.url === retainedMesh));
-      return part && { id: part.id, scale: part.scale, rotation: part.rotation, position: positions[part.id] };
-    }, { id, baselineIds, boardSelector, worldSelector, retainedMesh }, { timeout: 30_000 });
+      return part && { id: part.id, scale: part.scale, rotation: part.rotation, worldPosition: part.position, position: positions[part.id] };
+    }, { id, baselineIds, boardSelector, worldSelector, retainedMesh: meshUrl }, { timeout: 30_000 });
     try {
       const result = await placed.jsonValue();
       assert.ok(result);
@@ -246,7 +286,22 @@ async function verifyPuzzleImport(page: Page, candidate: URL, file: { name: stri
     assert.ok(Math.abs(instance.rotation[index] - target) < 1e-12, "Puzzle must place the authored rotation");
   }
   await rendered();
-  const placed = await savedDocumentReceipt(page, [meshRoot], imported);
+  const placed = await savedDocumentReceipt(page, meshRoots, imported);
+
+  const inspection = page.locator('button[data-slot="panel-tab-button"][id="framework.panel.inspection"]:visible').first();
+  await inspection.click({ timeout: 15_000 });
+  const alternateRow = page.locator('[role="treeitem"][data-ui-node-key^="puzzle5d-play-inspector.representations."][data-ui-node-key$=' + JSON.stringify("." + alternate.wire.id) + ']:visible');
+  await alternateRow.waitFor({ timeout: 15_000 });
+  assert.equal(await alternateRow.count(), 1);
+  await alternateRow.focus();
+  await alternateRow.press("Enter");
+  assert.deepEqual(await waitForPlacement(instance.id, retainedAlternate), instance);
+  await rendered();
+  const selected = await savedDocumentReceipt(page, meshRoots, placed);
+  await world.focus();
+  await page.keyboard.press("ControlOrMeta+Z");
+  assert.deepEqual(await waitForPlacement(instance.id), instance);
+  const primaryRestored = await savedDocumentReceipt(page, meshRoots, selected);
 
   await world.focus();
   await page.keyboard.press("ControlOrMeta+Z");
@@ -259,12 +314,16 @@ async function verifyPuzzleImport(page: Page, candidate: URL, file: { name: stri
     return !(id in positions) && !instances.some(part => part.id === id);
   }, { id: instance.id, worldSelector, boardSelector }, { timeout: 30_000 });
   assert.deepEqual(await positions(), baseline);
-  const undone = await savedDocumentReceipt(page, [meshRoot], placed);
+  const undone = await savedDocumentReceipt(page, meshRoots, primaryRestored);
 
   await world.focus();
   await page.keyboard.press("ControlOrMeta+Shift+Z");
   assert.deepEqual(await waitForPlacement(instance.id), instance);
-  const saved = await savedDocumentReceipt(page, [meshRoot], undone);
+  const placementRestored = await savedDocumentReceipt(page, meshRoots, undone);
+  await world.focus();
+  await page.keyboard.press("ControlOrMeta+Shift+Z");
+  assert.deepEqual(await waitForPlacement(instance.id, retainedAlternate), instance);
+  const saved = await savedDocumentReceipt(page, meshRoots, placementRestored);
 
   const library = async () => {
     await (await command(page, world, "documents.show", "Documents")).click({ timeout: 15_000 });
@@ -272,35 +331,42 @@ async function verifyPuzzleImport(page: Page, candidate: URL, file: { name: stri
     await panel.waitFor({ timeout: 30_000 });
     return panel;
   };
-  const documents = await library();
-  await documents.locator('[data-semio-action="create"]').click({ timeout: 15_000 });
-  await documents.waitFor({ state: "hidden", timeout: 30_000 });
-  await page.waitForFunction(id => localStorage.getItem("semio-local-documents:last") !== id, saved.id, { timeout: 30_000 });
-  const blank = await savedDocumentReceipt(page, []);
-  assert.notEqual(blank.id, saved.id);
-
-  assert.ok((await page.reload())?.ok());
-  await ready();
-  assert.equal((await savedDocumentReceipt(page, [])).id, blank.id);
-  const persisted = await library();
-  const context = page.context();
-  await context.setOffline(true);
-  try {
-    await page.waitForFunction(() => !navigator.onLine);
-    const savedRow = persisted.locator('[data-semio-document-id=' + JSON.stringify(saved.id) + ']');
-    await savedRow.locator('[data-semio-action="open"]').click({ timeout: 15_000 });
-    await persisted.waitFor({ state: "hidden", timeout: 30_000 });
-    await ready();
-    assert.deepEqual(await waitForPlacement(instance.id), instance);
+  await verifyOfflineSavedDocument(page, library, ready, saved, meshRoots, async () => {
+    assert.deepEqual(await waitForPlacement(instance.id, retainedAlternate), instance);
     await rendered();
-    const reopened = await savedDocumentReceipt(page, [meshRoot]);
-    assert.equal(reopened.id, saved.id);
-    assert.ok(reopened.revision >= saved.revision);
-  } finally {
-    await context.setOffline(false);
-  }
+    if (streamMode) {
+      const file = await downloadAssembly(page, "stl");
+      assert.equal(file.byteLength, 600_134);
+      assert.equal(file.readUInt32LE(80), DECOY_FACES + 1);
+      await assertSelectedAssemblyTriangle("stl", file, instance, alternateVertices, fixture.bundle.mesh.vertices);
+      return;
+    }
+    for (const format of assemblyFormats) {
+      const file = await downloadAssembly(page, format);
+      await assertSelectedAssemblyTriangle(format, file, instance, alternateVertices, fixture.bundle.mesh.vertices);
+    }
+  });
+  const viewer = page.locator('[id="playground.navbar.roles.viewer"]');
+  await viewer.click({ timeout: 15_000 });
+  await viewer.and(page.locator('[aria-pressed="true"]')).waitFor({ timeout: 30_000 });
+  const viewSelector = '[data-app-id="s.puzzle.puzzle5d@1/*#viewer"] [data-slot="window"] [data-instances-json]';
+  const viewed = await page.waitForFunction(({ selector, id, url }) => {
+    for (const surface of document.querySelectorAll(selector)) {
+      if (surface.getClientRects().length === 0) continue;
+      const instances = JSON.parse(surface.getAttribute("data-instances-json") ?? "[]") as { id: string; meshId: string; scale: number[]; rotation: number[] }[];
+      const meshes = JSON.parse(surface.getAttribute("data-meshes-json") ?? "[]") as { id: string; url?: string }[];
+      const part = instances.find(part => part.id === id && meshes.some(mesh => mesh.id === part.meshId && mesh.url === url));
+      if (part) return { scale: part.scale, rotation: part.rotation };
+    }
+    return false;
+  }, { selector: viewSelector, id: instance.id, url: retainedAlternate }, { timeout: 30_000 });
+  try {
+    assert.deepEqual(await viewed.jsonValue(), { scale: instance.scale, rotation: instance.rotation });
+  } finally { await viewed.dispose(); }
   assert.deepEqual(errors, []);
-  console.log("Puzzle 5D placed, undid, redid and reopened the same imported GLB and transform offline");
+  console.log(streamMode
+    ? "Puzzle 5D exported a 600,134 byte STL from a two-page selected GLB after reopening offline"
+    : "Puzzle 5D retained both GLB roots and showed the selected representation through history, offline reopening, offline assembly export and Viewer");
 }
 
 const consumer = process.env.SEMIO_PUZZLE_CATALOG_CONSUMER ? new URL(process.env.SEMIO_PUZZLE_CATALOG_CONSUMER) : undefined;
@@ -309,94 +375,106 @@ if (consumer) {
   assert.notEqual(consumer.origin, origin.origin, "The Puzzle adopter must have separate origin storage");
 }
 
+if (streamMode) assert.ok(consumer, "Streamed STL requires a mounted Puzzle 5D consumer");
 const browser = await chromium.launch({ channel: process.argv[3] });
 try {
   const context = await browser.newContext({ locale: "en-US", acceptDownloads: true, viewport: { width: 1440, height: 900 } });
   try {
     const page = await context.newPage();
-    const errors: string[] = [];
-    page.on("pageerror", error => errors.push(error.message));
-    assert.ok((await page.goto(new URL("/block5d/", origin).href))?.ok());
-    const world = page.locator(`${selector}:visible`).first();
-    await world.locator("canvas").first().waitFor({ timeout: 45_000 });
-    await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
-    await page.locator("[data-semio-document-switch]").waitFor({ state: "hidden", timeout: 45_000 });
-
-    const importItem = await command(page, world, "openImportSnapshot", "Import");
-    await importItem.waitFor({ timeout: 15_000 });
-    await page.evaluate(() => {
-      const printed = new Set<string>();
-      new MutationObserver(() => {
-        for (const element of document.querySelectorAll('[role="alert"], [role="status"]')) {
-          const message = element.textContent?.trim() ?? "";
-          if (message && !printed.has(message)) {
-            printed.add(message);
-            console.info("puzzle-catalog-status", message);
-          }
-        }
-      }).observe(document.body, { childList: true, subtree: true, characterData: true });
-    });
-    page.on("console", message => {
-      if (message.text().startsWith("puzzle-catalog-status")) console.log(message.text());
-    });
-    await pickFile(page, importItem, {
-      name: "Bracket.block5d.json", mimeType: "application/json", buffer: Buffer.from(source, "utf8"),
-    });
-    try {
-      await page.waitForFunction(({ selector, id }) => {
-        const feed = document.querySelector(selector)?.getAttribute("data-vortices-json") ?? "[]";
-        return JSON.parse(feed).some((marker: { interactionId?: string }) => marker.interactionId === `grip:${id}`);
-      }, { selector, id: fixture.placement.gripId }, { timeout: 20_000 });
-    } catch (error) {
-      console.error(JSON.stringify({
-        visible: (await page.locator("body").innerText({ timeout: 2000 })).slice(-1800),
-        grips: await world.getAttribute("data-vortices-json"),
-        meshes: (await world.getAttribute("data-meshes-json"))?.slice(0, 1000),
-        errors,
-      }));
-      throw error;
-    }
-    await page.locator("[data-semio-document-switch]:visible, [data-semio-browser-document-opening]:visible").first()
-      .waitFor({ state: "hidden", timeout: 45_000 });
-    console.log("The editor loaded the shared signed-zero Block source through its file picker");
-    if (meshUrl) {
-      await page.waitForFunction(({ selector, meshUrl }) => {
-        return document.querySelector(selector)?.getAttribute("data-meshes-json")?.includes(meshUrl);
-      }, { selector, meshUrl }, { timeout: 20_000 });
-      console.log("The mounted Block world has the imported GLB representation");
-    }
-
-    const exportItem = await command(page, world, archiveMode ? "exportSnapshot" : fixture.download.actionId, archiveMode ? "Export" : fixture.download.actionLabel);
-    await exportItem.waitFor({ timeout: 15_000 });
-    const completed = archiveMode ? await exportCatalogFromTransfer(page, exportItem) : await (async () => {
-      assert.equal(await exportItem.getAttribute("aria-label"), fixture.download.actionLabel);
-      const download = page.waitForEvent("download", { timeout: 25_000 });
-      await exportItem.click();
-      return download;
-    })();
-    assert.equal(completed.suggestedFilename(), archiveMode ? fixture.bundle.filename : fixture.download.filename);
-    const stream = await completed.createReadStream();
-    assert.ok(stream);
-    const chunks: Buffer[] = [];
-    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
-    const bytes = Buffer.concat(chunks);
-    const decoder = new TextDecoder("utf-8", { fatal: true });
-    if (archiveMode) {
-      checkArchive(bytes);
-      console.log("Block 5D downloaded the ordered catalog and both original GLBs through Transfer");
+    if (streamMode && consumer) {
+      const buffer = Buffer.from(zipSync({
+        [fixture.bundle.manifestMember]: Buffer.from(JSON.stringify(expectedManifest())),
+        ...Object.fromEntries(attachments),
+      }, { level: 0 }));
+      checkArchive(buffer);
+      await verifyPuzzleImport(page, consumer, { name: fixture.bundle.filename, mimeType: "application/zip", buffer });
     } else {
-      assert.ok(bytes.length <= fixture.download.maximumBytes);
-      assert.deepEqual(JSON.parse(decoder.decode(bytes)), fixture.wire);
-      console.log("Block 5D downloaded the exact inline JSON Puzzle catalog");
-    }
-    assert.deepEqual(errors, []);
-    if (consumer) {
-      const primary = attachments.get(attachment.member);
-      assert.ok(primary);
-      const puzzle = await context.newPage();
-      await verifyPuzzleImport(puzzle, consumer, {
-        name: completed.suggestedFilename(), mimeType: "application/zip", buffer: bytes,
-      }, primary);
+      await verifyBlockCatalog(page, context);
     }
   } finally { await context.close(); }
 } finally { await browser.close(); }
+
+async function verifyBlockCatalog(page: Page, context: Awaited<ReturnType<typeof browser.newContext>>) {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  assert.ok((await page.goto(new URL("/block5d/", origin).href))?.ok());
+  const world = page.locator(`${selector}:visible`).first();
+  await world.locator("canvas").first().waitFor({ timeout: 45_000 });
+  await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
+  await page.locator("[data-semio-document-switch]").waitFor({ state: "hidden", timeout: 45_000 });
+
+  const importItem = await command(page, world, "openImportSnapshot", "Import");
+  await importItem.waitFor({ timeout: 15_000 });
+  await page.evaluate(() => {
+    const printed = new Set<string>();
+    new MutationObserver(() => {
+      for (const element of document.querySelectorAll('[role="alert"], [role="status"]')) {
+        const message = element.textContent?.trim() ?? "";
+        if (message && !printed.has(message)) {
+          printed.add(message);
+          console.info("puzzle-catalog-status", message);
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  page.on("console", message => {
+    if (message.text().startsWith("puzzle-catalog-status")) console.log(message.text());
+  });
+  await pickFile(page, importItem, {
+    name: "Bracket.block5d.json", mimeType: "application/json", buffer: Buffer.from(source, "utf8"),
+  });
+  try {
+    await page.waitForFunction(({ selector, id }) => {
+      const feed = document.querySelector(selector)?.getAttribute("data-vortices-json") ?? "[]";
+      return JSON.parse(feed).some((marker: { interactionId?: string }) => marker.interactionId === `grip:${id}`);
+    }, { selector, id: fixture.placement.gripId }, { timeout: 20_000 });
+  } catch (error) {
+    console.error(JSON.stringify({
+      visible: (await page.locator("body").innerText({ timeout: 2000 })).slice(-1800),
+      grips: await world.getAttribute("data-vortices-json"),
+      meshes: (await world.getAttribute("data-meshes-json"))?.slice(0, 1000),
+      errors,
+    }));
+    throw error;
+  }
+  await page.locator("[data-semio-document-switch]:visible, [data-semio-browser-document-opening]:visible").first()
+    .waitFor({ state: "hidden", timeout: 45_000 });
+  console.log("The editor loaded the shared signed-zero Block source through its file picker");
+  if (meshUrl) {
+    await page.waitForFunction(({ selector, meshUrl }) => {
+      return document.querySelector(selector)?.getAttribute("data-meshes-json")?.includes(meshUrl);
+    }, { selector, meshUrl }, { timeout: 20_000 });
+    console.log("The mounted Block world has the imported GLB representation");
+  }
+
+  const exportItem = await command(page, world, archiveMode ? "exportSnapshot" : fixture.download.actionId, archiveMode ? "Export" : fixture.download.actionLabel);
+  await exportItem.waitFor({ timeout: 15_000 });
+  const completed = archiveMode ? await exportCatalogFromTransfer(page, exportItem) : await (async () => {
+    assert.equal(await exportItem.getAttribute("aria-label"), fixture.download.actionLabel);
+    const download = page.waitForEvent("download", { timeout: 25_000 });
+    await exportItem.click();
+    return download;
+  })();
+  assert.equal(completed.suggestedFilename(), archiveMode ? fixture.bundle.filename : fixture.download.filename);
+  const stream = await completed.createReadStream();
+  assert.ok(stream);
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const bytes = Buffer.concat(chunks);
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  if (archiveMode) {
+    checkArchive(bytes);
+    console.log("Block 5D downloaded the ordered catalog and both original GLBs through Transfer");
+  } else {
+    assert.ok(bytes.length <= fixture.download.maximumBytes);
+    assert.deepEqual(JSON.parse(decoder.decode(bytes)), fixture.wire);
+    console.log("Block 5D downloaded the exact inline JSON Puzzle catalog");
+  }
+  assert.deepEqual(errors, []);
+  if (consumer) {
+    const puzzle = await context.newPage();
+    await verifyPuzzleImport(puzzle, consumer, {
+      name: completed.suggestedFilename(), mimeType: "application/zip", buffer: bytes,
+    });
+  }
+}

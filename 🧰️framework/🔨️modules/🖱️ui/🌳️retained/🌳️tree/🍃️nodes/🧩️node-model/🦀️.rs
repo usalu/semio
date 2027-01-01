@@ -192,7 +192,40 @@ impl Node {
 
     /// 🪞️ Carries a republished value into a released search line; `before` is the spec the field showed until now.
     pub fn follow_published_line(&mut self, before: &WidgetSpec) {
+        if matches!(&before.0, UiNode::Input(input) if input.commit.as_deref() == Some(ui_contract::UI_EXPECTED_VALUE_COMMIT)) && !matches!(&self.spec.0, UiNode::Input(_)) {
+            self.state.edit = None;
+            self.state.expected_edit_value = None;
+            self.state.expected_submitted_value = None;
+            self.state.submitted_edit = false;
+            return;
+        }
         let (UiNode::Input(before), UiNode::Input(now)) = (&before.0, &self.spec.0) else { return };
+        if before.commit.as_deref() == Some(ui_contract::UI_EXPECTED_VALUE_COMMIT) && (before.id != now.id || before.commit != now.commit || before.on_change != now.on_change) {
+            self.state.edit = None;
+            self.state.expected_edit_value = None;
+            self.state.expected_submitted_value = None;
+            self.state.submitted_edit = false;
+            return;
+        }
+        if now.commit.as_deref() == Some(ui_contract::UI_EXPECTED_VALUE_COMMIT) && self.state.submitted_edit && before.value != now.value {
+            let acknowledged = self.state.expected_submitted_value.as_ref().is_none_or(|value| match value {
+                semio_framework_value::DslValue::String(text) => text == &now.value,
+                value => value.as_f64().zip(now.value.trim().parse::<f64>().ok()).is_some_and(|(sent, published)| sent == published),
+            });
+            if acknowledged {
+                let text = match now.display_factor.filter(|_| now.input_kind == "number").zip(now.value.trim().parse::<f64>().ok()) {
+                    Some((_, stored)) => ui_contract::ui_number_display_text(stored, now.display_factor, now.precision),
+                    None => now.value.clone(),
+                };
+                if let Some(edit) = self.state.edit.as_mut() {
+                    edit.text = text;
+                    edit.caret = edit.text.len();
+                    edit.anchor = edit.caret;
+                }
+                self.state.expected_edit_value = Some(now.value.clone());
+                self.state.expected_submitted_value = None;
+            }
+        }
         if self.state.submitted_edit && before.value != now.value {
             self.release_line();
         }
@@ -208,6 +241,10 @@ impl Node {
 #[derive(Clone, Debug, Default)]
 pub struct WidgetState {
     pub edit: Option<EditState>,
+    /// 📌️ The stored value from which an opted-in draft was started.
+    pub expected_edit_value: Option<String>,
+    /// 📬️ Stored value awaiting publication after an opted-in Enter commit.
+    pub expected_submitted_value: Option<semio_framework_value::DslValue>,
     /// 📮️ Whether Enter submitted the current, unmodified draft during this focus session.
     pub submitted_edit: bool,
     /// 📅️ An open date popup's focused day (days since 1970-01-01); the shown month follows it. `None` while closed.

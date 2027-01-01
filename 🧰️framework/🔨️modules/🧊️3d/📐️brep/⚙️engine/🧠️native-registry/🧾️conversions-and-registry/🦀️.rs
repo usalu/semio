@@ -43,6 +43,46 @@ pub fn label_of_entity(body: &Body, entity: &Entity) -> Option<PersistentLabel> 
     }
 }
 
+/// 🌐️ Revision-bound ownership of a published transverse sphere difference.
+#[derive(Clone, Copy)]
+pub struct SphereCutOwnership { owner: usize, revision: u64, solid: SolidId, first_label: u64 }
+
+/// 🧵️ The analytic purpose of a published sphere-difference edge.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SphereCutEdge { Intersection, Seam, Pole }
+
+impl SphereCutOwnership {
+    /// 🧊️ Identifies the solid bound to this proof.
+    pub fn solid(&self) -> SolidId { self.solid }
+
+    fn source<'a>(&self, registry: &'a BrepRegistry, handle: &str) -> Option<semio_framework_3d_brep_representation::contract::SphericalCaps> {
+        if self.owner != std::ptr::from_ref(registry) as usize || self.revision != registry.shape_mutation_revision { return None; }
+        let (solid, SolidProvenance::SphericalCaps(shape, first)) = registry.preview_provenance(handle)? else { return None; };
+        (solid == self.solid && *first == self.first_label && !shape.is_disk(1) && shape.is_inward(1) && shape.band(0).2 && shape.band(1).2).then_some(*shape)
+    }
+
+    /// 🎨️ Reads the operand ordinal of an owned face label.
+    pub fn face_source(&self, registry: &BrepRegistry, handle: &str, label: u64) -> Option<u8> {
+        let shape = self.source(registry, handle)?;
+        let first = self.first_label.checked_add((shape.vertex_count() + shape.edge_count()) as u64)?;
+        match label.checked_sub(first)? { 0 => Some(0), 1 => Some(1), _ => None }
+    }
+
+    /// 🧵️ Distinguishes the physical intersection from parametrization edges.
+    pub fn edge_kind(&self, registry: &BrepRegistry, handle: &str, label: u64) -> Option<SphereCutEdge> {
+        let shape = self.source(registry, handle)?;
+        let first = self.first_label.checked_add(shape.vertex_count() as u64)?;
+        match label.checked_sub(first)? { 0 => Some(SphereCutEdge::Intersection), 1 | 3 => Some(SphereCutEdge::Seam), 2 | 4 => Some(SphereCutEdge::Pole), _ => None }
+    }
+
+    /// ⭕️ Reads the exact circle center, axis and radius from the retained analytic recipe.
+    pub fn intersection(&self, registry: &BrepRegistry, handle: &str) -> Option<([f64; 3], [f64; 3], f64)> {
+        let shape = self.source(registry, handle)?;
+        let frame = shape.rim_frame();
+        Some((frame.origin.to_array(), frame.z.to_array(), shape.rim_radius(false)))
+    }
+}
+
 impl BrepRegistry {
     /// 🏗️ Mints a handle deterministic in `(kind, entity's PersistentLabel)` — never a counter —
     /// so registering the *same* labelled entity again (e.g. two `deconstruct` calls on an
@@ -94,6 +134,13 @@ impl BrepRegistry {
             _=>None,
         }
     }
+    /// 🌐️ Binds a transverse two-sphere difference to this registry and shape revision.
+    pub fn live_sphere_cut_ownership(&self, handle: &str) -> Option<SphereCutOwnership> {
+        let (solid, SolidProvenance::SphericalCaps(shape, first_label)) = self.preview_provenance(handle)? else { return None; };
+        if shape.is_disk(1) || !shape.is_inward(1) || !shape.band(0).2 || !shape.band(1).2 { return None; }
+        Some(SphereCutOwnership { owner: std::ptr::from_ref(self) as usize, revision: self.shape_mutation_revision, solid, first_label: *first_label })
+    }
+
     /// 🔎️ Exposes the exact bore certificate only while the original native solid is live.
     pub fn live_bore_preview(&self, handle: &str) -> Option<(SolidId, BorePreviewSource)> {
         let (id,SolidProvenance::Bore(source))=self.preview_provenance(handle)? else {return None;};

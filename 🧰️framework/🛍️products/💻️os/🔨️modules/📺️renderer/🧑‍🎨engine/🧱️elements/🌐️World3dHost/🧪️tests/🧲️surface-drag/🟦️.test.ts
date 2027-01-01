@@ -24,7 +24,12 @@ for (const row of fixture.rays) test(row.name, async () => {
   scene.updateMatrixWorld(true);
   const origin = new Vector3(...row.origin), direction = new Vector3(...row.direction);
   const oracle = new Raycaster(origin, direction).intersectObject(mesh)[0];
+  const owner = new AbortController();
+  const cancelled = worldMarkerSurfaceHitV1(scene, { origin, direction }, null, owner.signal).ready();
+  owner.abort();
+  expect(await cancelled).toEqual([null]);
   const first = worldMarkerSurfaceHitV1(scene, { origin, direction }, null);
+  expect(first.share).toBe(0);
   await first.ready();
   const { hit, share } = worldMarkerSurfaceHitV1(scene, { origin, direction }, null);
   expect(share).toBe(1);
@@ -81,4 +86,26 @@ for (const row of fixture.fits) test(row.name, () => {
   const actual = worldMarkerFitBoundsV1(fixture.markers as never, new Set(row.ids), row.bounds as never);
   if (box.isEmpty()) return expect(actual).toBeNull();
   close(actual!.flat(), [...box.min.toArray(), ...box.max.toArray()]);
+});
+
+test("marker movement hits a surface placed far from world origin", async () => {
+  const shape = fixture.meshes[0]!.data;
+  const row = fixture.largeTranslation;
+  const geometry = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(shape.positions), 3)).setIndex(shape.indices);
+  const mesh = new Mesh(geometry, new MeshBasicMaterial({ side: DoubleSide }));
+  const root = new Group();
+  root.userData = { world3dInstanceRoot: true, world3dInstanceId: row.objectId };
+  root.position.fromArray(row.position);
+  root.add(mesh);
+  root.updateMatrixWorld(true);
+  const ray = new Raycaster(new Vector3(...row.origin), new Vector3(...row.direction));
+  const oracle = ray.intersectObject(mesh)[0];
+  expect(oracle!.distance).toBe(row.distance);
+  await worldMarkerSurfaceHitV1(root, ray.ray, null).ready();
+  const actual = worldMarkerSurfaceHitV1(root, ray.ray, null).hit;
+  expect(actual?.objectId).toBe(row.objectId);
+  close(actual!.position, oracle!.point.toArray());
+  close(actual!.normal, [0, 0, 1]);
+  mesh.material.dispose();
+  geometry.dispose();
 });

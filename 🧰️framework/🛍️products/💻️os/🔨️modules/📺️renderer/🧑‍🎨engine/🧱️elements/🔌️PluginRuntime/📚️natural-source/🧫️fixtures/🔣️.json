@@ -37,6 +37,10 @@
     {"name": "a declared code in German", "display": "media payload error on port `artifact:native`: model.file.no-elements", "locale": "de", "detail": "Die Datei nennt kein Element dieses Modells."},
     {"name": "words that are no code", "display": "media payload error on port `artifact:native`: the file is broken", "locale": "en", "detail": null}
   ],
+  "cancelRead": [
+    {"name":"first read", "readChunksBeforePause":0, "fillsWith":37, "controls":["prepare","begin","cancel"]},
+    {"name":"read after accepted pages", "readChunksBeforePause":1, "fillsWith":73, "controls":["prepare","begin","cancel"]}
+  ],
   "prepareLoan": [
     {"name":"late loan after cancellation","steps":[{"event":"prepare","result":"idle","abort":true},{"event":"wake","result":"accepted"},{"event":"cancel","result":"accepted"}],"completion":"cancelled"},
     {"name":"no loan under initial backpressure","steps":[{"event":"prepare","result":"retry"},{"event":"prepare","result":"accepted"},{"event":"begin","result":"accepted"},{"event":"page","result":"accepted"},{"event":"complete","result":"accepted"}],"completion":"completed"},

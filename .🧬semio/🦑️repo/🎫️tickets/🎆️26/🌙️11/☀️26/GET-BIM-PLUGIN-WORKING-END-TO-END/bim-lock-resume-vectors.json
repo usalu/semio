@@ -1,0 +1,34 @@
+{
+  "schema": "semio.bim.lock-resume-vectors/v1",
+  "run": {
+    "startedAtMs": 110,
+    "finishedAtMs": 150
+  },
+  "cases": [
+    {
+      "mtime": 109,
+      "baseMatches": false,
+      "accepted": false
+    },
+    {
+      "mtime": 109,
+      "baseMatches": true,
+      "accepted": true
+    },
+    {
+      "mtime": 110,
+      "baseMatches": false,
+      "accepted": true
+    },
+    {
+      "mtime": 150,
+      "baseMatches": false,
+      "accepted": true
+    },
+    {
+      "mtime": 151,
+      "baseMatches": true,
+      "accepted": false
+    }
+  ]
+}

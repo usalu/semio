@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { validatePreviewBaselinePinV1, validateReleasePinV1, verifyDrawReleaseEntryV1 } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🔒️release-pin.mjs";
+import { observeDrawLaunchV1, validatePreviewBaselinePinV1, validateReleasePinV1, verifyDrawReleaseDocumentV1, verifyDrawReleaseEntryV1 } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🔒️release-pin.mjs";
 
 function pagesPinValidator(origin, pin) {
  if (!pin.previewUpgradeBaseline) return validateReleasePinV1;
@@ -35,7 +35,7 @@ export async function verifyPagesBootPinV1(response,origin,pin,phase){
  try {
   const validate=pagesPinValidator(origin,pin);
   if (!response.ok()) throw Error(`HTTP ${response.status()}`);
-  assert.equal(response.request().redirectedFrom(),null,"redirect refused");
+  assert(response.request().redirectedFrom() === null, "redirect refused");
   let manifest;
   if(pin.manifestSha256===undefined)manifest=await response.json();
   else {
@@ -50,20 +50,32 @@ export async function verifyPagesBootPinV1(response,origin,pin,phase){
 
 export { verifyDrawReleaseEntryV1 as verifyPagesEntryV1 };
 
-/** 🧭️ Pins both the manifest and executable entry observed during browser navigation. */
-export async function navigatePagesReleaseV1(page, origin, pin, phase) {
+async function observePagesLaunch(page, origin, pin, phase, action) {
  const manifestUrl = new URL("semio-release.json", origin).href;
- const entryUrl = new URL(pin.entry, origin).href;
  try {
-  const [manifestResponse, entryResponse, navigation] = await Promise.all([
-   page.waitForResponse(response => response.url() === manifestUrl, { timeout: 90000 }),
-   page.waitForResponse(response => response.url() === entryUrl, { timeout: 90000 }),
-   page.goto(origin, { waitUntil: "domcontentloaded", timeout: 90000 }),
-  ]);
+  const { navigation, manifestResponse, entryResponse } = await observeDrawLaunchV1(page, manifestUrl, pin.entry, action);
   const manifest = await verifyPagesBootPinV1(manifestResponse, origin, pin, phase);
-  await verifyPagesEntryV1(entryResponse, origin, manifest);
+  await Promise.all([
+   verifyDrawReleaseDocumentV1(navigation, manifest),
+   verifyDrawReleaseEntryV1(entryResponse, origin, manifest),
+  ]);
   return { navigation, manifest };
  } catch (error) {
   throw new Error(`[${phase}] release launch at ${origin}: ${error.message}`, { cause: error });
  }
+}
+
+/** 🧭️ Pins the document and its own boot requests during browser navigation. */
+export function navigatePagesReleaseV1(page, origin, pin, phase) {
+ return observePagesLaunch(page, origin, pin, phase, () => page.goto(origin, { waitUntil: "domcontentloaded", timeout: 90000 }));
+}
+
+/** ♻️ Pins the new document and its own boot requests during a full reload, including offline restores. */
+export function reloadPagesReleaseV1(page, origin, pin, phase) {
+ return observePagesLaunch(page, origin, pin, phase, () => page.reload({ waitUntil: "domcontentloaded", timeout: 90000 }));
+}
+
+/** 🔄️ Pins the document and its own boot requests after the update action. */
+export function observePagesUpgradeV1(page, origin, pin, action) {
+ return observePagesLaunch(page, origin, pin, "upgrade", action);
 }

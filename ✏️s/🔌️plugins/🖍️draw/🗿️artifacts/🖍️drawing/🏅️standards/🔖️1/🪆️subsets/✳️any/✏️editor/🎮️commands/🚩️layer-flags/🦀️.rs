@@ -31,7 +31,3 @@ pub fn toggle_layer_flag(document: &DrawingSnapshot, ids: &[String], flag: Layer
         })
         .collect()
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

@@ -64,6 +64,20 @@ describe("accepted browser media authority", () => {
     for (const packet of [[slot()], [], [{ ...slot(), occluded: true, clip: { ...slot().clip, width: 0 } }], [{ ...slot(), windowId: "🎬".repeat(512) }], [{ ...slot(), windowId: "🎬".repeat(513) }], Array.from({ length: 33 }, (_, i) => slot(String(i))), [{ ...slot(), extra: true }], [{ ...slot(), rect: { x: 0, y: 0, width: -1, height: 10 } }]]) {
       expect(validate(packet)).toBe((() => { try { parsePresentedMediaSlots(packet); return true; } catch { return false; } })());
     }
+    const scope = JSON.parse(readFileSync(resolve(testDirectory, "../../../../🔌️plugin/🪟️window-kits/🎬️media/🧬️contract/window-scope.fixture.json"), "utf8"));
+    for (const [accepted, cases] of [[true, scope.valid], [false, scope.invalid]] as const) for (const value of cases) {
+      const sample = slot();
+      const scoped = { ...sample, props: { ...sample.props, resource: { ...sample.props.resource!, windowConfigGeneration: value } } };
+      expect(validate([scoped])).toBe(accepted);
+      expect((() => { try { parsePresentedMediaSlots([scoped]); return true; } catch { return false; } })()).toBe(accepted);
+    }
+    for (const field of ["revision", "generation"] as const) {
+      const sample = slot();
+      const resource = { ...sample.props.resource!, [field]: "1\n" };
+      const props = { ...sample.props, ...(field === "revision" ? { revision: "1\n" } : {}), resource };
+      expect(validate([{ ...sample, props }])).toBe(false);
+      expect(() => parsePresentedMediaSlots([{ ...sample, props }])).toThrow();
+    }
     expect(() => parsePresentedMediaSlots([{ ...slot(), parentDocumentId: "foreign" }])).toThrow("browser-media.owner");
     expect(() => parsePresentedMediaSlots([slot(), slot()])).toThrow("browser-media.geometry");
     expect(() => parsePresentedMediaSlots([{ ...slot(), props: { ...slot().props, labels: Object.fromEntries(Object.keys(slot().props.labels).map((key) => [key, "x".repeat(5000)])) } }])).toThrow("browser-media.capacity");
@@ -83,6 +97,20 @@ describe("accepted browser media authority", () => {
     }
     await registry.close();
     expect(calls).toEqual(vector.expected);
+  });
+  it("retires a slot when its committed window configuration changes", async () => {
+    const scope = JSON.parse(readFileSync(resolve(testDirectory, "../../../../🔌️plugin/🪟️window-kits/🎬️media/🧬️contract/window-scope.fixture.json"), "utf8"));
+    const calls: string[] = [];
+    const base = slot();
+    const scoped = { ...base, windowId: scope.windowId, props: { ...base.props, resource: { ...base.props.resource!, windowConfigGeneration: scope.windowConfigGeneration } } };
+    const submitted: unknown[][] = [];
+    const registry = new BrowserMediaRegistry(() => ({ ...port("running", calls), submitMediaExport: async (...args: Parameters<MediaTransportPort["submitMediaExport"]>) => { submitted.push(args); calls.push("submit"); return handle; } }));
+    registry.accept([scoped]);
+    await registry.execute(command("submit"));
+    expect(submitted).toEqual([[17, "playback:out", "document-7", handle.base_revision, 17, scope.windowId, BigInt(scope.windowConfigGeneration)]]);
+    registry.accept([{ ...scoped, props: { ...scoped.props, resource: { ...scoped.props.resource, windowConfigGeneration: "2" } } }]);
+    await registry.close();
+    expect(calls).toEqual(["submit", "poll", "cancel"]);
   });
   it("refuses candidate, retired, forged owner and foreign operation handles", async () => {
     const calls: string[] = [];
@@ -148,6 +176,15 @@ describe("accepted browser media authority", () => {
     await expect(pending).rejects.toThrow("retired");
     await registry.close();
     expect(calls).toEqual(["submit", "poll", "cancel"]);
+  });
+  it("encodes scoped playback in the existing v29 media port", async () => {
+    const scope = JSON.parse(readFileSync(resolve(testDirectory, "../../../../🔌️plugin/🪟️window-kits/🎬️media/🧬️contract/window-scope.fixture.json"), "utf8"));
+    const submitted: unknown[][] = [];
+    const frames = { submitMediaExport: async (...args: unknown[]) => { submitted.push(args); return [{ MediaExportSubmitted: { handle, in_reply_to: 1n } }]; } };
+    const adapter = mediaTransportPort(() => frames as never);
+    await adapter.submitMediaExport(17, "playback:out", "document-7", handle.base_revision, 17, scope.windowId, BigInt(scope.windowConfigGeneration));
+    expect(submitted).toEqual([[`playback:out#window-config=${scope.windowConfigGeneration}:${scope.windowId}`, "document-7", handle.base_revision, null, 17]]);
+    await expect(adapter.submitMediaExport(17, "playback:out", "document-7", handle.base_revision, 17, scope.windowId)).rejects.toThrow("window-scope");
   });
   it("uses the same channel adapter and strict Done reply as React", async () => {
     const frames = { submitMediaExport: async () => [{ MediaExportSubmitted: { handle, in_reply_to: 1n } }], pollMediaExport: async () => [{ MediaExportStatus: { handle, in_reply_to: 1n, state: "complete", applied_progress: 0n, checkpoint_available: false, detail: "", descriptor: [1], mime_type: "audio/wav", total_bytes: 4n } }], cancelMediaExport: async () => [], takeMediaExportChunk: async () => [{ MediaExportChunk: { handle, in_reply_to: 1n, data: fixture.bytes, terminal: true } }] };

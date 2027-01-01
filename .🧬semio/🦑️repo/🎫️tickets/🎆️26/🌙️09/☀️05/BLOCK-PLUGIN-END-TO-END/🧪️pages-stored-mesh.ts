@@ -15,17 +15,19 @@ import { exportCatalogFromTransfer } from "./🧪️catalog-transfer-download.ts
 import { largeObjCatalogFixture, verifyLargeObjCatalogGlb } from "./🧪️obj-large-fixture.ts";
 
 const meshVariant = process.env.SEMIO_STORED_MESH_VARIANT ?? "";
-assert.ok(meshVariant === "" || meshVariant === "textured-obj");
+assert.ok(meshVariant === "" || meshVariant === "textured-obj" || meshVariant === "large-catalog");
 const obj = meshVariant === "textured-obj" ? await largeObjCatalogFixture() : undefined;
 
-const vertexCount = fixture.columns * fixture.rows * 3;
+const columns = meshVariant === "large-catalog" ? 300 : fixture.columns;
+const rows = meshVariant === "large-catalog" ? 300 : fixture.rows;
+const vertexCount = columns * rows * 3;
 const componentCount = vertexCount * 3;
 
 function modelBytes(): Buffer {
   const positions = Buffer.alloc(componentCount * Float32Array.BYTES_PER_ELEMENT);
   let offset = 0;
-  for (let y = 0; y < fixture.rows; y++) {
-    for (let x = 0; x < fixture.columns; x++) {
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < columns; x++) {
       const z = (x + y) % 4;
       for (const component of [x, y, z, x + 0.5, y, z, x, y + 0.5, z]) {
         offset = positions.writeFloatLE(component, offset);
@@ -38,7 +40,7 @@ function modelBytes(): Buffer {
     bufferViews: [{ buffer: 0, byteLength: positions.length, target: 34962 }],
     accessors: [{
       bufferView: 0, componentType: 5126, count: vertexCount, type: "VEC3",
-      min: [0, 0, 0], max: [fixture.columns - 0.5, fixture.rows - 0.5, 3],
+      min: [0, 0, 0], max: [columns - 0.5, rows - 0.5, 3],
     }],
     meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
     nodes: [{ mesh: 0 }], scenes: [{ nodes: [0] }], scene: 0,
@@ -66,8 +68,8 @@ async function inspectGeometry(bytes: ArrayBuffer) {
   const index = (meshes[0] as Mesh).geometry.index;
   assert.equal(index?.count ?? position.count, vertexCount);
   let vertex = 0;
-  for (let y = 0; y < fixture.rows; y++) {
-    for (let x = 0; x < fixture.columns; x++) {
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < columns; x++) {
       const z = (x + y) % 4;
       for (const [px, py, pz] of [[x, y, z], [x + 0.5, y, z], [x, y + 0.5, z]]) {
         const positionIndex = index?.getX(vertex) ?? vertex;
@@ -132,6 +134,7 @@ async function catalogSource(route: BlockRoute): Promise<FilePick> {
 function checkCatalogArchive(file: FilePick, route: BlockRoute, expected: Uint8Array) {
   assert.match(file.name, /\.puzzle-catalog\.zip$/);
   assert.ok(file.buffer.length <= 16 * 1024 * 1024);
+  if (meshVariant === "large-catalog") assert.ok(file.buffer.length > 3 * 1024 * 1024);
   const members = unzipSync(file.buffer);
   const member = fixture.catalog.member;
   assert.deepEqual(Object.keys(members).sort(), ["catalog.json", member].sort());
@@ -397,22 +400,23 @@ async function consumeCatalog(page: Page, reader: Page, model: Buffer, origin: U
 
 const input = obj?.bytes ?? modelBytes();
 assert.ok(input.length >= fixture.minimumBytes);
+if (meshVariant === "large-catalog") assert.ok(input.length > 3 * 1024 * 1024);
 await inspectGeometry(Uint8Array.from(input).buffer);
 const expected = referenceOf(input);
 if (process.argv[2] === "--fixture-only") {
   const output = process.argv[3];
   if (output) await writeFile(output, input);
-  for (const route of fixture.routes as BlockRoute[]) await localPuzzleCatalogOracle(route, input);
-  console.log(JSON.stringify({ meshBytes: input.length, vertexCount: obj ? undefined : vertexCount, reference: expected, independentLoader: obj ? "glTF-Transform" : "three", catalogChecks: ["block3d", "block5d"] }));
+  for (const route of meshVariant === "large-catalog" ? ["block5d"] as BlockRoute[] : fixture.routes as BlockRoute[]) await localPuzzleCatalogOracle(route, input);
+  console.log(JSON.stringify({ meshBytes: input.length, vertexCount: obj ? undefined : vertexCount, reference: expected, independentLoader: obj ? "glTF-Transform" : "three", catalogChecks: meshVariant === "large-catalog" ? ["block5d"] : ["block3d", "block5d"] }));
   process.exit(0);
 }
 
 const origin = new URL(process.argv[2] ?? "");
 assert.equal(origin.hostname, "127.0.0.1");
-const consumers = process.env.SEMIO_STORED_MESH_PUZZLE3D || process.env.SEMIO_STORED_MESH_PUZZLE5D ? {
-  block3d: new URL(process.env.SEMIO_STORED_MESH_PUZZLE3D ?? ""),
-  block5d: new URL(process.env.SEMIO_STORED_MESH_PUZZLE5D ?? ""),
-} : undefined;
+const consumers: Partial<Record<BlockRoute, URL>> = {};
+if (process.env.SEMIO_STORED_MESH_PUZZLE3D) consumers.block3d = new URL(process.env.SEMIO_STORED_MESH_PUZZLE3D);
+if (process.env.SEMIO_STORED_MESH_PUZZLE5D) consumers.block5d = new URL(process.env.SEMIO_STORED_MESH_PUZZLE5D);
+if (meshVariant === "large-catalog") assert.ok(consumers.block5d, "large catalog requires the separate Puzzle5D origin");
 for (const consumer of Object.values(consumers ?? {})) {
   assert.equal(consumer.hostname, "127.0.0.1");
   assert.notEqual(consumer.origin, origin.origin, "The Puzzle adopter must have separate origin storage");
@@ -420,7 +424,7 @@ for (const consumer of Object.values(consumers ?? {})) {
 const browser = await chromium.launch({ channel: process.argv[3] });
 const failures: unknown[] = [];
 try {
-  for (const route of fixture.routes as BlockRoute[]) {
+  for (const route of meshVariant === "large-catalog" ? ["block5d"] as BlockRoute[] : fixture.routes as BlockRoute[]) {
     const writer = await browser.newContext({ locale: "en-US", acceptDownloads: true, viewport: { width: 1440, height: 900 } });
     const reader = await browser.newContext({ locale: "en-US", acceptDownloads: true, viewport: { width: 1440, height: 900 } });
     try {
@@ -428,7 +432,7 @@ try {
       const page = await writer.newPage();
       page.on("pageerror", error => errors.push(error.message));
       const world = await ready(page, origin, route);
-      if (consumers) await chooseFile(page, await command(page, world, "Import", "openImportSnapshot"), await catalogSource(route));
+      if (consumers[route]) await chooseFile(page, await command(page, world, "Import", "openImportSnapshot"), await catalogSource(route));
       await chooseFile(page, await command(page, world, "Import Mesh", fixture.catalog.publicPicker), obj?.picks ?? {
         name: fixture.file, mimeType: "model/gltf-binary", buffer: input,
       });
@@ -454,7 +458,7 @@ try {
       await reopened.reload({ waitUntil: "domcontentloaded" });
       assert.deepEqual(await storedMesh(reopened, freshWorld, mesh.url), mesh);
       let catalogBytes: number | undefined;
-      if (consumers) {
+      if (consumers[route]) {
         const catalog = await download(reopened, freshWorld, "Export", "exportSnapshot");
         checkCatalogArchive(catalog, route, input);
         catalogBytes = catalog.buffer.length;
@@ -464,7 +468,7 @@ try {
           const puzzle = await consumer.newPage();
           const restoredPuzzle = await freshConsumer.newPage();
           for (const browserPage of [puzzle, restoredPuzzle]) browserPage.on("pageerror", error => errors.push(error.message));
-          await consumeCatalog(puzzle, restoredPuzzle, input, consumers[route], route, catalog, mesh.url, hashes);
+          await consumeCatalog(puzzle, restoredPuzzle, input, consumers[route]!, route, catalog, mesh.url, hashes);
         } finally {
           await Promise.all([consumer.close(), freshConsumer.close()]);
         }

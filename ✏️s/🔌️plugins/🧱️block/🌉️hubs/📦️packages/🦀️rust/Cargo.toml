@@ -16,11 +16,12 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-brep = ["dep:semio-framework-job", "dep:semio-framework-mesh-engine", "dep:semio-os-channel", "dep:semio-os-store-text-io", "dep:semio-os-store-space", "dep:semio-os-store-envelope", "dep:semio-os-spr", "dep:semio-s-artifact-stdio-binary-snapshot", "dep:semio-s-artifact-stdio-semio-brep-schema", "dep:semio-s-artifact-stdio-semio-brep-snapshot", "semio-s-artifact-stdio-semio-brep-schema/owned-receiving", "dep:semio-framework-3d-brep-representation", "dep:semio-framework-3d-brep-tessellation"]
-brep-picker = ["brep", "dep:semio-plugin"]
-mesh = ["dep:semio-framework-async", "dep:semio-framework-io-base64", "dep:semio-plugin", "dep:semio-s-artifact-stdio-gltf-model", "dep:semio-s-artifact-stdio-semio-mesh", "dep:semio-s-artifact-stdio-semio-mesh-export", "dep:semio-s-artifact-stdio-semio-mesh-import"]
+brep = ["dep:semio-s-stdio-brep-preview"]
+brep-picker = ["brep", "semio-s-stdio-brep-preview/brep-picker"]
+mesh = ["semio-s-stdio-brep-preview?/mesh", "dep:semio-framework-async", "dep:semio-framework-io-base64", "dep:semio-plugin", "dep:semio-s-artifact-stdio-gltf-model", "dep:semio-s-artifact-stdio-semio-mesh", "dep:semio-s-artifact-stdio-semio-mesh-export", "dep:semio-s-artifact-stdio-semio-mesh-import"]
 
 [dependencies]
+semio-s-stdio-brep-preview = { path = "../../../../🗄️stdio/🌉️brep/📦️packages/🦀️rust", optional = true }
 semio-framework-job = { path = "../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", optional = true }
 semio-framework-mesh-engine = { path = "../../../../../../🧰️framework/🔨️modules/🏗️mesh-engine/📦️packages/🦀️rust", optional = true }
 semio-framework-artifact-reference = { workspace = true }
@@ -61,6 +62,7 @@ semio-os-channel = { path = "../../../../../../🧰️framework/🛍️products/
 
 [dev-dependencies]
 semio-framework-job = { path = "../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-stdio-semio-brep-schema = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📦️packages/🦀️rust", features = ["testkit"] }
 gltf = { version = "1", default-features = false, features = ["utils"] }
 serde_json = "1"
 

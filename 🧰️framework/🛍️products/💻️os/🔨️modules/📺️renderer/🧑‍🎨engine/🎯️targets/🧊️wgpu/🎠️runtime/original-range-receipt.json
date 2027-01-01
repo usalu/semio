@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "name": "same held source",
+      "accepted": true
+    },
+    {
+      "name": "foreign turn identity",
+      "operation": 20,
+      "accepted": false
+    },
+    {
+      "name": "replaced turn generation",
+      "generation": 2,
+      "accepted": false
+    },
+    {
+      "name": "replaced dispatch epoch",
+      "epoch": 5,
+      "accepted": false
+    },
+    {
+      "name": "unrelated clock",
+      "clock": 9,
+      "accepted": false
+    },
+    {
+      "name": "source deadline widened",
+      "sourceDeadline": 2002,
+      "accepted": false
+    },
+    {
+      "name": "quote deadline widened",
+      "deadline": 2002,
+      "accepted": false
+    },
+    {
+      "name": "empty receiver sequence",
+      "sequence": 0,
+      "accepted": false
+    },
+    {
+      "name": "child grant widened",
+      "checkoutBytes": 1001,
+      "accepted": false
+    },
+    {
+      "name": "remaining receiver bytes widened",
+      "receiverBytes": 601,
+      "accepted": false
+    },
+    {
+      "name": "remaining fuel widened",
+      "receiverFuel": 91,
+      "accepted": false
+    },
+    {
+      "name": "spent beyond held input",
+      "spentBytes": 801,
+      "accepted": false
+    },
+    {
+      "name": "time bound removed",
+      "deadline": 0,
+      "accepted": false
+    }
+  ]
+}

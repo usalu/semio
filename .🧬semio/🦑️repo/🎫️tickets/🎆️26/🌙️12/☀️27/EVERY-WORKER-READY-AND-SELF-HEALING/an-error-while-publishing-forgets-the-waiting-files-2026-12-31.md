@@ -35,3 +35,7 @@ Which file was not found, and what happened on g1-m21 at 20:37 (log out of reach
 ## Cure (proposal)
 
 Take a path out only when its publishing has ended; on an error put the whole window back and leave out the path that failed, so that one missing file does not stop the others. One test: a window with a file that vanishes between listing and reading.
+
+## g1-m11 (22:55): do not switch its sync on yet
+
+It sent 14 files at 22:38:56 to 22:39:01 before my guard switched it off. They go back on live (decided about 22:50, stage `g1-m11-fourteen-back-stage`). Before `sync-on` those 14 must be protected on that Mac: `~/.local/share/semio/own-texts-secured/g1-m11/PROTECT-THESE-14-BEFORE-SYNC-ON.json`.

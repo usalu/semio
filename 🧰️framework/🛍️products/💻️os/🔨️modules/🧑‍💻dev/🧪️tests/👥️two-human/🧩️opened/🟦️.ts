@@ -23,12 +23,13 @@ export type OpenedCheckV1 = Readonly<{ id: string; status: "passed" | "failed" |
 export type OpenedPhaseV1 = "editor" | "viewer" | "cold";
 export type OpenedPhaseCheckV1 = OpenedCheckV1 & Readonly<{ phase: OpenedPhaseV1; spaceId: string; documentId: string; expectedActors: Readonly<{ a: "editor"; b: "editor" | "viewer" }> }>;
 
-/** 🪟 Requires both visible surfaces to own the same artifact and excludes a conflicting B editor. */
+/** 🪟 Requires both visible surfaces to own the same artifact with their expected roles. */
 function openedScopeV1(a: readonly Readonly<{ role: string; space: string; document: string; visible: boolean; instance: string; window: string }>[], b: typeof a, space: string, document: string, role: "viewer" | "editor"): boolean {
   const scoped = (row: typeof a[number]) => row.visible && row.space === space && row.document === document;
   const owned = (row: typeof a[number], role: string) => row.role === role && !!row.instance.trim() && !!row.window.trim();
-  const scopedB = b.filter(scoped);
-  return !!space.trim() && !!document.trim() && a.some(row => scoped(row) && owned(row, "editor")) && scopedB.length > 0 && scopedB.every(row => owned(row, role));
+  const scopedA = a.filter(scoped), scopedB = b.filter(scoped);
+  return !!space.trim() && !!document.trim() && scopedA.length > 0 && scopedB.length > 0
+    && scopedA.every(row => owned(row, "editor")) && scopedB.every(row => owned(row, role));
 }
 
 /** 👁️ Requires B's scoped surfaces to be viewer surfaces. */

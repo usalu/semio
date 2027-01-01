@@ -1,0 +1,20 @@
+{
+ "gib": 1073741824,
+ "verdicts": [
+  {"id": "empty", "capacityGib": 48, "declaredGib": 96, "entries": [], "mounted": [], "use": "free", "verdict": "born"},
+  {"id": "no-folder", "capacityGib": 48, "declaredGib": 96, "entries": null, "mounted": null, "use": "free", "verdict": "born"},
+  {"id": "empty-mount-folder", "capacityGib": 48, "declaredGib": 96, "entries": ["m"], "mounted": [], "use": "free", "verdict": "born"},
+  {"id": "smallest", "capacityGib": 8, "declaredGib": 96, "entries": [], "mounted": [], "use": "free", "verdict": "born"},
+  {"id": "largest", "capacityGib": 96, "declaredGib": 96, "entries": [], "mounted": [], "use": "free", "verdict": "born"},
+  {"id": "too-small", "capacityGib": 7, "declaredGib": 96, "entries": [], "mounted": [], "use": "free", "verdict": "capacity"},
+  {"id": "too-large", "capacityGib": 97, "declaredGib": 96, "entries": [], "mounted": [], "use": "free", "verdict": "capacity"},
+  {"id": "not-whole", "capacityGib": 48.5, "declaredGib": 96, "entries": [], "mounted": [], "use": "free", "verdict": "capacity"},
+  {"id": "born-already", "capacityGib": 48, "declaredGib": 96, "entries": ["fixed.dir", "image.json", "m", "v"], "mounted": [], "use": "free", "verdict": "receipt"},
+  {"id": "backing-without-receipt", "capacityGib": 48, "declaredGib": 96, "entries": ["fixed.dmg", "m"], "mounted": [], "use": "free", "verdict": "receipt"},
+  {"id": "lanes-inside", "capacityGib": 48, "declaredGib": 96, "entries": ["m"], "mounted": ["u"], "use": "free", "verdict": "content"},
+  {"id": "stray-entry", "capacityGib": 48, "declaredGib": 96, "entries": ["m", "notes"], "mounted": [], "use": "free", "verdict": "content"},
+  {"id": "somebody-works", "capacityGib": 48, "declaredGib": 96, "entries": ["m"], "mounted": [], "use": "in-use", "verdict": "in-use"},
+  {"id": "not-known", "capacityGib": 48, "declaredGib": 96, "entries": ["m"], "mounted": [], "use": "unknown", "verdict": "unknown"},
+  {"id": "content-before-use", "capacityGib": 48, "declaredGib": 96, "entries": ["m"], "mounted": ["cargo"], "use": "in-use", "verdict": "content"}
+ ]
+}

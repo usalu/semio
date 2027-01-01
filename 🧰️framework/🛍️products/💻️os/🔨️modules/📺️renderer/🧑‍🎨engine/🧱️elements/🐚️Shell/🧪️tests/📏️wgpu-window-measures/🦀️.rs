@@ -234,3 +234,13 @@ fn window_measures_overlay_paints_and_dispatches_every_gesture_like_react() {
     }
     caller.finish();
 }
+
+#[test]
+fn window_measure_action_is_a_momentary_button() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let measure: WindowMeasure = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📏️window-measures/🎬️action.json")).expect("action fixture");
+    let records = window_measures_overlay_records("window", &[measure], None).unwrap().unwrap();
+    let button = records.iter().find(|record| record.key.as_str() == "window/previous").expect("action control");
+    assert!(matches!(button.component, ui_contract::Component::Button(_)));
+    assert!(serde_json::to_string(&button.bindings).unwrap().contains("activate"));
+}

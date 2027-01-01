@@ -3,6 +3,73 @@ use crate::model::*;
 use crate::schedule::ScheduleId;
 
 #[test]
+fn direct_build_refuses_rejected_backing_even_after_completion() {
+    let model = crate::model::test_model_single_zone();
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../backing-refusal.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let mut saved = serde_json::to_value(PrecomputeBuilder::new(60, 60)).unwrap();
+        saved["stage"] = case["stage"].clone();
+        match case["faultSource"].as_str().unwrap() {
+            "builder" => saved["backing_rejected"] = true.into(),
+            "zoneTable" => saved["output"]["zone_geometry"]["faulted"] = true.into(),
+            _ => unreachable!(),
+        }
+        let builder: PrecomputeBuilder = serde_json::from_value(saved).unwrap();
+        let refusal = PrecomputedModel::build_with_builder(&model, builder).unwrap_err();
+        assert_eq!(refusal.rule.id(), case["expected"].as_str().unwrap());
+        assert_eq!(refusal.entity, 0);
+    }
+}
+
+#[test]
+fn wall_basis_uses_gross_qualifying_surfaces_in_direct_and_funded_precompute() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../wall-basis.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let mut model = crate::model::test_model_single_zone();
+        model.surfaces[0].class = match case["class"].as_str().unwrap() {
+            "ExteriorWall" => SurfaceClass::ExteriorWall, "InteriorWall" => SurfaceClass::InteriorWall,
+            "Roof" => SurfaceClass::Roof, "Floor" => SurfaceClass::Floor, _ => unreachable!(),
+        };
+        model.surfaces[0].outside_boundary_condition = match case["boundary"].as_str().unwrap() {
+            "OutdoorAir" => OutsideBoundary::OutdoorAir, "Ground" => OutsideBoundary::Ground, _ => unreachable!(),
+        };
+        if case["opening"].as_bool().unwrap() {
+            model.fenestrations.push(Fenestration {
+                id: EntityId(31), name: "window".into(), surface_id: EntityId(30),
+                u_value_w_m2k: 2.0, shgc: 0.5, vlt: 0.5, area_m2: 1.0, height_m: 1.0, sill_height_m: 1.0,
+                frame_conductance_w_k: 0.0, divider_conductance_w_k: 0.0, overhang_depth_m: 0.0,
+                overhang_offset_m: 0.0, fin_depth_m: 0.0, fin_offset_m: 0.0, glazing_construction_id: None,
+                vertices_m: vec![[1.,0.,1.],[2.,0.,1.],[2.,0.,2.],[1.,0.,2.]],
+            });
+        }
+        let direct = PrecomputedModel::build(&model, 60, 60).unwrap();
+        let mut surfaces = FixedTable::default();
+        surfaces.admit(1).unwrap();
+        surfaces.insert(EntityId(30), 30.0).unwrap();
+        let mut windows = FixedTable::default();
+        windows.admit(model.fenestrations.len()).unwrap();
+        if !model.fenestrations.is_empty() { windows.insert(EntityId(31), 1.0).unwrap(); }
+        let mut builder = PrecomputeBuilder::new(60, 60);
+        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: usize::MAX, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX };
+        for _ in 0..10_000 {
+            if builder.is_complete() { break; }
+            builder.step_with_geometry_funded(&model, &surfaces, &windows, grant).unwrap();
+        }
+        assert!(builder.is_complete());
+        assert!(!builder.backing_rejected());
+        let paid = builder.finish();
+        for pre in [&direct, &paid] {
+            if case["opening"].as_bool().unwrap() {
+                assert!((pre.surfaces.get(&EntityId(30)).unwrap().area_m2 - 29.0).abs() < 1e-9);
+            }
+            let zone = pre.zone_geometry.get(&EntityId(1)).unwrap();
+            assert!((zone.exterior_wall_area_m2 - case["wall"].as_f64().unwrap()).abs() < 1e-9, "{}", case["name"]);
+            assert!((zone.exterior_area_m2 - case["exterior"].as_f64().unwrap()).abs() < 1e-9, "{}", case["name"]);
+        }
+    }
+}
+
+#[test]
 fn precompute_builds_surface_chains() {
     let model = crate::model::test_model_single_zone();
     let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");

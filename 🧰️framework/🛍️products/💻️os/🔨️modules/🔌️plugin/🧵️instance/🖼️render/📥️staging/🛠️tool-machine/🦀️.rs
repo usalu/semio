@@ -76,6 +76,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// 🎟️ Admits the dispatch's original window gesture into a fixed runtime slot and a strong-only capture, both born inside one original effect of the caller's turn that is charged exactly its receipt.
     /// Completed decisions retain their slot until physical maintenance; occupied slots preserve the refused admission.
     pub fn admit_gesture_slot(&mut self,operation:u64,base:&[u8;32],meta:&ActionMeta,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<(GestureCapture<A::Mutation>,RetainedCloneProgress),Fault>{
+        let extra=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<u64>(),..Default::default()};
+        let grant=effect.grant();
+        if !extra.fits(grant){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"gesture admission epoch is not funded").into_fault())}
+        let next_epoch=self.tool_machines.gesture_admission_epoch.checked_add(1).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"gesture admission epoch exhausted").into_fault())?;
         let index=self.tool_machines.gesture_operations.iter().position(Option::is_none);
         let available=index.is_some()&&!self.tool_machines.gesture_operations.iter().flatten().any(|original|original.operation==operation);
         let view=meta.view_state.as_deref();
@@ -89,6 +93,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let closed=self.tool_machines.gestures.closed(&window).map(str::to_string);
         let(mut birth,mut slot,mut published,mut issued)=(None,Some(GestureSlot::of(window,base_revision,open,closed)),None,None);
         let unfunded=||ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original gesture admission is not funded");
+        let mut body=grant;body.maximum_items-=1;body.maximum_copy_bytes-=std::mem::size_of::<u64>();
+        let work=effect.remaining_work_units().map_err(|error|error.into_fault())?;
+        let mut body_effect=effect.reborrow(body,work).map_err(|error|error.into_fault())?;
+        let effect=&mut body_effect;
         let ran=(||->Result<RetainedCloneProgress,ValueError>{
             let reserved=reserve_live::<A::Mutation>(available,&mut birth,effect).result?.progress();
             let backing=birth.as_mut().ok_or_else(unfunded)?;
@@ -97,9 +105,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             reserved.checked_add(published_step)?.checked_add(issue_live(&mut published,operation,&mut issued,effect).result?.progress())
         })();
         if ran.is_err(){if let Some(backing)=birth.as_mut(){let _=backing.close_step(4096,effect);}}
-        let progress=ran.map_err(|error|error.into_fault())?;
+        let progress=ran.and_then(|progress|progress.checked_add(extra)).map_err(|error|error.into_fault())?;
         let(original,capture)=issued.ok_or_else(||unfunded().into_fault())?;
         self.tool_machines.gesture_operations[index.expect("original fixed gesture slot was reserved")]=Some(original);
+        self.tool_machines.gesture_admission_epoch=next_epoch;
         Ok((capture,progress))
     }
 

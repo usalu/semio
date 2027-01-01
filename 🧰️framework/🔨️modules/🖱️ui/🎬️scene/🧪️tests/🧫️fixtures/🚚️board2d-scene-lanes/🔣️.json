@@ -38,6 +38,25 @@
       "field": "toolRunTrace",
       "bodyKey": "framework.scene.board2d.toolRunTrace",
       "optional": true
+    },
+    {
+      "lane": "selection",
+      "field": "selectionJson",
+      "bodyKey": "framework.scene.board2d.selection",
+      "optional": false
+    }
+  ],
+  "selectionInlineByteLimit": 8192,
+  "selectionCases": [
+    {
+      "stem": "node",
+      "count": 512,
+      "paged": false
+    },
+    {
+      "stem": "港",
+      "count": 900,
+      "paged": true
     }
   ],
   "roundTrip": {

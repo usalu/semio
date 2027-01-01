@@ -1,0 +1,1 @@
+{"extends":"../../../../../../../tsconfig.json","include":[],"exclude":[],"files":["ifc-native-normal.ts","ifc-native-normal.test.ts","ifc-native-occurrence-overlay.ts","ifc-native-occurrence.test.ts"]}

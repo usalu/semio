@@ -40,6 +40,19 @@ function segmentedAbortReason(signal: AbortSignal | undefined): unknown {
   return signal.reason ?? new Error("segmented-download-cancelled");
 }
 
+function takeSegmentedChunk(operationId: bigint, take: (id: bigint) => Promise<Uint8Array | undefined>, signal?: AbortSignal): Promise<Uint8Array | undefined> {
+  if (!signal) return take(operationId);
+  signal.throwIfAborted();
+  const cancelled = Promise.withResolvers<never>();
+  const onAbort = () => cancelled.reject(segmentedAbortReason(signal));
+  signal.addEventListener("abort", onAbort, { once: true });
+  const result = Promise.resolve().then(() => {
+    signal.throwIfAborted();
+    return take(operationId);
+  });
+  return Promise.race([result, cancelled.promise]).finally(() => signal.removeEventListener("abort", onAbort));
+}
+
 function asciiChunk(chunk: Uint8Array): string {
   let value = "";
   for (const byte of chunk) {
@@ -127,7 +140,7 @@ export async function drainSegmentedMediaExport(
     while (true) {
       const beforeReadAbort = segmentedAbortReason(options.signal);
       if (beforeReadAbort !== undefined) throw beforeReadAbort;
-      const chunk = await takeChunk(operationId);
+      const chunk = await takeSegmentedChunk(operationId, takeChunk, options.signal);
       const afterReadAbort = segmentedAbortReason(options.signal);
       if (afterReadAbort !== undefined) throw afterReadAbort;
       const admitted = admitSegmentedDownloadChunk(chunk);

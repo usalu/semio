@@ -1,6 +1,6 @@
 {
   "feature": "DrawingMemberStoreProducer",
-  "snapshotOpen": "OriginalRecordMemberSnapshotOpen<DrawingSnapshot>",
+  "snapshotOpen": "OriginalRecordMemberSnapshotOpen<DrawingSnapshot,DrawingMemberSnapshotVerifier>",
   "owners": "actual bounded original typed retirement factories + same shared paged semantic issuer for publication and replay",
   "sourceDemand": "capacity/depth and copy from shared_semantic_source_demands",
   "semanticFamilies": 17,

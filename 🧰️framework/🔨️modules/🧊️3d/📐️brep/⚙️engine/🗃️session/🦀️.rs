@@ -94,6 +94,11 @@ impl BrepSession {
         Self { native: BrepRegistry::new() }
     }
 
+    /// 🛡️ Checks strict separation using only live original native solid provenance.
+    pub fn exact_solids_disjoint(&self, a: &str, b: &str) -> bool {
+        self.native.disjoint_solid_proof(a, b).is_some()
+    }
+
     /// 🧭️ The native registry behind this session, read by the resumable cursors that live above the engine.
     pub fn native(&self) -> &BrepRegistry {
         &self.native

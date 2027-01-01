@@ -14,7 +14,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   const { dirname, join } = await import("node:path");
   const { fileURLToPath } = await import("node:url");
   const { UiPresenceOverlayContext } = await import("../../👥️presence-overlay/🟦️.ts");
-  const { InteractionSelectionContextV1 } = await import("../../🗺️element-host-registry/🟦️.ts");
+  const { InteractionSelectionContextV1, registerLeftoverSelectionPortV1 } = await import("../../🗺️element-host-registry/🟦️.ts");
   const { GuestDocumentWindowContext } = await import("../../🧭️local-document-owner/🟦️.ts");
 
   const fixture = JSON.parse(readFileSync(join(dirname(fileURLToPath(source.url)), "../../../../../../../🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/📊️table-picks/🔣️.json"), "utf8"));
@@ -47,6 +47,30 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   afterEach(() => cleanup());
 
   describe("grid cell picks", () => {
+    it("reads fallback selection only from the app that owns the mounted grid", () => {
+      const root = {}, hosted = "hosted-editor";
+      const [primaryCell, hostedCell] = fixture.rows[0].cellIds;
+      const overlays = new Map([[null, { ids: [primaryCell] }], [hosted, { ids: [hostedCell] }]]);
+      const retire = registerLeftoverSelectionPortV1({
+        subscribe: () => () => {},
+        overlay: (scope, program) => scope === root ? overlays.get(program ?? null) ?? null : null,
+        itemSelected: (id, ids) => ids?.includes(id) ?? false,
+      });
+      const grid = (program: string | null) => {
+        const snapshot = documentSnapshot();
+        const store = new UiDocumentStore(snapshot.surface);
+        store.loadSnapshot(snapshot);
+        const port = { root, program, subscribe: () => () => {}, selection: () => null };
+        return createElement(InteractionSelectionContextV1.Provider, { value: port },
+          createElement(UiNodeView, { store, id: snapshot.root, context: { store, onAction: () => {}, onIntent: () => {} } }));
+      };
+      try {
+        const view = render(createElement("div", null, grid(null), grid(hosted)));
+        const grids = screen.getAllByRole("grid");
+        expect(grids.map(node => [...node.querySelectorAll('[role="gridcell"][aria-selected="true"]')].map(cell => cell.getAttribute("data-table-cell-id")))).toEqual([[primaryCell], [hostedCell]]);
+        view.unmount();
+      } finally { retire(); }
+    });
     it("exposes the grid as a multiselectable ARIA grid whose cells carry their selected state", () => {
       mount(() => {}, fixture.selected);
       const grid = screen.getByRole("grid", { name: "Sheet1" });

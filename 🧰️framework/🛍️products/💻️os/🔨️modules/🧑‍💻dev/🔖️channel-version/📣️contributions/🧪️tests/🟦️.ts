@@ -47,7 +47,21 @@ export function proveChannelVersionContributionCensusV1(): number {
       assert.equal(consumer.arbitrary || hostile === (consumer.hostileOccurrences ?? 0), !expected.includes("hostile"), `${row.id}: independent hostile-count oracle`);
     }
   }
-  return corpus.census.length;
+  for (const row of corpus.references) {
+    const ownerRoot = "🧰️framework";
+    const path = "🔨️modules/📇️directory/🧬️schema/📂️document-open/🟦️.ts";
+    const importedVersion = "DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1";
+    const owners = [{ ownerRoot, document: { schema: "semio.os.channel-version-consumers/v1", consumers: [{ path, occurrences: 1, importedVersion }] } }];
+    assert.equal(ajv.getSchema(`${schema.$id}#/$defs/OwnersV1`)!(owners), true);
+    const consumers = admitChannelVersionContributionsV1(owners);
+    const module = row.import === null ? "" : `import { APP_CHANNEL_VERSION } from ${JSON.stringify(row.import)};\n`;
+    const text = `${module}export const ${importedVersion} = ${row.value};`;
+    const source = { pin: 29, consumers, candidates: [`${ownerRoot}/${path}`], readText: () => text };
+    assert.deepEqual(channel.channelVersionCensus(source).findings.map(finding => finding.problem), row.accepted ? [] : ["reference"], row.id);
+    const write = channel.writeChannelVersionConsumers(source, { guest: true, writeText: () => assert.fail("Imported versions must not be rewritten") });
+    assert.equal(write.refused.length, Number(!row.accepted), row.id);
+  }
+  return corpus.census.length + corpus.references.length;
 }
 
 /** 🟢️Executes the portable pure contract in independent esbuild and native Node. */
@@ -58,5 +72,5 @@ export async function proveIndependentChannelVersionContributionsV1(): Promise<v
   const result = await build({ stdin: { contents: source, resolveDir: import.meta.dirname, loader: "ts" }, bundle: true, platform: "node", format: "esm", write: false });
   const node = Bun.spawnSync(["node", "--input-type=module"], { stdin: Buffer.from(result.outputFiles![0]!.text), stdout: "pipe", stderr: "pipe" });
   assert.equal(node.exitCode, 0, Buffer.from(node.stderr).toString());
-  assert.deepEqual(JSON.parse(Buffer.from(node.stdout).toString()), { admission: corpus.cases.length, census: corpus.census.length });
+  assert.deepEqual(JSON.parse(Buffer.from(node.stdout).toString()), { admission: corpus.cases.length, census: corpus.census.length + corpus.references.length });
 }

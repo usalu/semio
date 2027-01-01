@@ -755,9 +755,11 @@
       "required": [
         "curve",
         "elements",
-        "gap"
+        "gap",
+        "priority"
       ],
       "properties": {
+        "priority": { "enum": ["Input", "LongestFirst", "ShortestFirst"] },
         "curve": {
           "type": "array",
           "minItems": 2,
@@ -849,7 +851,7 @@
       "properties": {
         "source": {
           "type": "string",
-          "pattern": "^linear-v1:[0-9a-f]{64}$"
+          "pattern": "^linear-v2:[0-9a-f]{64}$"
         },
         "result": {
           "$ref": "#/definitions/LinearResult"
@@ -877,7 +879,7 @@
         },
         "source": {
           "type": "string",
-          "pattern": "^linear-v1:[0-9a-f]{64}$"
+          "pattern": "^linear-v2:[0-9a-f]{64}$"
         },
         "placementTotal": {
           "type": "integer",

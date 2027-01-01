@@ -63,7 +63,9 @@ export interface GradientStop {
 export type FillStyle =
   | { kind: "solid"; color: [number, number, number, number] }
   | { kind: "linearGradient"; x1: number; y1: number; x2: number; y2: number; stops: GradientStop[] }
-  | { kind: "radialGradient"; cx: number; cy: number; r: number; stops: GradientStop[] };
+  | { kind: "radialGradient"; cx: number; cy: number; r: number; stops: GradientStop[] }
+  | { kind: "conicGradient"; cx: number; cy: number; angle: number; stops: GradientStop[] }
+  | { kind: "pattern"; asset: string; width: number; height: number; transform: [number, number, number, number, number, number]; opacity?: number };
 
 /** 🔁 Mirrors Rust `ReplaceLayerFill` (`🎨️replace-layer-fill/🦠️mutation/🦀️.rs`). */
 export interface ReplaceLayerFill {

@@ -7,10 +7,12 @@ import { surfaceActionArgs } from "../../🗣️Interpreter/🌉️scene-host-co
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState
 } from "../../⚛️react-port/🟦️.ts";
+import { useEditorFileReads } from "../../📂️editor-files/🟦️.ts";
 import { GestureRecognizer, nodeGraphActions } from "@semio-tech/framework";
 import { useAppKeybindingsByActionId, useShellContextMenuFallback } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/surface-menu";
 import { nodeGraphViewportActionArgs, parseNodeGraphSessionViewport, resolveHostSnapshotWidgetInstanceId } from "../🧰️graph-core/🟦️.ts";
@@ -24,25 +26,12 @@ import type { FlowCoreAfterFlowSurfaceState } from "../🧱️flow-surface-state
 //#region 🔖️flow-graph-canvas-host
 //#region FlowGraphCanvasHost
 
-/** 🖼️ Asks for one image file and hands it on as a data URL; nothing happens when the picker is closed. */
-export function pickImage(picked: (dataUrl: string) => void): void {
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = "image/*";
-  input.onchange = () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => picked(String(reader.result));
-    reader.readAsDataURL(file);
-  };
-  input.click();
-}
-
 export type FlowCoreAfterFlowDispatchAndGestures = FlowCoreAfterFlowSurfaceState & ReturnType<typeof useFlowDispatchAndGestures>;
 
 export function useFlowDispatchAndGestures(core: FlowCoreAfterFlowSurfaceState) {
-  const { scene, surfaceId, controllerId, onAction, sessionRef, schedulerRef, containerRef } = core;
+  const { scene, surfaceId, controllerId, onAction, sessionRef, schedulerRef, containerRef, windowInstanceId, editable } = core;
+  const files = useEditorFileReads();
+  useLayoutEffect(() => files.cancel, [files, windowInstanceId, surfaceId, controllerId, editable]);
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>) => onAction({ controllerId, action, args: surfaceActionArgs(surfaceId, args) }),
     [controllerId, onAction, surfaceId],
@@ -64,7 +53,12 @@ export function useFlowDispatchAndGestures(core: FlowCoreAfterFlowSurfaceState) 
         return;
       }
       if (action === "replaceImage") {
-        pickImage((value) => dispatch("patchFlowWidgets", { widgetIds: [args?.id], field: "src", value }));
+        const session = sessionRef.current;
+        const id = args?.id;
+        if (!editable || session === null || typeof id !== "string") return;
+        files.pick("image/*", (value) => {
+          if (sessionRef.current === session) dispatch("patchFlowWidgets", { widgetIds: [id], field: "src", value });
+        });
         return;
       }
       if (action === "reorganize" && Array.isArray(args?.path)) {
@@ -76,7 +70,7 @@ export function useFlowDispatchAndGestures(core: FlowCoreAfterFlowSurfaceState) 
       }
       dispatch(action, action === "openInstance" ? { ...args, instanceId: resolveHostSnapshotWidgetInstanceId(scene.hostSnapshotJson, widgetId) } : args);
     },
-    [dispatch, scene.hostSnapshotJson, scene.nodes],
+    [containerRef, core.openSpotlightAtClient, dispatch, editable, files, scene.hostSnapshotJson, scene.nodes, sessionRef],
   );
 
   /** 🤹 The gesture reasons holding this surface open right now. A surface can be under two at once

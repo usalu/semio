@@ -1,0 +1,14 @@
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { range, difference, sortedIndex } = require("lodash");
+const [size, first, last, expectedEviction, inserted] = readFileSync(process.argv[2], "utf8").trim().split("\n")[1].split("\t").map(Number);
+const before = range(1, size + 1);
+const [evicted] = difference(before, [first, last]);
+assert.equal(evicted, expectedEviction);
+const after = difference(before, [evicted]);
+after.splice(sortedIndex(after, inserted), 0, inserted);
+assert.equal(after.length, size);
+assert.equal(after[0], first);
+assert.ok(after.includes(last));
+assert.equal(after.at(-1), inserted);
+console.log(JSON.stringify({ retained: after.length, evicted, inserted }));

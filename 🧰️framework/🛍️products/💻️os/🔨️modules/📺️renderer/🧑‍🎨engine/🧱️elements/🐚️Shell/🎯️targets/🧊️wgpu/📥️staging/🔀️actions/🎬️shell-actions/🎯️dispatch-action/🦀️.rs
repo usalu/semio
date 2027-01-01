@@ -174,9 +174,10 @@ impl<'ctx> ActionsCtx<'ctx> {
                 return self.start_browser_open(&action).await;
             }
             #[cfg(not(target_arch = "wasm32"))]
-            if matches!(action.action.as_str(), semio_framework::manifest::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::manifest::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::manifest::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID) {
+            if matches!(action.action.as_str(), semio_framework::manifest::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::manifest::EXPORT_PLAYBACK_FILE_ACTION_ID | semio_framework::manifest::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::manifest::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID) {
                 let session = self.docs.action_session_for_owner(&action, &self.plugins, action_owner.as_ref().map(|(plugin, instance)| (plugin.as_str(), *instance))).ok_or("media-export.document-owner")?;
                 let natural_save = action.action == semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID;
+                let selected = action.action == semio_framework::EXPORT_PLAYBACK_FILE_ACTION_ID;
                 let primary = self.docs.is_primary_session(session);
                 if natural_save && primary && self.history.history_time_travel().is_some() {
                     return Err("timeTravel.frozen".into());
@@ -186,6 +187,8 @@ impl<'ctx> ActionsCtx<'ctx> {
                     if !self.dock.mounted_window(self.docs, self.plugins, id).is_some_and(|(owner, _)| same_session(owner, session)) {
                         return Err("media-export.window-owner".into());
                     }
+                } else if selected {
+                    return Err("media-export.window-owner".into());
                 }
                 let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id)
                     .cloned().ok_or("media-export.program-unavailable")?;
@@ -196,7 +199,11 @@ impl<'ctx> ActionsCtx<'ctx> {
                     return Ok(());
                 }
                 if let Some(declaration) = program.declared_native_media_save(&session.app.id, &action.action) {
-                    if !self.opening.start_media_save(program, session.app.id.clone(), session.instance_id, declaration, natural_save) {
+                    let selection = if selected {
+                        Some(action.args.as_ref().and_then(|args| declaration.playback_selection(session.instance_id, args))
+                            .ok_or("media-export.selection-mismatch")?)
+                    } else { None };
+                    if !self.opening.start_media_save(program, session.app.id.clone(), session.instance_id, declaration, natural_save, selection) {
                         return Err("media-export.transfer-busy".into());
                     }
                     return Ok(());
@@ -269,7 +276,8 @@ impl<'ctx> ActionsCtx<'ctx> {
                         if let Some(transfer) = action.args.as_ref().map(dsl_value_as_json).and_then(|args| args.get("transfer").and_then(Value::as_u64)) {
                             if self.opening.cancel_natural_action(transfer) { return Ok(()); }
                             #[cfg(not(target_arch = "wasm32"))]
-                            if self.opening.cancel_media_save(transfer) || self.opening.cancel_original_media(transfer) { return Ok(()); }
+                            if self.opening.cancel_media_save(transfer) || self.opening.cancel_original_media(transfer)
+                                || self.opening.cancel_native_catalog_read(transfer) { return Ok(()); }
                             self.as_session().cancel_import_transfer(transfer);
                         }
                         return Ok(());
@@ -441,6 +449,10 @@ impl<'ctx> ActionsCtx<'ctx> {
                 if self.opening.pick_schedule.busy(&owner) { return Err("pick.awaiting-terminal".into()); }
                 program.take_landed_receipts(session.instance_id);
             }
+            let issued_window = live_view_state.window_id.as_ref().map(|id| semio_renderer_wgpu_shell_chrome_state::ChromeDialogWindowOrigin {
+                id: id.clone(), mount: self.windows.window_control_mounts.get(id).map(str::to_owned),
+            });
+            let dialog_origin = DocumentState::dialog_origin(&session, issued_window);
             let answer = program.handle_action(session.instance_id, &action_json, &live_view_state).await;
             let mut result = answer.map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
             let receipt = receipt.filter(|_| action_owner.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id));
@@ -470,7 +482,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             if self.docs.is_primary_session(&session) {
                 self.observe_invocation_history(result.history_patch.as_ref()).await;
             }
-            self.input.observe_interaction_output(&result.output);
+            self.docs.observe_interaction_output(&session, &result.output);
             if record_tutorial_after_acceptance {
                 self.as_window_actions().tutorial_start_recording();
             }
@@ -493,7 +505,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             let scope = result.ui_scope.clone().merged_with(self.docs.host_effect_earned_scope(&queued)).merged_with(activation_scope);
             debug_log(&format!("[TRACE] wgpu-shell dispatch action={} scope={}", action.action, refresh_scope_label(&scope)));
             let operation = started.map(|(id, _)| id);
-            self.as_window_actions().queue_command_receipt_host_effects(&session.app.controller_id, queued, Some((session.plugin_id.clone(), session.instance_id)), operation, command_receipt);
+            self.as_window_actions().queue_command_receipt_host_effects(&session.app.controller_id, queued, Some((session.plugin_id.clone(), session.instance_id)), operation, command_receipt, Some(dialog_origin));
             let operations: Vec<String> = result.mutations.iter().filter_map(|operation| serde_json::to_string(&operation.diff.payload).ok()).collect();
             self.apply_ops_inner(&operations, true, scope, Some(session)).await
 

@@ -1,6 +1,6 @@
 import{createHash,randomBytes}from"node:crypto";
 import{existsSync,mkdirSync,readdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
-import{dirname,join,resolve}from"node:path";
+import{dirname,isAbsolute,join,relative,resolve,sep}from"node:path";
 import{runtimeParseTomlV1}from"../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -84,6 +84,92 @@ export function cargoLockManifestsV1(workspaceRoot:string,members:readonly strin
   const root=owner(manifest);if(root)queue.push(root);queue.push(...paths(read(manifest),dirname(manifest)));
  }
  return[...seen,...policy.extraInputs.map(name=>join(workspaceRoot,name))].filter(path=>existsSync(path)).sort();
+}
+
+/** 🧷️ Collects the manifest edges that can select a staged lock owner, with exact workspace path inheritance. */
+export function cargoLockOwnerInputsV1(workspaceRoot:string,members:readonly string[],checkoutRoot=workspaceRoot,documents=new Map<string,unknown>()):string[]{
+ const inputs=new Set<string>(),packages=new Set<string>();
+ const queue=members.map(path=>resolve(path));
+ const read=(path:string):any=>{
+  if(!documents.has(path)){
+   try{documents.set(path,runtimeParseTomlV1(readFileSync(path,"utf8")));}
+   catch(error){
+    if((error as NodeJS.ErrnoException).code!=="ENOENT")throw new Error("Cannot read Cargo lock input "+path,{cause:error});
+    documents.set(path,null);
+   }
+  }
+  return documents.get(path);
+ };
+ const owner=(manifest:string,document:any):string|null=>{
+  if(document?.workspace!==undefined)return manifest;
+  if(typeof document?.package?.workspace==="string"){
+   const declared=resolve(dirname(manifest),document.package.workspace,"Cargo.toml");
+   if(read(declared)?.workspace===undefined)throw new Error("Missing declared Cargo workspace "+declared+" for "+manifest);
+   return declared;
+  }
+  for(let directory=dirname(dirname(manifest));;directory=dirname(directory)){
+   const candidate=join(directory,"Cargo.toml");
+   if(read(candidate)?.workspace!==undefined)return candidate;
+   if(dirname(directory)===directory)return null;
+  }
+ };
+ const enqueue=(entry:any,base:string):void=>{
+  if(typeof entry?.path==="string")queue.push(resolve(base,entry.path,"Cargo.toml"));
+ };
+ const overrides=(document:any,base:string):void=>{
+  for(const registry of Object.values(document?.patch??{}))for(const entry of Object.values(registry as Record<string,unknown>))enqueue(entry,base);
+  for(const entry of Object.values(document?.replace??{}))enqueue(entry,base);
+ };
+ const retain=(manifest:string,document:any):void=>{
+  if(inputs.has(manifest)||!existsSync(manifest))return;
+  inputs.add(manifest);
+  overrides(document,dirname(manifest));
+ };
+ const directories=new Set([resolve(checkoutRoot)]);
+ const checkout=resolve(checkoutRoot),workspace=resolve(workspaceRoot),inside=relative(checkout,workspace);
+ for(let directory=workspace;;directory=dirname(directory)){
+  directories.add(directory);
+  if(directory===checkout||isAbsolute(inside)||inside===".."||inside.startsWith(".."+sep))break;
+ }
+ const configurations:string[]=[];
+ for(const directory of directories)for(const name of policy.extraInputs){
+  const path=join(directory,name);
+  if(!existsSync(path))continue;
+  if(name.startsWith(".cargo/"))configurations.push(path);else inputs.add(path);
+ }
+ while(configurations.length){
+  const path=configurations.pop()!;
+  if(inputs.has(path))continue;
+  inputs.add(path);
+  const config=read(path),base=dirname(dirname(path));
+  overrides(config,base);
+  if(Array.isArray(config?.paths))for(const replacement of config.paths)if(typeof replacement==="string")queue.push(resolve(base,replacement,"Cargo.toml"));
+  if(Array.isArray(config?.include))for(const entry of config.include){
+   const include=typeof entry==="string"?entry:entry?.path;
+   if(typeof include==="string"&&include.endsWith(".toml"))configurations.push(resolve(dirname(path),include));
+  }
+ }
+ while(queue.length){
+  const manifest=queue.pop()!;
+  if(packages.has(manifest))continue;
+  packages.add(manifest);
+  const document=read(manifest);
+  if(document===null){inputs.add(manifest);continue;}
+  const workspace=owner(manifest,document),definition=workspace===null?null:read(workspace);
+  retain(manifest,document);
+  if(workspace!==null)retain(workspace,definition);
+  const groups=[document,...Object.values(document?.target??{})] as any[];
+  for(const group of groups)for(const kind of policy.dependencyTables)for(const [name,value] of Object.entries(group?.[kind]??{})){
+   const entry=value as {workspace?:boolean;path?:string} | null;
+   if(entry?.workspace===true){
+    const dependencies=definition?.workspace?.dependencies;
+    if(workspace===null||!dependencies||!Object.hasOwn(dependencies,name))throw new Error("Missing inherited Cargo dependency "+name+" for "+manifest);
+    enqueue(dependencies[name],dirname(workspace));
+   }
+   enqueue(entry,dirname(manifest));
+  }
+ }
+ return [...inputs].sort();
 }
 
 /** 🧹️ Drops the duplicate package rows of a lockfile text: a repeated registry row keeps its first copy, a repeated path row loses every copy because Cargo regenerates it from the manifests. Returns the repaired text and the dropped names, or null text when nothing was repeated.

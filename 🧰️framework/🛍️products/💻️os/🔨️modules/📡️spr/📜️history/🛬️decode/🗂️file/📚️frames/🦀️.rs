@@ -123,6 +123,7 @@ impl<S:RetainedWireByteSource+?Sized> RetainedWireByteSource for AtomicHistoryBo
  fn contiguous(&self,start:usize,length:usize)->Option<&[u8]>{if self.reader.cancelled||start.checked_add(length)?>self.end-self.start{return None}self.source.contiguous(self.start+start,length)}
 }
 
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod atomic_frame_tests;
+#[path="🧩️prepared.rs"]
+mod prepared;
+pub use prepared::{RetainedAtomicHistoryPrepared,AtomicHistoryBatch};
+

@@ -2,10 +2,11 @@
 import {expect, test} from "bun:test";
 import {sha256} from "@noble/hashes/sha2.js";
 import {relative as portableRelative} from "pathe";
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import {get} from "node:http";
+import {gzipSync as oneShotGzip} from "node:zlib";
 import {gzipSync, gunzipSync} from "fflate";
 import {JSDOM} from "jsdom";
 import {PNG} from "pngjs";
@@ -17,6 +18,8 @@ import {fetchFirst, startPage} from "../🗄️browser-storage/page-start.js";
 import patterns from "../🗄️browser-storage/startup.json";
 import siteTexts from "../🗄️browser-storage/texts.json";
 import law from "./🧫️fixtures/🔣️.json";
+import exportDestination from "./export-destination.fixture.json";
+import startupWire from "./startup-wire.fixture.json";
 
 const descriptorSelection = {variant: law.descriptor.primary, editor: law.descriptor.editor, requiredActions: law.descriptor.required};
 
@@ -91,6 +94,37 @@ test("export and serve", async () => {
     write(site, law.foreign.file, law.foreign.text);
     expect(staticSiteFindings(site).length).toBeGreaterThan(0);
     await expect(exportStaticSite(distribution, site, "energy", [], undefined, [])).rejects.toThrow("not empty");
+  } finally {rmSync(root, {recursive: true, force: true});}
+});
+
+test("candidate export keeps unrelated work and refuses a destination that fills during assembly", async () => {
+  const root = mkdtempSync(join(tmpdir(), "play-destination-"));
+  const distribution = join(root, "d"), site = join(root, "s");
+  const {path, text} = exportDestination.sentinel;
+  try {
+    for (const [file, bytes] of Object.entries(law.distribution)) write(distribution, file, bytes);
+    write(site + ".partial", path, text);
+    const exportRun = exportStaticSite(distribution, site, "energy", [], undefined, []);
+    write(site, path, text);
+    await expect(exportRun).rejects.toThrow();
+    expect(readFileSync(join(site, path), "utf8")).toBe(text);
+    expect(readFileSync(join(site + ".partial", path), "utf8")).toBe(text);
+    expect(readdirSync(root).sort()).toEqual(["d", "s", "s.partial"]);
+  } finally {rmSync(root, {recursive: true, force: true});}
+});
+
+test("concurrent candidate exports leave one complete verified destination", async () => {
+  const root = mkdtempSync(join(tmpdir(), "play-export-race-"));
+  const distribution = join(root, "d"), site = join(root, "s");
+  try {
+    for (const [file, bytes] of Object.entries(law.distribution)) write(distribution, file, bytes);
+    const results = await Promise.allSettled([
+      exportStaticSite(distribution, site, "energy", [], undefined, []),
+      exportStaticSite(distribution, site, "energy", [], undefined, []),
+    ]);
+    expect(results.filter(result => result.status === "fulfilled")).toHaveLength(exportDestination.concurrentWinners);
+    expect(staticSiteFindings(site)).toEqual([]);
+    expect(readdirSync(root).sort()).toEqual(["d", "s"]);
   } finally {rmSync(root, {recursive: true, force: true});}
 });
 
@@ -191,7 +225,13 @@ test("a partially cached release downloads only the missing startup assets", asy
     let message: (event: unknown) => void = () => {};
     Object.assign(window, {
       TextEncoder, TextDecoder, MessageChannel,
-      caches: {open: async () => ({keys: async () => stored.map(path => new URL(path, window.location.href)).map(url => new Request(url))})},
+      caches: {open: async () => ({
+        keys: async (key?: string) => {
+          const query = key === undefined ? undefined : new URL(key, window.location.href).href;
+          return stored.map(path => new URL(path, window.location.href))
+            .filter(url => query === undefined || url.href === query).map(url => new Request(url));
+        },
+      })},
       addEventListener: (name: string, handler: (event: unknown) => void) => {if (name === "message") message = handler;},
       fetch: async (path: string) => {fetched.push(path); return new Response("a");},
     });
@@ -222,6 +262,24 @@ test("the declared startup files are prefetched and deferred files remain availa
     expect(page).toContain(`${bundles}startup.js`);
     expect(page).not.toContain(`${bundles}optional.js`);
     expect(readFileSync(join(site, bundles.slice(1), "optional.js"), "utf8")).toBe(contents);
+  } finally {rmSync(root, {recursive: true, force: true});}
+});
+
+test("first-visit sizes include a multi-chunk gzip stream and a packed binary once", async () => {
+  const root = mkdtempSync(join(tmpdir(), "static-site-wire-")), distribution = join(root, "dist"), site = join(root, "site");
+  try {
+    const {textPath, binaryPath, textUnit, repetitions, binaryText, textBytes, binaryBytes, textSha256} = startupWire;
+    for (const [name, text] of Object.entries(law.distribution)) write(distribution, name, text);
+    const text = textUnit.repeat(repetitions);
+    const packed = oneShotGzip(text, {level: 6}), gzipBytes = packed.length;
+    expect(Buffer.from(sha256(gunzipSync(packed))).toString("hex")).toBe(textSha256);
+    write(distribution, textPath, text);
+    write(distribution, binaryPath, binaryText);
+    const exported = await exportStaticSite(distribution, site, "energy", [], undefined, ["🧶️bundles.*/startup-wire.js", "🧶️bundles.*/startup-wire.bin", "🧶️bundles.*/startup-wire.*"]);
+    const html = readFileSync(join(site, "index.html"), "utf8");
+    expect(exported.firstVisit).toBe(gzipBytes + binaryBytes);
+    expect(html).toContain(`"size":${textBytes},"wire":${gzipBytes}`);
+    expect(html).toContain(`"size":${binaryBytes},"wire":${binaryBytes}`);
   } finally {rmSync(root, {recursive: true, force: true});}
 });
 

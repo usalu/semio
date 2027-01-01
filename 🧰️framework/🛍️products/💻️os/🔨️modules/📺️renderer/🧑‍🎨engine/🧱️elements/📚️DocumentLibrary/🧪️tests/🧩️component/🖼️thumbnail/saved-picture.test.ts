@@ -211,7 +211,52 @@ it("never stores an old export after a newer saved head takes ownership", async 
     generation++;source.show(1);await save(store, id, 1, 1);
     pending.resolve({handle: authority, state: "complete", applied_progress: 1n, checkpoint_available: false, mime_type: picture.mediaType, total_bytes: BigInt(new TextEncoder().encode(law.drawings[0]!).length), detail: "", descriptor: [1]});
     await vi.advanceTimersByTimeAsync(0);await vi.advanceTimersByTimeAsync(THUMBNAIL_POLICY_V1.settleMilliseconds);
-    expect(keep.mock.calls.map(([,head]) => head.revision)).toEqual([2]);
     await vi.waitFor(async () => expect((await store.thumbnail(id))?.revision).toBe(2), pictureTimeout);
+    expect(keep.mock.calls.map(([,head]) => head.revision)).toEqual([2]);
   } finally { track(id,null);store.close();vi.useRealTimers(); }
+});
+
+for (const phase of law.delayedLookup.releaseWhile) it(`ignores an older asynchronous lookup while the current save is ${phase}`, async () => {
+  vi.useFakeTimers();
+  const contract = law.delayedLookup;
+  const store = await createBrowserStoreV1(memoryRecordStoreV1()), id = "late-head-result";
+  const looked = Promise.withResolvers<void>(), finishLookup = Promise.withResolvers<void>();
+  const finishExport = Promise.withResolvers<MediaExportStatus>();
+  const source = setup();
+  const app = {id: law.app, io: {ports: [{id: law.port, direction: "out", mediaType: {class: "twoD", form: "vector"}}]}};
+  const track = createDocumentPictureTrackerV1({snapshot: () => ({activeId: id}), captureRevision: async () => () => true}, async () => ({
+    ...store,
+    unpicturedRevision: async (id: string) => {
+      const observed = await store.unpicturedRevision(id);
+      looked.resolve();
+      await finishLookup.promise;
+      return observed;
+    },
+  }));
+  const settle = async () => {
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(THUMBNAIL_POLICY_V1.settleMilliseconds);
+  };
+  if (phase === "exporting") source.handle.pollMediaExport.mockReturnValueOnce(finishExport.promise);
+  try {
+    await save(store, id, contract.oldHistory, null);
+    track(id, {handle: source.handle, app, instanceId: law.visible} as never);
+    await looked.promise;
+    await save(store, id, contract.newHistory, 1);
+    if (phase === "exporting") {
+      await settle();
+      await vi.waitFor(() => expect(source.handle.pollMediaExport).toHaveBeenCalledTimes(1), pictureTimeout);
+    }
+    finishLookup.resolve();
+    await vi.advanceTimersByTimeAsync(0);
+    finishExport.resolve({
+      handle: authority, state: "complete", applied_progress: 1n, checkpoint_available: false, mime_type: picture.mediaType,
+      total_bytes: BigInt(new TextEncoder().encode(law.drawings[contract.newHistory]!).length), detail: "", descriptor: [1],
+    });
+    await settle();
+    await vi.waitFor(async () => expect((await store.thumbnail(id))?.revision).toBe(contract.expectedRevision), pictureTimeout);
+    expect(painted.widths.at(-1)).toBe(contract.expectedWidth);
+    expect(source.handle.cancelMediaExport).not.toHaveBeenCalled();
+    expect(source.handle.submitMediaExport).toHaveBeenCalledTimes(1);
+  } finally { track(id, null); store.close(); vi.useRealTimers(); }
 });

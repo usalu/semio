@@ -69,6 +69,36 @@ fn stepping_leaving_and_finding_match_shared_cases() {
 }
 
 #[test]
+fn tab_escapes_a_selection_whose_parent_was_hidden_or_locked() {
+    for row in cases()["steppedBlocked"].as_array().unwrap() {
+        let fixture=cases();
+        let nodes=&fixture[row["tree"].as_str().unwrap_or("nodes")];
+        let mut document=DrawingSnapshot {layers:nodes.as_array().unwrap().iter().map(node).collect(),..Default::default()};
+        let id=row["locked"].as_str().or_else(||row["hidden"].as_str()).unwrap();
+        let layer=if id=="group" {&mut document.layers[1]} else {let DrawingLayerNode::Group(group)=&mut document.layers[1] else {unreachable!()};&mut group.children[0]};
+        let base=layer_base_mut(layer);
+        if row["locked"].is_string() {base.locked=true;}
+        if row["hidden"].is_string() {base.visible=false;}
+        assert_eq!(stepped(&document,&names(&row["ids"]),row["backwards"].as_bool().unwrap()).as_deref(),row["id"].as_str(),"{row}");
+    }
+}
+
+#[test]
+fn gradient_handle_target_is_local_and_survives_other_panel_choices() {
+    let fixture = cases();
+    let fixture = &fixture["gradientTarget"];
+    let mut settings = remembering(&[], [1.0, 0.0, 0.0, 1.0, 5.0, -2.5]);
+    for step in fixture["steps"].as_array().unwrap() {
+        settings = choosing(&settings, step["choose"].as_str().unwrap()).unwrap();
+        let held: Vec<_> = settings.iter().filter(|id| id.starts_with("gradient-target:")).map(String::as_str).collect();
+        assert_eq!(held, [step["target"].as_str().unwrap()]);
+        assert_eq!(panel_options(settings.iter().map(String::as_str)).unit, step["unit"].as_str().unwrap());
+        assert_eq!(last_transform(&settings), Some([1.0, 0.0, 0.0, 1.0, 5.0, -2.5]));
+    }
+    assert!(choosing(&settings, fixture["invalid"].as_str().unwrap()).is_err());
+}
+
+#[test]
 fn settings_replace_by_name_and_keep_the_last_transform() {
     let settings = remembering(&[], [1.0, 0.0, 0.0, 1.0, 5.0, -2.5]);
     let settings = choosing(&settings, "unit:mm").unwrap();

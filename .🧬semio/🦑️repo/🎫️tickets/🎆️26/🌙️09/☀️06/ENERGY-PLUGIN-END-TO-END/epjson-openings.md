@@ -1,0 +1,9 @@
+# epJSON and IDF openings
+
+The shared epJSON model decoder now imports `Door` and layered `GlassDoor` as actual doors. IDF import uses that decoder. Aggregate `WindowMaterial:SimpleGlazingSystem` glass doors remain windows with a localized type-approximation notice, preserving the U-factor, SHGC and visible transmittance without fabricating pane layers. Invalid door layer/type combinations and unknown opaque constructions are explicitly skipped with notices.
+
+Reciprocal opening references are collapsed only when their links are reciprocal and their hosts are the two interzone surfaces. The lower surface ID is the common owner, avoiding split ownership for multiple pairs. Different rings, construction layer orders or types are reported. Nonreciprocal links are reported; when opposing interzone hosts already have imported openings, the model permits only one owner, so the competing opening is skipped with a localized notice. Aperture geometry uses the live exact polygon area and world-coordinate conversion.
+
+`epjson-openings` is a registered public integration test covering direct decoding, IDF round trip, construction and optical fallback, notices and reciprocal mismatch. `epjson-openings-check.cjs` independently parsed the fixture with Node JSON and checked polygon-clipping areas, host geometry and reciprocal references: four openings and two peers passed. Native execution and source admission are pending. The import depends on mounting the currently detached engine Model and snapshot door fields, which the coordinator owns.
+
+To keep the library test closure within its source budget, existing public epJSON import laws were registered as `epjson-import-law`; the private aperture-area law remains a library unit test. The field audit now recognizes the consumed opening boundary reference.

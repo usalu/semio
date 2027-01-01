@@ -97,6 +97,26 @@ pub const SAVE_ARTIFACT_FILE_ACTION_ID: &str = "saveArtifactFile";
 /// 📤️ The shell-intercepted action that downloads a declared output through the checked media broker.
 pub const EXPORT_MEDIA_FILE_ACTION_ID: &str = "exportMediaFile";
 
+/// 🧷️ Qualifies a declared media file command by its output port.
+pub const EXPORT_MEDIA_FILE_PORT_PREFIX: &str = "exportMediaFile:";
+
+/// 🚪️ Reads the port qualifier of a media file command.
+pub fn media_file_export_port(action_id: &str) -> Option<&str> {
+    let port = action_id.strip_prefix(EXPORT_MEDIA_FILE_PORT_PREFIX)?;
+    (!port.is_empty() && port.len() <= 128 && port.bytes().all(|byte|
+        byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-' | b':'))).then_some(port)
+}
+
+/// 📥️ Identifies a media file command handled by the shell.
+pub fn is_media_file_export_action(action_id: &str) -> bool {
+    action_id == EXPORT_MEDIA_FILE_ACTION_ID || media_file_export_port(action_id).is_some()
+}
+
+/// 🎧️ Saves the selected resource of a mounted playback window.
+pub const EXPORT_PLAYBACK_FILE_ACTION_ID: &str = "exportPlaybackFile";
+/// 🗂️ Keeps the selected playback output as a native artifact.
+pub const KEEP_PLAYBACK_ARTIFACT_ACTION_ID: &str = "keepPlaybackArtifact";
+
 /// 📸️ The shell-intercepted action that downloads the current materialized snapshot through its declared broker port.
 pub const EXPORT_SNAPSHOT_FILE_ACTION_ID: &str = "exportSnapshotFile";
 

@@ -64,11 +64,40 @@ function openRecord(serialized) {
 }
 
 /** 🤝️ Projects revisioned room events inside the durable store's atomic transaction. */
-export function createRoomJournal(initialScene, { store } = {}) {
+export function createRoomJournal(initialScene, { store, onRecovery } = {}) {
   const initial = { revision: 0, scene: structuredClone(initialScene), undo: [], redo: [] };
   const empty = { raw: null, model: initial, record: { version: 1, revision: 0, checkpoint: initial, events: [] } };
   let head = empty;
   let durable = Boolean(store);
+  let draftBase;
+  let writeEpoch = 0;
+  let writes = Promise.resolve();
+
+  function serialize(operation) {
+    const next = writes.then(operation);
+    writes = next.catch(() => {});
+    return next;
+  }
+
+  async function recoverDraft() {
+    if (!store || draftBase === undefined) return;
+    let recovered;
+    try {
+      recovered = await store.transact((raw) => {
+        if (raw === head.raw) return { value: true };
+        if (raw !== draftBase) return { value: false };
+        return { value: true, serialized: head.raw };
+      });
+    } catch {
+      return;
+    }
+    if (recovered) {
+      draftBase = undefined;
+      writeEpoch += 1;
+      durable = true;
+      onRecovery?.(head.model.revision);
+    }
+  }
 
   function decode(raw) {
     if (raw === head.raw) return head;
@@ -116,35 +145,53 @@ export function createRoomJournal(initialScene, { store } = {}) {
   return {
     read: snapshot,
     async refresh() {
-      if (durable) {
+      if (store && draftBase !== undefined) {
+        return serialize(async () => {
+          await recoverDraft();
+          return snapshot();
+        });
+      }
+      if (store) {
+        const epoch = writeEpoch;
         try {
           const raw = await store.read();
-          if (durable) adopt(decode(raw));
+          if (draftBase === undefined && epoch === writeEpoch) {
+            adopt(decode(raw));
+            durable = true;
+          }
         } catch {
-          durable = false;
+          if (epoch === writeEpoch) durable = false;
         }
       }
       return snapshot();
     },
-    async submit(expectedRevision, event) {
-      let base;
-      if (durable) {
-        try {
-          const outcome = await store.transact((raw) => {
-            base = decode(raw);
-            const value = revise(base, expectedRevision, event);
-            return { value, serialized: value.accepted ? value.state.raw : undefined };
-          });
-          adopt(outcome.state);
-          return { accepted: outcome.accepted, snapshot: snapshot() };
-        } catch {
-          if (base) adopt(base);
-          durable = false;
+    submit(expectedRevision, event) {
+      return serialize(async () => {
+        writeEpoch += 1;
+        await recoverDraft();
+        let base;
+        if (store && draftBase === undefined) {
+          try {
+            const outcome = await store.transact((raw) => {
+              base = decode(raw);
+              const value = revise(base, expectedRevision, event);
+              return { value, serialized: value.accepted ? value.state.raw : undefined };
+            });
+            writeEpoch += 1;
+            durable = true;
+            adopt(outcome.state);
+            return { accepted: outcome.accepted, snapshot: snapshot() };
+          } catch {
+            writeEpoch += 1;
+            if (base) adopt(base);
+            durable = false;
+          }
         }
-      }
-      const result = revise(head, expectedRevision, event);
-      adopt(result.state);
-      return { accepted: result.accepted, snapshot: snapshot() };
+        const result = revise(head, expectedRevision, event);
+        if (result.accepted && draftBase === undefined) draftBase = head.raw;
+        adopt(result.state);
+        return { accepted: result.accepted, snapshot: snapshot() };
+      });
     },
   };
 }

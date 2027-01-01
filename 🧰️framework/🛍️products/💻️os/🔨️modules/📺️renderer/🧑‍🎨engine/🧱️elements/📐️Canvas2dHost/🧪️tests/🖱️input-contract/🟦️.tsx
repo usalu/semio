@@ -25,6 +25,8 @@ import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts"
 import type { Canvas2dFraming } from "@semio-tech/framework";
 import { mountedHost, canvasInputSessions, settle, bounds, type HostAction } from "../../🔮️oracles/🖱️mounted-input/🟦️.tsx";
 import { Canvas2dHost } from "../../🟦️.tsx";
+import { lostGesturesV1 } from "../../🫥️lost-gesture/🟦️.ts";
+import releaseOutcomes from "../../👆️pointer-lane/📋️release-outcomes.json" with { type: "json" };
 import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
 import { actionSemanticsForKind, createMemoryStoragePort } from "@semio-tech/framework";
 import { documentActivityForRootV1 } from "../../../📚️DocumentLibrary/🧭️session/🪟️activity/🟦️.ts";
@@ -153,7 +155,9 @@ describe("🖱️ Canvas2d mounted input contract", () => {
       drawImage(image: HTMLImageElement) { if (typeof image.src === "string") painted.push(image.src); },
       getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
     }, { get: (target, key) => Reflect.get(target, key) ?? (() => {}) });
-    const canvas = { width: 100, height: 100, ownerDocument: { defaultView: null }, getContext: () => context } as unknown as HTMLCanvasElement;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 100;
+    Object.defineProperty(canvas, "getContext", { value: () => context });
     try {
       await session!.attachCanvas(canvas, 100, 100, 1);
       expect(requested).toEqual([baseline]);
@@ -267,6 +271,33 @@ describe("🖱️ Canvas2d mounted input contract", () => {
       worldY: fixture.pointer.cancel.world.y,
       cancelled: true,
     });
+  });
+
+  it("reports a refused brush release through the mounted canvas before the watch timeout", async () => {
+    const { outcome, notices: expected } = releaseOutcomes[0];
+    const notices: string[] = [];
+    const releases: HostAction[] = [];
+    const stop = lostGesturesV1.subscribe(notice => notices.push(notice));
+    const view = render(createElement(Canvas2dHost, {
+      node: { type: "componentScene", surfaceId: "refused-brush", controllerId: "owner", componentKind: "canvas-2d", canvas2d: {
+        cameraX: 0, cameraY: 0, zoom: 1, layersJson: JSON.stringify([{ role: "meta", utility: "brush" }]),
+      } },
+      onAction: (action: HostAction) => {
+        if (action.action !== "canvasPointerUp") return undefined;
+        releases.push(action);
+        return Promise.resolve(outcome);
+      },
+    } as never));
+    try {
+      const canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
+      canvas.getBoundingClientRect = () => bounds;
+      fireEvent.pointerDown(canvas, { pointerId: 7, button: 0, clientX: 12, clientY: 12 });
+      fireEvent.pointerMove(canvas, { pointerId: 7, buttons: 1, clientX: 38, clientY: 32 });
+      fireEvent.pointerUp(canvas, { pointerId: 7, button: 0, clientX: 44, clientY: 36 });
+      await settle();
+      expect(releases).toHaveLength(1);
+      expect(notices).toEqual(Array.from({ length: expected }, () => "stroke-lost"));
+    } finally { stop(); view.unmount(); }
   });
 
   it("matches the Draw terminal receipt, stale continuation, and fresh-gesture policy", async () => {

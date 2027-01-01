@@ -42,6 +42,8 @@ pub(super) fn mock_job_call<T>(execution: OriginalGuestExecutionBudget, original
 
 #[derive(Default)]
 pub struct MockInstanceState {
+    #[cfg(any(test, feature = "testkit"))]
+    pub(super) original_job_clock: Option<(u64, fn() -> Option<u64>)>,
     pub actor_context:Box<semio_plugin_guest_contract::original_actor_context::OriginalActorGuestEntry>,
     pub(super) outputs: HashMap<u64, MockJobOutput>,
     #[allow(dead_code)]
@@ -450,3 +452,7 @@ impl GuestRuntime for MockGuestRuntime {
 }
 //#endregion 🔖️MockGuestRuntime
 //#endregion 🎭️GuestRuntime
+
+#[cfg(test)]
+#[path = "mock-clock-tests.rs"]
+mod clock_tests;

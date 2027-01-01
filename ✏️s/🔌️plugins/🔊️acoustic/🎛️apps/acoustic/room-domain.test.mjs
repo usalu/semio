@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const Ajv = require("ajv");
 const read = (file) => JSON.parse(readFileSync(new URL("../../🔨️modules/🧮️simulation/📦️packages/🦀️rust/" + file, import.meta.url)));
 const sceneSchema = JSON.parse(readFileSync(new URL("./scene.schema.json", import.meta.url)));
-const validate = new Ajv().addSchema(sceneSchema, "scene.schema.json").compile(read("journal.schema.json"));
+const validate = new Ajv().addSchema(sceneSchema).compile(read("journal.schema.json"));
 
 test("room commands and replay match the cross-language fixture and independent schema", () => {
   const { initialRevision, initialScene, steps, expected } = read("journal.fixture.json");

@@ -63,6 +63,9 @@ mod state;
 pub use self::state::*;
 #[path = "📮️packets/🦀️.rs"]
 mod packets;
+#[path = "📐️surface-ring/🦀️.rs"]
+mod surface_ring;
+use surface_ring::{SurfaceRingCheck, SurfaceRingStep};
 #[path = "🔍️pipeline/🦀️.rs"]
 mod pipeline;
 #[path = "🏃️run/🦀️.rs"]
@@ -92,12 +95,23 @@ pub mod testkit {
     pub fn set_aggregate_zone_stage_index(job: &mut super::EnergyJob, index: usize) { job.aggregate_zone_work.as_mut().unwrap().stage = super::P7C1_AGGREGATE_STAGES[index]; }
     pub fn has_aggregate_zone(job: &super::EnergyJob) -> bool { job.aggregate_zone_work.is_some() }
 
+    pub fn precomputed_surface_net_area(job: &super::EnergyJob, surface: super::model::EntityId) -> Option<f64> {
+        job.pre.as_ref()?.surfaces.get(&surface).map(|row| row.area_m2)
+    }
     pub fn configuration(job: &super::EnergyJob) -> &super::SimulationConfig { &job.config }
+    pub fn set_pending_preview(job: &mut super::EnergyJob) { job.pending_outcome = Some(super::EnergyRun::Preview); }
+    pub fn has_pending_preview(job: &super::EnergyJob) -> bool { matches!(job.pending_outcome, Some(super::EnergyRun::Preview)) }
     pub fn validation_stage_index(job: &super::EnergyJob) -> usize { super::P7C1_VALIDATION_STAGES.iter().position(|stage| *stage == job.validation.stage).unwrap() }
     pub fn validation_stage_count() -> usize { super::P7C1_VALIDATION_STAGES.len() }
+    pub fn surface_validation_progress(job: &super::EnergyJob) -> Option<(usize, usize)> {
+        (job.validation.stage == super::ValidationStage::CheckSurfaces).then_some((job.validation.cursor, job.validation.surface_ring.turns))
+    }
     pub fn set_validation_stage_index(job: &mut super::EnergyJob, index: usize) { job.validation.stage = super::P7C1_VALIDATION_STAGES[index]; }
     pub fn install_precomputed_model(job: &mut super::EnergyJob, model: super::PrecomputedModel) { job.pre = Some(model); }
     pub fn has_precomputed_model(job: &super::EnergyJob) -> bool { job.pre.is_some() }
+    pub fn precomputed_surface_gross_area(job: &super::EnergyJob, surface: super::model::EntityId) -> Option<f64> {
+        job.pre.as_ref()?.surfaces.get(&surface).map(|row| row.gross_area_m2)
+    }
     pub fn original_close_demands(job: &super::EnergyJob) -> Result<super::RetirementDemand, super::ValueError> { job.original_close_demands() }
     pub fn precompute_close_demands(job: &super::EnergyJob, body: usize) -> Option<Result<super::RetirementDemand, super::ValueError>> { job.precompute_close_demands(body) }
     pub fn original_weather_record(job:&super::EnergyJob,index:usize)->super::WeatherRecord{job.weather_record(index)}

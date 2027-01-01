@@ -178,6 +178,7 @@ pub fn prepared_operation_wire_source(operation: &crate::standards::v1::subsets:
         crate::standards::v1::subsets::any::schema::mutations::Puzzle5dMutation::RotatePart3d(value) => source(value),
         crate::standards::v1::subsets::any::schema::mutations::Puzzle5dMutation::ScalePart3d(value) => source(value),
         crate::standards::v1::subsets::any::schema::mutations::Puzzle5dMutation::ChangePart3dMesh(value) => source(value),
+        crate::standards::v1::subsets::any::schema::mutations::Puzzle5dMutation::SelectPart3dRepresentation(value) => source(value),
         crate::standards::v1::subsets::any::schema::mutations::Puzzle5dMutation::EditPart3dLabel(value) => source(value),
         crate::standards::v1::subsets::any::schema::mutations::Puzzle5dMutation::ChangePartKind(value) => source(value),
         crate::standards::v1::subsets::any::schema::mutations::Puzzle5dMutation::ChangePartAnchor(value) => source(value),

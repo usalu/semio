@@ -19,6 +19,8 @@ BLOCK_MODULE = Path("🔌️plugin-modules/🧱️block")
 PUZZLE_MODULE = Path("🔌️plugin-modules/🧩️puzzle")
 PUZZLE_RELEASE_RECEIPT = Path(".cache/b/p/m/browser/release/modules/🧩️puzzle/🧾️receipt.json")
 BROWSER_PRODUCTS = Path(".cache/b/p/m/vite/release")
+BLOCK_BROWSER_WITNESS = ".semio-vite-sources.json"
+BLOCK_BROWSER_CONTRACT = Path("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🧱️block.json")
 SITE_SCRIPT = "./🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📜️script.ts"
 
 
@@ -26,7 +28,9 @@ BLOCK_ARTIFACTS = Path("✏️s/🔌️plugins/🧱️block/🗿️artifacts")
 ARTIFACT_EDITOR = Path("🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor")
 PLUGIN_SOURCE = Path("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin")
 RAW_MEDIA_SOURCE = PLUGIN_SOURCE / "📜️declaration/🎞️media/📥️original-media"
-BLOCK_RAW_PICKER_INPUTS = (
+CATALOG_BUNDLE_CODEC = BLOCK_ARTIFACTS.parent / "🔨️modules/🔀️exchange/🎒️catalog-bundles/🦀️.rs"
+BLOCK_RELEASE_INPUTS = (
+    CATALOG_BUNDLE_CODEC,
     BLOCK_ARTIFACTS / "🧊️3d" / ARTIFACT_EDITOR / "📋️manifest/🦀️.rs",
     BLOCK_ARTIFACTS / "🧊️3d" / ARTIFACT_EDITOR / "📂️brep-import/🦀️.rs",
     BLOCK_ARTIFACTS / "🖐️5d" / ARTIFACT_EDITOR / "🦀️.rs",
@@ -36,20 +40,48 @@ BLOCK_RAW_PICKER_INPUTS = (
     RAW_MEDIA_SOURCE / "🛂️guest.rs",
     RAW_MEDIA_SOURCE / "🧭️runtime.rs",
     PLUGIN_SOURCE / "⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+    PLUGIN_SOURCE / "⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/🦀️.rs",
+    Path("🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🎞️original-media.rs"),
     PLUGIN_SOURCE / "🧬️schema/📜️events.wit",
     PLUGIN_SOURCE / "🧬️schema/📜️reactor.wit",
 )
 
 PUZZLE_ARTIFACTS = Path("✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts")
+PUZZLE_ASSEMBLY = PUZZLE_ARTIFACTS.parent / "🔨️modules/🧩️assembly"
 PUZZLE_HANDOFF_INPUTS = {
     "puzzle2d": tuple(PUZZLE_ARTIFACTS / "◻️2d" / ARTIFACT_EDITOR / path for path in (
-        "🚀️app-assembly/🦀️.rs", "🖌️session/🦀️.rs", "📌️panels/🛍️catalogue/🦀️.rs",
+        "🚀️app-assembly/🦀️.rs", "🖌️session/🦀️.rs", "📌️panels/🛍️catalogue/🦀️.rs", "🕹️interaction/🦀️.rs",
+        "🔧️play-app-retained-commands-and-tool-proofs/🦀️.rs",
     )),
-    "puzzle3d": tuple(PUZZLE_ARTIFACTS / "🧊️3d" / ARTIFACT_EDITOR.parent / path for path in (
+    "puzzle3d": (CATALOG_BUNDLE_CODEC,) + tuple(PUZZLE_ARTIFACTS / "🧊️3d" / ARTIFACT_EDITOR.parent / path for path in (
         "🚪️io/🧩️catalog-bundles/🦀️.rs", "🚪️io/🧩️catalog-bundles/🧳️staged/🦀️.rs",
     )),
-    "puzzle5d": tuple(PUZZLE_ARTIFACTS / "🖐️5d" / ARTIFACT_EDITOR / path for path in (
-        "✍️artifact-editor/📥️catalog-file/🦀️.rs", "🖌️session/📥️snapshot-import/🧬️geometry/🦀️.rs",
+    "puzzle5d": (CATALOG_BUNDLE_CODEC,) + tuple(PUZZLE_ASSEMBLY / path for path in (
+        "🦀️.rs", "🗂️delivery/🦀️.rs", "🧊️stream-stl.rs", "🧰️glb-scene-prepare.rs",
+        "🪟️glb-scene.rs", "🧵️glb-stl-pump.rs", "📖️glb-ranges.rs", "🔺️glb-triangles.rs",
+    )) + tuple(PUZZLE_ARTIFACTS / "🖐️5d" / ARTIFACT_EDITOR.parent / path for path in (
+        "✏️editor/✍️artifact-editor/📥️catalog-file/🦀️.rs",
+        "✏️editor/✍️artifact-editor/🦀️.rs",
+        "✏️editor/🖌️session/📥️snapshot-import/🧬️geometry/🦀️.rs",
+        "✏️editor/🧩️entities/🦀️.rs",
+        "✏️editor/📌️panels/🔍️inspection/🦀️.rs",
+        "✏️editor/👆️gestures/🩹️patches/🦀️.rs",
+        "🧬️schema/🧬️mutations/🎯select-part3d-representation/🦀️.rs",
+        "🧬️schema/📸️snapshot/🦀️.rs",
+        "👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️3d/🦀️.rs",
+        "🚪️io/🧊️assembly/🦀️.rs",
+        "✏️editor/🎮️commands/📤️export-snapshot/🦀️.rs",
+        "✏️editor/🧵️retained/🦀️.rs",
+        "✏️editor/🧵️retained/📤️export.rs",
+        "✏️editor/🧵️retained/📤️stl-command.rs",
+        "✏️editor/🧵️retained/📤️stl-assembly/🦀️.rs",
+        "✏️editor/🧵️retained/📤️stl-assembly/🧩️piece.rs",
+        "✏️editor/🧵️retained/📤️stl-output-sink/🦀️.rs",
+        "✏️editor/🧵️retained/📥️stl-source.rs",
+        "✏️editor/🧵️retained/📥️stl-metadata/🦀️.rs",
+        "✏️editor/🧵️retained/📥️stl-geometry/🦀️.rs",
+        "✏️editor/🗣️terminology/🦀️.rs",
+        "✏️editor/🔧️play-app-retained-commands-and-tool-proofs/🦀️.rs",
     )),
 }
 
@@ -265,6 +297,78 @@ def verify_puzzle_receipts(
             for variant, candidate in candidates.items()}
 
 
+def browser_witness_rows(rows: object, limit: int | None = None) -> dict[str, tuple[int, str]]:
+    """📑️ Parse uniquely owned browser inputs or assets."""
+    if not isinstance(rows, list) or (limit is not None and len(rows) > limit):
+        raise ValueError("Invalid browser witness roster")
+    result = {}
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {"path", "bytes", "sha256"}:
+            raise ValueError("Invalid browser witness row")
+        name, extent, digest = row["path"], row["bytes"], row["sha256"]
+        browser_relative_path(name)
+        if name in result or type(extent) is not int or extent < 0 or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            raise ValueError(f"Invalid browser witness row {name}")
+        result[name] = (extent, digest)
+    return result
+
+
+def same_browser_witness_file(root: Path, name: str, expected: tuple[int, str]) -> bool:
+    """🔍️ Read an ordinary candidate or workspace file at its declared path."""
+    path = root / browser_relative_path(name)
+    if path.resolve() != path or not path.is_file():
+        return False
+    with path.open("rb") as stream:
+        before = os.fstat(stream.fileno())
+        if before.st_size != expected[0]:
+            return False
+        digest = file_digest(stream, "sha256").hexdigest()
+        after = os.fstat(stream.fileno())
+    return (after.st_size, digest) == expected and before.st_mtime_ns == after.st_mtime_ns
+
+
+def verify_block_browser_source_cut(candidate: Path, workspace: Path, required: tuple[str, ...] | None = None, *, generation: dict | None = None) -> None:
+    """🧾️ Match owned React inputs and assets to their managed browser build and Pages receipt."""
+    root, workspace = candidate.resolve(strict=True), workspace.resolve(strict=True)
+    contract = json.loads((workspace / BLOCK_BROWSER_CONTRACT).read_bytes()) if required is None else None
+    if contract is not None:
+        required = tuple(contract["inputs"])
+    owner = contract["owner"] if contract is not None else "os-dev:block2d:react"
+    receipt = generation if generation is not None else json.loads((root / ".semio-site.json").read_bytes())
+    if not isinstance(receipt, dict) or receipt.get("version") != 1 or (generation is not None and receipt.get("owner") != owner):
+        raise ValueError("Invalid Block browser receipt for the Vite source witness")
+    issued = browser_witness_rows(receipt.get("files"))
+    name = BLOCK_BROWSER_WITNESS
+    path = root / name
+    claim = issued.get(name)
+    if claim is None or path.resolve() != path or not path.is_file():
+        raise ValueError("The Vite source witness was not issued with the Block browser artifact")
+    if type(claim[0]) is not int or not 0 < claim[0] <= 4_194_304:
+        raise ValueError("Invalid Block Vite source witness size")
+    with path.open("rb") as stream:
+        body = stream.read(claim[0] + 1)
+    if (len(body), sha256(body).hexdigest()) != claim:
+        raise ValueError("The Block Vite source witness differs from the issued artifact")
+    witness = json.loads(body)
+    if not isinstance(witness, dict) or set(witness) != {"version", "owner", "inputs", "outputs", "startup"} or (witness["version"], witness["owner"]) != (2, owner):
+        raise ValueError("Invalid Block Vite source witness")
+    inputs = browser_witness_rows(witness["inputs"], 4096)
+    for name in required:
+        if name not in inputs:
+            raise ValueError(f"The Vite source witness omits required browser input {name}")
+        if not same_browser_witness_file(workspace, name, inputs[name]):
+            raise ValueError(f"Block browser source changed since Vite consumed it: {name}")
+    outputs = browser_witness_rows(witness["outputs"], 2048)
+    if not outputs or outputs != {name: claim for name, claim in issued.items() if name.startswith("assets/")}:
+        raise ValueError("The Block Vite witness differs from the issued asset roster")
+    startup = witness["startup"]
+    if not isinstance(startup, list) or not startup or any(not isinstance(name, str) or name not in outputs for name in startup) or len(set(startup)) != len(startup):
+        raise ValueError("Invalid Block Vite startup assets")
+    for name, claim in outputs.items():
+        if not same_browser_witness_file(root, name, claim):
+            raise ValueError(f"Block browser asset differs from the Vite witness: {name}")
+
+
 def stage_block_browser(expected: bytes, destination: Path, environment: dict, shell_run: str | None = None) -> None:
     """🏗️ Publish only the exact Block browser generation reported by the managed builder."""
     variant = "block2d"
@@ -278,9 +382,15 @@ def stage_block_browser(expected: bytes, destination: Path, environment: dict, s
             run = Path(".cache/f/runs") / shell_run / "run.json"
             wait_for_build(run, timeout=7200)
             previous = read_browser_builds(run.with_name("output.log"), requested=(variant,))
-            guest = Path(previous[variant]["path"]) / component_receipt
+            browser = Path(previous[variant]["path"])
+            guest = browser / component_receipt
             if guest.is_file() and guest.read_bytes() == expected:
-                generations = previous
+                try:
+                    verify_block_browser_source_cut(browser, Path.cwd(), generation=previous[variant])
+                except (OSError, ValueError) as error:
+                    print(f"Building the current Block browser sources because the earlier output cannot be reused: {error}", flush=True)
+                else:
+                    generations = previous
         if generations is None:
             log = scratch / "output.log"
             command = ["repo", "./📜️script.ts", "dev", "browser-build", variant, "release"]
@@ -295,6 +405,7 @@ def stage_block_browser(expected: bytes, destination: Path, environment: dict, s
         copied = snapshot_browser_builds(generations, scratch / "r", component_receipt)[variant]
         if (copied / component_receipt).read_bytes() != expected:
             raise RuntimeError("The reported browser assembly did not retain the exact Block guest")
+        verify_block_browser_source_cut(copied, Path.cwd(), generation=generations[variant])
         subprocess.run([
             "repo", SITE_SCRIPT, "publish", "--build", str(copied),
             "--contribution", "✏️s/🧑‍💻dev/🎭️variants/🧱️block/🧬️schema/🔣️.json",
@@ -390,10 +501,18 @@ def verify_exchange_descriptor(candidate: Path, *, require_raw_picker: bool = Fa
     required = {"openImportMesh", "exportPuzzleCatalog"}
     for variant in ("block3d", "block5d"):
         editor = apps.get(f"s.block.{variant}@1/*#editor", {})
-        commands = {command["id"]: command for command in editor.get("commands", []) if command.get("inPalette")}
+        declared_commands = editor.get("commands", [])
+        commands = {command["id"]: command for command in declared_commands if command.get("inPalette")}
         if require_raw_picker:
             if commands.get("openImportBrep", {}).get("requiredHostIngress") != "original-media":
                 raise ValueError(f"{variant} release omits the capability-gated original BRep picker")
+            imports = [command for command in declared_commands if command.get("id") == "importMesh"]
+            if len(imports) != 1:
+                raise ValueError(f"{variant} release must declare one importMesh command")
+            for marker in ("fileModelSetAsGlb", "fileObjSetAsGlb"):
+                matches = [argument for argument in imports[0].get("args", []) if argument.get("id") == marker]
+                if len(matches) != 1 or matches[0].get("presentation", {}).get("kind") != "hidden":
+                    raise ValueError(f"{variant} release must declare one hidden {marker} on importMesh")
             export = commands.get("exportBrepSource", {})
             if not any(
                 argument.get("id") == "retainedByteRangeTransport"
@@ -432,6 +551,81 @@ def wait_for_builds(runs: list[Path], timeout: int) -> None:
     if pending:
         logs = ", ".join(str(run.with_name("output.log")) for run in pending)
         raise TimeoutError(f"Managed builds are still running. See {logs}")
+
+
+SIGNED_PROTOCOL_SOURCES = {
+    "pin": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔖️channel-version/📌️pin/🔣️.json",
+    "TypeScript": "🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts",
+    "Rust": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs",
+    "schema": "🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🔀️exchange/🧬️schema/🔣️.json",
+    "vectors": "🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🔀️exchange/🧪️tests/🔣️.json",
+    "action schema": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json",
+    "action vectors": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧫️fixtures/🔣️.json",
+}
+
+
+def signed_protocol_sources(workspace: Path) -> dict[str, bytes]:
+    """📂 Read the authoritative app-channel and signed handoff sources."""
+    return {name: (workspace / path).read_bytes() for name, path in SIGNED_PROTOCOL_SOURCES.items()}
+
+
+def signed_owner_versions(node):
+    """🔎 Walk JSON objects and arrays to locate declarations on nested signed owners."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "appChannelVersion":
+                yield value
+            else:
+                yield from signed_owner_versions(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from signed_owner_versions(value)
+
+
+def check_signed_protocol(sources: dict[str, bytes], expected: dict[str, str] | None = None) -> dict[str, str]:
+    """🔏 Require both hosts and every signed owner version to match the channel pin."""
+    version = json.loads(sources["pin"])["channelVersion"]
+    if type(version) is not int or not 1 <= version <= 0xFFFFFFFF:
+        raise ValueError(f"Invalid app-channel pin {version!r}")
+    for host, declaration in (
+        ("TypeScript", rb"^export const APP_CHANNEL_VERSION = ([0-9]+);\r?$"),
+        ("Rust", rb"^pub const CHANNEL_VERSION: u32 = ([0-9]+);\r?$"),
+    ):
+        matches = re.findall(declaration, sources[host], re.MULTILINE)
+        if len(matches) != 1 or int(matches[0]) != version:
+            raise ValueError(f"Signed protocol {host} declaration must uniquely match pin {version}")
+    owner = json.loads(sources["schema"])["properties"]["owner"]["properties"]["appChannelVersion"]
+    if type(owner["const"]) is not int or owner["const"] != version:
+        raise ValueError(f"Signed protocol schema must match pin {version}, found {owner['const']!r}")
+    vectors = json.loads(sources["vectors"])
+    if not isinstance(vectors, list) or not vectors:
+        raise ValueError("Signed protocol vectors must be a nonempty array")
+    for index, vector in enumerate(vectors):
+        actual = vector["owner"]["appChannelVersion"]
+        if type(actual) is not int or actual != version:
+            raise ValueError(f"Signed protocol vectors row {index} must match pin {version}, found {actual!r}")
+    action_schema = json.loads(sources["action schema"])
+    action_owner = action_schema["definitions"]["owner"]["properties"]["appChannelVersion"]
+    owner_reference = {"$ref": "#/definitions/owner/properties/appChannelVersion"}
+    for declaration in signed_owner_versions(action_schema):
+        if declaration is not action_owner and declaration == owner_reference:
+            continue
+        actual = declaration.get("const") if isinstance(declaration, dict) else None
+        if type(actual) is not int or actual != version:
+            raise ValueError(f"Signed protocol action schema must match pin {version}, found {declaration!r}")
+    action_versions = list(signed_owner_versions(json.loads(sources["action vectors"])))
+    if not action_versions or any(type(actual) is not int or actual != version for actual in action_versions):
+        raise ValueError(f"Signed protocol action vectors must all match pin {version}")
+    witness = {name: sha256(content).hexdigest() for name, content in sources.items()}
+    if expected is not None and witness != expected:
+        changed = ", ".join(sorted(name for name in witness.keys() | expected.keys() if witness.get(name) != expected.get(name)))
+        raise ValueError(f"Signed protocol sources changed during release verification: {changed}")
+    return witness
+
+
+def verify_signed_protocol(workspace: Path, expected: dict[str, str] | None = None) -> dict[str, str]:
+    """🧾 Verify the live signed wire agreement and an optional previously read witness."""
+    return check_signed_protocol(signed_protocol_sources(workspace), expected)
 
 
 def wait_for_build(run: Path, timeout: int) -> None:
@@ -487,6 +681,8 @@ def main() -> None:
     expected_browser_digests = json.loads(args.puzzle_browser_digests) if args.puzzle_browser_digests else None
     if expected_browser_digests is not None and (not isinstance(expected_browser_digests, dict) or set(expected_browser_digests) != set(puzzle_candidates)):
         parser.error("--puzzle-browser-digests must name each Puzzle candidate")
+    workspace = Path.cwd()
+    protocol = verify_signed_protocol(workspace) if not args.verify_existing and (not args.staged or args.promote_to) else None
     if args.guest_run:
         print(f"Waiting for Block guest build {args.guest_run}", flush=True)
         wait_for_build(Path(".cache/f/runs") / args.guest_run / "run.json", timeout=7200)
@@ -529,6 +725,8 @@ def main() -> None:
     environment.pop("SEMIO_EXPECT_RAW_BREP_PENDING_PREVIEW", None)
     environment.pop("SEMIO_RETAINED_BREP_BLOCK_VARIANT", None)
     environment.pop("SEMIO_RETAINED_BREP_REOPEN", None)
+    if protocol is not None:
+        verify_signed_protocol(workspace, protocol)
     if args.staged:
         candidate = args.staged.resolve(strict=True)
     else:
@@ -541,10 +739,14 @@ def main() -> None:
         stage_block_browser(expected_payload, candidate, environment, args.shell_run)
 
     linked_guest = verify_guest(candidate, expected_payload)
+    if protocol is not None:
+        verify_signed_protocol(workspace, protocol)
     verify_exchange_descriptor(candidate, require_raw_picker=True)
     source_provenance = candidate / BLOCK_MODULE / "🧾️sources.json"
+    if args.promote_to or not args.staged:
+        verify_block_browser_source_cut(candidate, Path.cwd())
     if args.promote_to:
-        verify_guest_source_cut(source_provenance, expected["sourceTreeDigest"], Path.cwd(), BLOCK_RAW_PICKER_INPUTS)
+        verify_guest_source_cut(source_provenance, expected["sourceTreeDigest"], Path.cwd(), BLOCK_RELEASE_INPUTS)
     receipt_path = candidate / ".semio-site.json"
     receipt_sha = sha256(receipt_path.read_bytes()).hexdigest()
 
@@ -586,6 +788,7 @@ def main() -> None:
         (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "obj", "SEMIO_MESH_PICK_VARIANT": "cancel-read"}),
         (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "obj", "SEMIO_MESH_PICK_VARIANT": "pending-preview"}),
         (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "obj", "SEMIO_MESH_PICK_VARIANT": "obj-companions"}),
+        (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "obj", "SEMIO_MESH_PICK_VARIANT": "obj-rgb"}),
         (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "obj", "SEMIO_MESH_PICK_VARIANT": "obj-uv", "SEMIO_MESH_PICK_INCLUDE_PANEL": "1"}),
         (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "gltf", "SEMIO_MESH_PICK_VARIANT": "gltf-files"}),
         (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "gltf", "SEMIO_MESH_PICK_VARIANT": "gltf-textured"}),
@@ -597,6 +800,9 @@ def main() -> None:
         checks.append((["block2d-puzzle2d"], {}))
     if args.puzzle3d_candidate:
         checks.append((["brep-3d-puzzle"], brep_environment))
+    if args.puzzle_candidate:
+        checks.append((["puzzle-streamed-stl"], {"SEMIO_PUZZLE_CATALOG_CHECK_FIXTURE": ""}))
+        checks.append((["stored-mesh-catalog"], {"SEMIO_STORED_MESH_VARIANT": "large-catalog"}))
     if args.puzzle_candidate and args.puzzle3d_candidate:
         checks.append((["stored-mesh-catalog"], {"SEMIO_STORED_MESH_VARIANT": ""}))
         checks.append((["stored-mesh-catalog"], {"SEMIO_STORED_MESH_VARIANT": "textured-obj"}))
@@ -614,7 +820,7 @@ def main() -> None:
             command.extend(("--scenario", scenario))
         if args.puzzle2d_candidate and "block2d-puzzle2d" in scenarios:
             command.extend(("--puzzle2d-candidate", str(args.puzzle2d_candidate)))
-        if args.puzzle_candidate and {"brep-5d-picker", "puzzle-catalog-zip", "stored-mesh-catalog", "placed-brep-puzzle"}.intersection(scenarios):
+        if args.puzzle_candidate and {"brep-5d-picker", "puzzle-catalog-zip", "puzzle-streamed-stl", "stored-mesh-catalog", "placed-brep-puzzle"}.intersection(scenarios):
             command.extend(("--puzzle-candidate", str(args.puzzle_candidate)))
         if args.puzzle3d_candidate and {"puzzle3d-catalog", "brep-3d-puzzle", "stored-mesh-catalog", "placed-brep-puzzle"}.intersection(scenarios):
             command.extend(("--puzzle3d-candidate", str(args.puzzle3d_candidate)))
@@ -651,8 +857,11 @@ def main() -> None:
             raise RuntimeError("The exact mounted Puzzle browser products changed during verification")
         if pinned_receipt.read_bytes() != puzzle_release:
             raise RuntimeError("The pinned Puzzle release changed during browser verification")
+    if protocol is not None:
+        verify_signed_protocol(workspace, protocol)
     if destination_receipt is not None:
-        verify_guest_source_cut(source_provenance, expected["sourceTreeDigest"], Path.cwd(), BLOCK_RAW_PICKER_INPUTS)
+        verify_block_browser_source_cut(candidate, Path.cwd())
+        verify_guest_source_cut(source_provenance, expected["sourceTreeDigest"], Path.cwd(), BLOCK_RELEASE_INPUTS)
         installed = destination_receipt.read_bytes() if destination_receipt.is_file() else None
         if installed != installed_before:
             raise RuntimeError("The destination received another publication during browser verification")

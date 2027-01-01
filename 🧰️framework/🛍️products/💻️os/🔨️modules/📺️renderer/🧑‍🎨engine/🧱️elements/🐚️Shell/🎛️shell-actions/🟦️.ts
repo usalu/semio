@@ -63,8 +63,10 @@ export type ShellAction =
   | { readonly type: "AUTO_START_INTRODUCTION"; readonly key: string }
   | { readonly type: "SET_INTRODUCTION_STEP"; readonly value: Updatable<number | null> }
   | { readonly type: "COMPLETE_INTRODUCTION_INTERACTION"; readonly index: number }
-  | { readonly type: "SET_DIALOG"; readonly value: OverlayState["dialog"] }
+  | { readonly type: "OPEN_DIALOG"; readonly value: OverlayState["dialogs"][number] }
+  | { readonly type: "RESTORE_TUTORIAL_DIALOG"; readonly value: OverlayState["dialogs"][number] | null }
   | { readonly type: "CLOSE_DIALOG"; readonly openingId: number }
+  | { readonly type: "RETIRE_DIALOGS"; readonly openingIds: readonly number[] }
   | { readonly type: "SET_TRANSIENT_NOTICE"; readonly value: TransientNotice | null }
   | { readonly type: "WITHDRAW_TRANSIENT_NOTICE"; readonly id: number }
   | { readonly type: "SET_OPEN_WITH_FOCUS_ROLE"; readonly value: AppRole | null }

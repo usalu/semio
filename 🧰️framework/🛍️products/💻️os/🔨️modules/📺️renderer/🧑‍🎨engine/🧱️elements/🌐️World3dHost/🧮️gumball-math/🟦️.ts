@@ -214,6 +214,7 @@ export type WorldGumballGesture = {
   readonly sent: GumballPose | null;
   readonly latest: GumballPose | null;
   readonly inFlight: boolean;
+  readonly grabPending: boolean;
   readonly streamed: boolean;
   readonly aborted: boolean;
 };
@@ -222,7 +223,7 @@ export type WorldGumballGesture = {
  * in flight, the release (with the grab pose and the live targets as fallbacks for a release without a grab), or a host
  * cancel (`blur`, `captureLost`). */
 export type WorldGumballEvent =
-  | { readonly kind: "start"; readonly handle: GumballHandleKind; readonly pose: GumballPose; readonly targets: WorldGumballTargets; readonly live: boolean; readonly cumulative: boolean; readonly transformMode: string | undefined }
+  | { readonly kind: "start"; readonly handle: GumballHandleKind; readonly pose: GumballPose; readonly targets: WorldGumballTargets; readonly live: boolean; readonly cumulative: boolean; readonly grab?: boolean; readonly transformMode: string | undefined }
   | { readonly kind: "drag"; readonly handle: GumballHandleKind; readonly pose: GumballPose }
   | { readonly kind: "settled" }
   | { readonly kind: "release"; readonly handle: GumballHandleKind; readonly before: GumballPose; readonly after: GumballPose; readonly targets: WorldGumballTargets }
@@ -235,7 +236,7 @@ export type WorldGumballDispatch = { readonly action: string; readonly args: Rec
 export type WorldGumballStepResult = { readonly gesture: WorldGumballGesture; readonly dispatch: WorldGumballDispatch | null; readonly skipped?: "no-selection-ids" | "no-delta" };
 
 /** 🫥️ The gesture before any grab. */
-export const WORLD_GUMBALL_IDLE: WorldGumballGesture = { live: false, transformMode: undefined, handle: null, targets: null, cumulative: false, origin: null, sent: null, latest: null, inFlight: false, streamed: false, aborted: false };
+export const WORLD_GUMBALL_IDLE: WorldGumballGesture = { live: false, transformMode: undefined, handle: null, targets: null, cumulative: false, origin: null, sent: null, latest: null, inFlight: false, grabPending: false, streamed: false, aborted: false };
 
 function worldGumballDelta(transformMode: string | undefined, targets: WorldGumballTargets, handle: GumballHandleKind, before: GumballPose, after: GumballPose, phase?: "stream" | "commit", identityWhenStill = false): Omit<WorldGumballStepResult, "gesture"> {
   if (targets.ids.length === 0) return { dispatch: null, skipped: "no-selection-ids" };
@@ -249,9 +250,12 @@ function worldGumballDelta(transformMode: string | undefined, targets: WorldGumb
 function worldGumballPump(gesture: WorldGumballGesture): WorldGumballStepResult {
   const { sent, latest, handle, targets } = gesture;
   const from = gesture.cumulative ? gesture.origin : sent;
-  if (!gesture.live || gesture.aborted || gesture.inFlight || !from || !sent || !latest || !handle || !targets || gumballPosesEqual(sent, latest)) return { gesture, dispatch: null };
-  const { dispatch, skipped } = worldGumballDelta(gesture.transformMode, targets, handle, from, latest, "stream", gesture.cumulative && gesture.streamed);
-  return { gesture: { ...gesture, sent: latest, inFlight: dispatch !== null, streamed: gesture.streamed || dispatch !== null }, dispatch, skipped };
+  if (!gesture.live || gesture.aborted || gesture.inFlight || !from || !sent || !latest || !handle || !targets) return { gesture, dispatch: null };
+  const grab = gesture.grabPending;
+  if (!grab && gumballPosesEqual(sent, latest)) return { gesture, dispatch: null };
+  const next = grab ? from : latest;
+  const { dispatch, skipped } = worldGumballDelta(gesture.transformMode, targets, handle, from, next, "stream", grab || (gesture.cumulative && gesture.streamed));
+  return { gesture: { ...gesture, grabPending: false, sent: next, inFlight: dispatch !== null, streamed: gesture.streamed || dispatch !== null }, dispatch, skipped };
 }
 
 /** 🛠️ One step of a World3d gumball gesture, pure — the host side of the gumball tool protocol
@@ -265,10 +269,7 @@ function worldGumballPump(gesture: WorldGumballGesture): WorldGumballStepResult 
 export function worldGumballStep(gesture: WorldGumballGesture, event: WorldGumballEvent): WorldGumballStepResult {
   switch (event.kind) {
     case "start":
-      return {
-        gesture: { ...WORLD_GUMBALL_IDLE, live: event.live, transformMode: event.transformMode, handle: event.handle, targets: { mode: event.targets.mode, ids: [...event.targets.ids], ...(event.targets.scaleFrame ? { scaleFrame: [...event.targets.scaleFrame] as WorldGumballScaleFrame } : {}) }, cumulative: event.cumulative, origin: event.pose, sent: event.pose, latest: event.pose, inFlight: gesture.inFlight },
-        dispatch: null,
-      };
+      return worldGumballPump({ ...WORLD_GUMBALL_IDLE, live: event.live, transformMode: event.transformMode, handle: event.handle, targets: { mode: event.targets.mode, ids: [...event.targets.ids], ...(event.targets.scaleFrame ? { scaleFrame: [...event.targets.scaleFrame] as WorldGumballScaleFrame } : {}) }, cumulative: event.cumulative, origin: event.pose, sent: event.pose, latest: event.pose, inFlight: gesture.inFlight, grabPending: event.live && event.cumulative && event.grab === true });
     case "drag":
       return worldGumballPump({ ...gesture, latest: event.pose, handle: event.handle });
     case "settled":
@@ -281,7 +282,8 @@ export function worldGumballStep(gesture: WorldGumballGesture, event: WorldGumba
       return { gesture: idle, ...worldGumballDelta(gesture.transformMode, gesture.targets ?? event.targets, event.handle, from, event.after, gesture.live ? "commit" : undefined) };
     }
     case "cancel": {
-      if (!gesture.live || !gesture.streamed || !gesture.handle || !gesture.targets) return { gesture, dispatch: null };
+      if (!gesture.live || !gesture.handle || !gesture.targets) return { gesture, dispatch: null };
+      if (!gesture.streamed) return { gesture: gesture.grabPending ? { ...WORLD_GUMBALL_IDLE, aborted: true, inFlight: gesture.inFlight } : gesture, dispatch: null };
       const aborted = { ...WORLD_GUMBALL_IDLE, live: true, aborted: true, inFlight: gesture.inFlight };
       const verb = gumballIdentityDelta(gesture.transformMode, { mode: gesture.targets.mode, ids: [...gesture.targets.ids] }, gesture.handle);
       return { gesture: aborted, dispatch: { action: verb.action, args: { ...verb.args, phase: "abort", reason: event.reason } } };

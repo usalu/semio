@@ -80,12 +80,22 @@ test("skinned instances retain local offsets after joint and morph deformation",
   const camera = new PerspectiveCamera(), transport = createRigTransportStore(); transport.send({ type: "clips", clips: lane.clips });
   const stage = createRigStage(kit, lane, transport.get, () => ({ scene, camera, controls: null, size: { width: 800, height: 600 }, invalidate: () => {} }), group);
   try {
-    const mixer = new AnimationMixer(oracle.scene); mixer.clipAction(oracle.animations[0]!).play(); mixer.setTime(fixture.time); oracle.scene.updateMatrixWorld(true); original.skeleton.update();
-    transport.send({ type: "seek", time: fixture.time }); scene.updateMatrixWorld(true); stage.apply();
-    for (let index = 0; index < 3; index++) {
-      const expected = original.localToWorld(original.getVertexPosition(index, new Vector3())).applyMatrix4(oracleNode.matrixWorld.clone().invert()).applyMatrix4(offset).applyMatrix4(oracleNode.matrixWorld).applyMatrix4(frame);
-      const actual = mesh.getVertexPosition(index, new Vector3()).applyMatrix4(mesh.matrixWorld);
-      expect(actual.distanceTo(expected)).toBeLessThan(1e-4);
+    const mixer = new AnimationMixer(oracle.scene);
+    mixer.clipAction(oracle.animations[0]!).play();
+    for (const time of fixture.skinSamples) {
+      mixer.setTime(time);
+      oracle.scene.updateMatrixWorld(true);
+      original.skeleton.update();
+      transport.send({ type: "seek", time });
+      scene.updateMatrixWorld(true);
+      stage.apply();
+      const bounds = mesh.geometry.boundingBox!.clone().expandByScalar(1e-4);
+      for (let index = 0; index < 3; index++) {
+        const expected = original.localToWorld(original.getVertexPosition(index, new Vector3())).applyMatrix4(oracleNode.matrixWorld.clone().invert()).applyMatrix4(offset).applyMatrix4(oracleNode.matrixWorld).applyMatrix4(frame);
+        const local = mesh.getVertexPosition(index, new Vector3());
+        expect(bounds.containsPoint(local)).toBe(true);
+        expect(local.applyMatrix4(mesh.matrixWorld).distanceTo(expected)).toBeLessThan(1e-4);
+      }
     }
   } finally { stage.release(); mesh.geometry.dispose(); (mesh.material as MeshBasicMaterial).dispose(); }
 });

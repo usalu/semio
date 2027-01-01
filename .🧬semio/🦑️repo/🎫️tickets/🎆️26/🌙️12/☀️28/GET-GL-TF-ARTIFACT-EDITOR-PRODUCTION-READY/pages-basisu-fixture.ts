@@ -3,13 +3,14 @@ import { Document, NodeIO } from "@gltf-transform/core";
 import { KHRTextureBasisu } from "@gltf-transform/extensions";
 import { validateBytes } from "gltf-validator";
 import { read } from "ktx-parse";
+import sidecar from "./pages-basisu-sidecar.json" with { type: "json" };
 
 const extension = KHRTextureBasisu.EXTENSION_NAME;
 const io = new NodeIO().registerExtensions([KHRTextureBasisu]);
 const name = "ETC1S textured triangle";
 const imageName = "ETC1S colour grid";
 
-export async function basisuInput(fixturePath: string) {
+async function basisuDocument(fixturePath: string) {
   const { textures } = await Bun.file(fixturePath).json() as {
     textures: { name: string; ktx2: string; levels: { width: number; height: number }[] }[];
   };
@@ -28,9 +29,39 @@ export async function basisuInput(fixturePath: string) {
   const primitive = document.createPrimitive().setAttribute("POSITION", positions).setAttribute("TEXCOORD_0", uv).setMaterial(material);
   const mesh = document.createMesh().addPrimitive(primitive);
   document.createScene().addChild(document.createNode(name).setMesh(mesh));
+  return { document, image };
+}
+
+export async function basisuInput(fixturePath: string) {
+  const { document, image } = await basisuDocument(fixturePath);
   const bytes = await io.writeBinary(document);
   await verifyBasisuExport(bytes, image);
   return { name, imageName, bytes: Buffer.from(bytes), image };
+}
+
+export async function basisuSidecarInput(fixturePath: string) {
+  const { document, image } = await basisuDocument(fixturePath);
+  document.getRoot().listTextures()[0]!.setURI(sidecar.image);
+  document.getRoot().listBuffers()[0]!.setURI(sidecar.buffer);
+  const { json, resources } = await io.writeJSON(document);
+  assert.deepEqual(Object.keys(resources).sort(), [sidecar.buffer, sidecar.image].sort());
+  assert.equal(json.images?.[0]?.uri, sidecar.image);
+  assert.deepEqual(json.extensionsRequired, [sidecar.extension]);
+  const source = Buffer.from(JSON.stringify(json));
+  const result = await validateBytes(source, { format: "gltf", externalResourceFunction: async uri => {
+    const resource = resources[uri];
+    if (!resource) throw new Error(`Missing fixture resource ${uri}`);
+    return resource;
+  } });
+  assert.equal(result.issues.numErrors, 0, JSON.stringify(result.issues.messages));
+  const decoded = (await io.readJSON({ json, resources })).getRoot().listTextures()[0]!;
+  assert.equal(decoded.getMimeType(), sidecar.imageMime);
+  assert.deepEqual(decoded.getImage(), image);
+  return { name, imageName, source, image, files: [
+    { name: sidecar.document, mimeType: "model/gltf+json", buffer: source },
+    { name: sidecar.buffer, mimeType: "application/octet-stream", buffer: Buffer.from(resources[sidecar.buffer]!) },
+    { name: sidecar.image, mimeType: sidecar.imageMime, buffer: Buffer.from(resources[sidecar.image]!) },
+  ] };
 }
 
 export async function verifyBasisuExport(bytes: Uint8Array, image: Uint8Array) {

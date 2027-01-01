@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "steps"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "steps": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "event": {
+              "enum": [
+                "offer",
+                "take",
+                "close",
+                "discard"
+              ]
+            },
+            "grant": {
+              "type": "boolean"
+            },
+            "candidate": {
+              "type": "integer"
+            },
+            "source": {
+              "type": "integer"
+            },
+            "state": {
+              "enum": [
+                "empty",
+                "held",
+                "closed"
+              ]
+            },
+            "result": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "event",
+            "grant",
+            "candidate",
+            "source",
+            "state",
+            "result"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "additionalProperties": false
+  }
+}

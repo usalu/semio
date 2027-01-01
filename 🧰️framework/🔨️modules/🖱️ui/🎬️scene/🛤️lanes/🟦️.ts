@@ -112,6 +112,7 @@ export const BOARD2D_SCENE_LANE_KEY_PREFIX = "framework.scene.board2d.";
 export const BOARD2D_SCENE_LANES: readonly SceneLane<Board2dScene>[] = [
   { lane: "snapshot", field: "snapshotJson", bodyKey: "framework.scene.board2d.snapshot", optional: false },
   { lane: "toolRunTrace", field: "toolRunTrace", bodyKey: "framework.scene.board2d.toolRunTrace", optional: true },
+  { lane: "selection", field: "selectionJson", bodyKey: "framework.scene.board2d.selection", optional: false },
 ];
 
 /** 🪪️ Resolves a retained node key back to the board-2d lane it carries. */

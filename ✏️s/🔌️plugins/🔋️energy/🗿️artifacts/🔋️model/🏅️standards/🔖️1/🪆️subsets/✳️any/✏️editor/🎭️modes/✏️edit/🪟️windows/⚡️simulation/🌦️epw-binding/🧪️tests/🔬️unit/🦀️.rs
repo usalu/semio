@@ -37,7 +37,7 @@ fn view() -> semio_plugin::ViewModel {
 }
 
 fn stored(station: &Station) -> EnergySimulationWindowTransient {
-    EnergySimulationWindowTransient { station: semio_framework_pack_json::to_json_string(station) }
+    EnergySimulationWindowTransient { station: semio_framework_pack_json::to_json_string(station), ..Default::default() }
 }
 
 fn lines(weather: Option<&store::ArtifactLink>, station: Option<&Station>, locale: Locale) -> String {
@@ -48,7 +48,14 @@ fn lines(weather: Option<&store::ArtifactLink>, station: Option<&Station>, local
 fn a_stored_summary_reads_back_as_the_summary_it_was() {
     let summary = crate::session::denver_summary().unwrap();
     let link = linked();
-    let station = Station::of(&stored(&Station::ready(&semio_framework_pack_json::to_json_string(&link), summary)), Some(&link)).unwrap();
+    let owned = summary.clone();
+    let location = owned.location.as_ptr();
+    let identity = semio_framework_pack_json::to_json_string(&link);
+    let identity_storage = identity.as_ptr();
+    let ready = Station::ready(identity, owned);
+    assert_eq!(ready.link.as_ptr(), identity_storage);
+    assert_eq!(ready.summary.as_ref().unwrap().location.as_ptr(), location);
+    let station = Station::of(&stored(&ready), Some(&link)).unwrap();
     assert_eq!(station.weather_summary().as_ref(), Some(summary));
     let mut other = link.clone();
     other.target.artifact_id = "another".into();
@@ -72,7 +79,7 @@ fn the_station_entries_follow_the_read() {
     let address = semio_framework_pack_json::to_json_string(&link);
     assert!(station_controls(None, None, false, Locale::En).unwrap().is_empty());
     let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
-    let ready = Station::ready(&address, crate::session::denver_summary().unwrap());
+    let ready = Station::ready(address.clone(), crate::session::denver_summary().unwrap().clone());
     for (locale, tag) in [(Locale::En, "en"), (Locale::De, "de")] {
         let controls = lines(Some(&link), Some(&ready), locale);
         for label in fixture["stationControls"][tag].as_array().unwrap() {
@@ -91,7 +98,7 @@ fn the_station_entries_follow_the_read() {
     }
     let native = lines(Some(&link), Some(&Station::refused(&address, "not-wired")), Locale::En);
     assert!(native.contains("not available in the desktop app yet") && !native.contains(OPEN_WEATHER_FILE_ACTION_ID));
-    assert!(lines(Some(&link), Some(&Station::answered(&address, b"junk")), Locale::De).contains("kein lesbares Wetter"));
+    assert!(lines(Some(&link), Some(&Station::answered(address.clone(), b"junk")), Locale::De).contains("kein lesbares Wetter"));
 }
 
 #[test]
@@ -108,7 +115,7 @@ fn opening_asks_the_shell_to_open_the_linked_artifact_and_read_it_afterwards() {
 fn station_identity_includes_the_authored_pin_and_role() {
     let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
     let original = linked();
-    let station = Station::ready(&semio_framework_pack_json::to_json_string(&original), crate::session::denver_summary().unwrap());
+    let station = Station::ready(semio_framework_pack_json::to_json_string(&original), crate::session::denver_summary().unwrap().clone());
     for case in fixture["stationIdentity"].as_array().unwrap() {
         let mut current = original.clone();
         match case["change"].as_str().unwrap() {
@@ -122,4 +129,15 @@ fn station_identity_includes_the_authored_pin_and_role() {
         assert_eq!(Station::of(&stored(&station), Some(&current)).is_some(), matches, "{}", case["change"]);
         assert_eq!(!current_station_writes("w-run", &semio_framework_pack_json::to_json_string(&station), Some(&current)).is_empty(), matches, "{}", case["change"]);
     }
+}
+
+#[test]
+fn captured_summary_transfers_location_without_a_monthly_allocation() {
+    let source = crate::session::denver_summary().unwrap().clone();
+    let location = source.location.as_ptr();
+    let monthly = source.monthly_mean_dry_bulb_c;
+    let summary = StationSummary::from(source);
+    assert_eq!(summary.location.as_ptr(), location);
+    assert_eq!(summary.monthly_mean_dry_bulb_c, monthly);
+    assert_eq!(summary.weather_summary().monthly_mean_dry_bulb_c, monthly);
 }

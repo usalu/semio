@@ -5,6 +5,8 @@ use crate::{validate_scene, Scene};
 pub const SAMPLE_RATE: u32 = 24_000;
 const HEAD_RADIUS: f64 = 0.0875;
 const MAX_DURATION: f64 = 4.0;
+const DIFFUSE_FADE_FRAMES: usize = SAMPLE_RATE as usize / 50;
+const DIFFUSE_RANDOM_STRIDE: usize = 2 * (MAX_DURATION * SAMPLE_RATE as f64) as usize;
 
 /// 🎚️ Sets the bounded preview length and diffuse-tail inclusion.
 #[derive(Clone, Copy, Debug)]
@@ -12,6 +14,10 @@ pub struct ImpulseOptions { pub duration_seconds: f64, pub include_late: bool }
 impl Default for ImpulseOptions {
     fn default() -> Self { Self { duration_seconds:2.0, include_late:true } }
 }
+
+/// 🎛️ Selects room acoustics, the direct arrival, or an unfiltered centered signal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImpulseMode { Room, Direct, Dry }
 
 /// 🌱️ A compact, snapshot-independent source and listener for the impulse engine.
 pub struct ImpulsePairSeed {
@@ -22,19 +28,6 @@ pub struct ImpulsePairSeed {
     pub source_directivity: crate::Directivity,
     pub receiver_position: crate::Position,
     pub receiver_heading: f64,
-}
-
-impl ImpulsePairSeed {
-    fn scene(&self) -> Scene {
-        Scene {
-            room: self.room.clone(),
-            sources: vec![crate::Source {
-                id: "source".into(), position: self.source_position.clone(), power: self.source_power,
-                heading: self.source_heading, directivity: self.source_directivity,
-            }],
-            receivers: vec![crate::Receiver { id: "listener".into(), position: self.receiver_position.clone(), heading: self.receiver_heading }],
-        }
-    }
 }
 
 /// 🎧️ Renders an approximate head-shadow stereo impulse response as PCM16 WAV.
@@ -84,7 +77,7 @@ pub struct ImpulseProgress { pub bytes_written: usize, pub frames_processed: usi
 
 /// ⏱️ Incrementally renders the same WAV as render_wav without full-length sample buffers.
 pub struct ImpulseCursor {
-    frames: usize, events: [Event;MAX_EVENTS], event_count: usize, initial_tails: [Option<TailCursor>;6], tails: [Option<TailCursor>;6],
+    mode: ImpulseMode, frames: usize, events: [Event;MAX_EVENTS], event_count: usize, initial_tails: [Option<TailCursor>;6], tails: [Option<TailCursor>;6],
     phase: Phase, frame: usize, event_index: usize, peak: f64, scale: f64, filters: [[OctaveFilter;6];2],
     header: [u8;44], header_index: usize, pending: [u8;4], pending_index: usize,
 }
@@ -108,17 +101,53 @@ fn skip_random(mut value: u32, mut count: usize) -> u32 {
 impl ImpulseCursor {
     /// 🌱️ Validates the scene and prepares bounded geometry for the selected pair.
     pub fn new(scene: &Scene, source_id: &str, receiver_id: &str, options: &ImpulseOptions) -> Result<Self, Vec<String>> {
+        Self::new_mode(scene, source_id, receiver_id, options, ImpulseMode::Room)
+    }
+
+    /// 🎛️ Validates the scene and prepares the selected listening mode.
+    pub fn new_mode(scene: &Scene, source_id: &str, receiver_id: &str, options: &ImpulseOptions, mode: ImpulseMode) -> Result<Self, Vec<String>> {
         if !(0.1..=MAX_DURATION).contains(&options.duration_seconds) { return Err(vec!["invalid impulse duration".into()]); }
         let errors = validate_scene(scene); if !errors.is_empty() { return Err(errors); }
         let source = scene.sources.iter().find(|source| source.id == source_id).ok_or_else(|| vec!["source not found".to_string()])?;
         let receiver = scene.receivers.iter().find(|receiver| receiver.id == receiver_id).ok_or_else(|| vec!["receiver not found".to_string()])?;
-        let selected = Scene { room:scene.room.clone(), sources:vec![source.clone()], receivers:vec![receiver.clone()] };
-        let simulation = super::simulate_scene(&selected, false)?;
-        let pair = &simulation.pairs[0];
+        let seed = ImpulsePairSeed { room: scene.room.clone(), source_position: source.position, source_power: source.power, source_heading: source.heading, source_directivity: source.directivity, receiver_position: receiver.position, receiver_heading: receiver.heading };
+        Self::from_pair_mode(&seed, options, mode).map_err(|error| vec![error.into()])
+    }
+
+    /// 🎚️ Builds a WAV impulse cursor directly from a bounded source and listener.
+    pub fn from_pair_mode(seed: &ImpulsePairSeed, options: &ImpulseOptions, mode: ImpulseMode) -> Result<Self, &'static str> {
+        if !(0.1..=MAX_DURATION).contains(&options.duration_seconds) { return Err("invalid impulse duration"); }
+        let room = &seed.room;
+        let mut error = None; super::room_errors(room, |message| { if error.is_none() { error = Some(message); } });
+        if let Some(error) = error { return Err(error); }
+        let acoustics = super::room_acoustics(room).expect("validated room");
+        let dimensions = [room.width, room.depth, room.height];
+        if !super::position_inside(seed.source_position, dimensions) || !(0.01..=100.0).contains(&seed.source_power) || !(-180.0..=180.0).contains(&seed.source_heading) { return Err("invalid source"); }
+        if !super::position_inside(seed.receiver_position, dimensions) || !(-180.0..=180.0).contains(&seed.receiver_heading) { return Err("invalid receiver"); }
+        if seed.source_position == seed.receiver_position { return Err("source and receiver must occupy different positions"); }
         let frames = (options.duration_seconds*SAMPLE_RATE as f64).round() as usize;
-        let (sin,cos) = receiver.heading.to_radians().sin_cos(); let direct_delay = pair.direct.delay; let speed = simulation.speed_of_sound;
-        if pair.reflections.len() > 36 { return Err(vec!["too many reflection paths".into()]); }
         let mut events = [Event { frame:0, channel:0, bands:[0.0;6] };MAX_EVENTS];
+        if mode == ImpulseMode::Dry { return Ok(Self::prepared(mode, frames, events, 0, [None;6])); }
+        let speed = acoustics.speed_of_sound;
+        let attenuation = std::array::from_fn(|i| acoustics.bands[i].air_attenuation_db_per_meter);
+        let radiator = super::Radiator { position: seed.source_position, power: seed.source_power, aim: super::heading_aim(seed.source_heading), pattern: seed.source_directivity };
+        let direct = super::path(radiator, seed.receiver_position, seed.source_position, seed.receiver_position, [1.0;6], speed, attenuation).expect("distinct positions");
+        let direct_delay = direct.delay;
+        let mut reflections: [Option<(super::Path, [&str;2], usize)>;36] = std::array::from_fn(|_| None);
+        let mut reflection_count = 0;
+        if mode == ImpulseMode::Room {
+            super::for_each_reflection(room, radiator, seed.receiver_position, speed, attenuation, true, |path, _, boundaries| {
+                let mut names = ["";2]; names[..boundaries.len()].copy_from_slice(boundaries);
+                let mut index = reflection_count; reflection_count += 1;
+                while index > 0 {
+                    let (previous, previous_names, length) = reflections[index-1].as_ref().unwrap();
+                    if previous.delay.total_cmp(&path.delay).then_with(|| previous_names[..*length].cmp(boundaries)).is_le() { break; }
+                    reflections.swap(index-1, index); index -= 1;
+                }
+                reflections[index] = Some((path, names, boundaries.len()));
+            });
+        }
+        let (sin,cos) = seed.receiver_heading.to_radians().sin_cos();
         let mut event_count = 0;
         let mut add = |time: f64, bands: [f64;6], channel: usize| {
             if !time.is_finite() || time < 0.0 { return; }
@@ -128,7 +157,7 @@ impl ImpulseCursor {
             events[event_count] = Event { frame, channel, bands:bands.map(|v| v*(1.0-fraction)) }; event_count += 1;
             if frame+1 < frames { events[event_count] = Event { frame:frame+1, channel, bands:bands.map(|v| v*fraction) }; event_count += 1; }
         };
-        for path in std::iter::once(&pair.direct).chain(pair.reflections.iter()) {
+        for path in std::iter::once(&direct).chain(reflections[..reflection_count].iter().map(|p| &p.as_ref().unwrap().0)) {
             if !path.energy.is_finite() || path.energy <= 0.0 { continue; }
             let lateral = (path.direction.x*cos-path.direction.y*sin).clamp(-1.0,1.0);
             let base = (path.delay-direct_delay).max(0.0); let bands = path.bands.map(|v| v.max(0.0).sqrt());
@@ -140,19 +169,25 @@ impl ImpulseCursor {
             while j > 0 && events[j-1].frame > event.frame { events[j] = events[j-1]; j -= 1; }
             events[j] = event;
         }
-        let mut tails = [None;6]; let mut random = 0x9e3779b9_u32;
-        if options.include_late {
-            for (i,tail) in pair.late.iter().enumerate() {
-                let Some(rt60) = tail.rt60 else { continue };
-                if !(rt60.is_finite() && rt60 > 0.0 && tail.energy.is_finite() && tail.energy > 0.0) { continue; }
-                let start = ((tail.start-direct_delay+HEAD_RADIUS/speed).max(0.0)*SAMPLE_RATE as f64).ceil() as usize;
+        let mut tails = [None;6];
+        if options.include_late && mode == ImpulseMode::Room {
+            for (i,band) in acoustics.bands.iter().enumerate() {
+                let Some(rt60) = band.rt60 else { continue };
+                let energy = super::diffuse_energy(band, acoustics.volume, acoustics.surface_area, seed.source_power);
+                if !(rt60.is_finite() && rt60 > 0.0 && energy.is_finite() && energy > 0.0) { continue; }
+                let start = ((direct_delay+0.08-direct_delay+HEAD_RADIUS/speed).max(0.0)*SAMPLE_RATE as f64).ceil() as usize;
                 if start >= frames { continue; }
                 let lambda = 1e6_f64.ln()/rt60; let decay = (-lambda/(2.0*SAMPLE_RATE as f64)).exp();
-                let amplitude = (tail.energy*(-(-lambda/SAMPLE_RATE as f64).exp_m1())/6.0).sqrt();
+                let amplitude = (energy*(-(-lambda/SAMPLE_RATE as f64).exp_m1())/6.0).sqrt();
                 let filter = OctaveFilter::new(i);
-                tails[i] = Some(TailCursor { start, random, amplitude:amplitude/filter.b.sqrt(), decay, filters:[filter;2] }); random = skip_random(random,2*(frames-start));
+                let random = skip_random(0x9e3779b9, i * DIFFUSE_RANDOM_STRIDE);
+                tails[i] = Some(TailCursor { start, random, amplitude:amplitude/filter.b.sqrt(), decay, filters:[filter;2] });
             }
         }
+        Ok(Self::prepared(mode, frames, events, event_count, tails))
+    }
+
+    fn prepared(mode: ImpulseMode, frames: usize, events: [Event; MAX_EVENTS], event_count: usize, tails: [Option<TailCursor>; 6]) -> Self {
         let bytes = frames*4; let mut header = [0_u8;44];
         header[0..4].copy_from_slice(b"RIFF"); header[4..8].copy_from_slice(&((36+bytes) as u32).to_le_bytes());
         header[8..16].copy_from_slice(b"WAVEfmt "); header[16..20].copy_from_slice(&16_u32.to_le_bytes());
@@ -160,25 +195,33 @@ impl ImpulseCursor {
         header[24..28].copy_from_slice(&SAMPLE_RATE.to_le_bytes()); header[28..32].copy_from_slice(&(SAMPLE_RATE*4).to_le_bytes());
         header[32..34].copy_from_slice(&4_u16.to_le_bytes()); header[34..36].copy_from_slice(&16_u16.to_le_bytes());
         header[36..40].copy_from_slice(b"data"); header[40..44].copy_from_slice(&(bytes as u32).to_le_bytes());
-        Ok(Self { frames, events, event_count, initial_tails:tails, tails, phase:Phase::Peak, frame:0, event_index:0, peak:0.0, scale:1.0, filters:std::array::from_fn(|_| std::array::from_fn(OctaveFilter::new)), header, header_index:0, pending:[0;4], pending_index:4 })
+        let (phase, scale) = if mode == ImpulseMode::Dry { (Phase::Output, 0.98) } else { (Phase::Peak, 1.0) };
+        Self { mode, frames, events, event_count, initial_tails:tails, tails, phase, frame:0, event_index:0, peak:0.0, scale, filters:std::array::from_fn(|_| std::array::from_fn(OctaveFilter::new)), header, header_index:0, pending:[0;4], pending_index:4 }
     }
 
     fn sample(&mut self) -> [f64;2] {
+        if self.mode == ImpulseMode::Dry {
+            let value = if self.frame == 0 { 1.0 } else { 0.0 };
+            self.frame += 1;
+            return [value;2];
+        }
         let mut result = [0.0,0.0]; let mut inputs = [[0.0;6];2];
         while self.event_index < self.event_count && self.events[self.event_index].frame == self.frame {
             let event = self.events[self.event_index]; for i in 0..6 { inputs[event.channel][i] += event.bands[i]; } self.event_index += 1;
         }
         for channel in 0..2 { for band in 0..6 { result[channel] += self.filters[channel][band].process(inputs[channel][band]); } }
+        let remaining = ((self.frames - self.frame - 1) as f64 / DIFFUSE_FADE_FRAMES as f64).min(1.0);
+        let fade = remaining * remaining * (3.0 - 2.0 * remaining);
         for tail in self.tails.iter_mut().flatten() {
             if self.frame < tail.start { continue; }
-            for channel in 0..2 { tail.random = next_random(tail.random); let noise = if tail.random & 1 == 0 { 1.0 } else { -1.0 }; result[channel] += tail.filters[channel].process(noise)*tail.amplitude; }
+            for channel in 0..2 { tail.random = next_random(tail.random); let noise = if tail.random & 1 == 0 { 1.0 } else { -1.0 }; result[channel] += tail.filters[channel].process(noise)*tail.amplitude*fade; }
             tail.amplitude *= tail.decay;
         }
         self.frame += 1; result
     }
 
-    /// 📊️ Returns the frame work required across peak and output passes.
-    pub fn total_work_frames(&self) -> usize { 2*self.frames }
+    /// 📊️ Returns the frame work required by the render, including a peak pass when needed.
+    pub fn total_work_frames(&self) -> usize { self.frames * if self.mode == ImpulseMode::Dry { 1 } else { 2 } }
     /// 📏️ Returns the exact final WAV size in bytes.
     pub fn total_bytes(&self) -> usize { 44+4*self.frames }
 
@@ -236,17 +279,29 @@ pub struct StereoImpulseCursor(ImpulseCursor);
 impl StereoImpulseCursor {
     /// 🎧️ Prepares the room impulse for exactly one source and listener.
     pub fn new(scene: &Scene, source_id: &str, receiver_id: &str, options: &ImpulseOptions) -> Result<Self, Vec<String>> {
-        ImpulseCursor::new(scene, source_id, receiver_id, options).map(Self)
+        Self::new_mode(scene, source_id, receiver_id, options, ImpulseMode::Room)
+    }
+
+    /// 🛤️ Prepares the unscaled stereo response for the selected listening mode.
+    pub fn new_mode(scene: &Scene, source_id: &str, receiver_id: &str, options: &ImpulseOptions, mode: ImpulseMode) -> Result<Self, Vec<String>> {
+        ImpulseCursor::new_mode(scene, source_id, receiver_id, options, mode).map(Self)
     }
 
     /// 🔊️ Prepares the snapshot-independent pair with the same headphone model.
     pub fn from_pair(seed: &ImpulsePairSeed, options: &ImpulseOptions) -> Result<Self, Vec<String>> {
-        let scene = seed.scene();
-        Self::new(&scene, "source", "listener", options)
+        Self::from_pair_mode(seed, options, ImpulseMode::Room).map_err(|error| vec![error.into()])
+    }
+
+    /// 🎛️ Prepares a compact pair in the selected listening mode without allocating.
+    pub fn from_pair_mode(seed: &ImpulsePairSeed, options: &ImpulseOptions, mode: ImpulseMode) -> Result<Self, &'static str> {
+        ImpulseCursor::from_pair_mode(seed, options, mode).map(Self)
     }
 
     /// 📏️ Returns the full frame count at the impulse sample rate.
     pub fn total_frames(&self) -> usize { self.0.frames }
+
+    /// 🔁️ Returns the filter length, with a single unity frame for Dry.
+    pub fn convolution_frames(&self) -> usize { if self.0.mode == ImpulseMode::Dry { 1 } else { self.total_frames() } }
 
     /// 📊️ Returns the number of frames emitted so far.
     pub fn completed_frames(&self) -> usize { self.0.frame }

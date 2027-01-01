@@ -321,6 +321,8 @@ pub const CONSTRAINTS: &[&str] = &[
     "CREATE CONSTRAINT IF NOT EXISTS FOR (s:SyncSession) REQUIRE s.id IS UNIQUE",
     "CREATE INDEX sync_session_space IF NOT EXISTS FOR (s:SyncSession) ON (s.spaceId)",
     "CREATE INDEX directory_event_space IF NOT EXISTS FOR (e:DirectoryEvent) ON (e.spaceId)",
+    "CREATE INDEX directory_member_event IF NOT EXISTS FOR (e:DirectoryEvent) ON (e.spaceId, e.userId, e.kind, e.seq)",
+    "CREATE INDEX directory_space_authority_event IF NOT EXISTS FOR (e:DirectoryEvent) ON (e.spaceId, e.kind, e.seq)",
     "CREATE CONSTRAINT IF NOT EXISTS FOR (i:SpaceInvite) REQUIRE i.id IS UNIQUE",
     "CREATE CONSTRAINT IF NOT EXISTS FOR (r:DirectoryCommandReceipt) REQUIRE r.key IS UNIQUE",
     "CREATE CONSTRAINT IF NOT EXISTS FOR (r:CheckpointPublicationReceipt) REQUIRE r.key IS UNIQUE",

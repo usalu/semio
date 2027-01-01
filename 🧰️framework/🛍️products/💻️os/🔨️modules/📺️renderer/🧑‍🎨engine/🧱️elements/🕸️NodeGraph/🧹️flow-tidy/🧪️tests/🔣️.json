@@ -1,0 +1,8 @@
+{
+  "note": {"id": "c", "kind": "canvasComment", "x": -30, "y": -100, "width": 60, "height": 40, "text": "note", "color": "blue"},
+  "cases": [
+    {"id": "a comment follows its node", "rows": [{"operation": "move", "nodeIds": ["n"], "dx": 100, "dy": 0}], "follows": [{"nodeIds": ["c"], "dx": 100, "dy": 0}]},
+    {"id": "a move without nodes does not stop the edit", "rows": [{"operation": "move", "nodeIds": ["n"], "dx": 100, "dy": 0}, {"operation": "move"}], "follows": [{"nodeIds": ["c"], "dx": 100, "dy": 0}]},
+    {"id": "a move without a distance does not stop the edit", "rows": [{"operation": "move", "nodeIds": ["n"], "dx": null, "dy": 0}, {"operation": "move", "nodeIds": ["n"], "dx": 100, "dy": 0}], "follows": [{"nodeIds": ["c"], "dx": 100, "dy": 0}]}
+  ]
+}

@@ -29,6 +29,8 @@ type Triangle = readonly [Point, Point, Point];
 /** 🧵️ Analytic edges of a model and the frame that places them. */
 export interface IconBrepLinework {
   readonly source: THREE.Object3D;
+  /** 📎️ Marks node-attached linework that inherits the scene node’s source layer. */
+  readonly assemblyPart?: boolean;
   readonly payload: Payload;
   readonly sphereCavities?: SphereCavitySection;
   readonly boxBore?: BoxBore;
@@ -121,9 +123,17 @@ export async function viewFaces({ model, primitives, layers, camera, width, heig
     const ax = mx0 * x0 + mx1 * y0 + mx2 * z0 + mx3, ay = my0 * x0 + my1 * y0 + my2 * z0 + my3, az = mz0 * x0 + mz1 * y0 + mz2 * z0 + mz3, aw = mw0 * x0 + mw1 * y0 + mw2 * z0 + mw3;
     const bx = mx0 * x1 + mx1 * y1 + mx2 * z1 + mx3, by = my0 * x1 + my1 * y1 + my2 * z1 + my3, bz = mz0 * x1 + mz1 * y1 + mz2 * z1 + mz3, bw = mw0 * x1 + mw1 * y1 + mw2 * z1 + mw3;
     const cx = mx0 * x2 + mx1 * y2 + mx2 * z2 + mx3, cy = my0 * x2 + my1 * y2 + my2 * z2 + my3, cz = mz0 * x2 + mz1 * y2 + mz2 * z2 + mz3, cw = mw0 * x2 + mw1 * y2 + mw2 * z2 + mw3;
-    const determinant = ax * (by * cw - cy * bw) - bx * (ay * cw - cy * aw) + cx * (ay * bw - by * aw);
-    const error = 16 * Number.EPSILON * (Math.abs(ax) * (Math.abs(by * cw) + Math.abs(cy * bw)) + Math.abs(bx) * (Math.abs(ay * cw) + Math.abs(cy * aw)) + Math.abs(cx) * (Math.abs(ay * bw) + Math.abs(by * aw)));
-    const turn = Math.abs(determinant) <= error ? 0 : determinant;
+    const px = ax / aw, py = ay / aw, qx = bx / bw, qy = by / bw, rx = cx / cw, ry = cy / cw;
+    const ux = qx - px, uy = qy - py, vx = rx - px, vy = ry - py;
+    const area = ux * vy - uy * vx;
+    const error = 16 * Number.EPSILON * ((Math.abs(ux) + Math.abs(vx)) * (Math.abs(py) + Math.abs(qy) + Math.abs(ry)) + (Math.abs(uy) + Math.abs(vy)) * (Math.abs(px) + Math.abs(qx) + Math.abs(rx)));
+    let turn: number;
+    if (Number.isFinite(area) && Number.isFinite(error)) turn = Math.abs(area) <= error ? 0 : Math.sign(aw) * Math.sign(bw) * Math.sign(cw) * area;
+    else {
+      const determinant = ax * (by * cw - cy * bw) - bx * (ay * cw - cy * aw) + cx * (ay * bw - by * aw);
+      const fallbackError = 16 * Number.EPSILON * (Math.abs(ax) * (Math.abs(by * cw) + Math.abs(cy * bw)) + Math.abs(bx) * (Math.abs(ay * cw) + Math.abs(cy * aw)) + Math.abs(cx) * (Math.abs(ay * bw) + Math.abs(by * aw)));
+      turn = Math.abs(determinant) <= fallbackError ? 0 : determinant;
+    }
     facing[face] = turn;
     target[face] = placement.target;
     const front = turn > 0;
@@ -161,7 +171,8 @@ export async function viewFaces({ model, primitives, layers, camera, width, heig
     const key = placement.target * COLORS + color;
     let shades = paintIds.get(key);
     if (!shades) paintIds.set(key, (shades = []));
-    const opacity = surface.opacity * placement.opacity;
+    const coverageOpacity = model.faceOpacities?.[face] ?? -1;
+    const opacity = (coverageOpacity >= 0 ? coverageOpacity : surface.opacity) * placement.opacity;
     let id = shades.find((known) => paints[known!]!.opacity === opacity);
     if (id === undefined) shades.push((id = paints.push({ target: placement.target, color: `#${color.toString(16).padStart(6, "0")}`, opacity }) - 1));
     paint[face] = id;

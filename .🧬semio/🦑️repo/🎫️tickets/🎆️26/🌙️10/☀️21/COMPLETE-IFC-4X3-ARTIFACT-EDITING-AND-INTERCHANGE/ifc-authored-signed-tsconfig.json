@@ -1,0 +1,1 @@
+{"extends":"../../../../../../../tsconfig.json","include":[],"exclude":[],"files":["ifc-authored-signed.ts","ifc-authored-signed.test.ts","ifc-authored-signed-overlay.ts","ifc-authored-signed-integration.test.ts"]}

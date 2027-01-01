@@ -1,0 +1,11 @@
+# Gross surface area from the validated simulation model
+
+December 31, 2026 at 16:33 UTC.
+
+The bounded surface validator already accumulated an origin-relative vector area before checking planarity and outline topology. It now returns that area only on successful validation. The retained simulation records the area in the existing ID table, which still checks unique surface IDs and membership. The physical area travels with the model's existing cleanup ownership. The mandatory simulation precompute entry requires a positive finite validated area for each surface, and returns the exact surface ID if that area is missing. Heat-transfer geometry and zone gross area totals therefore use the original area, without recomputing a fan after rotation.
+
+The neutral fixture includes a reversed concave outline and a concave outline translated by 1e9 m. Both have independent 10 m² measures from Three.js. The native regression drives the real numerical job into precompute with a 33° north rotation and checks its retained gross area against both cases. A second native regression checks that missing area returns an exact refusal without advancing the precompute cursor. The independent geometry, example-face and ownership checks passed three cases and 116 assertions in `20261231T163230557Z-96109-h11ud1`. The current simulator closure had 227,675 bytes and 3,860 active lines. All six selected simulator and precompute source closures passed in `20261231T163230557Z-96112-bzf4wb`; the updated native test parses, and current publisher landmarks pass in `20261231T163230557Z-96111-888ev0`.
+
+Native companion test session `68031` was observed alive awaiting admission. The separate public direct builder still uses its existing calculation. Authored window area, receiver shading and exchange callers still need the same validated-area and topology contract. The 1e9 fixture and exact area comparisons are not evidence of complete annual numerical parity.
+
+The Energy/Stdio describe process `88649` remained alive after 1,525 seconds waiting for admission. The actual Pages entry, worker and release receipt still match the installed predecessor, with no candidate in `20261231T163249485Z-96784-cbek79`. [Release status](production-readiness-current.md)

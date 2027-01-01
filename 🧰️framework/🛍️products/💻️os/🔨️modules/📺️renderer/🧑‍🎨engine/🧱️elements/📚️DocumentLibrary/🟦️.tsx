@@ -65,36 +65,40 @@ function thumbnailVisibility() {
 }
 
 function Thumbnail({ library, id, observe }: Readonly<{ library: BrowserLibraryV1; id: string; observe: ReturnType<typeof thumbnailVisibility> }>): React.ReactElement {
-  const [address, setAddress] = React.useState<string | null>(null);
-  const [visibility, setVisibility] = React.useState({ visible: false, revision: 0 });
-  const visibilityNow = React.useRef(visibility);
+  const [display, setDisplay] = React.useState<{ library: BrowserLibraryV1; id: string; address: string } | null>(null);
+  const address = display?.library === library && display.id === id ? display.address : null;
   const element = React.useRef<HTMLSpanElement | null>(null);
-  React.useEffect(() => element.current === null ? undefined : observe(element.current, visible => {
-    if (visibilityNow.current.visible === visible) return;
-    visibilityNow.current = { visible, revision: visibilityNow.current.revision + 1 };
-    setVisibility(visibilityNow.current);
-  }), [observe]);
   React.useEffect(() => {
-    if (!visibility.visible) { setAddress(null); return; }
-    let revision = 0, issued = 0, attempts = 0, active = 0, live = true, owned: string | null = null, displayed: number | null = null, displayedBytes: Uint8Array | null = null;
+    const row = element.current?.closest("[data-semio-document-id]") ?? element.current;
+    if (!row) return;
+    let visible = false, live = true, revision = 0, issued = 0, attempts = 0, active = 0;
+    let owned: string | null = null, displayed: number | null = null, displayedBytes: Uint8Array | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let stop: (() => void) | undefined;
+    const clearRetry = () => { clearTimeout(retry); retry = undefined; };
+    const releasePicture = () => {
+      if (owned !== null) URL.revokeObjectURL(owned);
+      owned = null;
+      displayed = null;
+      displayedBytes = null;
+    };
     const read = async () => {
-      if (!live || retry !== undefined || active >= 2 || issued === revision || visibilityNow.current.revision !== visibility.revision) return;
+      if (!live || !visible || retry !== undefined || active >= 2 || issued === revision) return;
       const reading = issued = revision;
       attempts++;
       active++;
       try {
         const picture = await library.thumbnail(id);
-        if (!live || reading !== revision || visibilityNow.current.revision !== visibility.revision) return;
-        if (picture !== null && owned !== null && displayed === picture.revision && displayedBytes !== null && displayedBytes.length === picture.bytes.length && picture.bytes.length <= THUMBNAIL_POLICY_V1.maximumBytes && displayedBytes.every((byte, index) => byte === picture.bytes[index])) return;
+        if (!live || !visible || reading !== revision) return;
+        if (picture !== null && owned !== null && displayed === picture.revision && displayedBytes !== null && displayedBytes.length === picture.bytes.length && displayedBytes.every((byte, index) => byte === picture.bytes[index])) return;
         const next = picture === null ? null : URL.createObjectURL(new Blob([picture.bytes as Uint8Array<ArrayBuffer>], { type: thumbnailType(picture.bytes) }));
+        releasePicture();
+        owned = next;
         displayed = picture?.revision ?? null;
         displayedBytes = picture !== null && picture.bytes.length <= THUMBNAIL_POLICY_V1.maximumBytes ? picture.bytes : null;
-        if (owned !== null) URL.revokeObjectURL(owned);
-        owned = next;
-        setAddress(next);
+        setDisplay(next === null ? null : { library, id, address: next });
       } catch {
-        if (live && reading === revision && visibilityNow.current.revision === visibility.revision && attempts < THUMBNAIL_POLICY_V1.readAttempts) {
+        if (live && visible && reading === revision && attempts < THUMBNAIL_POLICY_V1.readAttempts) {
           retry = setTimeout(() => { retry = undefined; issued = 0; void read(); }, THUMBNAIL_POLICY_V1.readRetryMilliseconds * attempts);
         }
       } finally {
@@ -102,24 +106,37 @@ function Thumbnail({ library, id, observe }: Readonly<{ library: BrowserLibraryV
         void read();
       }
     };
-    const refresh = () => { if (retry !== undefined) clearTimeout(retry); retry = undefined; revision++; attempts = 0; void read(); };
-    const stop = library.subscribe(change => {
-      if (change.id !== id) return;
-      if (change.revision !== null && displayed !== null && change.revision > displayed) {
-        if (owned !== null) URL.revokeObjectURL(owned);
-        owned = null; displayed = null; displayedBytes = null; setAddress(null);
+    const refresh = () => { clearRetry(); revision++; attempts = 0; void read(); };
+    const unobserve = observe(row, next => {
+      if (!live || visible === next) return;
+      visible = next;
+      if (visible) {
+        stop = library.subscribe(change => {
+          if (!live || !visible || change.id !== id) return;
+          if (change.revision !== null && displayed !== null && change.revision > displayed) {
+            releasePicture();
+            setDisplay(null);
+          }
+          refresh();
+        });
+        refresh();
+      } else {
+        stop?.();
+        stop = undefined;
+        revision++;
+        clearRetry();
+        releasePicture();
+        setDisplay(null);
       }
-      refresh();
     });
-    setAddress(null);
-    refresh();
     return () => {
       live = false;
-      if (retry !== undefined) clearTimeout(retry);
-      stop();
-      if (owned !== null) URL.revokeObjectURL(owned);
+      unobserve();
+      clearRetry();
+      stop?.();
+      releasePicture();
     };
-  }, [library, id, visibility]);
+  }, [library, id, observe]);
   return <span ref={element} data-shared-border-cell="" aria-hidden="true" className="flex min-h-12 w-16 max-w-[25%] shrink-0 items-center justify-center bg-muted/40" data-semio-document-thumbnail={address === null ? "none" : "image"}>
     {address === null ? null : <img src={address} alt="" className="max-h-12 max-w-full" />}
   </span>;
@@ -157,8 +174,10 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
   const reload = React.useCallback(async () => {
     const turn = ++generation.current;
     try {
-      const [kept, deleted] = await Promise.all([library.list(), library.list({ deleted: true })]);
+      const [keptRead, deletedRead] = await Promise.allSettled([library.list(), library.list({ deleted: true })]);
       if (turn !== generation.current) return;
+      if (keptRead.status === "rejected" || deletedRead.status === "rejected") { setUnreadable(true); return; }
+      const kept = keptRead.value, deleted = deletedRead.value;
       setDocuments({ kept, deleted });
       setUndo((held) => held && !deleted.some((entry) => entry.id === held.id) ? null : held);
       setUnreadable(false);
@@ -167,7 +186,18 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
     }
   }, [library]);
   React.useEffect(() => {
-    let active = true, running = false, refresh = false;
+    let active = true, running = false, refresh = false, listing = false, listChanged = false;
+    const refreshCatalogue = async () => {
+      if (!active) return;
+      listChanged = true;
+      if (listing) return;
+      listing = true;
+      while (active && listChanged) {
+        listChanged = false;
+        await reload();
+      }
+      listing = false;
+    };
     const readPresence = async () => {
       running = true;
       while (active && refresh) {
@@ -181,9 +211,9 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
       refresh = true;
       if (!running) void readPresence();
     };
-    void reload();
+    const stop = library.subscribe(() => { void refreshCatalogue(); again(); });
+    void refreshCatalogue();
     again();
-    const stop = library.subscribe(() => { void reload(); again(); });
     const stopPresence = subscribePresence?.(again);
     window.addEventListener("focus", again);
     return () => {
@@ -338,7 +368,9 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
       const last = ACTIONS.length - (id === activeId ? 2 : 1);
       const next = ACTIONS[Math.max(0, Math.min(last, across ?? column))]!;
       setCurrent(id);
-      target(next === "open" && renaming?.id === id ? "name" : `${next}:${id}`)?.focus();
+      const control = target(next === "open" && renaming?.id === id ? "name" : `${next}:${id}`);
+      control?.focus({ preventScroll: true });
+      control?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     } else if (event.key === "F2") {
       event.preventDefault();
       focus.current = "name";

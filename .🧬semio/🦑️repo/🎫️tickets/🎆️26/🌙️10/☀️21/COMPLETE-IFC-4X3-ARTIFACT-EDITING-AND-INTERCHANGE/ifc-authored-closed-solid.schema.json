@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "item",
+    "vertices",
+    "triangles",
+    "faces",
+    "edges",
+    "volume",
+    "area"
+  ],
+  "properties": {
+    "source": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "item": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "vertices": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "triangles": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "faces": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "edges": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "area": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "volume": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  }
+}

@@ -10,16 +10,17 @@ import { pathToFileURL } from "node:url";
 import browserPlan from "./ifc-native-browser-outcome-cases.json";
 import { requireIfcBrowserOutcome } from "./ifc-native-browser-outcome.ts";
 import { inspectIfcPagesCandidate } from "./ifc-pages-size.ts";
+import { parseJourneySiteV1, withReceiptSiteV1 } from "../../../../../../../✏️s/🔌️plugins/🗄️stdio/🧪️tests/🎯️artifact-acceptance/🏃️browser/🌐️candidate.ts";
 
-const [directory, mode] = process.argv.slice(2);
+const [directory, mode, pin, ...extra] = process.argv.slice(2);
 assert.ok(directory, "Pass the exact candidate directory");
-assert.ok(mode === undefined || mode === "--poc", "Use --poc for the proof-of-concept smoke test");
+assert.ok(extra.length === 0 && (mode === "--poc" && pin === undefined || mode === "--receipt-sha256" && pin !== undefined), "Pass the producer's --receipt-sha256 <digest> or run the standalone --poc smoke test");
+const site = mode === "--poc" ? undefined : parseJourneySiteV1(["--candidate", directory, mode, pin!]);
 const candidate = await inspectIfcPagesCandidate(directory);
 const control = new AbortController();
 const cancel = () => control.abort();
 process.once("SIGINT", cancel);
 process.once("SIGTERM", cancel);
-let closeServer: (() => Promise<void>) | undefined;
 
 async function execute(args: string[], env: Record<string, string>, runtime: "bun" | "node" = "bun"): Promise<void> {
   const child = spawn("repo", ["tools", "exec", "--light", runtime, "--", ...args], {
@@ -31,10 +32,10 @@ async function execute(args: string[], env: Record<string, string>, runtime: "bu
   assert.equal(code, 0, "IFC Pages browser acceptance failed");
 }
 
-async function nativeAcceptance(): Promise<void> {
+async function nativeAcceptance(receipt: string): Promise<void> {
   const inventory = await readFile(join(candidate.root, ".semio-site.json")).catch(() => undefined);
   assert.ok(inventory, "Native acceptance requires the emitted component release inventory .semio-site.json");
-  const receipt = createHash("sha256").update(inventory).digest("hex");
+  assert.equal(createHash("sha256").update(inventory).digest("hex"), receipt, "The candidate differs from the producer receipt");
   const { readSitePromotionCandidateV1 } = await import(pathToFileURL(resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📤️publication/🟦️.ts")).href);
   const verify = async () => {
     await readSitePromotionCandidateV1(candidate.root, receipt, control.signal);
@@ -49,9 +50,6 @@ async function nativeAcceptance(): Promise<void> {
   const timingFile = join(run, "ifc-timings.json");
   const exportFile = join(run, "native-wall.ifc");
   const reporterFile = join(run, "playwright.json");
-  const { closeStaticSite, serveStaticSite } = await import(pathToFileURL(resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts")).href);
-  const { server, origin } = await serveStaticSite(candidate.root);
-  closeServer = () => closeStaticSite(server);
   const config = resolve("🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/🎚️config/🟦️.ts");
   const runner = createRequire(config).resolve("@playwright/test/cli");
   const fixture = resolve("🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🧫️fixtures/🏗️ifc/🔣️.json");
@@ -64,22 +62,24 @@ async function nativeAcceptance(): Promise<void> {
   const fingerprints = () => Promise.all(proofInputs.map(async path => createHash("sha256").update(await readFile(path)).digest("hex")));
   assert.equal(JSON.parse(await readFile(join(webIfc, "package.json"), "utf8")).version, "0.0.81", "The native exchange oracle requires the pinned WebIFC version");
   const originalProofInputs = await fingerprints();
-  await execute([runner, "test", "--config", config, "🎭️acceptance/🟦️.ts",
-    "--grep", "native IFC (wall|edition|geometry)", "--output", join(run, "pw"), "--reporter", "list,json"], {
-    PLAYWRIGHT_BASE_URL: origin,
-    PLAY_E2E_IFC_ROUTE: "./",
-    PLAY_E2E_IFC_TIMINGS: timingFile,
-    PLAY_E2E_IFC_EXPORT: exportFile,
-    PLAY_E2E_IFC_POC: "0",
-    PLAYWRIGHT_JSON_OUTPUT_FILE: reporterFile,
+  await withReceiptSiteV1(candidate.root, receipt, generated, control.signal, async origin => {
+    await execute([runner, "test", "--config", config, "🎭️acceptance/🟦️.ts",
+      "--grep", "native IFC (wall|edition|geometry)", "--output", join(run, "pw"), "--reporter", "list,json"], {
+      PLAYWRIGHT_BASE_URL: origin,
+      PLAY_E2E_IFC_ROUTE: "./",
+      PLAY_E2E_IFC_TIMINGS: timingFile,
+      PLAY_E2E_IFC_EXPORT: exportFile,
+      PLAY_E2E_IFC_POC: "0",
+      PLAYWRIGHT_JSON_OUTPUT_FILE: reporterFile,
+    });
+    const passedJourneys = requireIfcBrowserOutcome(JSON.parse(await readFile(reporterFile, "utf8")), browserPlan.titles);
+    const timings = JSON.parse(await readFile(timingFile, "utf8"));
+    await execute([oracle, fixture, exportFile, webIfc], {}, "node");
+    assert.deepEqual(await fingerprints(), originalProofInputs, "The native exchange proof inputs changed during acceptance");
+    const wallExportSha256 = createHash("sha256").update(await readFile(exportFile)).digest("hex");
+    await verify();
+    console.log(JSON.stringify({ passedJourneys, acceptedReceiptSha256: receipt, evidenceDirectory: run, timings, wallExportSha256, webIfcVersion: "0.0.81" }));
   });
-  const passedJourneys = requireIfcBrowserOutcome(JSON.parse(await readFile(reporterFile, "utf8")), browserPlan.titles);
-  const timings = JSON.parse(await readFile(timingFile, "utf8"));
-  await execute([oracle, fixture, exportFile, webIfc], {}, "node");
-  assert.deepEqual(await fingerprints(), originalProofInputs, "The native exchange proof inputs changed during acceptance");
-  const wallExportSha256 = createHash("sha256").update(await readFile(exportFile)).digest("hex");
-  await verify();
-  console.log(JSON.stringify({ passedJourneys, acceptedReceiptSha256: receipt, evidenceDirectory: run, timings, wallExportSha256, webIfcVersion: "0.0.81" }));
 }
 
 try {
@@ -88,7 +88,8 @@ try {
     const smoke = ["ifc-original-export-browser.test.ts", "ifc-i-profile-browser.test.ts", "ifc-prism-browser.test.ts"];
     await execute(["test", ...smoke.map(file => join(import.meta.dirname, file))], { IFC_POC_TEST_DIR: candidate.root });
   } else {
-    await nativeAcceptance();
+    assert.ok(site?.mode === "candidate");
+    await nativeAcceptance(site.receiptSha256);
   }
 } catch (error) {
   if (!control.signal.aborted) throw error;
@@ -96,5 +97,4 @@ try {
 } finally {
   process.off("SIGINT", cancel);
   process.off("SIGTERM", cancel);
-  await closeServer?.();
 }

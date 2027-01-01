@@ -1,3 +1,4 @@
+import { createWindowMountRegistryV1 } from "../⌨️window-scope/mount.ts";
 import { retireWindowUtilityRegistersV1, type VersionedRegisterCellV1 } from "../🎯️input-ledger/🟦️.ts";
 /** 🧩️ The shell's base state: scope, locale and device, the shell reducer, history and interaction stores, panel, dialog and tutorial state, the extra-window registry, operation settling, surface switching, tree windows and the built-node stores.
  *
@@ -7,7 +8,7 @@ import { retireWindowUtilityRegistersV1, type VersionedRegisterCellV1 } from "..
 import { documentsForShellV1 } from "../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import { presentValueFormsV1, useSeededStagedArgsV1 } from "../📸️present-values/🟦️.ts";
 import type { TransientNotice } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
-import { type ShellDialogOriginV1 } from "../🗨️dialog-origin/🟦️.ts";
+import { type ShellDialogOriginV1, type ShellDialogWindowV1 } from "../🗨️dialog-origin/🟦️.ts";
 import { type DocumentCheckInStatusV1 } from "@semio-tech/framework/document/check-in";
 import { OwnedTutorialRunV1, type TutorialInverseV1 } from "../🗨️dialog-origin/🎥️tutorial/🟦️.ts";
 // #region 🔌️Adapters
@@ -79,7 +80,7 @@ import { type ActiveSession, type LoadedProgramState, localProgramsV1, type Spac
 import { EMPTY_SHELL_DEFAULTS, EMPTY_SHELL_LOCKS, type FrameworkOsDefaults, isEphemeralShellBrand, resolveBootExampleId, type ResolvedShellLocks } from "../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
 import { type ExtraWindowInstance, ownedByReplacedInstanceV1, windowKeyRetiredV1 } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { useExclusivePanelDispatchV1 } from "../🪟️panel-exclusivity/🟦️.ts";
-import { createLocalInteractionStoreV1, createShellStoreV1, initialShellState, shellReducer } from "../../🐚️Shell/🕹️shell-store/🟦️.ts";
+import { createProgramInteractionStoresV1, createShellStoreV1, initialShellState, shellReducer } from "../../🐚️Shell/🕹️shell-store/🟦️.ts";
 import type { ViewModel } from "../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { leftoverOverlayCarryingSelectionV1, leftoverOverlayCarryingUtilityV1, leftoverWorldArmedWindowOverlayV1, leftoverWorldSelectionOverlayV1, leftoverWorldWindowOverlayV1, publishLeftoverWorldSelectionV1, retireWorldOverlaysV1 } from "../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
 import { clearPendingWorldProjections, World3dWindowViewRegistryV1 } from "../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
@@ -133,6 +134,7 @@ export type ShellEffectOwnerForward = {
   plugin: PluginWasmHandle | null;
   creationCatalog: SpaceArtifactCreationCatalogAuthorityV1 | null;
   inputSeq: number | null;
+  dialogWindow?: ShellDialogWindowV1;
   /** 🔀️ The choices of another document made before this owner was captured. */
   choicesMade?: number;
   /** 📥️ How this owner's whole-document load ended without a document: the action that carried it was not applied. */
@@ -172,7 +174,7 @@ export type ShellForwardSlots = {
     saveDocument: () => Promise<string | null>;
     showDocuments: () => void;
     renameCurrentDocument: () => Promise<void>;
-    exportMediaFile: (target: ActiveSession, current: () => boolean, actionId: import("../../../🎬️media/📤️file/🟦️.ts").MediaFileExportActionIdV1) => Promise<void>;
+    exportMediaFile: (target: ActiveSession, current: () => boolean, actionId: import("../../../🎬️media/📤️file/🟦️.ts").MediaFileExportActionIdV1, selection?: import("../../../🎬️media/📤️file/🟦️.ts").MediaFileExportOperationV1["selection"], args?: unknown) => Promise<void>;
     openNaturalFile: (dropped?: File, bind?: import("../📥️open-and-bind/🟦️.ts").NaturalBindV1 | null, owned?: Readonly<{ handle: PluginWasmHandle; target: ActiveSession }>) => Promise<void>;
     openKeptFile: (document: LocalDocument, signal: AbortSignal, show?: boolean) => Promise<boolean>;
     returnToProgram: (program: ActiveSession | null) => void;
@@ -248,9 +250,9 @@ export function useShellCoreState({
   const shellState = useSyncExternalStore(shellStore.subscribe, shellStore.getSnapshot, shellStore.getSnapshot);
   core.shellStateRef = shellStore.ref;
   const rawDispatch = shellStore.dispatch;
-  /** 🕹️ This shell's local interaction ({@link createLocalInteractionStoreV1}) — outside `shellState`, so a hover never
-   * re-renders the shell. */
-  const [localInteraction] = useState(createLocalInteractionStoreV1);
+  const [programInteractions] = useState(createProgramInteractionStoresV1);
+  const [mountedWindowOwnersRef] = useState(createWindowMountRegistryV1);
+  const localInteraction = programInteractions.forProgram(shellState.pluginRuntime.session);
   const utilityGenerationByWindowRef = useRef(new Map<string, VersionedRegisterCellV1<string | null>>());
   const dispatchWithRetirement = useCallback((action: Parameters<typeof shellReducer>[1]) => {
     if (action.type === "WINDOWS_RETIRED" || action.type === "PROGRAM_INSTANCE_REPLACED") {
@@ -261,7 +263,12 @@ export function useShellCoreState({
     rawDispatch(action);
     if ((action.type === "WINDOWS_RETIRED" || action.type === "PROGRAM_INSTANCE_REPLACED") && core.activeUtilityByWindowIdRef) core.activeUtilityByWindowIdRef.current = shellStore.getSnapshot().actionPane.activeUtilityByWindowId;
   }, [scope, rawDispatch]);
-  const dispatch = useExclusivePanelDispatchV1(dispatchWithRetirement, shellState.layout.panels, () => scope.rootRef.current, () => Object.values(localInteraction.get().selection).some((entry) => entry.ids.length > 0), () => shellStore.getSnapshot().layout.panels);
+  const dispatch = useExclusivePanelDispatchV1(dispatchWithRetirement, shellState.layout.panels, () => scope.rootRef.current, () => {
+    const primary = shellStore.getSnapshot().pluginRuntime.session;
+    const panel = hostMode && primary ? parsePanelState(primary.viewState) : null;
+    const focused = panel?.spawnedApps.find(entry => entry.id === panel.activeSpawnedId) ?? primary;
+    return Object.values(programInteractions.forProgram(focused).get().selection).some(entry => entry.ids.length > 0);
+  }, () => shellStore.getSnapshot().layout.panels);
   const [localSourceRevisions] = useState(() => new LocalSourceRevisionRegistryV1());
   const [stagedActions] = useState(() => new StagedActionHost());
   useEffect(() => () => { void stagedActions.close(); }, [stagedActions]);
@@ -379,7 +386,7 @@ export function useShellCoreState({
       published.selectionCleared === true,
     );
     publishLeftoverWorldSelectionV1(overlay, windowId ? { kind: "window", windowId } : { kind: "document", program }, scope.rootRef);
-    localInteraction.observe(leftoverInteractionStateV1({ ...published, selectedIds: overlay.selectionCleared ? [] : overlay.ids }));
+    programInteractions.forProgram(source).observe(leftoverInteractionStateV1({ ...published, selectedIds: overlay.selectionCleared ? [] : overlay.ids }));
     if (program !== null) return;
     leftoverInspectionHasSelectionRef.current = overlay.selectionCleared ? false : overlay.ids.length > 0;
     const selectedKey = overlay.selectionCleared ? "" : overlay.ids.join("\0");
@@ -495,10 +502,8 @@ export function useShellCoreState({
     windowIds: session ? [...session.app.windowKinds.map((kind) => kind.id), ...extraWindowInstances.map((instance) => instance.id)] : [],
   };
   const world3dWindowViews = primaryWorld3dOwner ? world3dWindowViewRegistry.scope(primaryWorld3dOwner) : null;
-  const { searchOpen, findOpen, introductionStepIndex, introductionCompletedInteractions, dialog: overlayDialog, transientNotice, openWithFocusRole } = shellState.overlays;
+  const { searchOpen, findOpen, introductionStepIndex, introductionCompletedInteractions, dialogs: overlayDialogs, transientNotice, openWithFocusRole } = shellState.overlays;
   const dialogOpeningRef = useRef(0);
-  const liveDialogRef = useRef(overlayDialog);
-  liveDialogRef.current = overlayDialog;
   const { activeTutorialId, playing: tutorialPlaying, rate: tutorialRate, muted: tutorialMuted, captionsOn: tutorialCaptionsOn, recording: tutorialRecording, deviated: tutorialDeviated } = shellState.tutorial;
   /** 🗂️ The user's saved layouts per app id: the projection of their `setNamedLayout` preference events, so a layout saved
    * on one device appears on every device the preference lane reaches. */
@@ -664,6 +669,7 @@ export function useShellCoreState({
     () => ({
       openStatesFor: (bodyKey) => treeWindowSchedulerRef.current!.openStatesFor(bodyKey),
       setFormPage: (bodyKey, windowId, page) => treeWindowSchedulerRef.current!.setFormPage(bodyKey, windowId, page),
+      resolveFormPage: (bodyKey, windowId, requested, resolved, generation) => treeWindowSchedulerRef.current!.resolveFormPage(bodyKey, windowId, requested, resolved, generation),
       setOpen: (bodyKey, nodeKey, open) => {
         treeWindowSchedulerRef.current!.setOpen(bodyKey, nodeKey, open);
         setTreeWindowGeneration((generation) => generation + 1);
@@ -730,7 +736,7 @@ export function useShellCoreState({
   return {
     catalog, pluginFilter, plugins, surfaceSessionFactories, backboneWorkerFactory, documentServices, hostPorts, appId, appRole,
     brand, suppressAutoIntroduction, navbarTrailingItems, scope, documents, localDocumentOwnerRegistry, shellContextMenuTitleLabel, hostConfig, hostMode,
-    measuredDevice, mobile, locks, defaults, ephemeral, shellState, dispatch, utilityGenerationByWindowRef, localInteraction, localSourceRevisions, stagedActions, openSecretPrompts, openWithPrompts, localSourceOwnerRef, localSourceRefreshRef, historyStore,
+    measuredDevice, mobile, locks, defaults, ephemeral, shellState, dispatch, utilityGenerationByWindowRef, mountedWindowOwnersRef, programInteractions, localInteraction, localSourceRevisions, stagedActions, openSecretPrompts, openWithPrompts, localSourceOwnerRef, localSourceRefreshRef, historyStore,
     historyOrderRef, historyOrderByProgramRef, exampleOptionsRef, committedExamplesByProgramRef, exampleBeforePickByProgramRef, focusedExampleProgramRef,
     loadedPlugins, pluginStatusById, pluginSupervisorById, session, error, sessionFault, instanceFault, localPrograms,
     uiAppearance, uiLayout, uiDriverId, uiCustomDrivers, uiDriverDraft, uiLocale, uiTerminology, uiThemeId, operationRevealDelay, operationRevealDelayBounds,
@@ -744,8 +750,8 @@ export function useShellCoreState({
     commandStagedArgsByCommandId, panels, dockOverride, panelPathMemory, treeOpenStates, activeWindowId, shellLayout,
     activeExampleId, mobilePanelPath, mobilePanelVisible, extraWindowInstances, windowTitlesById, windowIconsById,
     world3dWindowViewRegistry, primaryWorld3dOwner, world3dWindowViews, searchOpen, findOpen, introductionStepIndex,
-    introductionCompletedInteractions, overlayDialog, transientNotice, openWithFocusRole, dialogOpeningRef,
-    liveDialogRef, activeTutorialId, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording,
+    introductionCompletedInteractions, overlayDialogs, transientNotice, openWithFocusRole, dialogOpeningRef,
+    activeTutorialId, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording,
     tutorialDeviated, uiNamedLayouts, commitUiPreferenceRef, syncBackboneUri, syncCardKind, syncDraftPath,
     syncStatusByDocumentId, mergePolicy, selectedConflictId, inferencePortRuntimeKey, inferencePort,
     refreshGenerationRef, replaceBodiesGenerationRef, clipboardFragmentRef, clipboardQueue, appRegistrationsJsonRef,

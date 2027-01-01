@@ -1,0 +1,12 @@
+[
+  {
+    "language": "en",
+    "receiving": "Receiving IFC model",
+    "cancelled": "Cancelled"
+  },
+  {
+    "language": "de",
+    "receiving": "IFC-Modell wird übertragen",
+    "cancelled": "Abgebrochen"
+  }
+]

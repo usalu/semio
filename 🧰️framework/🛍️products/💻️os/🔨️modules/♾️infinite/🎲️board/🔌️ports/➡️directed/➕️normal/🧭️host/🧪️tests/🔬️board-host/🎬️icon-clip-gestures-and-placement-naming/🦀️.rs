@@ -403,7 +403,7 @@ fn probe_brush_placement_events(host: &mut BoardHost) -> String {
     host.style.set_board_kind_catalogs_from_json(&catalogs.to_string()).expect("probe catalogs");
     let scene = SceneDescriptor {
         nodes: vec![NodeDescriptor { id: "a".into(), x: 0.0, y: 0.0, draggable: Some(true), selected: None, style: None, text: None, icon_kind: None, node_kind: Some("a.kind".into()), user_data: None, visible: None, locked: None, root: None, shape: Some("circle".into()), radius: Some(40.0), width: None, height: None, scale: None }].into(),
-        handles: vec![HandleDescriptor { id: "a:h0".into(), node_id: "a".into(), angle: 0.0, radius: None, scale: None, selected: None, visible: None, locked: None, style: None, handle_kind: Some("port".into()), color: None, icon_kind: None, user_data: None }].into(),
+        handles: vec![HandleDescriptor { label: None, id: "a:h0".into(), node_id: "a".into(), angle: 0.0, radius: None, scale: None, selected: None, visible: None, locked: None, style: None, handle_kind: Some("port".into()), color: None, icon_kind: None, user_data: None }].into(),
         edges: vec![].into(),
         wires: vec![].into(),
         regions: vec![],

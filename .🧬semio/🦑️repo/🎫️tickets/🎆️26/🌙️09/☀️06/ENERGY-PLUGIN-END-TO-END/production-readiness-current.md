@@ -1,16 +1,122 @@
 # BEM Energy release status
 
-Updated 2026-12-31 at 20:55 UTC. The Pages checkout holds the installed predecessor and no candidate export exists. The Energy and Stdio describe build remains queued for native memory. The latest fleet sample found two hosts with spare resources. Readiness is disabled on g1-m01. Frozen native preflight still withholds g1-m22, which the hub drained to protect unsent workspace files. [Fleet availability evidence](release-fleet-source-view.md)
+Updated 2027-01-01 at 13:24 UTC. The installed GitHub Pages checkout still matches the verified predecessor. Its entrypoint, manifest and storage worker matched their exact digests in `20270101T124459314Z-66661-jfkm5t`, and the certified candidate directory was absent. The native Energy/Stdio descriptor command, focused native exchange test and independent EnergyPlus runner are still waiting for host memory admission. At 12:16 free disk was below the hard floor again, memory headroom was negative and all nine remote executors were draining. [Release steps](current-release-run-order.md) [Admission and workflow audit](release-resource-and-workflows-1154.md)
+
+The full production source check for Energy, Stdio Binary and Stdio passed all 995 package owners in `20270101T130801995Z-93591-ffzjfw`. The scoped channel-source split passes the strict test-plus-testkit limit at 3,981 of 4,000 with no Cargo manifest or lock changes. The live renderer entry and exact current app channel checks passed. The release browser receipt is now v37 and accepts only all 60 passing scenario identities across the existing 13 gates. The isolated real stager and 37 acceptance support tests passed. [Channel source ownership](channel-30-wire-owner-split.md) [Full browser receipt](full-browser-scenario-receipt-20270101.md)
 
 ## Verification
 
+- The core parametric queue now enforces the original tool-run binding and one canonical plan shape across start, direct events and checked replay. Its neutral checks and native source closure pass. Public parametric execution still needs the actual factory, timed transition and runtime cancellation. [Bound run](run-queue-binding-20270101.md) [Plan shape](queue-plan-admission-live-20270101.md)
+
+- Natural IDF Save refuses lossy output when links or authored conditions cannot be represented. Explicit Export Model still provides conversion warnings. Surface Results export also builds the existing table directly from its ordered rows and makes no redundant name copy. [Natural Save](natural-idf-save-guard-20270101.md) [Surface export](surface-export-row-ownership-20270101.md)
+
+- The Hub lock now includes the file-transfer package's existing framework-job dependency. The two lock graphs pass the ownership check. Results CSV writes numbers directly to the output buffer, with neutral checks for quote escaping, currency-independent decimals and the month boundary. [Lock custody](file-transfer-lock-custody-20270101.md) [CSV writes](results-csv-row-write-20270101.md)
+
+- The actor-host test ownership split passes the original source-line limit. The current native JSON owned receiver exists, while real paged File Open still needs a cooperative parser handoff. [Actor-host tests](host-test-split.md) [Native JSON receiver audit](natural-json-original-typed-receiver-recheck-20270101.md)
+
+- The parametric driver keeps the original bound run when a duplicate appears and preserves cost authority across replay. The paid captured-model cursor and native session test split satisfy source admission. Public parametric execution still needs the detached factory, timed host command, user actions, durable queue settings and cancellation. [Bound run](parametric-bound-run-identity.md) [Runtime factory](parametric-factory.md) [Host tick](parametric-tick-ingress.md)
+
+- Funded canonical face indexing and validation-table ownership are staged with independent checks. The runtime still needs original captured-model custody and paid table publication. Door thermal execution and Space/SpaceList wall infiltration remain unavailable. [Authored face order](authored-face-order-funded-stage.md) [Remaining workflows](release-resource-and-workflows-1154.md)
+
+- The first chart tick now names the visible interval, including partial months and clipped days. The variation form now identifies the original draft slot in localized faults. [Chart interval](results-chart-window-20270101.md) [Draft slot feedback](variation-draft-slot-localization.md)
+
+- Checked parametric replay now validates complete event sequences before a ticket can be issued, and both replay routes preserve authored cost basis, including an explicit zero rate. Independent checks and native source closures passed. Factory registration, run authority, capacity reservation and native execution still need verification. [Checked replay](journal-exact-replay.md) [Cost-basis custody](journal-cost-basis-20270101.md) [Session test extraction](session-test-extraction-20270101.md)
+
+- Variant capture now applies one funded model row per step and refuses ineffective or nonexistent target settings before numerical admission. The source and independent fixture checks passed. The test-law extraction cleared the session byte ceiling with all 24 laws preserved. The public parametric queue and lifecycle are incomplete. [Variant capture](variant-capture-settings.md) [Reopen lifecycle](parametric-reconfigure-reopen-lifecycle-audit.md)
+
+- The coordinated reporting change mounted 31 checked source paths. SQLite, Ajv, grammar and all affected native source closure limits passed. Fresh build output must establish the three-field removal and exact editor history laws. [Reporting identity integration](output-frequency-integration-20270101.md)
+
+- The Results variation plan now lists the baseline and all admitted configurations with localized units and values. The native source boundary and independent fixture checks passed. Simulation execution and the real browser witness are pending. [Variation configuration preview](energy-variation-matrix-20270101.md)
+
+- The mounted infiltration inspector shows the selected gross basis, design flow and air changes. The independent physical checks and public-route source guard passed. The resident source cap bounds work and the browser witnesses require the corresponding update after an edit. [Design preview](infiltration-design-preview-20270101.md)
+
+- Results charts and CSV now distinguish reporting cadence and use filled-hour duration weights. The interchange retains named and nonhourly EnergyPlus outputs. Browser receipt v35 requires real hourly and daily chart and CSV observations from the existing 60-scenario suite. [Cadence interchange and release evidence](energyplus-output-cadence-20270101.md) [Filled-hour calculations](partial-day.md)
+
+- The broader 16-file batch passed all 66 tests and 960 assertions after the shared opening fixture schema and independent SQLite witness were brought into agreement with the mounted native report. [Opening receipt verification](gbxml-opening-receipt-schema-20270101.md)
+
+- The installed predecessor rendered actual Energy geometry in Chromium, Firefox and WebKit and passed asset reacquisition and offline edit/reload. The browser harness now explicitly owns the generated Firefox home and waits for teardown. These runs verified the predecessor only. [Installed browser evidence](installed-predecessor-browser-20270101.md)
+
+
 - Independent projection, aperture-bay, scene and normal tests passed, with 5 tests and 62 assertions in `20261231T173143468Z-30571-y2eivf`. Acceptance contract, Pages payload and example-schema tests passed, with 28 tests and 444 assertions in `20261231T173143468Z-30570-zaariv`. These checks did not execute a browser candidate.
-- The editor now has separate definition and mounted-dispatch integration targets with 26 relocated tests. Its library-test closure fell from 401,669 bytes and 5,569 active lines to 353,495 bytes and 4,959 active lines. It still exceeds the source budget. Source syntax passed and native execution remains pending. [Editor definition split](editor-definition-split.md)
-- The Pages entry, storage worker and release receipt match the installed hashes in `20261231T205437870Z-96439-8hf995`. The describe session `88649` remains in initial admission after at least 17,238 seconds. Chromium smoke `52728` also remains live and queued. No candidate exists, and the History lock additions are still absent. [Admission evidence](release-admission-options-2020.md)
+- Editor definition and mounted-dispatch integration targets retain the relocated public tests. Subsequent owner splits brought the editor library-test closure under its source budget. Rust syntax and source admission passed, with native compilation and execution pending. [Editor definition split](editor-definition-split.md) [Current reducer ownership](editor-direct-reducer-owner.md)
+- The Pages entry, storage worker and release receipt match the installed hashes in `20270101T050659390Z-5679-6ec9k1`. The current Energy and site-publisher source-cut check passed in `20270101T051258994Z-18530-hscoqx` with both startup fixes, shared editor control ownership and exact pointer cancellation. The missing Node Graph flow-tidy source still affects renderer discovery. [Node Graph source audit](nodegraph-flow-tidy-blocker-20270101.md)
 
 ## Mounted changes and evidence
 
+- Pages staging checks available disk space before preparing copies and reuses a single verified scratch file on repeated rollback. Boundary tests, crash and lease tests, and the full isolated stager passed. [Pages staging space and rollback](pages-stage-space-and-rollback.md)
+
+- The Energy Results config now retains a bounded per-window parametric journal and folds it into a localized saved-queue summary. The cold semantic diff rejects invalid state. Independent SQLite and Ajv checks passed; native execution and the actual variant producer remain pending. [Per-window journal](energy-parametric-window-journal.md)
+
+
+- The existing Results browser scenario covers the authored zero versus blank distinction across remounts, the bilingual variation-plan controls, invalid values and the baseline-inclusive count, plus matching and incompatible cost bases. Static load and scenario inventory passed. The actual browser scenario still requires a current candidate. [Results acceptance additions](energy-variation-preview-browser.md)
+
+
+- The published assembly-separation and corroboration sources were recovered together after a new shared-source update split the renderer imports. All 30 current geometry tests and the three Chromium Library browser tests passed. [Renderer closure recovery](renderer-test-closure-20270101.md)
+
+- The Energy Results view now has an editable bilingual variation-plan preview with a bounded target projection and validated variant counts. The parametric library journal admits bounded records and keeps state consistent when an append fails. Actual parametric simulation controls still need the mounted action and runner integration. [Variation-plan preview](energy-variation-preview.md) [Parametric integration map](energy-parametric-integration-map-20270101.md)
+
+- The authenticated paid JSON adapter now has a native law that admits its receiver, reaches the first source-byte step, and exercises cancellation. Rust grammar passed. The law and compiled adapter still need native execution, and the user import path still finishes its parsing synchronously. [Paid original adapter](natural-json-original-control-adapter.md)
+
+
+- Kept Energy runs now retain the entered currency and all eight authored rate slots. Identical compatible bases allow a cost difference, and different currency, rates or presence prevent it. The individual amount displays its recorded currency. Independent schema, codec and SQLite checks passed, with native laws and browser acceptance still pending. Parametric sorting stays held while its journal storage is developed. [Kept-run cost basis](energy-kept-cost-basis.md)
+
+
+- The browser release evidence now requires import-to-visible timings for an IDF, gbXML and native Energy JSON model alongside the previous timing observations. A successful file selection and newly visible names are both required. The neutral timing contract passed independent validation. No candidate benchmark has run. [Import timing](energy-import-timing-evidence.md)
+
+
+- Energy price fields now retain a blank rate separately from an entered zero in the actual Results configuration. The report consumes that distinction for purchase and export costs. Ajv, an independent parser, Rust grammar and source admission passed. Native laws remain pending. [Price presence](energy-price-presence.md)
+
+
+- Energy inspection resolves live catalogue targets and doors in the same selection order, including when a removed entity precedes a live door. Seven neutral cases passed the SQLite oracle and the panels owner passed source admission. Native projection and browser execution remain pending. [Door selection](energy-door-selection-order.md)
+
+
+- The real Chromium and WebKit Library suites passed all three IndexedDB, thumbnail and keyboard recovery cases. Firefox's content process failed its sandbox before opening the test page. The full 338-test Library group also passed after the fixture repair. [Managed Chromium evidence](library-real-browser-recovery.md)
+
+- Energy has a bilingual Getting started section in the simulation tree. Independent localization and source admission passed, and the proper release scenario now checks the four leaves after the first example. The native projection law and the scenario still need to execute. The latest current source landmark check passed in `20270101T060530642Z-9048-gucpkj`. [Getting started](energy-getting-started.md)
+
+- Kept runs no longer show cross-run cost differences or cost rankings while currency and tariff settings are unrecorded in snapshots. Independent SQLite verified the refusal. The existing browser result scenario now checks zero difference for the same EUR run and unavailable differences between explicitly priced EUR and USD runs. The mounted scenario is pending native kept-basis storage and a browser candidate. The report now consumes a typed currency and eight-rate basis. Kept-run and parametric basis storage, native tests and candidate browser execution remain open. [Cost basis](energy-comparison-cost-basis.md)
+
+
+- Energy run comparison now treats unpriced purchase or export quantities as unavailable, retains zero for zero flow without charges, and states that prices are per run. Six neutral cases passed an independent SQLite calculation, with native coverage pending. The current kept-run store lacks a saved tariff and currency basis. [Cost evidence](energy-comparison-unpriced-cost-fix.md)
+
+- The matching inline texture decode and OBJ model import interfaces were restored. All 42 focused model-file tests passed. A later Library repetition recorded one save-picker timeout and the focused 71-test rerun passed. [Renderer closure recovery](renderer-test-closure-20270101.md)
+
+
+- The missing texture module was restored from a matching published workspace change. Two neutral Library fixture inputs were recreated from existing test cases and a source assertion now resolves its imports from the test. The complete configured Library group passed 338 tests, and source-level release contracts passed 32 tests. [Renderer closure recovery](renderer-test-closure-20270101.md)
+
+
+- The native sphere adapter and mesh-progress fixture were recovered byte for byte from the shared replica journal. Three focused sphere-cut integration tests passed with 28 assertions for source ownership, the analytic rim, cancellation, and rejection of malformed results. The placed suite passed 24 tests across the restored fixture cases, and the exact worker suite passed 21. Actual native WASM execution remains pending. [Sphere placement evidence](native-sphere-placed-law.md) [Published fixture audit](placed-fixtures-published-search-20270101.md)
+
+
+- Startup progress now drops abandoned partial bytes when the download restarts and retains completed-file progress. Chromium, Firefox and WebKit passed the current boot generator’s keyboard recovery, accessible progress and fetch ownership checks. The browser test observed a transport replay with the same download owner and verified that the application issues only one retry. [Recovery evidence](startup-recovery-chromium.md)
+
+- A Document Library row now shares its two-read preview budget across viewport exits and reentries. Returning to the viewport waits for a slot and publishes only the current preview. The mounted thumbnail suites passed 41 tests. After restoring the published sphere-cut source, the full configured mounted Library group passed 338 tests across 34 files. [Preview scroll budget](thumbnail-scroll-budget.md) [Renderer source recovery](renderer-published-source-search-20270101.md)
+
+- A delayed saved-head lookup no longer displaces a newer Energy thumbnail job in the Document Library. The real browser-store and renderer suites passed 40 tests, and managed Chromium verified SVG rasterization with an independent PNG decoder. [Saved preview revision order](saved-thumbnail-revision-order.md)
+
+- A queued file drop now stays tied to the document choice and opening it was made for. A replacement retires the old drop with the existing localized notice, and normal completion delivers it once. The mounted renderer passed 26 tests. [Held-drop ownership](held-drop-document-ownership.md)
+
+- The drop planner now checks the remaining command budget before reading an oversized SVG or converting a PNG to base64. It imports the original file and retains exact byte checking and BOM handling for inline placement. Eight placement and 22 adjacent renderer tests passed. [Drop budget evidence](dropped-markup-budget.md)
+
+- Open File releases its slot when registering or finishing a transfer task fails. Routing cancellation also aborts the underlying browser file reader. The mounted renderer and package-routing suites passed 123 tests, and five natural-file lifecycle tests passed separately. Native parsing and a candidate browser import remain pending. [Picked-file recovery](picked-file-routing-recovery.md)
+
+- Canceling a startup tab waiting on a shared asset now releases only its own wait. The generated worker, SQLite, Chromium, Firefox and WebKit verified that the other tab’s original download continues from one origin request. [Shared cache cancellation](startup-cache-cancellation.md)
+
+- The paid JSON reader now borrows the actual paged natural-file bytes and has source and cancellation laws. Native execution and the Energy consumer mount remain pending. [Natural-file source bridge](natural-json-original-pages-source.md) [Paid handoff](natural-json-paid-slot-handoff.md)
+
+- Browser startup now enters a localized temporary session when service workers are absent or registration throws. All eight recovery checks passed in Chromium, Firefox and WebKit, with a separate JSDOM check for both refusal forms. [Temporary browser startup](startup-temporary-session.md)
+
+- The 3D viewport now keeps unrelated pointer cancellation out of active tool and face drag state. The mounted test verifies that the face edit waits for the owning pointer release. All 113 focused interaction tests and the release source-cut check passed. The candidate browser check remains pending. [Pointer cancellation evidence](world3d-pointer-cancel-ownership.md)
+
+- Startup cache availability now queries only the current page’s distinct release keys. Chromium, Firefox and WebKit fetched only the missing chunk from a partially populated cache and made no fetch on the warm run. The actual generated worker and independent SQLite fixture confirmed alias and predecessor behavior. [Cache availability](startup-cache-availability.md)
+
+- The editor library-test source closure now fits with 260,721 bytes and 3,647 lines. The direct/arrangement and camera publication reducer crate carries its original private laws. Native lock resolution, compilation and execution remain pending. [History law split](editor-history-acceptance-owner.md) [Air-design owner](editor-air-design-owner.md) [Direct reducer owner](editor-direct-reducer-owner.md)
+
 - The epJSON importer now indexes geometric references instead of repeatedly scanning the source collections. The independent SQLite and geometry fixture confirms the expected first-match references, area and projection; source admission passed. Native execution and actual import timing remain pending. [Reference indexing evidence](epjson-reference-index.md)
+
+- epJSON now derives zone geometry in one pass and reuses gain and named HVAC lookups. The independent geometry and SQLite oracle passed. Moving nine public carrier laws to registered integration targets restored importer library-test source admission. Native execution and application timing are pending. [Geometry and carrier evidence](epjson-zone-geometry-reuse.md)
+
+- The mounted multipart Hub packet test proves the writer closes a failed socket, preserves durable work and retries the same packet as a whole on its replacement. The native compressed edit prefix has independent zlib and SQLite evidence and awaits integration with the mounted reader. [Packet retry](atomic-packet-retry.md) [Compressed edit prefix](compressed-history-edit-prefix.md) [Compressed source custody](compressed-history-lifecycle-authority.md)
 
 - Committed echoes now release durable custody before retiring ordinary or atomic pending batches. The focused owner regressions and SQLite oracle passed, while browser and packet integration remain pending. [Echo custody](committed-echo-release-retry.md)
 
@@ -32,7 +138,7 @@ Updated 2026-12-31 at 20:55 UTC. The Pages checkout holds the installed predeces
 
 - Follower receipt acknowledgement now preserves pending edits when durable release fails, so the exact receipt can retry safely. The receipt and folder owner passed 12 tests, and an independent SQLite fixture passed. [Receipt custody](archive-receipt-retry-custody.md)
 
-- The paid Deflate owner and its tests now have a separate package. Its two required root lock changes are pending an active Stdio lockfile claim. Native source admission passed, while Cargo and compressed semantic reopening remain outstanding. [Package split](compressed-history-package-split.md)
+- The paid Deflate owner and its tests have a separate package. The package and incoming History dependency are in the live lock. The private edit prefix now hands off identity and timestamp values while paying both retirement boundaries, with Zlib and datetime fixture comparisons. Native execution and the retained file-reader mount remain pending. [Package split](compressed-history-package-split.md) [Timestamp handoff](compressed-history-edit-timestamp-mount.md)
 
 - The Document Library now uses the saved archive for Energy thumbnail rendering when the native archive and export APIs are available. The mounted regression proved that the previously published picture came from the visible editor, and the new path reads the full checkpoint once instead of twice. The 47 focused tests passed. Production browser validation remains pending. [Thumbnail evidence](saved-thumbnail-source.md)
 
@@ -44,7 +150,7 @@ Updated 2026-12-31 at 20:55 UTC. The Pages checkout holds the installed predeces
 
 - A private native prerequisite authenticates the split between original dictionary bytes and verified decompressed frame bytes. Source admission, grammar and an independent SQLite provenance fixture passed. The native run and actual compressed reopening are still pending. [Two-source evidence](compressed-history-two-source.md)
 
-- Browser startup receipt v30 requires a dedicated module worker to decode a raw DEFLATE fixture. Published boot now refuses failed module-worker creation and unavailable gzip construction before fetching the release. All 144 startup tests and the isolated stager passed. The real browser smoke remains queued, and the candidate browser matrix still needs to run. [Startup evidence](browser-worker-deflate-smoke.md)
+- The browser startup receipt requires a dedicated module worker to decode a raw DEFLATE fixture. Published boot also checks gzip stream construction and module-worker creation. The managed capability smoke passed in Chromium, Firefox and WebKit. All 144 startup tests and the isolated stager passed. The full candidate startup matrix remains pending. [Startup evidence](browser-worker-deflate-smoke.md)
 
 - The save limit measures structured edit metadata counts and checks compressed frame CRC before publishing. The integrated store tests admit ordinary message and dictionary text and refuse actual count and checksum failures. The retained native reopen path still needs its paid compressed frame integration. [Metadata and checksum evidence](history-metadata-checksum.md)
 
@@ -184,3 +290,197 @@ Updated 2026-12-31 at 20:55 UTC. The Pages checkout holds the installed predeces
 2. Obtain owned linked and optimized Energy, Stdio Binary and Stdio components with accepted descriptor and browser receipts. All four renderer and font reuse candidates were reverified after the products mount became available. Check their current owner admission and source closure through the ordinary build, then verify raw core size and Pages payload limits. The raw-core receipt checker has a checkout-local passing fixture and six negative cases. [Receipt checks](receipt-core-measurement.md) [Renderer evidence](renderer-font-final-reuse-audit.md) and [receipt preflight](e4-descriptor-site-receipt-preflight.md)
 3. Produce the held-source local bundle, export it into the short candidate directory, and run all 60 browser scenarios plus the 13 release gates. Verify Chromium, Firefox and WebKit, visible canvases, accessibility, mobile input, real import and offline behavior. Then exercise the predecessor and candidate concurrently in the open-tab upgrade test. [Release commands](current-release-run-order.md)
 4. Verify the matching receipts and stage the release files into the Pages checkout. The previous immutable trees are part of the upgrade verification. [Staging driver](site/stage-release.ts)
+
+## 07:00 UTC production checks
+
+- Play export protects late-arriving destination files and concurrent publishers. All 31 Play tests passed, the isolated canonical stager passed, and the App channel 29 source-cut check passed. The native release was still queued after 7,376 seconds. [Export ownership evidence](play-export-destination-ownership.md)
+- The current detached air-exchange overlay preserves the revised importer interfaces, fits the 4,000-line importer test limit after moving tests to the IO owner, and passes 15 independent oracle vectors. Typed unsupported ventilation is reported as unrepresentable. Native compilation and execution remain pending. [Current overlay](ventilation-io-current-20270101.md)
+- The simulation session accepts bounded, validated variant tickets with authenticated queue inputs. Snapshot revision custody and the run action remain open. [Variant session evidence](energy-variant-ticket-session.md)
+- Play now streams startup gzip size measurement. The full 32-test suite passed and all 29 installed startup sizes matched the previous measurement. The native release was still waiting at 7,487 seconds. [Startup size evidence](play-startup-wire-measurement.md)
+
+## 07:08 UTC production checks
+
+- The JSON export/reopen scenario now requires two different imported models and rejects the intervening model as evidence of reopening. The negative fixture and transpilation passed. The focused real browser scenario still needs to run. [Exchange observation](exchange-scenario-observation-gap.md)
+- The full run identity now travels with each Energy variant ticket. A detached Framework source stage checks the exact snapshot and Store authority before a job can receive the pair together. Independent custody vectors and source grammar passed. The compiled Store law and Energy factory integration remain open. [Snapshot custody](tool-run-source-authority.md)
+- The native describe session remains live under host admission. Separate typecheck and formatter probes were canceled after waiting without admitting a runtime.
+
+## 07:14 UTC production checks
+
+- The installed predecessor failed to show the distinct source model selected through File Open in Chromium. The revised exchange scenario uses shipped BESTEST examples to isolate actual JSON export and reopen. Its fixture and inventory checks passed. The repeat browser run was suspended before completing boot. [Exchange observation](exchange-scenario-observation-gap.md)
+- The Framework stage now exposes verified identity by borrow. Energy's detached binding retains the source and queue ticket together on acceptance and returns both unchanged on identity mismatch. Native execution and the document-weather failure retirement remain pending. [Energy source binding](energy-variant-authority-stage.md)
+- The native describe command remained live after 8,144 seconds of host admission. The candidate path was absent and the installed site entry, release manifest and storage worker matched the predecessor hashes.
+
+## 07:20 UTC production checks
+
+- File Open can hang behind a pending browser-library write before reaching the save question. Two regression cases reproduced this in the current source, and a detached bounded wait and cancellation patch passed those cases plus a no-duplicate-write retry. The live owner paths remain claimed by another worker. [Library wait evidence](library-supersede-bounded-wait.md)
+- The isolated installed-site browser probe was suspended before boot and ended when its coordinator canceled the owned run. The native release was still queued after 8,543 seconds.
+- The detached Energy weather preparation patch validates against the verified snapshot by borrow and gives the original source back on failure. Funded retirement of a successful linked preparation and runnable factory integration remain pending. [Weather preparation evidence](energy-variant-weather-stage.md)
+
+## 07:25 UTC production checks
+
+- The Energy results chart now reports the same sample visually, to assistive technology and when keyboard navigation resumes after hover. Nine mounted React/JSDOM interactions passed after the mismatch was reproduced. The canonical renderer suite and candidate-browser coverage are pending. [Chart evidence](chart-mixed-input-readout.md)
+- The linked-weather variant stage can move a verified snapshot and its receiver into the existing job retirement path. Its independent success and cancellation models and Rust grammar passed. The pre-handoff owner and real native tests remain open. [Weather handoff](energy-variant-linked-handoff.md)
+- Fleet readiness for g1-m08 and g1-m22 remains unverified despite free telemetry. The leaked-process collector did not start before its owned request was canceled under host admission.
+
+## 07:28 UTC production checks
+
+- Chart metadata validation now preserves a usable readout when malformed records accompany valid data. Five schema cases, nine mounted DOM interactions and ten D3 comparisons passed. [Chart metadata evidence](chart-metadata-admission.md)
+- The React host source-custody file is still absent. The exact observed published-journal search found no restorable bytes and another worker holds its importer. The full renderer suite remains pending. [Missing module audit](host-source-custody-missing.md)
+- The release source-landmark check matched App channel 29. The native describe session remained queued after 9,035 seconds. The candidate path was absent and the installed Pages hashes matched the predecessor.
+
+## 07:33 UTC production checks
+
+- Localized EnergyPlus download now uses one serialization for both the file and notices. Rust grammar, owner source admission and the independent bilingual fixture passed. The exact native regression has entered the Cargo admission queue. [Export serialization](energyplus-export-single-serialization.md)
+- Missing floor area now displays unavailable EUI and delta in Results. The independent ledger calculation and ten Rust grammar trees passed. Native and browser runs are pending. [EUI comparison](energy-comparison-eui.md)
+- The 650 and 950 infiltration audit separated preserved active ACH from inactive authored fields omitted during external round trip. It also exposed an unsupported FlowCoefficient IDF record the detached ventilation guard accepts and the dictionary skips. [Infiltration parity](ventilation-infiltration-parity-20270101.md)
+- The native release was still queued after 9,335 seconds.
+
+## 07:37 UTC production checks
+
+- File Open now gives the localized foreign-format notice for unrelated JSON objects. The independent classification oracle passed eight cases, and the browser suite inventory passed. Native and candidate-browser execution remain pending. [JSON ownership](json-format-ownership.md)
+- The next typed JSON receiver law is staged against the current source, including portable weather and output ownership. Source checks passed. The paid grammar handoff still needs implementation and native proof. [Typed receiver stage](natural-json-publication-20270101.md)
+- The queued export regression fetched its locked inputs and then waited on Cargo admission. Its native test had not executed after 214 seconds. The release job remained live. The fleet readiness recheck found no supported whole-release alternative. [Fleet recheck](native-release-fleet-recheck-0734.md)
+
+## 07:40 UTC production checks
+
+- The mounted natural-source runtime stops a canceled transfer before command-lane admission and retires a temporary instance. Both prior regressions were reproduced and passed after the fix. Real browser and parse-frontier cancellation are pending. [Cancellation evidence](natural-source-cancel-admission.md)
+- A detached paid grammar handoff now moves the original output into a caller-controlled slot under the paid effect. Independent ownership and source checks passed. Typed admission and native execution still remain. [Paid handoff](natural-json-session-output-20270101.md)
+- The detached strict infiltration stage refuses the unsupported records in its scoped ventilation case and preserves unrelated IDF processing. The native laws and general weather-dependent DesignFlowRate support remain pending. [Strict infiltration stage](ventilation-strict-infiltration-stage.md)
+- The native export test was live in the Cargo queue beyond 433 seconds, and the full release invocation remained queued.
+
+## 07:46 UTC production checks
+
+- Canceling a file while it waits on the browser command lane now removes only that queued operation. Four exact scheduler/runtime cases and the independent ordering oracle passed. Native parsing and real candidate browsers remain pending. [Queued cancellation evidence](natural-source-queued-cancel.md)
+- The native export test was live past 827 seconds of Cargo admission, and the full release invocation remained queued at 10,170 seconds.
+
+## 07:51 UTC production checks
+
+- The SVG elevation now includes authored door outlines in direct and paged output. The independent projection, Rust syntax and source-boundary checks passed. The native regression awaits capacity. [Door preview evidence](energy-preview-authored-doors.md)
+- The paid JSON source advance is staged against the original effect. The construction loans and failure settlement required for actual typed receiver custody are still outstanding. [Typed source advance](natural-json-typed-advance-20270101.md)
+- The isolated weather-dependent DesignFlowRate reference passed its eight cases and the independent SQLite comparison. Solver routing and EnergyPlus round-trip are outstanding. [Infiltration source cut](infiltration-design-flow-source-cut.md)
+- The managed native descriptor and export test jobs were still waiting for host memory. The Pages checkout holds the predecessor.
+
+## 07:59 UTC production checks
+
+- The folder-backed weather picker now calls Energy’s declared paged capture with the selected EPW and the verified snapshot Pack pin. Focused bind, sender, snapshot and independent checks passed. The browser library readback and shell integration are staged under the active overlapping claim. [Picker capture](weather-bound-capture.md)
+- Native descriptor and export test jobs are still in host admission. The current release source check passed. The Pages candidate and fresh browser acceptance remain outstanding.
+
+## 08:04 UTC production checks
+
+- The weather picker encodes the exact snapshot length as the unsigned Pack type required by the native action. The prior float wire and fractional size failures were reproduced, 23 shell cases passed, and the unsigned fixture now feeds the authored native sender law. Native execution remains pending. [Capture wire evidence](weather-capture-size-wire.md)
+- The browser library file remains held by another worker. Both native jobs remain live under host admission.
+
+## 08:10 UTC production checks
+
+- The EPW extension now supports fixed-size incremental climate statistics. SQLite, D3 and source checks passed. The browser suite now requires exact monthly climate in a fresh import before simulation. Its unit and inventory tests passed. The paid portable scan is staged, and the mounted command route and native runtime proof remain outstanding. [Embedded weather preview](portable-station-climate-accumulator.md)
+
+## 08:20 UTC production checks
+
+- Weather-only commands now skip admission over unrelated geometry, and the linked station record reuses its owned location and link strings. Independent extent, syntax and source checks passed. The native tests and embedded preview command bridge remain outstanding. [Station admission and publication](portable-station-retained-admission.md)
+
+## 08:28 UTC production checks
+
+- The retained station command now scans the embedded EPW and publishes a revision-checked typed preview to its simulation window. Source, extent, syntax and neutral checks passed. Native and actual browser execution are outstanding. [Embedded station runtime](portable-station-retained-runtime.md)
+- The original descriptor process stopped after detecting a missing Hub inference manifest. The exact published file was recovered and both workspace member inventories are clear. A new descriptor process is live in memory admission. [Source recovery](hub-inference-manifest-recovery.md)
+
+## 08:37 UTC production checks
+
+- The missing React source-custody projection is implemented per attachment, preserving the original drawing edges and independent exact-proof pathway. Focused geometry tests passed. A real package import advances to the missing texture-coverage module. The focused exact-box suite returned three separate failures now under audit. [Renderer dependency repair](source-custody-renderer-repair.md)
+
+## 08:46 UTC production checks
+
+- The React host package now loads. The recovered NodeGraph tidy adapter passes all nine focused renderer tests. The full renderer import is still waiting on three missing World3dHost pick modules under another worker’s exact claim. [NodeGraph tidy](nodegraph-tidy-mounted.md) [Texture coverage](surface-coverage-renderer.md)
+- The exact 328-byte wire-drop contract published by g1-server at HLC 1798792101104 was restored under a local claim, with SHA-256 7f3209de44f4445e0b0a59322d8f5d055766eee74bb67d39f77b1b533f75916a verified before and after exclusive creation in 20270101T084627575Z-43458-v6va1d. The claim tool reported a pending fleet watermark, so the recovery used only the already-published bytes and refused to replace any live file.
+- The native describe and focused native test remained queued. The host sample at 08:44 UTC recorded hard disk pressure and negative memory admission headroom. The candidate browser and deployment gates remain pending.
+
+## 09:00 UTC production checks
+
+- The alpha-range import now uses exact inclusive extrema with cooperative construction. The independent SQL checks passed, as did eight NodeGraph wire-drop tests and 55 media-chain tests. The full renderer still has four World3dHost/R3F source absences held by one worker. [Alpha range](drawing-alpha-range-recovery.md) [Renderer import recovery](renderer-import-recovery-20270101.md)
+- The captured station can use the exact kept-document command at the Energy action boundary, and Stdio EPW declares the existing native snapshot Pack producer in File. A durable browser library route passed detached tests, and the strict scenario now compares the actual intended native download and observed stored identity. The browser library file remains held and the full capture and reopening route is still staged. [Browser identity and Pack evidence](portable-browser-linked-reopen.md)
+- The station scanner now batches long runs of blank input within paid steps. The 3D results legend explains the color rank scale. Independent and source checks passed for both. [Station stock](portable-station-blank-stock.md) [Results legend](results-rank-legend.md)
+- The full native describe and focused native test remain in host admission. Two nominally free mesh hosts report deliberate sync pauses, and no supported current release artifacts have been published. The Pages candidate is still pending.
+
+## 09:08 UTC production checks
+
+- The exact 995-crate native release closure found two unresolved module trees in the shared graph manifest and Stdio BREP model. Recovery is scoped to the affected producers and is checking complete authenticated file sets. The selected closure result is 20270101T090750564Z-743-m3c3gj, separate from the broader exploratory scan that includes unrelated plugins. The latest live Energy channel 29 source checks passed in 20270101T090022452Z-91435-f4wn7g.
+- The staged browser writer now verifies and publishes the archive and catalogue row atomically, eliminating the visible empty-row race. All six staged storage/open cases passed. The linked route continues to await the library owner. [Atomic archive and exact Pack evidence](portable-browser-linked-reopen.md)
+- The thermostat command now refuses empty and nonfinite throttle input in both languages. The IP no-op precision defect has an independent regression and still requires an end-to-end correction. [Thermostat and precision evidence](thermostat-input-refusal.md)
+- Native sessions 11806 and 15297 remain in host admission. The optional local dry-run check for leaked processes and images was cancelled before capacity admission and freed nothing. The installed Pages artifacts remain the predecessor.
+
+## 09:15 UTC production checks
+
+- The exact three-component source preflight now passes all 995 package source closures in 20270101T091430601Z-9344-3vk07y. The restored graph files matched an advertised six-file set. The restored BREP matcher, testkit and fixture matched two read-only observations from the originating worktree and its exact published package root. The BREP grammar and independent closed-cube fixture passed. [Graph recovery](graph-manifest-source-recovery-20270101.md) [BREP recovery](brep-canonical-source-release-blocker-20270101.md)
+- The acceptance inventory, worker receipt/tree checks and native Wasm measurement helper passed 230 assertions in 20270101T091430601Z-9343-y0ipp6. The existing opener suite passed in both live and staged configurations. These are source and focused checks. The browser candidate and predecessor/candidate transition gate still require execution.
+- The four missing renderer pick modules were found together on the originating worktree and remain under an active overlapping claim. The originating canvas and instance-node roots match locally; the World3dHost root differs. The browser library patch rebases against the latest exact local shell bytes and remains staged under the active overlapping claim. [Renderer evidence](feed-milestone-20270101.md) [Browser library evidence](portable-browser-linked-reopen.md)
+
+## 09:18 UTC production checks
+
+- The portable browser acceptance now normalizes the annual dry-bulb mean in either displayed unit before comparing it with the EPW source. The targeted weather and release inventory suite passed eight cases and 218 assertions in 20270101T091742034Z-13712-8f0bk6.
+- The deployed predecessor entry, manifest and worker still match their previously recorded SHA-256 digests. The candidate output is absent at this sample. The release acceptance and staging receipts are unevaluated.
+
+## 09:24 UTC production checks
+
+- The live renderer now has the exact mask-fade source and the shared keyboard queries with the newer precise dock panel behavior. The full package imports with the seven exact pick sources overlaid from their originating worktree. The complete staged browser library and capture scope also import with that overlay, in 20270101T092152858Z-19343-7lb9d0. Neither overlay constitutes a built or browser-tested candidate. [Peer inputs](pick-gate-peer-worktree-20270101.md) [Keyboard scope](shell-dom-focus-recovery.md)
+- The focused live shell, drawing, capture, and scenario inventory run passed 15 tests and 263 assertions in 20270101T092333913Z-21282-m7mgjw. Source checks also recovered the station test driver’s funded retirement call shape. [Native test source](station-test-source-admission-20270101.md)
+- The mounted IP input fix rejects stale edits and preserves exact stored values for unchanged displays. Its neutral tests and grammar pass. The stricter test-inclusive Energy editor source budget is 278,638 against 262,144 bytes, while the production source boundary remains under budget. Preserving and moving the relevant test laws to their appropriate owner is under review. [IP input verification](thermostat-input-refusal.md)
+- A remaining portable-model usability gap is extracting the embedded EPW as a standalone file in an independent browser. This requires a bounded native media producer. [EPW extraction audit](portable-weather-export-audit-20270101.md)
+
+## 09:25 UTC production checks
+
+- The atomic browser EPW archive capture and exact saved-source reopening are mounted in the shared store and shell. The live focused suites passed 37 cases and 352 assertions. Only the separate seven-file pick batch was needed in memory for the real package import. [Mounted capture and verification](portable-browser-linked-reopen.md)
+- The full source acceptance is still waiting for native build admission and the real candidate browser matrix. No new Pages build has been staged.
+
+## 09:30 UTC production checks
+
+- The full existing library component suite passes all 71 cases after its two visibility mocks were aligned with the actual observed thumbnail frame. The previously timed-out pending-action test passed both focused and full reruns. [Browser library component evidence](portable-browser-linked-reopen.md)
+- The fresh-profile weather scenario now requires a byte-identical download of the embedded EPW and verifies the download action disappears after clearing. The native producer is under paid-lifecycle review and must be registered before a real scenario run. [Standalone EPW export scope](portable-weather-export-audit-20270101.md)
+- The test-inclusive editor boundary remains above its byte limit before moving tests. The production boundary clears. Test ownership and the new weather producer's source extent are being checked together so neither raises or bypasses the compiler limit. [Editor source admission](ip-source-admission.md)
+
+## 09:36 UTC production checks
+
+- The standalone embedded EPW download is mounted through the existing file-transfer package with a schema-bounded 8 MiB original-byte stream. Its live registration, fixture/descriptor laws and source-admission checks pass. The native cold-page and cancellation laws are authored and await execution. The fresh browser scenario requires a byte-identical download and removal of the action after clearing.
+- Seventeen inspector laws moved through the public mounted dispatcher to the established integration test owner. All 15 editor package source checks pass, and the test-inclusive root is 258,602 of 262,144 bytes with the EPW registration. The full selected release source closure again passes all 995 package checks. Native compilation remains pending. [Editor source admission](ip-source-admission.md)
+- The native IDF/epJSON importer conflates gross outside-wall infiltration with gross area of all outside faces. The source audit and EnergyPlus reference agree that these methods share a rate field and differ in geometry basis. The exact wall-only case was assessed for Space and boundary fidelity. [EnergyPlus interoperability audit](infiltration-central-air-mounted-audit-20270101.md)
+
+## 09:45 UTC production checks
+
+- The EnergyPlus importer now omits wall-only infiltration with a bilingual warning in both IDF and epJSON. All-exterior infiltration remains supported. The editor prioritizes these warnings within its bounded import notice. The new browser case requires the bilingual warning and exactly the supported all-exterior rate in the saved model. Twenty-one acceptance harness and independent fixture tests passed. Native and candidate browser execution remain pending. [Airflow open receipt](airflow-open-receipt-20270101.md)
+- Exact wall-only support still requires a shared schema and energy kernel representation that preserves gross outdoor wall area and refuses Space targets and exterior boundaries the model cannot represent. [Current coverage](wall-infiltration-interchange.md)
+- The native browser component and focused Cargo test still wait on local admission, with no eligible fleet route in the latest check. The candidate and strict real browser receipts remain pending. [Release admission refresh](release-admission-refresh-0940.md)
+
+## 10:05 UTC production checks
+
+- Candidate receipt v32 now requires the actual bilingual airflow warning, surviving geometry and saved supported rate. The release contract, timing, browser inventory and payload checks passed 47 tests and 844 assertions. The isolated staging command passed with the updated receipt, including retained trees and repeated publication safeguards. [Airflow receipt](airflow-open-receipt-20270101.md)
+- The exact authored solid-cut and assembly-corroboration sources landed. Both real packages import, and the two placed-cutter suites passed 30 tests and 143 assertions. The diagnostic renderer overlay now reaches another detached catalog schema import after the verified picking, Board annotation and catalog liveness inputs. The full live renderer entry remains unverified. [Renderer and replica custody](replica-fixture-custody-20270101.md)
+- Packed snapshot graph identity now decodes only source hashes that affect project graph identity. The synthetic 25,002-entry comparison preserved the digest and reduced median time from 5.96 ms to 2.55 ms. The focused real test also verifies that cancellation preserves the previous manifest and returns the caller's reason. [Snapshot verification](snapshot-publication-regressions-20270101.md)
+- The parametric queue refuses exhausted identities before creating or publishing any events. Actual parametric run orchestration and a provable whole-plan journal reserve remain open. [Parametric capacity and identity](energy-parametric-journal-boundary.md)
+- Both existing native jobs still wait for host memory. No real candidate evidence or Pages staging followed these checks. [Current release steps](current-release-run-order.md)
+
+## 10:12 UTC production checks
+
+- Exact original recovery restored the ten remaining production renderer leaves. Both the live React renderer entry and package import with 426 exports and without overlays. Raw source, dependency admission, catalog cancellation and Board annotation smokes pass. Independent raycast checks passed, including 27 tests using verified detached fixture inputs in memory. [Renderer custody and verification](replica-fixture-custody-20270101.md)
+- The supported infiltration methods preserve missing and zero rates and explicitly omit invalid supplied rates with a bilingual warning. Receipt v32 now requires both refusal details and the exact supported saved rate. Native tests remain unrun. [Rate validation](infiltration-rate-validation.md) [Candidate receipt](airflow-open-receipt-20270101.md)
+- The actual Pages entrypoint, manifest and worker again matched the predecessor digests, and the candidate directory was absent at `20270101T101005452Z-77128-txttdl`. No release was staged. The native build and test are still held by host admission. [Current release steps](current-release-run-order.md)
+
+## 10:30 UTC production checks
+
+- The distinct wall-only infiltration basis is mounted across 25 coordinated source files. IDF and epJSON admit a verified zone or complete zone list with supported geometry, constant schedule, outdoor density and constant airflow coefficients. Space targets, invalid rates and other unrepresentable inputs produce explicit bilingual warnings. Source closure and independent package laws passed. Candidate receipt v33 requires both the refusal evidence and the exact saved valid wall and all-exterior rates. [Mounted wall exchange](wall-exchange-stage.md)
+- The native browser component and focused Cargo test still await the host. The Pages checkout holds the verified predecessor. Native wall laws, the EnergyPlus reference run, the current full browser suite and retained-tree upgrade replay remain outstanding. [Release steps](current-release-run-order.md)
+
+- The published infiltration inspector now uses the schema’s smaller increment in both native unit systems. Source inspection corroborated the rendered DOM input step, localized case labels, and Change binding used by the browser scenario. The native integration test and actual browser checks are pending. [Precision law](infiltration-precision.md) [Independent renderer audit](wall-airflow-inspector-scenario-audit-20270101.md)
+
+## 13:43 UTC release gate
+
+- Exact current production source admission again passed all 995 Energy, Stdio Binary and Stdio dependency units. The required landmarks and TypeScript/Rust channel 29 parity also passed. [Release order](current-release-run-order.md)
+- The comparison queue now checks every prepared setting before the baseline, binds progress to the original run ID and accepts only canonical transactional journal replays. The focused run passed 8 neutral checks and 115 assertions. [Queue admission](queue-plan-admission-live-20270101.md) [Checked driver](parametric-driver-journal-20270101.md)
+- Results table aggregation now touches only relevant date buckets and retains exact weights, local labels and covered rows. The focused suite passed 8 checks and 118 assertions. The related hover-label patch is still detached under the Results window claim. [Results aggregation](results-chart-table-20270101.md)
+- Both indexed timer cancellation cuts landed. The independently sleeping host future and paid arm/cancel receipt are still open. Full browser scenario `parametric` explicitly exercises a whole run queue, cancellation, ranking, application/undo and continuation after an edit. v37 refuses any pending or failed check. Passing the neutral queue and preview laws cannot satisfy that scenario. [Host timer](host-timer-cancel.md) [Cancellation coverage](browser-cancellation-responsiveness-1340.md)
+- The native owner is still waiting. The fresh sample reports 2,901 MB available, −1,312 MB admission headroom, 15,218,126,848 free bytes under the hard disk guard and 15 waiting requests. No candidate has been staged in the Pages checkout.
+
+## 13:52 UTC release verification
+
+- Browser acceptance receipt v38 now requires 13 named workflow outcomes under their real scenario owners, along with all 60 scenarios and the 13 outer gates. The 37 inventory and harness tests passed with 903 assertions. The actual staging script passed on an isolated exporter fixture, including rejection of an old or incomplete receipt. A real release candidate remains unavailable. [Browser evidence](full-browser-scenario-receipt-20270101.md)
+- The parametric driver also rejects a regressed dispatch attempt before compaction can erase its history. The queue tests and exact Rust source admission passed again. [Checked journal](parametric-driver-journal-20270101.md)
+- The local cache scan and remote readiness recheck yielded no verified eligible recovery route. The pinned physical wall oracle still has inputs only. [Release capacity](release-admission-1320.md)
+
+The service timer now catches up in bounded work while retaining exact disarm ownership at the clock boundary. The independent neutral and source checks passed. The native effect executor and paid timer receipt still need a separate integrated change. The latest full BEM/Stdio production source preflight again admitted all 995 units in `20270101T135538206Z-48485-2fjln8`. [Mounted timer law](host-timer-repeat-live-20270101.md)

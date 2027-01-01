@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Asset, Language } from "@teaching/staffage";
-import { UI_MOBILE_MEDIA_QUERY } from "@semio-tech/ui-react/chrome";
+import { matchesTestViewport } from "../🧰️support/viewport.ts";
 import { ArchiveProvider } from "../../🔨️modules/🧭️context/🟦️.tsx";
 import { Viewer } from "../../🔨️modules/🎛️viewer/🟦️.tsx";
 import { translator } from "../../🔨️modules/🌐️i18n/🟦️.ts";
@@ -85,7 +85,7 @@ describe("🎚️ the viewer", () => {
   });
 
   it("puts a folded inspector before the mobile stage", () => {
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === UI_MOBILE_MEDIA_QUERY, media: query, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: matchesTestViewport(query, 375, 812, true), media: query, addEventListener() {}, removeEventListener() {} }));
     try {
       const { container } = render(<Stateful initial={clip} patches={[]} />);
       const panel = container.querySelector<HTMLDetailsElement>("[data-viewer] > details")!;

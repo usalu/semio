@@ -2,6 +2,7 @@ import { pointerPressButtonV1 } from "@semio-tech/ui/modules/keybinding-text-int
 import { canvasInteractionV1, canvasMetaValueV1 } from "../🧾️meta/🟦️.ts";
 import { canvasTextFramingV1 } from "../📷️text-framing/🟦️.ts";
 /** 🗂️ Canvas2dHost JSON layers session: the class that interprets a `layersJson` scene into the retained canvas, its hit testing, selection and drawing. */
+import { LOST_KEY_RELEASE_MS } from "../../🚦️input-order/🟦️.ts";
 import { nextCanvasInputOrderV1 } from "../../🏛️ShellHost/🧰️tool-choice/🟦️.ts";
 import { CANVAS_WHEEL_SCROLL_HOLD_MS, canvasContentBoundsV1, canvasSelectedIdsV1, canvasSelectionBoundsV1, canvasSpaceHeldV1, canvasWheelIntentV1, type CanvasWheelInputV1 } from "../🧭️navigation/🟦️.ts";
 import { canvasImageBoundsV1 } from "../🧭️navigation/📐️content-bounds/🟦️.ts";
@@ -34,7 +35,7 @@ const NUDGE_KEYS: Readonly<Record<string, readonly [number, number]>> = { ArrowL
 type MovedBody = { readonly at: LocalPoint; readonly radius: number };
 
 /** 👣️ The arrow keys pressed in one go over one selection: their summed offset in layer units. */
-type NudgeBurst = { readonly action: string; readonly ids: readonly string[]; readonly bodies: readonly MovedBody[]; dx: number; dy: number; timer: ReturnType<typeof setTimeout> | null };
+type NudgeBurst = { readonly action: string; readonly ids: readonly string[]; readonly bodies: readonly MovedBody[]; readonly keys: Set<string>; dx: number; dy: number; timer: ReturnType<typeof setTimeout> | null };
 
 /** ✊️ A drag the host runs itself on a canvas that selects on click: a marquee over empty canvas, or the move of what was pressed. */
 type HostDrag =
@@ -44,6 +45,7 @@ type HostDrag =
 /** 🖱️ Pixels a primary press may move before it becomes a pan rather than a pick. */
 const CANVAS_PAN_DRAG_THRESHOLD_PX = 4;
 const MAX_ACTIVE_IMAGE_DECODES = 4;
+const MAX_OUTSTANDING_IMAGE_DECODES = MAX_ACTIVE_IMAGE_DECODES * 2;
 const IMAGE_DECODE_RETRY_MS = 120;
 /** 📷️ Stored originals read and decoded at once. */
 const MAX_ACTIVE_ORIGINAL_LOADS = 4;
@@ -59,7 +61,10 @@ const ORIGINAL_PREVIEW_SIDE = 1024;
 /** ⏳️ Milliseconds a pending selection may outlive the press when the app never answers with a new selection overlay. */
 const PENDING_SELECTION_TTL_MS = 1500;
 
+export type CanvasPhysicalPressV1 = (kind: "release" | "double", x: number, y: number) => void;
+
 export class JsonLayersCanvasSession implements WasmCanvasSession {
+  private primaryPointerId: number | undefined;
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
   private detached = false;
@@ -77,6 +82,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private readonly imageLoads = new Map<string, { image: HTMLImageElement | null; retried: boolean; retry: ReturnType<typeof setTimeout> | null }>();
   private imagePriority: { layers: readonly CanvasLayerRecord[]; sources: ReadonlyMap<string, string> | undefined; x: number; y: number; zoom: number; width: number; height: number; keys: ReadonlySet<string> } | null = null;
   private activeImageDecodes = 0;
+  private retiringImageDecodes = 0;
   private readonly patternBounds = new WeakMap<CanvasLayerRecord, ReturnType<typeof canvasContentBoundsV1>>();
   private readonly failedImageSources = new Set<string>();
   private readonly compositeSurfaces:CanvasRenderingContext2D[]=[];
@@ -106,6 +112,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private scrolledAt = -Infinity;
   /** 🔦️ The layer under an idle pointer, highlighted by the host without asking the app. */
   private hoveredLayerId: string | null = null;
+  private idlePointer: readonly [number, number] | null = null;
+  private hoverGeometry: string | null = null;
+  private pointerHeld = false;
   private lastSample: CanvasPointerSample | null = null;
   private cancelledGestureAwaitingDown = false;
   private gestureGhost: readonly Canvas2dGumballGhostShape[] | null = null;
@@ -144,6 +153,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     gestureRoot?: object,
     readUtility?: () => string,
     onDrag?: (action: string, args: Record<string, unknown>) => void | Promise<unknown>,
+    private readonly onPhysicalPress?: CanvasPhysicalPressV1,
   ) {
     this.onDrag = onDrag;
     this.originalPort = originalPort;
@@ -293,16 +303,18 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   /** ⌨️ Takes an arrow key on a canvas that declares `nudge`: the selection's preview moves at once, the edit follows when the burst ends. `false` when the key is not this canvas's. */
   nudgeKeyDown(key: string, large: boolean): boolean {
-    const direction = NUDGE_KEYS[key];
+    const direction = Object.hasOwn(NUDGE_KEYS, key) ? NUDGE_KEYS[key] : undefined;
     const meta = this.readInteraction();
     if (!direction || !meta.nudge || !meta.pickDrag || this.hostDrag) return false;
     const layers = this.parseLayers();
     const ids = [...canvasSelectedIdsV1(layers)];
     if (ids.length === 0) return false;
-    if (this.burst && this.burst.ids.join("\n") !== ids.join("\n")) this.commitNudge();
-    const burst = (this.burst ??= { action: meta.pickDrag, ids, bodies: this.bodiesOf(layers, ids), dx: 0, dy: 0, timer: null });
-    if (burst.timer !== null) clearTimeout(burst.timer);
-    burst.timer = null;
+    const previous = this.burst;
+    if (previous && (previous.action !== meta.pickDrag || previous.ids.length !== ids.length
+      || previous.ids.some((id, index) => id !== ids[index]))) this.commitNudge();
+    const burst = (this.burst ??= { action: meta.pickDrag, ids, bodies: this.bodiesOf(layers, ids), keys: new Set(), dx: 0, dy: 0, timer: null });
+    burst.keys.add(key);
+    this.scheduleNudgeCommit(burst, LOST_KEY_RELEASE_MS);
     const step = large ? meta.nudge.large : meta.nudge.step;
     burst.dx += direction[0] * step;
     burst.dy += direction[1] * step;
@@ -313,9 +325,14 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   nudgeKeyUp(key: string): void {
     const burst = this.burst;
-    if (!burst || !NUDGE_KEYS[key]) return;
+    if (burst?.keys.delete(key) && burst.keys.size === 0) this.scheduleNudgeCommit(burst, NUDGE_IDLE_MS);
+  }
+
+  private scheduleNudgeCommit(burst: NudgeBurst, delay: number): void {
     if (burst.timer !== null) clearTimeout(burst.timer);
-    burst.timer = setTimeout(() => this.commitNudge(), NUDGE_IDLE_MS);
+    burst.timer = setTimeout(() => {
+      if (this.burst === burst) this.commitNudge();
+    }, delay);
   }
 
   /** 💾️ Sends the burst as one move, off any snapping the app applies to drags. */
@@ -361,6 +378,17 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.syncFraming();
     this.failedOriginals.clear();
     this.preloadImages();
+    if (this.idlePointer) this.hoverLocally(this.idlePointer, false);
+    const interaction = this.readInteraction();
+    this.syncGeometryWitness(interaction.hoverGeometry);
+    const changed = interaction.hoverGeometry !== null && interaction.hoverGeometry !== this.hoverGeometry;
+    this.hoverGeometry = interaction.hoverGeometry;
+    if (changed && interaction.hover && this.lane && this.idlePointer && this.lastSample
+      && !this.detached && !this.pointerHeld && !this.panning && !this.pendingLeft
+      && !this.localPath && !this.secondaryHeld && !this.cancelledGestureAwaitingDown && !this.holdsGesture()) {
+      this.lastSample = this.sample(this.idlePointer[0], this.idlePointer[1], this.lastSample[2]);
+      this.lane.offer(this.lastSample);
+    }
     this.renderFrame();
   }
 
@@ -368,9 +396,16 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     return this.readLayersJson();
   }
 
+  private syncGeometryWitness(value: string | null): void {
+    const surface = this.canvas?.closest("[data-drawing-surface]");
+    if (value === null) surface?.removeAttribute("data-canvas-hover-geometry");
+    else surface?.setAttribute("data-canvas-hover-geometry", value);
+  }
+
   async attachCanvas(canvas: HTMLCanvasElement, logicalW: number, logicalH: number, dpr: number): Promise<unknown> {
     this.detached = false;
     this.canvas = canvas;
+    this.syncGeometryWitness(this.readInteraction().hoverGeometry);
     this.ctx = canvas.getContext("2d");
     this.logicalWidth = logicalW;
     this.logicalHeight = logicalH;
@@ -384,6 +419,12 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   detachGpu(): void {
     this.commitNudge();
     this.detached = true;
+    this.pointerHeld = false;
+    this.idlePointer = null;
+    this.hoveredLayerId = null;
+    this.lastSample = null;
+    this.hoverGeometry = null;
+    this.syncGeometryWitness(null);
     this.canvas = null;
     this.ctx = null;
     this.frame.cancel();
@@ -529,6 +570,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     if (image) {
       load.image = null;
       this.activeImageDecodes--;
+      this.retiringImageDecodes++;
       image.removeAttribute("src");
     }
   }
@@ -547,8 +589,8 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       if (source && this.onScreen(layer)) keys.add(source);
       if (!sources) continue;
       const fill = layer.fill, stroke = layer.stroke?.paint;
-      const fillTile = fill?.kind === "pattern" && fill.asset !== undefined ? sources.get(fill.asset) : undefined;
-      const strokeTile = stroke?.kind === "pattern" && stroke.asset !== undefined ? sources.get(stroke.asset) : undefined;
+      const fillTile = fill?.kind === "pattern" && fill.opacity !== 0 && fill.asset !== undefined ? sources.get(fill.asset) : undefined;
+      const strokeTile = stroke?.kind === "pattern" && stroke.opacity !== 0 && stroke.asset !== undefined ? sources.get(stroke.asset) : undefined;
       if ((!fillTile && !strokeTile) || !this.patternOnScreen(layer)) continue;
       if (fillTile) keys.add(fillTile);
       if (strokeTile) keys.add(strokeTile);
@@ -562,21 +604,25 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     const previous = this.imagePriority;
     const priority = this.priorityImageSources();
     if (onlyOnViewportChange && this.imagePriority === previous) return;
-    if (this.activeImageDecodes >= MAX_ACTIVE_IMAGE_DECODES) {
-      let visibleWaiting = false;
+    const outstanding = this.activeImageDecodes + this.retiringImageDecodes;
+    const free = MAX_OUTSTANDING_IMAGE_DECODES - outstanding;
+    if (free <= 0) return;
+    let available = Math.min(free, MAX_ACTIVE_IMAGE_DECODES - this.activeImageDecodes);
+    if (this.activeImageDecodes > 0 && available < free) {
+      let waiting = 0;
       for (const key of priority) {
         const load = this.imageLoads.get(key);
-        if (load?.image) return;
-        if (load && load.retry === null) visibleWaiting = true;
+        if (load && !load.image && load.retry === null) waiting++;
       }
-      if (!visibleWaiting) return;
-      for (const [key, load] of this.imageLoads) {
-        if (!load.image) continue;
+      const requested = Math.min(waiting, free);
+      if (available < requested) for (const [key, load] of this.imageLoads) {
+        if (!load.image || priority.has(key)) continue;
         this.cancelImageLoad(key);
         this.imageLoads.set(key, load);
-        break;
+        if (++available === requested) break;
       }
     }
+    if (available === 0) return;
     for (const urgent of [true, false]) for (const [key, load] of this.imageLoads) {
       if (priority.has(key) !== urgent || load.image || load.retry !== null) continue;
       const image = new Image();
@@ -584,7 +630,11 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       load.image = image;
       this.activeImageDecodes++;
       const finish = (decoded: boolean) => {
-        if (load.image !== image) return;
+        if (load.image !== image) {
+          this.retiringImageDecodes--;
+          this.startImageDecodes();
+          return;
+        }
         load.image = null;
         this.activeImageDecodes--;
         if (!decoded && !load.retried) {
@@ -611,7 +661,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       } catch {
         queueMicrotask(() => finish(false));
       }
-      if (this.activeImageDecodes >= MAX_ACTIVE_IMAGE_DECODES) return;
+      if (--available === 0) return;
     }
   }
 
@@ -705,22 +755,32 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     if (!port || this.detached) return;
     const shown = new Set<string>();
     const wanted = new Map<string, CanvasOriginalSelector>();
+    const interim = new Set<string>();
     for (const layer of layers) {
       const selector = layer.documentOriginal;
       if (!selector || layer.visible === false || !this.onScreen(layer)) continue;
-      const key = this.originalKey(selector);
-      shown.add(`${key} preview`).add(`${key} full`);
-      if (!this.outgrowsPreview(layer)) continue;
-      if (this.neededSide(layer) > ORIGINAL_PREVIEW_SIDE) wanted.set(`${key} full`, { linkId: selector.linkId, hash: selector.hash });
-      else wanted.set(`${key} preview`, { linkId: selector.linkId, hash: selector.hash, side: ORIGINAL_PREVIEW_SIDE });
+      const key = this.originalKey(selector), preview = key + " preview", full = key + " full";
+      shown.add(preview).add(full);
+      if (this.originalCacheKeys.has(full) || !this.outgrowsPreview(layer)) continue;
+      const {linkId, hash} = selector;
+      if (this.neededSide(layer) > ORIGINAL_PREVIEW_SIDE && !this.failedOriginals.has(full)) {
+        wanted.set(full, { linkId, hash });
+        interim.add(preview);
+      } else wanted.set(preview, { linkId, hash, side: ORIGINAL_PREVIEW_SIDE });
     }
-    for (const key of [...this.originalImages.keys(), ...this.originalCacheKeys.keys()]) {
+    for (const key of this.originalImages.keys()) {
+      if (!wanted.has(key) && !interim.has(key)) this.releaseOriginal(key);
+    }
+    for (const key of this.originalCacheKeys.keys()) {
       if (!shown.has(key)) this.releaseOriginal(key);
     }
     for (const key of this.deferredOriginals) if (!wanted.has(key)) this.deferredOriginals.delete(key);
+    let occupied = this.originalImages.size;
+    for (const load of this.originalReservations.keys()) if (load.signal.aborted) occupied++;
     for (const [key, selector] of wanted) {
-      if (this.originalImages.size >= MAX_ACTIVE_ORIGINAL_LOADS) return;
+      if (occupied >= MAX_ACTIVE_ORIGINAL_LOADS) return;
       if (this.originalImages.has(key) || this.originalCacheKeys.has(key) || this.failedOriginals.has(key) || this.deferredOriginals.has(key) || !port.isCurrent()) continue;
+      occupied++;
       void this.loadOriginal(port, key, selector);
     }
   }
@@ -739,6 +799,14 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       for (const original of this.originalCacheKeys.values()) held += original.pixels;
       for (const reservation of this.originalReservations.values()) held += reservation.pixels;
       if (pixels > MAX_HELD_ORIGINAL_PIXELS) throw Error("canvas-original.pixel-credits");
+      const replaces = selector.side === undefined ? this.originalKey(selector) + " preview" : undefined;
+      if (held > MAX_HELD_ORIGINAL_PIXELS && replaces) {
+        const previous = this.originalCacheKeys.get(replaces);
+        if (previous && held - previous.pixels <= MAX_HELD_ORIGINAL_PIXELS) {
+          this.releaseOriginal(replaces);
+          held -= previous.pixels;
+        }
+      }
       if (held > MAX_HELD_ORIGINAL_PIXELS) { this.deferredOriginals.add(key); return; }
       url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: info.mediaType }));
       const image = new Image();
@@ -748,6 +816,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       await image.decode();
       if (this.originalImages.get(key) !== load) return;
       this.originalCacheKeys.set(key, { image, url, pixels });
+      if (replaces) this.releaseOriginal(replaces);
       admitted = true;
       this.imagePaintRevision++;
       url = undefined;
@@ -1049,8 +1118,12 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     });
   }
 
-  pointerDown(x: number, y: number, pressed: number, _extend: boolean, modifiers?: CanvasInputModifiers): void {
+  pointerDown(x: number, y: number, pressed: number, _extend: boolean, modifiers?: CanvasInputModifiers, pointerId?: number): void {
+    this.idlePointer = null;
+    this.pointerHeld = true;
+    this.hoverLocally(null);
     const button = pointerPressButtonV1({ button: pressed, ctrlKey: modifiers?.ctrl });
+    this.primaryPointerId = button === 0 ? pointerId : undefined;
     this.cancelledGestureAwaitingDown = false;
     this.rightDragged = false;
     this.pendingLeft = null;
@@ -1108,7 +1181,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       return;
     }
     const pressed = this.lane?.activeGesture() != null;
-    this.hoverLocally(pressed ? null : [x, y]);
+    this.idlePointer = this.pointerHeld || pressed ? null : [x, y];
+    if (this.idlePointer) this.hoverGeometry = this.readInteraction().hoverGeometry;
+    this.hoverLocally(this.idlePointer);
     if (pressed || this.wantsHover()) this.lane?.offer(this.lastSample);
   }
 
@@ -1134,22 +1209,25 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.lane.offer(this.lastSample);
   }
 
-  pointerUp(x: number, y: number, modifiers?: CanvasInputModifiers): void {
-    this.finishPointer(x, y, modifiers);
+  pointerUp(x: number, y: number, modifiers?: CanvasInputModifiers, pointerId?: number): void {
+    const physical = pointerId !== undefined && this.primaryPointerId === pointerId;
+    this.primaryPointerId = undefined;
+    if (this.finishPointer(x, y, modifiers) && physical) this.onPhysicalPress?.("release", x, y);
   }
 
-  private finishPointer(x: number, y: number, modifiers?: CanvasInputModifiers, sample?: CanvasPointerSample): void {
+  private finishPointer(x: number, y: number, modifiers?: CanvasInputModifiers, sample?: CanvasPointerSample): boolean {
+    this.pointerHeld = false;
     if (this.secondaryHeld) {
       this.secondaryHeld = false;
-      return;
+      return false;
     }
     if (this.hostDrag) {
       this.endHostDrag(this.hostDrag, x, y);
-      return;
+      return false;
     }
     if (this.pendingLeft && this.selectOnClick(x, y, this.pendingLeft.modifiers)) {
       this.pendingLeft = null;
-      return;
+      return false;
     }
     if (this.pendingLeft) {
       const press = this.pendingLeft;
@@ -1158,9 +1236,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     }
     if (this.panning) {
       this.panning = false;
-      return;
+      return false;
     }
-    if (this.cancelledGestureAwaitingDown || (this.lane && this.lane.activeGesture() == null)) return;
+    if (this.cancelledGestureAwaitingDown || (this.lane && this.lane.activeGesture() == null)) return false;
     this.lastSample = sample ?? this.sample(x,y,modifiers);
     const extra: CanvasPointerExtra = {
       shift: this.lastSample[2].shift ?? false,
@@ -1174,19 +1252,22 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     if (this.lane?.activeGesture() != null) {
       if (this.interaction.releaseAfterMove && !this.travelled) {
         this.lane.drop();
-        return;
+        return false;
       }
       const path = this.endLocalDrag([x, y]);
       const watch = this.travelled && (drawsOnDragV1(this.interaction.utility ?? "") || drawsOnDragV1(this.readInteraction().utility ?? "")) ? lostGesturesV1.watch() : undefined;
       this.lane.end(this.lastSample, { ...extra, release: nextCanvasInputOrderV1(), ...(path ? { local: true, path } : {}), ...(watch ? { watch } : {}) });
-      return;
+      return true;
     }
-    void this.onPointer?.("canvasPointerUp", { x, y, ...extra, cancelled: false });
+    if (!this.onPointer) return false;
+    void this.onPointer("canvasPointerUp", { x, y, ...extra, cancelled: false });
+    return true;
   }
 
   /** ✋️ The system took the pointer (`pointercancel`, lost capture, the window left): a stroke is released where it stopped, so the drawing is kept, and one undo removes it; a shape and a move are dropped. Either way it is said. The pen's draft stays, and what never
    * travelled, a marquee and a pan end without a word. */
   pointerInterrupted(): void {
+    this.primaryPointerId = undefined;
     const sample = this.lastSample, utility = this.interaction.utility ?? "";
     const dragging = sample !== null && sample !== undefined && this.travelled && !this.panning && !this.pendingLeft && this.lane?.activeGesture() != null;
     if (dragging && (utility === "pencil" || utility === "brush" || utility === "eraser")) {
@@ -1203,6 +1284,8 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   /** 🖱️ Clears hover feedback without changing an independently held gesture. */
   pointerHoverLeave(): void {
+    this.idlePointer = null;
+    if (!this.pointerHeld && !this.holdsGesture()) this.lastSample = null;
     this.markRulers(null);
     this.hoverLocally(null);
     if (!this.wantsHover() || this.holdsGesture()) return;
@@ -1214,6 +1297,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
    * turns an open gesture into `canvasPointerUp { cancelled: true }`. Outside a gesture this is a no-op —
    * the pre-lane `pointerleave → pointerUp` mapping forged a release here. */
   pointerCancel(): void {
+    this.primaryPointerId = undefined;
+    this.pointerHeld = false;
+    this.idlePointer = null;
     this.markRulers(null);
     this.hoverLocally(null);
     this.pendingLeft = null;
@@ -1239,7 +1325,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   }
 
   /** 🔦️ Highlights the hit layer under `at` when the app leaves hover to the host (`localSelect` or `hover: false`) and selection is armed. */
-  private hoverLocally(at: readonly [number, number] | null): void {
+  private hoverLocally(at: readonly [number, number] | null, repaint = true): void {
     if (at === null) {
       if (this.hoveredLayerId !== null) { this.hoveredLayerId = null; this.frame.request(); }
       return;
@@ -1250,7 +1336,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     const hit = local ? hitLayerAt(layers, this.worldOf(at[0], at[1]), LOCAL_PICK_TOLERANCE_PX / (this.camera.zoom || 1)) : null;
     if (hit === this.hoveredLayerId) return;
     this.hoveredLayerId = hit;
-    this.frame.request();
+    if (repaint) this.frame.request();
   }
 
   /** 🖱️ Whether a secondary press is canvas input: the app asks for it on its meta layer, or its running gesture takes it. */
@@ -1320,6 +1406,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   doubleClick(x: number, y: number): void {
     const send = () => this.onPointer?.("canvasDoubleClick", { x, y, width: this.logicalWidth, height: this.logicalHeight });
     if (this.lane) this.lane.after(send); else void send();
+    if (this.onPointer) this.onPhysicalPress?.("double", x, y);
   }
 
   pinch(step: PinchStep): void {

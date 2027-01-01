@@ -1,0 +1,1 @@
+[{"host":1,"doors":[],"allowed":true},{"host":1,"doors":[{"host":2,"ring":[[0,0],[1,0],[1,1],[0,1]]}],"allowed":true},{"host":1,"doors":[{"host":1,"ring":[[3,0],[4,0],[4,1],[3,1]]}],"allowed":false},{"host":1,"doors":[{"host":1,"ring":[]}],"allowed":false}]

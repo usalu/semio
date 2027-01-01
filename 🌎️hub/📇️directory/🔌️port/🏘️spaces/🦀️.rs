@@ -23,6 +23,9 @@ pub trait SpaceDirectory: Send + Sync + 'static {
     /// archive laws and to compute `archive-space`'s demote-every-author events.
     async fn list_members(&self, space_id: &str) -> DirectoryResult<Vec<(UserRecord, SpaceRole)>>;
     async fn get_role(&self, space_id: &str, user_id: &str) -> DirectoryResult<Option<SpaceRole>>;
+    /// 🧷️ The last durable membership or space authority event for this account and space.
+    async fn membership_generation(&self, space_id: &str, user_id: &str) -> DirectoryResult<Option<u64>>;
+
     /// 🏛️ One keyset-ordered bounded administration member window (`user_id ASC`), projected to
     /// display columns inside the backend so no credential-bearing record is ever constructed.
     async fn list_space_administration_members_page(&self, space_id: &str, after_user_id: Option<&str>, limit: usize) -> DirectoryResult<Vec<SpaceAdministrationMemberRow>>;

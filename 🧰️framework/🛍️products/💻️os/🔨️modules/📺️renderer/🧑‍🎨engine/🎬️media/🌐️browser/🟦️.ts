@@ -123,7 +123,10 @@ export class BrowserMediaRegistry {
     const work = async (): Promise<BrowserMediaValue> => {
       const slot = run.slot;
       if (command.operation === "submit") {
-        const handle = await run.port.submitMediaExport(slot.appInstanceId, slot.props.resource!.outputPort, slot.parentDocumentId, BigInt(slot.props.revision), slot.props.resource!.variant);
+        const resource = slot.props.resource!;
+        const handle = resource.windowConfigGeneration === undefined
+          ? await run.port.submitMediaExport(slot.appInstanceId, resource.outputPort, slot.parentDocumentId, BigInt(slot.props.revision), resource.variant)
+          : await run.port.submitMediaExport(slot.appInstanceId, resource.outputPort, slot.parentDocumentId, BigInt(slot.props.revision), resource.variant, slot.windowId, BigInt(resource.windowConfigGeneration));
         ownedHandle(slot, handle);
         run.handle = handle;
         return handle;

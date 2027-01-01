@@ -1,0 +1,19 @@
+{
+  "hex": "676c54460200000058000000380000004a534f4e7b226173736574223a7b2276657273696f6e223a22322e30227d2c2262756666657273223a5b7b22627974654c656e677468223a347d5d7d0400000042494e0031323334",
+  "length": 88,
+  "chunks": [
+    {
+      "type": "JSON",
+      "offset": 20,
+      "length": 56
+    },
+    {
+      "type": "BIN\u0000",
+      "offset": 84,
+      "length": 4
+    }
+  ],
+  "wrongVersionOffset": 4,
+  "badLengthOffset": 8,
+  "wrongFirstTypeOffset": 16
+}

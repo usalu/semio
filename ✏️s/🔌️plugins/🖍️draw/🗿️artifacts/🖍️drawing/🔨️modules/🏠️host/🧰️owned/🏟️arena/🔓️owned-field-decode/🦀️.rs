@@ -1,6 +1,7 @@
 //! 🔓️ Drawing arena owned-field decode: the retirement factories, the decoded field retirement, the macro-generated owned-field authorities and the envelope owned-field catalog.
 
 use super::*;
+use semio_s_artifact_draw_drawing_model::picture_pixels::AssetIntegrityCursor;
 use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect};
 use store::os_store::owned_schema_decode::{
     ArtifactEnvelopeCloseExit, ArtifactEnvelopeClosePoll, artifact_envelope_close_resume_with,
@@ -21,6 +22,46 @@ fn decode_drawing_snapshot_pack(bytes: &[u8]) -> Result<DrawingSnapshot, ()> {
 
 fn decode_drawing_mutation_pack(bytes: &[u8]) -> Result<DrawingMutation, ()> {
     DrawingMutation::decode_op(bytes).map_err(|_| ())
+}
+
+trait DrawingEnvelopePackAdmission<T>: Default {
+    fn advance(&mut self, value: &T, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, &'static str>;
+}
+
+#[derive(Default)]
+struct SnapshotAssetAdmission {
+    index: usize,
+    integrity: AssetIntegrityCursor,
+}
+
+impl DrawingEnvelopePackAdmission<DrawingSnapshot> for SnapshotAssetAdmission {
+    fn advance(&mut self, snapshot: &DrawingSnapshot, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, &'static str> {
+        let assets = snapshot.assets.retained_entries();
+        let Some((_, asset)) = assets.get(self.index) else { return Ok(true); };
+        let copy = 2 * size_of::<Self>() + AssetIntegrityCursor::STEP_BYTES + 64;
+        let grant = cx.retained_grant();
+        if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy || cx.fuel_remaining() == 0 {
+            return Ok(false);
+        }
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })
+            .map_err(|_| "drawing-envelope.snapshot-asset-integrity-funding")?;
+        cx.consume_fuel(1);
+        match self.integrity.step(asset) {
+            Some(true) => {
+                self.index += 1;
+                self.integrity = AssetIntegrityCursor::default();
+                Ok(self.index == assets.len())
+            }
+            Some(false) => Err("drawing-envelope.snapshot-asset-content-hash"),
+            None => Ok(false),
+        }
+    }
+}
+
+impl DrawingEnvelopePackAdmission<DrawingMutation> for () {
+    fn advance(&mut self, _: &DrawingMutation, _: &mut semio_framework_job::StepContext<'_>) -> Result<bool, &'static str> {
+        Ok(true)
+    }
 }
 
 pub struct DrawingDecodedFieldRetirement<T: semio_framework_value::retirement::RetireOwned> {
@@ -76,7 +117,7 @@ macro_rules! drawing_owned_field_close_capacity {
 }
 
 macro_rules! drawing_owned_field_authority {
-    ($state:ident, $authority:ident, $value:ty, $authority_trait:ident, $target_trait:ident, $publish:ident, $decode:path, $kind:literal) => {
+    ($state:ident, $authority:ident, $value:ty, $authority_trait:ident, $target_trait:ident, $publish:ident, $decode:path, $kind:literal, $admission:ty) => {
         #[expect(clippy::large_enum_variant, reason = "The active decoder keeps its fixed path and admitted hex authority inline without a second allocation at the state transition.")]
         enum $state {
             AwaitToken,
@@ -92,12 +133,13 @@ macro_rules! drawing_owned_field_authority {
             path: store::os_store::owned_schema_decode::OwnedSchemaPath,
             state: $state,
             value: std::mem::ManuallyDrop<Option<$value>>,
+            admission: $admission,
             retirement: std::mem::ManuallyDrop<Option<Box<dyn store::ErasedSnapshotRetirement>>>,
         }
 
         impl $authority {
             fn new(replacement: Option<semio_framework_job::ReplacementIdentity>, path: store::os_store::owned_schema_decode::OwnedSchemaPath) -> Self {
-                Self { replacement, path, state: $state::AwaitToken, value: std::mem::ManuallyDrop::new(None), retirement: std::mem::ManuallyDrop::new(None) }
+                Self { replacement, path, state: $state::AwaitToken, value: std::mem::ManuallyDrop::new(None), admission: Default::default(), retirement: std::mem::ManuallyDrop::new(None) }
             }
 
             fn diagnostic(&self, code: &'static str, offset: u64) -> store::os_store::owned_schema_decode::OwnedSchemaDecodeDiagnostic {
@@ -156,10 +198,17 @@ macro_rules! drawing_owned_field_authority {
                 &mut self,
                 target: &mut dyn store::os_store::owned_schema_decode::$target_trait<$value>,
                 reservation: store::os_store::owned_schema_decode::ArtifactEnvelopeFieldReservation,
-                _cx: &mut semio_framework_job::StepContext<'_>,
+                cx: &mut semio_framework_job::StepContext<'_>,
             ) -> Result<store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecodeStep, store::os_store::owned_schema_decode::OwnedSchemaDecodeDiagnostic> {
                 if !matches!(self.state, $state::Ready) {
                     return Err(self.diagnostic(concat!("drawing-envelope.", $kind, "-pack-not-ready"), 0));
+                }
+                if cx.is_cancelled() || cx.replacement_is_stale(self.replacement) {
+                    return Err(self.diagnostic(concat!("drawing-envelope.", $kind, "-pack-cancelled"), 0));
+                }
+                let value = self.value.as_ref().ok_or_else(|| self.diagnostic(concat!("drawing-envelope.", $kind, "-owner-missing"), 0))?;
+                if !self.admission.advance(value, cx).map_err(|code| self.diagnostic(code, 0))? {
+                    return Ok(store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecodeStep::Pending);
                 }
                 let value = self.value.take().ok_or_else(|| self.diagnostic(concat!("drawing-envelope.", $kind, "-owner-missing"), 0))?;
                 target.$publish(reservation, value);
@@ -234,7 +283,8 @@ drawing_owned_field_authority!(
     ArtifactEnvelopeSnapshotFieldTarget,
     publish_snapshot_reserved,
     decode_drawing_snapshot_pack,
-    "snapshot"
+    "snapshot",
+    SnapshotAssetAdmission
 );
 
 drawing_owned_field_authority!(
@@ -245,7 +295,8 @@ drawing_owned_field_authority!(
     ArtifactEnvelopeMutationFieldTarget,
     publish_mutation_reserved,
     decode_drawing_mutation_pack,
-    "mutation"
+    "mutation",
+    ()
 );
 
 struct DrawingRejectedConflictAuthority {
@@ -335,4 +386,72 @@ impl store::os_store::owned_schema_decode::ArtifactEnvelopeOwnedFieldCatalog<Dra
 
 pub fn drawing_envelope_decode_owner_bundle() -> store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeOwnerBundle<DrawingSnapshot, DrawingMutation> {
     store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeOwnerBundle::new(std::sync::Arc::new(DrawingEnvelopeOwnedFieldCatalog), std::sync::Arc::new(DrawingSnapshotRetirementFactory::default()), std::sync::Arc::new(DrawingMutationRetirementFactory::default()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use store::os_store::owned_schema_decode::{ArtifactEnvelopeFieldDecodeStep, ArtifactEnvelopeFieldReservation, ArtifactEnvelopeSnapshotFieldAuthority, ArtifactEnvelopeSnapshotFieldTarget, OwnedSchemaDecodeDiagnostic, OwnedSchemaPath};
+
+    #[derive(Default)]
+    struct SnapshotTarget(Option<DrawingSnapshot>);
+
+    impl ArtifactEnvelopeSnapshotFieldTarget<DrawingSnapshot> for SnapshotTarget {
+        fn reserve_snapshot(&mut self) -> Result<ArtifactEnvelopeFieldReservation, OwnedSchemaDecodeDiagnostic> {
+            Ok(ArtifactEnvelopeFieldReservation::new(1, 1).unwrap())
+        }
+
+        fn publish_snapshot_reserved(&mut self, _: ArtifactEnvelopeFieldReservation, snapshot: DrawingSnapshot) {
+            assert!(self.0.replace(snapshot).is_none());
+        }
+
+        fn cancel_snapshot_reservation(&mut self, _: ArtifactEnvelopeFieldReservation) -> Result<(), OwnedSchemaDecodeDiagnostic> {
+            assert!(self.0.is_none());
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn snapshot_publication_checks_all_image_bytes_before_releasing_ownership() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🧪️asset-hash.json")).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let mut snapshot = serde_json::to_value(DrawingSnapshot::default()).unwrap();
+            snapshot["assets"]["picture"] = serde_json::json!({"width":1,"height":1,"mediaType":"image/png","source":{"kind":"inline","hash":row["hash"],"data":row["data"]}});
+            let snapshot: DrawingSnapshot = serde_json::from_value(snapshot).unwrap();
+            let chunks = snapshot.assets.get("picture").unwrap().bytes().len().div_ceil(256);
+            let mut decoder = DrawingSnapshotDecodeAuthority::new(None, OwnedSchemaPath::ROOT);
+            *decoder.value = Some(snapshot);
+            decoder.state = DrawingSnapshotDecodeState::Ready;
+            let mut target = SnapshotTarget::default();
+            let reservation = target.reserve_snapshot().unwrap();
+            let mut sequence = 0;
+            let mut turn = |fuel, decoder: &mut DrawingSnapshotDecodeAuthority, target: &mut SnapshotTarget| {
+                let mut receipt = RetainedCloneProgress::default();
+                let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 1 };
+                let mut cx = semio_framework_job::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(fuel, u64::MAX, grant), semio_framework_job::root_cancel_token(), semio_framework_job::default_now_us, &mut sequence, &mut receipt);
+                decoder.publish_reserved(target, reservation, &mut cx)
+            };
+            let zero = turn(0, &mut decoder, &mut target);
+            if !matches!(zero, Ok(ArtifactEnvelopeFieldDecodeStep::Pending)) {
+                drop(decoder.value.take());
+                decoder.state = DrawingSnapshotDecodeState::Complete;
+                panic!("a snapshot without work authorization settled: {}", row["name"]);
+            }
+            for _ in 1..chunks {
+                assert!(matches!(turn(1, &mut decoder, &mut target), Ok(ArtifactEnvelopeFieldDecodeStep::Pending)));
+                assert!(target.0.is_none());
+            }
+            let final_turn = turn(1, &mut decoder, &mut target);
+            if row["valid"] == true {
+                assert!(matches!(final_turn, Ok(ArtifactEnvelopeFieldDecodeStep::FieldComplete)));
+                assert!(decoder.terminal_is_empty());
+                assert!(target.0.take().is_some());
+            } else {
+                assert!(final_turn.is_err());
+                assert!(target.0.is_none());
+                assert!(decoder.value.take().is_some());
+                decoder.state = DrawingSnapshotDecodeState::Complete;
+            }
+        }
+    }
 }

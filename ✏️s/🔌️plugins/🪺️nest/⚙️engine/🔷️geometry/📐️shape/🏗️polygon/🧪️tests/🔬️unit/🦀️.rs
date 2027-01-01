@@ -67,3 +67,26 @@ fn empty_and_singleton_rings_keep_existing_semantics() {
         equal(&Polygon::new(&rings), &expected);
     }
 }
+
+#[test]
+fn indexed_ring_preparation_matches_borrowed_rings() {
+    let rings = fixture();
+    for ring in rings.iter().chain(std::iter::once(&Vec::new())) {
+        for reverse in [false, true] {
+            let points: Vec<_> = if reverse { ring.iter().rev().copied().collect() } else { ring.clone() };
+            let expected = Polygon::new(std::slice::from_ref(&points));
+            for budget in [1, 2, 7, 16] {
+                let mut cursor = RingPolygonPreparation::new(points.len());
+                assert!(!cursor.advance(0, |i| points[i]));
+                loop {
+                    let before = cursor.edge_count();
+                    let done = cursor.advance(budget, |i| points[i]);
+                    assert!(cursor.edge_count() - before <= budget);
+                    if done { break; }
+                }
+                equal(&cursor.finish().unwrap(), &expected);
+            }
+        }
+    }
+    assert!(RingPolygonPreparation::new(1).finish().is_none());
+}

@@ -1,0 +1,65 @@
+{
+  "sources": {
+    "preview.ts": "export const preview = true;"
+  },
+  "asset": {
+    "path": "assets/entry.js",
+    "source": "globalThis.blockReady = true;"
+  },
+  "cases": [
+    {
+      "name": "current source and exact assets",
+      "expected": null
+    },
+    {
+      "name": "emitted browser witness absent",
+      "change": "absent",
+      "expected": "witness"
+    },
+    {
+      "name": "witness outside issued files",
+      "change": "unissued",
+      "expected": "witness"
+    },
+    {
+      "name": "updated browser preview source",
+      "change": "stale-source",
+      "expected": "source changed"
+    },
+    {
+      "name": "different compiled browser entry",
+      "change": "stale-output",
+      "expected": "asset differs"
+    },
+    {
+      "name": "extra browser chunk outside witness",
+      "change": "extra-output",
+      "expected": "asset roster"
+    },
+    {
+      "name": "witness missing required renderer input",
+      "change": "missing-input",
+      "expected": "required browser input"
+    },
+    {
+      "name": "changed witness under pinned receipt",
+      "change": "changed-witness",
+      "expected": "witness"
+    },
+    {
+      "name": "managed browser generation with the current renderer",
+      "change": "managed",
+      "expected": null
+    },
+    {
+      "name": "managed browser generation for a different renderer",
+      "change": "foreign",
+      "expected": "browser receipt"
+    },
+    {
+      "name": "duplicated browser asset claim",
+      "change": "duplicate",
+      "expected": "witness row"
+    }
+  ]
+}

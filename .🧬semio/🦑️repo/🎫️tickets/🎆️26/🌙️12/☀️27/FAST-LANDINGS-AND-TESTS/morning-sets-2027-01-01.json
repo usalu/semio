@@ -1,0 +1,450 @@
+{
+ "version": 1,
+ "description": "The sets of 1 January 2027 that left whole by themselves and shut something for everybody: what the gate has to name before such a set leaves. Read from the journals.",
+ "cases": [
+  {
+   "name": "hub-member-without-manifest",
+   "sender": "g1-m01",
+   "set": "1798790405379",
+   "at": "2027-01-01 09:00:05",
+   "why": "the hub's list names a member whose manifest lay on the author's disk",
+   "kind": "member",
+   "mustName": [
+    "🌎️hub/🏗️bootstrap/💡️inference/📦️packages/🦀️rust/Cargo.toml"
+   ],
+   "files": [
+    {
+     "path": "🌎️hub/Cargo.lock",
+     "sha256": "926981cce94b61715594417817237f15125f14ff91a4788112888dd3024e392d",
+     "base": "f8f030f15ee294960d5fda749653ade206deabb185086887201c77804a17facb",
+     "operation": "put"
+    },
+    {
+     "path": "🌎️hub/Cargo.toml",
+     "sha256": "96392ed21f688d386fa25147eb955430ae3c91793cfd0f56609d2ff9df14d4ea",
+     "base": "f2855a862a063a8d739106562b3b76c8451e78589e1af42f649269279144d5fd",
+     "operation": "put"
+    },
+    {
+     "path": "🌎️hub/🏗️bootstrap/💡️inference/🦀️.rs",
+     "sha256": "8f724e0beb28a121595cc9a8ef16a818f9245a9eefdc53746c3dd0b402d6b58c",
+     "base": "2731cdb454a108f514c62973dcbe2a7af664eb4ac58a0307d73b5c39468e8d38",
+     "operation": "put"
+    },
+    {
+     "path": "🌎️hub/🏗️bootstrap/📨️document-routes/📦️packages/🦀️rust/Cargo.toml",
+     "sha256": "8b43b6f305f8d14f72a861fd3080453301d8f5ab0278860176e1c95b3ad1dfe3",
+     "base": "e7faadfa4ddb8df906a8f8d34dfd9e6418e139f1482aff2695d9e9ce77511d38",
+     "operation": "put"
+    },
+    {
+     "path": "🌎️hub/🏗️bootstrap/📨️document-routes/🦀️.rs",
+     "sha256": "a5f3af04fa2f9b8315e335560c7ef21089d03b773581f2fe4da416b8c801e077",
+     "base": "cec51e83ddfe6c74bb55412b3d28961e72fcbcec9f8958eb001207ee27d5f380",
+     "operation": "put"
+    }
+   ]
+  },
+  {
+   "name": "drawing-members-without-manifest",
+   "sender": "g1-m10",
+   "set": "1798786583680",
+   "at": "2027-01-01 07:56:23",
+   "why": "drawing's list names two writer crates whose manifests stayed behind; the test crate was missing before",
+   "kind": "member",
+   "mustName": [
+    "🎟️work",
+    "🧵️write"
+   ],
+   "files": [
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock",
+     "sha256": "2cae7c34013490a9c51ace54978be6e2e42c12c5e7632cb702b8bd6aaa8970ba",
+     "base": "e73984904979e776f3e27896d1043d9d5b542f270978952d80ef4718ebad151f",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "sha256": "a83b0f2179bed8e9bb8bc3ac4d5ce92a3dc85c0bd115a8f71e8d8ed346b56893",
+     "base": "879a790b72fd5554117b7c538f5b5c83fa89f3ddd8ccbf62c8cd631d4de2dee3",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+     "sha256": "303fb6fc25d89c5f5c3b1015f64d4ab368e7f8736cff4c897f81da0170d116f0",
+     "base": "3837ed829fddacec7c762c97264b4e793bc0d5903b72f107e11cff4ae920b2a7",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🦀️.rs",
+     "sha256": "06d83c8184a437be2f3c1146dae9f53fab4b7dbe5a41206cb15b7e152e308b61",
+     "base": "126419770830240d4edcd31bc3fe6adfd0688578f7bd42b7a1c185f8b24fbe11",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🎟️work/📐️scope-geometry/🦀️.rs",
+     "sha256": "5e17f0de7ff31b8a64af2600080b4d5c4da746888f29ec6d8d1fc6e3a811ecdd",
+     "base": "ec2e727fd9749760b2bef6f3d82cd0fe9da96345e658b63ffc99e6b55ff71aec",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🎟️work/🦀️.rs",
+     "sha256": "419d039092de048bc71d240e87d7976e747856054ee512a46f2f1a187eb0fb75",
+     "base": "580889bcb03554f96ba96495955be21b9b99364766f0c1ce39a876606b356ddd",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs",
+     "sha256": "331e6dc54cf8944819a2ab2fed8fac1deaf9636739f46beb986307fc8fc99aa7",
+     "base": "afede63656ed3e7c78690303cd9d2ea4cf9457885bd85221ed72c619fe7e458c",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+     "sha256": "d61c8eee0f5e6b4c29db23f42c30b650f1ed89fb4e108617700b228a80b22377",
+     "base": "ab0055b18c27ebe26eb734f038e8c8cd662be0006734336abd453c4a1b1ff2f9",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🔏️digests/🦀️.rs",
+     "sha256": "fbd16c950b1edb01fc19f98c1b6ccde6aa2e4734b3e4fc29497010a1e1ca5ddc",
+     "base": "757253d6c2e40dc30c5a1c9ef4c778ead6b70060448011f58aee115bce486702",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🦀️.rs",
+     "sha256": "52ff400e0d1983390d56f337239c6e5be88a4424d06faa572741e00976c91e9c",
+     "base": "4642114cbd6c4c7dc9b41e65cf0a579b82aade8d614502b52e73a6aac7d25a89",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎨️fill/🟦️.ts",
+     "sha256": "00e0b5610064d7f131ec8d2b2000edef3b674e0e6c5d2db4c1365195b024fffd",
+     "base": "e8f5a26525c83e8de4ad28cfabb1f6d5613e6f26d3b9b8decc7907d89ab1b78f",
+     "operation": "put"
+    },
+    {
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🟦️.tsx",
+     "sha256": "f618138965b59b7a1c0c6b019625f90d3dbbfcb800ab9341c3a3fc484c074415",
+     "base": "b833998781b51ec18798031b83c309cd87335a7160b429a17fe3e4decc466f3e",
+     "operation": "put"
+    },
+    {
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🪟️surface-look/🟦️.tsx",
+     "sha256": "19993924a921d0d13293c45e301fe7116a38989853ba7e770855d38584930b4f",
+     "base": "ea28b4c2e8e7f80303edd95406b192e6ecced1db50b6e24414dc17c45cade7b5",
+     "operation": "put"
+    }
+   ]
+  },
+  {
+   "name": "drawing-again",
+   "sender": "g1-m10",
+   "set": "1798788634078",
+   "at": "2027-01-01 08:30:34",
+   "why": "the same list half an hour later names the thumbnail crate without its manifest",
+   "kind": "member",
+   "mustName": [
+    "drawing-thumbnail"
+   ],
+   "files": [
+    {
+     "path": ".🧬semio/🦑️repo/🚧️blockers/g1-m10.jsonl",
+     "sha256": "b37fb16c04dea4ce15010b9a9b7da109fb3eb3b9f8efae31973eb8f6cba12a1c",
+     "base": "a1e5df7740f15dc48fbc14cff32590e849f30efe8620c7c6441315fdb69522db",
+     "operation": "put"
+    },
+    {
+     "path": "Cargo.lock",
+     "sha256": "0c51cde7104809f8f9c8a72aac94707324fc0f47099478d4872b4f572ad7898a",
+     "base": "dd3f8bc30dbe987ff2257aec32ce46950b88e7faa2185b6792c7ddd111a0fbfc",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/Cargo.lock",
+     "sha256": "85ea4c767d5a878e3b6463037e0b5c08f46e17c52d344549c9fe433bc5ae239a",
+     "base": "e3b2cee0f1378d4a2364dd50a6a47719c4baea243997aa513ac0b209a055bfda",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🏭️bridge/Cargo.lock",
+     "sha256": "23a7f758beb91caf7c1136fcb462776e22f2c911ea9326a9b6c774064de5e259",
+     "base": "d7abd64d40a85a607990d0f373fc7dfd10396fd515e1f760e3d2b8f3f3b78c8b",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock",
+     "sha256": "0ebd44d965b0b5c1e8ac01408a66ac818470ffe19fc38a36e444ae4b81b11d79",
+     "base": "aeadc88db2c0ef4f15cc61afae2d4cb3eccfcaedd6a31e305bb091c5ce2c3367",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "sha256": "a65db16a153d9a64366f85fe32c9e97e6be74918f45d4748776912d0437ce8f4",
+     "base": "a83b0f2179bed8e9bb8bc3ac4d5ce92a3dc85c0bd115a8f71e8d8ed346b56893",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+     "sha256": "d6f3d001978e4cc3ee3e9921f66b776490f0e0d6f90bcd5a1f43aaf5ad952dfe",
+     "base": "9163cb46b8338782a07fd6867449cdcc66c85a6d01e6b705a02ab2076e38f848",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔬️unit/🦀️.rs",
+     "sha256": "9698d3ed5c29735579b87797a301ac4571ebe50902507f72ea42131d939bb9b1",
+     "base": "e3b78db5e32d6796162b91104795c402419cfcef8a8c66a9619d56adde05fc76",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "sha256": "62497166ce238aa5a7286c9de3ee8bae1098389daa0ce739770557f2c5b1570b",
+     "base": "2004dab9a6e363da34d4b9d7f7ccf04144a759365180177b375a5a030272ed2a",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+     "sha256": "6c55115e3dc53d1d63394941773aab0234ae48443bbb091850027d88a311f6ca",
+     "base": "8f39247860a51d255fa60c5fe6b170a1b9f3926a02db617a96bb6ffd07cbfbf1",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock",
+     "sha256": "e0e4378baeeecbb4789f4d3a0f28cc78ea01418e45211d7fd9afc2c759987684",
+     "base": "fe395fdcc08192d56c03f678a189f2bd536c5947ef82b4de59a9d90df88e3678",
+     "operation": "put"
+    },
+    {
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs",
+     "sha256": "ad9c93cab3a5a4f44d3b8590d1ab5ecc9d24ee08594eea58d5a6dedf4b3b1b96",
+     "base": "9e64b9b62c7b4101421796a3e5992a3a62a3e5d760a0aa3c67ae4466dd0cc12d",
+     "operation": "put"
+    },
+    {
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs",
+     "sha256": "753ac926fc5e3cbf2709ca1a159faabb04d39a76eeb13cf86023a501a10aa788",
+     "base": "a82d396d8f09dcadc8bea13e57a6144820bd888dd81d5a17e7c6e41d9b764ae3",
+     "operation": "put"
+    }
+   ]
+  },
+  {
+   "name": "puzzle-line-missing",
+   "sender": "g1-m16",
+   "set": "1798790067579",
+   "at": "2027-01-01 08:54:27",
+   "why": "two manifests take a crate from the workspace list, the list has no line for it",
+   "kind": "workspace-line",
+   "mustName": [
+    "semio-s-artifact-stdio-gltf-model"
+   ],
+   "files": [
+    {
+     "path": "✏️s/🔌️plugins/🧩️puzzle/🔨️modules/🧩️assembly/📦️packages/🦀️rust/Cargo.toml",
+     "sha256": "dfc1ca3fe6ebe9b07b4b346cdb50adfe5dd017c4de44d268834d8685c01552c8",
+     "base": "f17edf6d11a7b035e42d1e507a14d23d6619b35c16eb5950e37479d1c141c816",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/📦️packages/🦀️rust/Cargo.toml",
+     "sha256": "49c91c42bb518aa748eced6a590e3fed57268dbc583b6226e9477f6d633eddd9",
+     "base": "b33ad8eae9a0dbfb79806480333e130cb70510c62aaa4f0e2a7c142f60aeed53",
+     "operation": "put"
+    }
+   ]
+  },
+  {
+   "name": "nest-without-lock",
+   "sender": "g1-m01",
+   "set": "1798782629781",
+   "at": "2027-01-01 06:50:29",
+   "why": "a manifest gets a dependency, the hub's lock is not in the set",
+   "kind": "lock",
+   "mustName": [
+    "🌎️hub/Cargo.lock"
+   ],
+   "files": [
+    {
+     "path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+     "sha256": "4c80d21e4611bd92251e71abb91d8784b532cf511e5795e4b9a030ad5078bc98",
+     "base": "f18106bde57264f7c8332a27b2eeb9271e005c0c578fcdbe36a30114424dfb80",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪛️artifact-editor/🦀️.rs",
+     "sha256": "59d3393f604d01ccbbaee0f40865d5ba5046138b71df006420393f6b0e517360",
+     "base": "28f7277409193edd80d938e48ff13c2feea86f2e7a69f02fd8880d7ec404aa51",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️scene/🎨️paint/🦀️.rs",
+     "sha256": "cc9c4e29eaf842c0d6e74a7e1ffa4b8ab9bddfdaf1bfd554481b49ca15ec7503",
+     "base": "4e97759e8d8d04d4e49dc5006f81ab7fb9a3cd941cf886d23fb9edc1b8c4bbc4",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/📦️packages/🦀️rust/Cargo.toml",
+     "sha256": "16501bb1707ea5491b04e39369a1ff71cbd24caefcddf33b515556d1f30c3643",
+     "base": "a0201f3cc9c35454bc46afddd75e4716b4e0380ec8abe3b32269eda07cfdda43",
+     "operation": "put"
+    },
+    {
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts",
+     "sha256": "8b172561118317ea87eaf025391926e32eb4a9c4c58b1ffc91b20a98c9311d2e",
+     "base": "b046e8b9170735b722dcb01144cc0416934c9d94b9c1080c1f8352beb338971a",
+     "operation": "put"
+    },
+    {
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+     "sha256": "7f736d02bc0a40a6800f8b6ecc84e1c7340bf4119bd78630c6251b074f43075f",
+     "base": "b6f004617e8624aac2bd3b9839e5df09e9419618347545034fe345f55257a3e7",
+     "operation": "put"
+    }
+   ]
+  },
+  {
+   "name": "acoustic-source-left-behind",
+   "sender": "g1-m21",
+   "set": "1798788740441",
+   "at": "2027-01-01 08:32:20",
+   "why": "lib.rs names a module whose file stayed behind (live since 09:28:12)",
+   "kind": "module",
+   "mustName": [
+    "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/coverage_record.rs"
+   ],
+   "files": [
+    {
+     "path": ".🧬semio/🦑️repo/🚧️blockers/g1-m21.jsonl",
+     "sha256": "45282814f0c741e4fc635949d9ac79335743b99ad923e9dc1730165f0ab02a8e",
+     "base": "84e74923f3e4fcb3a5ab8f21d9a2e51cb060f3b679e9f5854937d1b497bb572f",
+     "operation": "put"
+    },
+    {
+     "path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/lib.rs",
+     "sha256": "f903b0717325f75e631c05a9a0070d8d465568c132a72979db55ba5d2efc8345",
+     "base": "786545f06119a8f9457c1c8395a799a62610565130854c03d5437b0ee7aa65f3",
+     "operation": "put"
+    },
+    {
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🟦️.tsx",
+     "sha256": "469109d22b88a8198f2654f45187e89150041fd303f013cfc1ce358b2fad2821",
+     "base": "cc6c22f0d48be4ab6494e64c670d841d050a09f1bd3e51f6ce8eb38c8a333681",
+     "operation": "put"
+    },
+    {
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/🏷️status/🟦️.tsx",
+     "sha256": "6cac114afd33eff96fe78d74db7a48e0a4ca32f47cadbd0d50c43143b1971d2c",
+     "base": "dd552305cb1a878a5da6144ff4a0f49c9b8db457d201db1eb4f6d518b48b7be3",
+     "operation": "put"
+    }
+   ]
+  },
+  {
+   "name": "stage-cache-name-not-handed-on",
+   "sender": "g1-m07",
+   "set": "1798786494409",
+   "at": "2027-01-01 07:54:54",
+   "why": "materialization imports a name its hand-over file does not name",
+   "kind": "export",
+   "mustName": [
+    "stageEntryCustodyV1"
+   ],
+   "files": [
+    {
+     "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+     "sha256": "df8161ebb117a653e75c0d2e2f1d4bee2b9bf77a6a1d29ec7df136c7f07168e5",
+     "base": "052944fa6ecfd3ccddde48feb7aeb396ffa5c22546f45f71205fe0f7e7ad4019",
+     "operation": "put"
+    },
+    {
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",
+     "sha256": "aea908fd2d80943a22e6c09aabe449cdaa2b382622fb7c27c8a12c4ebc0ae331",
+     "base": "a82d41e9fa78eb02bf42b4a8aa03adb0c917f1c0cf8dbf0905a55867bc7871e4",
+     "operation": "put"
+    },
+    {
+     "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🏭️producer/🧱️materialization/🟦️.ts",
+     "sha256": "635f841ddaaac1a51ecc73f2a00fb4378f86acc986f9f7fa931f6346cd435064",
+     "base": "d5373447047cf5b1db688be3cb511a0918d919ea96d1cfda091b7ea189ae9411",
+     "operation": "put"
+    },
+    {
+     "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts",
+     "sha256": "5b55feecc27c0427995f39f5e3e78d26253cba6ecf859e4913d71a14a59a18c0",
+     "base": "e5df36bd9cf6f231b897a8f148ea957f705174dd208cf1dfe7b5b6ffddd4f7fb",
+     "operation": "put"
+    }
+   ]
+  },
+  {
+   "name": "hub-trinity-member",
+   "sender": "g1-m07",
+   "set": "1798792432920",
+   "at": "2027-01-01 09:33:52",
+   "why": "the hub's list names trinity rewriting, its manifest stayed behind",
+   "kind": "member",
+   "mustName": [
+    "🔱️trinity/♻️rewriting/📦️packages/🦀️rust/Cargo.toml"
+   ],
+   "files": [
+    {
+     "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/🦀️.rs",
+     "sha256": "95c4a1c617d73947c19e8b5a745c1f54c3804953c8d29d6e7504f09ee0c7bc27",
+     "base": "95cdd10a7c38b97e890ff0ec4b984ebe04102c078b8cec7c491cf5b2d8507551",
+     "operation": "put"
+    },
+    {
+     "path": "🌎️hub/Cargo.toml",
+     "sha256": "c1f1197e160548ebbbe3cb6f461485b7bd167b24bf393826427a8291d2f85816",
+     "base": "96392ed21f688d386fa25147eb955430ae3c91793cfd0f56609d2ff9df14d4ea",
+     "operation": "put"
+    }
+   ]
+  },
+  {
+   "name": "snapshot-two-files",
+   "sender": "g1-m07",
+   "set": "1798793620004",
+   "at": "2027-01-01 09:53:40",
+   "why": "the build snapshot imports two files that stayed behind; no machine could promote its tools",
+   "kind": "module",
+   "mustName": [
+    "💾️closed-publication",
+    "📒️journal.ts"
+   ],
+   "files": [
+    {
+     "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📈️progress/🧪️tests/🟦️.ts",
+     "sha256": "5034a5b65c2c84ddcbdd3e8d0f2411607762ed1007c13e4f51bbec8546d90d7e",
+     "base": "87eb15f63c7a98ea1f7c96da77cb59126196b1e200977f909663d092f9782486",
+     "operation": "put"
+    },
+    {
+     "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts",
+     "sha256": "383f7596359e08918c188c72b20a9c43071b3f6414a7e96b3f2f616994c8d5fb",
+     "base": "c780799555e81dbab7c042ca6b8970b6b58deaa9eb8f68a509bce6562b0f5153",
+     "operation": "put"
+    }
+   ]
+  },
+  {
+   "name": "framework-member-without-manifest",
+   "sender": "g1-m21",
+   "set": "1798797924669",
+   "at": "2027-01-01 11:05:24",
+   "why": "the framework's list names a member whose manifest lay on the author's disk; 605 members could not be loaded until 11:16:54",
+   "kind": "member",
+   "mustName": [
+    "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📐️planar-preview/📦️packages/🦀️rust/Cargo.toml"
+   ],
+   "files": [
+    {
+     "path": "🧰️framework/Cargo.toml",
+     "sha256": "fd5dcd2dd9c6d79f3b056feace727d91327e5c2af76e83eba5ff481094222be1",
+     "base": "745e37bb8bfc1670a3748f4c3317c4a1be625eb56dc8f23fa569b9ced957d60c",
+     "operation": "put"
+    }
+   ]
+  }
+ ]
+}

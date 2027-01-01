@@ -6,7 +6,7 @@ import { documentBackboneEffectV1 } from "@semio-tech/framework/backbone/binding
 import { type BrowserActorCommandBackboneEnvelopeV1, type BrowserActorCommandPublicationV1, encodeBrowserActorHostEffectV1, decodeBrowserActorIntentPublicationV1, decodeBrowserActorCommandPublicationV1, decodeBrowserActorUnsolicitedPublicationV1, requireBrowserActorCommandBackboneProjectionV1 } from "@semio-tech/framework/browser-bundle/action-handoff/publication";
 import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
 import { wireSpawnJob, typedOperationResult, typedOperationPageAnswerV1, claimedDownloadMetadata, TYPED_OPERATION_LANE_COMMIT_WITNESS } from "@semio-tech/framework-actor/wire-turn";
-import { TYPED_OPERATION_LANE_WINDOW_SELECTION, TYPED_OPERATION_LANE_TERMINAL, TYPED_OPERATION_LANE_FAULT } from "@semio-tech/framework-actor/wire-turn/turn-result";
+import { TYPED_OPERATION_LANE_WINDOW_SELECTION, TYPED_OPERATION_LANE_TERMINAL, TYPED_OPERATION_LANE_FAULT, typedOperationArtifactReceipt } from "@semio-tech/framework-actor/wire-turn/turn-result";
 import { faultDisplayMessage, decodePackValue } from "../../../../../🟦️";
 import { BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM, parseBrowserActorHostEffectBytesV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { HISTORY_TRANSITION_DIFF_SCHEMA } from "@semio-tech/framework-replication";
@@ -47,6 +47,7 @@ export class ReservationTurnEffects {
     const refusals: string[] = [];
     const currentByteRanges: CurrentByteRange[] = [];
     const downloads: { token: NonNullable<ReturnType<typeof typedOperationResult>>["token"]; descriptor: DownloadDescriptor }[] = [];
+    const artifactReceipts: { page: NonNullable<ReturnType<typeof typedOperationResult>>; acknowledgement: object }[] = [];
     const terminalPages: { page: NonNullable<ReturnType<typeof typedOperationResult>>; acknowledgement: object; fault?: string }[] = [];
     let mutations = 0,
       publications = 0,
@@ -113,6 +114,7 @@ export class ReservationTurnEffects {
           if (answer.artifact) artifactPages += 1;
           const acknowledgement = { tag: "message", val: { source: { tag: "shell", val: page.token.receiver }, payload: Uint8Array.from(answer.acknowledgement.payload.payload) } };
           acknowledgements.push(acknowledgement);
+          if (answer.artifact) artifactReceipts.push({ page, acknowledgement });
           if (retained !== undefined || page.lane === TYPED_OPERATION_LANE_TERMINAL || page.lane === TYPED_OPERATION_LANE_FAULT) terminalPages.push({ page, acknowledgement, fault });
           else if (fault !== undefined) refusals.push(faultDisplayMessage(Array.from(page.payload), decodePackValue));
           continue;
@@ -203,6 +205,13 @@ export class ReservationTurnEffects {
         } else hold?.finish(false);
       }
       if(mode.selectionRequested && typeof source==="object" && this.session.windowSelectionReceiver().matches(source.child,mode.sequence) && !this.session.windowSelectionReceiver().bindStarted(source.child,started)) throw new Error("selection: operation start mismatch");
+    }
+    if (typeof source === "object" && source.child === this.session.child) {
+      for (const { page, acknowledgement } of artifactReceipts) {
+        source.assertCurrent();
+        const receipt = typedOperationArtifactReceipt(page);
+        if (receipt !== null) this.session.operationCompletions.observeArtifact(source.child, page.token, acknowledgement, receipt.before);
+      }
     }
     for (const { page, acknowledgement, fault } of terminalPages) {
       const admitted = typeof source === "object" && source.child === this.session.child && (source.assertCurrent(), this.session.operationCompletions.observe(source.child, page.token, acknowledgement, fault));

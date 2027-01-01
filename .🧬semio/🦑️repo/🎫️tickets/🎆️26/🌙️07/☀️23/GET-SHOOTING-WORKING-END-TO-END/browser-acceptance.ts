@@ -1,3 +1,4 @@
+import { shotPreviewSelector as previewSelector, snapshotJsonAction, waitForShotPreview } from "./browser-shot-contract.ts";
 import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { type BrowserContext, type Page } from "playwright";
 import { basename, join } from "node:path";
@@ -14,7 +15,6 @@ if (!baseline) assert.equal((await stat(model)).size, byteFile ? 367772 : 86112,
 const out = join(import.meta.dir, "🗑️generated", "browser-acceptance", releaseBaseline ? "release" : baseline ? "baseline" : byteFile ? "bridge" : "forest");
 await mkdir(out, { recursive: true });
 const browser = await launchBrowserV1({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
-const previewSelector = ".semio-icon-render-host img";
 const worldSelector = "[data-world-geometry-revision][data-viewport-camera-json]";
 const siteOrigin = new URL(url).origin;
 const outsideOrigins = new Set<string>();
@@ -26,6 +26,24 @@ function observeLocalRequests(context: BrowserContext) {
       outsideOrigins.add(target.origin);
     }
   });
+}
+
+function iconMeasure(page: Page, measure: "shape" | "format") {
+  const name = measure === "shape" ? "Shape" : "Format";
+  return page.getByRole("combobox", { name, exact: true }).and(page.locator(`[id="shooting-icon/shooting.measure.${measure}"]`));
+}
+
+async function openIconOptions(page: Page) {
+  const expand = page.locator('[id="framework.window.shootingIcon.measures.unfold"]');
+  if (!await iconMeasure(page, "shape").isVisible()) await expand.click();
+  await iconMeasure(page, "shape").waitFor({ state: "visible", timeout: 30000 });
+}
+
+async function chooseIconMeasure(page: Page, measure: "shape" | "format", label: string) {
+  const control = iconMeasure(page, measure);
+  await control.click();
+  await page.getByRole("option", { name: label, exact: true }).click();
+  await control.filter({ hasText: label }).waitFor({ state: "visible", timeout: 30000 });
 }
 
 async function exportSvg(page: Page, name: string) {
@@ -74,7 +92,7 @@ try {
   await page.getByRole("menuitem", { name: "File", exact: true }).waitFor({ state: "visible", timeout: 120000 });
   const canvas = page.locator("canvas").first();
   await canvas.waitFor({ state: "visible", timeout: 120000 });
-  await page.getByText("Default Base Icon", { exact: true }).waitFor({ timeout: 120000 });
+  await waitForShotPreview(page);
   const before = await canvas.screenshot();
   const defaultGeometry = baseline ? null : (await exportSvg(page, "before-import.svg")).coordinates;
   if (!baseline) {
@@ -106,23 +124,23 @@ try {
     await page.getByRole("button", { name: "Inspection", exact: true }).click();
     const style = page.getByRole("combobox", { name: "Style preset", exact: true });
     await style.waitFor({ state: "visible", timeout: 30000 });
-    const chooseStyle = async (label: string, value: string) => {
+    const chooseStyle = async (label: string) => {
       const before = await page.locator(previewSelector).first().evaluate(async element => {
         const image = element as HTMLImageElement; await image.decode(); return image.src;
       });
-      const oldValue = await style.getAttribute("data-published-value");
-      assert.notEqual(oldValue, null, "Style preset must expose its published value");
+      const selected = style.filter({ hasText: label });
+      const changed = !await selected.isVisible();
       await style.click();
       await page.getByRole("option", { name: label, exact: true }).click();
-      await page.waitForFunction(value => document.querySelector('[aria-label="Style preset"]')?.getAttribute("data-published-value") === value, value, { timeout: 30000 });
-      if (oldValue !== value) await page.waitForFunction(({ selector, before }) => {
+      await selected.waitFor({ state: "visible", timeout: 30000 });
+      if (changed) await page.waitForFunction(({ selector, before }) => {
         const image = document.querySelector<HTMLImageElement>(selector);
         return !!image && image.src !== before && image.complete && image.naturalWidth > 0;
       }, { selector: previewSelector, before }, { timeout: 30000 });
     };
-    await chooseStyle("Line drawing", "lineDrawing");
+    await chooseStyle("Line drawing");
     const line = await exportSvg(page, "style-line.svg");
-    await chooseStyle("Shaded", "shaded");
+    await chooseStyle("Shaded");
     const shaded = await exportSvg(page, "style-shaded.svg");
     assert.notDeepEqual(shaded.appearance, line.appearance, "Drawing style did not change SVG geometry appearance");
     console.log(JSON.stringify({ drawingStyle: "pass", presets: ["Line drawing", "Shaded"] }));
@@ -133,10 +151,8 @@ try {
       await element.decode();
       return element.src;
     }) : null;
-    await page.getByText("Window Options", { exact: true }).last().click();
-    await page.getByText("Rectangle", { exact: true }).click();
-    await page.getByRole("option", { name: "Ellipse", exact: true }).click();
-    await page.getByText("Ellipse", { exact: true }).waitFor({ state: "visible" });
+    await openIconOptions(page);
+    await chooseIconMeasure(page, "shape", "Ellipse");
     if (priorPreview !== null) await page.waitForFunction(({ selector, prior }) => {
       const image = document.querySelector<HTMLImageElement>(selector);
       return image?.src !== prior && image?.complete && image.naturalWidth > 0;
@@ -154,9 +170,8 @@ try {
   await page.getByText("Export Active Shot as PDF", { exact: true }).click();
   const pdfPath = join(out, "shot.pdf"); await (await pdfDownload).saveAs(pdfPath);
   const pdf = await readFile(pdfPath); assert(pdf.length > 100); assert(pdf.subarray(0, 5).equals(Buffer.from("%PDF-")));
-  if (!baseline) await page.getByText("Window Options", { exact: true }).last().click();
-  await page.getByText("SVG", { exact: true }).click();
-  await page.getByRole("option", { name: "PNG", exact: true }).click();
+  await openIconOptions(page);
+  await chooseIconMeasure(page, "format", "PNG");
   if (releaseBaseline) await page.waitForFunction(selector => {
     const image = document.querySelector<HTMLImageElement>(selector);
     return image?.src.startsWith("data:image/png") && image.complete && image.naturalWidth > 0;
@@ -173,9 +188,9 @@ try {
     let documentPath: string | null = null;
     if (baseline) {
       await page.getByRole("menuitem", { name: "File", exact: true }).click();
-      const snapshotAction = page.getByText("Export Snapshot JSON", { exact: true });
+      const snapshotAction = snapshotJsonAction(page);
       const snapshotOffered = await snapshotAction.count();
-      if (releaseBaseline) assert.equal(snapshotOffered, 1, "Fresh Shooting release must expose Export Snapshot JSON");
+      if (releaseBaseline) assert.equal(snapshotOffered, 1, "Fresh Shooting release must expose Export Document as JSON");
       if (snapshotOffered) {
         const snapshotDownload = page.waitForEvent("download", { timeout: 30000 });
         await snapshotAction.click();
@@ -208,23 +223,22 @@ try {
     try {
       const reopened = await context.newPage();
       await reopened.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 });
-      await reopened.getByText("Default Base Icon", { exact: true }).waitFor({ timeout: 120000 });
+      await waitForShotPreview(reopened);
       await reopened.getByRole("menuitem", { name: "File", exact: true }).click();
       const picker = reopened.waitForEvent("filechooser", { timeout: 30000 });
       await reopened.getByText("Import Document…", { exact: true }).click();
       await (await picker).setFiles(archivePath);
       await reopened.getByRole("button", { name: "Artifact", exact: true }).click();
       if (baseline) {
-        await reopened.getByText("Window Options", { exact: true }).last().click();
-        await reopened.getByText("Ellipse", { exact: true }).waitFor({ timeout: 30000 });
+        await openIconOptions(reopened);
+        await iconMeasure(reopened, "shape").filter({ hasText: "Ellipse" }).waitFor({ timeout: 30000 });
       } else {
         const stem = basename(model).replace(/\.glb$/i, "");
         await reopened.getByText(stem, { exact: true }).waitFor({ timeout: 30000 });
         await reopened.locator("canvas").first().waitFor({ state: "visible", timeout: 30000 });
         if (byteFile) {
-          await reopened.getByText("Window Options", { exact: true }).last().click();
-          await reopened.getByText("PNG", { exact: true }).click();
-          await reopened.getByRole("option", { name: "SVG", exact: true }).click();
+          await openIconOptions(reopened);
+          await chooseIconMeasure(reopened, "format", "SVG");
           const restored = await exportSvg(reopened, "reopened.svg");
           assert.deepEqual(restored.coordinates, coordinates, "Archived byte-file geometry differs in a fresh browser context");
         }
@@ -237,7 +251,7 @@ try {
     const world = page.locator(worldSelector).first();
     const previous = await world.getAttribute("data-viewport-camera-json");
     assert(previous, "Expected the 3D viewport camera pose");
-    await world.locator("canvas").first().hover();
+    await world.hover();
     await page.mouse.wheel(0, -420);
     await page.waitForFunction(({ selector, previous }) => {
       const current = document.querySelector(selector)?.getAttribute("data-viewport-camera-json");

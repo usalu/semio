@@ -175,6 +175,7 @@ impl Isomorphism {
             for edge in mine {
                 let found = theirs.iter().position(|candidate| {
                     candidate.kind == edge.kind
+                        && candidate.label == edge.label
                         && candidate.properties == edge.properties
                         && candidate.source.port == edge.source.port
                         && candidate.target.port == edge.target.port

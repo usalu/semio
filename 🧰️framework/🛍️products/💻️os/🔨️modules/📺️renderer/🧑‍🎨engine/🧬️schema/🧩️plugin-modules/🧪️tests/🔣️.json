@@ -1,0 +1,72 @@
+[
+  {
+    "owner": "raster",
+    "manifest": {
+      "pluginId": "raster",
+      "version": "0.1.0"
+    },
+    "accepted": true
+  },
+  {
+    "owner": "raster",
+    "manifest": {
+      "pluginId": "raster",
+      "version": "0.1.0",
+      "dependencies": [
+        {
+          "pluginId": "paint",
+          "version": "=1.0.0",
+          "activation": "on-demand"
+        }
+      ]
+    },
+    "accepted": true
+  },
+  {
+    "owner": "raster",
+    "manifest": {
+      "pluginId": "paint",
+      "version": "0.1.0"
+    },
+    "accepted": false
+  },
+  {
+    "owner": "raster",
+    "manifest": {
+      "pluginId": "raster",
+      "version": ""
+    },
+    "accepted": false
+  },
+  {
+    "owner": "raster",
+    "manifest": {
+      "pluginId": "raster",
+      "version": "0.1.0",
+      "dependencies": [
+        {
+          "pluginId": "paint",
+          "version": "^1.0.0"
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "owner": "raster",
+    "manifest": {
+      "pluginId": "raster",
+      "version": "0.1.0",
+      "dependencies": [
+        {
+          "pluginId": "paint"
+        },
+        {
+          "pluginId": "paint",
+          "activation": "on-demand"
+        }
+      ]
+    },
+    "accepted": false
+  }
+]

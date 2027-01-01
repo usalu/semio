@@ -18,7 +18,7 @@ const owner = fixture.owner;
 const MIB = 1024 * 1024;
 
 /** 🎭️ The real dispatcher, lane and mailbox in front of a fake guest and a fake hub that keeps what the actor commits. */
-function hostedDocument(options: { readonly write?: boolean; readonly refusal?: Uint8Array; readonly success?: Uint8Array; readonly onPage?: (session: ReservationSession) => void; readonly deferred?: boolean } = {}) {
+function hostedDocument(options: { readonly write?: boolean; readonly refusal?: Uint8Array; readonly success?: Uint8Array; readonly onPage?: (session: ReservationSession) => void; readonly deferred?: boolean; readonly prepareError?: Error } = {}) {
   let owed: ReturnType<typeof turn> | undefined;
   const hub = { commits: [] as number[] };
   const guest = { events: [] as string[], received: 0, staged: [] as { pageIndex: number; length: number }[], decided: false };
@@ -44,6 +44,7 @@ function hostedDocument(options: { readonly write?: boolean; readonly refusal?: 
       }
       const [event] = args[0] as { tag: string; val: { seq: bigint; extent: number; control?: string } }[];
       if (event?.tag === "natural-source-prepare") {
+        if (options.prepareError) throw options.prepareError;
         ({ seq, extent } = event.val);
         loan = { operationId: "0000000000000001", generation: "0000000000000002", instanceId: 0 };
         guest.events.push("prepare");
@@ -167,7 +168,7 @@ test("hosted transfer sequences stay unique through clock ties and regression", 
         },
         publish: async () => {}, yieldTurn: async () => {}, now: () => nowMs,
       });
-      await expect(sender(7, declaration, { id: "importIssues", args: new Uint8Array() }, file, { signal, progress: () => {} })).rejects.toBe(started);
+      await expect(sender(7, declaration, { id: "importIssues", args: new Uint8Array() }, file, { signal, progress: () => {} })).rejects.toMatchObject({ reason: "unconfirmed-retirement", cause: started });
     }
   }
   const database = new Database(":memory:");
@@ -177,6 +178,51 @@ test("hosted transfer sequences stay unique through clock ties and regression", 
     const inversions = database.query("SELECT COUNT(*) AS count FROM (SELECT CAST(value AS INTEGER) AS seq, LAG(CAST(value AS INTEGER)) OVER (ORDER BY CAST(key AS INTEGER)) AS prior FROM json_each(?)) WHERE seq <= prior").get(JSON.stringify(sequences.map(String)));
     expect(inversions).toEqual({ count: 0 });
   } finally { database.close(); }
+});
+
+test("an unauthenticated admission-looking error cannot confirm retirement", async () => {
+  const original = new Error("action-read-only"), sender = createHostedNaturalSourceSenderV1({ cross: async () => { throw original; }, publish: async () => {}, yieldTurn: async () => {}, now: () => 1 });
+  const declaration = { formatKind: "importIssues", extension: ".bcf", mediaType: "application/octet-stream", binary: true };
+  await expect(sender(7, declaration, { id: "importIssues", args: new Uint8Array() }, new Blob(["x"]), { signal: new AbortController().signal, progress: () => {} })).rejects.toMatchObject({ reason: "unconfirmed-retirement", cause: original });
+});
+
+test("an authenticated rejection from publication does not reject the prepare crossing", async () => {
+  const document = hostedDocument({ write: false });
+  let offered: Parameters<typeof document.mailbox.crossNaturalSource>[1] | undefined;
+  const sender = createHostedNaturalSourceSenderV1({
+    cross: async step => { offered = step; return { mutationCount: 1, hostEffects: [], historyPatches: [] } as never; },
+    publish: async () => await document.mailbox.crossNaturalSource(owner, offered!),
+    yieldTurn: async () => {}, now: () => 1,
+  });
+  const declaration = { formatKind: "importIssues", extension: ".bcf", mediaType: "application/octet-stream", binary: true };
+  await expect(sender(7, declaration, { id: "importIssues", args: new Uint8Array() }, new Blob(["x"]), { signal: new AbortController().signal, progress: () => {} })).rejects.toMatchObject({ reason: "unconfirmed-retirement", cause: { message: "action-read-only" } });
+});
+
+test("a wake rejection cannot settle an earlier unresolved prepare", async () => {
+  const document = hostedDocument({ write: false });
+  let captured: unknown;
+  const sender = createHostedNaturalSourceSenderV1({
+    cross: async step => {
+      if (step.events[0]?.kind === "natural-source-prepare") {
+        try { await document.mailbox.crossNaturalSource(owner, step); } catch (error) { captured = error; }
+        return { mutationCount: 0, hostEffects: [], historyPatches: [] } as never;
+      }
+      throw captured;
+    },
+    publish: async () => {}, yieldTurn: async () => {}, now: () => 1,
+  });
+  const declaration = { formatKind: "importIssues", extension: ".bcf", mediaType: "application/octet-stream", binary: true };
+  await expect(sender(7, declaration, { id: "importIssues", args: new Uint8Array() }, new Blob(["x"]), { signal: new AbortController().signal, progress: () => {} })).rejects.toMatchObject({ reason: "unconfirmed-retirement", cause: { message: "action-read-only" } });
+});
+
+test("a guest failure named like an admission refusal stays unconfirmed", async () => {
+  for (const reason of fractional.admissionReasons) {
+    const document = hostedDocument({ prepareError: new Error(reason) });
+    const outcome = await importFile(document);
+    expect(outcome.notices).toEqual([{ notice: "import-interrupted" }]);
+    expect(outcome.reads()).toBe(0);
+    expect(document.retired()).toBe(1);
+  }
 });
 
 test("a notice on a taken file is shown", async () => {

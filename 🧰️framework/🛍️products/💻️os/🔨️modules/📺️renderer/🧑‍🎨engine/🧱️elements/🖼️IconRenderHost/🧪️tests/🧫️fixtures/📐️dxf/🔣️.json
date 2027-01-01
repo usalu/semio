@@ -1,4 +1,15 @@
 {
+  "layerEntities": ["Walls&amp;lt;", "Walls&lt;", "Line&#xA;Break", "Line&#10;Break", "Line&amp;#xA;Break", "Quote&apos;s", "Tabs&#x9;and&#13;returns"],
+  "layerIdentity": {"sources": ["Walls/A", "Walls:A", "Walls_A", "walls_a", "Walls/A"], "longPrefix": "Long", "longRepeat": 260, "longSuffixes": ["X", "Y"]},
+  "calibrated": {
+    "modelMetres": [1, 0.5],
+    "cases": [
+      { "dpi": 96, "width": 960, "height": 720, "scale": 50, "expectedMm": [20, 10] },
+      { "dpi": 192, "width": 1920, "height": 1440, "scale": 50, "expectedMm": [20, 10] },
+      { "dpi": 96, "width": 960, "height": 720, "scale": 100, "expectedMm": [10, 5] },
+      { "dpi": 192, "width": 1920, "height": 1440, "scale": 100, "expectedMm": [10, 5] }
+    ]
+  },
   "drawings": [
     {
       "name": "a4 portrait with background, holed fill and dashed hidden line",

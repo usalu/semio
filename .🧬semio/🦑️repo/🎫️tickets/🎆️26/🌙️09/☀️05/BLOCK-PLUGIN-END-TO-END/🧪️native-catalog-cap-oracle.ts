@@ -1,0 +1,11 @@
+import { zipSync, unzipSync } from "three/addons/libs/fflate.module.js";
+import { strict as assert } from "node:assert";
+import fixture from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/🧪️tests/🔣️catalog-cap.json";
+const glb = new Uint8Array(fixture.meshBytes), data = new DataView(glb.buffer);
+glb.set([103,108,84,70]); data.setUint32(4,2,true); data.setUint32(8,glb.length,true);
+data.setUint32(12,glb.length-20,true); glb.set([74,83,79,78],16); glb.fill(32,20);
+const manifest = new TextEncoder().encode(JSON.stringify({schema:fixture.schema,objectKinds:[{representations:[{url:""},{url:"semio-catalog:meshes/1.glb"}]}]}));
+const archive = zipSync({"catalog.json":manifest,"meshes/1.glb":glb},{level:0});
+assert.ok(archive.length > fixture.bufferedBytes && archive.length < fixture.streamedBytes);
+const extracted = unzipSync(archive); assert.deepEqual(extracted["catalog.json"],manifest); assert.deepEqual(extracted["meshes/1.glb"],glb);
+console.log(JSON.stringify({archiveBytes:archive.length,meshBytes:glb.length,bufferedBytes:fixture.bufferedBytes,streamedBytes:fixture.streamedBytes,oracle:"three fflate"}));

@@ -4,7 +4,7 @@ import { parseBinary64 } from "@semio-tech/framework/value/ieee754";
  * diff: four index-keyed recursive triples (vertices/texcoords/normals/faces), two name-keyed
  * triples (groups/objects), a tri-state scalar (mtllib), and three whole-vec-replace scalars
  * (usemtl/smoothingGroups/unknownStatements). No full-replace `snapshot` slot anywhere. */
-import { parseObjSourceIndex,parseObjVertex, parseObjTexCoord, parseObjNormal, parseObjFace, parseObjGroup, parseObjObject } from "../🟦️.ts";
+import { parseObjColor, parseObjSourceIndex,parseObjVertex, parseObjTexCoord, parseObjNormal, parseObjFace, parseObjGroup, parseObjObject } from "../🟦️.ts";
 
 export interface ObjFaceVertex { vertex: number; texcoord?: number; normal?: number; }
 export interface ObjGroup { name: string; faces: bigint[]; }
@@ -13,9 +13,9 @@ export interface ObjUsemtlRange { faceIndexFrom: bigint; material: string; }
 export interface ObjSmoothingRange { faceIndexFrom: bigint; group?: number; }
 export interface ObjUnknownStatement { lineIndex: bigint; raw: string; }
 
-export interface ObjVertexDiff { x?: Binary64; y?: Binary64; z?: Binary64; w?: Binary64 | null; }
+export interface ObjVertexDiff { x?: Binary64; y?: Binary64; z?: Binary64; w?: Binary64 | null; color?: [Binary64, Binary64, Binary64] | null; }
 export interface ObjVertexModified { index: number; diff: ObjVertexDiff; }
-export interface ObjVertexAdded { index: number; vertex: { x: Binary64; y: Binary64; z: Binary64; w?: Binary64 }; }
+export interface ObjVertexAdded { index: number; vertex: { x: Binary64; y: Binary64; z: Binary64; w?: Binary64; color?: [Binary64, Binary64, Binary64] }; }
 export interface ObjVerticesDiff { removed: number[]; modified: ObjVertexModified[]; added: ObjVertexAdded[]; }
 
 export interface ObjTexCoordDiff { u?: Binary64; v?: Binary64; w?: Binary64 | null; }
@@ -320,6 +320,7 @@ export function parseObjVertexDiff(value: unknown, at = "$"): ObjVertexDiff {
     y: row["y"] === undefined ? undefined : parseBinary64(row["y"]),
     z: row["z"] === undefined ? undefined : parseBinary64(row["z"]),
     w: row["w"] === undefined || row["w"] === null ? row["w"] : parseBinary64(row["w"]),
+    color: row["color"] === undefined || row["color"] === null ? row["color"] : parseObjColor(row["color"], `${at}.color`),
   };
 }
 

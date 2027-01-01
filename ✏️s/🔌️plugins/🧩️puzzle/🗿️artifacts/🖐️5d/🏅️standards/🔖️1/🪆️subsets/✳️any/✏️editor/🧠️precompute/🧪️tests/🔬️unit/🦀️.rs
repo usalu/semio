@@ -141,7 +141,8 @@ fn planner_adopts_imported_geometry_with_board_extents_and_connector_identity() 
     let center = fixture["placement"]["plannerFootprint"]["center"].as_array().unwrap();
     assert_eq!([placed.part_2d.x, placed.part_2d.y], [center[0].as_f64().unwrap(), center[1].as_f64().unwrap()]);
     assert_eq!(placed.part_2d.icon_kind.as_deref(), fixture["placement"]["icon"].as_str());
-    assert_eq!(placed.part_3d.mesh_url.as_deref(), fixture["placement"]["meshUrl"].as_str());
+    assert_eq!(placed.part_3d.mesh_url, None);
+    assert_eq!(crate::editor::puzzle5d::entities::resolve_part_mesh_url(&placed, board.catalogs.kind_catalogs.as_ref()).as_deref(), fixture["placement"]["meshUrl"].as_str());
     assert_eq!(placed.part_3d.orientation.unwrap()[2].to_bits(), 0x3fe6_a09e_667f_3bcd);
     assert_eq!(crate::editor::puzzle5d::entities::part_scale_json(&placed), [2.0, 3.0, 4.0]);
     assert_eq!(placed.grips[0].id, fixture["placement"]["gripId"].as_str().unwrap());

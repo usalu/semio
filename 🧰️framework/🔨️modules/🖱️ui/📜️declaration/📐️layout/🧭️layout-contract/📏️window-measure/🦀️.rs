@@ -86,6 +86,12 @@ pub enum WindowMeasure {
         disabled: Option<bool>,
         on_change: ActionDescriptor,
     },
+    Action {
+        id: String,
+        icon_id: IconName,
+        label: String,
+        on_activate: ActionDescriptor,
+    },
     Toggle {
         id: String,
         icon_id: IconName,

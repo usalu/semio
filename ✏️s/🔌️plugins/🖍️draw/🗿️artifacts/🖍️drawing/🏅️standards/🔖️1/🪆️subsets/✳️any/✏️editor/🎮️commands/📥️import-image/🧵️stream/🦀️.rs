@@ -3,7 +3,7 @@
 
 use semio_framework::{ActionArgDef, ArgPresentation, MediaError};
 use semio_plugin::{DslValue, FileActionSpec, NaturalFileNotice, NaturalFileStream, NATURAL_FILE_PORT};
-use semio_s_artifact_draw_drawing_editor_commands::import_image::place::{layer_identity, place, resolve, Destination, Placement};
+use semio_s_artifact_draw_drawing_editor_commands::import_image::place::{layer_identity, place, resolve, ContentHasher, Destination, Placement};
 use semio_s_artifact_draw_drawing_model::limits::DrawingSize;
 use semio_s_artifact_draw_drawing_model::picture_pixels::{asset_name, AdmissionJob};
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
@@ -88,6 +88,7 @@ enum Stage {
 /// 🖼️ One file on its way into the drawing as it was when the import began.
 pub struct ImageStream {
     stage: Stage,
+    hash: Option<ContentHasher>,
     destination: Destination,
     point: Option<[f64; 2]>,
     drawing: String,
@@ -119,15 +120,15 @@ impl ImageStream {
         [left, top]
     }
 
-    fn open(&self, bytes: Vec<u8>) -> Result<Stage, MediaError> {
+    fn open(&mut self, bytes: Vec<u8>) -> Result<Stage, MediaError> {
         if bytes.starts_with(b"\x89PNG") || bytes.starts_with(&[0xff, 0xd8, 0xff]) {
             return AdmissionJob::new(bytes).map(|job| Stage::Picture(Box::new(job))).map_err(|fault| refusal(fault.code()));
         }
-        let source = String::from_utf8(bytes).ok().filter(|text| text.contains("<svg")).ok_or_else(|| refusal("drawing.import.image-type"))?;
+        let source = String::from_utf8(bytes).ok().filter(|text| text.contains("<svg") || text.contains(":svg")).ok_or_else(|| refusal("drawing.import.image-type"))?;
         if self.destination.replacement.is_some() {
             return Err(refusal("drawing.import.replace-target"));
         }
-        let content = semio_s_artifact_draw_drawing_model::picture_pixels::content_hash(source.as_bytes());
+        let content = self.hash.take().ok_or_else(|| refusal("drawing.import.unreadable"))?.finish();
         SvgImportJob::rooted(&source, &self.drawing, &self.fresh(&content)).map(|job| Stage::Markup(Box::new(job))).map_err(|_| refusal("drawing.import.unreadable"))
     }
 }
@@ -137,6 +138,11 @@ impl NaturalFileStream<Vec<DrawingMutation>> for ImageStream {
         let Stage::Collect(bytes) = &mut self.stage else { return Err(refusal("drawing.import.unreadable")) };
         bytes.try_reserve(chunk.len()).map_err(|_| refusal("drawing.picture.memory"))?;
         bytes.extend_from_slice(chunk);
+        if bytes.starts_with(b"\x89PNG") || bytes.starts_with(&[0xff, 0xd8, 0xff]) {
+            self.hash = None;
+        } else if let Some(hash) = self.hash.as_mut() {
+            hash.update(chunk);
+        }
         Ok(())
     }
 
@@ -167,7 +173,7 @@ impl NaturalFileStream<Vec<DrawingMutation>> for ImageStream {
                     self.stage = Stage::Markup(job);
                     return Ok(None);
                 }
-                self.notice = left_out(svg_import_notice(job.dropped(), self.german));
+                let notice = left_out(svg_import_notice(job.dropped(), self.german));
                 let imported = job.take().map_err(|_| refusal("drawing.import.unreadable"))?;
                 let [width, height] = imported.artboard.as_ref().map_or([0.0, 0.0], |artboard| [artboard.width, artboard.height]);
                 let [left, top] = self.free(self.point.map_or(0.0, |[x, _]| x - width / 2.0), self.point.map_or(0.0, |[_, y]| y - height / 2.0));
@@ -190,6 +196,7 @@ impl NaturalFileStream<Vec<DrawingMutation>> for ImageStream {
                     }
                     mutations.push(DrawingMutation::CreateLayer(semio_s_artifact_draw_drawing_structure::create_layer::mutation::CreateLayer { parent_id: self.destination.parent.clone().map(Into::into), index: self.destination.index.map(|index| index + at), layer: Box::new(layer) }));
                 }
+                self.notice = notice;
                 Ok(Some(mutations))
             }
             Stage::Done => Err(refusal("drawing.import.unreadable")),
@@ -213,5 +220,5 @@ pub fn stream(args: Option<&DslValue>, snapshot: &DrawingSnapshot) -> Result<Box
     ids((0..snapshot.layers.len()).filter_map(|at| snapshot.layers.get(at)), &mut layers);
     let corners = (0..snapshot.layers.len()).filter_map(|at| snapshot.layers.get(at)).map(|layer| [layer_base(layer).transform.x, layer_base(layer).transform.y]).collect();
     let name = text("fileName").unwrap_or_default();
-    Ok(Box::new(ImageStream { stage: Stage::Collect(Vec::new()), destination, point, drawing: snapshot.id.to_string_owner(), size: DrawingSize::of(snapshot), assets, layers, name, corners, notice: None, german: german(args) }))
+    Ok(Box::new(ImageStream { stage: Stage::Collect(Vec::new()), hash: Some(ContentHasher::default()), destination, point, drawing: snapshot.id.to_string_owner(), size: DrawingSize::of(snapshot), assets, layers, name, corners, notice: None, german: german(args) }))
 }

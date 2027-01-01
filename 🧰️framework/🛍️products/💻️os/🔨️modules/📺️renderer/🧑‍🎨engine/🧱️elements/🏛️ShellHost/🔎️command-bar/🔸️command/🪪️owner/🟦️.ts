@@ -6,12 +6,13 @@ type Target = Readonly<{ pluginId: string; app: { readonly id: string }; instanc
 /** 🪪️ Commands, file pickers and tool measures expire with their editor activation and, when specified, mode. */
 export function useCommandOwnerV1(program: Program | null, modeId?: string) {
   const active = useRef<symbol | null>(null);
-  const activation = useMemo(() => Symbol(), [program?.pluginId, program?.appId, program?.instanceId, modeId]);
+  const { pluginId, appId, instanceId } = program ?? {};
+  const activation = useMemo(() => Symbol(), [pluginId, appId, instanceId, modeId]);
   useLayoutEffect(() => {
     active.current = activation;
     return () => { active.current = null; };
   }, [activation]);
   return useMemo(() => (target?: Target | null) => active.current === activation &&
-    (target === undefined || !!program && !!target && program.pluginId === target.pluginId && program.appId === target.app.id && program.instanceId === target.instanceId),
-  [activation, program]);
+    (target === undefined || !!target && pluginId === target.pluginId && appId === target.app.id && instanceId === target.instanceId),
+  [activation, pluginId, appId, instanceId]);
 }

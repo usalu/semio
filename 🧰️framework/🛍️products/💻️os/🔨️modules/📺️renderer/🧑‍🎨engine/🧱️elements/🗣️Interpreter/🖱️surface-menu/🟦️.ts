@@ -126,7 +126,7 @@ export function useWindowSurfaceMenuV1(controller: string | object, surfaceId: s
       pending.current?.();
     };
   }, [controller, surfaceId, enabled, ownerId, windowInstanceId, reset]);
-  return useCallback(async (host: Element | null, prepare: (open: SurfaceMenuOpener, current: () => boolean, bind: BindSurfaceMenu) => Promise<void>, focusTarget?: HTMLElement) => {
+  return useCallback(async (host: Element | null, prepare: (open: SurfaceMenuOpener, current: () => boolean, bind: BindSurfaceMenu) => Promise<void>, focusTarget?: HTMLElement, ownsContent?: () => boolean) => {
     pending.current?.();
     if (!enabled || !host) return;
     reset?.(null);
@@ -153,7 +153,7 @@ export function useWindowSurfaceMenuV1(controller: string | object, surfaceId: s
     view?.addEventListener("blur", dismiss);
     focusTarget?.addEventListener("blur", dismiss);
     const token = ++revision.current;
-    const owns = () => revision.current === token && attached();
+    const owns = () => revision.current === token && attached() && (ownsContent?.() ?? true);
     const current = () => pending.current === dismiss && owns();
     const bind: BindSurfaceMenu = items => bindSurfaceMenu(items, owns);
     const open: SurfaceMenuOpener = async (requestMenu, request, map, fallback) => {

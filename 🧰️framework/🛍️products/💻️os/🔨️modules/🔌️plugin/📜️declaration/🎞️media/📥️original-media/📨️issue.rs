@@ -1,7 +1,7 @@
 //! 🧷️ Carries the typed original picker between the retained job and reactor-only effect publisher.
 
 use super::{OriginalMediaLoan, RawMediaIntent, RawMediaTarget, ORIGINAL_MEDIA_COMMAND_KIND};
-use semio_framework::kernel::Effect;
+use semio_framework::kernel::{Effect, RequestId};
 use semio_framework_job::{OriginalTurnFailure, StepContext};
 use semio_framework_value::{DslValue, RetainedCloneProgress, ValueError, ValueRefusalKind};
 
@@ -11,6 +11,34 @@ const HEADER: usize = 127;
 
 pub fn pending_picker_effect(effect: &Effect) -> bool {
     matches!(effect, Effect::RequestFileOpen { args: Some(args), .. } if args.get(KEY).is_some())
+}
+
+/// 📂️ Issues a file chooser with the exact source loan and application-selected target.
+pub fn issue_file_picker(
+    loan: OriginalMediaLoan<'_>, target: RawMediaTarget, request: RequestId, accept: &str,
+    maximum: usize, cx: &mut StepContext<'_>,
+) -> Result<Option<Effect>, OriginalTurnFailure> {
+    if !(1..=super::RAW_MEDIA_BYTES).contains(&maximum) || accept.is_empty() || accept.len() > 256 {
+        return Err(invalid().into());
+    }
+    let maximum_file_bytes = u32::try_from(maximum).map_err(|_| invalid())?;
+    let charge = RetainedCloneProgress { copied_items: 4, copied_bytes: 8192, retained_capacity_bytes: 4096, ..Default::default() };
+    if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < RawMediaIntent::ISSUE_WORK + 5 ||
+        cx.retained_grant().maximum_depth < 2 || !charge.fits(cx.retained_grant())
+    {
+        return Ok(None);
+    }
+    let mut intent = None;
+    if !RawMediaIntent::issue(loan, target, ORIGINAL_MEDIA_COMMAND_KIND, maximum, &mut intent, cx)? {
+        return Ok(None);
+    }
+    let Some(args) = issue_args(intent.as_ref().ok_or_else(invalid)?, cx)? else { return Ok(None); };
+    let accept = accept.to_owned();
+    let import_action = "import-media".to_owned();
+    let bytes = accept.capacity() + import_action.capacity() + size_of::<Effect>();
+    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() })?;
+    cx.consume_fuel(1);
+    Ok(Some(Effect::RequestFileOpen { req: request, accept, read_as: None, import_action, multiple: false, args: Some(args), max_file_bytes: Some(maximum_file_bytes) }))
 }
 
 /// ✉️ Projects only the trusted typed intent into the retained command's internal custody lane.

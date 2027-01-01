@@ -1,0 +1,75 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧱️row-types/🦀️.rs",
+      "before": "a4281448d056f78dea5c13a5b894ade4852f3609ef38d82cf8574b0a0896b915",
+      "after": "a57073e21f6b0622a18086eb41f0a416c335749c0fac32dc73e449719d93c4c3",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🪄️macros/🦀️.rs",
+      "before": "c81c187270bcfce2800fa3254e9ab384469eac73f68739f6e3707288c5269935",
+      "after": "f39084134329f375cf691dd14c0e2f526c4d3a134c54b3f266b81aee2573bd0d",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🪧️notations/🦀️.rs",
+      "before": "004cc987747e52d0b728cd8180b63d79e23bed41ed056fdc7ceeaf820fae4266",
+      "after": "6f73c20b574bd297cc481bb0fc6a4484370ec2ff27b3e6c595ebc92e8ce47cac",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🤝️coordination/🦀️.rs",
+      "before": "224e3ca1096e598bc756968e948658f09996f1cd010e8387af2305d6e5062e5b",
+      "after": "5587836df7c7789d8facfffd4d469dd318e2d53c748d8b6f2fb90b5420aa78e5",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/📄️sheets/🦀️.rs",
+      "before": "485de4d0a93c70200e0baf4ed8c4d2b7dad89026637285a31c6f9f4f81aa4802",
+      "after": "4ac29365751f42ec3384cbb2febf745f2a579fae73e1d0a1c02687dbfb04fbb1",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🏗️frame/🦀️.rs",
+      "before": "07755813966b1f9002c89417c51c4b8093dba04ab236904a3e30d10f1506635d",
+      "after": "348b48acfce597ec5cf90b485efd1ca4b6f03886d5711634a1240dfdd8f5602c",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🖊️drafting/🦀️.rs",
+      "before": "6fe461c6456b3b1045d7f72b10b6d8a6309278cbe0e1ad36251d4ff0ee2da899",
+      "after": "0c607bc379c616da5b29065a28b66a6943e3aba8b02c3b1a7e362ded6d6b9ec2",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🔎️project-and-lookup/🦀️.rs",
+      "before": "be47618a93dc9ea2ec824e93d8c67d1511735760b9c942b5fc968a77216746c1",
+      "after": "d788417852cac9c7de7230a0449747e90cc8cad15cc0c4cd6ca72ce9bece91b2",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "f57521a546cefb83dfb20b528f6315a5e4522fc7135fb7c9f47e47182ecec933",
+      "after": "a1320d4f636a56bde7fc4adf2634aad5956e98aba73af2ce57111afc450cf2f1",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🧪️tests/🔬️unit/🧫️membership.json",
+      "before": null,
+      "after": "232dc074a1f2de945598abdac60536119902789910fc96622874b220158b6d27",
+      "source": "object"
+    }
+  ]
+}

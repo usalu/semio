@@ -1,0 +1,7 @@
+# Packed manifest regression
+
+The test now calls the current closed-manifest publisher with its actual iterable row contract. The missing publication fixture was recovered exclusively from authenticated g1-m21; its 395 bytes have SHA-256 6c15ef3c051955b0957468c077db636ad836d368fe8d5ee7444fc2b2023c126d, acquisition run 20270101T123403627Z-72294-leblpl.
+
+The graph identity schema defines only graph-file contents as graph identity. The previous packed-row generator decoded content hashes for all rows, including ordinary source rows. An actual Bun probe failed this graph-only decoding expectation before the change (20270101T123303857Z-68063-dwksvg) and passed afterward (20270101T123316780Z-68956-0rdzb2). The generator now filters each path before asking the packed table for its hash. The regression checks its digest against both materialized manifest rows and an independently framed Node SHA-256 oracle, and checks that only fixture graph paths were decoded.
+
+The direct stream pipeline reports AbortError when interrupted during publication rather than preserving the exact signal reason object. The cancellation assertion now accepts that actual abort or the signal reason while still requiring the original manifest and no provisional file remain. After this correction, the focused Bun suite passed all three tests with 17 assertions in run 20270101T123452325Z-75582-ky6xb8. This does not test the separate capture provider.

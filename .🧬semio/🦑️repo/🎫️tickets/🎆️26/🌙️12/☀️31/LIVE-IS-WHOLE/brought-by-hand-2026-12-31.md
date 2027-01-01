@@ -23,3 +23,11 @@ After the landing of 20:19:51 g1-m18 shows the same bytes for its file (read 20:
 ## Laid, not landed: the original media preview (21:51)
 
 `original-media-preview-kernel-stage`, two files with g1-m16's bytes (ac3d67e6, 181fe6d3), for change-sets to land after a green compile. Live is broken without them at semio-framework-kernel-json and semio-plugin-decl-media-ingress (whole-29, compiled on g1-m22). g1-m18's own texts of both files are secured in `own-texts-secured/kernel-g1-m18-2026-12-31`.
+
+## g1-m15's change of 22:51, completed (night)
+
+- 22:51 to 23:01: root, framework and hub did not load; three new manifests were only on g1-m15.
+- 23:01:31 to 23:01:39: the coordinating session landed five files of g1-m15 (ac29453b, afbdf7f9, 526767e7, 55f6d6f0, 02def37a) and one `exclude` line in 🧰️framework/Cargo.toml.
+- 23:09:26 to 23:09:48: g1-m10 entered both new crates in the lists and sent root's lock.
+- 23:20:13: locks of framework and energy, by land-few-locks.py.
+- 23:16:25: the hub closed again by the old list (from g1-m15); 23:27:49: good list and new lock, by hub-rest.py, words of 23:25.

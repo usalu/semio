@@ -1,5 +1,6 @@
 /** ✊️ Marquee and press-and-move on a canvas that selects on click: one drag selects what the region holds, or selects and moves what was pressed; `d3-polygon` judges the region. */
 import { polygonContains } from "d3-polygon";
+import { DOMMatrix } from "@napi-rs/canvas";
 import { describe, expect, it } from "bun:test";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 import fixture from "../🧫️fixtures/✊️pick-drag/🔣️.json" with { type: "json" };
@@ -94,6 +95,29 @@ describe("a drag on a canvas that selects on click", () => {
       await new Promise((resolve) => setTimeout(resolve, 450));
       expect(drags).toEqual(burst.delta ? [{ action: "translateSelection", args: { ids: burst.selected, dx: burst.delta[0], dy: burst.delta[1], free: true } }] : []);
     });
+  }
+
+
+  for (const trial of fixture.nudgeReleases) {
+    it(trial.name, async () => {
+      const { session, drags } = mounted(trial.selected);
+      const position = new DOMMatrix();
+      try {
+        for (const step of trial.steps) {
+          if (step.down !== undefined) {
+            expect(session.nudgeKeyDown(step.down, step.large ?? false)).toBe(true);
+            position.translateSelf(...step.offset as [number, number]);
+          } else if (step.up !== undefined) {
+            session.nudgeKeyUp(step.up);
+          } else {
+            await new Promise(resolve => setTimeout(resolve, step.waitMs));
+            expect(drags).toHaveLength(step.commits!);
+          }
+        }
+        expect([position.e, position.f]).toEqual(trial.delta);
+        expect(drags).toEqual([{ action: "translateSelection", args: { ids: trial.selected, dx: position.e, dy: position.f, free: true } }]);
+      } finally { session.cancelGesture(); }
+    }, 7500);
   }
 
   it("drops a nudge burst on cancel and ignores other keys", async () => {

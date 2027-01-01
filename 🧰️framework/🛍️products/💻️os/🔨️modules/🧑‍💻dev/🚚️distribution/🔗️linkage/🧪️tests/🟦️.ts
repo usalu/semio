@@ -1,5 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import { build } from "esbuild";
+import { build as buildVite } from "vite";
 import Ajv2020 from "ajv/dist/2020";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -62,4 +63,19 @@ test("the browser linkage preflight reports a missing module inside its worker",
   const errors = await build({ absWorkingDir: root, entryPoints: [source], bundle: true, write: false, logLevel: "silent" }).then(() => [], error => (error.errors as { text: string }[]).map(row => row.text));
   expect(errors).toHaveLength(1);
   expect(errors[0]).toContain("./worker-dependency.ts");
+});
+
+test("the production entry excludes test-only imports exactly as the release Vite plugin does", async () => {
+  const entry = "src/production-entry.ts";
+  const { semioProductionTestBoundaryVitePlugin } = await import("../../../🔌️vite-plugins/🚧️production-test-boundary/🟦️.ts");
+  const oracle = await buildVite({ configFile: false, root, logLevel: "silent", plugins: [semioProductionTestBoundaryVitePlugin()], build: { write: false, lib: { entry: join(root, entry), formats: ["es"] } } });
+  expect(oracle).toHaveLength(1);
+  expect(await linkDistributionEntry({ workspace: root, entry, rendererRoot: root, renderer: "react" })).toEqual({ modules: 1, problems: [] });
+});
+
+test("the browser linkage preflight follows an imported Vite worker URL", async () => {
+  const entry = "src/worker-query-entry.ts";
+  const { missing } = fixture.worker;
+  await expect(buildVite({ configFile: false, root, logLevel: "silent", build: { write: false, lib: { entry: join(root, entry), formats: ["es"] } } })).rejects.toThrow("./worker-dependency.ts");
+  expect(await linkDistributionEntry({ workspace: root, entry, rendererRoot: root, renderer: "react" })).toEqual({ modules: 2, problems: [missing] });
 });

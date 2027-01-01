@@ -435,7 +435,16 @@ impl ArtifactEditor for WavEditor {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         registry.register(WavEditorExampleFactory::new(registry.controller_id()))?;
         registry.register(WavAudioFactory::new(registry.controller_id()))?;
-        editing::register_snapshot_edit_tool_factory::<Self>(registry)
+        editing::register_snapshot_edit_tool_factory::<Self>(registry)?;
+        let controller = registry.controller_id().to_string();
+        registry.register(semio_plugin::native_snapshot_export::NativeSnapshotPackExportFactory::<EditorApp<Self>>::new(&controller))
+    }
+    fn io() -> Option<semio_plugin::AppIo> { Some(snapshot_io()) }
+    fn build_media_export_job(request: &mut Option<semio_plugin::ArtifactMediaExportJobRequest<EditorApp<Self>>>, output: &mut Option<Box<dyn semio_plugin::ArtifactReservedJob + Send>>, construction: &mut semio_plugin::MediaConstruction, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+        if request.as_ref().is_some_and(|request| request.port != semio_plugin::native_snapshot_export::SNAPSHOT_PACK_PORT) {
+            return Err(semio_framework_value::ValueError::invariant("WAV media port has no producer").into());
+        }
+        semio_plugin::native_snapshot_export::NativeSnapshotPackExportJob::<EditorApp<Self>>::admit_original(request, output, construction, cx)
     }
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
@@ -551,6 +560,16 @@ impl editing::SnapshotEditingEditor for WavEditor {
     }
 }
 
+fn snapshot_io() -> semio_plugin::AppIo {
+    semio_plugin::AppIo {
+        artifact_schema: STDIO_WAV_DOCUMENT_SCHEMA.into(),
+        artifact_media_type: semio_framework::MediaType { class: semio_framework::MediaClass::Data, form: semio_framework::MediaForm::Value },
+        ports: vec![semio_plugin::native_snapshot_export::snapshot_pack_output_port()],
+        export_formats: Vec::new(), import_formats: Vec::new(),
+        artifact: semio_plugin::ArtifactPresentation { id: "data.audio".into(), name: "WAV".into(), dimension: "data".into(), component_kind: "audio".into() },
+    }
+}
+
 //#region 🔖️Manifest
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn create_wav_editor() -> semio_plugin::AppDefinition {
@@ -562,6 +581,9 @@ pub fn create_wav_editor() -> semio_plugin::AppDefinition {
         .window_kind_def(main::definition())
         .window_kind_def(editing::snapshot_details_window_definition()).window_kind_def(editing::snapshot_source_window_definition())
         .default_layout(edit::layout())
+        .io(snapshot_io())
+        .media_output(semio_plugin::native_snapshot_export::snapshot_pack_output_port())
+        .command(semio_plugin::native_snapshot_export::snapshot_pack_export_command("wav-snapshot.pack"))
         .command(semio_s_artifact_stdio_contract::set_active_example_command())
         .command_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))
         .action_destructive(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID)

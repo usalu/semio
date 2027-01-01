@@ -5,7 +5,7 @@ use crate::schema::snapshot::{validate_stock, Nest2dRectangle, Nest2dRefusal, Ne
 use protocol::{MutationKind, SemanticDescriptor};
 use semio_framework_value_derive::{FromValue, ToValue};
 
-/// 🪵️ Resizes stock only while its outline matches the shape seen at grab.
+/// 🪵️ Resizes the affected axes of rectangular stock while those axes match what was seen at grab.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[mutation_leaf(contract = ::protocol)]
@@ -17,15 +17,39 @@ pub struct ResizeStock {
 }
 
 impl ResizeStock {
-    /// 🧩️ Applies the outline while retaining concurrent changes to the other stock fields.
+    /// 🧩️ Applies changed axes while retaining unrelated stock edits.
     pub fn resized(&self, stock: &Nest2dStock) -> Result<Nest2dStock, Nest2dRefusal> {
-        if stock.id != self.id || !matches!(&stock.outline, Nest2dStockOutline::Rectangle(size) if size == &self.expected) {
-            return Err(Nest2dRefusal::new("mutation.conflict", "stock outline changed", "Materialkontur wurde geändert", &self.id));
+        self.resized_on(stock, stock)
+    }
+
+    /// 👁️ Overlays held axes on a preview, with conflicts checked against the authored stock.
+    pub fn resized_on(&self, authored: &Nest2dStock, displayed: &Nest2dStock) -> Result<Nest2dStock, Nest2dRefusal> {
+        let conflict = || Nest2dRefusal::new("mutation.conflict", "stock outline changed", "Materialkontur wurde geändert", &self.id);
+        let (Nest2dStockOutline::Rectangle(before), Nest2dStockOutline::Rectangle(visible)) = (&authored.outline, &displayed.outline) else {
+            return Err(conflict());
+        };
+        if authored.id != self.id || displayed.id != self.id { return Err(conflict()); }
+
+        let mut next = *visible;
+        if self.expected.width != self.rectangle.width {
+            if before.width != self.expected.width { return Err(conflict()); }
+            next.width = self.rectangle.width;
         }
-        let mut next = stock.clone();
-        next.outline = Nest2dStockOutline::Rectangle(self.rectangle.clone());
-        validate_stock(&next)?;
-        Ok(next)
+        if self.expected.height != self.rectangle.height {
+            if before.height != self.expected.height { return Err(conflict()); }
+            next.height = self.rectangle.height;
+        }
+        let mut resized = displayed.clone();
+        resized.outline = Nest2dStockOutline::Rectangle(next);
+        validate_stock(&resized)?;
+        Ok(resized)
+    }
+
+    /// ↩️ Captures an inverse across the actual axes changed against this head.
+    pub fn undo_at(&self, stock: &Nest2dStock) -> Option<Self> {
+        let next = self.resized(stock).ok()?;
+        let (Nest2dStockOutline::Rectangle(before), Nest2dStockOutline::Rectangle(after)) = (&stock.outline, next.outline) else { return None };
+        (*before != after).then(|| Self { id: self.id.clone(), expected: after, rectangle: *before })
     }
 }
 
@@ -53,9 +77,7 @@ where Op: protocol::ColdMutation<Nest2dSnapshot, ReferenceDiff = Nest2dDiff> + F
         crate::schema::mutations::support::outcome(base, successor(self, base))
     }
     fn inverse(&self, base: &Nest2dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        if self.expected == self.rectangle || !base.stock.iter().find(|row| row.id == self.id).is_some_and(|row| self.resized(row).is_ok()) {
-            return Ok(Vec::new());
-        }
-        Ok(vec![ResizeStock { id: self.id.clone(), expected: self.rectangle.clone(), rectangle: self.expected.clone() }.into()])
+        Ok(base.stock.iter().find(|row| row.id == self.id)
+            .and_then(|row| self.undo_at(row)).into_iter().map(Into::into).collect())
     }
 }

@@ -1,5 +1,5 @@
 /** 🖼️ A stored picture is its original file: header facts, admission, content keys, data URIs and one granted decode to upright pixels, cached per process; twin of `🦀️.rs`. */
-import {sha256Hex} from "@semio-tech/framework-hash";
+import {sha256Hex,Sha256Stream,hexLower} from "../../../../../../../../../../../🧰️framework/🔨️modules/🔏️hash/🟦️.ts";
 import {base64StandardDecode,base64StandardEncode} from "@semio-tech/framework/io/base64";
 import type {PixelImage} from "@semio-tech/framework/pixels/editing";
 import type {RetainedCloneGrant,RetainedCloneProgress} from "@semio-tech/value-ts/retained-clone/contract";
@@ -62,11 +62,63 @@ export function probePicture(bytes:Uint8Array):PictureInfo{
  return {mediaType:png?"image/png":"image/jpeg",width,height,orientation};
 }
 
+class ExifOrientationJob{
+ private readonly view:DataView;private little=false;private directory=0;private count=0;private at=0;private invalid=false;
+ constructor(private readonly bytes:Uint8Array,private readonly start:number,private readonly end:number){
+  this.view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);if(end>bytes.length||end-start<8){this.invalid=true;return;}const little=bytes[start]===0x49&&bytes[start+1]===0x49&&bytes[start+2]===42&&bytes[start+3]===0,big=bytes[start]===0x4d&&bytes[start+1]===0x4d&&bytes[start+2]===0&&bytes[start+3]===42;if(!little&&!big){this.invalid=true;return;}this.little=little;this.directory=this.view.getUint32(start+4,little);if(this.directory+2>end-start){this.invalid=true;return;}this.count=this.view.getUint16(start+this.directory,little);
+ }
+ advance():Orientation|undefined{if(this.invalid||this.at>=this.count)return 1;const at=this.start+this.directory+2+this.at++*12;if(at+2>this.end)return 1;const tag=this.view.getUint16(at,this.little);if(tag===0x0112&&at+10<=this.end&&this.view.getUint16(at+2,this.little)===3&&this.view.getUint32(at+4,this.little)===1){const value=this.view.getUint16(at+8,this.little);if(value>=1&&value<=8)return value as Orientation;}return undefined;}
+}
+
+/** 🖼️ Probes PNG dimensions and EXIF orientation one chunk or TIFF entry per turn. */
+export class PngInfoJob{
+ private readonly width:number;private readonly height:number;private readonly view:DataView;private at=8;private tiff:ExifOrientationJob|undefined;private info:PictureInfo|undefined;
+ constructor(private readonly bytes:Uint8Array){
+  if(bytes.length>PICTURE_FILE_LIMIT)fail("fileTooLarge");if(!starts(bytes,[0x89,0x50,0x4e,0x47,13,10,26,10]))fail("unreadable");
+  const [width,height]=pngExtent(bytes);if(width*height===0)fail("unreadable");if(width*height>PICTURE_PIXEL_LIMIT||Math.max(width,height)>16384)fail("tooManyPixels");this.width=width;this.height=height;this.view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ }
+ private finish(orientation:Orientation):boolean{const [width,height]=orientedSize(this.width,this.height,orientation);this.info={mediaType:"image/png",width,height,orientation};return true;}
+ advance():boolean{
+  if(this.info)return true;if(this.tiff){const orientation=this.tiff.advance();return orientation===undefined?false:this.finish(orientation);}
+  if(this.at+8>this.bytes.length)return this.finish(1);const end=this.at+8+this.view.getUint32(this.at);if(starts(this.bytes,[0x65,0x58,0x49,0x66],this.at+4)){this.tiff=new ExifOrientationJob(this.bytes,this.at+8,end);return false;}if(starts(this.bytes,[0x49,0x45,0x4e,0x44],this.at+4))return this.finish(1);this.at=end+4;return false;
+ }
+ result():PictureInfo{if(!this.info)throw Error("PNG metadata incomplete");return this.info;}
+}
+
+/** 📸️ Probes JPEG frame and EXIF orientation one marker or TIFF entry per turn. */
+export class JpegInfoJob{
+ private at=2;private frame=true;private width=0;private height=0;private colors:1|3=1;private tiff:ExifOrientationJob|undefined;private info:PictureInfo|undefined;
+ constructor(private readonly bytes:Uint8Array){if(bytes.length>PICTURE_FILE_LIMIT)fail("fileTooLarge");if(!starts(bytes,[255,216]))fail("unreadable");}
+ private finish(orientation:Orientation):boolean{const [width,height]=orientedSize(this.width,this.height,orientation);this.info={mediaType:"image/jpeg",width,height,orientation};return true;}
+ advance():boolean{
+  if(this.info)return true;if(this.tiff){const orientation=this.tiff.advance();return orientation===undefined?false:this.finish(orientation);}
+  const b=this.bytes,at=this.at;if(b[at]===255&&b[at+1]===255){this.at++;return false;}const marker=b[at+1];if(b[at]!==255||marker===undefined){if(this.frame)fail("unreadable");return this.finish(1);}if(marker===1||marker>=208&&marker<=216){this.at+=2;return false;}
+  if(this.frame&&marker>=192&&marker<=207&&marker!==196&&marker!==200&&marker!==204){if(marker>194||b[at+4]!==8||(b[at+9]!==1&&b[at+9]!==3))fail("variant");if(at+9>b.length)fail("unreadable");this.width=b[at+7]!*256+b[at+8]!;this.height=b[at+5]!*256+b[at+6]!;this.colors=b[at+9] as 1|3;if(this.width*this.height===0)fail("unreadable");if(this.width*this.height>PICTURE_PIXEL_LIMIT||Math.max(this.width,this.height)>16384)fail("tooManyPixels");this.frame=false;this.at=2;return false;}
+  if(marker===217||marker===218){if(this.frame)fail("unreadable");return this.finish(1);}if(at+4>b.length){if(this.frame)fail("unreadable");return this.finish(1);}const length=b[at+2]!*256+b[at+3]!;if(!this.frame){if(length<2||at+2+length>b.length)return this.finish(1);if(marker===225&&length>=8&&starts(b,[69,120,105,102,0,0],at+4)){this.tiff=new ExifOrientationJob(b,at+10,at+2+length);return false;}}this.at+=2+length;return false;
+ }
+ result():PictureInfo{if(!this.info)throw Error("JPEG metadata incomplete");return this.info;}
+ frameInfo():{width:number;height:number;colors:1|3}{if(!this.info)throw Error("JPEG metadata incomplete");return {width:this.width,height:this.height,colors:this.colors};}
+}
+
 /** 🌐️ The original file as a data URI, without re-encoding. */
 export function pictureDataUri(asset:DrawingImageAsset):string{return `data:${asset.mediaType};base64,${asset.source.data}`;}
 
 /** 🧾️ The stored hash of a picture file, computed once when it is admitted. */
 export function pictureContentHash(bytes:Uint8Array):string{return sha256Hex(bytes);}
+
+/** 🧾️ Verifies the actual encoded source in bounded chunks before content-key sharing. */
+export class PictureIdentityJob {
+ private readonly hash=new Sha256Stream();private at=0;private done=false;
+ constructor(private readonly data:string,private readonly expected:string){
+  if(!/^[0-9a-f]{64}$/.test(expected)||!data.length||data.length%4!==0||data.length>Math.ceil(PICTURE_FILE_LIMIT/3)*4)fail("unreadable");
+ }
+ nextCopyBytes():number{return this.at<this.data.length?Math.min(256,this.data.length-this.at):32;}
+ advance():boolean{
+  if(this.done)return true;
+  if(this.at<this.data.length){const end=Math.min(this.at+256,this.data.length),part=this.data.slice(this.at,end);if(end<this.data.length&&part.includes("="))fail("unreadable");let bytes:Uint8Array;try{bytes=base64StandardDecode(part)}catch{return fail("unreadable")}this.hash.update(bytes);this.at=end;return false;}
+  if(hexLower(this.hash.digest())!==this.expected)fail("unreadable");this.done=true;return true;
+ }
+}
 
 /** 🔑️ The content key of one stored picture, parsed from the stored hash; nothing is hashed. */
 export function pictureKey(asset:DrawingImageAsset):Uint8Array{
@@ -74,18 +126,9 @@ export function pictureKey(asset:DrawingImageAsset):Uint8Array{
 }
 
 const keyText=(key:Uint8Array)=>Array.from(key,byte=>byte.toString(16).padStart(2,"0")).join("");
-const originals=new Map<string,WeakRef<Uint8Array>>();
-
-/** 📄️ The original file as one shared copy per content in this process: whoever holds it shares the handle, never the bytes. */
+/** 📄️ Decodes this asset’s actual source without trusting its claimed content key. */
 export function pictureOriginal(asset:DrawingImageAsset):Uint8Array{
- const key=keyText(pictureKey(asset));
- for(const [known,handle] of originals)if(!handle.deref())originals.delete(known);
- const held=originals.get(key)?.deref();
- if(held)return held;
- let bytes:Uint8Array;
- try{bytes=base64StandardDecode(asset.source.data);}catch{return fail("unreadable");}
- originals.set(key,new WeakRef(bytes));
- return bytes;
+ try{return base64StandardDecode(asset.source.data);}catch{return fail("unreadable");}
 }
 
 const PNG_END=[0,0,0,0,0x49,0x45,0x4e,0x44,0xae,0x42,0x60,0x82],JPEG_END=[0xff,0xd9];
@@ -237,9 +280,9 @@ const nothing=():RetainedCloneProgress=>({copiedItems:0,copiedBytes:0,retainedCa
 export class AssetPixelsJob{
  private readonly key:Uint8Array;private readonly longestSide:number|undefined;private readonly orientation:Orientation;
  private png:PngDecodeJob|undefined;private jpeg:JpegDecodeJob|undefined;private image:PixelImage|undefined;private output:PixelImage|undefined;private resultImage:PixelImage|undefined;
- private extent={width:0,height:0};private at=0;private phase=0;private cancelled=false;
- constructor(asset:DrawingImageAsset,longestSide?:number){
-  const data=pictureOriginal(asset),info=probePicture(data);
+ private extent={width:0,height:0};private at=0;private sampleX=0;private sampleY=0;private sum=[0,0,0,0];private phase=0;private cancelled=false;private readonly shared:boolean;
+ constructor(asset:DrawingImageAsset,longestSide?:number,verifiedBytes?:Uint8Array,providedInfo?:PictureInfo){
+  const data=verifiedBytes??pictureOriginal(asset),info=providedInfo??probePicture(data);this.shared=verifiedBytes===undefined;
   this.key=pictureKey(asset);this.longestSide=longestSide;this.orientation=info.orientation;
   this.decoding(()=>{
    if(info.mediaType==="image/png"){this.png=new PngDecodeJob({data,maxPixels:PICTURE_PIXEL_LIMIT,maxBytes:PICTURE_FILE_LIMIT,maxChunks:65_536});return;}
@@ -252,83 +295,51 @@ export class AssetPixelsJob{
   try{return run();}catch(error){return fail(error instanceof Error&&error.message.startsWith("Unsupported JPEG")?"variant":"unreadable");}
  }
  private copyDemand():number{
-  switch(this.phase){
-   case 0:return this.decoding(()=>this.jpeg?this.jpeg.nextCopyBytes():this.png!.nextCopyByteDemand());
-   case 1:return this.jpeg?24:32;
-   case 2:return 32;
-   case 3:return 20;
-   default:return 0;
-  }
+  switch(this.phase){case 0:return this.decoding(()=>this.jpeg?this.jpeg.nextCopyBytes():this.png!.nextCopyByteDemand());case 1:return this.jpeg?24:32;case 3:return 32;case 4:return 20;default:return 0;}
  }
- private capacityDemand():number{
-  if(this.phase===0)return this.decoding(()=>this.jpeg?this.jpeg.nextCapacityBytes():this.png!.nextCapacityByteDemand());
-  return this.phase===2?this.extent.width*this.extent.height*4:0;
- }
+ private capacityDemand():number{if(this.phase===0)return this.decoding(()=>this.jpeg?this.jpeg.nextCapacityBytes():this.png!.nextCapacityByteDemand());return this.phase===3?this.extent.width*this.extent.height*4:0;}
+ private releaseDemand():number{return this.phase===2?(this.jpeg?.nextRetireBytes()??this.png!.nextRetireBytes()):this.phase===5?this.image!.pixels.byteLength:0;}
+ /** 🎟️ The next decoder or resampling transition before it executes. */
+ nextDemand():{copyBytes:number;capacityBytes:number;releaseBytes:number;depth:number}{return {copyBytes:this.copyDemand(),capacityBytes:this.capacityDemand(),releaseBytes:this.releaseDemand(),depth:1};}
  private step(grant:RetainedCloneGrant):RetainedCloneProgress{
-  const one={...nothing(),copiedItems:1,copiedBytes:20};
-  switch(this.phase){
-   case 0:{
-    const {progress,receipt}=this.decoding(()=>this.jpeg?this.jpeg.advance(grant):this.png!.advance(grant));
-    if(progress.done)this.phase=1;
-    return receipt;
-   }
-   case 1:{
-    const taken=this.decoding(()=>{
-     if(this.jpeg){const handoff=this.jpeg.takeResult(grant);return handoff&&{image:handoff.image,receipt:handoff.receipt};}
-     const handoff=this.png!.takeResult(grant);return handoff&&{image:handoff.value,receipt:handoff.receipt};
-    });
-    if(!taken)return nothing();
-    this.image=taken.image;this.jpeg=undefined;this.png=undefined;
-    const [width,height]=orientedSize(taken.image.width,taken.image.height,this.orientation);
-    this.extent=target(width,height,this.longestSide);this.phase=2;
-    return taken.receipt;
-   }
-   case 2:{
-    this.output={...this.extent,pixels:new Uint8Array(this.extent.width*this.extent.height*4)};
-    this.phase=3;
-    return {...one,copiedBytes:32,retainedCapacityBytes:this.output.pixels.length};
-   }
-   case 3:{this.pixel();return one;}
+  const one={...nothing(),copiedItems:1,copiedBytes:20};switch(this.phase){
+   case 0:{const {progress,receipt}=this.decoding(()=>this.jpeg?this.jpeg.advance(grant):this.png!.advance(grant));if(progress.done)this.phase=1;return receipt;}
+   case 1:{const taken=this.decoding(()=>{if(this.jpeg){const handoff=this.jpeg.takeResult(grant);return handoff&&{image:handoff.image,receipt:handoff.receipt};}const handoff=this.png!.takeResult(grant);return handoff&&{image:handoff.value,receipt:handoff.receipt};});if(!taken)return nothing();this.image=taken.image;const [width,height]=orientedSize(taken.image.width,taken.image.height,this.orientation);this.extent=target(width,height,this.longestSide);this.phase=2;return taken.receipt;}
+   case 2:{const retired=this.jpeg?this.jpeg.retire(grant):this.png!.retire(grant);if(retired.done){this.jpeg=undefined;this.png=undefined;this.phase=3;}return retired.receipt;}
+   case 3:this.output={...this.extent,pixels:new Uint8Array(this.extent.width*this.extent.height*4)};this.phase=4;return {...one,copiedBytes:32,retainedCapacityBytes:this.output.pixels.length};
+   case 4:this.pixel();return one;
+   case 5:{const released=this.image!.pixels.byteLength;this.image=undefined;this.resultImage=this.output;this.output=undefined;if(this.shared)keep(this.key,this.longestSide,this.resultImage!);this.phase=6;return {...one,copiedBytes:0,releasedBytes:released};}
    default:return nothing();
   }
  }
  private pixel():void{
-  const image=this.image!,output=this.output!;
-  const [uprightWidth,uprightHeight]=orientedSize(image.width,image.height,this.orientation);
-  const column=this.at%output.width,row=Math.floor(this.at/output.width);
-  const left=Math.floor(column*uprightWidth/output.width),right=Math.floor((column+1)*uprightWidth/output.width);
-  const top=Math.floor(row*uprightHeight/output.height),bottom=Math.floor((row+1)*uprightHeight/output.height);
-  const stored=(x:number,y:number)=>{const [sx,sy]=orientedSource(image.width,image.height,this.orientation,x,y);return (sy*image.width+sx)*4;};
-  const count=(right-left)*(bottom-top);
-  if(count===1){const from=stored(left,top);output.pixels.set(image.pixels.subarray(from,from+4),this.at*4);}
-  else{
-   const sum=[0,0,0,0];
-   for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
-    const from=stored(x,y),alpha=image.pixels[from+3]!;
-    for(let channel=0;channel<3;channel++)sum[channel]!+=image.pixels[from+channel]!*alpha;
-    sum[3]!+=alpha;
-   }
-   const alpha=sum[3]!;
-   for(let channel=0;channel<3;channel++)output.pixels[this.at*4+channel]=alpha===0?0:Math.floor((sum[channel]!+Math.floor(alpha/2))/alpha);
-   output.pixels[this.at*4+3]=Math.floor((alpha+Math.floor(count/2))/count);
-  }
-  if(++this.at===output.width*output.height){keep(this.key,this.longestSide,output);this.resultImage=output;this.image=undefined;this.output=undefined;this.phase=4;}
+  const image=this.image!,output=this.output!,[uprightWidth,uprightHeight]=orientedSize(image.width,image.height,this.orientation),column=this.at%output.width,row=Math.floor(this.at/output.width),left=Math.floor(column*uprightWidth/output.width),right=Math.floor((column+1)*uprightWidth/output.width),top=Math.floor(row*uprightHeight/output.height),bottom=Math.floor((row+1)*uprightHeight/output.height),count=(right-left)*(bottom-top),[sx,sy]=orientedSource(image.width,image.height,this.orientation,left+this.sampleX,top+this.sampleY),from=(sy*image.width+sx)*4,alpha=image.pixels[from+3]!;
+  if(count===1)output.pixels.set(image.pixels.subarray(from,from+4),this.at*4);else{for(let channel=0;channel<3;channel++)this.sum[channel]!+=image.pixels[from+channel]!*alpha;this.sum[3]!+=alpha;}
+  if(++this.sampleX<right-left)return;this.sampleX=0;if(++this.sampleY<bottom-top)return;this.sampleY=0;if(count!==1){const total=this.sum[3]!;for(let channel=0;channel<3;channel++)output.pixels[this.at*4+channel]=total===0?0:Math.floor((this.sum[channel]!+Math.floor(total/2))/total);output.pixels[this.at*4+3]=Math.floor((total+Math.floor(count/2))/count);this.sum.fill(0);}
+  if(++this.at===output.width*output.height)this.phase=5;
  }
  /** 👣️ Runs as many units as the grant admits. */
  advance(grant:RetainedCloneGrant):{progress:PixelsProgress;receipt:RetainedCloneProgress}{
   if(this.cancelled)fail("unreadable");
   const receipt=nothing();
-  for(let unit=0;unit<grant.maximumItems&&this.phase!==4;unit++){
-   const copy=this.copyDemand(),capacity=this.capacityDemand();
-   if(grant.maximumDepth<1||copy>grant.maximumCopyBytes-receipt.copiedBytes||capacity>grant.maximumCapacityBytes-receipt.retainedCapacityBytes)break;
+  for(let unit=0;unit<grant.maximumItems&&this.phase!==6;unit++){
+   const copy=this.copyDemand(),capacity=this.capacityDemand(),release=this.releaseDemand();
+   if(grant.maximumDepth<1||copy>grant.maximumCopyBytes-receipt.copiedBytes||capacity>grant.maximumCapacityBytes-receipt.retainedCapacityBytes||release>grant.maximumReleaseBytes-receipt.releasedBytes)break;
    const step=this.step({maximumItems:1,maximumCopyBytes:copy,maximumCapacityBytes:grant.maximumCapacityBytes-receipt.retainedCapacityBytes,maximumReleaseBytes:grant.maximumReleaseBytes-receipt.releasedBytes,maximumDepth:grant.maximumDepth});
    if(step.copiedItems===0)break;
    receipt.copiedItems+=step.copiedItems;receipt.copiedBytes+=step.copiedBytes;receipt.retainedCapacityBytes+=step.retainedCapacityBytes;receipt.releasedBytes+=step.releasedBytes;
   }
-  return {progress:{completed:this.at,total:this.extent.width*this.extent.height,done:this.phase===4},receipt};
+  return {progress:{completed:this.at,total:this.extent.width*this.extent.height,done:this.phase===6},receipt};
  }
  /** 🏁️ The upright pixels once the job is done. */
- result():PixelImage|undefined{return this.phase===4?this.resultImage:undefined;}
+ result():PixelImage|undefined{return this.phase===6?this.resultImage:undefined;}
+ /** 🧹️ The next private allocation to release after cancellation or use. */
+ nextRetireBytes():number{return this.jpeg?.nextRetireBytes()??this.png?.nextRetireBytes()??this.image?.pixels.byteLength??this.output?.pixels.byteLength??this.resultImage?.pixels.byteLength??0;}
+ /** 🧹️ Retires the decoder and each private pixel buffer under the supplied grant. */
+ retire(grant:RetainedCloneGrant):{done:boolean;receipt:RetainedCloneProgress}{
+  this.cancelled=true;if(this.jpeg||this.png){const result=this.jpeg?this.jpeg.retire(grant):this.png!.retire(grant);if(result.done){this.jpeg=undefined;this.png=undefined;}return {done:false,receipt:result.receipt};}
+  const bytes=this.nextRetireBytes(),receipt=nothing();if(!grant.maximumItems||!grant.maximumDepth||grant.maximumReleaseBytes<bytes)return {done:false,receipt};if(this.image)this.image=undefined;else if(this.output)this.output=undefined;else if(this.resultImage)this.resultImage=undefined;else return {done:true,receipt};receipt.copiedItems=1;receipt.releasedBytes=bytes;return {done:false,receipt};
+ }
  /** 🛑️ Drops the retained decoder and pixels; a later advance is refused. */
  cancel():void{this.cancelled=true;this.jpeg?.cancel();this.png?.cancel();this.jpeg=undefined;this.png=undefined;this.image=undefined;this.output=undefined;this.resultImage=undefined;}
 }

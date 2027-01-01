@@ -20,22 +20,40 @@ const part = async (name, run) => {
   try { await run(context); } catch (error) { check(name, false, String(error)); } finally { await close(); }
 };
 await part("language", async (context) => {
-  const page = await context.newPage();
-  for (const [language, map, labels] of [
-    ["Deutsch", /Karte/, [/\bAnsicht\b/, /\bBefehl\b/]],
-    ["English", /\bMap\b/, [/\bView\b/, /\bCommand\b/]],
+  for (const [language, locale, labels, routes] of [
+    ["Deutsch", "de", [/\bAnsicht\b/, /\bBefehl\b/], [["Karte", "map", "Karte"], ["Gelände", "terrain", "Geländeansicht", "Wasserstand"]]],
+    ["English", "en", [/\bView\b/, /\bCommand\b/], [["Map", "map", "Map"], ["Terrain", "terrain", "Terrain view", "Water level"]]],
   ]) {
-    await page.goto(`${origin}/`);
-    const choice = page.getByRole("button", { name: language, exact: true });
-    await choice.click();
-    check(`${language}: the start page marks the language selected`, await choice.getAttribute("aria-pressed") === "true");
-    await page.getByRole("link", { name: map }).click();
-    await ready(page);
-    const matches = (content) => labels.every((label) => label.test(content));
-    check(`${language}: the start-page language reaches the app`, ...(await until(page, matches)));
-    await page.reload();
-    await ready(page);
-    check(`${language}: the app keeps its language after reload`, ...(await until(page, matches)));
+    const landing = await context.newPage();
+    try {
+      await landing.goto(`${origin}/`);
+      await landing.getByRole("button", { name: language, exact: true }).click();
+      await landing.reload();
+      check(`${language}: the landing choice survives reload`, await landing.getByRole("button", { name: language, exact: true }).getAttribute("aria-pressed") === "true" && await landing.locator("html").getAttribute("lang") === locale);
+    } catch (error) { check(`${language}: landing`, false, String(error)); } finally { await landing.close(); }
+    for (const [link, route, drawing, water] of routes) {
+      const page = await context.newPage();
+      try {
+        await page.goto(`${origin}/`);
+        check(`${language}: landing retains the choice before ${route}`, await page.getByRole("button", { name: language, exact: true }).getAttribute("aria-pressed") === "true");
+        await page.getByRole("link", { name: link, exact: true }).click();
+        const verify = async (stage) => {
+          await ready(page);
+          check(`${language} ${route}: shell language ${stage}`, ...(await until(page, (content) => labels.every((label) => label.test(content)))));
+          const surface = route === "map" ? page.locator("canvas[role=application]:visible") : page.getByRole("group", { name: drawing, exact: true });
+          check(`${language} ${route}: localized drawing ${stage}`, route === "map" ? await surface.count() === 1 && await surface.getAttribute("aria-label") === drawing : await surface.count() === 1 && await surface.isVisible());
+          if (water) {
+            const control = page.locator('[data-slot="terrain-water-control"] input[type=checkbox]');
+            await control.waitFor({ state: "attached", timeout: 15000 });
+            if (!(await control.isVisible())) await control.locator("xpath=ancestor::details[1]/summary").click();
+            check(`${language} ${route}: localized water control ${stage}`, await page.getByRole("checkbox", { name: water, exact: true }).count() === 1 && await control.isVisible());
+          }
+        };
+        await verify("on entry");
+        await page.reload();
+        await verify("after reload");
+      } catch (error) { check(`${language} ${route}: language route`, false, String(error)); } finally { await page.close(); }
+    }
   }
 });
 await part("blocked", async (context) => {
@@ -50,43 +68,73 @@ await part("blocked", async (context) => {
 });
 await part("tabs", async (context) => {
   const first = await context.newPage();
+  const waitState = async (page, wanted, timeout = 45000) => {
+    try { await page.waitForFunction((value) => document.querySelector("[data-semio-save-state]")?.getAttribute("data-semio-save-state") === value, wanted, { timeout }); return true; }
+    catch { return false; }
+  };
+  const requireCheck = (name, passed, seen = "") => { check(name, passed, seen); if (!passed) throw new Error(name); };
+  const all = async (page) => { await page.bringToFront(); for (let turn = 0; turn < 8; turn++) { await page.keyboard.press("ControlOrMeta+a"); await page.waitForTimeout(1200); const found = /\\b(\\d+) features selected/.exec(await text(page)); if (found) return Number(found[1]); } return NaN; };
+  const holds = async (page, wanted) => { for (let turn = 0; turn < 4; turn++) if (await all(page) === wanted) return true; return false; };
+  const takeover = async (page) => {
+    await page.bringToFront();
+    await page.getByRole("menubar", { name: "Menu bar" }).getByRole("menuitem", { name: "File", exact: true }).click();
+    await page.getByRole("menuitem", { name: /^Edit here/ }).click();
+    await ready(page);
+  };
+  const locks = (page) => page.evaluate(async () => navigator.locks ? await navigator.locks.query() : null);
   await first.goto(`${origin}/map/`);
   await ready(first);
-  await drop(first, "two.geojson", points("A", "B"));
-  check("the first tab saves", ...(await until(first, (now) => now.includes("Saved in this browser"))));
-  await first.evaluate(() => { sessionStorage.setItem("flash", ""); });
+  await drop(first, "three.geojson", points("A", "B", "C"));
+  requireCheck("the first writer imports all three features", await holds(first, 308), await text(first));
+  requireCheck("the first writer saves its import", await waitState(first, "saved"), await text(first));
   await first.addInitScript(() => { const look = () => { if (/could not be opened/.test(document.body?.innerText ?? "")) globalThis.flashed = true; requestAnimationFrame(look); }; look(); });
   await first.reload();
   await ready(first);
-  check("a reload tells no failure", !(await first.evaluate(() => globalThis.flashed === true)));
-  const all = async (page) => { await page.bringToFront(); for (let turn = 0; turn < 8; turn++) { await page.keyboard.press("ControlOrMeta+a"); await page.waitForTimeout(1200); const found = /\b(\d+) features selected/.exec(await text(page)); if (found) return Number(found[1]); } return NaN; };
-  const holds = async (page, wanted) => { for (let turn = 0; turn < 4; turn++) if (await all(page) === wanted) return true; return false; };
-  const before = await all(first);
+  requireCheck("a reload tells no failure", !(await first.evaluate(() => globalThis.flashed === true)));
+  requireCheck("the first import survives reload", await holds(first, 308), await text(first));
+  requireCheck("the first tab is the writer", await waitState(first, "saved"), await text(first));
+
   const second = await context.newPage();
   await second.goto(`${origin}/map/`);
   await ready(second);
-  await drop(second, "more.geojson", points("C", "D", "E"));
-  check("the second tab shows its edit", await holds(second, before + 3), await text(second));
-  await second.waitForTimeout(4000);
-  check("the second tab tells no false loss", !/are not saved/.test(await text(second)), await text(second));
-  await first.bringToFront();
-  check("the first tab shows it too", await holds(first, before + 3));
-  await second.bringToFront();
-  await drop(second, "last.geojson", points("F"));
-  await second.waitForTimeout(250);
+  requireCheck("the second tab opens the same saved features", await holds(second, 308), await text(second));
+  requireCheck("the second tab reports that another tab saves", await waitState(second, "browser-follower"), await text(second));
+  console.log("locks before live takeover", JSON.stringify(await locks(second)));
+  await takeover(second);
+  requireCheck("the second tab becomes writer while the first is open", await waitState(second, "saved"), await text(second));
+  requireCheck("the former writer becomes a follower", await waitState(first, "browser-follower"), await text(first));
+  requireCheck("live takeover preserves the original import", await holds(second, 308), await text(second));
+  await drop(first, "refused.geojson", points("refused"));
+  check("the former writer cannot change the document", await holds(first, 308) && await holds(second, 308), await text(first));
+  await drop(second, "more.geojson", points("D", "E"));
+  requireCheck("the elected writer applies both edits", await holds(second, 310), await text(second));
+  requireCheck("the elected writer saves both edits", await waitState(second, "saved"), await text(second));
+  check("the follower sees the saved edits", await holds(first, 310), await text(first));
+  check("the follower reports no false loss", !/are not saved|could not be opened/i.test(await text(first)), await text(first));
+
+  const beforeClose = await locks(first);
+  console.log("locks before writer close", JSON.stringify(beforeClose));
   await second.close();
-  await first.waitForTimeout(4000);
-  const kept = await all(first);
-  check("a tab closed right after an edit loses at most that edit", kept === before + 4 || kept === before + 3, kept);
+  const held = beforeClose?.held?.filter((lock) => lock.mode === "exclusive" && /semio.*:/.test(lock.name)).map((lock) => lock.name) ?? [];
+  if (held.length) {
+    try { await first.waitForFunction(async (names) => { const current = await navigator.locks.query(); return names.every((name) => !(current.held ?? []).some((lock) => lock.name === name)); }, held, { timeout: 15000 }); }
+    catch { check("the closed writer releases its document lock", false, await locks(first)); }
+  }
+  console.log("locks after writer close", JSON.stringify(await locks(first)));
+  requireCheck("the remaining tab stays a follower until takeover", await waitState(first, "browser-follower"), await text(first));
+  await takeover(first);
+  requireCheck("the remaining tab becomes writer after close", await waitState(first, "saved"), await text(first));
+  requireCheck("takeover after close preserves every saved feature", await holds(first, 310), await text(first));
+  await drop(first, "last.geojson", points("F"));
+  requireCheck("the new writer applies its edit", await holds(first, 311), await text(first));
+  requireCheck("the new writer saves its edit", await waitState(first, "saved"), await text(first));
   await first.close();
+
   const third = await context.newPage();
   await third.goto(`${origin}/map/`);
   await ready(third);
-  check("the document opens again", await holds(third, kept), await text(third));
-  check("it can still be saved", !/Not saved yet|cannot be saved|not saved/.test(await text(third)), (await text(third)).slice(-300));
-  await drop(third, "again.geojson", points("G"));
-  await third.waitForTimeout(3000);
-  check("and takes another edit", await holds(third, kept + 1));
+  requireCheck("reopen retains exactly all six imported features", await holds(third, 311), await text(third));
+  check("the reopened document can be saved", await waitState(third, "saved"), await text(third));
   if (shots) await third.screenshot({ path: `${shots}/shell-tabs.jpg`, type: "jpeg", quality: 60 });
 });
 const rows = (page) => page.evaluate(async () => {
@@ -151,6 +199,35 @@ await part("chrome", async (context) => {
     await page.waitForTimeout(700);
     check(`${name} gives it back on Escape`, await page.evaluate((wanted) => new RegExp(`^${wanted}`).test(document.activeElement?.ariaLabel ?? document.activeElement?.textContent ?? ""), name), await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 200)));
   }
+  const file = page.getByRole("menubar", { name: "Menu bar" }).getByRole("menuitem", { name: "File", exact: true });
+  await file.press("Enter");
+  const fileMenu = page.getByRole("menu", { name: "File", exact: true });
+  await fileMenu.waitFor({ state: "visible" });
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.waitForFunction(() => /Documents in this browser/.test(document.activeElement?.textContent ?? ""));
+  await page.keyboard.press("Enter");
+  const library = page.getByRole("region", { name: "Documents in this browser", exact: true });
+  await library.waitFor({ state: "visible" });
+  const control = (prefix) => page.waitForFunction((name) =>
+    document.activeElement?.closest("[data-semio-document-library]") && document.activeElement?.ariaLabel?.startsWith(name),
+  prefix);
+  await control("Open ");
+  await page.keyboard.press("ArrowRight");
+  await control("Rename ");
+  await page.keyboard.press("ArrowLeft");
+  await control("Open ");
+  await page.keyboard.press("F2");
+  await library.getByRole("textbox", { name: "Name", exact: true }).waitFor({ state: "visible" });
+  await page.keyboard.press("Escape");
+  await control("Rename ");
+  await page.keyboard.press("Escape");
+  await library.waitFor({ state: "hidden" });
+  const fileId = await file.getAttribute("id");
+  await page.waitForFunction((id) => document.activeElement?.id === id, fileId);
+  check("document library gives visible keyboard focus back to File", await file.evaluate((element) => element.matches(":focus-visible")));
+
   await page.mouse.click(640, 400);
   await page.keyboard.press("Escape");
   check("the drawing still has its keys", await count(page, 305));

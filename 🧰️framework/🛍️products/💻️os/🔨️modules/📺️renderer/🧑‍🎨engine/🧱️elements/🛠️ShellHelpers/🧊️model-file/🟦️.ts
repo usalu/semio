@@ -7,7 +7,7 @@ import { resolveObjMaterialsV1 } from "./🔄️conversion/🖌️obj-materials.
 import { MAXIMUM_OBJ_SET_BYTES } from "./🔄️conversion/📎️obj-source.ts";
 import { statedPictureSizeV1 } from "../📐️picture-limit/📄️header/🟦️.ts";
 import { MAX_IMAGE_PIXELS, MAX_IMAGE_SIDE } from "../../../../../../../../🔨️modules/🔲️pixels/✍️editing/🟦️.ts";
-import { readBlobBytesBoundedV1 } from "../🔩️plumbing/📥️downloads-and-file-requests/📖️bounded-blob.ts";
+import { awaitAbortableFileWorkV1, readBlobBytesBoundedV1 } from "../🔩️plumbing/📥️downloads-and-file-requests/📖️bounded-blob.ts";
 import { writeGlbBlob } from "../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-blob.ts";
 import { GLB_BREP_SOURCE_EXTENSION, MAX_BREP_SOURCE_BYTES, MAX_BREP_SOURCE_PREFIX_BYTES, brepAttachmentIndex, brepRawBufferView, isBrepSourceCarrier } from "../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachments.ts";
 import { BREP_ASSEMBLY_EXTENSION } from "../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-assembly.ts";
@@ -338,14 +338,21 @@ export async function modelSelectionV1(files: readonly File[], above: number, ma
   const oversized = [{ name: first.name, refusal: MODEL_FILE_REFUSED_SCHEME + "too-large" }];
   if (files.length > MAXIMUM_MODEL_SELECTION_FILES || (files.length > 1 && files.reduce((total, file) => total + file.size, 0) > maximumBytes)) return oversized;
 
-  if (formats.obj && (files.some(file => /\.mtl$/iu.test(file.name)) ||
-      (files.some(file => /\.obj$/iu.test(file.name)) && !files.some(file => /\.gltf$/iu.test(file.name)) && files.some(isObjFileSetCompanionV1)))) {
-    return modelObjFileSetV1(files, maximumBytes, control);
+  const objFiles = files.filter(file => /\.obj$/iu.test(file.name));
+  const gltfFiles = files.filter(file => /\.gltf$/iu.test(file.name));
+  const objCompanions = files.filter(isObjFileSetCompanionV1);
+  const hasMtl = files.some(file => /\.mtl$/iu.test(file.name));
+  if (formats.obj && objFiles.length > 0 && gltfFiles.length > 0 && objCompanions.length > 0) {
+    return [{ name: objFiles[0]!.name, refusal: MODEL_FILE_REFUSED_SCHEME + "malformed" }];
   }
-  if (!formats.gltf) return modelFilesV1(files, above, maximumBytes, control);
-  const companions = new Set(files.filter(isModelFileSetCompanionV1));
-  const models = files.filter((file) => !companions.has(file));
-  const primaries = companions.size === 0 ? [] : models.filter((file) => /\.gltf$/iu.test(file.name));
+  const objSet = formats.obj && (hasMtl || (objFiles.length > 0 && gltfFiles.length === 0 && objCompanions.length > 0));
+  if (objSet && (objFiles.length !== 1 || files.some(file => !/\.(?:obj|mtl|png|jpe?g|glb|stl|ply)$/iu.test(file.name)))) {
+    return [{ name: objFiles[0]?.name ?? first.name, refusal: MODEL_FILE_REFUSED_SCHEME + "malformed" }];
+  }
+  if (!objSet && !formats.gltf) return modelFilesV1(files, above, maximumBytes, control);
+  const companions = new Set(objSet ? objCompanions : files.filter(isModelFileSetCompanionV1));
+  const models = files.filter(file => !companions.has(file));
+  const primaries = objSet ? objFiles : companions.size === 0 ? [] : models.filter(file => /\.gltf$/iu.test(file.name));
   if (companions.size > 0 && primaries.length !== 1) return [{ name: primaries[0]?.name ?? first.name, refusal: MODEL_FILE_REFUSED_SCHEME + "malformed" }];
   const output: ModelFileV1[] = [];
   let normalizedBytes = 0;
@@ -353,7 +360,7 @@ export async function modelSelectionV1(files: readonly File[], above: number, ma
     control.signal.throwIfAborted();
     const progress: Control = { signal: control.signal, progress: (completed, total) => control.progress(index * total + completed, models.length * total), preview: control.preview };
     const result = file === primaries[0]
-      ? (await modelFileSetV1([file, ...companions], maximumBytes, progress))[0]!
+      ? (await (objSet ? modelObjFileSetV1([file, ...companions], maximumBytes, progress) : modelFileSetV1([file, ...companions], maximumBytes, progress)))[0]!
       : await modelFileV1(file, above, maximumBytes, progress);
     if ("file" in result) normalizedBytes += result.file.size;
     if (files.length > 1 && normalizedBytes > maximumBytes) return oversized;
@@ -370,14 +377,18 @@ export async function modelFileSetV1(files: readonly File[], maximumBytes: numbe
   const name = primary[0]?.name ?? files[0]?.name ?? "model.gltf";
   try {
     if (primary.length !== 1) throw new ModelFault("malformed");
-    if (files.length > MAXIMUM_MODEL_SELECTION_FILES || files.reduce((total, file) => total + file.size + file.name.length, 0) > maximumBytes) throw new ModelFault("too-large");
+    if (files.length > MAXIMUM_MODEL_SELECTION_FILES) throw new ModelFault("too-large");
+    const selection = files.map(file => ({ file, path: file.webkitRelativePath || file.name }));
+    const inputBytes = files.reduce((total, file) => total + file.size, 0);
+    const utf8 = new TextEncoder();
+    if (inputBytes + selection.reduce((total, { path }) => total + utf8.encode(path).byteLength, 0) > maximumBytes) throw new ModelFault("too-large");
     const resources: { name: string; bytes: Uint8Array }[] = [];
-    const totalBytes = Math.max(1, files.reduce((total, file) => total + file.size, 0));
+    const totalBytes = Math.max(1, inputBytes);
     let readBytes = 0;
-    for (const file of files) {
+    for (const { file, path } of selection) {
       control.signal.throwIfAborted();
       const bytes = await readBlobBytesBoundedV1(file, { signal: control.signal, maximumBytes, chunkBytes: 256 * 1024, progress: (completed) => control.progress(readBytes + completed, totalBytes * 2) });
-      resources.push({ name: file.name, bytes });
+      resources.push({ name: path, bytes });
       readBytes += file.size;
     }
     const glb = await sliced(modelGltfFileSetStepsV1(resources, maximumBytes), { signal: control.signal, progress: (completed, total) => control.progress(total + completed, total * 2) });
@@ -394,18 +405,18 @@ export async function modelFileSetV1(files: readonly File[], maximumBytes: numbe
 
 
 async function verifyObjImageDecodeV1(bytes: Uint8Array<ArrayBuffer>, mediaType: string, path: string, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted();
   if (typeof globalThis.createImageBitmap !== "function" && typeof globalThis.Image !== "function") return;
   const image = new Blob([bytes], { type: mediaType });
   try {
     if (typeof globalThis.createImageBitmap === "function") {
-      const bitmap = await createImageBitmap(image);
-      bitmap.close();
+      await awaitAbortableFileWorkV1(signal, () => createImageBitmap(image).then(bitmap => bitmap.close()));
     } else {
+      const element = new Image();
       const url = URL.createObjectURL(image);
       try {
-        const element = new Image();
         element.src = url;
-        await element.decode();
+        await awaitAbortableFileWorkV1(signal, () => element.decode());
       } finally {
         URL.revokeObjectURL(url);
       }
@@ -414,7 +425,6 @@ async function verifyObjImageDecodeV1(bytes: Uint8Array<ArrayBuffer>, mediaType:
     signal.throwIfAborted();
     throw new ModelFault("malformed", path);
   }
-  signal.throwIfAborted();
 }
 
 /** 📦️ Resolves only selected OBJ companions, retaining every original in the derived GLB. */
@@ -450,8 +460,7 @@ export async function modelObjFileSetV1(files: readonly File[], maximumBytes: nu
     for (const { name: path, bytes } of inputs) {
       control.signal.throwIfAborted();
       if (bytes.length === 0) throw new ModelFault("malformed", path);
-      const digest = await crypto.subtle.digest("SHA-256", bytes);
-      control.signal.throwIfAborted();
+      const digest = await awaitAbortableFileWorkV1(control.signal, () => crypto.subtle.digest("SHA-256", bytes));
       const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
       const raw = { path, sha256, bytes };
       if (/\.obj$/iu.test(path)) sources.push({ ...raw, role: "obj" });

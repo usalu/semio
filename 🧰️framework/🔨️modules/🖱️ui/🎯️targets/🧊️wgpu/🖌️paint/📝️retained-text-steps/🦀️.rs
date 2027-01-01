@@ -335,7 +335,7 @@ pub(super) fn retained_table_header_step(
         }
     };
     let y = if reversed { cursor.row_y + retained_tree_content_height(retained, tree_id, tree, metrics) - header } else { cursor.row_y };
-    let fixed = (table.frozen_columns.unwrap_or(0) as usize).min(columns);
+    let fixed = ui_contract::table_pinned_columns(bounds.w, gutter, table.frozen_columns.unwrap_or(0).min(columns as u32)) as usize;
     let frame_x = bounds.x + if inline.is_rtl() { 0.0 } else { gutter };
     let (fixed_x, span) = semio_ui_wgpu_layout::table::column_frame(frame_x, (bounds.w - gutter).max(0.0), cursor.item, fixed, semio_ui_wgpu_layout::table::TABLE_COLUMN_WIDTH_PX, metrics.gap, inline.is_rtl());
     if fixed > 0 || gutter > 0.0 {
@@ -428,9 +428,9 @@ pub(super) fn retained_table_cells_step(
     };
     let (column_x, column_width) = semio_ui_wgpu_layout::table::table_column_text_span_with_gutter(row.w, index, metrics.gap, inline.is_rtl(), gutter);
     let column = Rect::new(column_x, 0.0, column_width, row.h);
-    let fixed = (table.frozen_columns.unwrap_or(0) as usize).min(columns);
+    let Some(parent) = retained.absolute_rect(tree_id) else { return RetainedNodePaintStep::Fault };
+    let fixed = ui_contract::table_pinned_columns(parent.w, gutter, table.frozen_columns.unwrap_or(0).min(columns as u32)) as usize;
     let (fixed_x, span) = if fixed > 0 || gutter > 0.0 {
-        let Some(parent) = retained.absolute_rect(tree_id) else { return RetainedNodePaintStep::Fault };
         let Some(original_row) = retained.absolute_rect(row_id) else { return RetainedNodePaintStep::Fault };
         let frame_x = parent.x + row.x - original_row.x + if inline.is_rtl() { 0.0 } else { gutter };
         semio_ui_wgpu_layout::table::column_frame(frame_x, (parent.w - gutter).max(0.0), index, fixed, semio_ui_wgpu_layout::table::TABLE_COLUMN_WIDTH_PX, metrics.gap, inline.is_rtl())

@@ -1,7 +1,7 @@
 //! ⏯️ The read-only `rewritePreview` tool run: its declaration and the poll that keeps it in step with the rule, the bindings,
 //! the selected match and the working graph.
 
-use std::sync::Arc;
+use std::borrow::Cow;
 
 use super::owner::{PendingRun, RewritingInstanceOwner, RunRequest};
 use super::{layout_digest, request_digest, PreviewRequest};
@@ -55,11 +55,17 @@ fn action(action: &str, args: Vec<(String, DslValue)>) -> Effect {
 pub fn refresh_request(owner: &mut RewritingInstanceOwner, state: &RewritingSnapshot, graph: &SemioGraphSnapshot) -> bool {
     let (identity, held) = owner.hold_graph(graph);
     let preview = &mut owner.preview;
-    preview.observe_inputs(request_digest(&state.rule, &state.parameter_bindings, None, identity, 0), &state.rule);
+    let committed = request_digest(&state.rule, &state.parameter_bindings, None, identity, 0);
+    preview.observe_inputs(committed, &state.rule);
     let selected = preview.selected_match();
     let rule = preview.draft.preview_rule(&state.rule);
     let bindings = preview.effective_bindings(&state.parameter_bindings);
-    let digest = request_digest(&rule, &bindings, selected, identity, preview.epoch).rotate_left(1) ^ layout_digest(&state.rule_layout);
+    let effective = if selected.is_none() && preview.epoch == 0 && matches!((&rule, &bindings), (Cow::Borrowed(_), Cow::Borrowed(_))) {
+        committed
+    } else {
+        request_digest(&rule, &bindings, selected, identity, preview.epoch)
+    };
+    let digest = effective.rotate_left(1) ^ layout_digest(&state.rule_layout);
     if preview.wanted_digest() == Some(digest) {
         return false;
     }

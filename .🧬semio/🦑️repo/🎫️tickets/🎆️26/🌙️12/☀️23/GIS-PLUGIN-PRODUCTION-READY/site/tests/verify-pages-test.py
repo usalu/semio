@@ -28,7 +28,7 @@ class RoutingTest(unittest.TestCase):
         return events
 
     def test_default_and_selected_suites(self):
-        self.assertEqual(self.run_suites(None), ["smoke", "acceptance.mjs", "shell.mjs", "touch.mjs", "offline.mjs"])
+        self.assertEqual(self.run_suites(None), ["smoke", "acceptance.mjs", "shell.mjs", "touch.mjs", "stdio-activation.mjs", "offline.mjs"])
         self.assertEqual(self.run_suites(["touch", "offline"]), ["smoke", "touch.mjs", "offline.mjs"])
         self.assertEqual(self.run_suites(["offline"]), ["smoke", "offline.mjs"])
 

@@ -18,6 +18,7 @@
     "404.html",
     "index.html"
   ],
+  "rollbackCopy": {"file":"index.html","attempts":3},
   "edges": [
     "before",
     "after"

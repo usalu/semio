@@ -73,6 +73,39 @@ class ArtifactReceiptTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "changed since the guest build"):
                 verifier(self.candidates, guest, source_workspace=workspace)
 
+    def test_descriptor_declares_exact_companion_picker_for_both_editors(self):
+        fixture = json.loads((TICKET / "🧪️block-companion-descriptor.json").read_bytes())
+        descriptor = self.root / verification["BLOCK_MODULE"] / "🔣️.json"
+        descriptor.parent.mkdir(parents=True)
+        for law in fixture["cases"]:
+            with self.subTest(law=law["name"]):
+                apps = []
+                for variant in ("block3d", "block5d"):
+                    markers = []
+                    for marker in fixture["markers"]:
+                        mode = law.get("mode") if variant == law.get("variant") and marker == law.get("marker") else None
+                        if mode != "missing":
+                            markers.append({"id": marker, "presentation": {"kind": "visible" if mode == "visible" else "hidden"}})
+                        if mode == "duplicate":
+                            markers.append(markers[-1])
+                    commands = [{"id": name, "inPalette": True} for name in ("openImportMesh", "exportPuzzleCatalog")]
+                    commands.extend([
+                        {"id": "openImportBrep", "inPalette": True, "requiredHostIngress": "original-media"},
+                        {"id": "exportBrepSource", "inPalette": True, "args": [{
+                            "id": "retainedByteRangeTransport", "presentation": {"kind": "hidden"},
+                            "schema": {"kind": "string"}, "required": False,
+                        }]},
+                        {"id": "importMesh", "inPalette": False, "args": markers},
+                    ])
+                    apps.append({"id": f"s.block.{variant}@1/*#editor", "commands": commands})
+                descriptor.write_text(json.dumps({"manifest": {"apps": apps}}))
+                verify = verification["verify_exchange_descriptor"]
+                if law.get("mode"):
+                    with self.assertRaisesRegex(ValueError, f"{law['variant']}.*{law['marker']}"):
+                        verify(self.root, require_raw_picker=True)
+                else:
+                    verify(self.root, require_raw_picker=True)
+
     def test_equal_guest_and_file_names_do_not_hide_changed_browser_bytes(self):
         self.raw_files("index.html")
         original = verifier(self.candidates, self.guest)
@@ -289,7 +322,7 @@ class ArtifactReceiptTests(unittest.TestCase):
         arguments = ["verify", "--component-receipt", str(component), "--staged", str(block), "--puzzle2d-candidate", str(self.root)]
         replacements = {"PUZZLE_RELEASE_RECEIPT": receipt, "read_guest_receipt": lambda _: {"wasmSha256": "a" * 64},
                         "verify_guest": lambda *_: {}, "verify_exchange_descriptor": lambda *_args, **_kwargs: None,
-                        "verify_puzzle_receipts": lambda *_: {"puzzle2d": "digest"}}
+                        "verify_puzzle_receipts": lambda *_, **_options: {"puzzle2d": "digest"}}
         with patch.object(sys, "argv", arguments), patch.dict(main.__globals__, replacements), patch("subprocess.run", side_effect=run):
             main()
         mounted, = (command for command in calls if "block2d-puzzle2d" in command)
@@ -317,9 +350,9 @@ class ArtifactReceiptTests(unittest.TestCase):
         ]
         for option in ("--brep-through-hole-carrier", "--brep-periodic-carrier", "--brep-sphere-carrier", "--brep-open-face-carrier"):
             arguments.extend((option, str(component)))
-        replacements = {"PUZZLE_RELEASE_RECEIPT": receipt, "read_guest_receipt": lambda _: {"wasmSha256": "a" * 64},
-                        "verify_guest": lambda *_: {}, "verify_exchange_descriptor": lambda *_args, **_kwargs: None,
-                        "verify_puzzle_receipts": lambda *_: {variant: "digest" for variant in ("puzzle2d", "puzzle3d", "puzzle5d")}}
+        replacements = {"PUZZLE_RELEASE_RECEIPT": receipt, "read_guest_receipt": lambda _: {"wasmSha256": "a" * 64, "sourceTreeDigest": "b" * 64},
+                        "verify_guest": lambda *_: {}, "verify_guest_source_cut": Mock(), "verify_exchange_descriptor": lambda *_args, **_kwargs: None,
+                        "verify_puzzle_receipts": lambda *_, **_options: {variant: "digest" for variant in ("puzzle2d", "puzzle3d", "puzzle5d")}}
         with patch.object(sys, "argv", [*arguments, "--expected-destination-receipt", sha256(b"other").hexdigest()]), patch.dict(main.__globals__, replacements), patch("subprocess.run", side_effect=run):
             with self.assertRaisesRegex(RuntimeError, "before browser verification"):
                 main()

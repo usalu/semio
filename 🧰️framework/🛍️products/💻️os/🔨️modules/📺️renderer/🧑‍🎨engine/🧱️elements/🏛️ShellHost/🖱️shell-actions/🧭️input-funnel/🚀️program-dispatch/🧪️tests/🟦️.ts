@@ -1,8 +1,11 @@
 import { expect, test } from "bun:test";
 import { SemioFaultError } from "@semio-tech/framework";
 import cancelOrder from "./cancel-order.json" with { type: "json" };
+import actionFollowUp from "./action-follow-up.json" with { type: "json" };
 import labels from "../🔣️.json" with { type: "json" };
-import { dispatchProgramAction } from "../🟦️.ts";
+import { dispatchDirectBrowserActorAction, dispatchProgramAction } from "../🟦️.ts";
+import { GESTURE_WATCH_V1 } from "../../../../../📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts";
+import gestureTerminal from "./gesture-terminal.json" with { type: "json" };
 import { OVERTAKEN_RETRY_LIMIT_V1 } from "../../../../🏁️operation-settle/🟦️.ts";
 import { createCommitOrderV1 } from "../../../../../🔌️PluginRuntime/🤫️commit-order/🟦️.ts";
 
@@ -17,6 +20,7 @@ async function press(verb: "undo" | "redo", locale: "en" | "de", before: Entries
   const outcome = await dispatchProgramAction({
     sessionWorkRef: { current: { begin: () => () => {} } },
     core: { localSourceOwnerRef: { current: null }, showTransientNotice: (text: string) => notices.push(text) },
+    isCurrentEffectOwner: () => false,
     historyStore: { get: () => ({ "p#1": { entries } }) },
     refreshHistorySnapshot: async () => { entries = after; },
     plugin: { handleAction: async () => { runs += 1; throw stale; } },
@@ -109,4 +113,85 @@ test.each([{ generation: cancelOrder.generation, crosses: true }, { generation: 
   await new Promise(resolve => setTimeout(resolve, 50));
   const beforeRelease = entered; gate.resolve(() => {}); await result;
   expect(beforeRelease).toBe(crosses);
+});
+
+test.each(actionFollowUp)("$action with custom address $custom orders the input with its own follow-up policy", async ({ action, custom, followUp }) => {
+  const holds: [number, boolean, boolean][] = [];
+  let released = false;
+  const handle = async () => ({ output: {}, requestedEffects: [] });
+  const plugin = {
+    commitHold: async (instance: number, person: boolean, requested: boolean) => { holds.push([instance, person, requested]); return () => { released = true; }; },
+    handleAction: handle, handleCommand: handle,
+  };
+  await dispatchProgramAction({ sessionWorkRef: { current: { begin: () => () => {} } }, core: { localSourceOwnerRef: { current: null }, activeWindowIdRef: { current: null } }, historyStore: { get: () => ({}) }, plugin,
+    targetSession: { pluginId: "p", instanceId: 1, app: { id: "a", commands: [], modes: [], windowKinds: [] }, viewState: {} },
+    action: { action, ...(custom ? { commandAddress: { commandId: action } } : {}) }, entry: { provenance: { origin: "user", inputSeq: 1 } }, dispatchExtraInstances: [], dispatchViewState: {}, uiLocale: "en",
+    applyHistoryPatch: () => {}, applyLeftoverInteractionView: () => {}, refreshHistorySnapshot: async () => {}, observeLocalInteraction: () => {}, awaitOperationSettle: async () => null,
+    isCurrentEffectOwner: () => false, applied: () => ({ kind: "applied" }), refuse: (reason: string) => ({ kind: "refused", reason }),
+  } as unknown as Parameters<typeof dispatchProgramAction>[0]);
+  expect(holds).toEqual([[1, true, followUp]]);
+  expect(released).toBe(true);
+});
+
+test.each(gestureTerminal)("a signed canvas release observes its own terminal without delaying input when $case", async ({ publication, ended, current, fault }) => {
+  const traces: string[] = [], subscriptions = Promise.withResolvers<(completion: unknown) => void>();
+  const started = { operationId: "7", generation: "5" };
+  let ownerCurrent = true;
+  const admitted = { outcome: "guest-applied", started, commit: null };
+  const watch = { kept: () => traces.push("kept"), lost: () => traces.push("lost"), answered() {} };
+  const actor = {
+    retained: { actions: { watchOperationCompletion(result: unknown, accept: (completion: unknown) => void) {
+      expect(result).toBe(admitted);
+      subscriptions.resolve(accept);
+      return () => traces.push("released");
+    } } },
+  };
+  const release = dispatchDirectBrowserActorAction({
+    dispatchDirectBrowserActorCommand: async (...args: unknown[]) => { traces.push(args[4] ? "observed" : "unobserved"); return admitted; },
+    uiTerminologyRef: { current: "native" }, directBrowserActor: actor,
+    targetSession: { pluginId: "draw", instanceId: 2, app: { id: "editor", commands: [], windowKinds: [] }, viewState: {} },
+    dispatchViewState: {}, action: { action: "canvasPointerUp", commandAddress: { commandId: "canvasPointerUp" }, args: { [GESTURE_WATCH_V1]: watch } },
+    dispatchExtraInstances: [], inputSeq: 13, inputOrigin: "gesture", core: { uiLocaleRef: { current: "en" } },
+    applied: () => ({ kind: "applied" }), refuse: (reason: unknown) => ({ kind: "refused", reason }),
+    refusalReasonForError: () => ({ reason: "dispatch-failed" }), propagateFailure: true,
+    operationLifecycle: { lifecycle: undefined, current: () => ownerCurrent, cancel: () => {} },
+  } as unknown as Parameters<typeof dispatchDirectBrowserActorAction>[0]);
+  expect(await release).toEqual({ kind: "applied" });
+  expect(traces).toEqual(["observed"]);
+  const accept = await subscriptions.promise;
+  ownerCurrent = current;
+  accept({ started, ...(publication ? { artifactPublished: true } : {}), ...(fault !== undefined ? { fault } : {}) });
+  expect(traces).toEqual(ended === null ? ["observed"] : ["observed", ended]);
+});
+
+test.each(gestureTerminal.filter(row => row.current && row.fault === undefined))("an ordinary Draw release only trusts the completed artifact when $case", async ({ publication, ended }) => {
+  const marks: string[] = [];
+  let count = 4;
+  const started = { operationId: "7", generation: "5" };
+  const watch = {
+    kept: () => marks.push("kept"),
+    lost: () => marks.push("lost"),
+    answered: (entered: () => boolean) => marks.push(entered() ? "unrelated edit counted" : "waiting"),
+  };
+  const traces: bigint[] = [];
+  const result = await dispatchProgramAction({
+    sessionWorkRef: { current: { begin: () => () => {} } },
+    core: { localSourceOwnerRef: { current: null }, activeWindowIdRef: { current: null } },
+    historyStore: { get: () => ({ "draw#2": { editCount: count, entries: {} } }) },
+    applyHistoryPatch: () => {}, applyLeftoverInteractionView: () => {}, refreshHistorySnapshot: async () => {},
+    observeLocalInteraction: () => {}, isCurrentEffectOwner: () => false,
+    awaitOperationSettle: async (_plugin: unknown, _instance: number, operation: bigint) => {
+      traces.push(operation);
+      count++;
+      return { operation, revision: 19n, ...(publication ? { artifactPublished: true } : {}) };
+    },
+    plugin: { handleCommand: async () => ({ output: started, requestedEffects: [] }) },
+    targetSession: { pluginId: "draw", instanceId: 2, app: { id: "editor", commands: [], modes: [], windowKinds: [] }, viewState: {} },
+    action: { action: "canvasPointerUp", commandAddress: { commandId: "canvasPointerUp" }, args: { [GESTURE_WATCH_V1]: watch } },
+    entry: { provenance: { origin: "gesture", inputSeq: 13 } }, dispatchExtraInstances: [], dispatchViewState: {}, uiLocale: "en",
+    applied: () => ({ kind: "applied" }), refuse: (reason: unknown) => ({ kind: "refused", reason }),
+  } as unknown as Parameters<typeof dispatchProgramAction>[0]);
+  expect(result).toEqual({ kind: "applied" });
+  expect(traces).toEqual([7n]);
+  expect(marks).toEqual([ended]);
 });

@@ -20,6 +20,7 @@ import materializationLinks from "./materialization-links.vectors.json" with {ty
 import reconcile from "./reconcile.vectors.json" with {type:"json"};
 import deltaLane from "./delta-lane.vectors.json" with {type:"json"};
 import crashRecovery from "./crash-recovery.vectors.json" with {type:"json"};
+import fullChangelog from "./full-changelog.vectors.json" with {type:"json"};
 import {snapshotDoorRequestV1} from "../../🚪️door/🟦️.ts";
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
@@ -40,6 +41,18 @@ const ports=(directory:string,extra:Partial<SnapshotAdvancePortsV1>={}):Snapshot
 const oracle=(root:string,paths:readonly string[]):string=>spawnSync("python3",["-I","-c","import hashlib,sys\nrows=sorted((p,hashlib.sha256(open(sys.argv[1]+'/'+p,'rb').read()).hexdigest()) for p in sys.argv[2:])\nh=hashlib.sha256()\nfor p,d in rows: h.update((p+'\\0'+d+'\\n').encode())\nprint('sha256:'+h.hexdigest())",root,...paths],{encoding:"utf8"}).stdout.trim();
 const all=["package.json","✏️s/Cargo.toml","🧰️framework/a/x.ts","🧰️framework/a/y.ts"];
 const acquire=(root:string,lane:string,options:SnapshotAdvancePortsV1&{store:string},mode:"root"|"digest"="root",build=true)=>snapshotAcquireV1({root,lane,mode,base:options.base!,build},options);
+
+test("listing changelogs preserve the threshold boundary and first full marker",scratch(async directory=>{
+ const root=live(directory),options=ports(directory,{fresh:true}),limits={...policy,incremental:{...policy.incremental,fullChangelogThreshold:fullChangelog.threshold}} as never,base=options.base!;
+ const first=await snapshotAdvanceV1({root,base},options,limits),paths=snapshotBasePathsV1(base);
+ let rows=readFileSync(paths.changelog,"utf8").trim().split("\n").map(line=>JSON.parse(line));expect(rows.at(-1)).toEqual({g:first.generation,full:true});
+ for(const [index,row] of fullChangelog.cases.entries()){
+  for(const path of row.paths)write(root,path,"changed "+index+" "+path);
+  const result=await snapshotAdvanceV1({root,base},options,limits);rows=readFileSync(paths.changelog,"utf8").trim().split("\n").map(line=>JSON.parse(line));const last=rows.at(-1);
+  expect(result.digest).toBe(oracle(root,all));
+  if(row.full)expect(last).toEqual({g:result.generation,full:true});else{expect(last.g).toBe(result.generation);expect(last.full).toBeUndefined();expect([...last.paths].sort()).toEqual([...row.paths].sort());}
+ }
+}));
 
 test("the first acquire verifies the whole closure (via listing); the next one reads only the journal and copies only what the journal names",scratch(async directory=>{
  const root=live(directory),options=ports(directory);

@@ -6,7 +6,7 @@ export interface CreateInfiltration {
   readonly id: number;
   readonly zoneId: number;
   readonly scheduleId: number;
-  readonly method: "ScheduledAch" | "PerExteriorArea" | "EffectiveLeakageArea" | "WindAndStack";
+  readonly method: "ScheduledAch" | "PerExteriorArea" | "PerExteriorWallArea" | "EffectiveLeakageArea" | "WindAndStack";
   readonly designFlowAch: number;
   readonly flowPerExteriorAreaM3SM2: number;
   readonly effectiveLeakageAreaM2: number;
@@ -49,7 +49,7 @@ export interface ChangeInfiltrationFlowPerExteriorArea {
 export interface ChangeInfiltrationMethod {
   readonly mutation: "changeInfiltrationMethod";
   readonly id: number;
-  readonly newMethod: "ScheduledAch" | "PerExteriorArea" | "EffectiveLeakageArea" | "WindAndStack";
+  readonly newMethod: "ScheduledAch" | "PerExteriorArea" | "PerExteriorWallArea" | "EffectiveLeakageArea" | "WindAndStack";
 }
 
 /** 🔄️ `change-infiltration-design-flow-ach` payload. */

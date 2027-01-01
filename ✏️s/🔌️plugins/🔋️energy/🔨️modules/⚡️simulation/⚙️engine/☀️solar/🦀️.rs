@@ -11,6 +11,7 @@ extern crate semio_s_plugin_energy_engine_geometry as geometry;
 
 use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 
 // #region 🔖️Polygon
 /// 📐️ Largest vertex count a clipped polygon may carry.
@@ -145,10 +146,10 @@ impl PlaneFrame {
 
     /// 🌑️ Shadow in this plane of `caster` lit from direction `sun`: the part of the caster in front
     /// of the plane, translated along the sun ray onto it. `None` when nothing lies in front.
-    fn shadow(&self, caster: &[[f64; 3]], sun: [f64; 3]) -> Option<PlanePolygon> {
+    fn shadow(&self, caster: &[[f64; 3]], sun: [f64; 3]) -> Result<Option<PlanePolygon>, ShadowError> {
         let toward = dot(sun, self.normal);
         if toward <= 1e-9 {
-            return None;
+            return Ok(None);
         }
         let height = |p: [f64; 3]| dot(sub(p, self.origin), self.normal);
         let mut out = PlanePolygon::EMPTY;
@@ -160,16 +161,16 @@ impl PlaneFrame {
             let (p, q) = (caster[i], caster[(i + 1) % caster.len()]);
             let (hp, hq) = (height(p), height(q));
             if hp >= -1e-9 && !emit(p, &mut out) {
-                return None;
+                return Err(ShadowError::Capacity);
             }
             if (hp >= -1e-9) != (hq >= -1e-9) {
                 let t = hp / (hp - hq);
                 if !emit([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]), p[2] + t * (q[2] - p[2])], &mut out) {
-                    return None;
+                    return Err(ShadowError::Capacity);
                 }
             }
         }
-        (out.len >= 3 && out.area() > 1e-12).then(|| out.counter_clockwise())
+        Ok((out.len >= 3 && out.area() > 1e-12).then(|| out.counter_clockwise()))
     }
 }
 // #endregion 🔖️Polygon
@@ -276,63 +277,180 @@ impl SkyState {
 // #endregion 🔖️Incidence
 
 // #region 🔖️Shading
-/// 🌑️ Area [m²] of `receiver` (outward `normal`) left in shadow by the union of `casters` when
-/// lit from `sun`; `None` when the sun is behind the receiver.
-pub fn shadowed_area_m2<'a>(receiver: &[[f64; 3]], normal: [f64; 3], casters: impl Iterator<Item = &'a [[f64; 3]]>, sun: [f64; 3]) -> Option<f64> {
-    if incidence_cosine(normal, sun) <= 1e-9 {
-        return None;
+/// 🚫️ Refusal to compute a shadow accurately.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShadowError {
+    InvalidPolygon,
+    Capacity,
+}
+
+fn convex_ring(ring: &[[f64; 3]], normal: [f64; 3]) -> bool {
+    if ring.len() < 3 || !ring.iter().flatten().chain(normal.iter()).all(|v| v.is_finite()) { return false; }
+    let (mut positive, mut negative) = (false, false);
+    for i in 0..ring.len() {
+        let turn = dot(cross(sub(ring[(i + 1) % ring.len()], ring[i]), sub(ring[(i + 2) % ring.len()], ring[(i + 1) % ring.len()])), normal);
+        positive |= turn > 1e-12;
+        negative |= turn < -1e-12;
+        if positive && negative { return false; }
     }
-    let frame = PlaneFrame::of(receiver, normal);
-    let Some(receiver_polygon) = frame.polygon(receiver) else { return Some(0.0) };
-    let full = receiver_polygon.area();
+    positive || negative
+}
+
+/// 🔺️ Decomposition indices for a planar ring; an empty vector denotes a convex ring.
+pub fn prepare_ring(ring: &[[f64; 3]], normal: [f64; 3]) -> Result<Vec<[usize; 3]>, ShadowError> {
+    if ring.len() < 3 || !ring.iter().flatten().chain(normal.iter()).all(|v| v.is_finite()) { return Err(ShadowError::InvalidPolygon); }
+    if convex_ring(ring, normal) { return Ok(Vec::new()); }
+    let indices = geometry::triangulate_surface_ring(ring, normal).ok_or(ShadowError::InvalidPolygon)?;
+    let mut area = 0.0;
+    for &[a, b, c] in &indices {
+        let triangle = [*ring.get(a).ok_or(ShadowError::InvalidPolygon)?, *ring.get(b).ok_or(ShadowError::InvalidPolygon)?, *ring.get(c).ok_or(ShadowError::InvalidPolygon)?];
+        area += geometry::planar_surface_area_m2(&triangle);
+    }
+    let expected = geometry::planar_surface_area_m2(ring);
+    if indices.is_empty() || !area.is_finite() || !expected.is_finite() || expected <= 0.0 || (area - expected).abs() > 1e-9 * expected.max(1.0) {
+        return Err(ShadowError::InvalidPolygon);
+    }
+    Ok(indices)
+}
+
+/// 📐️ A ring and its previously prepared decomposition.
+#[derive(Clone, Copy)]
+pub struct PreparedRing<'a> {
+    pub vertices: &'a [[f64; 3]],
+    pub triangles: &'a [[usize; 3]],
+}
+
+struct Ring<'a> {
+    vertices: &'a [[f64; 3]],
+    triangles: Cow<'a, [[usize; 3]]>,
+}
+
+impl<'a> From<PreparedRing<'a>> for Ring<'a> {
+    fn from(ring: PreparedRing<'a>) -> Self {
+        Self { vertices: ring.vertices, triangles: Cow::Borrowed(ring.triangles) }
+    }
+}
+
+/// 🌑️ Computes shadow union area, explicitly refusing invalid geometry or exhausted clipping capacity.
+pub fn try_shadowed_area_m2<'a>(receiver: &[[f64; 3]], normal: [f64; 3], casters: impl Iterator<Item = &'a [[f64; 3]]>, sun: [f64; 3]) -> Result<Option<f64>, ShadowError> {
+    let receiver = Ring { vertices: receiver, triangles: Cow::Owned(prepare_ring(receiver, normal)?) };
+    let casters = casters.map(|vertices| Ok(Ring { vertices, triangles: Cow::Owned(prepare_ring(vertices, geometry::polygon_normal(vertices))?) }));
+    shadowed_rings(receiver, normal, casters, sun)
+}
+
+/// 🌑️ Computes shadow union using reusable decomposition indices.
+pub fn try_prepared_shadowed_area_m2<'a>(receiver: PreparedRing<'_>, normal: [f64; 3], casters: impl Iterator<Item = PreparedRing<'a>>, sun: [f64; 3]) -> Result<Option<f64>, ShadowError> {
+    shadowed_rings(receiver.into(), normal, casters.map(|ring| Ok(ring.into())), sun)
+}
+
+fn shadowed_rings<'a>(receiver: Ring<'_>, normal: [f64; 3], casters: impl Iterator<Item = Result<Ring<'a>, ShadowError>>, sun: [f64; 3]) -> Result<Option<f64>, ShadowError> {
+    if incidence_cosine(normal, sun) <= 1e-9 { return Ok(None); }
+    if receiver.vertices.len() < 3 || !receiver.vertices.iter().flatten().chain(normal.iter()).chain(sun.iter()).all(|v| v.is_finite()) { return Err(ShadowError::InvalidPolygon); }
+    let frame = PlaneFrame::of(receiver.vertices, normal);
     let mut pieces = [PlanePolygon::EMPTY; MAXIMUM_SUNLIT_PIECES];
-    pieces[0] = receiver_polygon;
-    let mut count = 1;
+    let mut count = 0;
+    if receiver.triangles.is_empty() {
+        pieces[0] = frame.polygon(receiver.vertices).ok_or(ShadowError::Capacity)?;
+        count = 1;
+    } else {
+        for &[a, b, c] in receiver.triangles.iter() {
+            if count == MAXIMUM_SUNLIT_PIECES { return Err(ShadowError::Capacity); }
+            let triangle = [*receiver.vertices.get(a).ok_or(ShadowError::InvalidPolygon)?, *receiver.vertices.get(b).ok_or(ShadowError::InvalidPolygon)?, *receiver.vertices.get(c).ok_or(ShadowError::InvalidPolygon)?];
+            pieces[count] = frame.polygon(&triangle).ok_or(ShadowError::Capacity)?;
+            count += 1;
+        }
+    }
+    let full: f64 = pieces[..count].iter().map(PlanePolygon::area).sum();
+    if !full.is_finite() || full <= 0.0 { return Err(ShadowError::InvalidPolygon); }
     for caster in casters {
-        let Some(shadow) = frame.shadow(caster, sun) else { continue };
-        let mut next = [PlanePolygon::EMPTY; MAXIMUM_SUNLIT_PIECES];
-        let mut next_count = 0;
-        for piece in &pieces[..count] {
-            let mut remainder = *piece;
-            for edge in 0..shadow.len {
-                if remainder.len < 3 {
-                    break;
-                }
-                let (a, b) = (shadow.points[edge], shadow.points[(edge + 1) % shadow.len]);
-                let Some(outside) = remainder.clip(a, b, false) else { return Some(0.0) };
-                if outside.area() > 1e-12 {
-                    if next_count == MAXIMUM_SUNLIT_PIECES {
-                        return Some(0.0);
+        let caster = caster?;
+        if caster.vertices.len() < 3 || !caster.vertices.iter().flatten().all(|v| v.is_finite()) { return Err(ShadowError::InvalidPolygon); }
+        let mut subtract = |ring: &[[f64; 3]]| -> Result<(), ShadowError> {
+            let Some(shadow) = frame.shadow(ring, sun)? else { return Ok(()) };
+            let mut next = [PlanePolygon::EMPTY; MAXIMUM_SUNLIT_PIECES];
+            let mut next_count = 0;
+            for piece in &pieces[..count] {
+                let mut remainder = *piece;
+                for edge in 0..shadow.len {
+                    if remainder.len < 3 {
+                        break;
                     }
-                    next[next_count] = outside;
-                    next_count += 1;
+                    let (a, b) = (shadow.points[edge], shadow.points[(edge + 1) % shadow.len]);
+                    let outside = remainder.clip(a, b, false).ok_or(ShadowError::Capacity)?;
+                    if outside.area() > 1e-12 {
+                        if next_count == MAXIMUM_SUNLIT_PIECES {
+                            return Err(ShadowError::Capacity);
+                        }
+                        next[next_count] = outside;
+                        next_count += 1;
+                    }
+                    let inside = remainder.clip(a, b, true).ok_or(ShadowError::Capacity)?;
+                    remainder = inside;
                 }
-                let Some(inside) = remainder.clip(a, b, true) else { return Some(0.0) };
-                remainder = inside;
+            }
+            pieces = next;
+            count = next_count;
+            Ok(())
+        };
+        if caster.triangles.is_empty() { subtract(caster.vertices)?; }
+        else {
+            for &[a, b, c] in caster.triangles.iter() {
+                let triangle = [*caster.vertices.get(a).ok_or(ShadowError::InvalidPolygon)?, *caster.vertices.get(b).ok_or(ShadowError::InvalidPolygon)?, *caster.vertices.get(c).ok_or(ShadowError::InvalidPolygon)?];
+                subtract(&triangle)?;
             }
         }
-        pieces = next;
-        count = next_count;
     }
     let sunlit: f64 = pieces[..count].iter().map(PlanePolygon::area).sum();
-    Some((full - sunlit).max(0.0))
+    if !sunlit.is_finite() { return Err(ShadowError::InvalidPolygon); }
+    Ok(Some((full - sunlit).max(0.0)))
+}
+
+/// 🌑️ Shadow area; `None` when the sun is behind the receiver. Refusal conservatively shades the receiver.
+pub fn shadowed_area_m2<'a>(receiver: &[[f64; 3]], normal: [f64; 3], casters: impl Iterator<Item = &'a [[f64; 3]]>, sun: [f64; 3]) -> Option<f64> {
+    try_shadowed_area_m2(receiver, normal, casters, sun).unwrap_or_else(|_| {
+        let area = geometry::planar_surface_area_m2(receiver);
+        Some(if area.is_finite() { area } else { 0.0 })
+    })
 }
 
 /// 🌑️ Beam sunlit fraction of a receiver whose own sunlit area excludes `openings` (the windows it
 /// hosts): `(A_gross − A_openings − shadow_gross + shadow_openings) / A_net`.
-pub fn sunlit_fraction<'a>(receiver: &[[f64; 3]], normal: [f64; 3], openings: impl Iterator<Item = &'a [[f64; 3]]> + Clone, casters: impl Iterator<Item = &'a [[f64; 3]]> + Clone, sun: [f64; 3]) -> f64 {
-    let Some(gross_shadow) = shadowed_area_m2(receiver, normal, casters.clone(), sun) else { return 0.0 };
-    let gross = geometry::surface_area_m2(receiver);
+pub fn try_sunlit_fraction<'a>(receiver: &[[f64; 3]], normal: [f64; 3], openings: impl Iterator<Item = &'a [[f64; 3]]> + Clone, casters: impl Iterator<Item = &'a [[f64; 3]]> + Clone, sun: [f64; 3]) -> Result<f64, ShadowError> {
+    let Some(gross_shadow) = try_shadowed_area_m2(receiver, normal, casters.clone(), sun)? else { return Ok(0.0) };
+    let gross = geometry::planar_surface_area_m2(receiver);
+    if !gross.is_finite() { return Err(ShadowError::InvalidPolygon); }
     let mut net = gross;
     let mut net_shadow = gross_shadow;
     for opening in openings {
-        net -= geometry::surface_area_m2(opening);
-        net_shadow -= shadowed_area_m2(opening, normal, casters.clone(), sun).unwrap_or(0.0);
+        let area = geometry::planar_surface_area_m2(opening);
+        if !area.is_finite() { return Err(ShadowError::InvalidPolygon); }
+        net -= area;
+        net_shadow -= try_shadowed_area_m2(opening, normal, casters.clone(), sun)?.unwrap_or(0.0);
     }
+    if !net.is_finite() || !net_shadow.is_finite() { return Err(ShadowError::InvalidPolygon); }
     if net <= 1e-9 {
-        return 1.0;
+        return Ok(1.0);
     }
-    (1.0 - net_shadow.max(0.0) / net).clamp(0.0, 1.0)
+    Ok((1.0 - net_shadow.max(0.0) / net).clamp(0.0, 1.0))
+}
+
+/// ☀️ Sunlit fraction using prepared receiver, opening and caster decompositions.
+pub fn try_prepared_sunlit_fraction<'a>(receiver: PreparedRing<'_>, normal: [f64; 3], openings: impl Iterator<Item = PreparedRing<'a>> + Clone, casters: impl Iterator<Item = PreparedRing<'a>> + Clone, sun: [f64; 3]) -> Result<f64, ShadowError> {
+    let Some(gross_shadow) = try_prepared_shadowed_area_m2(receiver, normal, casters.clone(), sun)? else { return Ok(0.0) };
+    let mut net = geometry::planar_surface_area_m2(receiver.vertices);
+    let mut net_shadow = gross_shadow;
+    for opening in openings {
+        net -= geometry::planar_surface_area_m2(opening.vertices);
+        net_shadow -= try_prepared_shadowed_area_m2(opening, normal, casters.clone(), sun)?.unwrap_or(0.0);
+    }
+    if !net.is_finite() || !net_shadow.is_finite() { return Err(ShadowError::InvalidPolygon); }
+    if net <= 1e-9 { return Ok(1.0); }
+    Ok((1.0 - net_shadow.max(0.0) / net).clamp(0.0, 1.0))
+}
+
+/// ☀️ Sunlit fraction, conservatively zero if the clipping calculation refuses.
+pub fn sunlit_fraction<'a>(receiver: &[[f64; 3]], normal: [f64; 3], openings: impl Iterator<Item = &'a [[f64; 3]]> + Clone, casters: impl Iterator<Item = &'a [[f64; 3]]> + Clone, sun: [f64; 3]) -> f64 {
+    try_sunlit_fraction(receiver, normal, openings, casters, sun).unwrap_or(0.0)
 }
 
 /// 🌥️ Isotropic and horizon sky-diffuse shading ratios of a receiver: its sunlit fraction
@@ -365,6 +483,31 @@ pub fn sky_diffuse_shading_ratios<'a>(receiver: &[[f64; 3]], normal: [f64; 3], o
     }
     let ratio = |with: f64, without: f64| if without > 1e-12 { with / without } else { 1.0 };
     (ratio(shaded, open), ratio(shaded_horizon, open_horizon))
+}
+
+/// 🌥️ Diffuse ratios from precomputed rings, preserving clipping refusals.
+pub fn try_prepared_sky_diffuse_shading_ratios<'a>(receiver: PreparedRing<'_>, normal: [f64; 3], openings: impl Iterator<Item = PreparedRing<'a>> + Clone, casters: impl Iterator<Item = PreparedRing<'a>> + Clone) -> Result<(f64, f64), ShadowError> {
+    const ALTITUDES: usize = 6;
+    const AZIMUTHS: usize = 24;
+    let altitude_step = std::f64::consts::FRAC_PI_2 / ALTITUDES as f64;
+    let azimuth_step = 2.0 * std::f64::consts::PI / AZIMUTHS as f64;
+    let (mut shaded, mut open, mut shaded_horizon, mut open_horizon) = (0.0, 0.0, 0.0, 0.0);
+    for altitude_index in 0..ALTITUDES {
+        let altitude = (altitude_index as f64 + 0.5) * altitude_step;
+        for azimuth_index in 0..AZIMUTHS {
+            let azimuth = azimuth_index as f64 * azimuth_step;
+            let direction = [altitude.cos() * azimuth.cos(), altitude.cos() * azimuth.sin(), altitude.sin()];
+            let cosine = incidence_cosine(normal, direction);
+            if cosine < 0.0 { continue; }
+            let weight = altitude.cos() * azimuth_step * altitude_step * cosine;
+            let lit = weight * try_prepared_sunlit_fraction(receiver, normal, openings.clone(), casters.clone(), direction)?;
+            shaded += lit;
+            open += weight;
+            if altitude_index == 0 { shaded_horizon += lit; open_horizon += weight; }
+        }
+    }
+    let ratio = |with: f64, without: f64| if without > 1e-12 { with / without } else { 1.0 };
+    Ok((ratio(shaded, open), ratio(shaded_horizon, open_horizon)))
 }
 
 /// 🟨️ Area [m², measured in the window plane] of the sunlight entering through `window` that lands

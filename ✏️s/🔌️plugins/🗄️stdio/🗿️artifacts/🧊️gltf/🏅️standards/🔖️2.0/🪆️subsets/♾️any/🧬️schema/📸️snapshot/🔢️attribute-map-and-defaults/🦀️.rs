@@ -37,6 +37,7 @@ pub enum GltfAttributeTree {
 
 impl semio_framework_value_native_owned::owned::tree::bulk::NativeTreeValue for GltfAttributeTree {
     type ObjectMember = usize;
+    type TextCursor = ();
     fn is_object_member(value: &Self) -> bool { matches!(value, Self::Index(_)) }
     fn into_object_member(value: Self) -> usize { match value { Self::Index(index) => index, _ => unreachable!("validated attribute member") } }
     fn object_member_message() -> &'static str { "glTF attribute indices must be exact unsigned integers" }

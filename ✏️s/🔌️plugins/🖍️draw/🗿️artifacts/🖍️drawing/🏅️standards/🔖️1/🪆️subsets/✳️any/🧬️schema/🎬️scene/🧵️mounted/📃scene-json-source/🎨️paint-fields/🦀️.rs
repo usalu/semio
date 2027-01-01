@@ -8,7 +8,7 @@ const SOLID: &[&str] = &["kind","color"];
 const LINEAR: &[&str] = &["kind","x1","y1","x2","y2","stops"];
 const RADIAL: &[&str] = &["kind","cx","cy","r","stops"];
 const CONIC: &[&str] = &["kind","cx","cy","angle","stops"];
-const PATTERN: &[&str] = &["kind","asset","width","height","transform"];
+const PATTERN: &[&str] = &["kind","asset","width","height","transform","opacity"];
 const STOP: &[&str] = &["offset","color"];
 const STROKE: [&str; 11] = ["color","width","cap","join","dash","miterLimit","dashOffset","align","startArrow","endArrow","paint"];
 const MOVE: &[&str] = &["kind","to"];
@@ -73,19 +73,20 @@ pub(super) fn fill<'a>(value:&'a FillStyle, path:&[usize]) -> Result<SceneJsonVa
             [4,index,rest @ ..] => stop(stops.get(*index).ok_or_else(absent)?,rest),
             _ => Err(absent()),
         },
-        FillStyle::Pattern { asset,width,height,transform } => match path {
-            [] => Ok(SceneJsonValue::Object(PATTERN)),
+        FillStyle::Pattern { asset,width,height,transform,opacity } => match path {
+            [] => Ok(SceneJsonValue::Object(if opacity.is_some() { PATTERN } else { &PATTERN[..5] })),
             [0] => Ok(text("pattern")),
             [1] => Ok(SceneJsonValue::Node(JsonWriteNode::NativeString(asset))),
             [2] => Ok(scalar(*width)), [3] => Ok(scalar(*height)),
             [4,rest @ ..] => numbers(transform,rest),
+            [5] => opacity.map(scalar).ok_or_else(absent),
             _ => Err(absent()),
         },
     }
 }
 
 pub(super) fn stroke<'a>(value:&'a StrokeStyle, path:&[usize]) -> Result<SceneJsonValue<'a>,ValueError> {
-    let present=[true,true,true,true,value.dash.is_some(),value.miter_limit.is_some(),value.dash_offset.is_some(),value.align.is_some(),value.start_arrow.is_some(),value.end_arrow.is_some(),value.paint.is_some()];
+    let present=[true,true,true,true,value.dash.is_some(),true,value.dash_offset.is_some(),value.align.is_some(),value.start_arrow.is_some(),value.end_arrow.is_some(),value.paint.is_some()];
     match path {
         [] => Ok(SceneJsonValue::Object(stroke_members(&present))),
         [at,rest @ ..] => match (present.iter().enumerate().filter(|(_,present)|**present).map(|(index,_)|index).nth(*at).ok_or_else(absent)?,rest) {
@@ -95,7 +96,7 @@ pub(super) fn stroke<'a>(value:&'a StrokeStyle, path:&[usize]) -> Result<SceneJs
             (3,[]) => Ok(text(value.join.as_str())),
             (4,[]) => Ok(SceneJsonValue::Node(JsonWriteNode::Array(value.dash.as_ref().ok_or_else(absent)?.len()))),
             (4,[index]) => value.dash.as_ref().and_then(|dash|dash.get(*index)).copied().map(scalar).ok_or_else(absent),
-            (5,[]) => value.miter_limit.map(scalar).ok_or_else(absent),
+            (5,[]) => Ok(scalar(value.miter_limit.unwrap_or(semio_s_artifact_draw_drawing_model::stroke::DEFAULT_MITER_LIMIT))),
             (6,[]) => value.dash_offset.map(scalar).ok_or_else(absent),
             (7,[]) => value.align.map(|align|text(align.as_str())).ok_or_else(absent),
             (8,[]) => value.start_arrow.map(|arrow|text(arrow.as_str())).ok_or_else(absent),
@@ -202,7 +203,9 @@ mod tests {
             {"color":[1.0,0.2,0.3,0.4],"width":3.0,"cap":"square","join":"round","dash":[2.0,3.0]}
         ]).as_array().unwrap() {
             let value: StrokeStyle = serde_json::from_value(row.clone()).unwrap();
-            assert_eq!(collect(&|path| stroke(&value, path), &mut Vec::new()), serde_json::to_value(&value).unwrap());
+            let mut expected = serde_json::to_value(&value).unwrap();
+            expected["miterLimit"] = json!(value.miter_limit.unwrap_or(semio_s_artifact_draw_drawing_model::stroke::DEFAULT_MITER_LIMIT));
+            assert_eq!(collect(&|path| stroke(&value, path), &mut Vec::new()), expected);
             assert!(stroke(&value, &[usize::MAX]).is_err());
         }
         for row in json!([
@@ -217,4 +220,16 @@ mod tests {
             assert!(segment(&value, &[usize::MAX]).is_err());
         }
     }
+    #[test]
+    fn mounted_stroke_projects_the_authored_miter_default() {
+        let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/📐️miter-default.json")).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let mut input = fixture["stroke"].clone();
+            if let Some(value) = row.get("authored") { input["miterLimit"] = value.clone(); }
+            let value: StrokeStyle = serde_json::from_value(input).unwrap();
+            let projected = collect(&|path| stroke(&value, path), &mut Vec::new());
+            assert_eq!(projected["miterLimit"].as_f64().unwrap(), row["effective"].as_f64().unwrap(), "{}", row["name"]);
+        }
+    }
+
 }

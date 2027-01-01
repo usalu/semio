@@ -118,13 +118,65 @@ pub fn valid_mesh_geometry(positions: &[f64], indices: &[u32], scale: [f64; 3]) 
     semio_s_plugin_nest_solid::problem::validate_container_mesh(&vertices, &triangles).is_ok()
 }
 
+/// ✊️ Overlays authored axis changes onto a display shape in arrival order.
+pub fn overlay_target_axes<const N: usize>(expected: [f64; N], desired: [f64; N], current: [f64; N]) -> [f64; N] {
+    std::array::from_fn(|axis| if desired[axis] != expected[axis] { desired[axis] } else { current[axis] })
+}
+
+/// 📐️ Applies changed axes only when each still has its expected value.
+pub fn merge_target_axes<const N: usize>(expected: [f64; N], desired: [f64; N], current: [f64; N]) -> Option<[f64; N]> {
+    for axis in 0..N {
+        if desired[axis] != expected[axis] && current[axis] != expected[axis] { return None; }
+    }
+    Some(overlay_target_axes(expected, desired, current))
+}
+
 impl ContainerShape3d {
+    /// 📏️ Merges a primitive resize onto a current shape while preserving untouched axes.
+    pub fn merge_primitive_resize(expected: &Self, desired: &Self, current: &Self) -> Option<Self> {
+        match (expected, desired, current) {
+            (Self::Box { width: ew, depth: ed, height: eh }, Self::Box { width: dw, depth: dd, height: dh }, Self::Box { width: cw, depth: cd, height: ch }) => {
+                let [width, depth, height] = merge_target_axes([*ew, *ed, *eh], [*dw, *dd, *dh], [*cw, *cd, *ch])?;
+                Some(Self::Box { width, depth, height })
+            }
+            (Self::Cylinder { radius: er, height: eh }, Self::Cylinder { radius: dr, height: dh }, Self::Cylinder { radius: cr, height: ch }) => {
+                let [radius, height] = merge_target_axes([*er, *eh], [*dr, *dh], [*cr, *ch])?;
+                Some(Self::Cylinder { radius, height })
+            }
+            _ => None,
+        }
+    }
+    /// ✊️ Overlays primitive axes after the authored head has been checked.
+    pub fn overlay_primitive_resize(expected: &Self, desired: &Self, current: &Self) -> Option<Self> {
+        match (expected, desired, current) {
+            (Self::Box { width: ew, depth: ed, height: eh }, Self::Box { width: dw, depth: dd, height: dh }, Self::Box { width: cw, depth: cd, height: ch }) => {
+                let [width, depth, height] = overlay_target_axes([*ew, *ed, *eh], [*dw, *dd, *dh], [*cw, *cd, *ch]);
+                Some(Self::Box { width, depth, height })
+            }
+            (Self::Cylinder { radius: er, height: eh }, Self::Cylinder { radius: dr, height: dh }, Self::Cylinder { radius: cr, height: ch }) => {
+                let [radius, height] = overlay_target_axes([*er, *eh], [*dr, *dh], [*cr, *ch]);
+                Some(Self::Cylinder { radius, height })
+            }
+            _ => None,
+        }
+    }
+
     /// 🪪️ Identity shared by captured geometry, target edits and history replay.
     pub fn mesh_scale_source(&self) -> Option<(String, [f64; 3])> {
         match self {
             Self::Mesh { source_id, scale, .. } => Some((source_id.clone(), *scale)),
             Self::MeshChild { child, scale } => Some((inventory_row_source(child), *scale)),
             _ => None,
+        }
+    }
+
+    /// 🪪️ Identifies the target geometry an authored dimension belongs to.
+    pub fn dimension_source_witness(&self) -> String {
+        match self {
+            Self::Box { .. } => "box".into(),
+            Self::Cylinder { .. } => "cylinder".into(),
+            Self::Mesh { source_id, .. } => format!("mesh:{source_id}"),
+            Self::MeshChild { child, .. } => format!("child:{}", inventory_row_source(child)),
         }
     }
 

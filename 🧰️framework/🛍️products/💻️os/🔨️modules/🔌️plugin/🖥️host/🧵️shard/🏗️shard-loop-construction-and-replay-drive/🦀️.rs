@@ -5,7 +5,12 @@ use super::*;
 impl ShardLoop {
     pub async fn new(runtime: Arc<GuestRuntimes>, transport: ShardTransports, identity_issuer:OriginalShardIdentityIssuer) -> Self {
         Self {
+            fixed_native_range: Default::default(),
             identity_issuer,
+            #[cfg(any(test, feature = "testkit"))]
+            test_range_route: false,
+            #[cfg(any(test, feature = "testkit"))]
+            test_fixed_range_route: false,
             identities:HashMap::new(),
             runtime,
             transport,

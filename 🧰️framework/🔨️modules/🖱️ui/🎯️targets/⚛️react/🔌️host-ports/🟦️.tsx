@@ -2,17 +2,19 @@ import { DecodedModelCache } from "./📦️model-cache/🟦️.ts";
 import { estimateModelBytes } from "./📦️model-cache/🧊️estimate/🟦️.ts";
 import { certifiedEdgeBounds } from "./🖋️drawing/🔭️view/🎞️fit/🟦️.ts";
 import { iconGlbAttachmentFrame, isIconInstancedMesh, isIconLine, isIconMesh } from "./🧊️scene-objects/🟦️.ts";
-import { prepareCutModels, type PlacedCutModel, type RenderExactCut } from "./🔪️solid-cut/🧩️placed/🟦️.ts";
-import { createExactSolidWorkerPort } from "../../../🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts";
+import { prepareCutModels, type PlacedCutModel, type RenderExactCut, type ProveExactSeparation } from "./🔪️solid-cut/🧩️placed/🟦️.ts";
+import { createExactSolidWorkerPort, isExactPairedSource } from "../../../🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts";
 import { Slices } from "./🖋️drawing/⏱️slices/🟦️.ts";
 import { ICON_CUTTER_SOURCE } from "./🖋️drawing/🗂️layers/🟦️.ts";
 import { drawIconSvg, sunPositionFromAzimuthElevation, ICON_SOURCE_LAYER, ICON_SOURCE_NODE, ICON_SOURCE_ROOT, type IconBrepLinework, type IconDrawingSection } from "./🖋️drawing/🟦️.ts";
 import { sourceLayer } from "./🏷️source-layer/🟦️.ts";
+import { sourceDisplayPayload } from "./🛡️source-custody/🟦️.ts";
 import { BREP_ASSEMBLY_EXTENSION, brepAssemblyParts, validateBrepAssemblyOwnership } from "../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-assembly.ts";
 import { brepAttachmentIndex, brepAttachmentRangesOverlap, GLB_BREP_SOURCE_EXTENSION, GLB_BREP_TOPOLOGY_EXTENSION, isBrepSourceCarrier, MAX_BREP_SOURCE_BYTES, MAX_BREP_TOPOLOGY_BYTES } from "../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachments.ts";
 import { decodePayload, type Payload } from "../../../🎬️scene/📐️math/🧊️brep/🟦️.ts";
 import {applyIconRenderTransform} from "./🧊️transform/🟦️.ts";
 import { composeIconRaster, iconRasterPlan, iconRasterPreviewSize, renderIconSurfaces } from "./🖼️raster/🟦️.ts";
+import { iconMaskFade } from "./🎨️material/mask-fade.ts";
 import { Canvas as ThreeCanvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei/core/OrbitControls.js";
 import { Grid } from "@react-three/drei/core/Grid.js";
@@ -99,9 +101,12 @@ const ICON_RENDER_GLB_LOADS = ephemeralMap<string, IconGlbLoad>("framework.modul
 const ICON_RENDER_GLB_CACHE = new DecodedModelCache<THREE.Group>(GLB_CACHE_MODELS, GLB_CACHE_BYTES);
 const ICON_RENDER_GLB_BYTES = new WeakMap<THREE.Group, number>();
 const ICON_RENDER_EXACT_GLB = new WeakMap<THREE.Group, Uint8Array>();
+const ICON_RENDER_STANDALONE_TOPOLOGY = new WeakSet<THREE.Group>();
+const ICON_PROOF_OPERANDS = new WeakSet<PlacedCutModel>();
 const MAX_EXACT_WORKER_GLB_BYTES = 1 << 20;
 type IconBrepAnchor = { readonly path?: readonly number[]; readonly payload: Payload };
-type IconBrep = { readonly anchors: readonly IconBrepAnchor[]; readonly nativeSource: boolean };
+type IconBrepAssemblyPart = { readonly node: number; readonly path: readonly number[]; readonly sourceBytes?: Uint8Array; readonly topologyBytes?: Uint8Array };
+type IconBrep = { readonly anchors: readonly IconBrepAnchor[]; readonly nativeSource: boolean; readonly assemblyParts?: readonly IconBrepAssemblyPart[] };
 const ICON_RENDER_BREP = new WeakMap<THREE.Group, IconBrep>();
 
 /** 🌫️ Empty/`transparent` lets the host surface show through — mirrors world-3d environment JSON. */
@@ -210,7 +215,8 @@ async function readBrepAttachment(parser: GLTF["parser"], view: NonNullable<Retu
   return new Uint8Array(buffer);
 }
 
-function glbBrepAssembly(parser: GLTF["parser"]) {
+/** 📦️ Validates assembly ownership and bounded attachment views. */
+export function glbBrepAssembly(parser: GLTF["parser"]) {
   const extensions = parser.json.extensions;
   const parts = brepAssemblyParts(extensions?.[BREP_ASSEMBLY_EXTENSION]);
   if (!parts) return;
@@ -230,7 +236,8 @@ function glbBrepAssembly(parser: GLTF["parser"]) {
   return views;
 }
 
-async function readBrepAssembly(gltf: GLTF, root: THREE.Group, parts: NonNullable<ReturnType<typeof glbBrepAssembly>>, signal: AbortSignal): Promise<IconBrep> {
+/** 🧷️ Retains assembly attachments with paths to their original scene anchors. */
+export async function readBrepAssembly(gltf: GLTF, root: THREE.Group, parts: NonNullable<ReturnType<typeof glbBrepAssembly>>, signal: AbortSignal): Promise<IconBrep> {
   const expected = new Set(parts.map(({ node }) => node));
   const objects = new Map<number, THREE.Object3D>();
   gltf.scene.traverse((object) => {
@@ -240,28 +247,38 @@ async function readBrepAssembly(gltf: GLTF, root: THREE.Group, parts: NonNullabl
     objects.set(node, object);
   });
   const anchors: IconBrepAnchor[] = [];
+  const assemblyParts: IconBrepAssemblyPart[] = [];
   let nativeSource = false;
   const slices = new Slices(signal);
   for (const { node, source, topology } of parts) {
     const anchor = objects.get(node);
     if (!anchor) throw new Error("GLB BRep assembly is missing its scene anchor");
-    if (source) {
-      if (!isBrepSourceCarrier(await readBrepAttachment(gltf.parser, source, signal))) {
+    const path: number[] = [];
+    for (let at: THREE.Object3D = anchor; at !== root;) {
+      const parent = at.parent;
+      if (!parent) throw new Error("GLB BRep assembly anchor is outside the original frame");
+      const index = parent.children.indexOf(at);
+      if (index < 0) throw new Error("GLB BRep assembly anchor has an invalid frame path");
+      path.push(index);
+      at = parent;
+    }
+    path.reverse();
+    const sourceBytes = source && await readBrepAttachment(gltf.parser, source, signal);
+    if (sourceBytes) {
+      if (!isBrepSourceCarrier(sourceBytes)) {
         throw new Error("GLB BRep assembly source requires a native source carrier");
       }
       nativeSource = true;
     }
-    if (topology) {
-      const path: number[] = [];
-      for (let at = anchor; at !== root; at = at.parent!) path.push(at.parent!.children.indexOf(at));
-      anchors.push({ path: path.reverse(), payload: decodePayload(await readBrepAttachment(gltf.parser, topology, signal)) });
-    }
+    const topologyBytes = topology && await readBrepAttachment(gltf.parser, topology, signal);
+    if (topologyBytes) anchors.push({ path, payload: decodePayload(topologyBytes) });
+    assemblyParts.push({ node, path, sourceBytes, topologyBytes });
     if (slices.due()) await slices.pause();
   }
-  return { anchors, nativeSource };
+  return { anchors, nativeSource, assemblyParts };
 }
 
-async function readBrepModel(gltf: GLTF, signal: AbortSignal): Promise<IconBrep | undefined> {
+async function readBrepModel(gltf: GLTF, root: THREE.Group, signal: AbortSignal): Promise<IconBrep | undefined> {
   const parser = gltf.parser, extensions = parser.json.extensions;
   const source = glbBrepView(parser, brepAttachmentIndex(extensions?.[GLB_BREP_SOURCE_EXTENSION]), MAX_BREP_SOURCE_BYTES);
   const topology = glbBrepView(parser, brepAttachmentIndex(extensions?.[GLB_BREP_TOPOLOGY_EXTENSION]), MAX_BREP_TOPOLOGY_BYTES);
@@ -273,7 +290,21 @@ async function readBrepModel(gltf: GLTF, signal: AbortSignal): Promise<IconBrep 
   const nativeSource = bytes !== undefined && isBrepSourceCarrier(bytes);
   if (bytes && !nativeSource && topology) throw new Error("GLB BRep has conflicting drawing topology attachments");
   const display = topology ? await readBrepAttachment(parser, topology, signal) : nativeSource ? undefined : bytes;
-  return { anchors: display ? [{ payload: decodePayload(display) }] : [], nativeSource };
+  const payload = display && decodePayload(display);
+  const anchors = payload ? [{ payload }] : [];
+  if (!nativeSource || !bytes || !display || !payload?.box || !isExactPairedSource(bytes)) return { anchors, nativeSource };
+  const frame = root.children[0]!;
+  const path = [0];
+  let anchor = frame;
+  while (!isIconMesh(anchor) && anchor.children.length === 1 && path.length < 256) {
+    path.push(0);
+    anchor = anchor.children[0]!;
+  }
+  const node: unknown = anchor.userData[ICON_SOURCE_NODE];
+  if (!isIconMesh(anchor) || anchor.children.length || typeof node !== "number" || !Number.isSafeInteger(node) || node < 0) return { anchors, nativeSource };
+  anchor.updateWorldMatrix(true, false);
+  if (!anchor.matrixWorld.equals(frame.matrixWorld)) return { anchors, nativeSource };
+  return { anchors, nativeSource, assemblyParts: [{ node, path, sourceBytes: bytes, topologyBytes: display }] };
 }
 
 async function fetchGlbGroup(url: string, signal: AbortSignal): Promise<THREE.Group> {
@@ -296,10 +327,11 @@ async function fetchGlbGroup(url: string, signal: AbortSignal): Promise<THREE.Gr
     root.userData[ICON_SOURCE_ROOT] = true;
     root.add(iconGlbAttachmentFrame(gltf.scene));
     markIconSources(gltf.parser, gltf.scene);
-    const brep = assembly ? await readBrepAssembly(gltf, root, assembly, signal) : await readBrepModel(gltf, signal);
+    const brep = assembly ? await readBrepAssembly(gltf, root, assembly, signal) : await readBrepModel(gltf, root, signal);
     if (brep) ICON_RENDER_BREP.set(root, brep);
-    if (bytes.byteLength <= MAX_EXACT_WORKER_GLB_BYTES && brep?.anchors.some(({ path, payload }) => path === undefined && (payload.box || payload.cylinder))) {
+    if (!brep?.nativeSource && bytes.byteLength <= MAX_EXACT_WORKER_GLB_BYTES && brep?.anchors.some(({ path, payload }) => path === undefined && (payload.box || payload.cylinder || payload.sphere))) {
       ICON_RENDER_EXACT_GLB.set(root, new Uint8Array(bytes));
+      if (!assembly && !brep.nativeSource && brep.anchors.length === 1 && brep.anchors[0]?.path === undefined && brep.anchors[0]?.payload.version === 2) ICON_RENDER_STANDALONE_TOPOLOGY.add(root);
     }
     const authoredBytes = bytes.byteLength + url.length * 2;
     const decodedBytes = await estimateModelBytes([root], Math.max(ASSEMBLY_CACHE_BYTES - authoredBytes, 0), new Slices(signal));
@@ -376,7 +408,8 @@ export function applyIconMaterial(group: THREE.Object3D, material: IconRenderReq
     if (existing) return existing;
     const shaded = source.clone() as THREE.MeshStandardMaterial;
     if (alpha < 1) {
-      shaded.opacity *= alpha;
+      if (alpha > 0 && !source.transparent && source.alphaTest > 0) iconMaskFade.set(shaded, alpha);
+      else shaded.opacity = (source.transparent || source.alphaTest > 0 ? source.opacity : 1) * alpha;
       shaded.transparent = true;
       shaded.depthWrite = false;
     }
@@ -431,12 +464,13 @@ export function iconRenderCameraIsOrthographic(camera: IconRenderCamera): boolea
   return camera.projection === "orthographic";
 }
 
-/** 📏️ Orthographic zoom for a drei/R3F pixel frustum (`left = -width/2`, …) — twin of `worldProjectionOrthoZoom`. */
+/** 📏️ Orthographic zoom that fits a padded model sphere inside the shorter side of the shot. */
 export function iconRenderOrthoZoomForRadius(radius: number, width: number, height: number, padding = 1.25): number {
-  const padded = Math.max(radius * Math.max(padding, 1), 0.5);
-  const zoomX = width * 0.5 / padded;
-  const zoomY = height * 0.5 / padded;
-  return Math.max(Math.min(zoomX, zoomY), 1e-3);
+  const safeRadius = Number.isFinite(radius) && radius > 0 ? radius : 0.5;
+  const safePadding = Number.isFinite(padding) ? Math.max(padding, 1) : 1.25;
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return 1;
+  const zoom = Math.min(width, height) * 0.5 / (safeRadius * safePadding);
+  return Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
 }
 
 /** 👁️ Perspective eye distance so a bounding sphere fits the shot frustum — twin of `world3dFrameDistanceForRadius`. */
@@ -461,19 +495,19 @@ function* scanBounds(model: THREE.Object3D, excluded: ReadonlySet<string>): Gene
   const bounds = new THREE.Box3(), vertex = new THREE.Vector3(), placed = new THREE.Box3();
   const instance = new THREE.Matrix4(), localBox = new THREE.Box3();
   const selection = excluded.size !== 0;
-  const pending: [THREE.Object3D, boolean][] = [[model, true]];
+  const pending = [model];
   const drawable: { object: THREE.Object3D; geometry: THREE.BufferGeometry }[] = [];
   let scanned = 0;
   while (pending.length) {
     yield;
-    const [object, parentVisible] = pending.pop()!;
+    const object = pending.pop()!;
+    if (!object.visible) continue;
     object.updateWorldMatrix(object === model, false);
-    const visible = parentVisible && object.visible;
     for (let index = object.children.length - 1; index >= 0; index--) {
       if (++scanned % 64 === 0) yield;
-      pending.push([object.children[index]!, visible]);
+      pending.push(object.children[index]!);
     }
-    if (selection && (!visible || (!isIconMesh(object) && !isIconLine(object)) || excluded.has(object.userData[ICON_SOURCE_LAYER] ?? ""))) continue;
+    if (selection && ((!isIconMesh(object) && !isIconLine(object)) || excluded.has(object.userData[ICON_SOURCE_LAYER] ?? ""))) continue;
     const geometry = (object as THREE.Mesh).geometry;
     if (geometry) drawable.push({ object, geometry });
   }
@@ -565,7 +599,7 @@ function iconRenderFramedPose(request: IconRenderRequest, model: THREE.Object3D,
 }
 
 /** 🔨️ Builds the three.js camera for an icon shot — perspective or orthographic to match the scene lane. */
-export function buildIconCamera(request: IconRenderRequest, pose: IconRenderCamera = request.camera): THREE.Camera {
+export function buildIconCamera(request: IconRenderRequest, pose: IconRenderCamera = request.camera, bounds?: THREE.Box3): THREE.Camera {
   const distance = Math.hypot(...pose.position.map((value, axis) => value - pose.target[axis]!));
   const far = request.fit?.enabled ? Math.max(10_000, 2 * distance) : 10_000;
   const camera = iconRenderCameraIsOrthographic(pose)
@@ -581,11 +615,22 @@ export function buildIconCamera(request: IconRenderRequest, pose: IconRenderCame
     else camera.up.set(0, 0, 1);
   }
   camera.lookAt(...pose.target);
+  if (bounds && !bounds.isEmpty()) {
+    const forward = camera.getWorldDirection(new THREE.Vector3());
+    const eye = camera.getWorldPosition(new THREE.Vector3());
+    let depth = 0;
+    for (let corner = 0; corner < 8; corner++) {
+      const point = new THREE.Vector3(corner & 1 ? bounds.max.x : bounds.min.x, corner & 2 ? bounds.max.y : bounds.min.y, corner & 4 ? bounds.max.z : bounds.min.z);
+      depth = Math.max(depth, point.sub(eye).dot(forward));
+    }
+    if (Number.isFinite(depth)) camera.far = Math.max(camera.far, depth * 1.001 + 1e-6);
+  }
   camera.zoom = pose.zoom;
   camera.updateProjectionMatrix();
   return camera;
 }
 async function renderIconSvg(scene: THREE.Scene, camera: THREE.Camera, request: IconRenderRequest, model: object, signal?: AbortSignal, breps?: readonly IconBrepLinework[], progress?: (completed: number) => void, sections?: readonly IconDrawingSection[]): Promise<IconRenderResult> {
+  const details: { diagnostics?: IconRenderResult["diagnostics"] } = {};
   const svgMarkup = await drawIconSvg(scene, camera, request, {
     stroke: resolveIconRenderStroke(request.material?.stroke),
     signal,
@@ -593,8 +638,9 @@ async function renderIconSvg(scene: THREE.Scene, camera: THREE.Camera, request: 
     sections,
     cache: { model, pose: JSON.stringify(request.transform ?? null) },
     progress: (stage) => progress?.(stage === "model" ? 2 : 3),
+    onTextureMaskApproximation: () => { details.diagnostics = [{ code: "texture-mask-approximation" }]; },
   });
-  return { dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`, svgMarkup };
+  return { dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`, svgMarkup, ...details };
 }
 
 async function renderIconPng(scene: THREE.Scene, camera: THREE.Camera, request: IconRenderRequest, model: object, rasterPreview: boolean, signal?: AbortSignal, breps?: readonly IconBrepLinework[], progress?: (completed: number) => void): Promise<IconRenderResult> {
@@ -607,7 +653,7 @@ async function renderIconPng(scene: THREE.Scene, camera: THREE.Camera, request: 
   }
   const vector = await renderIconSvg(scene, camera, request, model, signal, breps, progress, plan.sections);
   signal?.throwIfAborted();
-  return { dataUrl: await composeIconRaster(plan, surfaces, vector.svgMarkup!, width, height, request.resolution ?? 96, signal) };
+  return { dataUrl: await composeIconRaster(plan, surfaces, vector.svgMarkup!, width, height, request.resolution ?? 96, signal), ...(vector.diagnostics && { diagnostics: vector.diagnostics }) };
 }
 
 /** ⭕️ Clips rendered SVG markup to an axis-aligned ellipse inscribed in the shot bounds. */
@@ -638,7 +684,7 @@ export function clipIconSvgMarkupToEllipse(svgMarkup: string, width: number, hei
 function applyIconRenderShape(result: IconRenderResult, shape: IconRenderShape | undefined, width: number, height: number): IconRenderResult {
   if (shape !== "ellipse" || !result.svgMarkup) return result;
   const svgMarkup = clipIconSvgMarkupToEllipse(result.svgMarkup, width, height);
-  return { dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`, svgMarkup };
+  return { ...result, dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`, svgMarkup };
 }
 
 const ICON_ASSET_LOAD_WIDTH = 4;
@@ -646,6 +692,24 @@ const ICON_ASSET_LOAD_WIDTH = 4;
 interface PlacedIconModel extends PlacedCutModel {
   readonly sourceIndex: number;
   readonly brepAnchors?: readonly IconBrepAnchor[];
+}
+
+const retainedAssemblyPayloads = new WeakMap<Uint8Array, Payload>();
+
+function retainedAssemblyLinework(model: THREE.Group, anchors: NonNullable<PlacedIconModel["retainedAssemblyAnchors"]>): IconBrepLinework[] {
+  const linework: IconBrepLinework[] = [];
+  for (const { node, path, topology } of anchors) {
+    const source = path.reduce<THREE.Object3D | undefined>((object, index) => object?.children[index], model);
+    if (!source || !isIconMesh(source) || source.userData[ICON_SOURCE_NODE] !== node) continue;
+    let payload = retainedAssemblyPayloads.get(topology);
+    if (!payload) {
+      try { payload = decodePayload(topology); } catch { continue; }
+      if (payload.version !== 2) continue;
+      retainedAssemblyPayloads.set(topology, payload);
+    }
+    linework.push({ source, payload, assemblyPart: true, matrixWorld: () => source.matrixWorld.elements });
+  }
+  return linework;
 }
 
 interface CachedCuts {
@@ -696,6 +760,13 @@ const renderExactCut: RenderExactCut = (request, options) => {
   return (exactSolidWorker ??= createExactSolidWorkerPort(exactSolidWorkerFactory)).render(request, options);
 };
 
+const proveExactSeparation: ProveExactSeparation = (request, options) => {
+  if (!exactSolidWorkerFactory) return Promise.reject(new Error("geometry.exact-worker-unavailable"));
+  if (exactSolidWorker?.closed) exactSolidWorker = undefined;
+  return (exactSolidWorker ??= createExactSolidWorkerPort(exactSolidWorkerFactory)).proveSeparation(request, options);
+};
+const admittedProofOperand = (source: PlacedCutModel) => ICON_PROOF_OPERANDS.has(source);
+
 function retireIconCuts(cuts: CachedCuts) {
   cuts.retired = true;
   if (cuts.users === 0) for (const model of cuts.templates) model.dispose?.();
@@ -726,13 +797,14 @@ async function prepareSharedIconCuts(pending: PendingIconCuts, place: () => read
     templates = await prepareCutModels(place(), new Slices(signal), completed => {
       pending.completed = completed;
       for (const subscriber of pending.subscribers) subscriber.progress(completed);
-    }, exactSolidWorkerFactory && renderExactCut);
+    }, exactSolidWorkerFactory && renderExactCut, exactSolidWorkerFactory && proveExactSeparation, admittedProofOperand);
     let keep = false;
     const assembly = lastAssembly;
     if (assembly?.pendingCuts === pending) {
       const generated = templates.flatMap(model => model.dispose ? [model.model] : []);
-      const remaining = ASSEMBLY_CACHE_BYTES - assembly.bytes;
-      keep = (await estimateModelBytes(generated, remaining, new Slices(signal))) <= remaining;
+      const retainedTopologyBytes = templates.reduce((bytes, model) => bytes + (model.retainedAssemblyAnchors?.reduce((total, anchor) => total + anchor.topology.byteLength, 0) ?? 0), 0);
+      const remaining = ASSEMBLY_CACHE_BYTES - assembly.bytes - retainedTopologyBytes;
+      keep = remaining >= 0 && (await estimateModelBytes(generated, remaining, new Slices(signal))) <= remaining;
     }
     signal.throwIfAborted();
     const current = lastAssembly?.pendingCuts === pending ? lastAssembly : undefined;
@@ -754,7 +826,7 @@ async function acquireIconCuts(key: object, place: () => readonly PlacedIconMode
   signal?.throwIfAborted();
   const assembly = lastAssembly;
   if (assembly?.key !== key) {
-    const templates = await prepareCutModels(place(), new Slices(signal), progress, exactSolidWorkerFactory && renderExactCut);
+    const templates = await prepareCutModels(place(), new Slices(signal), progress, exactSolidWorkerFactory && renderExactCut, exactSolidWorkerFactory && proveExactSeparation, admittedProofOperand);
     return { templates, users: 1, retired: true };
   }
   const cuts = assembly.cuts;
@@ -813,6 +885,15 @@ async function acquireIconCuts(key: object, place: () => readonly PlacedIconMode
 /** 🖌️ Default three.js-backed icon render port, with SVG linework shared by PNG. */
 export let iconRenderPort: IconRenderPort = {
   async render(request, signal, progress, options): Promise<IconRenderResult> {
+    const copyTransform = (transform: IconRenderRequest["transform"]): IconRenderRequest["transform"] => transform && ({
+      ...transform,
+      position: [transform.position[0], transform.position[1], transform.position[2]],
+      rotation: [transform.rotation[0], transform.rotation[1], transform.rotation[2], transform.rotation[3]],
+      scale: [transform.scale[0], transform.scale[1], transform.scale[2]],
+    });
+    request = request.sources
+      ? { ...request, sources: request.sources.map(source => ({ ...source, transform: copyTransform(source.transform) })) }
+      : { ...request, transform: copyTransform(request.transform) };
     const sources = request.sources ?? [{ assetUrl: request.assetUrl, transform: request.transform, opacity: undefined, role: undefined }];
     const cutting = sources.some(({ role }) => role === "cutter");
     const preparation = sources.length + (cutting ? sources.filter(({ role }) => role !== "cutter").length : 0);
@@ -848,7 +929,7 @@ export let iconRenderPort: IconRenderPort = {
         const model = cloneSkeleton(original) as THREE.Group;
         applyIconRenderTransform(model, source.transform);
         const brep = ICON_RENDER_BREP.get(original);
-        const brepAnchors = brep?.anchors;
+        const brepAnchors = brep?.nativeSource ? brep.anchors.map(anchor => ({ ...anchor, payload: sourceDisplayPayload(anchor.payload) })) : brep?.anchors;
         const whole = brepAnchors?.find(anchor => anchor.path === undefined);
         const payload = whole?.payload;
         const exactBox = payload?.box ? { size: payload.box, frame: model.children[0]! } : undefined;
@@ -857,19 +938,22 @@ export let iconRenderPort: IconRenderPort = {
         const cone = payload?.cone ? { band: payload.cone, frame: model.children[0]! } : undefined;
         const torus = payload?.torus ? { band: payload.torus, frame: model.children[0]! } : undefined;
         const sphere = payload?.sphere ? { band: payload.sphere, frame: model.children[0]! } : undefined;
-        return { model, brepAnchors, exactGlb: ICON_RENDER_EXACT_GLB.get(original), hasBrep: !!brep?.nativeSource || !!brepAnchors?.some(({ payload }) => payload.version === 2), exactBox, polyhedron, cylinder, cone, torus, sphere, role: source.role, sourceIndex: index };
+        const placed = { model, brepAnchors, exactGlb: ICON_RENDER_EXACT_GLB.get(original), exactAssembly: brep?.assemblyParts, hasBrep: !!brep?.nativeSource || !!brepAnchors?.some(({ payload }) => payload.version === 2), exactBox, polyhedron, cylinder, cone, torus, sphere, role: source.role, sourceIndex: index };
+        if (ICON_RENDER_STANDALONE_TOPOLOGY.has(original) || brep?.assemblyParts?.every(part => !!part.topologyBytes && (!part.sourceBytes || isExactPairedSource(part.sourceBytes)))) ICON_PROOF_OPERANDS.add(placed);
+        return placed;
       });
       const cuts = cutting ? await acquireIconCuts(key, place, signal, (completed) => publish(sources.length + completed)) : undefined;
       if (cuts) restores.push(() => releaseIconCuts(cuts));
       const models = cuts ? cuts.templates.map((entry) => ({ ...entry, model: cloneSkeleton(entry.model) as THREE.Group })) : place();
-      for (const { model, brepAnchors, cutLinework, sphereCavities, boxBore, sourceIndex, dispose } of models) {
+      for (const { model, brepAnchors, retainedAssemblyAnchors, cutLinework, sphereCavities, boxBore, sourceIndex, dispose } of models) {
         assembly.add(model);
         if (cutLinework) breps.push({ source: model, payload: cutLinework, sphereCavities, boxBore, matrixWorld: () => model.matrixWorld.elements });
-        else if (!dispose) for (const { path, payload } of brepAnchors ?? []) {
+        else if (!dispose && !retainedAssemblyAnchors) for (const { path, payload } of brepAnchors ?? []) {
           const source = path?.reduce<THREE.Object3D>((node, index) => node.children[index]!, model) ?? model;
           const frame = path ? source : model.children[0]!;
-          breps.push({ source, payload, matrixWorld: () => frame.matrixWorld.elements });
+          breps.push({ source, payload, assemblyPart: path !== undefined, matrixWorld: () => frame.matrixWorld.elements });
         }
+        if (retainedAssemblyAnchors) breps.push(...retainedAssemblyLinework(model, retainedAssemblyAnchors));
         const opacity = sources[sourceIndex]!.opacity ?? 1;
         restores.push(applyIconMaterial(model, request.material, dispose ? (mesh) => {
           const cutter = mesh.userData[ICON_CUTTER_SOURCE] as number | undefined;
@@ -879,7 +963,7 @@ export let iconRenderPort: IconRenderPort = {
       const scene = buildIconScene(request, assembly);
       let certified: THREE.Box3 | undefined;
       const drawing = request.drawing;
-      if (request.fit?.enabled && breps.length && (drawing?.visibleLines !== false || drawing.hiddenLines || drawing.outlineLines)) {
+      if (breps.length && (drawing?.visibleLines !== false || drawing.hiddenLines || drawing.outlineLines)) {
         const excluded = excludedIconLayers(request);
         const boundsKey = JSON.stringify([request.transform ?? null, excluded]);
         const cached = ICON_CERTIFIED_BOUNDS.get(key);
@@ -890,15 +974,18 @@ export let iconRenderPort: IconRenderPort = {
           ICON_CERTIFIED_BOUNDS.set(key, { key: boundsKey, bounds: certified });
         }
       }
-      if (request.fit?.enabled) await new Slices(signal).drain(scanIconModelBounds(request, assembly, key));
-      const camera = buildIconCamera(request, iconRenderCameraPose(request, assembly, key, certified));
+      const bounds = await new Slices(signal).drain(scanIconModelBounds(request, assembly, key));
+      const cameraBounds = certified ? bounds.clone().union(certified) : bounds;
+      const camera = buildIconCamera(request, iconRenderCameraPose(request, assembly, key, certified), cameraBounds);
       const report = (stage: number) => publish(preparation + stage - 1);
       const result = request.format === "svg" ? await renderIconSvg(scene, camera, request, key, signal, breps, report) : await renderIconPng(scene, camera, request, key, options?.rasterPreview === true, signal, breps, report);
       signal?.throwIfAborted();
       const shaped = applyIconRenderShape(result, request.shape, request.width, request.height);
       publish(total);
-      const diagnostics: NonNullable<IconRenderResult["diagnostics"]>[number][] = [];
-      if (models.some(model => model.cutAccuracy === "mesh")) diagnostics.push({ code: "source-mesh-approximation" });
+      const diagnostics: NonNullable<IconRenderResult["diagnostics"]>[number][] = [...(shaped.diagnostics ?? [])];
+      const unverifiedCarrier = loaded.some(model => ICON_RENDER_BREP.get(model)?.nativeSource)
+        && (!models.length || models.some(model => !model.pairedSourceVerified));
+      if (unverifiedCarrier || models.some(model => model.cutAccuracy === "mesh" || (model.dispose && !model.cutLinework && model.brepAnchors?.some(({ payload }) => payload.edges.length)))) diagnostics.push({ code: "source-mesh-approximation" });
       if (models.some(model => model.nativeBoreFallback)) diagnostics.push({ code: "native-bore-fallback" });
       return diagnostics.length ? { ...shaped, diagnostics } : shaped;
     } finally {

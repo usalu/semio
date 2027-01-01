@@ -1,0 +1,29 @@
+[
+  {
+    "name": "applied",
+    "outcome": {
+      "kind": "applied",
+      "inputSeq": 4
+    },
+    "focus": "b"
+  },
+  {
+    "name": "refused",
+    "outcome": {
+      "kind": "refused",
+      "inputSeq": 4,
+      "reason": "completion-unconfirmed",
+      "retryable": false
+    },
+    "focus": "a"
+  },
+  {
+    "name": "superseded",
+    "outcome": {
+      "kind": "superseded",
+      "inputSeq": 4,
+      "by": 5
+    },
+    "focus": "a"
+  }
+]

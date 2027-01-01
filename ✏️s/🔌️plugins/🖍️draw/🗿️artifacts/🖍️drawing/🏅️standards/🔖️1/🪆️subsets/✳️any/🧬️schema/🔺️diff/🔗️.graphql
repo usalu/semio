@@ -99,6 +99,7 @@ type DrawingLayerPatch {
   compositing: DrawingCompositingPatch
   textPath: DrawingTextPathPatch
   booleanOperation: String
+  booleanOperands: [String!]
   traceParams: DrawingTraceParams
   layer: DrawingLayerNode
   pathSegments: [PathSegment!]

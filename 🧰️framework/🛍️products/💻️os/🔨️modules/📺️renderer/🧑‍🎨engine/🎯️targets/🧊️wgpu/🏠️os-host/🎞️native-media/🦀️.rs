@@ -18,20 +18,32 @@ enum Transfer {
     Ended { token: String, failure: Option<String> },
 }
 
-/// 📦️ The coordinates the owner's media-export port needs for one slot: instance, output port, document and revision.
-struct SlotResource {
-    instance: u32,
-    port: String,
-    parent_document_id: String,
-    revision: u64,
-    variant: u32,
-}
-
-fn slot_resource(slot: &PresentedMediaSlot) -> Option<SlotResource> {
-    let port = slot.props.get("resource")?.get("outputPort")?.as_str()?.to_owned();
-    let revision = slot.props.get("revision")?.as_str()?.parse().ok()?;
-    let variant = u32::try_from(slot.props.get("resource")?.get("variant")?.as_u64()?).ok()?;
-    Some(SlotResource { instance: slot.app_instance_id, port, parent_document_id: slot.parent_document_id.clone(), revision, variant })
+fn slot_resource(slot: &PresentedMediaSlot) -> Option<semio_renderer_wgpu_program_bridge::ProgramMediaPlaybackResource> {
+    let resource = slot.props.get("resource")?;
+    let window_config_generation = match resource.get("windowConfigGeneration") {
+        None => None,
+        Some(value) => {
+            let text = value.as_str()?;
+            Some(text.parse::<u64>().ok().filter(|number| number.to_string() == text)?)
+        }
+    };
+    let revision = resource.get("revision")?.as_str()?.parse().ok()?;
+    let generation = resource.get("generation")?.as_str()?.parse().ok()?;
+    let variant = u32::try_from(resource.get("variant")?.as_u64()?).ok()?;
+    if resource.get("appInstanceId")?.as_u64()? != u64::from(slot.app_instance_id)
+        || resource.get("parentDocumentId")?.as_str()? != slot.parent_document_id
+        || resource.get("controllerId")?.as_str()? != slot.controller_id
+        || resource.get("revision")?.as_str()? != slot.props.get("revision")?.as_str()? {
+        return None;
+    }
+    Some(semio_renderer_wgpu_program_bridge::ProgramMediaPlaybackResource {
+        instance: slot.app_instance_id,
+        port: resource.get("outputPort")?.as_str()?.to_owned(),
+        parent_document_id: slot.parent_document_id.clone(),
+        revision, generation, variant,
+        window_id: window_config_generation.map(|_| slot.window_id.clone()), window_config_generation,
+        media_type: slot.props.get("mediaType")?.as_str()?.to_owned(),
+    })
 }
 
 /// 🏁️ What a routed input did: whether a media control took it, and the cut action JSON (`{windowId, controllerId, action, args}`, the page host's media action) it asks the shell to run.
@@ -93,17 +105,13 @@ impl NativeMedia {
                 };
                 let progress_token = token.clone();
                 let collected = semio_renderer_wgpu_program_bridge::collect_media_export(
-                    resource.instance,
-                    &resource.port,
-                    &resource.parent_document_id,
-                    resource.revision,
-                    resource.variant,
+                    &resource,
                     &|| cancel.load(Ordering::Relaxed),
                     &mut |done, total, detail: &str| push(Transfer::Progress { token: progress_token.clone(), done, total, detail: detail.to_owned() }),
                 )
                 .await;
                 match collected {
-                    Ok((bytes, _)) => {
+                    Ok(bytes) => {
                         let decoded = semio_renderer_wgpu_media_presenter::load_native_media(&bytes, &mut |done, total| push(Transfer::Progress { token: progress_token.clone(), done, total, detail: String::new() }), &|| cancel.load(Ordering::Relaxed));
                         push(Transfer::Decoded { token, decoded });
                     }

@@ -47,7 +47,7 @@ fn ids(measures: &[WindowMeasure]) -> Vec<String> {
     measures
         .iter()
         .map(|measure| match measure {
-            WindowMeasure::Select { id, .. } | WindowMeasure::Number { id, .. } | WindowMeasure::Toggle { id, .. } | WindowMeasure::Slider { id, .. } | WindowMeasure::Group { id, .. } => id.clone(),
+            WindowMeasure::Action { id, .. } | WindowMeasure::Select { id, .. } | WindowMeasure::Number { id, .. } | WindowMeasure::Toggle { id, .. } | WindowMeasure::Slider { id, .. } | WindowMeasure::Group { id, .. } => id.clone(),
         })
         .collect()
 }

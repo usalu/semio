@@ -1,9 +1,17 @@
-use super::{style_operations, DrawingStyle};
-use semio_s_artifact_draw_drawing_model::{create_drawing_shape_layer_rect, identity::DrawingIdentity, layer_base_mut, snapshot::DrawingSnapshot, DrawingLayerNode};
+use super::{style_operations, DrawingMutation, DrawingStyle};
+use semio_s_artifact_draw_drawing_model::{create_drawing_group_layer, create_drawing_shape_layer_rect, identity::DrawingIdentity, layer_base_mut, snapshot::DrawingSnapshot, DrawingLayerNode};
 
 fn layer(row: &serde_json::Value) -> DrawingLayerNode {
     let id = row["id"].as_str().unwrap();
-    let mut layer = create_drawing_shape_layer_rect(DrawingIdentity::admit(id.to_string().into()).expect("nonempty identity"), id);
+    let identity = DrawingIdentity::admit(id.to_string().into()).expect("nonempty identity");
+    let mut layer = match row["children"].as_array() {
+        Some(children) => {
+            let DrawingLayerNode::Group(mut group) = create_drawing_group_layer(identity, id) else { unreachable!() };
+            group.children = children.iter().map(layer).collect::<Vec<_>>().into();
+            DrawingLayerNode::Group(group)
+        }
+        None => create_drawing_shape_layer_rect(identity, id),
+    };
     let base = layer_base_mut(&mut layer);
     base.id = id.into();
     base.locked = row["locked"].as_bool().unwrap();
@@ -26,7 +34,39 @@ fn shared_style_transfer_vectors() {
         let operations = style_operations(&document, &ids, &style);
         match case["changes"].as_array() {
             None => assert!(operations.is_err(), "{}", case["name"]),
-            Some(changes) => assert_eq!(operations.unwrap().len(), changes.len(), "{}", case["name"]),
+            Some(changes) => {
+                let actual = operations.unwrap().iter().map(|edit| {
+                    let (member, id) = match edit {
+                        DrawingMutation::ReplaceLayerFill(edit) => ("fill", &edit.layer_id),
+                        DrawingMutation::ReplaceLayerStroke(edit) => ("stroke", &edit.layer_id),
+                        DrawingMutation::SetLayerOpacity(edit) => ("opacity", &edit.layer_id),
+                        DrawingMutation::SetLayerBlendMode(edit) => ("blendMode", &edit.layer_id),
+                        _ => panic!("unexpected style mutation"),
+                    };
+                    serde_json::Value::String(format!("{member}:{id}"))
+                }).collect::<Vec<_>>();
+                assert_eq!(&actual, changes, "{}", case["name"]);
+            }
         }
+    }
+}
+
+#[test]
+fn copy_source_follows_selection_order_even_when_document_order_differs() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
+    let document=DrawingSnapshot {layers:fixture["layers"].as_array().unwrap().iter().map(layer).collect(),..Default::default()};
+    for case in fixture["copyCases"].as_array().unwrap() {
+        let ids:Vec<String>=serde_json::from_value(case["selection"].clone()).unwrap();
+        let found=crate::copy_style::style_source(&document,&ids).map(|layer|semio_s_artifact_draw_drawing_model::layer_base(layer).id.to_string_owner());
+        assert_eq!(found.as_deref(),case["source"].as_str(),"{}",case["name"]);
+        let history=semio_plugin::HistoryView::empty();let view=semio_plugin::ArtifactView::new(&document,&history);
+        let config=semio_plugin::NoConfig {};let cfg=semio_plugin::ConfigView {snapshot:&config,window:None};
+        let mut session=semio_s_artifact_draw_drawing_editor_tool::DrawingSession::default();session.interaction.ids=ids;
+        let emitted=crate::copy_style::handle(&crate::copy_style::CopyStyle {},&view,&cfg,&mut session);
+        if let Some(id)=case["source"].as_str() {
+            assert!(emitted.unwrap().artifact_mutations.is_empty());
+            let copied:DrawingStyle=semio_framework_pack_json::from_json_str(&session.window_transient.style_clipboard,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+            assert_eq!(copied,DrawingStyle::of(semio_s_artifact_draw_drawing_model::find_drawing_layer(&document,id).unwrap()));
+        }else {assert!(emitted.is_err());assert!(session.window_transient.style_clipboard.is_empty());}
     }
 }

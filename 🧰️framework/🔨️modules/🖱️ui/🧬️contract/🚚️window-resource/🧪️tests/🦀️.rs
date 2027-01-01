@@ -22,6 +22,30 @@ fn window_resource_addresses_have_distinct_request_and_response_keys() {
 }
 
 #[test]
+fn retry_page_keys_keep_the_stable_resource_separate_from_the_attempt() {
+    let source = "a".repeat(WINDOW_RESOURCE_PAGE_BYTES + 1);
+    let resource = WindowResource::new("world", "mesh/0", &source).unwrap();
+    for generation in [0, 1, u32::MAX] {
+        let attempt = WindowResourceAttempt { resource, generation };
+        let request = attempt.request_key();
+        let response = attempt.page_key(2);
+        let page = WindowResourcePage { resource, index: 2 };
+        assert_eq!(WindowResourceAttempt::parse_request_key(&request), Some(attempt));
+        assert_eq!(WindowResourceAttempt::parse_page_key(&response), Some((attempt, page)));
+        assert_eq!(WindowResourcePage::parse(&response), (generation == 0).then_some(page));
+        assert_eq!(WindowResourceAttempt::parse_page_key(&request), None);
+    }
+    let base = resource.request_key();
+    for suffix in [".g0", ".g01", ".g4294967296", ".g1.g2", ".g1\n"] {
+        assert_eq!(WindowResourceAttempt::parse_request_key(&format!("{base}{suffix}")), None);
+    }
+    let schema = include_str!("../🧬️schema/🔣️.json");
+    assert!(schema.contains(&format!("\"attemptSeparator\": \"{ATTEMPT_SEPARATOR}\"")));
+    assert!(schema.contains(&format!("\"maximumGeneration\": {}", u32::MAX)));
+    assert!(schema.contains(&format!("\"scenePageSealPrefix\": \"{WINDOW_RESOURCE_SCENE_PAGE_SEAL_PREFIX}\"")));
+}
+
+#[test]
 fn rejected_resource_page_leaves_the_witness_at_the_same_position() {
     let text = "a".repeat(WINDOW_RESOURCE_PAGE_BYTES) + "ä";
     let resource = WindowResource::new("bim-edit-world", "world/framework.scene.world3d.meshes/0", &text).unwrap();

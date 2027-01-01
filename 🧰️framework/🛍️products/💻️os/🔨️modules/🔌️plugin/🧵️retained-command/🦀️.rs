@@ -62,3 +62,6 @@ pub mod reserved_route_capacity_lift;
 
 #[path = "🪜️base64-ingress/🦀️.rs"]
 pub mod base64_ingress;
+
+#[path = "♻️retirement-wait/🦀️.rs"]
+pub mod retirement_wait;

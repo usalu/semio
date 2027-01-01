@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "helper": "diskimages-helper",
+ "detachments": [
+  {"name": "only its own image holds it", "attached": ["p"], "rows": [{"command": "helper", "path": "p/fixed.dmg"}], "expect": ["products"]},
+  {"name": "another live process holds a file inside", "attached": ["p"], "rows": [{"command": "node", "path": "p/m/a.bin"}], "expect": []},
+  {"name": "its own image and another live process", "attached": ["p"], "rows": [{"command": "helper", "path": "p/fixed.dmg"}, {"command": "node", "path": "p/fixed.dmg"}], "expect": []},
+  {"name": "a working directory inside is a holder", "attached": ["p"], "rows": [{"command": "zsh", "fd": "cwd", "path": "p/m"}], "expect": []},
+  {"name": "a live lease covers it", "attached": ["n"], "rows": [], "lease": "n", "expect": []},
+  {"name": "a neighbour with a longer name holds nothing here", "attached": ["p"], "rows": [{"command": "node", "path": "pp/a.bin"}], "expect": ["products"]},
+  {"name": "two images, one of them in use", "attached": ["p", "o"], "rows": [{"command": "node", "path": "p/m/a.bin"}], "expect": ["diagnostics"]},
+  {"name": "an image of another folder is never touched", "attached": ["l", "t"], "rows": [], "expect": []},
+  {"name": "the system refuses to detach", "attached": ["p"], "rows": [], "refused": true, "expect": []},
+  {"name": "the inventory cannot be read", "attached": null, "rows": [], "expect": []},
+  {"name": "the open files cannot be read", "attached": ["p"], "rows": null, "expect": []},
+  {"name": "an image without a device is refused", "attached": ["p"], "rows": [], "deviceless": true, "expect": []},
+  {"name": "the number has gone to another image meanwhile", "attached": ["p"], "rows": [], "renumbered": true, "expect": []},
+  {"name": "only what the collection takes loses its image", "attached": ["p", "n", "o"], "rows": [], "bytes": {"products": 3, "nx": 2, "diagnostics": 1}, "target": 5, "expect": ["products", "nx"]},
+  {"name": "a held partition frees nothing, so the next one goes", "attached": ["p", "n", "o"], "rows": [{"command": "node", "path": "p/m/a.bin"}], "bytes": {"products": 3, "nx": 2, "diagnostics": 1}, "target": 2, "expect": ["nx"]},
+  {"name": "a partition without an image counts too", "attached": ["n"], "rows": [], "bytes": {"products": 3, "nx": 2}, "target": 3, "expect": []},
+  {"name": "the time is over", "attached": ["p"], "rows": [], "late": true, "expect": []}
+ ]
+}

@@ -509,6 +509,11 @@ fn create_drawing_app_part_1(builder: semio_plugin::app::EditorBuilder, engageme
                 .use_when(["change the fill colour", "make the fill a gradient", "add a gradient stop", "set the fill opacity", "remove the fill"])
                 .with_args([semio_plugin::ActionArgDef::text("layerId", LocalizedLabel::native("Layer", "Ebene")).required(), semio_plugin::ActionArgDef::json_text("edit", LocalizedLabel::native("Fill Edit", "Füllungsbearbeitung")).required()]))
             .action_interactive_job("editFill", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("editStrokePaint", LocalizedLabel::native("Edit Stroke Paint", "Konturfarbe bearbeiten"), "document", ActionKind::Mutation)
+                .describe(LocalizedLabel::native("Edits the paint of one unlocked layer's stroke in one undoable step.", "Bearbeitet die Konturfarbe einer entsperrten Ebene in einem rückgängig machbaren Schritt."))
+                .use_when(["change the stroke paint", "make the stroke a gradient", "set a stroke pattern"])
+                .with_args([semio_plugin::ActionArgDef::text("layerId", LocalizedLabel::native("Layer", "Ebene")).required(), semio_plugin::ActionArgDef::json_text("edit", LocalizedLabel::native("Stroke Paint Edit", "Konturfarbenbearbeitung")).required()]))
+            .action_interactive_job("editStrokePaint", semio_plugin::InteractiveJobClassification::Migrated)
             .command(
                 semio_plugin::CommandDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document", ActionKind::Mutation)
                     .describe(LocalizedLabel::native(

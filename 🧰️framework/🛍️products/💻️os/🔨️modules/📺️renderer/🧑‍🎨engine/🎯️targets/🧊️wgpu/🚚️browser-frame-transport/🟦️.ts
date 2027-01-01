@@ -222,9 +222,9 @@ export class BrowserFrameTransport {
   mediaPort(slotToken: string): MediaTransportPort {
     const send = (instanceId: number, operation: BrowserMediaOperation): Promise<BrowserMediaValue> => this.sendMediaOperation(slotToken, instanceId, operation);
     return {
-      submitMediaExport: async (instanceId, port, parentDocumentId, revision, variant = 0) => {
+      submitMediaExport: async (instanceId, port, parentDocumentId, revision, variant = 0, windowId, windowConfigGeneration) => {
         const slot = this.mediaSlots.get(slotToken);
-        if (!slot?.props.resource || port !== slot.props.resource.outputPort || parentDocumentId !== slot.parentDocumentId || revision !== BigInt(slot.props.revision) || variant !== slot.props.resource.variant) throw new Error("browser-media.owner");
+        if (!slot?.props.resource || port !== slot.props.resource.outputPort || parentDocumentId !== slot.parentDocumentId || revision !== BigInt(slot.props.revision) || variant !== slot.props.resource.variant || windowId !== (slot.props.resource.windowConfigGeneration === undefined ? undefined : slot.windowId) || windowConfigGeneration !== (slot.props.resource.windowConfigGeneration === undefined ? undefined : BigInt(slot.props.resource.windowConfigGeneration))) throw new Error("browser-media.owner");
         return await send(instanceId, { operation: "submit" }) as Awaited<ReturnType<MediaTransportPort["submitMediaExport"]>>;
       },
       pollMediaExport: async (instanceId, handle) => await send(instanceId, { operation: "poll", handle }) as Awaited<ReturnType<MediaTransportPort["pollMediaExport"]>>,

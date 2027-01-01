@@ -1,5 +1,16 @@
 use super::*;
 use semio_framework_pixels::RasterImage;
+use semio_s_artifact_draw_drawing_model::{DrawingImageAsset, DrawingImageSource};
+
+fn original_asset(bytes: Vec<u8>) -> DrawingImageAsset {
+    DrawingImageAsset { width: 1, height: 1, media_type: "image/png".into(), source: DrawingImageSource::Inline { hash: picture_pixels::content_hash(&bytes).into(), data: bytes } }
+}
+
+fn verify(asset: &DrawingImageAsset) -> VerifiedPicture<'_> {
+    let mut cursor = picture_pixels::AssetIntegrityCursor::default();
+    while cursor.step(asset).is_none() {}
+    cursor.verified(asset).unwrap()
+}
 
 #[test]
 fn every_orientation_turns_the_stored_file_upright_like_the_pixel_library(){
@@ -21,10 +32,11 @@ fn every_orientation_turns_the_stored_file_upright_like_the_pixel_library(){
 #[test]
 fn a_kept_raster_is_shared_by_content_and_size_and_never_copied(){
  let raster=Arc::new(semio_framework_pixels::PagedRaster{width:1,height:1,samples:[[1,2,3,4]].into_iter().collect()});
- picture_pixels::keep_pages([7;32],Some(SCREEN_PICTURE_SIDE),&raster);
- assert!(Arc::ptr_eq(&picture_pixels::cached_pages(&[7;32],Some(SCREEN_PICTURE_SIDE)).unwrap(),&raster));
- assert!(picture_pixels::cached_pages(&[7;32],None).is_none());
- assert!(picture_pixels::cached(&[7;32],Some(SCREEN_PICTURE_SIDE)).is_none());
+ let asset=original_asset(vec![7;32]);let verified=verify(&asset);
+ picture_pixels::keep_pages(&verified,Some(SCREEN_PICTURE_SIDE),&raster);
+ assert!(Arc::ptr_eq(&picture_pixels::cached_pages(&verified,Some(SCREEN_PICTURE_SIDE)).unwrap(),&raster));
+ assert!(picture_pixels::cached_pages(&verified,None).is_none());
+ assert!(picture_pixels::cached(&verified.digest(),Some(SCREEN_PICTURE_SIDE)).is_none());
 }
 
 #[test]
@@ -56,10 +68,11 @@ fn intrinsic_screen_tiers_share_the_natural_cache_key(){
  let raster=Arc::new(semio_framework_pixels::PagedRaster{width:1,height:1,samples:[[5,6,7,255]].into_iter().collect()});
  let small=ScenePicture::new(1024,512,"image/png",Orientation::NoTransforms,Arc::new(Vec::new()));
  let baseline=PicturePixels::Screen.side_for(&small);let detail=PicturePixels::ScreenSide(3072).side_for(&small);
- picture_pixels::keep_pages([113;32],baseline,&raster);
- assert!(Arc::ptr_eq(&picture_pixels::cached_pages(&[113;32],detail).unwrap(),&raster));
- assert!(Arc::ptr_eq(&picture_pixels::cached_pages(&[113;32],PicturePixels::Whole.side_for(&small)).unwrap(),&raster));
- assert!(picture_pixels::cached_pages(&[114;32],detail).is_none());
+ let asset=original_asset(vec![113;32]);let verified=verify(&asset);
+ picture_pixels::keep_pages(&verified,baseline,&raster);
+ assert!(Arc::ptr_eq(&picture_pixels::cached_pages(&verified,detail).unwrap(),&raster));
+ assert!(Arc::ptr_eq(&picture_pixels::cached_pages(&verified,PicturePixels::Whole.side_for(&small)).unwrap(),&raster));
+ assert!(picture_pixels::cached_pages(&verify(&original_asset(vec![114;32])),detail).is_none());
 }
 
 #[test]
@@ -72,8 +85,8 @@ fn svg_picture_reuses_original_bytes_without_indexing_page_rows() {
   "width":source["width"],"height":source["height"],"mediaType":"image/png",
   "source":{"kind":"inline","hash":picture_pixels::content_hash(&bytes),"data":semio_framework_value::bytes::encode_base64(&bytes)},
  })).unwrap();
- let svg=ScenePicture::of(&asset,PicturePixels::SvgFiles).unwrap();
- let page=ScenePicture::of(&asset,PicturePixels::PageFiles).unwrap();
+ let svg=ScenePicture::of(&verify(&asset),PicturePixels::SvgFiles).unwrap();
+ let page=ScenePicture::of(&verify(&asset),PicturePixels::PageFiles).unwrap();
  let svg_file=svg.file.as_ref().unwrap();
  let page_file=page.file.as_ref().unwrap();
  assert!(svg_file.page.is_none());

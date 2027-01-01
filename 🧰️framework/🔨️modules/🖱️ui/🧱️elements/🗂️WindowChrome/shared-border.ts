@@ -29,7 +29,7 @@ interface Measure {
   readonly offsetHeight: number;
 }
 const MARKER_ATTRIBUTES = new Set(["role", "tabindex", "data-shared-border-frame", "data-shared-border-edges", "data-shared-border-cells", "data-shared-border-cell", "data-shared-border-group", "data-shared-border-interactive", "data-shared-border-delegate"]);
-const GEOMETRIC_ATTRIBUTES = new Set(["class", "style", ...MARKER_ATTRIBUTES]);
+const GEOMETRIC_ATTRIBUTES = new Set(["class", "style", "open", ...MARKER_ATTRIBUTES]);
 const implicitBorderless = '[data-slot="mode-dock-tab"]';
 const selector = `[data-shared-border-frame], [data-shared-border-edges], ${implicitBorderless}`;
 const groupSelector = "[data-shared-border-cells], [data-shared-border-group]";
@@ -55,6 +55,16 @@ export function snapClippedCellEdges(rect: Record<BorderSide, number>, bounds: S
 const allSides: readonly BorderSide[] = ["top", "right", "bottom", "left"];
 const namespace = "http://www.w3.org/2000/svg";
 const xhtml = "http://www.w3.org/1999/xhtml";
+
+/** 📂️ A closed disclosure reveals only its first direct summary, including that summary’s contents. */
+function isDisclosed(element: Element): boolean {
+  const selector = "details:not([open])";
+  for (let details = element.parentElement?.closest(selector); details; details = details.parentElement?.closest(selector)) {
+    const summary = details.querySelector(":scope > summary");
+    if (!summary?.contains(element)) return false;
+  }
+  return true;
+}
 const states: readonly BorderState[] = ["normal", "focus", "active", "invalid", "waiting", "loading", "introduced", "celebrated", "hover"];
 const roots = new WeakMap<HTMLElement, { compositor: BorderCompositor; participants: number }>();
 let sequence = 0;
@@ -313,10 +323,12 @@ export class BorderCompositor {
           if (touched) structural = true;
         } else {
           const name = record.attributeName!;
-          if (tracked !== null && !tracked.has(target) && !MARKER_ATTRIBUTES.has(name) && !(name === "class" && target.matches(cellSelector))) continue;
+          const toggledDisclosure = name === "open" && target.localName === "details";
+          if (tracked !== null && !tracked.has(target) && !toggledDisclosure && !MARKER_ATTRIBUTES.has(name) && !(name === "class" && target.matches(cellSelector))) continue;
           if (target.closest("[data-shared-border-overlay], [data-window-frame-border]")) continue;
           if (name === "style" && target.closest("[data-shared-border-passive]")) continue;
-          const written = name === "style" ? target.getAttribute("style") : null;
+          const written = target.getAttribute(name);
+          if (name !== "style" && record.oldValue === written) continue;
           if (name === "style" && (styled.get(target) ?? "") === (written ?? "")) continue;
           changed = true;
           if (name === "style" && isPaintOnlyStyleChange(styled.get(target) ?? null, written)) continue;
@@ -494,11 +506,11 @@ export class BorderCompositor {
     const frameSources = new Map<string, { element: HTMLElement; frame: Frame; width: number; height: number; sides: string | null }>();
     const scope = this.root.closest(".semio-scope");
     const found = this.candidates ??= { owners: [...this.root.querySelectorAll<HTMLElement>(ownerSelector)], frames: [...this.root.querySelectorAll<HTMLElement>(selector)], chips: [...this.root.querySelectorAll<HTMLElement>("[data-window-frame-chip]")], cells: [...this.root.querySelectorAll<HTMLElement>(`${cellSelector}, ${selector}, ${bareFieldSelector}`)] };
-    const hosts = found.owners.filter(element => !element.hasAttribute("data-window-frame") && element.closest(".semio-scope") === scope && isSharedBorderHost(element, this.ownerMemo));
+    const hosts = found.owners.filter(element => !element.hasAttribute("data-window-frame") && element.closest(".semio-scope") === scope && isDisclosed(element) && isSharedBorderHost(element, this.ownerMemo));
     const hostSet = new Set<Element>(hosts);
     const replaced = new Map<HTMLElement, HTMLElement>();
     for (const element of found.frames) {
-      if (!holdsNoOverlay(element) || element.closest(".semio-scope") !== scope || sharedBorderCellOwner(element, this.ownerMemo)) continue;
+      if (!holdsNoOverlay(element) || element.closest(".semio-scope") !== scope || !isDisclosed(element) || sharedBorderCellOwner(element, this.ownerMemo)) continue;
       let owner = element.parentElement;
       while (owner && holdsNoOverlay(owner)) owner = owner.parentElement;
       if (!owner) continue;
@@ -508,7 +520,7 @@ export class BorderCompositor {
     for (const [element, frame] of this.frames) if (!this.root.contains(element) || !hostSet.has(element)) writes.push(() => this.restore(element, frame));
     const boxes: Box[] = [];
     const byElement = new Map<Element, Box>();
-    const put = (box: Box) => { if (!byElement.has(box.element)) { boxes.push(box); byElement.set(box.element, box); } };
+    const put = (box: Box) => { if (!byElement.has(box.element) && isDisclosed(box.element)) { boxes.push(box); byElement.set(box.element, box); } };
     for (const [id, entry] of this.windows) put({ id, element: entry.element, kind: "window", paint: null, entry, parent: null });
     const windowElements = new Set<Element>([...this.windows.values()].map(entry => entry.element));
     for (const chip of found.chips) {
@@ -564,6 +576,7 @@ export class BorderCompositor {
     const snap = createSharedBorderSnap(xs, ys);
     const windowTransforms = new Map<Element, { id: string; vertical: readonly { x: number; top: number; bottom: number }[]; ys: readonly number[] } & SharedBorderTransform>();
     for (const [id, entry] of this.windows) {
+      if (!byElement.has(entry.element)) continue;
       const { snapped: rect, offsetWidth, offsetHeight } = this.measure(entry.element);
       if (rect.width <= 0 || rect.height <= 0 || entry.geometry.state !== "ready") { updates.set(entry, []); continue; }
       const metrics = entry.geometry.metrics;

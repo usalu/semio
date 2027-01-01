@@ -303,7 +303,7 @@ pub(super) fn merge_scene_lanes<T: ui_scene::SceneDoc>(document: &UiDocumentTree
         }
         let Some(name) = lane_name(child.key.as_str()) else { continue };
         let Some(reference) = declared.iter().find(|entry| entry.lane == name) else { continue };
-        if child.children.iter().filter_map(|id| document.record(*id)).any(|segment| ui_contract::window_resource::WindowResourcePage::parse(segment.key.as_str()).is_some()) {
+        if child.children.iter().filter_map(|id| document.record(*id)).any(|segment| ui_contract::window_resource::WindowResourceAttempt::parse_page_key(segment.key.as_str()).is_some()) {
             continue;
         }
         let Some(payload) = lane_payload(document, child) else { continue };
@@ -330,7 +330,7 @@ fn paged_paint_lanes(document: &UiDocumentTree, record: &UiNodeRecord, declared:
         let Some(lane) = ui_scene::Paint2dSceneLane::from_body_key(child.key.as_str()) else { continue };
         let Some(reference) = declared.iter().find(|entry| entry.lane == lane.name()) else { continue };
         let segments: Vec<_> = child.children.iter().filter_map(|id| document.record(*id)).collect();
-        if !segments.iter().any(|segment| ui_contract::window_resource::WindowResourcePage::parse(segment.key.as_str()).is_some()) { continue; }
+        if !segments.iter().any(|segment| ui_contract::window_resource::WindowResourceAttempt::parse_page_key(segment.key.as_str()).is_some()) { continue; }
         let pages = segments.iter().map(|segment| (segment.key.as_str().to_owned(), lane_payload(document, segment).unwrap_or_default())).collect();
         lanes.push(crate::paint_content::PagedPaintLane { body_key: lane.body_key(), hash: reference.hash.clone(), bytes: reference.bytes as usize, pages });
     }

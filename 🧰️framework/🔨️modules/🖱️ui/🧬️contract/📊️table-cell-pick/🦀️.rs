@@ -5,6 +5,35 @@ pub const TABLE_COLUMN_WIDTH_PX: f32 = 192.0;
 /// 📏️ Stable leading track for authored row headers.
 pub const TABLE_ROW_HEADER_WIDTH_PX: f32 = 64.0;
 
+/// 📏 How many authored rows fit alongside the heading and a full scrolling row.
+pub fn table_pinned_rows(height: f32, pitch: f32, requested: u32) -> u32 {
+    if height <= 0.0 || pitch <= 0.0 { return requested; }
+    requested.min(((height / pitch).floor() as u32).saturating_sub(2))
+}
+
+/// 🧊 How many authored columns can stay fixed while leaving a whole scrolling column visible.
+pub fn table_pinned_columns(width: f32, gutter: f32, requested: u32) -> u32 {
+    if width <= 0.0 { return requested; }
+    let slots = ((width - gutter) / TABLE_COLUMN_WIDTH_PX).floor() as u32;
+    requested.min(slots.saturating_sub(1))
+}
+
+#[test]
+fn shared_pinned_column_cases() {
+    for case in include_str!("../../🧪️tests/🧫️fixtures/📊️table-picks/pinned-columns.tsv").lines().skip(1) {
+        let values: Vec<u32> = case.split_whitespace().map(|value| value.parse().unwrap()).collect();
+        assert_eq!(table_pinned_columns(values[0] as f32, values[1] as f32, values[2]), values[3], "{case}");
+    }
+}
+
+#[test]
+fn shared_pinned_row_cases() {
+    for case in include_str!("../../🧪️tests/🧫️fixtures/📊️table-picks/pinned-rows.tsv").lines().skip(1) {
+        let values: Vec<u32> = case.split_whitespace().map(|value| value.parse().unwrap()).collect();
+        assert_eq!(table_pinned_rows(values[0] as f32, values[1] as f32, values[2]), values[3], "{case}");
+    }
+}
+
 /// 🧊 Logical coordinates for a materialized fixed and scrolling table axis.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TableBandAxis { fixed: u32, offset: u32, materialized: u32 }

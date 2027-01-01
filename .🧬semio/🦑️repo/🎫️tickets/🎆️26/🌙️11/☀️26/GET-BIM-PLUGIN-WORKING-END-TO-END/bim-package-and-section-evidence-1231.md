@@ -1,0 +1,11 @@
+# BIM package storage and mounted Section evidence
+
+The Pages packager verifies the raw browser export, builds and seals a compact candidate, then removes the duplicate raw bundle while retaining its issuance receipt. It still removes the owned raw scratch on failure and refuses to remove a directory whose device or inode changed. The raw staging name is shorter to leave more room for nested asset paths. Fixture run `20261231T193809233Z-71137-2e6c1m` passed 20 tests and 68 assertions. It opened the compact export after deleting its raw input, verified the retained receipt and covered failed staging and mismatched directory identity. The real candidate has yet to exercise this route.
+
+Mounted Section acceptance now uses the canonical window selector on the pointer event's composed path. The earlier guard could miss activity on an instance-addressed Section surface and accept an interaction as keyboard-only. Run `20261231T193716206Z-58003-yhk1qm` passed 25 tests and 99 assertions across Section and Plan checks, World witness and the browser suite. See [the pointer guard report](bim-section-pointer-guard-1937.md).
+
+Readback `20261231T193834240Z-77224-lvivu7` verified the exact 89-file authored suite at `c35d9c1576b38f8ce8d554ee413a21a1617031d3dfa6f5c56a2a8d1cc0b72025`, and all 2,701 files in the Pages checkout against its reviewed HEAD and index. No new build was installed. An independent r07 source review matched its selection, runner and each of the 228 rows in seven projected layers. The native lock verifier's result is still required before candidate assembly.
+
+An outline paging race remains open. The controlled r07 fixture reproduced a pending old page temporarily blocking navigation after the displayed anchor changes. A conditional backend ordering model showed how simply clearing the client token could allow the old page command to replace the newer stored cursor. Live scheduler ordering still needs verification, so r07 retains the existing command behavior. See [the paging audit](bim-outline-stale-page-audit-1231.md).
+
+At 19:39 UTC pixels-pattern was still live and waiting on host capacity at workspace 250 of 254. The native resolver and r07 release watcher were verified live. The native stage and canonical source artifacts had yet to be issued.

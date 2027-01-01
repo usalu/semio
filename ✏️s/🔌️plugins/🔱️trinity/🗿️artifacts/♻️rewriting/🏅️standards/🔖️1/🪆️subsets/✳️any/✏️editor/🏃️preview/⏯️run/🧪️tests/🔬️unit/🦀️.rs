@@ -112,6 +112,9 @@ fn unchanged_preview_borrows_inputs_and_drafts_and_overrides_are_applied() {
     assert!(matches!(owner.preview.draft.preview_rule(&state.rule), Cow::Borrowed(_)));
     assert!(matches!(owner.preview.effective_bindings(&state.parameter_bindings), Cow::Borrowed(_)));
     assert!(refresh_request(&mut owner, &state, &graph));
+    let (identity, _) = owner.hold_graph(&graph);
+    let committed = request_digest(&state.rule, &state.parameter_bindings, None, identity, 0).rotate_left(1) ^ layout_digest(&state.rule_layout);
+    assert_eq!(owner.preview.wanted_digest(), Some(committed));
     assert!(!refresh_request(&mut owner, &state, &graph));
     owner.preview.draft.type_text("true".into());
     assert!(matches!(owner.preview.draft.preview_rule(&state.rule), Cow::Owned(_)));
@@ -120,6 +123,12 @@ fn unchanged_preview_borrows_inputs_and_drafts_and_overrides_are_applied() {
     let bindings = owner.preview.effective_bindings(&state.parameter_bindings);
     assert!(matches!(&bindings, Cow::Owned(_)));
     assert_eq!(bindings.get("count"), Some(&PropertyValue::Number(3.0)));
+    let draft = owner.preview.draft.preview_rule(&state.rule);
+    let edited = request_digest(&draft, &bindings, None, identity, 0).rotate_left(1) ^ layout_digest(&state.rule_layout);
     assert!(refresh_request(&mut owner, &state, &graph));
+    assert_eq!(owner.preview.wanted_digest(), Some(edited));
     assert!(!refresh_request(&mut owner, &state, &graph));
+    owner.preview.restart();
+    assert!(refresh_request(&mut owner, &state, &graph));
+    assert_ne!(owner.preview.wanted_digest(), Some(edited));
 }

@@ -206,3 +206,150 @@ fn svg_text_on_a_path_imports_as_a_text_that_follows_an_unpainted_layer(){
     assert_eq!(text.content.to_string_owner(),law["content"].as_str().unwrap());
     assert_eq!((text.x,text.y,text.size),(law["x"].as_f64().unwrap(),law["y"].as_f64().unwrap(),law["size"].as_f64().unwrap()));
 }
+
+#[test]
+fn gradient_stops_inherit_color_from_definition_tree(){
+ let row:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌈️inherited-stops.json")).unwrap();
+ for (source,first) in [("source","first"),("hrefSource","hrefFirst")] {
+  let mut job=super::SvgImportJob::new(row[source].as_str().unwrap(),"paint").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();
+  let semio_s_artifact_draw_drawing_model::DrawingLayerNode::Group(group)=document.layers.get(0).unwrap() else{panic!("root group expected")};
+  let base=semio_s_artifact_draw_drawing_model::layer_base(group.children.get(0).unwrap());
+  let Some(semio_s_artifact_draw_drawing_model::FillStyle::LinearGradient{stops,..})=&base.attributes.fill else{panic!("gradient expected")};
+  assert_eq!(stops.get(0).unwrap().color,serde_json::from_value::<[f64;4]>(row[first].clone()).unwrap());
+ }
+
+}
+
+#[test]
+fn svg_image_pattern_fill_and_stroke_keep_independent_opacity(){
+ let row:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌈️pattern-opacity.json")).unwrap();
+ let mut job=super::SvgImportJob::new(row["source"].as_str().unwrap(),"opacity").unwrap();while !job.step(8).unwrap().done{}let document=job.take().unwrap();
+ let semio_s_artifact_draw_drawing_model::DrawingLayerNode::Group(root)=document.layers.get(0).unwrap() else{panic!("root expected")};
+ let first=root.children.get(0).unwrap();let node=match first{semio_s_artifact_draw_drawing_model::DrawingLayerNode::Group(group)=>group.children.get(0).unwrap(),other=>other};
+ let attributes=&semio_s_artifact_draw_drawing_model::layer_base(node).attributes;
+ let Some(semio_s_artifact_draw_drawing_model::FillStyle::Pattern{asset:fill_asset,opacity:fill,..})=&attributes.fill else{panic!("pattern fill expected")};
+ let Some(semio_s_artifact_draw_drawing_model::FillStyle::Pattern{asset:stroke_asset,opacity:stroke,..})=attributes.stroke.as_ref().and_then(|stroke|stroke.paint.as_ref()) else{panic!("pattern stroke expected")};
+ assert_eq!(*fill,Some(0.25));assert_eq!(*stroke,Some(0.75));assert_eq!(fill_asset,stroke_asset);
+}
+
+
+#[test]
+fn svg_image_slice_keeps_the_shared_viewport_and_crop(){
+ use semio_s_artifact_draw_drawing_model::DrawingLayerNode;
+ let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🖼️slice.json")).unwrap();
+ for row in rows.as_array().unwrap(){
+  let mut job=super::SvgImportJob::new(row["source"].as_str().unwrap(),"slice").unwrap();while !job.step(4).unwrap().done{}
+  assert!(!job.dropped().iter().any(|(kind,_)|kind.key()=="clip-path"));
+  let document=job.take().unwrap();let DrawingLayerNode::Group(group)=document.layers.get(0).unwrap() else{panic!("root group expected")};
+  let DrawingLayerNode::Image(image)=group.children.get(0).unwrap() else{panic!("image expected")};
+  let expected:Vec<f64>=serde_json::from_value(row["crop"].clone()).unwrap();assert_eq!(image.crop.unwrap().rectangle().as_slice(),expected.as_slice(),"{}",row["name"]);
+  assert_eq!([image.width,image.height],[20.0,20.0]);assert_eq!([image.base.transform.x,image.base.transform.y],[5.0,6.0]);
+  let board=document.artboard.unwrap();assert_eq!([board.width,board.height],[32.0,32.0]);
+ }
+}
+
+#[test]
+fn svg_hsl_angle_units_match_shared_colors(){
+ let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌈️hue.json")).unwrap();
+ for row in rows.as_array().unwrap(){let color=row["color"].as_str().unwrap();let actual=super::style::svg_color(color,1.0).unwrap();for (value,expected) in actual.iter().zip(row["rgba"].as_array().unwrap()){assert!((value-expected.as_f64().unwrap()).abs()<1e-12,"{color}");}}
+}
+
+#[test]
+fn svg_css_wide_paint_keywords_match_shared_colors(){
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,FillStyle,layer_base};
+ let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌈️wide.json")).unwrap();
+ for row in rows.as_array().unwrap(){let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\"><g fill=\"red\" fill-opacity=\"0.5\"><rect width=\"1\" height=\"1\" style=\"{}\"/></g></svg>",row["declaration"].as_str().unwrap());let mut job=super::SvgImportJob::new(&source,"wide").unwrap();while !job.step(4).unwrap().done{}assert!(job.dropped().is_empty());let document=job.take().unwrap();let mut node=document.layers.get(0).unwrap();while let DrawingLayerNode::Group(group)=node{node=group.children.get(0).unwrap();}let Some(FillStyle::Solid{color})=&layer_base(node).attributes.fill else{panic!("solid fill expected")};assert_eq!(*color,serde_json::from_value::<[f64;4]>(row["rgba"].clone()).unwrap());}
+}
+
+#[test]
+fn svg_gradient_stop_css_wide_keywords_keep_shared_colors(){
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,FillStyle,layer_base};
+ let row:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌈️stop-wide.json")).unwrap();let mut job=super::SvgImportJob::new(row["source"].as_str().unwrap(),"wide-stop").unwrap();while !job.step(4).unwrap().done{}assert!(job.dropped().is_empty());let document=job.take().unwrap();let DrawingLayerNode::Group(root)=document.layers.get(0).unwrap() else{panic!("root expected")};let Some(FillStyle::LinearGradient{stops,..})=&layer_base(root.children.get(0).unwrap()).attributes.fill else{panic!("gradient expected")};for (actual,expected) in stops.iter().zip(row["stops"].as_array().unwrap()){assert_eq!(actual.offset,expected["offset"].as_f64().unwrap());assert_eq!(actual.color,serde_json::from_value::<[f64;4]>(expected["color"].clone()).unwrap());}
+}
+
+#[test]
+fn nested_svg_slice_uses_shared_viewport_mask(){
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,PathSegment,layer_base,compositing::DrawingMaskMode};
+ let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🪟️viewport.json")).unwrap();for row in rows.as_array().unwrap(){let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\"><svg id=\"window\" x=\"10\" y=\"10\" width=\"20\" height=\"20\" viewBox=\"0 0 20 10\" preserveAspectRatio=\"xMidYMid slice\" {}><rect width=\"20\" height=\"10\" fill=\"red\"/></svg></svg>",row["extra"].as_str().unwrap());let mut job=super::SvgImportJob::new(&source,"window").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=None;while let Some(node)=nodes.pop(){if layer_base(node).name.to_string_owner()=="window"{found=Some(node);break;}if let DrawingLayerNode::Group(group)=node{nodes.extend(group.children.iter());}}let DrawingLayerNode::Group(group)=found.unwrap() else{panic!("viewport group expected")};let mask=group.base.attributes.compositing.as_ref().and_then(|value|value.mask.as_ref());assert_eq!(mask.is_some(),row["clip"].as_bool().unwrap());if let Some(mask)=mask{assert!(matches!(mask.mode,DrawingMaskMode::Clip));let DrawingLayerNode::Path(path)=group.children.get(0).unwrap() else{panic!("clip path expected")};assert_eq!(path.segments.len(),5);assert!(matches!(path.segments.get(0),Some(PathSegment::Move{to}) if *to==[5.0,0.0]));assert!(matches!(path.segments.get(2),Some(PathSegment::Line{to}) if *to==[15.0,10.0]));}}
+}
+
+#[test]
+fn visible_overflow_image_viewport_is_not_folded_into_crop(){
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,layer_base};let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🖼️slice.json")).unwrap();let data=rows[0]["data"].as_str().unwrap();let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\"><svg id=\"window\" x=\"10\" y=\"10\" width=\"20\" height=\"20\" viewBox=\"1 0 2 2\" preserveAspectRatio=\"none\" overflow=\"visible\"><image width=\"4\" height=\"2\" preserveAspectRatio=\"none\" href=\"data:image/png;base64,{data}\"/></svg></svg>");let mut job=super::SvgImportJob::new(&source,"visible").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=None;while let Some(node)=nodes.pop(){if layer_base(node).name.to_string_owner()=="window"{found=Some(node);break;}if let DrawingLayerNode::Group(group)=node{nodes.extend(group.children.iter());}}let DrawingLayerNode::Group(group)=found.unwrap() else{panic!("viewport group expected")};assert!(group.base.attributes.compositing.as_ref().and_then(|value|value.mask.as_ref()).is_none());assert!(matches!(group.children.get(0),Some(DrawingLayerNode::Image(_))));
+}
+
+#[test]
+fn cropped_image_viewport_preserves_shared_presentation(){
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,layer_base};let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🖼️crop-style.json")).unwrap();let images:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🖼️slice.json")).unwrap();let data=images[0]["data"].as_str().unwrap();for row in rows.as_array().unwrap(){let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">{}<g {}><svg id=\"window\" x=\"10\" y=\"10\" width=\"20\" height=\"20\" viewBox=\"1 0 2 2\" preserveAspectRatio=\"none\"><image width=\"{}\" height=\"2\" preserveAspectRatio=\"none\" href=\"data:image/png;base64,{data}\" {}/></svg></g></svg>",row["style"].as_str().unwrap(),row["visibility"].as_str().unwrap(),row["size"].as_str().unwrap_or("4"),row["image"].as_str().unwrap());let mut job=super::SvgImportJob::new(&source,"crop-style").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=None;while let Some(node)=nodes.pop(){if layer_base(node).name.to_string_owner()=="window"{found=Some(node);break;}if let DrawingLayerNode::Group(group)=node{nodes.extend(group.children.iter());}}let node=found.unwrap();assert_eq!(matches!(node,DrawingLayerNode::Image(_)),row["folded"].as_bool().unwrap(),"{}",row["name"]);}
+}
+
+#[test]
+fn nested_viewport_inherits_shared_parent_overflow(){
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,layer_base};let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🪟️inherit.json")).unwrap();for row in rows.as_array().unwrap(){let source=if row["symbol"].as_bool().unwrap_or(false){format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\"><defs><symbol id=\"window\" viewBox=\"0 0 20 10\" preserveAspectRatio=\"xMidYMid slice\" {}><rect width=\"20\" height=\"10\" fill=\"red\"/></symbol></defs><use href=\"#window\" x=\"10\" y=\"10\" width=\"20\" height=\"20\" {}/></svg>",row["extra"].as_str().unwrap(),row["use"].as_str().unwrap())}else{format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\">{}<svg id=\"window\" x=\"10\" y=\"10\" width=\"20\" height=\"20\" viewBox=\"0 0 20 10\" preserveAspectRatio=\"xMidYMid slice\" overflow=\"inherit\"><rect width=\"20\" height=\"10\" fill=\"red\"/></svg>{}</svg>",row["open"].as_str().unwrap(),row["close"].as_str().unwrap())};let mut job=super::SvgImportJob::new(&source,"inherit-overflow").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=None;while let Some(node)=nodes.pop(){if layer_base(node).name.to_string_owner()=="window"{found=Some(node);break;}if let DrawingLayerNode::Group(group)=node{nodes.extend(group.children.iter());}}let DrawingLayerNode::Group(group)=found.unwrap() else{panic!("viewport group expected")};let mask=group.base.attributes.compositing.as_ref().and_then(|value|value.mask.as_ref());assert_eq!(mask.is_some(),row["clip"].as_bool().unwrap(),"{}",row["name"]);}
+}
+
+#[test]
+fn svg_text_inherits_shared_xml_whitespace_mode(){
+ use semio_s_artifact_draw_drawing_model::DrawingLayerNode;let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/📝️space.json")).unwrap();for row in rows.as_array().unwrap(){let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"30\" {}><g {}><text x=\"0\" y=\"20\" font-family=\"monospace\" font-size=\"16\">{}</text></g></svg>",row["root"].as_str().unwrap(),row["group"].as_str().unwrap(),row["text"].as_str().unwrap());let mut job=super::SvgImportJob::new(&source,"spaces").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=None;while let Some(node)=nodes.pop(){match node{DrawingLayerNode::Text(text)=>{found=Some(text);break;},DrawingLayerNode::Group(group)=>nodes.extend(group.children.iter()),_=>{}}}assert_eq!(found.unwrap().content.to_string_owner(),row["expected"].as_str().unwrap(),"{}",row["name"]);}
+}
+
+#[test]
+fn svg_tspan_positions_use_shared_computed_font_size(){
+ use semio_s_artifact_draw_drawing_model::DrawingLayerNode;let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/📝️span-units.json")).unwrap();for row in rows.as_array().unwrap(){let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"60\"><text font-family=\"monospace\" font-size=\"{}\">{}<tspan {}>Hi</tspan>{}</text></svg>",row["rootSize"],row["outer"].as_str().map(|value|format!("<tspan {value}>")).unwrap_or_default(),row["span"].as_str().unwrap(),if row["outer"].is_string(){"</tspan>"}else{""});let mut job=super::SvgImportJob::new(&source,"span-units").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=None;while let Some(node)=nodes.pop(){match node{DrawingLayerNode::Text(text)=>{found=Some(text);break;},DrawingLayerNode::Group(group)=>nodes.extend(group.children.iter()),_=>{}}}let text=found.unwrap();let size=row["size"].as_f64().unwrap();assert_eq!([text.x,text.y,text.size],[row["x"].as_f64().unwrap(),row["baseline"].as_f64().unwrap()-size,size],"{}",row["name"]);}
+}
+
+#[test]
+fn positioned_svg_spans_keep_shared_whitespace_modes(){
+ use semio_s_artifact_draw_drawing_model::DrawingLayerNode;let row:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/📝️span-space.json")).unwrap();let spans=row["spans"].as_array().unwrap();let body=spans.iter().map(|s|format!("<tspan x=\"{}\" y=\"{}\" xml:space=\"{}\">{}</tspan>",s["x"],s["y"],s["space"].as_str().unwrap(),s["text"].as_str().unwrap())).collect::<String>();let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"60\"><text font-family=\"monospace\" font-size=\"16\">{body}</text></svg>");let mut job=super::SvgImportJob::new(&source,"span-space").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();nodes.reverse();let mut actual=Vec::new();while let Some(node)=nodes.pop(){match node{DrawingLayerNode::Text(text)=>actual.push(text.content.to_string_owner()),DrawingLayerNode::Group(group)=>{let mut children=group.children.iter().collect::<Vec<_>>();children.reverse();nodes.extend(children)},_=>{}}}let expected=spans.iter().map(|s|s["expected"].as_str().unwrap().to_owned()).collect::<Vec<_>>();assert_eq!(actual,expected);
+}
+
+#[test]
+fn svg_text_path_normalizes_shared_whitespace_mode(){
+ use semio_s_artifact_draw_drawing_model::DrawingLayerNode;let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/📝️path-space.json")).unwrap();for row in rows.as_array().unwrap(){let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"50\" {}><defs><path id=\"p\" d=\"M0 25 H200\"/></defs><text font-family=\"monospace\" font-size=\"16\"><textPath href=\"#p\" {}>{}</textPath></text></svg>",row["root"].as_str().unwrap(),row["span"].as_str().unwrap(),row["text"].as_str().unwrap());let mut job=super::SvgImportJob::new(&source,"path-space").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=None;while let Some(node)=nodes.pop(){match node{DrawingLayerNode::Text(text)=>{found=Some(text);break;},DrawingLayerNode::Group(group)=>nodes.extend(group.children.iter()),_=>{}}}let text=found.unwrap();assert!(text.path.is_some());assert_eq!(text.content.to_string_owner(),row["expected"].as_str().unwrap(),"{}",row["name"]);}
+}
+
+#[test]
+fn svg_tspan_inherits_shared_computed_letter_spacing(){
+ use semio_s_artifact_draw_drawing_model::DrawingLayerNode;let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/📝️spacing.json")).unwrap();for row in rows.as_array().unwrap(){let child=row["childSpacing"].as_str().unwrap();let child=if child.is_empty(){String::new()}else{format!("letter-spacing=\"{child}\"")};let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"50\"><text font-family=\"monospace\" font-size=\"{}\" letter-spacing=\"{}\"><tspan font-size=\"{}\" x=\"10\" y=\"30\" {child}>AB</tspan></text></svg>",row["parentSize"],row["parentSpacing"].as_str().unwrap(),row["childSize"]);let mut job=super::SvgImportJob::new(&source,"spacing").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=None;while let Some(node)=nodes.pop(){match node{DrawingLayerNode::Text(text)=>{found=Some(text);break;},DrawingLayerNode::Group(group)=>nodes.extend(group.children.iter()),_=>{}}}let text=found.unwrap();let spacing=text.typography.as_ref().and_then(|typography|typography.letter_spacing).unwrap_or(0.0);assert_eq!(spacing,row["expected"].as_f64().unwrap(),"{}",row["name"]);}
+}
+
+#[test]
+fn unpositioned_svg_spans_keep_shared_mixed_whitespace_in_one_run(){
+ use semio_s_artifact_draw_drawing_model::DrawingLayerNode;let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/📝️mixed-space.json")).unwrap();for row in rows.as_array().unwrap(){let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"300\" height=\"30\"><text x=\"0\" y=\"20\" font-family=\"monospace\" font-size=\"16\" {}>{}</text></svg>",row["root"].as_str().unwrap(),row["body"].as_str().unwrap());let mut job=super::SvgImportJob::new(&source,"mixed-space").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut texts=Vec::new();while let Some(node)=nodes.pop(){match node{DrawingLayerNode::Text(text)=>texts.push(text.content.to_string_owner()),DrawingLayerNode::Group(group)=>nodes.extend(group.children.iter()),_=>{}}}assert_eq!(texts,vec![row["expected"].as_str().unwrap().to_owned()],"{}",row["name"]);}
+}
+
+#[test]
+fn svg_text_and_spans_keep_shared_css_whitespace_modes(){
+ use semio_s_artifact_draw_drawing_model::DrawingLayerNode;let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/📝️css-space.json")).unwrap();for row in rows.as_array().unwrap(){let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"300\" height=\"30\">{}<text x=\"0\" y=\"20\" font-family=\"monospace\" font-size=\"16\" {}>{}</text></svg>",row["defs"].as_str().unwrap(),row["root"].as_str().unwrap(),row["body"].as_str().unwrap());let mut job=super::SvgImportJob::new(&source,"css-space").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut texts=Vec::new();while let Some(node)=nodes.pop(){match node{DrawingLayerNode::Text(text)=>texts.push(text.content.to_string_owner()),DrawingLayerNode::Group(group)=>nodes.extend(group.children.iter()),_=>{}}}assert_eq!(texts,vec![row["expected"].as_str().unwrap().to_owned()],"{}",row["name"]);}
+}
+
+#[test]
+fn svg_paint_server_function_names_are_ascii_case_insensitive(){
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,FillStyle,layer_base};let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌈️url-case.json")).unwrap();for row in rows.as_array().unwrap(){let property=row["property"].as_str().unwrap();let value=row["value"].as_str().unwrap();let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\"><defs><linearGradient id=\"paint\" gradientUnits=\"userSpaceOnUse\" x2=\"40\"><stop stop-color=\"red\"/><stop offset=\"1\" stop-color=\"blue\"/></linearGradient></defs><rect x=\"2\" y=\"2\" width=\"36\" height=\"16\" fill=\"none\" stroke-width=\"4\" style=\"{property}:{value}\"/></svg>");let mut job=super::SvgImportJob::new(&source,"url-case").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=false;while let Some(node)=nodes.pop(){match node{DrawingLayerNode::Group(group)=>nodes.extend(group.children.iter()),DrawingLayerNode::Path(_)=>{let attributes=&layer_base(node).attributes;let paint=if property=="fill"{attributes.fill.as_ref()}else{attributes.stroke.as_ref().and_then(|stroke|stroke.paint.as_ref())};assert!(matches!(paint,Some(FillStyle::LinearGradient{..})),"{}",row["name"]);found=true;},_=>{}}}assert!(found,"{}",row["name"]);}
+}
+
+#[test]
+fn svg_image_pattern_tile_opacity_composes_with_paint_opacity(){
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,FillStyle,layer_base};let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌈️pattern-tile-opacity.json")).unwrap();let image=fixture["image"].as_str().unwrap();for row in fixture["rows"].as_array().unwrap(){let property=row["property"].as_str().unwrap();let image_opacity=row["imageOpacity"].as_f64().unwrap();let use_opacity=row["useOpacity"].as_f64().unwrap();let paint_opacity=row["paintOpacity"].as_f64().unwrap();let image_element=format!("<image width=\"4\" height=\"4\" preserveAspectRatio=\"none\" opacity=\"{image_opacity}\" href=\"{image}\"/>");let child=if row["kind"]=="direct"{image_element}else{format!("<use href=\"#tileImage\" opacity=\"{use_opacity}\"/>")};let fill=if property=="stroke"{"fill=\"none\""}else{""};let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><defs><image id=\"tileImage\" width=\"4\" height=\"4\" preserveAspectRatio=\"none\" opacity=\"{image_opacity}\" href=\"{image}\"/><pattern id=\"tile\" patternUnits=\"userSpaceOnUse\" width=\"4\" height=\"4\">{child}</pattern></defs><rect x=\"2\" y=\"2\" width=\"12\" height=\"12\" {fill} stroke-width=\"4\" {property}=\"url(#tile)\" {property}-opacity=\"{paint_opacity}\"/></svg>");let mut job=super::SvgImportJob::new(&source,"tile-opacity").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=false;while let Some(node)=nodes.pop(){match node{DrawingLayerNode::Group(group)=>nodes.extend(group.children.iter()),DrawingLayerNode::Path(_)=>{let attributes=&layer_base(node).attributes;let paint=if property=="fill"{attributes.fill.as_ref()}else{attributes.stroke.as_ref().and_then(|stroke|stroke.paint.as_ref())};let Some(FillStyle::Pattern{opacity,..})=paint else{panic!("{}",row["name"])};assert_eq!(opacity.unwrap_or(1.0),row["expected"].as_f64().unwrap(),"{}",row["name"]);found=true;},_=>{}}}assert!(found,"{}",row["name"]);}
+}
+
+#[test]
+fn svg_concentric_focal_radius_preserves_shared_radial_paint(){
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,FillStyle,layer_base};let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌈️focal-radius.json")).unwrap();for row in rows.as_array().unwrap(){let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><defs>{}</defs><rect width=\"100\" height=\"100\" fill=\"url(#g)\"/></svg>",row["definitions"].as_str().unwrap());let mut job=super::SvgImportJob::new(&source,"focal-radius").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=false;while let Some(node)=nodes.pop(){match node{DrawingLayerNode::Group(group)=>nodes.extend(group.children.iter()),DrawingLayerNode::Path(_)=>{let Some(FillStyle::RadialGradient{stops,..})=&layer_base(node).attributes.fill else{panic!("{}",row["name"])};for (stop,expected) in stops.iter().zip(row["offsets"].as_array().unwrap()){assert!((stop.offset-expected.as_f64().unwrap()).abs()<1e-10,"{}",row["name"]);}assert_eq!(stops.len(),row["offsets"].as_array().unwrap().len());found=true;},_=>{}}}assert!(found,"{}",row["name"]);}
+}
+
+#[test]
+fn svg_unsupported_focal_radius_is_reported(){let source="<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><defs><radialGradient id=\"g\" fr=\"75%\"><stop stop-color=\"red\"/><stop offset=\"1\" stop-color=\"blue\"/></radialGradient></defs><rect width=\"100\" height=\"100\" fill=\"url(#g)\"/></svg>";let mut job=super::SvgImportJob::new(source,"focal-radius").unwrap();while !job.step(4).unwrap().done{}assert!(job.dropped().iter().any(|(kind,count)|kind.key()=="radial-gradient"&&*count==1));}
+
+#[test]
+fn svg_user_space_mask_region_clips_shared_contents(){
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,PathSegment};use semio_s_artifact_draw_drawing_model::compositing::DrawingMaskMode;let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/✂️mask-region.json")).unwrap();for row in rows.as_array().unwrap(){let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\"><defs><mask id=\"m\" maskUnits=\"userSpaceOnUse\" {}><rect width=\"40\" height=\"40\" fill=\"white\"/></mask></defs><g {}><rect width=\"40\" height=\"40\" fill=\"red\" mask=\"url(#m)\"/></g></svg>",row["region"].as_str().unwrap(),row["transform"].as_str().unwrap());let mut job=super::SvgImportJob::new(&source,"mask-region").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=false;while let Some(node)=nodes.pop(){if let DrawingLayerNode::Group(group)=node{if group.base.name.to_string_owner()=="m"{let mask=group.base.attributes.compositing.as_ref().and_then(|value|value.mask.as_ref()).unwrap();assert_eq!(mask.mode,DrawingMaskMode::Clip);let DrawingLayerNode::Path(region)=group.children.get(0).unwrap() else{panic!("region path expected")};let rect=row["rect"].as_array().unwrap();let (x,y,w,h)=(rect[0].as_f64().unwrap(),rect[1].as_f64().unwrap(),rect[2].as_f64().unwrap(),rect[3].as_f64().unwrap());assert!(matches!(region.segments.get(0),Some(PathSegment::Move{to}) if *to==[x,y]));assert!(matches!(region.segments.get(2),Some(PathSegment::Line{to}) if *to==[x+w,y+h]));found=true;}nodes.extend(group.children.iter());}}assert!(found,"{}",row["name"]);}
+}
+
+#[test]
+fn svg_object_bounding_box_mask_region_reports_approximation(){let source="<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\"><defs><mask id=\"m\" x=\"0\" width=\".5\"><rect width=\"40\" height=\"40\" fill=\"white\"/></mask></defs><rect width=\"40\" height=\"40\" mask=\"url(#m)\"/></svg>";let mut job=super::SvgImportJob::new(source,"mask-region").unwrap();while !job.step(4).unwrap().done{}assert!(job.dropped().iter().any(|(kind,count)|kind.key()=="mask"&&*count==1));}
+
+#[test]
+fn svg_image_pattern_preserves_shared_inherited_visibility(){
+ use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,FillStyle,layer_base};let rows:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌈️tile-visibility.json")).unwrap();let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌈️pattern-tile-opacity.json")).unwrap();let image=fixture["image"].as_str().unwrap();for row in rows.as_array().unwrap(){let image_attrs=row["image"].as_str().unwrap();let use_attrs=row["use"].as_str().unwrap();let pattern=row["pattern"].as_str().unwrap();let ancestor=row["ancestor"].as_str().unwrap_or("");let child=if row["kind"]=="direct"{format!("<image width=\"4\" height=\"4\" preserveAspectRatio=\"none\" href=\"{image}\" {image_attrs}/>")}else{format!("<use href=\"#tileImage\" {use_attrs}/>")};let source=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><defs {ancestor}><image id=\"tileImage\" width=\"4\" height=\"4\" preserveAspectRatio=\"none\" href=\"{image}\" {image_attrs}/><pattern id=\"tile\" patternUnits=\"userSpaceOnUse\" width=\"4\" height=\"4\" {pattern}>{child}</pattern></defs><rect width=\"16\" height=\"16\" fill=\"url(#tile)\"/></svg>");let mut job=super::SvgImportJob::new(&source,"tile-visibility").unwrap();while !job.step(4).unwrap().done{}let document=job.take().unwrap();let mut nodes=document.layers.iter().collect::<Vec<_>>();let mut found=false;while let Some(node)=nodes.pop(){match node{DrawingLayerNode::Group(group)=>nodes.extend(group.children.iter()),DrawingLayerNode::Path(_)=>{let Some(FillStyle::Pattern{opacity,..})=&layer_base(node).attributes.fill else{panic!("{}",row["name"])};assert_eq!(opacity.unwrap_or(1.0),row["expected"].as_f64().unwrap(),"{}",row["name"]);found=true;},_=>{}}}assert!(found,"{}",row["name"]);}
+}

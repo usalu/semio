@@ -18,7 +18,7 @@ use semio_hub_trusted_catalog_descriptor::{TrustedCatalogAsset, VerifiedExecutio
 use semio_hub_auth::rate_limit::{RateLimitSubjectV1, StreamLimitClassV1};
 use directory::os_directory::DocumentScope;
 use semio_hub_directory_contract::model::SocketSessionBindingStatus;
-use semio_hub_directory::{AuthSessionDirectory, DocumentDirectory, EventLog, PrincipalAuthority, ShareTokenDirectory};
+use semio_hub_directory::{AuthSessionDirectory, DocumentDirectory, EventLog, PrincipalAuthority, ShareTokenDirectory, SpaceDirectory};
 use semio_hub_directory_contract::{HubCapability, LocalBootstrapTransport, SessionCapability, SocketGrantCapability};
 use semio_hub_inference_runtime_contract::GisMapApprovalIngressAuthorityV1;
 use serde::Serialize;
@@ -135,6 +135,21 @@ pub async fn authenticate_document_credential(state: &HubState, scope: &Document
     Ok((subject, actor_id))
 }
 
+/// 🧷️ Binds the target to a persisted authorization revision independently of document commits.
+async fn document_open_revalidation(state: &HubState, scope: &DocumentScope, subject: &SocketSubjectV1, directory_revision: u64) -> Result<DocumentOpenRevalidationV1, DocumentOpenPlanRouteError> {
+    let (membership_generation, session_generation, share_generation) = match subject {
+        SocketSubjectV1::Session { user_id, authorization_generation, .. } => {
+            let membership_generation = state.directory.membership_generation(&scope.space_id, user_id).await
+                .map_err(|_| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::DeadlineExceeded))?
+                .filter(|generation| *generation > 0 && *generation <= directory_revision)
+                .ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::Stale))?;
+            (membership_generation, Some(*authorization_generation), None)
+        }
+        SocketSubjectV1::Share { .. } => (directory_revision, None, Some(1)),
+    };
+    Ok(DocumentOpenRevalidationV1 { directory_revision, membership_generation, session_generation, share_generation })
+}
+
 pub async fn issue_document_open_plan_inner(space_id: String, document_id: String, headers: HeaderMap, state: HubState, body: Bytes) -> Result<DirectoryJson<DocumentOpenPlanV1>, DocumentOpenPlanRouteError> {
     let state = state.capture_current_catalog();
     let content_types = headers.get_all(axum::http::header::CONTENT_TYPE);
@@ -165,6 +180,10 @@ pub async fn issue_document_open_plan_inner(space_id: String, document_id: Strin
         SocketBindingValidityV1::Unauthorized => return Err(document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::Denied)),
         SocketBindingValidityV1::Unavailable => return Err(document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::DeadlineExceeded)),
     }
+    let directory_revision = state.directory.head_seq().await.map_err(|_| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::DeadlineExceeded))?;
+    if directory_revision == 0 || directory_revision > DOCUMENT_OPEN_MAX_SAFE_INTEGER {
+        return Err(document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::DeadlineExceeded));
+    }
     let descriptor =
         state.directory.get_document_descriptor(&scope).await.map_err(|_| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::DeadlineExceeded))?.ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::NotFound))?;
     let descriptor_digest_v1 = os_directory::io::binary::artifact_hash::hex_lower(&descriptor_digest_v1(&descriptor).map_err(|_| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::Stale))?.0);
@@ -181,14 +200,7 @@ pub async fn issue_document_open_plan_inner(space_id: String, document_id: Strin
     let catalog = state.catalog_generation().openable_catalog.as_ref().ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::CatalogUnavailable))?;
     let writable = subject.surface_writable();
     let selected = catalog.resolve_document_open(&descriptor, intent.requested_surface_id.as_deref(), writable).ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::ComponentUnavailable))?;
-    let directory_revision = state.directory.head_seq().await.map_err(|_| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::DeadlineExceeded))?;
-    if directory_revision == 0 || directory_revision > DOCUMENT_OPEN_MAX_SAFE_INTEGER {
-        return Err(document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::DeadlineExceeded));
-    }
-    let (session_generation, share_generation) = match &subject {
-        SocketSubjectV1::Session { authorization_generation, .. } => (Some(*authorization_generation), None),
-        SocketSubjectV1::Share { .. } => (None, Some(1)),
-    };
+    let revalidation = document_open_revalidation(&state, &scope, &subject, directory_revision).await?;
     let mut client_instance_id_digest = Sha256::new();
     client_instance_id_digest.update(b"semio/hub/document-open/client-instance/v1\0");
     client_instance_id_digest.update(intent.client_instance_id.as_bytes());
@@ -205,7 +217,7 @@ pub async fn issue_document_open_plan_inner(space_id: String, document_id: Strin
         browser_actor: selected.browser_actor,
         grant: selected.grant,
         checkpoint,
-        revalidation: DocumentOpenRevalidationV1 { directory_revision, membership_generation: directory_revision, session_generation, share_generation },
+        revalidation,
         subject: subject.clone(),
         server_actor_id,
         client_instance_id_digest,
@@ -378,10 +390,7 @@ pub async fn document_execution_target_selection(space_id: String, document_id: 
     let writable = subject.surface_writable();
     let generation_id = catalog.generation_id().to_string();
     let assets = catalog.assets_for_current_selection(&descriptor, intent.requested_surface_id.as_deref(), writable, &generation_id).ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::ComponentUnavailable))?;
-    let (session_generation, share_generation) = match &subject {
-        SocketSubjectV1::Session { authorization_generation, .. } => (Some(*authorization_generation), None),
-        SocketSubjectV1::Share { .. } => (None, Some(1)),
-    };
+    let revalidation = document_open_revalidation(&state, &scope, &subject, directory_revision).await?;
     let component_byte_length = assets.component.byte_length();
     let descriptor_byte_length = u64::try_from(assets.descriptor.len()).map_err(|_| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::ComponentUnavailable))?;
     if component_byte_length == 0 || component_byte_length > DOCUMENT_EXECUTION_TARGET_COMPONENT_MAX_BYTES || descriptor_byte_length == 0 || descriptor_byte_length > DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES {
@@ -412,7 +421,7 @@ pub async fn document_execution_target_selection(space_id: String, document_id: 
         surface: assets.selection.surface.clone(),
         grant: assets.selection.grant,
         checkpoint,
-        revalidation: DocumentOpenRevalidationV1 { directory_revision, membership_generation: directory_revision, session_generation, share_generation },
+        revalidation,
     };
     fields.validate().map_err(document_open_plan_exchange_error)?;
     #[cfg(any(test, feature = "testkit"))]

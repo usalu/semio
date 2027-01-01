@@ -85,3 +85,14 @@ test("correlation CSV identifies its broadband row independently of frequency", 
   assert.equal(rows[0].late_lag_ms, "");
   assert.deepEqual(rows.slice(1).map(row => [row.band, Number(row.frequency_hz)]), result.bands.slice(1).map(band => ["octave", band.frequencyHz]));
 });
+
+test("portable correlation CSV preserves unavailable values and signed lags", () => {
+  const { result, csv } = read("./binaural-correlation-export.fixture.json");
+  assert.ok(validate(result), JSON.stringify(validate.errors));
+  assert.equal(binauralCorrelationCsv(result), csv);
+  const rows = csvParse(csv);
+  assert.equal(rows[0].early_lag_ms, "-0.25");
+  assert.equal(rows[0].late_iacc, "");
+  assert.equal(rows[0].full_iacc, "0");
+  assert.equal(rows[1].late_lag_ms, "-1");
+});

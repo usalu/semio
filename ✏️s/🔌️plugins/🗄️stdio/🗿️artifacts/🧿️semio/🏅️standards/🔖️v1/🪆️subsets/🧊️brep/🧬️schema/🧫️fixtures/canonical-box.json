@@ -1,0 +1,13 @@
+{
+  "shellId": "shell",
+  "solidId": "solid",
+  "vertices": [[0,0,0], [1,0,0], [1,1,0], [0,1,0], [0,0,1], [1,0,1], [1,1,1], [0,1,1]],
+  "faces": [
+    {"id":"bottom", "vertices":[0,3,2,1]},
+    {"id":"top", "vertices":[4,5,6,7]},
+    {"id":"front", "vertices":[0,1,5,4]},
+    {"id":"back", "vertices":[3,7,6,2]},
+    {"id":"left", "vertices":[0,4,7,3]},
+    {"id":"right", "vertices":[1,2,6,5]}
+  ]
+}

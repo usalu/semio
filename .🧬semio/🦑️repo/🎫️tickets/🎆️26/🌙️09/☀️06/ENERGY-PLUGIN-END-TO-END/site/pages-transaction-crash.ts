@@ -29,6 +29,21 @@ try {
   const prefix="done-t-"+createHash("sha256").update(site).digest("base64url").slice(0,16)+"-";for(const entry of readdirSync(transactionRoot))if(entry.startsWith(prefix))rmSync(join(transactionRoot,entry),{recursive:true});
  }
  {
+  const {site,candidate,other}=create("repeat-rollback-copy"),before=digest(site),file=law.rollbackCopy.file;
+  const first=child("install",site,candidate,"after:"+file),stopped=exit(first);
+  await output(first,"CHECKPOINT after:"+file);first.kill("SIGKILL");await stopped;
+  const journal=join(transactionRoot,"t-"+createHash("sha256").update(site).digest("base64url").slice(0,16));
+  for(let attempt=0;attempt<law.rollbackCopy.attempts;attempt++){
+   const point="after:prepare-restore:"+file,recovery=child("recover-hold",site,other,point),exited=exit(recovery);
+   await output(recovery,"CHECKPOINT "+point);recovery.kill("SIGKILL");await exited;
+   const copies=readdirSync(journal).filter(entry=>entry.startsWith("restore-"));
+   assert.equal(copies.length,1,"interrupted rollback keeps a single copy");
+   assert.equal(readFileSync(join(journal,copies[0]!),"utf8"),"old-"+file);
+   if(attempt===1)write(journal,copies[0]!,"interrupted copy");
+  }
+  const done=await exit(child("recover",site,other));assert.equal(done.code,0,done.err);assert.deepEqual(digest(site),before);
+ }
+ {
   const {site,candidate,other}=create("stale-preparation"),before=digest(site),first=child("install",site,candidate,"after:prepare-owner"),stopped=exit(first);await output(first,"CHECKPOINT after:prepare-owner");first.kill("SIGKILL");await stopped;const retry=await exit(child("recover",site,other));assert.equal(retry.code,0,retry.err);assert.deepEqual(digest(site),before);
   const prep=join(transactionRoot,"p-"+createHash("sha256").update(site).digest("base64url").slice(0,16));mkdirSync(prep);writeFileSync(join(prep,"foreign"),"leave me");const refused=await exit(child("recover",site,other));assert.notEqual(refused.code,0);assert.equal(readFileSync(join(prep,"foreign"),"utf8"),"leave me");assert.deepEqual(digest(site),before);rmSync(prep,{recursive:true});
  }

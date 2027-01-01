@@ -71,9 +71,13 @@ export class RasterCodec {
       if (this.page.length > maximum) throw RangeError("drawing.export.download-size");
       if (this.jpeg.done()) this.file = Uint8Array.from(this.page);
     } else if (this.webp) {
-      if (!this.feed(this.webp) && this.webp.advance(RASTER_PIXELS_PER_TURN).done) {
-        this.drain(this.webp, maximum);
-        this.join();
+      if (!this.feed(this.webp)) {
+        const { done } = this.webp.advance(RASTER_PIXELS_PER_TURN);
+        if (this.webp.bufferedLength() > maximum) throw RangeError("drawing.export.download-size");
+        if (done) {
+          this.drain(this.webp, maximum);
+          this.join();
+        }
       }
     } else if (this.quantize) {
       if (!this.feed(this.quantize) && this.quantize.advance(RASTER_PIXELS_PER_TURN).done) {

@@ -37,7 +37,7 @@
                 height: None,
                 scale: None,
             }].into(),
-            handles: vec![HandleDescriptor {
+            handles: vec![HandleDescriptor { label: None,
                 id: "a:h0".into(),
                 node_id: "a".into(),
                 angle: 0.0,
@@ -157,7 +157,7 @@
                 height: None,
                 scale: None,
             }].into(),
-            handles: vec![HandleDescriptor {
+            handles: vec![HandleDescriptor { label: None,
                 id: "a:h0".into(),
                 node_id: "a".into(),
                 angle: 0.0,

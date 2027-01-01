@@ -1,0 +1,90 @@
+{
+  "cases": [
+    {
+      "name": "same",
+      "original": {
+        "generation": 2,
+        "incarnation": 3,
+        "revision": 1
+      },
+      "observed": {
+        "generation": 2,
+        "incarnation": 3,
+        "revision": 1
+      },
+      "accepted": true
+    },
+    {
+      "name": "generation",
+      "original": {
+        "generation": 2,
+        "incarnation": 3,
+        "revision": 1
+      },
+      "observed": {
+        "generation": 4,
+        "incarnation": 3,
+        "revision": 1
+      },
+      "accepted": false
+    },
+    {
+      "name": "incarnation",
+      "original": {
+        "generation": 2,
+        "incarnation": 3,
+        "revision": 1
+      },
+      "observed": {
+        "generation": 2,
+        "incarnation": 4,
+        "revision": 1
+      },
+      "accepted": false
+    },
+    {
+      "name": "revision",
+      "original": {
+        "generation": 2,
+        "incarnation": 3,
+        "revision": 1
+      },
+      "observed": {
+        "generation": 2,
+        "incarnation": 3,
+        "revision": 2
+      },
+      "accepted": false
+    }
+  ],
+  "bodyCases": [
+    {
+      "name": "exact",
+      "urlAndRange": true,
+      "length": true,
+      "identity": true,
+      "accepted": true
+    },
+    {
+      "name": "other-url-or-range",
+      "urlAndRange": false,
+      "length": true,
+      "identity": true,
+      "accepted": false
+    },
+    {
+      "name": "wrong-length",
+      "urlAndRange": true,
+      "length": false,
+      "identity": true,
+      "accepted": false
+    },
+    {
+      "name": "changed-owner",
+      "urlAndRange": true,
+      "length": true,
+      "identity": false,
+      "accepted": false
+    }
+  ]
+}

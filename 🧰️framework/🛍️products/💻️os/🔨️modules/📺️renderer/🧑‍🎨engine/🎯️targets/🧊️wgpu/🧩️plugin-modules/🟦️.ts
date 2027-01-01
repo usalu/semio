@@ -6,6 +6,8 @@ import { dependsOnToPluginDependencies, type PluginDependency, type PluginRegist
 import type { PlaygroundBoot } from "@semio-tech/framework-kernel/playground-boot";
 import { type PackageReceiptSource } from "@semio-tech/framework-kernel/descriptor/package";
 import schema from "../../../🧬️schema/🧩️plugin-modules/🔣️.json" with { type: "json" };
+import { withDescriptorLivenessV1 } from "../../../🧬️schema/🧩️plugin-modules/🫀️liveness.ts";
+import { admittedDescriptorDependenciesV1, assertDescriptorIdentityV1 } from "../../../🧬️schema/🧩️plugin-modules/🟦️.ts";
 
 export { admitWgpuPluginModules, type WgpuPluginModule } from "./🛂️admission/🟦️.ts";
 import type { WgpuPluginModule } from "./🛂️admission/🟦️.ts";
@@ -17,41 +19,20 @@ export type WgpuPreparedPluginModules = {
   /** 🗃️ Every supplied module as a registry entry, where an on-demand activation looks up its required dependencies. */
   readonly installed: readonly PluginRegistryEntry[];
 };
-const policy = schema["x-semio-admission"];
-const idPattern = new RegExp(schema.items.properties.pluginId.pattern, "u");
-const versionPattern = new RegExp(schema.$defs.dependency.properties.version.pattern, "u");
-const scalarLength = (value: string) => [...value].length;
 const refused = (detail: string): never => { throw new Error(`plugin-registry-invalid: ${detail}`); };
-
-/** 🔗️ Admits descriptor dependency edges before a supplied module starts any actor. An edge is `required` unless it says `activation: "on-demand"`. */
-function descriptorDependencies(descriptor: PluginPackageDescriptor): readonly PluginDependency[] {
-  const raw = (descriptor.manifest as unknown as Record<string, unknown>).dependencies;
-  if (raw === undefined) return [];
-  if (!Array.isArray(raw) || raw.length > policy.maxDependencies) return refused("dependency count");
-  const ids = new Set<string>();
-  return raw.map(edge => {
-    if (!edge || typeof edge !== "object" || Object.keys(edge).some(key => key !== "pluginId" && key !== "version" && key !== "activation") || typeof edge.pluginId !== "string" || !idPattern.test(edge.pluginId) || scalarLength(edge.pluginId) > schema.items.properties.pluginId.maxLength || ids.has(edge.pluginId)) return refused("dependency identity");
-    if (edge.version !== undefined && (typeof edge.version !== "string" || edge.version.length > policy.maxVersionLength || !versionPattern.test(edge.version))) return refused("dependency version");
-    if (edge.activation !== undefined && !policy.dependencyActivations.includes(edge.activation)) return refused("dependency activation");
-    ids.add(edge.pluginId);
-    return { pluginId: edge.pluginId, ...(edge.version === undefined ? {} : { version: edge.version }), ...(edge.activation === "on-demand" ? { activation: "on-demand" as const } : {}) };
-  });
-}
 
 type DescriptorRead = { readonly deadline: number; readonly now: () => number; readonly signal?: AbortSignal; readonly check: () => void; readonly readDescriptor?: typeof fetchPackageDescriptor };
 
 /** 🛂️ Reads one descriptor in a withdrawable turn and admits its exact identity and version. */
 async function readAdmittedDescriptor(row: WgpuPluginModule, receiptSource: PackageReceiptSource, read: DescriptorRead, heartbeat: () => void): Promise<PluginPackageDescriptor> {
-  const timeout = AbortSignal.timeout(Math.max(1, Math.ceil(read.deadline - read.now())));
-  const signal = read.signal ? AbortSignal.any([read.signal, timeout]) : timeout;
-  let withdraw: (() => void) | undefined;
-  const stopped = new Promise<never>((_, reject) => { withdraw = () => reject(signal.reason); signal.addEventListener("abort", withdraw, { once: true }); });
-  let descriptor: PluginPackageDescriptor;
-  try {
-    descriptor = await Promise.race([(read.readDescriptor ?? fetchPackageDescriptor)(row.pluginId, row.moduleUrl, receiptSource, signal, () => { read.check(); heartbeat(); }), stopped]);
-  } finally { if (withdraw) signal.removeEventListener("abort", withdraw); }
+  const remaining = Math.max(1, Math.ceil(read.deadline - read.now()));
+  const descriptor = await withDescriptorLivenessV1(
+    (signal, progress) => (read.readDescriptor ?? fetchPackageDescriptor)(row.pluginId, row.moduleUrl, receiptSource, signal, progress),
+    read.signal,
+    { idleMs: remaining, ceilingMs: remaining, onProgress: () => { read.check(); heartbeat(); } },
+  );
   read.check();
-  if (descriptor.manifest.pluginId !== row.pluginId || typeof descriptor.manifest.version !== "string" || descriptor.manifest.version.length === 0 || descriptor.manifest.version.length > policy.maxVersionLength) return refused("descriptor identity or version");
+  assertDescriptorIdentityV1(descriptor.manifest, row.pluginId);
   return descriptor;
 }
 
@@ -81,7 +62,7 @@ export async function prepareWgpuPluginModules(catalog: PluginCatalog, modules: 
     check();
     const row = queue[index]!;
     const descriptor = await readAdmittedDescriptor(row, receiptSource, { deadline, now, signal: options.signal, check, readDescriptor: options.readDescriptor }, () => options.progress?.(row.pluginId, index, modules.length));
-    const edges = descriptorDependencies(descriptor);
+    const edges = admittedDescriptorDependenciesV1(descriptor.manifest);
     for (const { pluginId } of requiredDependencies({ dependencies: edges })) {
       const dependency = modulesById.get(pluginId);
       if (!dependency || queued.has(pluginId)) continue;
@@ -123,7 +104,7 @@ export type WgpuAdmittedPluginModule = {
 
 /** 🧷️ Retains the immutable module and dependency edges of a verified replacement. */
 export function admittedWgpuPluginModule(moduleUrl: string, descriptor: PluginPackageDescriptor, hubAuthority?: string): WgpuAdmittedPluginModule {
-  return { moduleUrl, version: descriptor.manifest.version, dependencies: descriptorDependencies(descriptor), ...(hubAuthority === undefined ? {} : { hubAuthority }) };
+  return { moduleUrl, version: descriptor.manifest.version, dependencies: admittedDescriptorDependenciesV1(descriptor.manifest), ...(hubAuthority === undefined ? {} : { hubAuthority }) };
 }
 
 export type WgpuOnDemandOptions = {
@@ -162,7 +143,7 @@ export function createWgpuOnDemandActivator(prepared: WgpuPreparedPluginModules,
       check();
       const moduleUrl = entry.moduleUrl;
       const descriptor = await readAdmittedDescriptor({ pluginId: entry.pluginId, moduleUrl }, receiptSource, { deadline, now, signal: context.signal, check, readDescriptor: options.readDescriptor }, () => context.progress(0, 2));
-      const edges = descriptorDependencies(descriptor);
+      const edges = admittedDescriptorDependenciesV1(descriptor.manifest);
       for (const { pluginId, version } of requiredDependencies({ dependencies: edges })) {
         if (!admittedOwners.has(pluginId)) return refused(`required dependency ${pluginId} is not active`);
         const activeVersion = options.admittedModule?.(pluginId)?.version ?? packages.get(pluginId)?.manifest.version;

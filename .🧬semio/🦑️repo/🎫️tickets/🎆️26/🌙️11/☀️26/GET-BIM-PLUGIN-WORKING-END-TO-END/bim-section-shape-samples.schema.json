@@ -1,0 +1,53 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "shape",
+    "bulge",
+    "holeBulge",
+    "bounds",
+    "holeBounds",
+    "budgets",
+    "maxTurns"
+  ],
+  "properties": {
+    "shape": {
+      "type": "string",
+      "minLength": 1
+    },
+    "bulge": {
+      "type": "number"
+    },
+    "holeBulge": {
+      "type": "number"
+    },
+    "bounds": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number"
+      }
+    },
+    "holeBounds": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number"
+      }
+    },
+    "budgets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "maxTurns": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

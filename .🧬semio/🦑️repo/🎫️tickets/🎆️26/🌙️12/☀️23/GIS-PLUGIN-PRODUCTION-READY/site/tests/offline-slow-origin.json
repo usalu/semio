@@ -2,5 +2,12 @@
   "path": "/map/",
   "cached": "Saved map",
   "updated": "Updated map",
-  "softWaitMs": 1500
+  "softWaitMs": 1500,
+  "reorderedResponses": {
+    "path": "/assets/model.bin",
+    "first": "Earlier model generation",
+    "second": "Current model generation",
+    "coldPath": "/engine.bin"
+  },
+  "refreshWaitMs": 15000
 }

@@ -168,13 +168,6 @@ pub fn order(context: &Context, instances: &mut [InstanceId], rule: u8, noise: f
 }
 
 impl Lane {
-    /// 🆕️ A lane that has yet to place `instances` around the held bodies.
-    pub fn new(context: &Context, holds: &Holds, index: u8, seed: u64, instances: &[InstanceId]) -> Self {
-        let mut lane = Self::unloaded(context, holds, index, seed, instances);
-        lane.load = Load::replay(context, holds.fixed.iter().cloned(), lane.load.resolution);
-        lane
-    }
-
     /// 📥️ A lane whose initial load will be replayed by its owner.
     pub fn unloaded(context: &Context, holds: &Holds, index: u8, seed: u64, instances: &[InstanceId]) -> Self {
         let mut rng = Rng::from_seed(seed ^ (u64::from(index) + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15));

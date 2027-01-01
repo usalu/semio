@@ -7,6 +7,13 @@ use super::*;
 use std::collections::VecDeque;
 use super::publication_barrier::{PublicationLease, PublicationStore};
 
+#[allow(dead_code)]
+#[path = "range-escrow.rs"]
+mod range_escrow;
+#[allow(dead_code)]
+#[path = "range-turn-resident.rs"]
+mod range_turn_resident;
+
 /// ⏱️ How long a request settles its command before the rest runs in the background.
 pub const INLINE_SETTLE_SLICE: std::time::Duration = std::time::Duration::from_millis(50);
 const PUBLISHED_FRAMES_MAXIMUM: usize = 256;
@@ -108,16 +115,47 @@ pub fn take_query_publication(instance: u32) -> Option<PublicationLease<Backgrou
 }
 
 /// 🎫️ Holds an instance's background drain until the Shell has applied its publication.
-pub struct BackgroundCheckout { instance: u32, generation: u64 }
+pub struct BackgroundCheckout {
+    instance: u32,
+    generation: u64,
+    query_fence: std::sync::OnceLock<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+}
+
+/// 🚧️ Becomes ready only after its exact originating background checkout is returned.
+pub struct BackgroundQueryFence {
+    instance: u32,
+    returned: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl BackgroundQueryFence {
+    /// 🔓️ Checks that this exact drain was acknowledged for the requested instance.
+    pub fn ready_for(&self, instance: u32) -> bool {
+        self.instance == instance && self.returned.load(std::sync::atomic::Ordering::Acquire)
+    }
+}
 
 impl BackgroundCheckout {
     /// 🪪️ Checks whether this checkout belongs to the mounted instance.
     pub fn owns_instance(&self, instance: u32) -> bool { self.instance == instance }
 
+    /// 🧷️ Captures a query fence while this exact background drain is still held.
+    pub fn query_fence(&self, instance: u32) -> Option<BackgroundQueryFence> {
+        if self.instance != instance || !publications().background_held(instance, self.generation) {
+            return None;
+        }
+        let returned = self.query_fence.get_or_init(Default::default);
+        Some(BackgroundQueryFence { instance, returned: std::sync::Arc::clone(returned) })
+    }
+
     /// ✅️ Releases the exact checkout after the Shell finishes applying its work.
     pub fn finish(self) -> bool {
         let finished = publications().finish_background(self.instance, self.generation);
-        if finished { semio_renderer_wgpu_host_base::wake_host(); }
+        if finished {
+            if let Some(returned) = self.query_fence.get() {
+                returned.store(true, std::sync::atomic::Ordering::Release);
+            }
+            semio_renderer_wgpu_host_base::wake_host();
+        }
         finished
     }
 }
@@ -125,7 +163,7 @@ impl BackgroundCheckout {
 /// 🪢️ Holds query admission behind the exact Shell drain, including its async steps.
 pub fn begin_background_checkout(instance: u32) -> Option<BackgroundCheckout> {
     let generation = publications().start_background(instance)?;
-    Some(BackgroundCheckout { instance, generation })
+    Some(BackgroundCheckout { instance, generation, query_fence: Default::default() })
 }
 
 pub fn take_background_publication(instance: u32, checkout: &BackgroundCheckout) -> Option<BackgroundPublication> {
@@ -234,7 +272,22 @@ fn fold_turn(instance: u32, mut settle: BackgroundSettle, later: ExchangeOutcome
     (jobs_live || settle.quiet < run_turn_quiescent_continuations() && !settle.owed.is_empty()).then_some(settle)
 }
 
+fn merge_foreign_turn(instance: u32, held: Option<BackgroundSettle>, outcome: ExchangeOutcome, continuation: Option<Vec<Event>>, jobs_live: bool) -> Option<BackgroundSettle> {
+    let mut settle = held.unwrap_or_default();
+    settle.quiet = 0;
+    fold_turn(instance, settle, outcome, continuation, jobs_live)
+}
+
 impl KernelPoolState {
+    pub(super) fn accept_foreign_turn(&mut self, instance: u32, outcome: ExchangeOutcome, continuation: Option<Vec<Event>>, jobs_live: bool) {
+        let held = self.background.iter().position(|(id, _)| *id == instance).and_then(|index| self.background.remove(index).map(|(_, settle)| settle));
+        if let Some(settle) = merge_foreign_turn(instance, held, outcome, continuation, jobs_live) { self.background.push_back((instance, settle)); }
+    }
+
+    pub(super) fn publish_foreign_fault(&mut self, instance: u32, fault: String) {
+        publish(instance, Vec::new(), Vec::new(), Vec::new(), Some(fault));
+    }
+
     pub(super) fn settles_in_background(&self, instance: u32) -> bool {
         self.background.iter().any(|(held, _)| *held == instance)
     }
@@ -304,6 +357,26 @@ mod tests {
         assert_eq!(outcome.frames.len(), 1);
         assert!(outcome.effects.is_empty());
         assert!(matches!(completions.as_slice(), [a, b] if matches!(a.as_slice(), [Event::Completed { req: RequestId(value), .. }] if *value == first) && matches!(b.as_slice(), [Event::Completed { req: RequestId(value), .. }] if *value == second)));
+    }
+
+    #[test]
+    fn foreign_turn_keeps_existing_work_and_routes_completions_to_its_owner() {
+        use semio_framework::kernel::RequestId;
+        let row: serde_json::Value = serde_json::from_str(include_str!("foreign-turn.json")).unwrap();
+        let instance = row["instance"].as_u64().unwrap() as u32;
+        let prior = row["priorRequest"].as_u64().unwrap();
+        let next = row["newRequest"].as_u64().unwrap();
+        let effect = |req| Effect::CurrentByteRange { req: RequestId(req), operation: 9, generation: 3, revision: [1; 32], url: "semio-blob:test".into(), offset: 0, length: 1 };
+        let prior_event = serve_guest_blob(&effect(prior)).unwrap();
+        let held = BackgroundSettle { owed: VecDeque::from([vec![prior_event]]), quiet: 0 };
+        let later = ExchangeOutcome { frames: vec![frame_progress()], surfaces: Default::default(), effects: vec![effect(next)], command_ingress: semio_framework::kernel::CommandIngressStatus::Idle, typed_results: Vec::new() };
+        let merged = merge_foreign_turn(instance, Some(held), later, None, false).unwrap();
+        let ids: Vec<_> = merged.owed.iter().flat_map(|batch| batch.iter()).filter_map(|event| match event { Event::Completed { req, .. } => Some(req.0), _ => None }).collect();
+        let expected: Vec<_> = row["expectedRequests"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap()).collect();
+        assert_eq!(ids, expected);
+        assert!(take_for_test(instance + 1).is_none());
+        assert_eq!(take_for_test(instance).unwrap().frames.len(), 1);
+        publications().forget(instance);
     }
 
     #[test]
@@ -485,5 +558,39 @@ mod tests {
         assert!(hands_over(INLINE_SETTLE_SLICE, &answered, false));
         assert!(!hands_over(INLINE_SETTLE_SLICE, &[frame_progress()], false), "an unanswered request waits for its answer");
         assert!(hands_over(INLINE_SETTLE_SLICE, &[], true));
+    }
+}
+
+#[cfg(test)]
+mod native_background_query_fence_tests {
+    use super::*;
+
+    #[test]
+    fn native_range_queries_require_the_exact_returned_background_checkout() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("background-query-fence.json")).unwrap();
+        for (index, row) in cases["cases"].as_array().unwrap().iter().enumerate() {
+            let instance = 1_959_100 + index as u32;
+            let checkout = begin_background_checkout(instance).unwrap();
+            let fence = checkout.query_fence(instance).unwrap();
+            assert!(checkout.query_fence(instance + 100).is_none());
+            assert!(!fence.ready_for(instance));
+            let action = row["action"].as_str().unwrap();
+            let target = match action {
+                "held" => { assert!(!fence.ready_for(instance)); drop(checkout); instance },
+                "finish" => { assert!(checkout.finish()); instance }
+                "foreign" => { assert!(checkout.finish()); instance + 100 }
+                "drop" => { drop(checkout); instance }
+                "replace" => {
+                    publications().forget(instance);
+                    let replacement = begin_background_checkout(instance).unwrap();
+                    assert!(!checkout.finish());
+                    assert!(replacement.finish());
+                    instance
+                }
+                _ => panic!("unknown fixture action"),
+            };
+            assert_eq!(fence.ready_for(target), row["ready"].as_bool().unwrap(), "{row}");
+            publications().forget(instance);
+        }
     }
 }

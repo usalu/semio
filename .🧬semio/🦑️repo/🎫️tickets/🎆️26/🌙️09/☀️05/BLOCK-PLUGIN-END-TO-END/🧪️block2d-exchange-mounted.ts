@@ -2,6 +2,8 @@ import {chromium} from "playwright";
 import assert from "node:assert/strict";
 const origin=new URL(process.argv[2]??"");assert.ok(["localhost","127.0.0.1","[::1]"].includes(origin.hostname));
 const browser=await chromium.launch({channel:process.argv[3]||"chrome",headless:true}),context=await browser.newContext({acceptDownloads:true,viewport:{width:1440,height:900}}),page=await context.newPage();
+page.setDefaultTimeout(15000);
+page.setDefaultNavigationTimeout(45000);
 const diagnostics:string[]=[];page.on("pageerror",e=>diagnostics.push(e.message));page.on("console",m=>{if(m.type()==="error")diagnostics.push(m.text());});
 if(process.env.BLOCK2D_INPUT_TRACE==="1")await page.route("**/assets/chunk-9r8lo3-m.js",async route=>{const response=await route.fetch(),source=await response.text(),needle='if(rn==="refuse")return yt("document-switching",bt.name)',replacement='if(rn==="refuse"){console.warn("INPUT_TRACE",JSON.stringify({action:kt,args:Xe.args,provenance:it.provenance,instance:d?.instanceId,switching:bt,choice:t.documents.documentSwitchesV1.choiceMark()}));return yt("document-switching",bt.name)}';assert.equal(source.split(needle).length,2);const start='let st=t.documents.documentStartingV1()';assert.equal(source.split(start).length,2);const traced=source.replace(needle,replacement).replace(start,'if(kt==="undo")console.warn("INPUT_TRACE",JSON.stringify({action:kt,args:Xe.args,provenance:it.provenance,instance:d?.instanceId,switching:t.documents.documentSwitchesV1.current(),choice:t.documents.documentSwitchesV1.choiceMark()}));let st=t.documents.documentStartingV1()');await route.fulfill({response,body:traced});});
 if(process.env.BLOCK2D_INPUT_TRACE==="1")page.on("console",m=>{if(m.text().startsWith("INPUT_TRACE"))console.log(m.text());});

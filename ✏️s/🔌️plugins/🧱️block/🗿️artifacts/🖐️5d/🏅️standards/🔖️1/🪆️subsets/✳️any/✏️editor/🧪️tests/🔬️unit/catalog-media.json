@@ -1,0 +1,1 @@
+{"kind":"kit.catalog.5d","schema":"block5d.catalog.geometry.v2","ports":["catalog:out","geometry:out"],"bundle":{"kind":"kit.catalog.5d.bundle","schema":"block5d.catalog.geometry.bundle.v1","port":"catalog-bundle:out"}}

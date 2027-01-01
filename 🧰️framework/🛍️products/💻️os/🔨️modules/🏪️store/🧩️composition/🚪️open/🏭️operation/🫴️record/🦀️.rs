@@ -10,9 +10,22 @@ use protocol::codec::RetainedWireByteSource;
 use pack::{record::RetainedRecordReceiving,PackLimits};
 use std::mem::{ManuallyDrop,size_of};
 #[derive(Clone,Copy,PartialEq,Eq,Debug)]
-enum Phase{Frame,Envelope,Parse,TakeRecord,IssueOriginal,StartReceiving,Receive,TakeSnapshot,CloseReceiving,CloseParser,Ready}
+enum Phase{Frame,Envelope,Parse,TakeRecord,IssueOriginal,StartReceiving,Receive,TakeSnapshot,CloseReceiving,CloseParser,Verify,Ready}
+/// 🛂️ Bounded, allocation-free domain verification of the received immutable original before publication.
+/// `demand` quotes each advance, including all inspected bytes and cursor moves; the verifier retains no owned backing and has no destructor.
+pub trait MemberSnapshotVerifier<S>:Default+Send+'static {
+ fn demand(&self,snapshot:&S)->Result<RetirementDemand,ValueError>;
+ fn advance(&mut self,snapshot:&S)->Result<bool,ValueError>;
+}
+/// ✅️ Accepts snapshots without an additional domain verification.
+#[derive(Default)] pub struct NoMemberSnapshotVerifier;
+impl<S> MemberSnapshotVerifier<S> for NoMemberSnapshotVerifier {
+ fn demand(&self,_:&S)->Result<RetirementDemand,ValueError>{Ok(fixed(1))}
+ fn advance(&mut self,_:&S)->Result<bool,ValueError>{Ok(true)}
+}
 /// 📸️ Original wire, parsed source, native recipient and output keep separate custody until exact funded closure.
-pub struct OriginalRecordMemberSnapshotOpen<S:NativeReceive<RecordValue>>{
+pub struct OriginalRecordMemberSnapshotOpen<S:NativeReceive<RecordValue>,V:MemberSnapshotVerifier<S>=NoMemberSnapshotVerifier>{
+ verifier:V,
  projection:StagedProjection<RecordValue>,
  request:ManuallyDrop<Option<MemberOpenRequest>>,parser:ManuallyDrop<Option<RetainedRecordReceiving>>,record:ManuallyDrop<Option<RecordValue>>,source:ManuallyDrop<Option<RetainedCloneSource<RecordValue>>>,admission:ManuallyDrop<Option<RetainedCloneSourceAdmission<RecordValue,RecordValue,()>>>,receiving:ManuallyDrop<Option<NativeReceivingOriginal<RecordValue,S>>>,snapshot:ManuallyDrop<Option<S>>,snapshot_close:Option<ControlledRetirement<S>>,record_close:Option<ControlledRetirement<RecordValue>>,phase:Phase,envelope_offset:usize,payload_start:Option<usize>,last:RetainedCloneProgress,diagnostic:Option<MemberOpenDiagnostic>,closing:bool,terminal:bool,turns:u64,receive_request:Option<(RetainedCloneGrant,u64)>,
 }
@@ -60,7 +73,7 @@ fn received<T>(cx:&mut StepContext<'_>,floor:semio_framework_value::RetirementDe
  if scope.source_refusal.is_some()||scope.call.is_err(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"original member snapshot receiving scope refused").with_retained_progress(scope.retained_progress()))}
  stepped.map(Some).ok_or_else(invalid)
 }
-impl<S:NativeReceive<RecordValue>> OriginalRecordMemberSnapshotOpen<S>{
+impl<S:NativeReceive<RecordValue>,V:MemberSnapshotVerifier<S>> OriginalRecordMemberSnapshotOpen<S,V>{
  /// 🧾️ The whole physical spend the Source booked during the turn, including the receiving scope's own control charge; the same caller debits it even when the semantic decoder refuses its input.
  pub fn last_receipt(&self)->RetainedCloneProgress{self.last}
  fn publish(&mut self,cx:&mut StepContext<'_>,start:RetainedCloneProgress,result:Result<RetainedCloneProgress,ValueError>)->Result<MemberSnapshotOpenStep,OriginalTurnFailure>{
@@ -93,7 +106,7 @@ impl<S:NativeReceive<RecordValue>> OriginalRecordMemberSnapshotOpen<S>{
   Ok(fixed(size_of::<bool>()))
  }
 }
-impl<S:NativeReceive<RecordValue>+BorrowedDslRecord+pack::snapshot::ArtifactDsl+Send> OriginalRecordMemberSnapshotOpen<S>{
+impl<S:NativeReceive<RecordValue>+BorrowedDslRecord+pack::snapshot::ArtifactDsl+Send,V:MemberSnapshotVerifier<S>> OriginalRecordMemberSnapshotOpen<S,V>{
  fn receiving_birth_copy()->usize{
   size_of::<Option<RetainedCloneSource<RecordValue>>>()+size_of::<Option<NativeReceivingOriginal<RecordValue,S>>>()
  }
@@ -115,7 +128,7 @@ impl<S:NativeReceive<RecordValue>+BorrowedDslRecord+pack::snapshot::ArtifactDsl+
     self.receiving.as_ref().ok_or_else(invalid)?.demands(body,work)?
    },
    Phase::TakeSnapshot=>self.receiving.as_ref().ok_or_else(invalid)?.take_demand()?,
-   Phase::CloseReceiving=>receiver_close_demand(self.receiving.as_ref().ok_or_else(invalid)?,body.saturating_sub(size_of::<Phase>()))?,Phase::CloseParser=>self.parser.as_ref().ok_or_else(invalid)?.close_demands(body.saturating_sub(size_of::<Phase>()))?,Phase::Ready=>return Ok(Default::default()),
+   Phase::CloseReceiving=>receiver_close_demand(self.receiving.as_ref().ok_or_else(invalid)?,body.saturating_sub(size_of::<Phase>()))?,Phase::CloseParser=>self.parser.as_ref().ok_or_else(invalid)?.close_demands(body.saturating_sub(size_of::<Phase>()))?,Phase::Verify=>self.verifier.demand(self.snapshot.as_ref().ok_or_else(invalid)?)?,Phase::Ready=>return Ok(Default::default()),
   };demand.copy_bytes=demand.copy_bytes.checked_add(size_of::<Phase>()).ok_or_else(invalid)?;Ok(demand)
  }
 
@@ -214,27 +227,27 @@ impl<S:NativeReceive<RecordValue>+BorrowedDslRecord+pack::snapshot::ArtifactDsl+
    Phase::Receive=>self.receive_step(cx,child)?,
    Phase::TakeSnapshot=>self.take_step(cx,child)?,
    Phase::CloseReceiving=>{let receiving=self.receiving.as_mut().ok_or_else(invalid)?;let p=closed_on_source(cx,child,|effect|receiver_close(receiving,child.maximum_copy_bytes,effect))?;if self.receiving.as_ref().is_some_and(|r|r.terminal_is_empty()){self.phase=Phase::CloseParser;}p},
-   Phase::CloseParser=>{let parser=self.parser.as_mut().ok_or_else(invalid)?;let p=closed(cx,child,|effect|parser.close_step(child.maximum_copy_bytes,effect))?;if self.parser.as_ref().is_some_and(|r|r.terminal_is_empty()){self.phase=Phase::Ready;}p},Phase::Ready=>Default::default(),
+   Phase::CloseParser=>{let parser=self.parser.as_mut().ok_or_else(invalid)?;let p=closed(cx,child,|effect|parser.close_step(child.maximum_copy_bytes,effect))?;if self.parser.as_ref().is_some_and(|r|r.terminal_is_empty()){self.phase=Phase::Verify;}p},Phase::Verify=>{let snapshot=self.snapshot.as_ref().ok_or_else(invalid)?;match self.verifier.advance(snapshot){Ok(true)=>self.phase=Phase::Ready,Ok(false)=>{},Err(error)=>return Err(error.with_retained_progress(progress(d.copy_bytes.saturating_sub(metadata))))}progress(d.copy_bytes.saturating_sub(metadata))},Phase::Ready=>Default::default(),
   })})();match result{Ok(mut p)=>{p.copied_bytes=p.copied_bytes.checked_add(metadata).ok_or_else(invalid)?;Ok(p)},Err(error)=>{let mut p=error.retained_progress();p.copied_items=p.copied_items.max(1);p.copied_bytes=p.copied_bytes.saturating_add(metadata);Err(error.with_retained_progress(p))}}
  }
 }
-impl<S:NativeReceive<RecordValue>+BorrowedDslRecord+pack::snapshot::ArtifactDsl+Send> MemberSnapshotOpenOperation for OriginalRecordMemberSnapshotOpen<S>{
+impl<S:NativeReceive<RecordValue>+BorrowedDslRecord+pack::snapshot::ArtifactDsl+Send,V:MemberSnapshotVerifier<S>> MemberSnapshotOpenOperation for OriginalRecordMemberSnapshotOpen<S,V>{
  type Snapshot=S;
  fn retirement_diagnostic(&self)->&'static str{
   if !self.closing { "snapshot-open/start-close" } else if let Some(admission)=self.admission.as_ref() { if self.projection.close_quote(admission).is_ok_and(|quote|quote.is_some()) { "snapshot-open/projection" } else if admission.phase()=="ready" { "snapshot-open/admission-ready" } else { "snapshot-open/admission-return" } } else if let Some(receiver)=self.receiving.as_ref() { receiver.retirement_diagnostic() } else if self.source.is_some() { "snapshot-open/source" } else if self.record_close.is_some() { "snapshot-open/record-close" } else if self.record.is_some() { "snapshot-open/record" } else if self.parser.is_some() { "snapshot-open/parser" } else if self.snapshot_close.is_some() { "snapshot-open/snapshot-close" } else if self.snapshot.is_some() { "snapshot-open/snapshot" } else if self.request.is_some() { "snapshot-open/request" } else { "snapshot-open/terminal" }
  }
- fn begin_birth_bytes(request:&MemberOpenRequest)->Result<usize,MemberOpenDiagnostic>{request.admitted_expected().map(|_|0)}
+ fn begin_birth_bytes(request:&MemberOpenRequest)->Result<usize,MemberOpenDiagnostic>{if std::mem::needs_drop::<V>(){return Err(MemberOpenDiagnostic::Capacity)}request.admitted_expected().map(|_|0)}
  fn begin(request:MemberOpenRequest)->Result<Self,MemberOpenAdmissionError>{
-  if let Err(diagnostic)=request.admitted_expected(){return Err(MemberOpenAdmissionError{diagnostic,request})}
-  Ok(Self{projection:Default::default(),request:ManuallyDrop::new(Some(request)),parser:ManuallyDrop::new(None),record:ManuallyDrop::new(None),source:ManuallyDrop::new(None),admission:ManuallyDrop::new(None),receiving:ManuallyDrop::new(None),snapshot:ManuallyDrop::new(None),snapshot_close:None,record_close:None,phase:Phase::Frame,envelope_offset:0,payload_start:None,last:Default::default(),diagnostic:None,closing:false,terminal:false,turns:0,receive_request:None})
+  if std::mem::needs_drop::<V>(){return Err(MemberOpenAdmissionError{diagnostic:MemberOpenDiagnostic::Capacity,request})}if let Err(diagnostic)=request.admitted_expected(){return Err(MemberOpenAdmissionError{diagnostic,request})}
+  Ok(Self{verifier:V::default(),projection:Default::default(),request:ManuallyDrop::new(Some(request)),parser:ManuallyDrop::new(None),record:ManuallyDrop::new(None),source:ManuallyDrop::new(None),admission:ManuallyDrop::new(None),receiving:ManuallyDrop::new(None),snapshot:ManuallyDrop::new(None),snapshot_close:None,record_close:None,phase:Phase::Frame,envelope_offset:0,payload_start:None,last:Default::default(),diagnostic:None,closing:false,terminal:false,turns:0,receive_request:None})
  }
  fn step(&mut self,cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<MemberSnapshotOpenStep,OriginalTurnFailure>{
-  let label=match self.phase{Phase::Frame|Phase::Envelope=>"member-open.snapshot.frame",Phase::Parse|Phase::TakeRecord=>"member-open.snapshot.parse",Phase::IssueOriginal|Phase::StartReceiving=>"member-open.snapshot.source",Phase::Receive|Phase::TakeSnapshot=>"member-open.snapshot.receive",Phase::CloseReceiving|Phase::CloseParser=>"member-open.snapshot.retire",Phase::Ready=>"member-open.snapshot.ready"};if cx.stage()!=label{cx.set_stage(label);}
+  let label=match self.phase{Phase::Frame|Phase::Envelope=>"member-open.snapshot.frame",Phase::Parse|Phase::TakeRecord=>"member-open.snapshot.parse",Phase::IssueOriginal|Phase::StartReceiving=>"member-open.snapshot.source",Phase::Receive|Phase::TakeSnapshot=>"member-open.snapshot.receive",Phase::CloseReceiving|Phase::CloseParser=>"member-open.snapshot.retire",Phase::Verify=>"member-open.snapshot.verify",Phase::Ready=>"member-open.snapshot.ready"};if cx.stage()!=label{cx.set_stage(label);}
   self.last=Default::default();let start=cx.retained_progress();if self.closing||self.terminal{return Ok(MemberSnapshotOpenStep::Rejected(MemberOpenDiagnostic::Stale))}if let Some(d)=self.diagnostic{return Ok(MemberSnapshotOpenStep::Rejected(d))}
   if let Err(d)=self.request.as_ref().expect("original open request").check_step_authority(cx){self.diagnostic=Some(d);return Ok(MemberSnapshotOpenStep::Rejected(d))}
   let mut g=grant.restricted_by(cx.retained_grant());
   if self.phase!=Phase::Receive{g.maximum_items=g.maximum_items.min(1);}
-  if cx.should_yield(){return self.publish(cx,start,Ok(Default::default()))}let result=self.advance_original(cx,g);self.publish(cx,start,result)
+  if cx.should_yield()||(self.phase==Phase::Verify&&cx.fuel_remaining()<self.opening_demand(cx,g.maximum_copy_bytes)?.copy_bytes as u64){return self.publish(cx,start,Ok(Default::default()))}let result=self.advance_original(cx,g);self.publish(cx,start,result)
  }
  fn take_ready(&mut self,cx:&mut StepContext<'_>)->Result<Option<(S,MemberOpenRequest)>,OriginalTurnFailure>{
   if self.phase!=Phase::Ready||self.closing||self.terminal||self.diagnostic.is_some(){return Ok(None)}
@@ -245,7 +258,7 @@ impl<S:NativeReceive<RecordValue>+BorrowedDslRecord+pack::snapshot::ArtifactDsl+
  }
 
 }
-impl<S:NativeReceive<RecordValue>+Send> ErasedSnapshotRetirement for OriginalRecordMemberSnapshotOpen<S>{
+impl<S:NativeReceive<RecordValue>+Send,V:MemberSnapshotVerifier<S>> ErasedSnapshotRetirement for OriginalRecordMemberSnapshotOpen<S,V>{
     fn native_header_release(&self)->Option<semio_framework_value::RetirementHeaderRelease>{self.terminal_is_empty().then(||unsafe{semio_framework_value::RetirementHeaderRelease::native(self,0,0)})}
  fn next_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.close_demand(body)}
  fn next_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(self.close_demand(0)?.copy_bytes)}
@@ -287,7 +300,7 @@ impl<S:NativeReceive<RecordValue>+Send> ErasedSnapshotRetirement for OriginalRec
   Ok(if self.terminal{RetainedCloneStep::Complete(progress(d.copy_bytes))}else{RetainedCloneStep::Progress(progress(d.copy_bytes))})
  })(); semio_framework_value::RetirementPollExit::settle(effect, result) }
 }
-impl<S:NativeReceive<RecordValue>> Drop for OriginalRecordMemberSnapshotOpen<S>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal,"original member open abandoned its received source or output");}}
+impl<S:NativeReceive<RecordValue>,V:MemberSnapshotVerifier<S>> Drop for OriginalRecordMemberSnapshotOpen<S,V>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal,"original member open abandoned its received source or output");}}
 
 #[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
 

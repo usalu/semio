@@ -1,6 +1,6 @@
 //! 🧩️ Lane chunk laws: the carrier cuts the shared payloads as the neutral cases say, and one edit at 2,000 nodes changes only the chunks it touched.
 
-use super::{content_chunks, TEXT_LEAF_BYTES};
+use super::{content_chunk_slices, content_chunks, TEXT_LEAF_BYTES};
 use std::collections::BTreeSet;
 
 fn laws() -> serde_json::Value {
@@ -17,7 +17,19 @@ fn content_chunks_cut_every_case_as_pinned() {
         let payload = case["payload"].as_str().expect("payload");
         let chunks = content_chunks(payload, number(&case["capacity"]));
         assert_eq!(chunks.iter().map(|(_, text)| *text).collect::<String>(), payload, "{}", case["name"]);
+        assert_eq!(content_chunk_slices(payload, number(&case["capacity"])), chunks.iter().map(|(_, text)| *text).collect::<Vec<_>>(), "{}", case["name"]);
         assert_eq!(chunks.iter().map(|(key, _)| key.as_str()).collect::<Vec<_>>(), case["keys"].as_array().expect("keys").iter().filter_map(serde_json::Value::as_str).collect::<Vec<_>>(), "{}", case["name"]);
+    }
+}
+
+#[test]
+fn content_chunks_advance_across_scalars_wider_than_the_target() {
+    for case in laws()["smallCapacities"].as_array().expect("small capacities") {
+        let payload = case["payload"].as_str().expect("payload");
+        let capacity = number(&case["capacity"]);
+        let expected = case["parts"].as_array().expect("parts").iter().map(|part| part.as_str().expect("part")).collect::<Vec<_>>();
+        assert_eq!(content_chunk_slices(payload, capacity), expected, "{}", case["name"]);
+        assert_eq!(content_chunks(payload, capacity).iter().map(|(_, part)| *part).collect::<Vec<_>>(), expected, "{}", case["name"]);
     }
 }
 

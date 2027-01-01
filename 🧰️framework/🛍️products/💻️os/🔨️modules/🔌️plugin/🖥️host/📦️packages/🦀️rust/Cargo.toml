@@ -23,6 +23,7 @@ name = "semio-shard"
 path = "../../🧵️shard/👶️child/🦀️.rs"
 
 [features]
+native-range-testkit = ["semio-plugin-host-shard-executor/testkit"]
 testkit = ["semio-plugin-host-engine/testkit", "semio-plugin-host-guest-runtime/testkit", "semio-plugin-host-post-turn-relay/testkit", "semio-plugin-host-process-transport/testkit", "semio-plugin-host-routers/testkit", "semio-plugin-host-shard/testkit"]
 
 [dependencies]

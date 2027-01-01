@@ -9,7 +9,7 @@ use crate::editor::puzzle5d::view::engine_grip_kind;
 
 use crate::editor::puzzle5d::config::Puzzle5dConfig;
 use crate::editor::puzzle5d::precompute::geometry::Puzzle5dPointGrid;
-use crate::editor::puzzle5d::entities::{collect_mesh_urls, grips_from_templates, puzzle5d_grip_full_id, part_catalog_row, part_catalog_rows, puzzle5d_value_as_f64_4, resolve_part_kind_mesh_url, resolve_part_mesh_url, world_grip_position, Puzzle5dDocument, Puzzle5dFastener, Puzzle5dGrip, Puzzle5dGrip2d, Puzzle5dGrip3d, Puzzle5dPart, Puzzle5dPart2d, Puzzle5dPart3d, PUZZLE5D_BOARD_PLACEMENT_GAP, PUZZLE5D_DEFAULT_PART_RADIUS, PUZZLE5D_FALLBACK_MESH_KIND};
+use crate::editor::puzzle5d::entities::{collect_mesh_urls, grips_from_templates, puzzle5d_grip_full_id, part_catalog_row, part_catalog_rows, puzzle5d_value_as_f64_4, resolve_part_mesh_url, world_grip_position, Puzzle5dDocument, Puzzle5dFastener, Puzzle5dGrip, Puzzle5dGrip2d, Puzzle5dGrip3d, Puzzle5dPart, Puzzle5dPart2d, Puzzle5dPart3d, PUZZLE5D_BOARD_PLACEMENT_GAP, PUZZLE5D_DEFAULT_PART_RADIUS, PUZZLE5D_FALLBACK_MESH_KIND};
 use crate::standards::v1::subsets::any::schema::play_snapshot::Puzzle5dPlaySnapshot;
 use crate::standards::v1::subsets::any::schema::mutations::{connect_grips,create_part,Puzzle5dMutation};
 
@@ -435,7 +435,8 @@ impl Puzzle5dPlannerBoard {
             part_2d: board_pose,
             part_3d: Puzzle5dPart3d {
                 origin: object.origin,
-                mesh_url: object.mesh_url.clone().filter(|url| !url.trim().is_empty()).or_else(|| resolve_part_kind_mesh_url(&part_kind, self.catalogs.kind_catalogs.as_ref())),
+                mesh_url: if catalog.is_some() { None } else { object.mesh_url.clone().filter(|url| !url.trim().is_empty()) },
+                representation_id: None,
                 orientation: object.orientation.or_else(|| spatial.and_then(|pose| pose.get("orientation")).and_then(puzzle5d_value_as_f64_4)).or(Some([0.0, 0.0, 0.0, 1.0])),
                 scale: object.scale.as_ref().map(|scale| match scale {
                     Puzzle3dScale::Uniform(factor) => semio_framework_pack_json::json!(factor),

@@ -162,3 +162,174 @@ fn allocation_free_reference_validation_matches_the_parser() {
         assert_eq!(StoredReference::parse(line).is_some(), expected, "{line}");
     }
 }
+
+#[test]
+fn bounded_range_io_geometry_matches_neutral_vectors_and_verified_reads() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/range-io.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let n = |key: &str| row[key].as_u64().unwrap();
+        let file = ByteReference { root: [0; 32], byte_size: n("size") };
+        let demand = ByteTreeReader::bounded_range_io_demand(&file, n("from"), n("to")).unwrap();
+        assert_eq!(demand.node_blobs as u64, n("nodes"));
+        assert_eq!(demand.chunk_blobs as u64, n("chunks"));
+        assert_eq!(demand.input_bytes, n("inputBytes"));
+        assert_eq!(demand.output_bytes as u64, n("outputBytes"));
+        assert_eq!(demand.maximum_blob_bytes as u64, n("maximumBlobBytes"));
+    }
+    for size in [1, BYTE_CHUNK_BYTES, BYTE_CHUNK_BYTES + 1, BYTE_CHUNK_BYTES * 2] {
+        let bytes = content(size, 17);
+        let (file, blobs, _) = written(&bytes, BYTE_CHUNK_BYTES);
+        for from in [0, size.saturating_sub(1)] {
+            let to = size.min(from + BYTE_CHUNK_BYTES);
+            let demand = ByteTreeReader::bounded_range_io_demand(&file, from as u64, to as u64).unwrap();
+            let mut reader = ByteTreeReader::range(&file, from as u64, to as u64).unwrap();
+            let (mut nodes, mut chunks, mut input, mut maximum) = (0, 0, 0, 0);
+            while let Some(link) = reader.next() {
+                match link.kind { ByteTreeKind::Node { .. } => nodes += 1, ByteTreeKind::Chunk { .. } => chunks += 1 }
+                let blob = &blobs[&link.hash];
+                input += blob.len() as u64;
+                maximum = maximum.max(blob.len());
+                reader.accept(blob).unwrap();
+            }
+            assert_eq!((demand.node_blobs, demand.chunk_blobs, demand.input_bytes), (nodes, chunks, input));
+            assert_eq!(demand.maximum_blob_bytes, maximum);
+            assert_eq!(reader.into_bytes().unwrap(), bytes[from..to]);
+        }
+    }
+    let file = ByteReference { root: [0; 32], byte_size: BYTE_FILE_MAXIMUM_BYTES };
+    assert_eq!(ByteTreeReader::bounded_range_io_demand(&file, 0, BYTE_CHUNK_BYTES as u64 + 1), Err(ByteTreeError::Size));
+    assert_eq!(ByteTreeReader::bounded_range_io_demand(&file, 2, 1), Err(ByteTreeError::Size));
+    assert_eq!(ByteTreeReader::bounded_range_io_demand(&file, 0, file.byte_size + 1), Err(ByteTreeError::Size));
+}
+
+#[test]
+fn bounded_range_geometry_crosses_a_verified_node_boundary() {
+    let full = vec![17; BYTE_CHUNK_BYTES];
+    let last = vec![29];
+    let full_hash = *semio_framework_hash::hash(&full).as_bytes();
+    let last_hash = *semio_framework_hash::hash(&last).as_bytes();
+    let left = full_hash.repeat(BYTE_NODE_CHILDREN);
+    let right = last_hash.to_vec();
+    let left_hash = *semio_framework_hash::hash(&left).as_bytes();
+    let right_hash = *semio_framework_hash::hash(&right).as_bytes();
+    let root = [left_hash.as_slice(), right_hash.as_slice()].concat();
+    let file = ByteReference { root: *semio_framework_hash::hash(&root).as_bytes(), byte_size: 134_217_729 };
+    let blobs: HashMap<[u8; 32], Vec<u8>> = [(file.root, root), (left_hash, left), (right_hash, right), (full_hash, full), (last_hash, last)].into_iter().collect();
+    let demand = ByteTreeReader::bounded_range_io_demand(&file, 134_217_727, 134_217_729).unwrap();
+    let mut reader = ByteTreeReader::range(&file, 134_217_727, 134_217_729).unwrap();
+    let (mut nodes, mut chunks, mut input, mut maximum) = (0, 0, 0, 0);
+    while let Some(link) = reader.next() {
+        match link.kind { ByteTreeKind::Node { .. } => nodes += 1, ByteTreeKind::Chunk { .. } => chunks += 1 }
+        let blob = &blobs[&link.hash];
+        input += blob.len() as u64;
+        maximum = maximum.max(blob.len());
+        reader.accept(blob).unwrap();
+    }
+    assert_eq!((nodes, chunks, input, maximum), (demand.node_blobs, demand.chunk_blobs, demand.input_bytes, demand.maximum_blob_bytes));
+    assert_eq!(reader.into_bytes().unwrap(), [17, 29]);
+    let mut bounded = ByteTreeBoundedReader::range(&file, 134_217_727, 134_217_729).unwrap();
+    let mut result = Vec::new();
+    let mut count = 0;
+    while let Some(link) = bounded.next() {
+        let prepared = bounded.prepare(&blobs[&link.hash]).unwrap();
+        if let Some(part) = prepared.output() { result.extend_from_slice(part); }
+        prepared.commit();
+        count += 1;
+    }
+    assert_eq!(count, demand.node_blobs + demand.chunk_blobs);
+    assert_eq!(result, [17, 29]);
+}
+
+#[test]
+fn bounded_range_walker_reads_supplied_verified_blobs_without_retaining_output() {
+    for size in [1, BYTE_CHUNK_BYTES, BYTE_CHUNK_BYTES + 1, BYTE_CHUNK_BYTES * 2 + 19] {
+        let bytes = content(size, 37);
+        let (file, blobs, _) = written(&bytes, BYTE_CHUNK_BYTES);
+        for from in [0, size.saturating_sub(1), size.min(BYTE_CHUNK_BYTES - 1)] {
+            let to = size.min(from + BYTE_CHUNK_BYTES);
+            let mut reader = ByteTreeBoundedReader::range(&file, from as u64, to as u64).unwrap();
+            let mut result = Vec::new();
+            while let Some(link) = reader.next() {
+                let blob = &blobs[&link.hash];
+                let mut damaged = blob.clone();
+                damaged[0] ^= 1;
+                assert!(matches!(reader.prepare(&damaged), Err(ByteTreeError::Hash)));
+                assert_eq!(reader.next(), Some(link));
+                drop(reader.prepare(blob).unwrap());
+                assert_eq!(reader.next(), Some(link));
+                let prepared = reader.prepare(blob).unwrap();
+                if let Some(part) = prepared.output() { result.extend_from_slice(part); }
+                prepared.commit();
+            }
+            assert_eq!(result, bytes[from..to]);
+            assert!(matches!(reader.prepare(&[]), Err(ByteTreeError::Length)));
+        }
+        let reader = ByteTreeBoundedReader::range(&file, size as u64, size as u64).unwrap();
+        assert_eq!(reader.next(), None);
+    }
+    let file = ByteReference { root: [0; 32], byte_size: BYTE_FILE_MAXIMUM_BYTES };
+    assert!(matches!(ByteTreeBoundedReader::range(&file, 1, 0), Err(ByteTreeError::Size)));
+    assert!(matches!(ByteTreeBoundedReader::range(&file, 0, BYTE_CHUNK_BYTES as u64 + 1), Err(ByteTreeError::Size)));
+}
+
+#[test]
+fn bounded_range_walker_matches_third_party_tree_fixture() {
+    let fixture = fixture();
+    for range in fixture["ranges"].as_array().unwrap() {
+        let from = range["from"].as_u64().unwrap();
+        let to = range["to"].as_u64().unwrap();
+        if to - from > BYTE_CHUNK_BYTES as u64 { continue; }
+        let row = fixture["files"].as_array().unwrap().iter().find(|row| row["name"] == range["file"]).unwrap();
+        let bytes = content(row["byteSize"].as_u64().unwrap() as usize, row["seed"].as_u64().unwrap() as usize);
+        let (file, blobs, _) = written(&bytes, BYTE_CHUNK_BYTES);
+        assert_eq!(address_text(&file.root), row["root"].as_str().unwrap());
+        let mut reader = ByteTreeBoundedReader::range(&file, from, to).unwrap();
+        let mut result = Vec::new();
+        let mut count = 0;
+        while let Some(link) = reader.next() {
+            let step = reader.prepare(&blobs[&link.hash]).unwrap();
+            if let Some(part) = step.output() { result.extend_from_slice(part); }
+            step.commit();
+            count += 1;
+        }
+        assert_eq!(count, range["nodes"].as_u64().unwrap() + range["leaves"].as_u64().unwrap());
+        assert_eq!(result, bytes[from as usize..to as usize]);
+    }
+}
+
+#[test]
+fn bounded_range_walker_obeys_neutral_commit_law() {
+    let events: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/range-walker.json")).unwrap();
+    let bytes = content(BYTE_CHUNK_BYTES + 1, 23);
+    let (file, blobs, _) = written(&bytes, BYTE_CHUNK_BYTES);
+    let mut reader = ByteTreeBoundedReader::range(&file, (BYTE_CHUNK_BYTES - 1) as u64, file.byte_size).unwrap();
+    let (mut committed, mut result) = (0, Vec::new());
+    for event in events.as_array().unwrap() {
+        assert_eq!(committed, event["before"].as_u64().unwrap());
+        let link = reader.next().unwrap();
+        let blob = &blobs[&link.hash];
+        match event["action"].as_str().unwrap() {
+            "corrupt" => {
+                let mut damaged = blob.clone();
+                damaged[0] ^= 1;
+                assert!(matches!(reader.prepare(&damaged), Err(ByteTreeError::Hash)));
+            }
+            action => {
+                let step = reader.prepare(blob).unwrap();
+                assert_eq!(step.output().map_or(0, |part| part.len()), event["output"].as_u64().unwrap() as usize);
+                if action == "commit" {
+                    if let Some(part) = step.output() { result.extend_from_slice(part); }
+                    step.commit();
+                    committed += 1;
+                } else {
+                    assert_eq!(action, "abandon");
+                    drop(step);
+                }
+            }
+        }
+        assert_eq!(committed, event["after"].as_u64().unwrap());
+        if event["action"] != "commit" { assert_eq!(reader.next(), Some(link)); }
+    }
+    assert!(reader.next().is_none());
+    assert_eq!(result, bytes[BYTE_CHUNK_BYTES - 1..]);
+}

@@ -53,6 +53,7 @@ semio-s-artifact-draw-drawing-editor-session = { workspace = true }
 testkit = ["semio-s-artifact-draw-drawing-editor-session/testkit"]
 
 [dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-s-artifact-draw-drawing-scene = { workspace = true, features = ["testkit"] }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }

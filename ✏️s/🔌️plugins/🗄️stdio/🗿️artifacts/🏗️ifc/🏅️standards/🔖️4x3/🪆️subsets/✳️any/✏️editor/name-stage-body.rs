@@ -51,13 +51,14 @@ impl NameBodyWork{
   if self.owner.is_some()||owner.phase!=3||owner.binding.is_none_or(|binding|!binding.original.matches(cx)){return Err(invalid("name.body-owner").into())}
   let demand=fixed(2*size_of::<NameStageOwner>());if !fits(cx,demand){return Ok(false)}pay(cx,demand)?;self.owner=donor.take();Ok(true)
  }
- pub(super) fn render(&mut self,owner:&Arc<IfcSnapshot>,snapshot:&IfcSnapshot,revision:[u8;32],instance:u32,window:Option<&str>,locale:semio_ui_locale::Locale,cx:&mut StepContext<'_>)->Result<Option<semio_plugin::ComponentTree>,OriginalTurnFailure>{
+ pub(super) fn render(&mut self,owner:&Arc<IfcSnapshot>,snapshot:&IfcSnapshot,revision:[u8;32],instance:u32,view:&semio_plugin::ViewModel,interaction:&InteractionView<'_>,cx:&mut StepContext<'_>)->Result<Option<semio_plugin::ComponentTree>,OriginalTurnFailure>{
   if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"name.body-cancelled").into())}
   let original=self.owner.as_mut().ok_or_else(||invalid("name.body-owner"))?;
   if original.phase!=3||original.binding.is_none_or(|binding|!binding.original.matches(cx)||binding.revision!=revision||binding.instance!=instance){return Err(invalid("name.body-owner").into())}
-  if !original.loan.advance(owner,snapshot,revision,cx)?{return Ok(None)}
   let request=original.request.as_ref().or_else(||self.copy.request()).ok_or_else(||invalid("name.body-request"))?;
-  if request.page.is_some()||request.token.generation.len()>512||request.token.window.len()>512||window.is_none_or(|value|value.len()>512)||!request.context_matches(window,locale){return Err(invalid("name.body-context").into())}
+  if request.page.is_some()||request.token.generation.len()>512||request.token.window.len()>512||name_stage_context(request,view,interaction)?!=original.selection.ok_or_else(||invalid("name.body-selection"))?.id{return Err(invalid("name.body-context").into())}
+  if !original.loan.advance(owner,snapshot,revision,cx)?{return Ok(None)}
+  let locale=view.locale;
   match self.phase{
    0=>{if self.copy.advance(&mut original.request,cx)?{let demand=fixed(size_of::<u8>());if fits(cx,demand){pay(cx,demand)?;self.phase=1;}}return Ok(None)},
    1=>{if self.args.is_none(){self.copy.take_args(&mut self.args,cx)?;return Ok(None)}let demand=fixed(size_of::<u8>());if fits(cx,demand){pay(cx,demand)?;self.phase=2;}return Ok(None)},
@@ -100,20 +101,29 @@ mod tests{
   for row in fixture["cases"].as_array().unwrap(){for cancel in [false,true]{
    let locale=if row["locale"]=="en"{semio_ui_locale::Locale::En}else{semio_ui_locale::Locale::De};
    let source=Arc::new(crate::io::parse_ifc4x3_step(crate::demo::EXCHANGE_TEXT).unwrap());let revision=[0xab;32];
+   let view=name_stage_test_view(locale);let state=name_stage_test_selection();let hover=Default::default();let peers=Default::default();let drafts=Default::default();let interaction=InteractionView::new(&state,&hover,&peers,&drafts);
    let args=serde_json::json!({"entityId":"16","baseName":"Demo Wall","name":"Selected Wall","expectedRevision":"ab".repeat(32),"instanceId":7});
    let mut request=Some(StagedFormRequest{token:StagedFormToken{action:ACTION.into(),window:"ifc-inspector-1".into(),generation:"1".into(),revision:"ab".repeat(32)},args:semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&args.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()),locale,page:None});
    let mut caller=OriginalWorkFixture::with_identity(semio_framework_job::OperationId(921),semio_framework_job::Generation(1));
    let mut owner=NameStageOwner::default();assert!(caller.work_turn(grant(),1_000_000,|cx|owner.receive(&mut request,cx)).unwrap());
-   let mut ready=false;for _ in 0..100_000{if caller.work_turn(grant(),1_000_000,|cx|owner.advance(&source,source.as_ref(),revision,7,Some("ifc-inspector-1"),locale,cx)).unwrap(){ready=true;break}}assert!(ready);
+   let mut ready=false;for _ in 0..100_000{if caller.work_turn(grant(),1_000_000,|cx|owner.advance(&source,source.as_ref(),revision,7,&view,&interaction,cx)).unwrap(){ready=true;break}}assert!(ready);
    let mut original=Some(owner);let mut work=NameBodyWork::default();let denied=RetainedCloneGrant{maximum_copy_bytes:0,..grant()};assert!(!caller.work_turn(denied,1,|cx|work.receive(&mut original,cx)).unwrap());assert!(original.is_some());assert!(caller.work_turn(grant(),1_000_000,|cx|work.receive(&mut original,cx)).unwrap());
-   let mut tree=None;let mut cancelled=false;
+   let mut wrong_view=view.clone();wrong_view.active_window_kind_id=Some("s.stdio.window.snapshot-details".into());
+   assert!(caller.work_turn(grant(),1_000_000,|cx|work.render(&source,source.as_ref(),revision,7,&wrong_view,&interaction,cx)).is_err());
+   let mut wrong_state=state.clone();wrong_state.selection.values_mut().next().unwrap().ids=vec!["ifc-17".into()];let wrong=InteractionView::new(&wrong_state,&hover,&peers,&drafts);
+   assert!(caller.work_turn(grant(),1_000_000,|cx|work.render(&source,source.as_ref(),revision,7,&view,&wrong,cx)).is_err());
+   let mut tree=None;let mut cancelled=false;let mut checked_change=false;
    for _ in 0..100_000{
+    if work.phase==9&&!checked_change{
+     let mut changed=state.clone();changed.selection.values_mut().next().unwrap().ids=vec!["ifc-17".into()];let changed=InteractionView::new(&changed,&hover,&peers,&drafts);
+     assert!(caller.work_turn(grant(),1_000_000,|cx|work.render(&source,source.as_ref(),revision,7,&view,&changed,cx)).is_err());checked_change=true;
+    }
     if cancel&&work.phase==9&&!work.body.terminal_is_empty(){caller.cancel().cancel_now();}
-    match caller.work_turn(grant(),1_000_000,|cx|work.render(&source,source.as_ref(),revision,7,Some("ifc-inspector-1"),locale,cx)){
+    match caller.work_turn(grant(),1_000_000,|cx|work.render(&source,source.as_ref(),revision,7,&view,&interaction,cx)){
      Ok(Some(value))=>{tree=Some(value);break},Ok(None)=>{},Err(error)=>{if format!("{error:?}").contains("name.body-cancelled"){cancelled=true;break}panic!("{error:?}")},
     }
    }
-   if cancel{assert!(cancelled);assert!(tree.is_none());}else{
+   assert!(checked_change);if cancel{assert!(cancelled);assert!(tree.is_none());}else{
     let prepared=work.source.as_ref().expect("prepared source");assert_eq!(prepared.title(),row["title"].as_str().unwrap());assert!(prepared.status.admitted());
     let Some(DslValue::Object(fields))=prepared.status.commit_args.as_ref()else{panic!("commit args")};let mut keys=fields.iter().map(|(key,_)|key.as_str()).collect::<Vec<_>>();keys.sort();assert_eq!(keys,vec!["entityId","expectedRevision","instanceId","name"]);
     let rendered=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree.expect("localized body")).unwrap();assert!(rendered.contains(row["title"].as_str().unwrap()));assert!(rendered.contains("Selected Wall"));

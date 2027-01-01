@@ -17,7 +17,7 @@
       "layerId": "layer",
       "edit": {
         "kind": "color",
-        "index": 1.0,
+        "index": 1,
         "value": [
           0,
           0,
@@ -36,6 +36,23 @@
         1,
         0.25
       ]
+    }
+  },
+  {
+    "action": "editStrokePaint",
+    "args": {
+      "layerId": "path",
+      "edit": {
+        "kind": "coordinate",
+        "axis": "r",
+        "value": 1
+      },
+      "value": "24.5"
+    },
+    "expectedEdit": {
+      "kind": "coordinate",
+      "axis": "r",
+      "value": 24.5
     }
   }
 ]

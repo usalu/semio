@@ -92,3 +92,28 @@ fn a_receiver_between_one_and_two_half_shares_reaches_ready_without_draining_its
  assert_eq!(snapshot,expected);assert!(left>=copy,"the open drained its pinned stock to {left} of {stock}");
  let mut caller=caller(usize::MAX>>1,1<<40);close(&mut caller,snapshot);close(&mut caller,expected);caller.retire(policy());
 }
+
+#[derive(Default)]
+struct RefusingVerifier;
+impl MemberSnapshotVerifier<DrawingSnapshot> for RefusingVerifier {
+ fn demand(&self, _: &DrawingSnapshot)->Result<RetirementDemand,ValueError>{Ok(fixed(64))}
+ fn advance(&mut self, _: &DrawingSnapshot)->Result<bool,ValueError>{Err(ValueError::literal(ValueRefusalKind::InvalidValue,"fixture rejected snapshot"))}
+}
+#[test]
+fn typed_member_verifier_refuses_before_handoff_and_retires_snapshot(){
+ let expected:DrawingSnapshot=serde_json::from_value(corpus()["base"].clone()).unwrap();let bytes=expected.encode_pack();let grant=policy();let mut caller=caller(usize::MAX>>1,1<<40);let mut native=caller.admitted_decoder();
+ let mut open=OriginalRecordMemberSnapshotOpen::<DrawingSnapshot,RefusingVerifier>::begin(request(&bytes)).unwrap_or_else(|_|panic!("fixture open"));let mut refused=false;
+ for _ in 0..100000{let result=caller.turn_with_decoder(grant,&mut native,|cx|{if open.phase==Phase::Verify{let denied=RetainedCloneGrant{maximum_copy_bytes:0,..grant};assert!(matches!(open.step(cx,denied).unwrap(),MemberSnapshotOpenStep::Pending(_)));assert_eq!(open.last_receipt(),Default::default());assert!(open.snapshot.is_some());}Ok(open.step(cx,grant))}).unwrap();if result.is_err(){refused=true;break}assert!(!matches!(result.unwrap(),MemberSnapshotOpenStep::Ready));}
+ assert!(refused);assert!(open.snapshot.is_some());assert!(caller.turn(grant,|cx|open.take_ready(cx)).unwrap().is_none());
+ for _ in 0..100000{if open.terminal_is_empty(){break}sourced(&mut caller,grant,|effect|open.close_step(grant.maximum_copy_bytes,effect)).unwrap().0.result.unwrap();}assert!(open.terminal_is_empty());close(&mut caller,expected);retire(caller,native);
+}
+
+#[test]
+fn typed_member_verification_cancellation_retires_unpublished_original(){
+ let expected:DrawingSnapshot=serde_json::from_value(corpus()["base"].clone()).unwrap();let bytes=expected.encode_pack();let grant=policy();let mut caller=caller(usize::MAX>>1,1<<40);let mut native=caller.admitted_decoder();
+ let mut open=OriginalRecordMemberSnapshotOpen::<DrawingSnapshot,RefusingVerifier>::begin(request(&bytes)).unwrap_or_else(|_|panic!("fixture open"));
+ for _ in 0..100000{if open.phase==Phase::Verify{break}let step=caller.turn_with_decoder(grant,&mut native,|cx|open.step(cx,grant)).unwrap();assert!(!matches!(step,MemberSnapshotOpenStep::Ready));}
+ assert_eq!(open.phase,Phase::Verify);assert!(open.snapshot.is_some());
+ for _ in 0..100000{if open.terminal_is_empty(){break}let denied=RetainedCloneGrant{maximum_items:0,..grant};let(turn,heap)=sourced(&mut caller,denied,|effect|open.close_step(denied.maximum_copy_bytes,effect)).unwrap();assert_eq!(turn.result.unwrap().progress(),Default::default());assert_eq!(heap,(0,0));let(turn,heap)=sourced(&mut caller,grant,|effect|open.close_step(grant.maximum_copy_bytes,effect)).unwrap();let p=turn.result.unwrap().progress();assert!(p.fits(grant));assert_eq!(heap,(p.retained_capacity_bytes,p.released_bytes));}
+ assert!(open.terminal_is_empty());close(&mut caller,expected);retire(caller,native);
+}

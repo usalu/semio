@@ -1,0 +1,15 @@
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { strict as assert } from 'node:assert';
+import { createRequire } from 'node:module';
+const require=createRequire('/Users/ueli/Documents/semio/package.json'); const Ajv=require('ajv');
+const f=JSON.parse(readFileSync(new URL('./bim-section-cold-vectors.json',import.meta.url)));
+const schema=JSON.parse(readFileSync(new URL('./bim-section-cold.schema.json',import.meta.url)));
+assert.equal(new Ajv().validate(schema,f),true);
+const g=f.geometry,db=new DatabaseSync(':memory:');
+const rect=db.prepare('SELECT max(0, ?, ?) AS x0, max(?, ?) AS y0, min(?, ?, ?) AS x1, min(?, ?) AS y1');
+const o=rect.get(g.opening.u0,g.crop[0],g.opening.z0,g.crop[1],g.opening.u1,g.length,g.crop[2],g.opening.z1,g.crop[3]);
+const r=rect.get(g.room.crossings[0],g.crop[0],g.room.floor,g.crop[1],g.room.crossings[1],g.length,g.crop[2],g.room.floor+g.room.height,g.crop[3]);
+assert.equal(JSON.stringify(Object.values(o)),JSON.stringify(g.expectedOpening));assert.equal(JSON.stringify(Object.values(r)),JSON.stringify(g.expectedRoom));
+assert.ok(g.opening.far>=0&&g.opening.near<=g.depth);
+db.close();console.log('Section cold clip geometry: SQLite and schema passed');

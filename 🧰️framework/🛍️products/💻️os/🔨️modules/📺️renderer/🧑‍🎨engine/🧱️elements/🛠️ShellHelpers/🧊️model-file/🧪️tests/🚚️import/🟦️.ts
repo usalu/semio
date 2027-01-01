@@ -8,6 +8,7 @@ import { beforeAll, expect, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import materialFixture from "../🧫️fixtures/obj-material.json";
 import logicalLineCases from "../🧫️fixtures/obj-logical-lines.json";
+import gltfDirectory from "../🧫️fixtures/gltf-directory.json";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { MTLLoader } from "three/examples/jsm/loaders/MTLLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -26,6 +27,7 @@ import { retireSavedByteFilesV1 } from "../../../🗂️byte-file-import/🟦️
 import { modelGlbStepsV1, modelGltfFileSetStepsV1 } from "../../🔄️conversion/🟦️.ts";
 import { MODEL_FILE_GLB_ARG, MODEL_FILE_SET_GLB_ARG, modelFileSetV1, modelFilesV1, modelSelectionV1, normalizedOriginalModelV1 } from "../../🟦️.ts";
 
+const acceptedCustody = async (_hashes: readonly string[], release: () => Promise<boolean>) => release();
 const mocks = vi.hoisted(() => ({ selection: vi.fn(), dispatch: vi.fn() }));
 vi.mock("../../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts", async (original) => ({ ...(await original<object>()), requestFileSelectionV1: mocks.selection, fileChooserAllowedV1: () => true }));
 vi.mock("../../../🔩️plumbing/🚀️effect-dispatch/🟦️.ts", () => ({ makeEffectDispatchOne: () => async (action: string, args: unknown) => mocks.dispatch(action, args), ownedEffectInvocationV1: vi.fn() }));
@@ -109,6 +111,37 @@ async function imported(name: string, bytes: Uint8Array<ArrayBuffer>, options: R
 
 const gltfSetFixture = JSON.parse(readFileSync(new URL("../../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set.json", import.meta.url), "utf8"));
 const texturedSetFixture = JSON.parse(readFileSync(new URL("../../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set-texture.json", import.meta.url), "utf8"));
+
+const companionEncodings = JSON.parse(readFileSync(new URL("../../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set-image-encoding.json", import.meta.url), "utf8")) as {
+  name: string; mime: string | null; file: string; take: number | null; accepted: boolean;
+}[];
+
+test.each(companionEncodings)("selected glTF image encoding: $name", async law => {
+  const [binary, texture] = texturedSetFixture.resources;
+  const document = structuredClone(texturedSetFixture.document);
+  document.images[0].uri = law.file;
+  if (law.mime === null) delete document.images[0].mimeType;
+  else document.images[0].mimeType = law.mime;
+  const image = Uint8Array.from(texture.bytes).subarray(0, law.take ?? undefined);
+  const files = [new File([JSON.stringify(document)], "triangle.gltf"), new File([Uint8Array.from(binary.bytes)], binary.path), new File([image], law.file)];
+  const preview = vi.fn();
+  const [result] = await modelFileSetV1(files, MAXIMUM, { signal: new AbortController().signal, progress() {}, preview });
+  if (!law.accepted) {
+    expect(result).toEqual({ name: "triangle.gltf", refusal: "semio-refused:malformed:" + law.file });
+    expect(preview).not.toHaveBeenCalled();
+    return;
+  }
+  expect(result).toHaveProperty("file");
+  if (!result || !("file" in result)) return;
+  expect(preview).toHaveBeenCalledWith(result.file);
+  const body = Buffer.from(await result.file.arrayBuffer());
+  const end = 20 + body.readUInt32LE(12);
+  const packed = JSON.parse(body.subarray(20, end).toString("utf8"));
+  expect(packed.images[0].mimeType).toBe("image/png");
+  const span = packed.bufferViews[packed.images[0].bufferView];
+  const at = end + 8 + (span.byteOffset ?? 0);
+  expect([...PNG.sync.read(body.subarray(at, at + span.byteLength)).data]).toEqual(texturedSetFixture.image.rgba);
+});
 
 const literalSetNames = JSON.parse(readFileSync(new URL("../../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set-literal-names.json", import.meta.url), "utf8")) as { documentFile: string; references: { uri: string; file: string }[]; refused: string[] };
 
@@ -227,6 +260,30 @@ test.each([false, true])("a glTF texture and binary reach the action with exact 
   expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(texturedSetFixture.positions);
   expect(Array.from(mesh.geometry.attributes.uv.array)).toEqual(texturedSetFixture.uv);
   expect(mesh.material.map).toBeInstanceOf(Texture);
+});
+
+test("a directory-provided glTF imports its exact nested texture instead of a matching basename", async () => {
+  const { root, textureFolder, decoyFolder, decoyByte } = gltfDirectory;
+  const [binary, texture] = texturedSetFixture.resources;
+  const document = structuredClone(texturedSetFixture.document);
+  document.images[0].uri = `${textureFolder}/${document.images[0].uri}`;
+  const bytes = encoder.encode(JSON.stringify(document));
+  const relative = (file: File, path: string) => Object.defineProperty(file, "webkitRelativePath", { value: `${root}/${path}` });
+  const primary = relative(new File([bytes], "model.gltf"), "model.gltf");
+  const bin = relative(new File([Uint8Array.from(binary.bytes)], binary.path), binary.path);
+  const image = relative(new File([Uint8Array.from(texture.bytes)], texture.path), `${textureFolder}/${texture.path}`);
+  const decoy = relative(new File([Uint8Array.of(decoyByte)], texture.path), `${decoyFolder}/${texture.path}`);
+  const result = await imported(primary.name, bytes, { action: "importMesh", files: [primary, decoy, bin, image], set: true, drop: true });
+  expect(result.name).toBe(primary.name);
+  expect(result.payload).toMatch(/^data:model\/gltf-binary;base64,/u);
+  const glb = Buffer.from(result.payload!.split(",")[1]!, "base64");
+  const jsonEnd = 20 + glb.readUInt32LE(12);
+  const packed = JSON.parse(glb.subarray(20, jsonEnd).toString("utf8"));
+  const span = packed.bufferViews[packed.images[0].bufferView];
+  const start = jsonEnd + 8 + (span.byteOffset ?? 0);
+  const picture = PNG.sync.read(glb.subarray(start, start + span.byteLength));
+  expect([picture.width, picture.height]).toEqual([texturedSetFixture.image.width, texturedSetFixture.image.height]);
+  expect(Array.from(picture.data)).toEqual(texturedSetFixture.image.rgba);
 });
 
 test("a glTF companion set reaches the mounted action as one self-contained GLB", async () => {
@@ -497,14 +554,14 @@ test("the normalized original hands off temporary custody only to the same saved
   const foreign = await pickedOriginal(new File([obj(1)], "foreign.obj"), { attachedDocumentId: "other" });
   const hash = Buffer.from(blake3(foreign.bytes)).toString("hex");
   await store.hold("browser:other", [hash]);
-  await retireSavedByteFilesV1(foreign.attached!, async () => [hash], () => true);
+  await retireSavedByteFilesV1(foreign.attached!, async () => [hash], () => true, acceptedCustody);
   expect((await store.holders()).length).toBe(held.length + 2);
 
   const actual = await pickedOriginal(new File([obj(1)], "owned.obj"), { attachedDocumentId: foreign.documentId });
   expect(actual.bytes.equals(foreign.bytes)).toBe(true);
   await store.hold("browser:owner", [hash]);
   const before = await store.holders();
-  await retireSavedByteFilesV1(actual.attached!, async () => [hash], () => true);
+  await retireSavedByteFilesV1(actual.attached!, async () => [hash], () => true, acceptedCustody);
   expect((await store.holders()).length).toBe(before.length - 1);
   for (const owner of (await store.holders()).filter(holder => !held.includes(holder))) await store.acknowledge(owner);
 });

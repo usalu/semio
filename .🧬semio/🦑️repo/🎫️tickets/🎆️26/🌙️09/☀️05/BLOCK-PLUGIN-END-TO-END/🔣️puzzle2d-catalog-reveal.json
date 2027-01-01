@@ -1,0 +1,195 @@
+{
+  "panelId": "framework.panel.catalogue",
+  "controller": "puzzle2d.play",
+  "cases": [
+    {
+      "id": "current-desktop-moved",
+      "declared": true,
+      "location": {
+        "anchor": "left-middle",
+        "path": [
+          "user-branch",
+          "framework.panel.catalogue"
+        ]
+      },
+      "expected": "applied"
+    },
+    {
+      "id": "current-mobile",
+      "declared": true,
+      "location": {
+        "anchor": null,
+        "path": [
+          "framework.panel.catalogue"
+        ]
+      },
+      "expected": "applied"
+    },
+    {
+      "id": "unknown-panel",
+      "declared": false,
+      "location": null,
+      "expected": "undeclared-action"
+    },
+    {
+      "id": "unpresented-panel",
+      "declared": true,
+      "location": null,
+      "expected": "owner-mismatch"
+    },
+    {
+      "id": "foreign-controller",
+      "declared": true,
+      "controller": "other.editor",
+      "location": {
+        "anchor": "left-middle",
+        "path": [
+          "framework.panel.catalogue"
+        ]
+      },
+      "expected": "dispatch-failed"
+    }
+  ],
+  "projection": {
+    "shipped": [
+      {
+        "id": "shipped-a",
+        "name": "Old A"
+      },
+      {
+        "id": "shipped-b",
+        "name": "Shipped B"
+      }
+    ],
+    "authored": [
+      {
+        "id": "shipped-a",
+        "name": "Authored A"
+      },
+      {
+        "id": "block-imported",
+        "name": "Imported Block",
+        "presentation": {
+          "shape": "rectangle",
+          "width": 48
+        }
+      }
+    ],
+    "expected": [
+      {
+        "id": "shipped-a",
+        "name": "Authored A"
+      },
+      {
+        "id": "shipped-b",
+        "name": "Shipped B"
+      },
+      {
+        "id": "block-imported",
+        "name": "Imported Block",
+        "presentation": {
+          "shape": "rectangle",
+          "width": 48
+        }
+      }
+    ],
+    "staleKind": "block-imported",
+    "page": {
+      "offset": 2,
+      "count": 1
+    },
+    "placement": {
+      "x": 12,
+      "y": -4
+    }
+  },
+  "overlayCases": [
+    {
+      "id": "shipped-authored-and-imported",
+      "base": [
+        {
+          "id": "a",
+          "name": "Shipped A"
+        },
+        {
+          "id": "b",
+          "name": "Shipped B"
+        }
+      ],
+      "authored": [
+        {
+          "id": "a",
+          "name": "Local A"
+        },
+        {
+          "id": "block-imported",
+          "name": "Imported",
+          "presentation": {
+            "shape": "rectangle",
+            "width": 48
+          }
+        }
+      ]
+    },
+    {
+      "id": "duplicate-and-owner-keys",
+      "base": [
+        {
+          "id": "a",
+          "name": "Early"
+        },
+        {
+          "id": "a",
+          "name": "Late"
+        },
+        {
+          "id": "x",
+          "nodeKind": "owner",
+          "name": "Owner X"
+        }
+      ],
+      "authored": [
+        {
+          "id": "a",
+          "name": "Override 1"
+        },
+        {
+          "id": "z",
+          "name": "First Z"
+        },
+        {
+          "id": "a",
+          "name": "Override 2"
+        },
+        {
+          "id": "z",
+          "name": "Last Z"
+        },
+        {
+          "id": "x",
+          "name": "Global X"
+        },
+        {
+          "id": "x",
+          "nodeKind": "owner",
+          "name": "Owner Override"
+        },
+        {
+          "name": "ignored"
+        }
+      ]
+    },
+    {
+      "id": "only-authored",
+      "base": [],
+      "authored": [
+        {
+          "id": "first"
+        },
+        {
+          "id": "second"
+        }
+      ]
+    }
+  ]
+}

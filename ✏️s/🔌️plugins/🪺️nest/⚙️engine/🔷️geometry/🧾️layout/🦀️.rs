@@ -1,5 +1,9 @@
 //! 🧾️ Planar placement values shared by geometry and solver clients.
 
+#[path = "✂️cut-geometry/🦀️.rs"]
+mod cut_geometry;
+pub use cut_geometry::{placed_rings, rectangular_remnants, ring_encloses, shared_cut_length};
+
 use semio_s_plugin_nest_foundation::{Hold, InstanceId, StockId};
 
 /// 🧭️ Mirror (x to -x), rotate by `angle` radians, then move to `(x, y)`.

@@ -1,0 +1,17 @@
+{
+  "prefix": "﻿LOCATION,Zürich,ZH,CHE,source,066700,47.38,8.56,1,426\r\n",
+  "repeat": "x",
+  "count": 4090,
+  "suffix": "☀️\r\n",
+  "length": 4157,
+  "sha256": "446cbf938a2c8c410dc6475e0d475f64998c426a657da2cf059e6acee382d04c",
+  "action": "exportMediaFile",
+  "port": "energy.weather.epw",
+  "filename": "weather.epw",
+  "mediaType": "application/octet-stream",
+  "formatKind": "energy.weather.epw.v1",
+  "labels": {
+    "en": "Download embedded EPW",
+    "de": "Eingebettete EPW-Datei herunterladen"
+  }
+}

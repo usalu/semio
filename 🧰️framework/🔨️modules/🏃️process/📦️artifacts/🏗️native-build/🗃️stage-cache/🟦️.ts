@@ -1,11 +1,13 @@
 import { machOSignatureDefectV1 } from "../🔏️signature/🟦️.ts";
 import { constants, createReadStream } from "node:fs";
-import { copyFile, lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { copyFile, lstat, mkdir, open, opendir, readdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { validateJsonSchemaSubset } from "../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { ConcurrentEditErrorV1, concurrentEditV1, filesystemBusyErrorV1, retryOnConcurrentEditV1 } from "../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import { createRequestedIssuedResourceControlV1 } from "../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+import { acquireResourceLease, ResourceLeaseTimeoutErrorV1, checkResourceLeaseControl, type ResourceLeaseControl } from "../../../🔒️leases/🟦️.ts";
 import { refuseNativeBuildV1 } from "../📖️texts/🟦️.ts";
 
 /** 🛻️ Publishes a staged entry directory, retrying a busy rename (a Windows scanner or indexer still holding one of its files) on the `read` layer's declared pauses; the last busy failure is thrown as it was. See https://learn.microsoft.com/windows/win32/fileio/obtaining-a-handle-to-a-file-for-renaming */
@@ -120,24 +122,42 @@ async function readEntry(entry: string, digest: string): Promise<StageEntryV1 | 
   return value;
 }
 
+/** 🔒️ Cross-process custody for a single content-addressed entry. */
+export type StageEntryCustodyV1 = Readonly<{ acquire(root:string, stage:string, digest:string, mode:"shared"|"exclusive", wait:boolean, signal?:AbortSignal):Promise<Readonly<{release():void}>|undefined> }>;
+
+/** 🎟️ Binds entry custody to an issued repository lease control. */
+export function stageEntryCustodyV1(directory:string, control:ResourceLeaseControl):StageEntryCustodyV1 {
+  return {async acquire(root, stage, digest, mode, wait, signal) {
+    checkResourceLeaseControl(control);
+    const resource="native-stage-entry:"+createHash("sha256").update(resolve(root)).update("\0").update(stage).update("\0").update(digest).digest("hex");
+    const phase=signal && signal!==control.signal ? createRequestedIssuedResourceControlV1(control,0,signal) : control;
+    try { return await acquireResourceLease({directory, resource, mode, signal:phase.signal, control:phase, ...wait ? {} : {timeoutMs:0}}); }
+    catch (error) { if (!wait && error instanceof ResourceLeaseTimeoutErrorV1) return undefined; throw error; }
+  }};
+}
+
 /** 🔓️ Opens the stage cache at `root` (`⚡️cache/stages` for a warm build, `<generation>/s` for a fresh one). A request whose key is stored restores its files; a
  * miss runs `produce` into a private directory, records every file with its digest and publishes the entry by one atomic rename, so concurrent builders of
  * one key never see a half-written entry and the second publisher keeps the first entry. Outputs are restored, never linked, so a consumer cannot alter an entry.
  * @see ./🧬️schema/🔣️.json
  * @see ../🧩️component-pass/🟦️.ts */
-export function stageCacheV1(root: string): StageCacheV1 {
+export function stageCacheV1(root: string, custody?: StageEntryCustodyV1): StageCacheV1 {
   let hits = 0, misses = 0, restoredBytes = 0, storedBytes = 0;
   return {
     root,
     async run(key, output, produce, signal) {
       const digest = stageKeyDigestV1(key), entry = join(root, key.stage, digest);
       signal?.throwIfAborted();
-      const stored = await readEntry(entry, digest);
-      if (stored) {
-        restoredBytes += await restore(entry, stored.files, output);
-        hits++;
-        return Object.freeze({ hit: true, digest, files: stored.files });
-      }
+      const reader = await custody?.acquire(root, key.stage, digest, "shared", true, signal);
+      if (custody && !reader) throw Error("Stage entry reader custody required");
+      try {
+        const stored = await readEntry(entry, digest);
+        if (stored) {
+          restoredBytes += await restore(entry, stored.files, output);
+          hits++;
+          return Object.freeze({ hit: true, digest, files: stored.files });
+        }
+      } finally { reader?.release(); }
       await mkdir(join(root, key.stage), { recursive: true });
       const temporary = join(root, key.stage, `${STAGE_CACHE_POLICY_V1.temporaryPrefix}${randomUUID()}`);
       await mkdir(temporary);
@@ -151,16 +171,100 @@ export function stageCacheV1(root: string): StageCacheV1 {
         }
         const manifest: StageEntryV1 = admitDefinition<StageEntryV1>("StageEntryV1", { version: 1, key, digest, files });
         await writeFile(join(temporary, STAGE_CACHE_POLICY_V1.entryFile), `${JSON.stringify(manifest)}\n`, { flag: "wx" });
-        try { await renameBusyDirectoryV1(temporary, entry, signal); storedBytes += files.reduce((sum, file) => sum + file.bytes, 0); }
-        catch (error) { if (!["EEXIST", "ENOTEMPTY", "EPERM"].includes((error as { code?: string }).code ?? "") || !await readEntry(entry, digest)) throw error; }
-        misses++;
-        const published = (await readEntry(entry, digest))!;
-        restoredBytes += await restore(entry, published.files, output);
-        return Object.freeze({ hit: false, digest, files: published.files });
+        const writer = await custody?.acquire(root, key.stage, digest, "exclusive", true, signal);
+        if (custody && !writer) throw Error("Stage entry writer custody required");
+        try {
+          try { await renameBusyDirectoryV1(temporary, entry, signal); storedBytes += files.reduce((sum, file) => sum + file.bytes, 0); }
+          catch (error) { if (!["EEXIST", "ENOTEMPTY", "EPERM"].includes((error as { code?: string }).code ?? "") || !await readEntry(entry, digest)) throw error; }
+          misses++;
+          const published = (await readEntry(entry, digest))!;
+          restoredBytes += await restore(entry, published.files, output);
+          return Object.freeze({ hit: false, digest, files: published.files });
+        } finally { writer?.release(); }
       } finally {
         await rm(temporary, { recursive: true, force: true });
       }
     },
     stats: () => Object.freeze({ hits, fleetHits: 0, misses, restoredBytes, storedBytes }),
   };
+}
+
+type StageRetirementReceiptV1=Readonly<{version:1;stage:string;digest:string;retired:string}>;
+
+/** 📒️ Reads only a bounded, physical receipt whose stage and retirement name match. */
+async function readRetirementReceiptV1(stagePath:string,stage:string,retired:string,device:number):Promise<StageRetirementReceiptV1|undefined>{
+  const path=join(stagePath,retired+".json"),st=await lstat(path).catch(()=>undefined);
+  if (!st?.isFile() || st.isSymbolicLink() || st.nlink!==1 || st.dev!==device || st.size>4096) return undefined;
+  try {const row=admitDefinition<StageRetirementReceiptV1>("RetirementReceiptV1",JSON.parse(await readFile(path,"utf8")));return row.stage===stage && row.retired===retired ? row : undefined;} catch {return undefined;}
+}
+
+/** 💾️ Syncs a directory where the platform exposes directory synchronization. */
+async function syncStageDirectoryV1(path:string):Promise<void>{if(process.platform==="win32")return;const handle=await open(path,"r");try{await handle.sync();}finally{await handle.close();}}
+
+/** 🧹️ Retires bounded admitted entries under their nonblocking exclusive custody; caller must also hold compiler image maintenance custody. */
+export async function reclaimStageCacheV1(root:string, custody:StageEntryCustodyV1, policy:Readonly<{maxEntries:number;maxDeletes:number;targetFreeBytes:number}>, options:Readonly<{signal:AbortSignal;freeBytes:()=>Promise<number>;check:()=>void}>):Promise<Readonly<{examined:number;deleted:number;freeBytes:number}>> {
+  admitDefinition("ReclaimPolicyV1",policy);
+  const base=resolve(root);
+  const measure=async()=>{options.signal.throwIfAborted();options.check();const bytes=await options.freeBytes();if (!Number.isSafeInteger(bytes) || bytes<0) throw Error("Finite stage backing free bytes required");return bytes;};
+  let examined=0,deleted=0,freeBytes=await measure();
+  const rootStat=await lstat(base).catch(error=>{if ((error as NodeJS.ErrnoException).code==="ENOENT") return undefined;throw error;});
+  if (!rootStat) return Object.freeze({examined,deleted,freeBytes});
+  if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) throw Error("Physical stage cache root required");
+  const candidates:{stage:string;digest:string;mtime:number;retired?:string}[]=[];
+  const stages=await opendir(base);
+  try { for await (const stage of stages) {
+    options.signal.throwIfAborted(); options.check();
+    if (examined>=policy.maxEntries) break;
+    examined++;
+    if (!stage.isDirectory() || !/^[a-z][a-z0-9-]{0,47}$/.test(stage.name)) continue;
+    const stagePath=join(base,stage.name), stageStat=await lstat(stagePath);
+    if (!stageStat.isDirectory() || stageStat.isSymbolicLink() || stageStat.dev!==rootStat.dev) continue;
+    const entries=await opendir(stagePath);
+    try { for await (const item of entries) {
+      options.signal.throwIfAborted(); options.check();
+      if (examined>=policy.maxEntries) break;
+      examined++;
+      if (!item.isDirectory()) continue;
+      const st=await lstat(join(stagePath,item.name)).catch(()=>undefined);
+      if (!st?.isDirectory() || st.isSymbolicLink() || st.dev!==rootStat.dev) continue;
+      if (/^[0-9a-f]{64}$/.test(item.name)) candidates.push({stage:stage.name,digest:item.name,mtime:st.mtimeMs});
+      else if (/^\.retired-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(item.name)) {
+        const receipt=await readRetirementReceiptV1(stagePath,stage.name,item.name,rootStat.dev);
+        if(receipt)candidates.push({stage:stage.name,digest:receipt.digest,mtime:st.mtimeMs,retired:item.name});
+      }
+    }} finally { await entries.close().catch(()=>undefined); }
+  }} finally { await stages.close().catch(()=>undefined); }
+  candidates.sort((a,b)=>a.mtime-b.mtime || a.stage.localeCompare(b.stage) || a.digest.localeCompare(b.digest));
+  for (const candidate of candidates) {
+    options.signal.throwIfAborted(); options.check();
+    if (deleted>=policy.maxDeletes || freeBytes>=policy.targetFreeBytes) break;
+    const lease=await custody.acquire(base,candidate.stage,candidate.digest,"exclusive",false,options.signal);
+    if (!lease) continue;
+    try {
+      options.check();
+      const stagePath=join(base,candidate.stage), parent=await lstat(stagePath).catch(()=>undefined);
+      if (!parent?.isDirectory() || parent.isSymbolicLink() || parent.dev!==rootStat.dev) continue;
+      let retired:string,receiptPath:string;
+      if(candidate.retired){
+        const receipt=await readRetirementReceiptV1(stagePath,candidate.stage,candidate.retired,rootStat.dev),st=await lstat(join(stagePath,candidate.retired)).catch(()=>undefined);
+        if(!receipt || receipt.digest!==candidate.digest || !st?.isDirectory() || st.isSymbolicLink() || st.dev!==rootStat.dev)continue;
+        retired=join(stagePath,candidate.retired);receiptPath=retired+".json";
+      }else{
+        const entry=join(stagePath,candidate.digest),st=await lstat(entry).catch(()=>undefined),manifest=await lstat(join(entry,STAGE_CACHE_POLICY_V1.entryFile)).catch(()=>undefined);
+        if (!st?.isDirectory() || st.isSymbolicLink() || st.dev!==rootStat.dev || !manifest?.isFile() || manifest.isSymbolicLink() || manifest.dev!==rootStat.dev) continue;
+        const admitted=await readEntry(entry,candidate.digest).catch(()=>null);
+        if (!admitted || admitted.key.stage!==candidate.stage) continue;
+        options.signal.throwIfAborted(); options.check();
+        const name=STAGE_CACHE_POLICY_V1.retirementPrefix+randomUUID();retired=join(stagePath,name);receiptPath=retired+".json";
+        const receipt=admitDefinition<StageRetirementReceiptV1>("RetirementReceiptV1",{version:1,stage:candidate.stage,digest:candidate.digest,retired:name});
+        const handle=await open(receiptPath,"wx",0o600);try{await handle.writeFile(JSON.stringify(receipt)+"\n");await handle.sync();}finally{await handle.close();}
+        await syncStageDirectoryV1(stagePath);options.signal.throwIfAborted();options.check();
+        await renameBusyDirectoryV1(entry,retired,options.signal);await syncStageDirectoryV1(stagePath);
+      }
+      options.signal.throwIfAborted();options.check();
+      await rm(retired,{recursive:true});await syncStageDirectoryV1(stagePath);await unlink(receiptPath);await syncStageDirectoryV1(stagePath);deleted++;
+      freeBytes=await measure();
+    } finally { lease.release(); }
+  }
+  return Object.freeze({examined,deleted,freeBytes});
 }

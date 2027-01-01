@@ -589,7 +589,8 @@ function LocalizedFlowGraphCanvasHost(props: FlowGraphCanvasHostProps & { readon
               onAlign={(mode) => {
                 const session = sessionRef.current;
                 if (session)
-                  observeFlowTask(session, "alignSelection", session.alignSelection(mode), (value) => {
+                  issueFlowGestureStep(session.alignSelection(mode), (value) => {
+                    if (sessionRef.current !== session) return;
                     const operations = nodeGraphEditRows(flowJsonText(value));
                     if (operations.length > 0) dispatch(nodeGraphActions.edit, { operations });
                   });

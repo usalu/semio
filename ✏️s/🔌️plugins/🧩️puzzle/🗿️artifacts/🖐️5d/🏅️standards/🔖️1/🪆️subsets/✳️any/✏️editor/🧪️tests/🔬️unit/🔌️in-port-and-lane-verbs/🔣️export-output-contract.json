@@ -1,0 +1,28 @@
+{
+  "controller": "s.puzzle.puzzle5d@1/*#editor",
+  "exportTool": "exportSnapshot",
+  "contiguousBytes": 262144,
+  "segmentedBytes": 805306368,
+  "stlPreviewPhases": [
+    {
+      "en": "Checking STL sources",
+      "de": "STL-Quellen werden geprüft"
+    },
+    {
+      "en": "Counting STL triangles",
+      "de": "STL-Dreiecke werden gezählt"
+    },
+    {
+      "en": "Writing STL geometry",
+      "de": "STL-Geometrie wird geschrieben"
+    },
+    {
+      "en": "Finalizing STL download",
+      "de": "STL-Download wird vorbereitet"
+    },
+    {
+      "en": "Preparing assembly meshes",
+      "de": "Baugruppennetze werden vorbereitet"
+    }
+  ]
+}

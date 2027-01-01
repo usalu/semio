@@ -1,0 +1,7 @@
+# Component placement cancelled-pointer preview
+
+The component placement tool retained its last pointer when Lost cleared the hover. A subsequent supported gesture key or typed option regenerated a candidate from that cancelled pointer, making the ghost reappear until another pointer sample. Canvas pointer-up dispatch maps cancellation to Lost. Escape also clears the retained pointer as the tool exits.
+
+The staged review is generated/component-cancel-preview-review.json, SHA-256 89adccd5569ac76b171a069ada9af697ee99a0ab323dbba92ebebb981e80d2dd. Source preimage is d24e21ee88d74272190f521306b0afd46c1be368bdeefd022eac00ebb622fc81 and source postimage is 52a2ddfeec44d314e349e1b7967a7c935f39861207c5ac10c5244590ab80db93. Test preimage is f39f1ba0a435b6e5b537fac5da32e464ec0bd7d74b41eec45fc1c0dddacbac90 and test postimage is 0d65c80e8906798b07ce02854fb2272910154c3ef4a8d7c9b65990674d575b57. Both postimages are in generated/sheet-objects; r03 was not modified.
+
+The language-neutral event vectors and SQLite model in component-cancel-preview.cases.json and component-cancel-preview.test.ts cover cancel, subsequent options and fresh motion. The source assertion failed against the frozen preimage in run 20261231T190207207Z-3015-lbpj3c and passed against the postimage in run 20261231T190230718Z-9145-imgvs2 (one test, six assertions). The added Rust rig test covers Lost, key and typed options, unchanged model, and fresh pointer and click; it was not compiled or executed under the no-native-job constraint. The SQLite model and source checks do not execute the Rust UI.

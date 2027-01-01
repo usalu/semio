@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""🧍️ own-texts.py <stage>: before a landing, which receiving machine holds a text of its own of a file the stage changes, adds or deletes. An incoming text takes the place of such a text and sets it aside (162 files on three machines on 31 December). Every receiver is asked afresh (mesh verb `read`, one question at a time per machine). Own is a text that is neither live's nor the stage's and that no journal ever carried. Machines that are not asked or do not answer are judged by the hub's list `unsent-by-path.json`: a hit stops, no hit is NOT KNOWN since the time of the copy, never clean. Exit 0: nobody has one; 3: a machine has one, it is named; 4: a machine is not known. It passes with `"ownTextsReason"` in the stage's stage.json, which is printed; for the readiness program and all below `🔁️replica/` only with `"ownTextsAskedWorkerReadiness"` as well. `"ownTextsAllowed"`, a list of sums, binds the reason to the texts that were read. Each one found now is secured below ~/.local/share/semio/own-texts-secured/<machine>/<sum> with its path beside it; nothing else is changed. With --all also g1-m03 and g1-m14, which are otherwise judged by the list. | --test"""
-import base64,concurrent.futures as cf,fcntl,glob,hashlib,json,os,subprocess,sys,tempfile,time
+"""🧍️ own-texts.py <stage>: before a landing, which receiving machine holds a text of its own of a file the stage changes, adds or deletes. An incoming text takes the place of such a text and sets it aside (162 files on three machines on 31 December). Every receiver is asked afresh (mesh verb `read`, one question at a time per machine). Own is a text that is neither live's nor the stage's and that no journal ever carried. Machines that are not asked or do not answer are judged by the hub's list `unsent-by-path.json`: a hit stops, no hit is NOT KNOWN since the time of the copy, never clean. Exit 0: nobody has one; 3: a machine has one, it is named; 5: a file on a machine is not known, whatever the reason says (not 4, which apply-stage.py lets pass); only `"ownTextsUnaskedAllowed"` passes it. An own text passes with `"ownTextsReason"` in the stage's stage.json, which is printed; for the readiness program and all below `🔁️replica/` only with `"ownTextsAskedWorkerReadiness"` as well. `"ownTextsAllowed"`, a list of sums, binds the reason to the texts that were read. Each one found now is secured below ~/.local/share/semio/own-texts-secured/<machine>/<sum> with its path beside it; nothing else is changed. | --test"""
+import base64,concurrent.futures as cf,fcntl,glob,hashlib,json,os,re,subprocess,sys,tempfile,time
 S=os.path.expanduser("~/.local/share/semio/");L=os.path.expanduser("~/Documents/semio/");STORE="/Users/Shared/semio-store/v1/origins"
-ALL="m02 m03 m06 m07 m08 m10 m11 m14 m15 m16 m17 m18 m20 m21 m22".split();SILENT={"m03","m14"};TEXTS={}
+SUM=re.compile(rb"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])");SILENT=set();TEXTS={}
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import macs
+ALL=macs.asked()
 def sha(p):
     try:return hashlib.sha256(open(p,"rb").read()).hexdigest()
     except OSError:return None
@@ -17,18 +19,36 @@ def answer(text):
         if isinstance(x,dict) and "rows" in x:
             TEXTS.update({r["sha256"]:r["base64"] for r in x["rows"] if r.get("base64") and "sha256" in r});return {r["path"]:r["sha256"] if "sha256" in r else None if r.get("error") in("missing","refused") else "error "+str(r.get("error")) for r in x["rows"]}
     return None
+def pieces(paths,size,most=2_000_000,count=40):
+    """✂️ The paths in questions whose answers stay small: the mesh cuts an answer at about 4 MB without a word about the rows it left out (live-is-whole, 1 January, 02:34: 13 rows of 30)."""
+    out=[];full=0
+    for p in paths:
+        n=size(p)*4//3+300
+        if not out or full+n>most or len(out[-1])>=count:out.append([]);full=0
+        out[-1].append(p);full+=n
+    return out
+def every(m,paths,size,one):
+    """🔁️ The rows of all pieces; a path without a row is asked for again alone. None when the machine answered nothing at all; a path that still has no row stays out and is no clean answer."""
+    rows={};heard=False
+    for q in pieces(paths,size):
+        a=one(m,q)
+        if a is not None:heard=True;rows.update({p:a[p] for p in q if p in a})
+        elif not heard:return None
+    for p in [p for p in paths if p not in rows]:rows.update({k:v for k,v in (one(m,[p]) or {}).items() if k==p})
+    return rows if heard else None
 def ask(m,paths):
     with open(S+f"mesh-one-{m}.lock","w") as h:
         fcntl.flock(h,fcntl.LOCK_EX)
         try:r=subprocess.run(["repo","fleet","mesh","call","g1-"+m,"read","--input=-","--json","--language=en"],input=json.dumps({"paths":paths},ensure_ascii=False).encode(),capture_output=True,timeout=120,cwd=L)
         except subprocess.TimeoutExpired:return None
     return answer(r.stdout.decode(errors="replace"))
-def carried(shas):
-    """📜️ Which of these texts a journal carried for any path."""
-    if not shas:return set()
-    files=[f for f in glob.glob(STORE+"/*/segments/*.jsonl") if "/._" not in f];got=set()
-    for i in range(0,len(files),400):
-        got|={x for x in subprocess.run(["grep","-ohF",*[a for s in shas for a in("-e",s)],"--",*files[i:i+400]],capture_output=True,text=True,env={**os.environ,"LC_ALL":"C"}).stdout.split("\n") if x}
+def carried(shas,root=STORE):
+    """📜️ Which of these texts a journal carried for any path. One pass over all journals (0.4 GB, seconds); `grep` with many sums took 400 s for a group of locks (1 January, 02:44). A journal that cannot be read is an error, never a silent no."""
+    want=set(shas);got=set()
+    if not want:return got
+    for f in glob.glob(root+"/*/segments/*.jsonl"):
+        if "/._" in f:continue
+        with open(f,"rb") as h:got|=want&{x.decode() for x in SUM.findall(h.read())}
     return got
 def secure(m,p,x,home=S+"own-texts-secured/"):
     """🔐️ Keeps the text of a machine on the hub, checked by its sum. Gives back whether it lies there."""
@@ -45,6 +65,7 @@ def judge(fresh,mine,sent,listed,copied,now):
         for p in mine:
             s=(rows or {}).get(p,"not asked")
             if s is None or s in mine[p] or s in sent:continue
+            if rows is not None and len(s)!=64:unknown.append((m,p,None));continue
             if len(s)==64:own.append((m,p,s,"asked now"))
             else:
                 old=[r for q,r in hits if q==p]
@@ -67,23 +88,81 @@ def standing(own,now,root=STORE,marks=L+".cache/f/sidecars/build-scheduler.drain
 def unread(own,allowed):
     """📖️ Own texts that nobody has read yet: with `ownTextsAllowed` (beginnings of sums) in the stage.json its reason holds for exactly these texts, a text changed since then stops again."""
     return [] if allowed is None else [(m,p,x) for m,p,x,_ in own if not any(x.startswith(a) for a in allowed)]
+def unasked(unknown,allowed):
+    """🕳️ Files of a machine nobody could read: only a yes that names them passes, `"ownTextsUnaskedAllowed":["g1-m05","g1-m11:Cargo.lock"]` (a machine, or a machine and the end of a path), never a general reason."""
+    return [(m,p) for m,p,_ in unknown if not any(a=="g1-"+m or (a.startswith(f"g1-{m}:") and p.endswith(a.split(":",1)[1]) and a.split(":",1)[1]) for a in allowed or ())]
 def careful(p):
     """🛑️ Files where a text of a machine's own is never passed by a general reason: the first decides whether a machine is ready, the others whether a silent one begins to send (worker-readiness, 31 December, 14:47)."""
     q=p.replace("\ufe0f","");return q.endswith("🚦ready/🟦.ts") or "/🔁replica/" in q
-def main(s,every=False):
-    SILENT_=set() if every else SILENT;began=time.time()
+RESTING=os.path.join(os.path.dirname(os.path.abspath(__file__)),"resting-own-texts.jsonl")
+def resting(own,keep,asleep,note=RESTING,stage="",now=None):
+    """😴️ Own texts on machines whose sync is switched off at this moment, by the machine's own answer (sync_off.py), and secured: nothing arrives there, so no landing replaces them (coordinating session, 1 January 2027, 07:04). They are written down once each, with their path, to be joined before that sync runs again. Everything else is given back and stops as before: a machine that runs or does not say, a text that is not secured, a file worker-readiness has to be asked about."""
+    says={m:asleep(m) is True for m in {m for m,*_ in own}};calm=[o for o in own if says[o[0]] and not careful(o[1]) and keep("g1-"+o[0],o[1],o[2])]
+    try:known={tuple(json.loads(l)[k] for k in("machine","path","sha256")) for l in open(note,encoding="utf8") if l.strip()}
+    except OSError:known=set()
+    with open(note,"a",encoding="utf8") as f:
+        for m,p,x,_ in calm:
+            if("g1-"+m,p,x) not in known:known.add(("g1-"+m,p,x));f.write(json.dumps({"machine":"g1-"+m,"path":p,"sha256":x,"stage":stage,"atMs":int((now or time.time())*1000)},ensure_ascii=False)+"\n")
+    return calm,[o for o in own if o not in calm]
+def twice_new(own,bases):
+    """👯️ Files the stage brings as NEW while a running machine has a text of its own there: without a common earlier version the sync of a sending machine replaces that text whole, and nobody sees it (change-sets, real texts, 1 January 2027, 10:02). No secured copy lets such a landing pass, and no yes but the one of `named_one_by_one`."""
+    return [(m,p,x) for m,p,x,*_ in own if p in bases and bases[p] is None]
+def named_one_by_one(both,d,kept,now):
+    """🔏️ The one exception, for a few files live cannot do without (coordinating session, 1 January 2027, 10:43). `replacesOwnNewTexts` in the stage.json: `whose` (the coordinating session's yes, beginning with its name), `atMs` of that yes, not older than two hours, `reason`, and at most eight `texts`, each with `machine`, `path`, the whole `sha256` of the text that is replaced and `told`, the entry by which its author knows. A text passes only when exactly this sum lies on that Mac at this minute and the hub keeps it. Gives (what passes, what still stops, what is wrong with the yes)."""
+    y=d.get("replacesOwnNewTexts")
+    if not y:return [],list(both),[]
+    bad=[]
+    if not isinstance(y,dict):return [],list(both),["it is not a record"]
+    rows=y.get("texts") or [];at=y.get("atMs")
+    if not str(y.get("whose") or "").startswith("coordinating session"):bad.append("the yes is not the coordinating session's")
+    if type(at) not in(int,float) or not 0<=now*1000-at<=7_200_000:bad.append("the yes is older than two hours, or has no time")
+    if len(str(y.get("reason") or ""))<30:bad.append("no reason")
+    if not 0<len(rows)<=8:bad.append("one to eight texts can be named")
+    bad+=[f"not named whole: {str(r.get('path'))[-60:]}" for r in rows if not(r.get("machine") and r.get("path") and re.fullmatch(r"[0-9a-f]{64}",str(r.get("sha256"))) and str(r.get("told") or "").strip())]
+    if bad:return [],list(both),bad
+    names={(r["machine"].removeprefix("g1-"),r["path"],r["sha256"]) for r in rows};passed=[b for b in both if tuple(b) in names and kept("g1-"+b[0],b[1],b[2])]
+    return passed,[b for b in both if b not in passed],[]
+def strangers(own,d):
+    """🕵️ For a stage that names one by one what it replaces: every other own text on a Mac that is not off, whether the file is new or changed. Without such a list nothing."""
+    y=d.get("replacesOwnNewTexts");rows=y.get("texts") or [] if isinstance(y,dict) else []
+    if not y:return []
+    names={(str(r.get("machine")).removeprefix("g1-"),r.get("path"),r.get("sha256")) for r in rows};return [(m,p,x) for m,p,x,*_ in own if (m,p,x) not in names]
+def asleep(m):
+    """⏻️ Asks the machine itself whether its sync is off."""
+    import importlib.util
+    s=importlib.util.spec_from_file_location("sync_off",os.path.join(os.path.dirname(os.path.abspath(__file__)),"sync_off.py"));o=importlib.util.module_from_spec(s);s.loader.exec_module(o);return o.off(m)
+def verdict(ask,new,own,why,gap):
+    """🚦️ 3: an own text without a yes; 5: a file nobody answered for, whatever reason the stage gives; 0 only when every row is there."""
+    return 3 if ask or new or own and not why else 5 if gap else 0
+def main(s):
+    SILENT_=SILENT;began=time.time()
     d=json.load(open(S+s+"/stage.json",encoding="utf8"));paths=sorted(set(d["bases"])|set(d.get("deletes") or []));mine={p:{x for x in(sha(L+p),sha(S+s+"/tree/"+p)) if x} for p in paths}
-    asked=[m for m in ALL if m not in SILENT_]
-    with cf.ThreadPoolExecutor(len(asked)) as e:fresh=dict(zip(asked,e.map(lambda m:ask(m,paths),asked)))
+    asked=[m for m in ALL if m not in SILENT_];size=lambda p:max([os.path.getsize(q) for q in(L+p,S+s+"/tree/"+p) if os.path.isfile(q)],default=0)
+    with cf.ThreadPoolExecutor(len(asked)) as e:fresh=dict(zip(asked,e.map(lambda m:every(m,paths,size,ask),asked)))
     told=time.time()
     fresh.update({m:None for m in ALL if m in SILENT_});sent=carried({x for r in fresh.values() if r for p,x in r.items() if x and len(x)==64 and x not in mine.get(p,())})
     try:u=json.load(open(S+"unsent-by-path.json",encoding="utf8"))
     except (OSError,ValueError):u={"paths":{},"copied":{}}
     own,unknown=judge(fresh,mine,sent,u["paths"],u["copied"],time.time());when=lambda v:time.strftime("%d %H:%M",time.localtime(v/1000)) if v else "ever"
     for m,p,x,how in own:print(f"OWN TEXT, NEVER SENT: g1-{m} | {x[:12]} | {how} | {'secured' if secure('g1-'+m,p,x) else 'NOT SECURED'} | {p}")
+    gap=unasked(unknown,d.get("ownTextsUnaskedAllowed"))
+    for m,p in gap:
+        if fresh.get(m) is not None:print(f"NO ANSWER FOR THIS FILE: g1-{m} | {fresh[m].get(p,'left out')} | {p}")
     for m in sorted({m for m,_,_ in unknown}):print(f"NOT KNOWN: g1-{m} | {sum(a==m for a,_,_ in unknown)} of {len(paths)} files | not in the list, whose copy is of {when(u['copied'].get('g1-'+m))}")
     asked=sum(r is not None for r in fresh.values());why=d.get("ownTextsReason")
-    print(f"OWN TEXTS: {len(own)} on {len({m for m,*_ in own})} machines, {asked} of {len(ALL)} machines answered, {len(paths)} files | machines {told-began:.0f} s, journals and list {time.time()-told:.0f} s | {time.strftime('%T')}"+(f" | passed: {why}" if why and(own or unknown) else ""))
+    print(f"OWN TEXTS: {len(own)} on {len({m for m,*_ in own})} machines, {asked} of {len(ALL)} machines answered, {sum(len(r or ()) for r in fresh.values())} of {len(ALL)*len(paths)} rows, {len(paths)} files | machines {told-began:.0f} s, journals and list {time.time()-told:.0f} s | {time.strftime('%T')}"+(f" | passed: {why}" if why and own else ""))
+    print(macs.said())
+    calm,own=resting(own,secure,asleep,stage=s)
+    for m,p,x,_ in calm:print(f"OFF, LATER TO BE JOINED: g1-{m} | {x[:12]} | secured, in resting-own-texts.jsonl | {p}")
+    odd=strangers(own,d)
+    for m,p,x in odd:print(f"NOT NAMED, no landing: g1-{m} | {x[:12]} | {p}")
+    if odd:print("WHY IT STOPS: this stage names each text it replaces by its sum, and here lies another one: read it, join it, name it anew");return 3
+    passed,both,wrong=named_one_by_one(twice_new(own,d["bases"]),d,secure,time.time())
+    for w in wrong:print("THE NAMED YES DOES NOT HOLD:",w)
+    for m,p,x in passed:print(f"REPLACED BY A NAMED YES: g1-{m} | {x[:12]} | secured | {p} | {d['replacesOwnNewTexts']['whose']}")
+    own=[o for o in own if (o[0],o[1],o[2]) not in {tuple(b) for b in passed}]
+    for m,p,x in both:print(f"NEW ON BOTH SIDES, no landing: g1-{m} | {x[:12]} | {p}")
+    if both:print("WHY IT STOPS: a running Mac has another text where we bring a new file. No reason in the stage opens this, only the coordinating session's yes for each text by its sum (`replacesOwnNewTexts`); otherwise lay it anew without these files (take-what-lies-still.py)");return 3
     ask_=[(m,p) for m,p,*_ in own if careful(p)];yes=d.get("ownTextsAskedWorkerReadiness")
     for m,p in ask_:print(f"ASK worker-readiness FIRST: g1-{m} | {p}"+(f" | answered: {yes}" if yes else ""))
     short=standing(own,time.time()) if own else ["no own text"]
@@ -91,13 +170,21 @@ def main(s,every=False):
     elif own and not why:print("no standing yes:","; ".join(short[:4]))
     new=unread(own,d.get("ownTextsAllowed"))
     for m,p,x in new:print(f"CHANGED SINCE IT WAS READ, back to change-sets: g1-{m} | {x[:12]} | {p}")
-    return 3 if ask_ and not yes or new else 0 if why else 3 if own else 4 if unknown else 0
+    code=verdict(bool(ask_ and not yes),new,own,why,gap)
+    if code==3:print("WHY IT STOPS: an own text that somebody has to read first; then ownTextsReason in the stage says why it may pass")
+    return code
 def test():
     a,b,c,e=[x*64 for x in "abce"];mine={"p":{a,b},"q":{a}};L1={"p":[{"machine":"g1-m03","sha256":c}]}
     assert judge({"m02":{"p":a,"q":a}},mine,set(),{},{},0)==([],[]),"live's text";assert judge({"m02":{"p":b,"q":None}},mine,set(),{},{},0)==([],[]),"the stage's text, no file"
     assert judge({"m02":{"p":c,"q":a}},mine,{c},{},{},0)==([],[]),"an older text that was sent once";assert judge({"m02":{"p":c,"q":a}},mine,set(),{},{},0)==([("m02","p",c,"asked now")],[]),"own"
     own,no=judge({"m03":None,"m14":None},mine,set(),L1,{"g1-m03":5},0);assert own==[("m03","p",c,"by the list")] and no==[("m03","q",5),("m14","p",None),("m14","q",None)],(own,no)
     own,no=judge({"m02":{"p":"error too large","q":a}},mine,set(),{},{},0);assert not own and no==[("m02","p",None)]
+    own,no=judge({"m03":{"q":a}},mine,set(),L1,{"g1-m03":5},0);assert not own and no==[("m03","p",None)],"a row left out is not known, an old list does not speak for a machine that answered"
+    assert unasked(no,None)==[("m03","p")] and unasked(no,["g1-m03"])==[] and unasked(no,["g1-m03:p"])==[] and unasked(no,["g1-m02","g1-m03:","g1-m03:x"])==[("m03","p")]
+    held={"p":{a},"q":{a}};short={"m02":{"p":a}};own,no=judge(short,held,set(),{},{},0);assert verdict(False,[],own,"a reason",unasked(no,None))==5 and verdict(False,[],own,None,[])==0 and verdict(False,[],[("m02","p",c,"")],None,no)==3,"asked two, answered one: never passes"
+    assert pieces(["a","b","c"],lambda p:900_000)==[["a"],["b"],["c"]] and pieces(["a","b"],lambda p:10)==[["a","b"]] and pieces([],len)==[]
+    cut=lambda m,q:{p:"x" for p in q[:2]};assert every("m",list("abcde"),lambda p:10,cut)=={p:"x" for p in "abcde"},"left out rows are asked for alone"
+    deaf=lambda m,q:{p:"x" for p in q if p!="c"};assert "c" not in every("m",list("abc"),lambda p:10,deaf) and every("m",["a"],lambda p:1,lambda m,q:None) is None
     assert judge({"m03":None},{"p":{c}},set(),L1,{},0)[0]==[],"the list names the stage's own text"
     assert answer('noise {"ok":true,"result":{"rows":[{"path":"p","sha256":"x"},{"path":"q","error":"missing"},{"path":"r","error":"big"}]}} tail')=={"p":"x","q":None,"r":"error big"} and answer("nothing")is None
     assert careful("a/🚦️ready/🟦️.ts") and careful("a/🔁️replica/x/🟦️.ts") and not careful("a/🚦️ready/🩹️degraded/🟦️.ts") and not careful("a/🟦️.ts")
@@ -108,6 +195,19 @@ def test():
         assert go([o("m12")])==[] and go([o("m17")])==["g1-m17 is not covered"] and go([o("m02")])==["g1-m02 is not covered"] and "does not report" in go([o("m12")],2000)[0] and "not secured" in go([o("m12")],1010,lambda *a:False)[0]
         open(d+"/marks","w").write(json.dumps({"rows":[{"origin":"g1-m12","untilMs":1e6}]}));assert go([o("m12")])==["g1-m12 is not closed for jobs"],"a mark that has run out"
     with tempfile.TemporaryDirectory() as d:
+        o=lambda m,p="p",x="s1":(m,p,x,"y");rows=[o("m08"),o("m03"),o("m17"),o("m08","a/🚦️ready/🟦️.ts"),o("m08","q","bad")];says={"m08":True,"m03":False,"m17":None}
+        for _ in(1,2):calm,left=resting(rows,lambda m,p,x:x!="bad",says.get,d+"/n","s",5);assert calm==[rows[0]] and left==rows[1:],"only what sleeps, is secured and may be passed"
+        assert [json.loads(l) for l in open(d+"/n",encoding="utf8")]==[{"machine":"g1-m08","path":"p","sha256":"s1","stage":"s","atMs":5000}],"written down once"
+    assert twice_new([("m10","n","x","y"),("m10","c","x","y")],{"n":None,"c":"1"})==[("m10","n","x")] and twice_new([],{"n":None})==[]
+    s1,s2="1"*64,"2"*64;b1,b2=("m21","n",s1),("m21","o",s2);row=lambda p,x,**k:{"machine":"g1-m21","path":p,"sha256":x,"told":"g1-server-1",**k};y=lambda rows,**k:{"replacesOwnNewTexts":{"whose":"coordinating session, 10:43","atMs":1_000_000,"reason":"live cannot be built without this one file","texts":rows,**k}};go=lambda both,d,keep=lambda *a:True,now=1100:named_one_by_one(both,d,keep,now)
+    assert go([b1],{})==([],[b1],[]) and go([b1,b2],y([row("n",s1)]))==([b1],[b2],[]) and go([("m21","n",s2)],y([row("n",s1)]))==([],[("m21","n",s2)],[]),"only the named sum, and the others stop"
+    assert go([("m07","n",s1)],y([row("n",s1)]))[0]==[] and go([b1],y([row("n",s1)]),lambda *a:False)==([],[b1],[]),"another Mac, or not secured"
+    for d_ in(y([row("n",s1)],whose="live-is-whole, 10:43"),y([row("n",s1)],atMs=None),y([row("n",s1)],reason="needed"),y([row("n",s1[:12])]),y([row("n",s1,told="")]),y([]),y([row(str(i),s1) for i in range(9)]),{"replacesOwnNewTexts":True}):got=go([b1],d_);assert got[0]==[] and got[1]==[b1] and got[2],d_
+    assert go([b1],y([row("n",s1)]),now=1000+7300)[2] and go([b1],y([row("n",s1)]),now=900)[2],"too old, or from the future"
+    assert strangers([("m21","n",s1,"")],y([row("n",s1)]))==[] and strangers([("m21","n",s2,""),("m01","n",s1,"")],y([row("n",s1)]))==[("m21","n",s2),("m01","n",s1)] and strangers([("m21","n",s2,"")],{})==[]
+    with tempfile.TemporaryDirectory() as d:
         b=b"own words";x=hashlib.sha256(b).hexdigest();TEXTS[x]=base64.b64encode(b).decode();assert secure("m","a/b.ts",x,d+"/") and open(d+"/m/"+x,"rb").read()==b and open(d+f"/m/{x}.path").read()=="a/b.ts\n";TEXTS["0"*64]=TEXTS[x];assert not secure("m","a",  "0"*64,d+"/"),"a wrong sum is not kept";assert not secure("m","a","1"*64,d+"/")
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(d+"/m/segments");open(d+"/m/segments/1.jsonl","w").write('{"sha256":"%s","base":"%s"}\n'%("1"*64,"2"*64));open(d+"/m/segments/._1.jsonl","w").write("3"*64);assert carried({"1"*64,"2"*64,"3"*64,"4"*64},d)=={"1"*64,"2"*64} and carried(set(),d)==set()
     print("passes")
-if __name__=="__main__":sys.exit(test() if sys.argv[1:]==["--test"] else main(sys.argv[1],"--all" in sys.argv) if len(sys.argv) in(2,3) else __doc__)
+if __name__=="__main__":sys.exit(test() if sys.argv[1:]==["--test"] else main(sys.argv[1]) if len(sys.argv)==2 else __doc__)

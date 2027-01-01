@@ -154,7 +154,7 @@ fn translucent(plan: &DocumentScenePlan, classes: &[u8; MAX_ASSETS], node: &Docu
         let partial = match resolve(plan, node, pass)? {
             Ink::Blank => false,
             Ink::Solid(color) => color[3] < 1.0,
-            Ink::Tile(asset) => classes[asset] & PARTIAL != 0,
+            Ink::Tile(asset) => classes[asset] & PARTIAL != 0 || matches!(source(node,pass),Some(FillStyle::Pattern{opacity:Some(opacity),..}) if *opacity<1.0),
             Ink::Gradient | Ink::Conic => source(node, pass).and_then(stops).is_some_and(|stops| stops.iter().any(|stop| stop.color[3] != 1.0)),
         };
         if partial { return Ok(true); }

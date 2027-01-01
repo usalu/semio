@@ -52,7 +52,7 @@ export class ParentComponentMemoryV1{
  #allowanceMegabytes:number;
  #timedOut?:Readonly<{allowance:number;extra:number;queuedSinceMs?:number}>;
  #waitedOut=false;
- #unattainable?:Readonly<{required:number;room:number}>;
+ #unattainable?:Readonly<{required:number;room:number;minimumGrowth:number}>;
  readonly baselineMegabytes:number;
  readonly growth?:ParentComponentGrowthV1;
  constructor(allowanceMegabytes:number,baselineMegabytes=0,growth?:ParentComponentGrowthV1){this.#allowanceMegabytes=allowanceMegabytes;this.baselineMegabytes=baselineMegabytes;this.growth=growth;}
@@ -64,7 +64,7 @@ export class ParentComponentMemoryV1{
  /** 🪫️ Whether the grant cannot even carry the controller beside the passes: no pass can run alone with "the rest of the grant", so the build must keep waiting for a wider one. */
  get carriesNothing():boolean{return this.maximumPassMegabytes<=0;}
  /** 🧗️ Set while the last ask shrunk to its minimal step could not even be served within its wait: the host holds less free beyond the floor than the step needs, so the bounded acquisition must wait for room. */
- get unattainable():Readonly<{required:number;room:number}>|undefined{return this.#unattainable;}
+ get unattainable():Readonly<{required:number;room:number;minimumGrowth:number}>|undefined{return this.#unattainable;}
  /** 🪜️ The ask that lets the grant carry one final beside the controller: the whole shortfall when the host has no step wired or the room carries it, else the minimal step; `0` when the grant already carries a step and the pass runs with what it holds. */
  #ask(need:number,wanted:number):number{
   const growth=this.growth,step=growth?.stepMegabytes;
@@ -78,8 +78,9 @@ export class ParentComponentMemoryV1{
    growth.say?.(describeParentGrowthV1("shrunk",{wanted,step:lift,room}));
    return Math.min(wanted,lift);
   }
-  this.#unattainable=lift>0?{required:need,room}:undefined;
-  return lift>0?Math.min(wanted,lift):0;
+  const minimumGrowth=lift>0?Math.min(wanted,lift):0;
+  this.#unattainable=minimumGrowth>0?{required:need,room,minimumGrowth}:undefined;
+  return minimumGrowth;
  }
  /** ⌛️ Whether the last wider grant asked for ran out of its wait while still queued (not refused, not cancelled). */
  get waitedOut():boolean{return this.#waitedOut;}
@@ -110,6 +111,9 @@ export class ParentComponentMemoryV1{
   if("reason" in held){
    this.refresh();
    const actual=Math.min(extra,this.baselineMegabytes+megabytes-this.#allowanceMegabytes);
+   if(held.reason==="timeout"&&this.#unattainable&&held.queuedMegabytes!==undefined){
+    this.#unattainable={...this.#unattainable,minimumGrowth:held.queuedMegabytes};
+   }
    this.#timedOut=held.reason==="timeout"&&growth?.exact===true&&growth.authenticated?.()===true&&actual>0&&held.queuedMegabytes===actual?{allowance:this.#allowanceMegabytes,extra:actual,...held.queuedSinceMs===undefined?{}:{queuedSinceMs:held.queuedSinceMs}}:undefined;
    return false;
   }
@@ -146,10 +150,10 @@ export class ParentComponentMemoryRequiredErrorV1 extends Error{
 export class ParentComponentGrowthUnattainableErrorV1 extends Error{
  readonly requiredMegabytes: number;
  readonly roomMegabytes: number;
- readonly stepMegabytes: number;
- constructor(requiredMegabytes:number,roomMegabytes:number,stepMegabytes:number){
-  const messages=schema.definitions.Messages.const,values={required:requiredMegabytes,room:roomMegabytes,step:stepMegabytes};
-  super([messages.en.errors.growthUnattainable,messages.de.errors.growthUnattainable].map(message=>fill(message,values)).join(" / ")); this.requiredMegabytes=requiredMegabytes;this.roomMegabytes=roomMegabytes;this.stepMegabytes=stepMegabytes;
+ readonly minimumGrowthMegabytes: number;
+ constructor(requiredMegabytes:number,roomMegabytes:number,minimumGrowthMegabytes:number){
+  const messages=schema.definitions.Messages.const,values={required:requiredMegabytes,room:roomMegabytes,growth:minimumGrowthMegabytes};
+  super([messages.en.errors.growthUnattainable,messages.de.errors.growthUnattainable].map(message=>fill(message,values)).join(" / ")); this.requiredMegabytes=requiredMegabytes;this.roomMegabytes=roomMegabytes;this.minimumGrowthMegabytes=minimumGrowthMegabytes;
   this.name="ParentComponentGrowthUnattainableErrorV1";
  }
 }
@@ -266,7 +270,7 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
    try{if(await parentMemory.acquire(required,options.signal))return"poll";}
    finally{releaseScope?.();}
    options.signal?.throwIfAborted();
-   if(parentMemory.carriesNothing&&parentMemory.waitedOut&&parentMemory.unattainable!==undefined&&parentMemory.growth?.stepMegabytes!==undefined&&fleetVerdict?.reason!=="fleet-busy")throw new ParentComponentGrowthUnattainableErrorV1(parentMemory.unattainable.required,parentMemory.unattainable.room,parentMemory.growth.stepMegabytes);
+   if(parentMemory.carriesNothing&&parentMemory.waitedOut&&parentMemory.unattainable!==undefined&&fleetVerdict?.reason!=="fleet-busy")throw new ParentComponentGrowthUnattainableErrorV1(parentMemory.unattainable.required,parentMemory.unattainable.room,parentMemory.unattainable.minimumGrowth);
    if(parentMemory.carriesNothing&&!parentMemory.waitedOut)throw parentMemory.required(required);
    if(!parentMemory.carriesNothing)state.alone=true;
    return"poll";

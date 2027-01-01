@@ -1,8 +1,9 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, PointLight, Raycaster, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { modelFilesV1 } from "../../../🛠️ShellHelpers/🧊️model-file/🟦️.ts";
 import models from "../../../🛠️ShellHelpers/🧊️model-file/🧪️tests/🧫️fixtures/🔣️.json";
+import { WorldGlbLoader } from "../../🧩️glb-surface/🟦️.tsx";
 import { openPendingWorldSurfaceV1, ownPendingWorldSurfaceV1 } from "../🟦️.ts";
 import fixture from "./scene.json";
 
@@ -66,4 +67,55 @@ test("the pending World importer displays the independently decoded normalized m
   const cancelled = new AbortController();
   cancelled.abort();
   await expect(openPendingWorldSurfaceV1(file, cancelled.signal)).rejects.toHaveProperty("name", "AbortError");
+});
+
+
+test("retiring a viewport promptly stops waiting for a pending file read", async () => {
+  const gate = Promise.withResolvers<ArrayBuffer>();
+  const decode = spyOn(WorldGlbLoader.prototype, "parseAsync");
+  const file = new File([Uint8Array.from(fixture.pendingRead.bytes)], fixture.pendingRead.name);
+  let reads = 0;
+  file.arrayBuffer = () => { reads++; return gate.promise; };
+  const controller = new AbortController();
+  const reason = new Error("retired viewport");
+  const result = openPendingWorldSurfaceV1(file, controller.signal).then(() => "loaded", error => error);
+  await Promise.resolve();
+  expect(reads).toBe(1);
+  controller.abort(reason);
+  try {
+    expect(await Promise.race([result, new Promise(resolve => setTimeout(() => resolve("still waiting"), fixture.pendingRead.deadlineMs))])).toBe(reason);
+  } finally {
+    gate.resolve(Uint8Array.from(fixture.pendingRead.bytes).buffer);
+    await result;
+    await Promise.resolve();
+    const calls = decode.mock.calls.length;
+    decode.mockRestore();
+    expect(calls).toBe(0);
+  }
+});
+
+
+test("retiring a viewport stops waiting for a decoder and disposes its late surface", async () => {
+  const gate = Promise.withResolvers<any>(), started = Promise.withResolvers<void>();
+  const decode = spyOn(WorldGlbLoader.prototype, "parseAsync").mockImplementation(() => { started.resolve(); return gate.promise; });
+  const geometry = new BufferGeometry(), texture = new Texture(), material = new MeshBasicMaterial({ map: texture }), scene = new Group();
+  scene.add(new Mesh(geometry, material));
+  const released = { geometry: 0, material: 0, texture: 0 };
+  geometry.addEventListener("dispose", () => released.geometry++);
+  material.addEventListener("dispose", () => released.material++);
+  texture.addEventListener("dispose", () => released.texture++);
+  const controller = new AbortController(), reason = new Error("retired during decode");
+  const file = new File([Uint8Array.from(fixture.pendingDecode.bytes)], fixture.pendingDecode.name);
+  const result = openPendingWorldSurfaceV1(file, controller.signal).then(() => "loaded", error => error);
+  await started.promise;
+  controller.abort(reason);
+  try {
+    expect(await Promise.race([result, new Promise(resolve => setTimeout(() => resolve("still waiting"), fixture.pendingDecode.deadlineMs))])).toBe(reason);
+  } finally {
+    gate.resolve({scene, scenes:[scene]});
+    await result;
+    await new Promise(resolve => setTimeout(resolve, 0));
+    decode.mockRestore();
+  }
+  expect(released).toEqual({ geometry: 1, material: 1, texture: 1 });
 });

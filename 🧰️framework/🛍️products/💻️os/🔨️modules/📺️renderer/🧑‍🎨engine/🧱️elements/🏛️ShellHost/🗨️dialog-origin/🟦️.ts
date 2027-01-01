@@ -11,14 +11,23 @@ export type ShellDialogOriginV1 = Readonly<{
   }> | null;
 }>;
 
+export type ShellDialogWindowV1 = Readonly<{ id: string; mount: symbol | null }>;
+
 export type ShellDialogV1 = Readonly<{
   openingId: number;
   dialogId: string;
   origin: ShellDialogOriginV1;
   seedArgs?: Readonly<Record<string, unknown>>;
-  /** 🎯️ The spawned program whose dialog this is, presented by the primary session: its choices are dispatched to that program's controller. Absent for the primary app's own dialog. */
-  target?: Readonly<{ controllerId: string }>;
+  /** 🎯️ The exact hosted app instance and document mount that own the reply. */
+  target?: Readonly<{ origin: ShellDialogOriginV1; spawnedId: string }>;
+  window?: ShellDialogWindowV1;
 }>;
+
+/** 📬️ Addresses a dialog reply to its declaring program irrespective of subsequent focus. */
+export function shellDialogProgramV1(dialog: ShellDialogV1) {
+  const { pluginId, appId, sessionInstanceId: instanceId } = dialog.target?.origin ?? dialog.origin;
+  return { pluginId, appId, instanceId, spawnedId: dialog.target?.spawnedId ?? null };
+}
 
 export type ShellDialogSessionV1 = Readonly<{
   pluginId: string;

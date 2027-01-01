@@ -1,3 +1,4 @@
+import { snapshotJsonAction, waitForShotPreview } from "./browser-shot-contract.ts";
 import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { strict as assert } from "node:assert";
 import { mkdir, readFile } from "node:fs/promises";
@@ -17,7 +18,7 @@ type Asset = { id: string; name: string; url: string; format: string };
 async function snapshot(name: string): Promise<{ assets: Asset[]; activeAssetId: string }> {
   await page.getByRole("menuitem", { name: "File", exact: true }).click();
   const pending = page.waitForEvent("download", { timeout: 30000 });
-  await page.getByText("Export Snapshot JSON", { exact: true }).click();
+  await snapshotJsonAction(page).click();
   const download = await pending;
   assert.equal(download.suggestedFilename(), "shooting.snapshot.json");
   const path = join(out, name); await download.saveAs(path);
@@ -29,7 +30,7 @@ try {
   const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 });
   assert(response?.ok());
   await page.getByRole("menuitem", { name: "File", exact: true }).waitFor({ timeout: 120000 });
-  await page.getByText("Default Base Icon", { exact: true }).waitFor({ timeout: 120000 });
+  await waitForShotPreview(page);
   const selector = ".semio-icon-render-host img";
   const image = page.locator(selector).first();
   await image.waitFor({ state: "visible", timeout: 120000 });

@@ -8,7 +8,7 @@ pub use semio_framework_3d_brep_vector::{Pnt2,Pnt3,Vec2,Vec3,matrix::Frame3};
 use std::collections::{HashSet, VecDeque};
 #[path="glb.rs"]
 mod glb;
-pub use glb::exact_box_glb_payload;
+pub use glb::{exact_box_glb_payload, unaccompanied_exact_glb_payload};
 #[path="sphere.rs"]
 mod sphere_recognition;
 #[path="cylinder.rs"]

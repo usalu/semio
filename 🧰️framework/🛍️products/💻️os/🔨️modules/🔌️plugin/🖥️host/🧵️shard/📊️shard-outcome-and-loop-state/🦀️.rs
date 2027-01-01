@@ -6,6 +6,8 @@ use super::*;
 #[derive(Clone, Debug, PartialEq)]
 pub enum ShardOutcome {
     OriginalMesh{actor:u64,input:semio_framework_actor::RetainedTurnInput,retained_policy:semio_framework_value::RetainedCloneGrant,work_fuel:u64,deadline_us:u64,receiving_sequence:u64,source_spent:semio_framework_value::RetainedCloneProgress,source_work_units_spent:u64,bytes:[u8;semio_ui_runtime::UI_NATIVE_MESH_MESSAGE_BYTES]},
+    /// 📏️ One bounded original range request held under its actor checkout.
+    OriginalRange{actor:u64,input:semio_framework_actor::RetainedTurnInput,retained_policy:semio_framework_value::RetainedCloneGrant,work_fuel:u64,deadline_us:u64,receiving_sequence:u64,source_spent:semio_framework_value::RetainedCloneProgress,source_work_units_spent:u64,bytes:[u8;ORIGINAL_RANGE_SOURCE_BYTES]},
     /// 🧾️ One original raw call is returned before the Kernel may issue a continuation.
     OriginalCall{actor:u64,returned:OriginalActorGuestReturn,continuation:bool,call:Option<semio_plugin_guest_contract::original_actor_context::OriginalActorFixedCall>},
     /// 🔁️ One granted turn's result, with the step authority of every live job the turn's
@@ -59,7 +61,7 @@ impl ShardOutcome {
     /// `Event::JobCompleted` turn this shard ran without a grant of its own.
     pub fn actor(&self) -> u64 {
         match self {
-            Self::OriginalMesh{actor,..}|Self::OriginalCall{actor,..}|Self::Turn { actor, .. } | Self::Job { actor, .. } | Self::Fault { actor, .. } | Self::Checkpoint { actor, .. } | Self::Resumed { actor, .. } | Self::Cancelled { actor } | Self::Preempted { actor } => *actor,
+            Self::OriginalRange{actor,..}|Self::OriginalMesh{actor,..}|Self::OriginalCall{actor,..}|Self::Turn { actor, .. } | Self::Job { actor, .. } | Self::Fault { actor, .. } | Self::Checkpoint { actor, .. } | Self::Resumed { actor, .. } | Self::Cancelled { actor } | Self::Preempted { actor } => *actor,
         }
     }
 
@@ -71,6 +73,7 @@ impl ShardOutcome {
         }
         match self {
             Self::OriginalMesh{actor,input,retained_policy,work_fuel,deadline_us,receiving_sequence,source_spent,source_work_units_spent,bytes}=>{semio_framework_actor::pack::write_u8(out,8).await;semio_framework_actor::pack::write_u64(out,*actor).await;semio_framework_actor::OriginalActorGuestReturn{input:*input,spent:*source_spent,work_units_spent:*source_work_units_spent,claimed_remaining:None,claimed_remaining_fuel:None}.pack_encode(out).await;semio_framework_actor::retained_turn::pack_encode_grant(out,*retained_policy).await;semio_framework_actor::pack::write_u64(out,*work_fuel).await;semio_framework_actor::pack::write_u64(out,*deadline_us).await;semio_framework_actor::pack::write_u64(out,*receiving_sequence).await;out.extend_from_slice(bytes);},
+            Self::OriginalRange{actor,input,retained_policy,work_fuel,deadline_us,receiving_sequence,source_spent,source_work_units_spent,bytes}=>{semio_framework_actor::pack::write_u8(out,9).await;semio_framework_actor::pack::write_u64(out,*actor).await;semio_framework_actor::OriginalActorGuestReturn{input:*input,spent:*source_spent,work_units_spent:*source_work_units_spent,claimed_remaining:None,claimed_remaining_fuel:None}.pack_encode(out).await;semio_framework_actor::retained_turn::pack_encode_grant(out,*retained_policy).await;semio_framework_actor::pack::write_u64(out,*work_fuel).await;semio_framework_actor::pack::write_u64(out,*deadline_us).await;semio_framework_actor::pack::write_u64(out,*receiving_sequence).await;out.extend_from_slice(bytes);},
             Self::OriginalCall{actor,returned,continuation,call}=>{semio_framework_actor::pack::write_u8(out,7).await;semio_framework_actor::pack::write_u64(out,*actor).await;returned.pack_encode(out).await;semio_framework_actor::pack::write_bool(out,*continuation).await;semio_framework_actor::pack::write_bool(out,call.is_some()).await;if let Some(call)=call{let mut receipt=semio_plugin_guest_contract::original_actor_context::OriginalActorFixedReceipt::empty();receipt.write(*call,semio_plugin_guest_contract::original_actor_context::OriginalEscrowExtent{pointer:0,length:0}).expect("an original fixed call without escrow is always writable");out.extend_from_slice(receipt.bytes())}},
             Self::Turn { actor, result, jobs } => {
                 semio_framework_actor::pack::write_u8(out, 0).await;
@@ -159,6 +162,7 @@ impl ShardOutcome {
             6 => Ok(Self::Preempted { actor }),
             7=>{let returned=OriginalActorGuestReturn::pack_decode(bytes,pos).await?;let continuation=semio_framework_actor::pack::read_bool(bytes,pos,"OriginalCall::continuation").await?;let call=if semio_framework_actor::pack::read_bool(bytes,pos,"OriginalCall::fixed").await?{let end=pos.checked_add(semio_plugin_guest_contract::original_actor_context::OriginalActorFixedReceipt::empty().bytes().len()).ok_or(semio_framework_actor::pack::PackError::InvalidRetainedTurn("original fixed call extent overflow"))?;let source=bytes.get(*pos..end).ok_or(semio_framework_actor::pack::PackError::InvalidRetainedTurn("original fixed call is truncated"))?;let(call,_)=semio_plugin_guest_contract::original_actor_context::OriginalActorFixedReceipt::read(source).map_err(|_|semio_framework_actor::pack::PackError::InvalidRetainedTurn("original fixed call header is malformed"))?;*pos=end;Some(call)}else{None};Ok(Self::OriginalCall{actor,returned,continuation,call})},
             8=>{let raw=OriginalActorGuestReturn::pack_decode(bytes,pos).await?;let retained_policy=semio_framework_actor::retained_turn::pack_decode_grant(bytes,pos).await?;let work_fuel=semio_framework_actor::pack::read_u64(bytes,pos,"OriginalMesh::work-fuel").await?;let deadline_us=semio_framework_actor::pack::read_u64(bytes,pos,"OriginalMesh::deadline-us").await?;let receiving_sequence=semio_framework_actor::pack::read_u64(bytes,pos,"OriginalMesh::sequence").await?;let end=pos.checked_add(semio_ui_runtime::UI_NATIVE_MESH_MESSAGE_BYTES).ok_or(semio_framework_actor::pack::PackError::InvalidRetainedTurn("original mesh fixed extent overflow"))?;let source=bytes.get(*pos..end).ok_or(semio_framework_actor::pack::PackError::InvalidRetainedTurn("original mesh packet truncated"))?;let mut packet=[0;semio_ui_runtime::UI_NATIVE_MESH_MESSAGE_BYTES];packet.copy_from_slice(source);*pos=end;Ok(Self::OriginalMesh{actor,input:raw.input,retained_policy,work_fuel,deadline_us,receiving_sequence,source_spent:raw.spent,source_work_units_spent:raw.work_units_spent,bytes:packet})},
+            9=>{let raw=OriginalActorGuestReturn::pack_decode(bytes,pos).await?;let retained_policy=semio_framework_actor::retained_turn::pack_decode_grant(bytes,pos).await?;let work_fuel=semio_framework_actor::pack::read_u64(bytes,pos,"OriginalRange::work-fuel").await?;let deadline_us=semio_framework_actor::pack::read_u64(bytes,pos,"OriginalRange::deadline-us").await?;let receiving_sequence=semio_framework_actor::pack::read_u64(bytes,pos,"OriginalRange::sequence").await?;let end=pos.checked_add(ORIGINAL_RANGE_SOURCE_BYTES).ok_or(semio_framework_actor::pack::PackError::InvalidRetainedTurn("original range fixed extent overflow"))?;let source=bytes.get(*pos..end).ok_or(semio_framework_actor::pack::PackError::InvalidRetainedTurn("original range packet truncated"))?;let mut packet=[0;ORIGINAL_RANGE_SOURCE_BYTES];packet.copy_from_slice(source);*pos=end;Ok(Self::OriginalRange{actor,input:raw.input,retained_policy,work_fuel,deadline_us,receiving_sequence,source_spent:raw.spent,source_work_units_spent:raw.work_units_spent,bytes:packet})},
             other => Err(semio_framework_actor::pack::PackError::InvalidTag { what: "ShardOutcome", tag: other, offset: *pos }),
         }
     }
@@ -167,7 +171,16 @@ impl ShardOutcome {
 /// 🧵️ design-runtime.md §2. One `ShardLoop` per shard (an OS thread today, a `[[bin]]` process in
 /// P1) — never shared across shards, since [`super::GuestRuntime`] instances are `Send + Sync` but a
 /// [`GuestInstance`] is pinned to whichever shard activated it (`ShardTable`'s own pinning rule).
+/// 📏 One in-place close step for an exact retained fixed range owner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FixedNativeRangeCloseStep { Empty, Pending, Advanced, Retired { actor: u64 } }
+
 pub struct ShardLoop {
+    pub(super) fixed_native_range: crate::original_event::range_source::FixedNativeRangeSlot,
+    #[cfg(any(test, feature = "testkit"))]
+    pub(super) test_range_route: bool,
+    #[cfg(any(test, feature = "testkit"))]
+    pub(super) test_fixed_range_route: bool,
     pub(super) identity_issuer:OriginalShardIdentityIssuer,
     pub(super) identities:HashMap<ShardActorAllocation,OriginalShardIdentity>,
     pub runtime: Arc<GuestRuntimes>,

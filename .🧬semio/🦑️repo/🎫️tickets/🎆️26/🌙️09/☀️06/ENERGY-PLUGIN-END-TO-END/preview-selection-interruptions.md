@@ -1,0 +1,7 @@
+# Long press and interrupted preview edits
+
+The renderer now treats a held touch as a context gesture, so release cannot also select a model part. The ordinary short tap still selects. Beginning a pinch cancels any in-flight face, handle, or relocate drag, including its preview. A native pointer cancellation clears the face session before other release logic and cannot emit the completed face-edit action.
+
+The mounted World3dHost regression reproduced three failures before the fix. A held press selected an instance, a canceled face drag dispatched a face edit, and converting a face drag into a pinch left the old session active for the next pointer in `20261231T190026592Z-76618-2jlv3e`. All 59 renderer interaction tests passed afterward in `20261231T190134345Z-94299-cjmkqj`. The real host’s event handlers and model projection run in that harness, with the WebGL rendering boundary substituted. SQLite independently classified all five neutral contact and edit endings.
+
+Browser receipt version 26 requires trusted mobile long press to preserve the same selection, alongside orbit and pinch. The combined release and independent fixture checks passed 31 tests and 570 assertions in `20261231T190303218Z-17416-beacbz`. The current publisher cut passed `20261231T190303355Z-17415-mycpab`, the code parsed in `20261231T190303263Z-17413-djlbv2`, and isolated staging passed `20261231T190303263Z-17414-gghbms`. The real candidate browser checks remain pending.

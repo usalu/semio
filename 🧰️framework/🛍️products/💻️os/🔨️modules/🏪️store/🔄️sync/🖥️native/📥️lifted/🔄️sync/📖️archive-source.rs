@@ -1,5 +1,5 @@
 //! 📖 Selects the durable folder record and lends its exact bytes through bounded reads.
-use super::{FolderEventLogStorage, archive_readback::{DocumentRecord, read_pages, scan_folder}};
+use super::{FolderEventLogStorage, archive_readback::{DocumentRecord, read_pages, scan_folder, scan_folder_with_appends}};
 use std::fs::File;
 use std::io::{self, ErrorKind, Read, Seek, SeekFrom};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -38,7 +38,10 @@ pub struct NativeFolderArchiveSeal {
 pub struct NativeFolderArchiveSource {
     file: File,
     seal: NativeFolderArchiveSeal,
+    reconstructed: Option<Vec<u8>>,
     offered: usize,
+    digest: semio_framework_hash::Sha256,
+    changed: bool,
 }
 
 /// 🔏 Identifies both fields of one verified, schema-bound direct document record.
@@ -124,18 +127,31 @@ impl NativeFolderArchiveSource {
     pub fn seal(&self) -> NativeFolderArchiveSeal { self.seal }
     pub fn offered(&self) -> usize { self.offered }
 
-    /// 🪟 Fills at most the next archive window and advances after a complete read.
+    /// 🪟 Advances one bounded archive page and verifies the seal before completing.
     pub fn read_next(&mut self, output: &mut [u8], cancelled: &impl Fn() -> bool) -> io::Result<usize> {
         if cancelled() {
             return Err(io::Error::new(ErrorKind::Interrupted, "folder archive source cancelled"));
+        }
+        if self.changed {
+            return Err(io::Error::new(ErrorKind::InvalidData, "folder archive source differs from its seal"));
         }
         let count = output.len().min(FOLDER_ARCHIVE_PAGE_BYTES).min(self.seal.extent - self.offered);
         if count == 0 {
             return Ok(0);
         }
-        self.file.seek(SeekFrom::Start(self.seal.start + self.offered as u64))?;
-        self.file.read_exact(&mut output[..count])?;
-        self.offered += count;
+        if let Some(bytes) = &self.reconstructed {
+            output[..count].copy_from_slice(&bytes[self.offered..self.offered + count]);
+        } else {
+            self.file.seek(SeekFrom::Start(self.seal.start + self.offered as u64))?;
+            self.file.read_exact(&mut output[..count])?;
+        }
+        self.digest.update(&output[..count]);
+        let next = self.offered + count;
+        if next == self.seal.extent && std::mem::take(&mut self.digest).finalize() != self.seal.sha256 {
+            self.changed = true;
+            return Err(io::Error::new(ErrorKind::InvalidData, "folder archive source differs from its seal"));
+        }
+        self.offered = next;
         Ok(count)
     }
 }
@@ -189,23 +205,43 @@ impl FolderEventLogStorage {
         };
         file.try_lock_shared().map_err(|error| io::Error::new(ErrorKind::WouldBlock, error))?;
         let file_len = file.metadata()?.len();
-        let scan = scan_folder(&mut file, file_len, document, Some(schema), cancelled)?;
+        let scan = scan_folder_with_appends(&mut file, file_len, document, Some(schema), Some(maximum_bytes), cancelled)?;
         let Some(DocumentRecord::Archive { start, length, schema_matches }) = scan.latest else { return Ok(None); };
         if !schema_matches {
             return Err(io::Error::new(ErrorKind::InvalidData, "stored archive schema does not match the mounted instance"));
         }
         let extent = usize::try_from(length).ok().filter(|length| (6..=maximum_bytes).contains(length))
             .ok_or_else(|| io::Error::new(ErrorKind::InvalidData, "stored archive exceeds its encoded source authority"))?;
-        file.seek(SeekFrom::Start(start))?;
+        if scan.appends_exceed_limit { return Err(io::Error::new(ErrorKind::InvalidData, "stored archive history exceeds its source authority")); }
         let mut page = [0; FOLDER_ARCHIVE_PAGE_BYTES];
         let mut digest = semio_framework_hash::Sha256::new();
-        read_pages(&mut file, length, &mut page, cancelled, |part| {
-            digest.update(part);
-            Ok(())
-        })?;
+        let reconstructed = if scan.appends.is_empty() {
+            file.seek(SeekFrom::Start(start))?;
+            read_pages(&mut file, length, &mut page, cancelled, |part| { digest.update(part); Ok(()) })?;
+            None
+        } else {
+            let _total = scan.appends.iter().try_fold(extent, |total, (_, length)| usize::try_from(*length).ok().and_then(|length| total.checked_add(length))).filter(|total| *total <= maximum_bytes)
+                .ok_or_else(|| io::Error::new(ErrorKind::InvalidData, "stored archive history exceeds its source authority"))?;
+            let mut bytes = Vec::with_capacity(extent);
+            file.seek(SeekFrom::Start(start))?;
+            read_pages(&mut file, length, &mut page, cancelled, |part| { bytes.extend_from_slice(part); Ok(()) })?;
+            let mut archive = semio_framework_async::block_on(semio_os_spr::decode_document_archive_bytes(&bytes)).map_err(|error| io::Error::new(ErrorKind::InvalidData, error.to_string()))?;
+            drop(bytes);
+            if cancelled() { return Err(io::Error::new(ErrorKind::Interrupted, "folder archive source cancelled")); }
+            for (offset, length) in scan.appends {
+                file.seek(SeekFrom::Start(offset))?;
+                read_pages(&mut file, length, &mut page, cancelled, |part| { archive.parent_spr.extend_from_slice(part); Ok(()) })?;
+            }
+            let bytes = semio_os_spr::encode_document_archive_bytes(&archive).map_err(|error| io::Error::new(ErrorKind::InvalidData, error.to_string()))?;
+            if cancelled() { return Err(io::Error::new(ErrorKind::Interrupted, "folder archive source cancelled")); }
+            if bytes.len() > maximum_bytes { return Err(io::Error::new(ErrorKind::InvalidData, "stored archive exceeds its encoded source authority")); }
+            digest.update(&bytes);
+            Some(bytes)
+        };
+        let extent = reconstructed.as_ref().map_or(extent, Vec::len);
         let seal = NativeFolderArchiveSeal { start, extent, sha256: digest.finalize() };
         file.unlock()?;
-        Ok(Some(NativeFolderArchiveSource { file, seal, offered: 0 }))
+        Ok(Some(NativeFolderArchiveSource { file, seal, reconstructed, offered: 0, digest: Default::default(), changed: false }))
     }
 
     /// 🪪 A superseding record, changed schema, or changed bytes invalidates the previous record seal.

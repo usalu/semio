@@ -14,7 +14,7 @@ const host = vi.hoisted(() => ({ render: (() => null) as () => unknown, activate
 
 vi.mock("../../🔌️surface-bridge/🟦️.tsx", () => ({ renderComponentSceneHost: () => host.render(), surfaceKindSceneLanes: () => undefined, surfaceKindSceneFromLanes: () => ({}) }));
 vi.mock("../../⚡️action-dispatch/🟦️.tsx", () => ({ dispatchTrigger: (_context: unknown, _record: unknown, trigger: string) => host.activated.push(trigger) }));
-vi.mock("../../../📐️Canvas2dHost/🔶️scene/🟦️.tsx", () => ({ useSceneState: () => ({ gestureOwner: {}, windowInstanceId: "plan", containerRef: { current: null }, cameraRef: { current: { x: 0, y: 0, zoom: 1 } }, sessionRef: { current: null }, scene: { layersJson: "[]" }, viewportSize: { width: 1, height: 1 } }) }));
+vi.mock("../../../📐️Canvas2dHost/🔶️scene/🟦️.tsx", () => ({ useSceneState: () => ({ gestureOwner: {}, windowInstanceId: "plan", containerRef: { current: null }, cameraRef: { current: { x: 0, y: 0, zoom: 1 }, subscribe: () => () => {} }, readLayers: () => [], sessionRef: { current: null }, textPressRef: { current: () => {} }, scene: { layersJson: "[]" }, viewportSize: { width: 1, height: 1 } }) }));
 vi.mock("../../../📐️Canvas2dHost/🔸️publish-catalogue-drag/🟦️.tsx", () => ({ usePublishCatalogueDragState: () => ({}) }));
 vi.mock("../../../📐️Canvas2dHost/🟠️context-menu/🟦️.tsx", () => ({ useContextMenu: () => ({}) }));
 vi.mock("../../../📐️Canvas2dHost/🧭️gumball/🟦️.tsx", () => ({ Canvas2dGumballOverlay: () => null }));

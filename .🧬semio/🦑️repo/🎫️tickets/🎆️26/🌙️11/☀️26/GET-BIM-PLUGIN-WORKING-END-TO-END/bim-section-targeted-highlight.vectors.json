@@ -1,0 +1,32 @@
+{
+  "rows": [
+    {
+      "id": "room",
+      "geometry": 33
+    },
+    {
+      "id": "opening-b",
+      "geometry": 22
+    },
+    {
+      "id": "opening-a",
+      "geometry": 11
+    }
+  ],
+  "requested": [
+    "opening-b",
+    "missing",
+    "opening-a",
+    "opening-a"
+  ],
+  "expected": [
+    [
+      "opening-a",
+      11
+    ],
+    [
+      "opening-b",
+      22
+    ]
+  ]
+}

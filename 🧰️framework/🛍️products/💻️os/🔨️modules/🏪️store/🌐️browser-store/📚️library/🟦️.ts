@@ -1,5 +1,5 @@
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {BrowserStoreErrorV1,type BrowserEntryV1,type BrowserStoreV1,type BrowserCustodyAuthorityV1,type BrowserThumbnailV1,type BrowserRecoverySelectionV1} from "../🟦️.ts";
+import {BROWSER_STORE_POLICY_V1,BrowserStoreErrorV1,type BrowserEntryV1,type BrowserStoreV1,type BrowserCustodyAuthorityV1,type BrowserThumbnailV1,type BrowserRecoverySelectionV1} from "../🟦️.ts";
 import {browserCustodyHolderV1,withBrowserCustodyV1,type BrowserCustodyAcknowledgementV1} from "../🔒️custody/🟦️.ts";
 import {recoverBrowserCustodyV1} from "../🔒️custody/🧹️recovery/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -16,6 +16,7 @@ type BrowserLibraryListenerV1=Parameters<BrowserStoreV1["subscribe"]>[0];
 export type BrowserLibraryV1=Readonly<{
  list(options?:Readonly<{deleted?:boolean}>):Promise<readonly BrowserEntryV1[]>;
  create(name:string,schema:string,origin?:string):Promise<string>;
+ keepLinkedArchive(name:string,schema:string,documentId:string,archive:Uint8Array,prepare:(id:string,custody:BrowserCustodyAuthorityV1)=>Promise<readonly string[]>,signal:AbortSignal):Promise<string>;
  rename(id:string,name:string):Promise<void>;
  duplicate(id:string,name:string,signal?:AbortSignal):Promise<string>;
  copyVersion(id:string,name:string,selection:BrowserRecoverySelectionV1):Promise<string>;
@@ -74,6 +75,12 @@ async function readWithSignal<T>(read:()=>Promise<T>,signal?:AbortSignal):Promis
  finally{signal.removeEventListener("abort",abort);}
 }
 
+/** 🗝️ Maps an exact artifact identity to the browser key reserved for kept links. */
+export function linkedBrowserDocumentKeyV1(documentId: string): string | null {
+ const key = `artifact:${documentId}`;
+ return documentId.length && key.length <= schema.definitions.Id.maxLength ? key : null;
+}
+
 /** 📚️ The library over the browser store and the blob store: a copy holds the same images, a purged document releases them, and a saved file carries them.
  * @see ../🧬️schema/🔣️.json */
 export function browserLibraryV1(store:BrowserStoreV1,blobs:BrowserBlobsV1,identity:()=>string=()=>crypto.randomUUID(),locks:Pick<LockManager,"request">|undefined=typeof navigator==="undefined"?undefined:navigator.locks):BrowserLibraryV1{
@@ -88,6 +95,24 @@ export function browserLibraryV1(store:BrowserStoreV1,blobs:BrowserBlobsV1,ident
  return Object.freeze({
   list:options=>store.list(options),
   async create(name,kind,origin){const id=identity();return publish(id,async custody=>{await store.createReserved(id,name,kind,origin,custody.generation,custody.permit);return id;});},
+  async keepLinkedArchive(name,kind,documentId,archive,prepare,signal){
+   const id=linkedBrowserDocumentKeyV1(documentId);
+   if(id===null)throw new BrowserStoreErrorV1("failed");
+   signal.throwIfAborted();
+   if(archive.byteLength>BROWSER_STORE_POLICY_V1.maximumBytes)throw new BrowserStoreErrorV1("quota");
+   const bytes=Uint8Array.from(archive);
+   return publish(id,async custody=>{
+    const references=await prepare(id,custody);
+    signal.throwIfAborted();
+    const expected=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(value=>value.toString(16).padStart(2,"0")).join("");
+    await store.openReserved(id,name,kind,bytes,references,custody,signal);
+    signal.throwIfAborted();
+    const saved=await store.savedSnapshot(id);
+    signal.throwIfAborted();
+    if(saved?.head.revision!==1||saved.head.sha256!==expected)throw new BrowserStoreErrorV1("failed");
+    return id;
+   },signal);
+  },
   rename:(id,name)=>store.rename(id,name),
   async copyVersion(id,name,selection){
    const selected={kind:selection.kind,revision:selection.revision,savedAt:selection.savedAt,bytes:selection.bytes.slice()},copy=identity();if(copy===id)throw new BrowserStoreErrorV1("failed");

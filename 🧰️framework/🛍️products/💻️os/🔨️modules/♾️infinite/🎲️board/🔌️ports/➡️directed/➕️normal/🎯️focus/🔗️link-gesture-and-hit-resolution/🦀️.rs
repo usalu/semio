@@ -89,7 +89,7 @@ pub fn resolve_overview_free_link_handle_pointer_world(scene: &BoardSceneState, 
     const MAX_D_WORLD: f64 = 2.25;
     let mut best: Option<(f64, String)> = None;
     for h in scene.handles.values() {
-        if !scene.handle_effectively_visible(h.id.as_str()) || scene.handle_has_incident_edge(h.id.as_str()) {
+        if !scene.handle_selectable(&h.id) || !scene.link_handle_available(&h.id) {
             continue;
         }
         let Some(pos) = handle_world_pos(scene, style, h) else {
@@ -181,17 +181,25 @@ pub fn resolve_hover_world(scene: &BoardSceneState, focus: &BoardFocusState, sty
             }
         }
     }
-    for e in scene.edges.values().rev() {
-        if !edge_selectable(scene, style, e) {
-            continue;
-        }
-        if let Some(c) = board_edge_curve(scene, style, e) {
-            if distance_point_to_cubic_bezier(point, c, 18) <= EDGE_HIT_TOLERANCE_PX / zoom {
-                return Some(e.id.clone());
-            }
-        }
-    }
-    None
+    nearest_edge(scene, style, point, EDGE_HIT_TOLERANCE_PX / zoom)
+}
+
+fn nearest_edge(scene: &BoardSceneState, style: &BoardStyleState, point: Point, tolerance: f64) -> Option<String> {
+    let routes = BoardEdgeRoutes::new(scene);
+    let mut distances = scene.edges.values().rev().filter_map(|edge| {
+        if !edge_selectable(scene, style, edge) { return None; }
+        let curve = routes.curve(scene, style, edge)?;
+        let hull = world_box_from_points(&[curve.p0(), curve.p1(), curve.p2(), curve.p3()])?;
+        if !world_box_contains_point(inflate_world_box(hull, tolerance), point) { return None; }
+        let distance = distance_point_to_cubic_bezier(point, curve, 18);
+        (distance <= tolerance).then_some((edge, distance))
+    });
+    let nearest = if scene.allow_multigraph_links {
+        distances.min_by(|(_, a), (_, b)| a.total_cmp(b))
+    } else {
+        distances.next()
+    };
+    nearest.map(|(edge, _)| edge.id.clone())
 }
 
 pub fn resolve_hit_world(scene: &BoardSceneState, focus: &BoardFocusState, style: &BoardStyleState, point: Point) -> Option<String> {
@@ -265,17 +273,5 @@ pub fn resolve_hit_world(scene: &BoardSceneState, focus: &BoardFocusState, style
             }
         }
     }
-    if o.select_edges {
-        for e in scene.edges.values().rev() {
-            if !edge_selectable(scene, style, e) {
-                continue;
-            }
-            if let Some(c) = board_edge_curve(scene, style, e) {
-                if distance_point_to_cubic_bezier(point, c, 18) <= EDGE_HIT_TOLERANCE_PX / zoom {
-                    return Some(e.id.clone());
-                }
-            }
-        }
-    }
-    None
+    o.select_edges.then(|| nearest_edge(scene, style, point, EDGE_HIT_TOLERANCE_PX / zoom)).flatten()
 }

@@ -1,8 +1,10 @@
 [workspace]
 resolver = "2"
 members = [
+    "🔨️modules/🎧️listening-input/📦️packages/🦀️rust",
     "🔨️modules/✏️editor/📦️packages/🦀️rust",
     "🔨️modules/🚪️room/📦️packages/🦀️rust",
+    "🔨️modules/🧮️simulation/📦️packages/🦀️auralization",
     "🔨️modules/🧮️simulation/📦️packages/🦀️rust",
     "🔨️modules/🪞️specular/📦️packages/🦀️rust",
 ]
@@ -10,8 +12,10 @@ members = [
 [workspace.metadata.semio.repository]
 schema-version = 1
 member-manifests = [
+    "🔨️modules/🎧️listening-input/📦️packages/🦀️rust/Cargo.toml",
     "🔨️modules/✏️editor/📦️packages/🦀️rust/Cargo.toml",
     "🔨️modules/🚪️room/📦️packages/🦀️rust/Cargo.toml",
+    "🔨️modules/🧮️simulation/📦️packages/🦀️auralization/Cargo.toml",
     "🔨️modules/🧮️simulation/📦️packages/🦀️rust/Cargo.toml",
     "🔨️modules/🪞️specular/📦️packages/🦀️rust/Cargo.toml",
 ]

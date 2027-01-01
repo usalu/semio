@@ -1,0 +1,13 @@
+{
+  "scenario": "import",
+  "checks": [
+    "en: epJSON names and counts the skipped door",
+    "en: epJSON keeps supported geometry after skipping a door",
+    "en: IDF names and counts the skipped door",
+    "en: IDF keeps supported geometry after skipping a door",
+    "de: epJSON names and counts the skipped door",
+    "de: epJSON keeps supported geometry after skipping a door",
+    "de: IDF names and counts the skipped door",
+    "de: IDF keeps supported geometry after skipping a door"
+  ]
+}

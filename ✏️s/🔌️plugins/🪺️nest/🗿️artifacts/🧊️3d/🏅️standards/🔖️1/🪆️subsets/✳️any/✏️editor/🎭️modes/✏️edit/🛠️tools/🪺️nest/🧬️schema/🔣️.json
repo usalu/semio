@@ -27,6 +27,7 @@
   "properties": {
     "phase": {
       "enum": [
+        "preparing",
         "constructing",
         "improving",
         "compressing",
@@ -103,6 +104,13 @@
         }
       }
     },
+    "retainedLive": {
+      "description": "Display poses while a replacement is prepared. Placement commands use the authored layout until a current solver candidate arrives.",
+      "type": "array",
+      "items": {
+        "$ref": "#/properties/live/items"
+      }
+    },
     "heldReservationsInTargets": {
       "type": "array",
       "items": {
@@ -162,74 +170,7 @@
       }
     },
     "best": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "partId",
-          "copy",
-          "containerId",
-          "containerCopy",
-          "pose",
-          "pinned"
-        ],
-        "properties": {
-          "partId": {
-            "type": "string"
-          },
-          "copy": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "containerId": {
-            "type": "string"
-          },
-          "containerCopy": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "pose": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "x",
-              "y",
-              "z",
-              "qx",
-              "qy",
-              "qz",
-              "qw"
-            ],
-            "properties": {
-              "x": {
-                "type": "number"
-              },
-              "y": {
-                "type": "number"
-              },
-              "z": {
-                "type": "number"
-              },
-              "qx": {
-                "type": "number"
-              },
-              "qy": {
-                "type": "number"
-              },
-              "qz": {
-                "type": "number"
-              },
-              "qw": {
-                "type": "number"
-              }
-            }
-          },
-          "pinned": {
-            "type": "boolean"
-          }
-        }
-      }
+      "$ref": "#/properties/live"
     },
     "placed": {
       "type": "integer",
@@ -516,6 +457,24 @@
         "type": "integer",
         "minimum": 0,
         "maximum": 255
+      }
+    }
+  },
+  "if": {
+    "required": [
+      "retainedLive"
+    ]
+  },
+  "then": {
+    "properties": {
+      "phase": {
+        "const": "preparing"
+      },
+      "live": {
+        "maxItems": 0
+      },
+      "best": {
+        "maxItems": 0
       }
     }
   }

@@ -130,34 +130,40 @@ fn content_hash(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3))
 }
 
-/// ✂️ Cuts any lane text into `(key, chunk)` pairs that concatenate to it. Whether a chunk ends after a record depends on the bytes of that record alone, never on where the chunk began, and a chunk is keyed by its own content, so an edit leaves every chunk it did not touch as it was. Pinned by `🧪️tests/🧩️lane-chunks`.
-pub fn content_chunks(payload: &str, capacity: usize) -> Vec<(String, &str)> {
+/// ✂️ Selects UTF-8-safe lane slices. When one scalar exceeds the target capacity, that scalar forms its own slice. The usual resource capacities fit every scalar. See the shared fixture in `🧪️tests/🧩️lane-chunks`.
+fn content_chunk_slices(payload: &str, capacity: usize) -> Vec<&str> {
     let bytes = payload.as_bytes();
+    let capacity = capacity.max(1);
     let average = (payload.len() / CONTENT_CHUNK_TARGET).max(CONTENT_CHUNK_FLOOR).next_power_of_two().min(capacity / 4).max(1) as u64;
-    let mut cuts = Vec::new();
+    let mut chunks = Vec::new();
     let (mut start, mut record) = (0, 0);
     for end in 1..=bytes.len() {
         let ends_record = matches!(bytes[end - 1], b'}' | b']');
-        while end - start > capacity {
+        while end.saturating_sub(start) > capacity {
             let mut cut = if record > start { record } else { start + capacity };
             while !payload.is_char_boundary(cut) { cut -= 1; }
-            cuts.push(cut);
+            if cut == start {
+                cut += payload[start..].chars().next().expect("chunk start has text").len_utf8();
+            }
+            chunks.push(&payload[start..cut]);
             start = cut;
         }
         if !ends_record { continue; }
         let pick = content_hash(&bytes[end.saturating_sub(CONTENT_CHUNK_WINDOW)..end]).wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 32;
-        if pick * average < ((end - record) as u64) << 32 {
-            cuts.push(end);
+        if end > start && pick * average < ((end - record) as u64) << 32 {
+            chunks.push(&payload[start..end]);
             start = end;
         }
         record = end;
     }
-    if start < bytes.len() || cuts.is_empty() { cuts.push(bytes.len()); }
+    if start < payload.len() || chunks.is_empty() { chunks.push(&payload[start..]); }
+    chunks
+}
+
+/// ✂️ Cuts lane text into content-keyed chunks for retained reconciliation.
+pub fn content_chunks(payload: &str, capacity: usize) -> Vec<(String, &str)> {
     let mut seen = std::collections::BTreeMap::<u64, usize>::new();
-    let mut from = 0;
-    cuts.into_iter().map(|to| {
-        let chunk = &payload[from..to];
-        from = to;
+    content_chunk_slices(payload, capacity).into_iter().map(|chunk| {
         let hash = content_hash(chunk.as_bytes());
         let repeat = seen.entry(hash).or_insert(0);
         let key = if *repeat == 0 { format!("k{hash:016x}") } else { format!("k{hash:016x}.{repeat}") };
@@ -203,6 +209,15 @@ pub fn paged_text_carrier(root_key: &str, payload: &str) -> UiAssemblyResult<Bui
     carrier_root(root_key, section_text_chunks(payload)?)
 }
 
+/// ✅️ Marks the last packed scene page leaf with the exact number of payload leaves.
+fn sealed_scene_page_carrier(root_key: &str, payload: &str) -> UiAssemblyResult<BuiltNode> {
+    let mut leaves = section_text_chunks(payload)?;
+    let seal = format!("{}{}", window_resource::WINDOW_RESOURCE_SCENE_PAGE_SEAL_PREFIX, leaves.len());
+    let last = leaves.last_mut().ok_or_else(|| ui_assembly_error("scene-resource.empty-page"))?;
+    last.key = UiText::try_from_str(&seal).ok_or_else(|| ui_assembly_error("scene-resource.page-seal"))?;
+    carrier_root(root_key, leaves)
+}
+
 /// 🌳️ Roots `level` under `root_key`, nesting pages of at most `UI_BUILT_CHILDREN_MAX` children.
 fn carrier_root(root_key: &str, mut level: Vec<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
     let mut generation = 0usize;
@@ -237,6 +252,63 @@ fn image_with_retained_source(id: &str, key: &str, source: &str, alt: Label) -> 
     let src = UiText::try_from_str(key).ok_or_else(|| ui_assembly_error("image.source-key"))?;
     let bytes = u32::try_from(source.len()).map_err(|_| ui_assembly_error("image.source-size"))?;
     let carrier = paged_text_carrier(key, source)?;
+    image(src).alt(alt).try_id(id).map_err(|_| ui_assembly_error("image.id"))?
+        .try_source_body(bytes, carrier).map_err(|_| ui_assembly_error("image.source-body"))?
+        .try_build().map_err(|_| ui_assembly_error("image.build"))
+}
+
+fn borrowed_carrier_pack(slices: &mut Vec<String>, chunks: &mut Vec<BuiltNode>) -> UiAssemblyResult<()> {
+    if slices.is_empty() { return Ok(()); }
+    let value = Label::try_from(std::mem::take(&mut slices[0])).map_err(|_| ui_assembly_error("section-chunk-label"))?;
+    let mut attributes = UiFixedMap::default();
+    for (offset, slice) in slices.iter().enumerate().skip(1) {
+        let key = UiText::try_from_str(&format!("{offset:02}")).ok_or_else(|| ui_assembly_error("section-chunk-attr-key"))?;
+        let value = UiText::try_from_str(slice).ok_or_else(|| ui_assembly_error("section-chunk-attr"))?;
+        attributes.try_push(key, value).map_err(|refusal| ui_assembly_error_because("section-chunk-attr", refusal))?;
+    }
+    chunks.push(section_leaf(value, chunks.len(), if attributes.is_empty() { None } else { Some(attributes) })?);
+    slices.clear();
+    Ok(())
+}
+
+fn borrowed_carrier_slice(partial: &mut String, slices: &mut Vec<String>, chunks: &mut Vec<BuiltNode>) -> UiAssemblyResult<()> {
+    if partial.is_empty() { return Ok(()); }
+    slices.push(std::mem::take(partial));
+    if slices.len() == 1 + UI_FIXED_LIST_ITEMS { borrowed_carrier_pack(slices, chunks)?; }
+    Ok(())
+}
+
+/// 🖼️ Builds an accessible image from borrowed UTF-8 chunks under a trusted source identity.
+/// The caller must change `key` whenever the URI changes within the same surface session. One call accepts at most one window-resource page.
+pub fn image_with_paged_source(id: &str, key: &str, source: &(dyn semio_framework_value::paged::Utf8Text + Sync), alt: Label) -> UiAssemblyResult<BuiltNode> {
+    let size = source.text_bytes();
+    let bytes = u32::try_from(size).map_err(|_| ui_assembly_error("image.source-size"))?;
+    if bytes == 0 || size > window_resource::WINDOW_RESOURCE_PAGE_BYTES { return Err(ui_assembly_error("image.source-size")); }
+    let src = UiText::try_from_str(key).ok_or_else(|| ui_assembly_error("image.source-key"))?;
+    let mut partial = String::new();
+    let mut slices = Vec::new();
+    let mut chunks = Vec::new();
+    let mut seen = 0usize;
+    for index in 0..source.text_chunk_count() {
+        let mut rest = source.text_chunk(index).ok_or_else(|| ui_assembly_error("image.source-chunk"))?;
+        seen = seen.checked_add(rest.len()).filter(|length| *length <= size).ok_or_else(|| ui_assembly_error("image.source-size"))?;
+        while !rest.is_empty() {
+            let mut end = (UI_TEXT_MAX_BYTES - partial.len()).min(rest.len());
+            while end > 0 && !rest.is_char_boundary(end) { end -= 1; }
+            if end == 0 {
+                if partial.is_empty() { return Err(ui_assembly_error("section-chunk-boundary")); }
+                borrowed_carrier_slice(&mut partial, &mut slices, &mut chunks)?;
+                continue;
+            }
+            partial.push_str(&rest[..end]);
+            rest = &rest[end..];
+            if partial.len() == UI_TEXT_MAX_BYTES { borrowed_carrier_slice(&mut partial, &mut slices, &mut chunks)?; }
+        }
+    }
+    if seen != size { return Err(ui_assembly_error("image.source-size")); }
+    borrowed_carrier_slice(&mut partial, &mut slices, &mut chunks)?;
+    borrowed_carrier_pack(&mut slices, &mut chunks)?;
+    let carrier = carrier_root(key, chunks)?;
     image(src).alt(alt).try_id(id).map_err(|_| ui_assembly_error("image.id"))?
         .try_source_body(bytes, carrier).map_err(|_| ui_assembly_error("image.source-body"))?
         .try_build().map_err(|_| ui_assembly_error("image.build"))
@@ -377,29 +449,43 @@ const NODE_GRAPH_LANE_PREFIX: &str = "framework.scene.nodeGraph.";
 
 /// 🪶️ [`scene_surface`] of a scene whose lanes all travel inline, or `None` when it would overdraw one publication's node, item or byte credits; the producer then shows a coarser scene.
 pub fn scene_surface_within_credits<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, scene: &T, name: &str, description: Option<&str>) -> UiAssemblyResult<Option<BuiltNode>> {
-    let usage = surface_usage(scene_surface(id, kind, scene, name, description)?)?;
+    let surface = scene_surface(id, kind, scene, name, description)?;
+    let usage = surface_usage(&surface)?;
     if usage.nodes + trace_reserve(T::SCHEMA)?.nodes > TREE_WINDOW_BODY_NODE_BUDGET || !SceneRoom::new(T::SCHEMA)?.fits(usage) { return Ok(None); }
-    scene_surface(id, kind, scene, name, description).map(Some)
+    Ok(Some(surface))
 }
 
 /// 🚧️ [`scene_surface`] of a scene that is the whole body of its window, or `None` when the retained reconciler could refuse it for its node, item or byte limit; the producer then tells the person instead of publishing a surface that never arrives. A payload too large to fit the node limit is refused without being built.
 pub fn scene_surface_within_limits<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, scene: &T, name: &str, description: Option<&str>) -> UiAssemblyResult<Option<BuiltNode>> {
     let limits = semio_ui_runtime::SurfaceReconcileLimits::default();
-    let (_, lanes) = scene.split_lanes();
+    let (spine, lanes) = scene.split_lanes();
     if 1 + lanes.iter().map(|lane| paged_text_carrier_nodes(&lane.payload)).sum::<usize>() > limits.max_nodes { return Ok(None); }
-    let mut usage = surface_usage(scene_surface(id, kind, scene, name, description)?)?;
+    let surface = scene_surface_from_lanes(id, kind, spine, lanes, name, description)?;
+    let mut usage = surface_usage(&surface)?;
     let reserve = trace_reserve(T::SCHEMA)?;
     if !usage.include(reserve.nodes, reserve.items, reserve.bytes) || !usage.fits(limits) { return Ok(None); }
-    scene_surface(id, kind, scene, name, description).map(Some)
+    Ok(Some(surface))
 }
 
 const CONTENT_MEMBER: &str = "\"content\":\"";
 
 /// 🧩️ The content-addressed texts a scene's meshes lane names as `"content":"<reference>"`, each held once and shared by reference with the caller. A reference is one `<digest>.<bytes>` key, or several joined by `+` for a text beyond one resource.
-#[derive(Clone, Debug, Default)]
-pub struct SceneContent {
-    references: std::collections::BTreeMap<String, std::sync::Arc<str>>,
-    resources: std::collections::BTreeMap<String, (std::sync::Arc<str>, std::ops::Range<usize>)>,
+#[derive(Clone, Debug, semio_framework_value::RetireOwned)]
+pub struct SceneContent<S = std::sync::Arc<str>> {
+    references: std::collections::BTreeMap<String, S>,
+    resources: std::collections::BTreeMap<String, SceneContentSpan<S>>,
+}
+
+#[derive(Clone, Debug, semio_framework_value::RetireOwned)]
+struct SceneContentSpan<S> {
+    text: S,
+    start: usize,
+    end: usize,
+    references: usize,
+}
+
+impl<S> Default for SceneContent<S> {
+    fn default() -> Self { Self { references: Default::default(), resources: Default::default() } }
 }
 
 fn content_reference(text: &str) -> String {
@@ -414,29 +500,42 @@ fn content_reference(text: &str) -> String {
     keys.join("+")
 }
 
-impl SceneContent {
+impl<S: Clone + AsRef<str>> SceneContent<S> {
     /// ➕️ Registers `text` and returns the reference the lane entry carries.
-    pub fn insert(&mut self, text: std::sync::Arc<str>) -> UiAssemblyResult<String> {
-        let key = content_reference(&text);
+    pub fn insert(&mut self, text: S) -> UiAssemblyResult<String> {
+        let key = content_reference(text.as_ref());
         self.register(key.clone(), text)?;
         Ok(key)
     }
 
     /// ♻️ [`Self::insert`] with the reference an earlier insert of the same text returned, without hashing it again. Debug and test builds verify it.
-    pub fn insert_keyed(&mut self, key: String, text: std::sync::Arc<str>) -> UiAssemblyResult<()> {
-        debug_assert_eq!(key, content_reference(&text), "content reference of another text");
+    pub fn insert_keyed(&mut self, key: String, text: S) -> UiAssemblyResult<()> {
+        debug_assert_eq!(key, content_reference(text.as_ref()), "content reference of another text");
         self.register(key, text)
     }
 
-    fn register(&mut self, reference: String, text: std::sync::Arc<str>) -> UiAssemblyResult<()> {
+    fn register(&mut self, reference: String, text: S) -> UiAssemblyResult<()> {
+        if let Some(known) = self.references.get(&reference) {
+            return if known.as_ref() == text.as_ref() { Ok(()) } else { Err(ui_assembly_error("scene-content.reference-collision")) };
+        }
         let mut start = 0usize;
+        let mut spans = Vec::new();
         for key in reference.split('+') {
             let bytes = key.rsplit_once('.').and_then(|(_, bytes)| bytes.parse::<usize>().ok()).filter(|bytes| *bytes > 0).ok_or_else(|| ui_assembly_error("scene-content.reference"))?;
-            let end = start.checked_add(bytes).filter(|end| text.is_char_boundary(*end)).ok_or_else(|| ui_assembly_error("scene-content.extent"))?;
-            self.resources.insert(key.to_owned(), (text.clone(), start..end));
+            let end = start.checked_add(bytes).filter(|end| text.as_ref().is_char_boundary(*end)).ok_or_else(|| ui_assembly_error("scene-content.extent"))?;
+            if self.get(key).is_some_and(|known| known != &text.as_ref()[start..end]) {
+                return Err(ui_assembly_error("scene-content.resource-collision"));
+            }
+            spans.push((key, start, end));
             start = end;
         }
-        if start != text.len() { return Err(ui_assembly_error("scene-content.extent")); }
+        if start != text.as_ref().len() { return Err(ui_assembly_error("scene-content.extent")); }
+        for (key, start, end) in spans {
+            let span = self.resources.entry(key.to_owned()).or_insert_with(|| SceneContentSpan {
+                text: text.clone(), start, end, references: 0,
+            });
+            span.references += 1;
+        }
         self.references.insert(reference, text);
         Ok(())
     }
@@ -451,14 +550,19 @@ impl SceneContent {
     /// ➖️ Forgets the text of `reference`.
     pub fn remove(&mut self, reference: &str) {
         if self.references.remove(reference).is_some() {
-            for key in reference.split('+') { self.resources.remove(key); }
+            for key in reference.split('+') {
+                if let Some(span) = self.resources.get_mut(key) {
+                    span.references -= 1;
+                    if span.references == 0 { self.resources.remove(key); }
+                }
+            }
         }
     }
 
-    fn bytes(&self) -> usize { self.references.values().map(|text| text.len()).sum() }
+    fn bytes(&self) -> usize { self.references.values().map(|text| text.as_ref().len()).sum() }
 
     fn get(&self, key: &str) -> Option<&str> {
-        self.resources.get(key).and_then(|(text, range)| text.get(range.clone()))
+        self.resources.get(key).and_then(|span| span.text.as_ref().get(span.start..span.end))
     }
 
     /// 🫳️ `lane` with every held reference replaced by its text as `"data"`, for a receiver that asks for no content.
@@ -472,7 +576,7 @@ impl SceneContent {
             match held {
                 Some((text, tail)) => {
                     out.push_str("\"data\":");
-                    out.push_str(text);
+                    out.push_str(text.as_ref());
                     rest = tail;
                 }
                 None => {
@@ -509,14 +613,14 @@ impl SceneContent {
 }
 
 /// 🧊️ One scene split for one window: the lane-free spine, every lane and the exact resource segment of each, derived once so consecutive page requests of one scene pay for the requested page only (the split clones, serialises and hashes the whole lane, seconds for a 6.7 MB document).
-pub struct PreparedScenePages<T: semio_ui_scene::SceneDoc> {
+pub struct PreparedScenePages<T: semio_ui_scene::SceneDoc, S = std::sync::Arc<str>> {
     id: String,
     window_id: String,
     spine: T,
     lanes: Vec<(&'static str, String)>,
     segments: Vec<SceneResourceSegment>,
-    content: SceneContent,
-    inlined: std::sync::OnceLock<Box<PreparedScenePages<T>>>,
+    content: SceneContent<S>,
+    inlined: std::sync::OnceLock<Box<PreparedScenePages<T, S>>>,
 }
 
 struct SceneResourceSegment {
@@ -526,7 +630,7 @@ struct SceneResourceSegment {
     resource: window_resource::WindowResource,
 }
 
-impl<T: semio_ui_scene::SceneDoc> PreparedScenePages<T> {
+impl<T: semio_ui_scene::SceneDoc, S: Clone + AsRef<str>> PreparedScenePages<T, S> {
     /// 🪟️ The window these pages were hashed for.
     pub fn window_id(&self) -> &str { &self.window_id }
 
@@ -541,7 +645,7 @@ impl<T: semio_ui_scene::SceneDoc> PreparedScenePages<T> {
             let text = if payload.contains(CONTENT_MEMBER) { self.content.inline(payload) } else { payload.clone() };
             if !scene.merge_carrier(key, &text) { return Err(ui_assembly_error("scene-content.inline")); }
         }
-        let pages = Box::new(prepare_scene_pages(&self.id, scene, &self.window_id)?);
+        let pages = Box::new(prepare_scene_pages_typed(&self.id, scene, &self.window_id)?);
         Ok(self.inlined.get_or_init(|| pages))
     }
 }
@@ -554,6 +658,10 @@ fn scene_overhead(lanes: &[(&'static str, String)]) -> usize {
 /// A lane longer than a page is cut where [`content_chunks`] cuts it, so an edit leaves every segment it did not touch as it
 /// was and a receiver that kept that text does not ask for it again.
 pub fn prepare_scene_pages<T: semio_ui_scene::SceneDoc>(id: &str, scene: T, window_id: &str) -> UiAssemblyResult<PreparedScenePages<T>> {
+    prepare_scene_pages_typed(id, scene, window_id)
+}
+
+fn prepare_scene_pages_typed<T: semio_ui_scene::SceneDoc, S>(id: &str, scene: T, window_id: &str) -> UiAssemblyResult<PreparedScenePages<T, S>> {
     let (spine, split) = scene.into_lanes();
     let lanes: Vec<(&'static str, String)> = split.into_iter().map(|lane| (lane.key, T::carrier_text(lane.key, lane.payload))).collect();
     let resource_limit = TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(scene_overhead(&lanes)).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
@@ -577,8 +685,8 @@ pub fn prepare_scene_pages<T: semio_ui_scene::SceneDoc>(id: &str, scene: T, wind
 }
 
 /// 🧩️ [`prepare_scene_pages`] of a scene whose meshes lane names `content`: a receiver that asks for content gets each text on request, any other gets it inline.
-pub fn prepare_scene_pages_with_content<T: semio_ui_scene::SceneDoc>(id: &str, scene: T, content: SceneContent, window_id: &str) -> UiAssemblyResult<PreparedScenePages<T>> {
-    Ok(PreparedScenePages { content, ..prepare_scene_pages(id, scene, window_id)? })
+pub fn prepare_scene_pages_with_content<T: semio_ui_scene::SceneDoc, S: Clone + AsRef<str>>(id: &str, scene: T, content: SceneContent<S>, window_id: &str) -> UiAssemblyResult<PreparedScenePages<T, S>> {
+    Ok(PreparedScenePages { content, ..prepare_scene_pages_typed(id, scene, window_id)? })
 }
 
 /// 🚚️ Publishes one bounded resource page across all scene lanes for an addressed window.
@@ -642,23 +750,70 @@ pub fn scene_pages_once<K: PartialEq, T: semio_ui_scene::SceneDoc>(lend: impl Fn
 }
 
 /// 🚚️ Publishes the page `requests` ask for from scene pages prepared once ([`prepare_scene_pages`]); refuses pages prepared for another surface or window.
-pub fn scene_surface_from_pages<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, pages: &PreparedScenePages<T>, name: &str, description: Option<&str>, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn scene_surface_from_pages<T: semio_ui_scene::SceneDoc, S: Clone + AsRef<str>>(id: &str, kind: SurfaceKind, pages: &PreparedScenePages<T, S>, name: &str, description: Option<&str>, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+    scene_surface_from_pages_with_inline(id, kind, pages, name, description, requests, None, |_| None)
+}
+
+/// ♿️ Publishes a bounded current outline beside retained Canvas2d geometry prepared without an outline.
+pub fn canvas2d_surface_from_pages_with_outline(id: &str, pages: &PreparedScenePages<semio_ui_scene::Canvas2dScene>, name: &str, description: Option<&str>, outline: Option<&str>, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+    let lane = semio_ui_scene::Canvas2dSceneLane::SelectionOutline;
+    if pages.lanes.iter().any(|(key, _)| *key == lane.body_key()) {
+        return Err(ui_assembly_error("scene-resource.duplicate-outline"));
+    }
+    if outline.is_some_and(|text| text.len() > window_resource::WINDOW_RESOURCE_PAGE_BYTES) {
+        return Err(ui_assembly_error("scene-resource.outline-size"));
+    }
+    scene_surface_from_pages_with_inline(id, SurfaceKind::Canvas2d, pages, name, description, requests, None, |spine| {
+        let payload = outline?;
+        let mut spine = spine.clone();
+        spine.lanes.push(semio_ui_scene::SceneLaneRef {
+            lane: lane.name().to_owned(), bytes: payload.len() as u32, hash: semio_ui_scene::scene_lane_hash(payload),
+        });
+        Some((spine, lane.body_key(), payload))
+    })
+}
+
+fn active_scene_resource(requests: &WindowResourceRequests<'_>, mut locate: impl FnMut(window_resource::WindowResource) -> Option<usize>) -> Option<(usize, u32, u32)> {
+    requests.requests.iter().enumerate()
+        .filter(|(_, request)| request.body_key == requests.body_key && request.open.is_none() && request.rows == 1)
+        .filter_map(|(order, request)| {
+            let attempt = window_resource::WindowResourceAttempt::parse_request_key(&request.node_key)?;
+            Some((order, (locate(attempt.resource)?, request.offset, attempt.generation)))
+        })
+        .max_by_key(|(order, (_, _, generation))| (*generation, std::cmp::Reverse(*order)))
+        .map(|(_, selected)| selected)
+}
+
+fn scene_surface_from_pages_with_inline<'a, T: semio_ui_scene::SceneDoc, S: Clone + AsRef<str>>(id: &str, kind: SurfaceKind, pages: &PreparedScenePages<T, S>, name: &str, description: Option<&str>, requests: &WindowResourceRequests<'_>, requested_content: Option<&SceneContent<S>>, inline_lane: impl FnOnce(&T) -> Option<(T, &'static str, &'a str)>) -> UiAssemblyResult<BuiltNode> {
     if pages.id != id || pages.window_id != requests.window_id { return Err(ui_assembly_error("scene-resource.prepared-owner")); }
     let pages = if pages.content.is_empty() || requests.receives_content() { pages } else { pages.inlined()? };
+    let content = requested_content.unwrap_or(&pages.content);
     let (lanes, segments) = (&pages.lanes, &pages.segments);
-    let props = semio_ui_scene::encode(kind, &pages.spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?;
-    let resource_limit = TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(scene_overhead(lanes)).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
+    let supplied = inline_lane(&pages.spine);
+    let spine = supplied.as_ref().map(|(spine, _, _)| spine).unwrap_or(&pages.spine);
+    let supplied_nodes = supplied.as_ref().map_or(0, |(_, _, payload)| paged_text_carrier_nodes(payload));
+    let props = semio_ui_scene::encode(kind, spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?;
+    let resource_limit = TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(scene_overhead(lanes) + supplied_nodes)
+        .filter(|limit| *limit >= segments.len()).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
     let mut inline = vec![false; lanes.len()];
     let mut remaining = (resource_limit - segments.len()).min(WindowResourceRequests::image_page_nodes());
     let mut room = SceneRoom::new(T::SCHEMA)?;
-    room.spend(surface_usage(surface(semio_ui_scene::encode(kind, &pages.spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?).try_id(id).map_err(|_| ui_assembly_error("scene-surface.id"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))?)?);
-    let content_page = if requests.receives_content() && !pages.content.is_empty() { page_usage()? } else { Default::default() };
+    room.spend(surface_usage(&surface(semio_ui_scene::encode(kind, spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?).try_id(id).map_err(|_| ui_assembly_error("scene-surface.id"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))?)?);
+    let content_page = if requests.receives_content() && !content.is_empty() { page_usage()? } else { Default::default() };
     room.spend(content_page);
     if !segments.is_empty() { room.spend(page_usage()?); }
     for (index, (_, payload)) in lanes.iter().enumerate().filter(|(_, (key, _))| T::overlay_lane(key)) {
         remaining = remaining.checked_sub(paged_text_carrier_nodes(payload).saturating_sub(1)).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
         inline[index] = true;
-        room.spend(surface_usage(paged_text_carrier("overlay", payload)?)?);
+        room.spend(surface_usage(&paged_text_carrier("overlay", payload)?)?);
+    }
+    let mut carriers = Vec::new();
+    if let Some((_, key, payload)) = supplied {
+        let carrier = paged_text_carrier(key, payload)?;
+        let usage = semio_ui_runtime::surface_subtree_usage(&carrier).map_err(|fault| ui_assembly_error_because("scene-resource.census", format!("{fault:?}")))?;
+        if !room.fits(usage) { return Err(ui_assembly_error("scene-resource.outline-capacity")); }
+        room.spend(usage);
+        carriers.push(carrier);
     }
     let mut candidates: Vec<_> = lanes.iter().enumerate().filter(|(index, (_, payload))| !inline[*index] && !payload.is_empty()).map(|(index, (_, payload))| {
         let owned = segments.iter().filter(|segment| segment.lane == index).count();
@@ -668,14 +823,12 @@ pub fn scene_surface_from_pages<T: semio_ui_scene::SceneDoc>(id: &str, kind: Sur
     for (cost, index) in candidates {
         if cost > remaining { continue; }
         let (key, payload) = &lanes[index];
-        let usage = surface_usage(paged_text_carrier(key, payload)?)?;
+        let usage = surface_usage(&paged_text_carrier(key, payload)?)?;
         if room.fits(usage) { inline[index] = true; remaining -= cost; room.spend(usage); }
     }
     let paged = |lane: usize| !inline[lane];
-    let active = requests.requests.iter().filter(|request| request.body_key == requests.body_key && request.open.is_none() && request.rows == 1)
-        .find_map(|request| segments.iter().position(|segment| paged(segment.lane) && segment.resource.request_key() == request.node_key).map(|index| (index, request.offset)));
-    let active = active.or_else(|| segments.iter().position(|segment| paged(segment.lane)).map(|index| (index, 1)));
-    let mut carriers = Vec::new();
+    let active = active_scene_resource(requests, |resource| segments.iter().position(|segment| paged(segment.lane) && segment.resource == resource))
+        .or_else(|| segments.iter().position(|segment| paged(segment.lane)).map(|index| (index, 1, 0)));
     for (lane_index, (key, payload)) in lanes.iter().enumerate() {
         if payload.is_empty() || inline[lane_index] {
             let manifest = *key == semio_ui_scene::Canvas2dSceneLane::Layers.body_key() && payload.starts_with("[{\"id\":\"chunk:");
@@ -684,10 +837,12 @@ pub fn scene_surface_from_pages<T: semio_ui_scene::SceneDoc>(id: &str, kind: Sur
         }
         let mut children = Vec::new();
         for (index, segment) in segments.iter().enumerate().filter(|(_, segment)| segment.lane == lane_index) {
-            let selected = active.is_some_and(|(current, _)| current == index);
-            let page = window_resource::WindowResourcePage { resource: segment.resource, index: if selected { active.unwrap().1.clamp(1, segment.resource.pages()) } else { 1 } };
-            let child = if selected {
-                paged_text_carrier(&page.key(), page.text(&payload[segment.start..segment.end]).ok_or_else(|| ui_assembly_error("scene-resource.page"))?)?
+            let selected = active.filter(|(current, _, _)| *current == index);
+            let (_, offset, generation) = selected.unwrap_or((index, 1, 0));
+            let page = window_resource::WindowResourcePage { resource: segment.resource, index: offset.clamp(1, segment.resource.pages()) };
+            let child = if selected.is_some() {
+                let key = window_resource::WindowResourceAttempt { resource: page.resource, generation }.page_key(page.index);
+                sealed_scene_page_carrier(&key, page.text(&payload[segment.start..segment.end]).ok_or_else(|| ui_assembly_error("scene-resource.page"))?)?
             } else {
                 column().try_id(page.key()).map_err(|_| ui_assembly_error("scene-resource.id"))?.try_build().map_err(|_| ui_assembly_error("scene-resource.build"))?
             };
@@ -697,7 +852,7 @@ pub fn scene_surface_from_pages<T: semio_ui_scene::SceneDoc>(id: &str, kind: Sur
     }
     if requests.receives_content() {
         room.release(content_page);
-        carriers.extend(content_carrier(&pages.content, id, requests, &carriers, room, trace_reserve(T::SCHEMA)?.nodes)?);
+        carriers.extend(content_carrier(content, id, requests, &carriers, room, trace_reserve(T::SCHEMA)?.nodes)?);
     }
     let surface = surface(props).try_id(id).map_err(|_| ui_assembly_error("scene-surface.id"))?.try_label(name).map_err(|_| ui_assembly_error("scene-surface.label"))?;
     let surface = match description { Some(description) => surface.try_describe(description).map_err(|_| ui_assembly_error("scene-surface.description"))?, None => surface };
@@ -712,7 +867,7 @@ fn trace_reserve(schema: &str) -> UiAssemblyResult<semio_ui_runtime::SurfaceReco
     if ![<semio_ui_scene::World3dScene as semio_ui_scene::SceneDoc>::SCHEMA, <semio_ui_scene::Canvas2dScene as semio_ui_scene::SceneDoc>::SCHEMA, <semio_ui_scene::Board2dScene as semio_ui_scene::SceneDoc>::SCHEMA].contains(&schema) { return Ok(Default::default()); }
     static USAGE: std::sync::OnceLock<semio_ui_runtime::SurfaceReconcileUsage> = std::sync::OnceLock::new();
     if let Some(usage) = USAGE.get() { return Ok(*usage); }
-    let usage = surface_usage(paged_text_carrier("trace", &"x".repeat(TOOL_RUN_TRACE_LANE_TEXT_BYTES))?)?;
+    let usage = surface_usage(&paged_text_carrier("trace", &"x".repeat(TOOL_RUN_TRACE_LANE_TEXT_BYTES))?)?;
     Ok(*USAGE.get_or_init(|| usage))
 }
 
@@ -751,15 +906,15 @@ impl SceneRoom {
     }
 }
 
-fn surface_usage(node: BuiltNode) -> UiAssemblyResult<semio_ui_runtime::SurfaceReconcileUsage> {
-    semio_ui_runtime::surface_subtree_usage(&built_to_component_tree(node).root).map_err(|fault| ui_assembly_error_because("scene-resource.census", format!("{fault:?}")))
+fn surface_usage(node: &BuiltNode) -> UiAssemblyResult<semio_ui_runtime::SurfaceReconcileUsage> {
+    semio_ui_runtime::surface_subtree_usage(node).map_err(|fault| ui_assembly_error_because("scene-resource.census", format!("{fault:?}")))
 }
 
 /// 🍃️ What one full text leaf of a carrier charges.
 fn leaf_usage() -> UiAssemblyResult<semio_ui_runtime::SurfaceReconcileUsage> {
     static USAGE: std::sync::OnceLock<semio_ui_runtime::SurfaceReconcileUsage> = std::sync::OnceLock::new();
     if let Some(usage) = USAGE.get() { return Ok(*usage); }
-    let usage = surface_usage(paged_text_carrier("leaf", &"x".repeat(TEXT_LEAF_BYTES))?)?;
+    let usage = surface_usage(&paged_text_carrier("leaf", &"x".repeat(TEXT_LEAF_BYTES))?)?;
     Ok(*USAGE.get_or_init(|| usage))
 }
 
@@ -767,12 +922,12 @@ fn leaf_usage() -> UiAssemblyResult<semio_ui_runtime::SurfaceReconcileUsage> {
 fn page_usage() -> UiAssemblyResult<semio_ui_runtime::SurfaceReconcileUsage> {
     static USAGE: std::sync::OnceLock<semio_ui_runtime::SurfaceReconcileUsage> = std::sync::OnceLock::new();
     if let Some(usage) = USAGE.get() { return Ok(*usage); }
-    let usage = surface_usage(paged_text_carrier("page", &"x".repeat(window_resource::WINDOW_RESOURCE_PAGE_BYTES + 3))?)?;
+    let usage = surface_usage(&paged_text_carrier("page", &"x".repeat(window_resource::WINDOW_RESOURCE_PAGE_BYTES + 3))?)?;
     Ok(*USAGE.get_or_init(|| usage))
 }
 
 /// 🧊️ The carrier of the content frames a surface answers with, sized to what the other carriers leave of the node, item and byte credits; its first page is always sent.
-fn content_carrier(content: &SceneContent, id: &str, requests: &WindowResourceRequests<'_>, carriers: &[BuiltNode], room: SceneRoom, appended: usize) -> UiAssemblyResult<Option<BuiltNode>> {
+fn content_carrier<S: Clone + AsRef<str>>(content: &SceneContent<S>, id: &str, requests: &WindowResourceRequests<'_>, carriers: &[BuiltNode], room: SceneRoom, appended: usize) -> UiAssemblyResult<Option<BuiltNode>> {
     let used = 2 + appended + carriers.iter().map(built_nodes).sum::<usize>();
     let free = TREE_WINDOW_BODY_NODE_BUDGET.saturating_sub(used).max(WindowResourceRequests::image_page_nodes());
     let leaves = (free - 1).min(room.leaves(leaf_usage()?));
@@ -845,10 +1000,10 @@ pub fn canvas2d_borrowed_page_segment_limit() -> usize {
 /// 🚚 Publishes one bounded page of an already authenticated, borrowed Canvas2d lane.
 /// The caller retains the exact immutable lane and its original segment digests until the returned tree is consumed.
 pub fn canvas2d_surface_from_borrowed_pages<S: ScenePageSegment, P: ScenePageSource + ?Sized>(id: &str, spine: semio_ui_scene::Canvas2dScene, lane: semio_ui_scene::Canvas2dSceneLane, payload: &P, digest: u64, segments: &[S], name: &str, description: Option<&str>, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
-    borrowed_canvas_surface(id, spine, lane, payload, digest, segments, name, description, requests, None)
+    borrowed_canvas_surface(id, spine, lane, payload, digest, segments, name, description, requests, None::<&SceneContent>)
 }
 
-fn borrowed_canvas_surface<S: ScenePageSegment, P: ScenePageSource + ?Sized>(id: &str, mut spine: semio_ui_scene::Canvas2dScene, lane: semio_ui_scene::Canvas2dSceneLane, payload: &P, digest: u64, segments: &[S], name: &str, description: Option<&str>, requests: &WindowResourceRequests<'_>, content: Option<&SceneContent>) -> UiAssemblyResult<BuiltNode> {
+fn borrowed_canvas_surface<S: ScenePageSegment, P: ScenePageSource + ?Sized, C: Clone + AsRef<str>>(id: &str, mut spine: semio_ui_scene::Canvas2dScene, lane: semio_ui_scene::Canvas2dSceneLane, payload: &P, digest: u64, segments: &[S], name: &str, description: Option<&str>, requests: &WindowResourceRequests<'_>, content: Option<&SceneContent<C>>) -> UiAssemblyResult<BuiltNode> {
     let key = lane.body_key();
     if id.is_empty() || requests.window_id.is_empty() || id.len() > UI_TEXT_MAX_BYTES || requests.window_id.len() > UI_TEXT_MAX_BYTES || payload.byte_len() == 0 || spine.tool_run_trace.is_some() || spine.raster_sources_json.is_some() || !spine.lanes.is_empty() {
         return Err(ui_assembly_error("scene-resource.borrowed-owner"));
@@ -886,9 +1041,8 @@ fn borrowed_canvas_surface<S: ScenePageSegment, P: ScenePageSource + ?Sized>(id:
         let owner = format!("{id}/{key}/{index}");
         window_resource::WindowResource { owner: window_resource::WindowResource::owner_digest(requests.window_id, &owner), digest: segment.digest(), bytes: (segment.end() - segment.start()) as u32 }
     };
-    let active = requests.requests.iter().filter(|request| request.body_key == requests.body_key && request.open.is_none() && request.rows == 1)
-        .find_map(|request| segments.iter().enumerate().find(|(index, segment)| resource(*index, segment).request_key() == request.node_key).map(|(index, _)| (index, request.offset)))
-        .unwrap_or((0, 1));
+    let active = active_scene_resource(requests, |requested| segments.iter().enumerate()
+        .find(|(index, segment)| resource(*index, segment) == requested).map(|(index, _)| index)).unwrap_or((0, 1, 0));
     let mut children = Vec::with_capacity(segments.len());
     for (index, segment) in segments.iter().enumerate() {
         let resource = resource(index, segment);
@@ -899,7 +1053,8 @@ fn borrowed_canvas_surface<S: ScenePageSegment, P: ScenePageSource + ?Sized>(id:
                 .ok_or_else(|| ui_assembly_error("scene-resource.page"))?;
             let text = payload.page_text(start + range.start..start + range.end)
                 .ok_or_else(|| ui_assembly_error("scene-resource.page"))?;
-            paged_text_carrier(&page.key(), &text)?
+            let key = window_resource::WindowResourceAttempt { resource, generation: active.2 }.page_key(page.index);
+            sealed_scene_page_carrier(&key, &text)?
         } else {
             column().try_id(page.key()).map_err(|_| ui_assembly_error("scene-resource.id"))?.try_build().map_err(|_| ui_assembly_error("scene-resource.build"))?
         };
@@ -911,9 +1066,9 @@ fn borrowed_canvas_surface<S: ScenePageSegment, P: ScenePageSource + ?Sized>(id:
     carriers.push(carrier);
     if let Some(content) = content {
         let mut room = SceneRoom::new(<semio_ui_scene::Canvas2dScene as semio_ui_scene::SceneDoc>::SCHEMA)?;
-        room.spend(surface_usage(self::surface(semio_ui_scene::encode(SurfaceKind::Canvas2d, &spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?).try_id(id).map_err(|_| ui_assembly_error("scene-surface.id"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))?)?);
+        room.spend(surface_usage(&self::surface(semio_ui_scene::encode(SurfaceKind::Canvas2d, &spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?).try_id(id).map_err(|_| ui_assembly_error("scene-surface.id"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))?)?);
         for payload in overlay.iter().map(|overlay| &**overlay).chain(inline_layers.then_some(inline.as_str())) {
-            room.spend(surface_usage(paged_text_carrier("lane", payload)?)?);
+            room.spend(surface_usage(&paged_text_carrier("lane", payload)?)?);
         }
         room.spend(page_usage()?);
         carriers.extend(content_carrier(content, id, requests, &carriers, room, trace_reserve(<semio_ui_scene::Canvas2dScene as semio_ui_scene::SceneDoc>::SCHEMA)?.nodes)?);

@@ -1,0 +1,16 @@
+normal	norm	NORMAL
+multiply	mul 	MULTIPLY
+screen	scrn	SCREEN
+overlay	over	OVERLAY
+darken	dark	DARKEN
+lighten	lite	LIGHTEN
+colorDodge	div 	COLOR_DODGE
+colorBurn	idiv	COLOR_BURN
+hardLight	hLit	HARD_LIGHT
+softLight	sLit	SOFT_LIGHT
+difference	diff	DIFFERENCE
+exclusion	smud	EXCLUSION
+hue	hue 	HUE
+saturation	sat 	SATURATION
+color	colr	COLOR
+luminosity	lum 	LUMINOSITY

@@ -6,7 +6,7 @@ use semio_plugin::{MediaError, NaturalFileCodec, NaturalFileNotice, NaturalFileS
 use semio_s_artifact_energy_model_import::{any::{deserialize_bytes, ImportError}, idf::IdfImportError};
 use semio_ui_locale::LocalizedLabel;
 use super::{CENTRAL_AIR_EXPORT_CODE, CENTRAL_AIR_EXPORT_DE, CENTRAL_AIR_EXPORT_EN};
-use super::editor_commands::{FAN_EFFICIENCY_CODE, FAN_EFFICIENCY_DE, FAN_EFFICIENCY_EN};
+use super::editor_commands::{FAN_EFFICIENCY_CODE, FAN_EFFICIENCY_DE, FAN_EFFICIENCY_EN, THERMOSTAT_THROTTLE_CODE, THERMOSTAT_THROTTLE_DE, THERMOSTAT_THROTTLE_EN, STALE_INPUT_CODE, STALE_INPUT_EN, STALE_INPUT_DE};
 
 /// 🪪️ The natural file declaration: IDF is what Save writes and the format the shell routes `.idf` files by.
 pub const CODEC: NaturalFileCodec = NaturalFileCodec { format_kind: "s.stdio.idf@25.2", extension: ".idf", media_type: "text/plain", binary: true };
@@ -31,8 +31,10 @@ pub fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
     static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
         vec![
             (FAN_EFFICIENCY_CODE, LocalizedLabel::native(FAN_EFFICIENCY_EN, FAN_EFFICIENCY_DE)),
+            (THERMOSTAT_THROTTLE_CODE, LocalizedLabel::native(THERMOSTAT_THROTTLE_EN, THERMOSTAT_THROTTLE_DE)),
+            (STALE_INPUT_CODE, LocalizedLabel::native(STALE_INPUT_EN, STALE_INPUT_DE)),
             (REPORT_CODE, LocalizedLabel::native("Opened with {count} skipped or approximated entries: {objects}", "Geöffnet mit {count} übersprungenen oder angenäherten Einträgen: {objects}")),
-            (OPENING_REPORT_CODE, LocalizedLabel::native("Opened with {count} import warnings, including {openingCount} about openings. Warnings about skipped openings: {omissionCount}. {objects}", "Geöffnet mit {count} Importwarnungen, davon {openingCount} zu Öffnungen. Warnungen zu übersprungenen Öffnungen: {omissionCount}. {objects}")),
+            (OPENING_REPORT_CODE, LocalizedLabel::native("Opened with {count} import warnings, including {openingCount} about openings. Warnings about skipped openings: {omissionCount}. Glazed doors imported as windows: {doorConversionCount}. {objects}", "Geöffnet mit {count} Importwarnungen, davon {openingCount} zu Öffnungen. Warnungen zu übersprungenen Öffnungen: {omissionCount}. Verglaste Türen als Fenster importiert: {doorConversionCount}. {objects}")),
             (NOT_GBXML_CODE, LocalizedLabel::native("Nothing was imported: this XML file is not a gbXML building model.", "Nichts wurde importiert: Diese XML-Datei ist kein gbXML-Gebäudemodell.")),
             (NOT_ENERGY_JSON_CODE, LocalizedLabel::native("Nothing was imported: this JSON file does not declare an Energy model.", "Nichts wurde importiert: Diese JSON-Datei deklariert kein Energiemodell.")),
             (MALFORMED_JSON_CODE, LocalizedLabel::native("This JSON file could not be read. Check the syntax and remove any duplicate field names.", "Diese JSON-Datei konnte nicht gelesen werden. Prüfen Sie die Syntax und entfernen Sie doppelte Feldnamen.")),
@@ -97,37 +99,42 @@ pub fn report_notice(notices: &[semio_framework_diagnostic::notice::Notice]) -> 
         return None;
     }
     let mut omissions = 0;
+    let mut door_conversions = 0;
     let mut openings = 0;
     for notice in notices {
-        let priority = opening_priority(notice);
+        let priority = receipt_priority(notice);
         omissions += usize::from(priority == 0);
-        openings += usize::from(priority < 2);
+        door_conversions += usize::from(priority == 1);
+        openings += usize::from(priority < 3);
     }
     let count = notices.len().to_string();
+    let ordered = || (0..5).flat_map(|priority| notices.iter().filter(move |notice| receipt_priority(notice) == priority));
     if openings == 0 {
         return Some(NaturalFileNotice::new(REPORT_CODE, Severity::Warning).with("count", &count)
-            .with("objects.en", &summary_in_order(notices.iter(), notices.len(), false, maximum)).with("objects.de", &summary_in_order(notices.iter(), notices.len(), true, maximum)));
+            .with("objects.en", &summary_in_order(ordered(), notices.len(), false, maximum)).with("objects.de", &summary_in_order(ordered(), notices.len(), true, maximum)));
     }
-    let ordered = || (0..3).flat_map(|priority| notices.iter().filter(move |notice| opening_priority(notice) == priority));
     Some(NaturalFileNotice::new(OPENING_REPORT_CODE, Severity::Warning)
         .with("count", &count)
         .with("openingCount", &openings.to_string())
         .with("omissionCount", &omissions.to_string())
+        .with("doorConversionCount", &door_conversions.to_string())
         .with("objects.en", &summary_in_order(ordered(), notices.len(), false, maximum))
         .with("objects.de", &summary_in_order(ordered(), notices.len(), true, maximum)))
 }
 
-fn opening_priority(notice: &semio_framework_diagnostic::notice::Notice) -> u8 {
+fn receipt_priority(notice: &semio_framework_diagnostic::notice::Notice) -> u8 {
     match notice.code.as_str() {
         "gbxml.opening.skipped" | "gbxml.opening.no-geometry" => 0,
         "epjson.door.unknown-construction" | "epjson.door.invalid-construction"
         | "epjson.fenestration.unknown-host" | "epjson.fenestration.unknown-glazing"
         | "epjson.fenestration.degenerate" | "epjson.fenestration.other-side" => 0,
+        "gbxml.opening.door-as-window" | "epjson.fenestration.door-as-window" => 1,
         code if code.starts_with("gbxml.")
-            && semio_s_artifact_energy_model_export::report::object_of(notice).0 == "Opening" => 1,
+            && semio_s_artifact_energy_model_export::report::object_of(notice).0 == "Opening" => 2,
         code if code.starts_with("epjson.")
-            && semio_s_artifact_energy_model_export::report::object_of(notice).0 == "FenestrationSurface:Detailed" => 1,
-        _ => 2,
+            && semio_s_artifact_energy_model_export::report::object_of(notice).0 == "FenestrationSurface:Detailed" => 2,
+        "epjson.infiltration.method-unsupported" | "epjson.infiltration.invalid-rate" => 3,
+        _ => 4,
     }
 }
 

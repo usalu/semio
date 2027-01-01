@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Closed convex positive-sided IFC pixel cube",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "typeId",
+    "mapId",
+    "shapeId",
+    "itemId",
+    "coordinatesId",
+    "textureMapId",
+    "surfaceStyleId",
+    "uvListId",
+    "textureId",
+    "points",
+    "triangles",
+    "uv",
+    "uvIndices",
+    "pixels"
+  ],
+  "properties": {
+    "typeId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "mapId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "shapeId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "itemId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "coordinatesId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "textureMapId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "surfaceStyleId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "uvListId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "textureId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "points": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "triangles": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        }
+      }
+    },
+    "uv": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "uvIndices": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        }
+      }
+    },
+    "pixels": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "pattern": "^0[0-9A-F]{8}$"
+      }
+    }
+  }
+}

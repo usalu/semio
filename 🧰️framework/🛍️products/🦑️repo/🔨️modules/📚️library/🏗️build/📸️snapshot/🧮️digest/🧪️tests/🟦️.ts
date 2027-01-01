@@ -46,8 +46,38 @@ test("the public binary digests only closed fully hashed cuts",async()=>{
   expect(run(true,entries).status).toBe(65);
   expect(run(false,{missing:["identity",null]}).status).toBe(65);
   if(process.env.SEMIO_TOOL_SOURCE_SNAPSHOT===process.env.SEMIO_TEST_SNAPSHOT_WORKER){
-   await expect(snapshotSealedDigestV1(cut,{})).rejects.toMatchObject({code:65});
-   await expect(snapshotSealedDigestV1(cut,{},AbortSignal.abort(new Error("cancelled")))).rejects.toThrow("cancelled");
+   await expect(snapshotSealedDigestV1(cut,()=>[])).rejects.toMatchObject({code:65});
+   await expect(snapshotSealedDigestV1(cut,()=>[],AbortSignal.abort(new Error("cancelled")))).rejects.toThrow("cancelled");
   }
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the sealed local digest consumes ordered entries once and binds executable classification",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"snapshot-ordered-digest-")),cut=join(root,"cut");
+ const environment=schema.definitions.Protocol.const.environment;
+ const bound=process.env[environment];
+ delete process.env[environment];
+ try{
+  const {order,executable}=fixture.sealedDigest;
+  const hashes: Record<string,string>=fixture.hashes;
+  const expected=spawnSync("python3",["-I","-c","import json,sys,hashlib; order,rows,executable=json.load(sys.stdin); print('sha256:'+hashlib.sha256(b''.join(p.encode()+bytes([0])+rows[p].encode()+(bytes([0])+b'x' if p==executable else b'')+bytes([10]) for p in sorted(order,key=str.encode))).hexdigest())"],{input:JSON.stringify([order,hashes,executable]),encoding:"utf8"});
+  expect(expected.status,expected.stderr).toBe(0);
+  let reads=0;
+  const rows=function*(){
+   reads++;
+   for(const path of order)yield [path,path===executable?"18:0:1:x:":"identity",hashes[path]!] as const;
+  };
+  await expect(snapshotSealedDigestV1(cut,rows)).resolves.toEqual({digest:expected.stdout.trim(),files:order.length});
+  expect(reads).toBe(1);
+  await expect(snapshotSealedDigestV1(cut,function*(){yield ["missing","identity",null] as const;})).rejects.toThrow();
+  const cancellation=new AbortController();
+  await expect(snapshotSealedDigestV1(cut,function*(){
+   yield ["first","identity","hash"] as const;
+   cancellation.abort(Error("stop ordered digest"));
+   yield ["second","identity","hash"] as const;
+  },cancellation.signal)).rejects.toThrow("stop ordered digest");
+ }finally{
+  if(bound!==undefined)process.env[environment]=bound;
+  rmSync(root,{recursive:true,force:true});
+ }
 });

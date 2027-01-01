@@ -5,13 +5,12 @@ use semio_framework_value::retained_clone::retained_clone_grant_admits;
 use semio_framework_value::retirement::RetireOwned;
 use semio_s_artifact_raster_raster_model::{RasterImagePayload, SemioImageSnapshot};
 
+
 /// 🪪️ Snapshot and asset provenance captured for one thumbnail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RasterThumbnailVersion {
-    pub base_revision: u64,
     pub generation: u64,
     pub canonical_revision: [u8; 32],
-    pub asset_digest: [u8; 32],
 }
 
 struct RasterThumbnailSource(RasterImagePayload);
@@ -47,10 +46,16 @@ impl RasterThumbnailWork {
         }
     }
 
+    /// 📏️ Quotes the fixed mutable scan frontier for one bounded turn.
+    pub fn advance_demands() -> RetirementDemand { RetirementDemand { copy_bytes: std::mem::size_of::<u64>(), depth: 1, ..Default::default() } }
     /// ⏭️ Advances by at most the supplied budget and the scanner turn ceiling.
     pub fn advance(&mut self, budget: usize) -> usize { let work = self.work.advance(budget); self.progress = self.progress.saturating_add(work as u64); work }
     /// 📈️ Returns completed pixel inspections and fixed cell skips.
     pub fn progress(&self) -> u64 { self.progress }
+    /// 🪪️ Reports whether the original image remains in this worker.
+    pub fn has_source(&self) -> bool { self.work.has_source() }
+    /// 🔐️ Tests the full captured frontier and exact retained image.
+    pub fn matches_source(&self, version: RasterThumbnailVersion, image: &SemioImageSnapshot) -> bool { self.version == version && self.work.source_matches(|source| std::ptr::eq(source.0.image(), image)) }
     /// ✅️ Reports whether a complete result may be validated.
     pub fn is_complete(&self) -> bool { self.work.is_complete() }
     /// 📏️ Quotes the fixed certified-result transfer.
@@ -133,6 +138,11 @@ impl RetireOwned for RasterThumbnailReady {
     fn retirement_seed(self) -> Self::RetirementCursor { self.into_parts().0.retirement_seed() }
     fn controlled_retirement_supported() -> bool { <RasterImagePayload as RetireOwned>::controlled_retirement_supported() }
 }
+
+#[path = "🗃️session/🦀️.rs"]
+pub mod session;
+#[path = "📥️producer/🦀️.rs"]
+pub mod producer;
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

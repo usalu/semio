@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "scope": "ifc-standalone-earlier-open-and-source-owned-texture",
+  "files": [
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+      "after": "07269104ac48a12272cecf4afb197ef034ed012eea7c6df392dc75a768826c23",
+      "bytes": 439658
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-panel.ts",
+      "after": "dd0b4ac7a91cf2a1bdad116a438287a4b5193579c7e9e9cea13b515ef9361135",
+      "bytes": 47390
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+      "after": "00629b79120083357c46afa3f72c9bbf9b44d087d67939c289e7899cabf1e446",
+      "bytes": 82256
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+      "after": "a85e3850401afe2ce813365c1a47e632ff8bb8e04d0d723557f614fc327ab3c9",
+      "bytes": 67031
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts",
+      "after": "1e4e2c2a91e67c7dabf7b292953ac208422a14b8143530bc728ee686ac09046b",
+      "bytes": 63458
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/selected-owned.ts",
+      "after": "19438fdc192e8177bed794cbf582e260e8f55b00f901a1ff5d84f36469e85655",
+      "bytes": 3750
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/owned-bucket.ts",
+      "after": "5ba9a1a0a004354d066549d538f57239bb5d18f57876184f23e5235aed6df82d",
+      "bytes": 6911
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/held-label-session.ts",
+      "after": "5f66fcede65161ce5463b695d9339b1783b9155d3d1201cbb3d73ba32d10748f",
+      "bytes": 5427
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/held-label-equivalence.ts",
+      "after": "0926b41f1c16df30de1c04986f6af9ff18cc3fb7d07b02c6538a536f28ba4f25",
+      "bytes": 4745
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/held-label-source.ts",
+      "after": "b2183d02d69f0473602b4cc638560fbb75df56df0db8de39f019f70e9763b767",
+      "bytes": 1894
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/geometry/straight-advanced-boundary.ts",
+      "after": "44afbd7b7a2001b6cc55fd24fe4f18454a27ee65e4c2b59b8ef14f9d0cbfd638",
+      "bytes": 4125
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/geometry/authored-cap.ts",
+      "after": "ed21c0cdddd90cd082a027135cf990bf00ee05ffe1586c3a3de38b420160f902",
+      "bytes": 2871
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/geometry/authored-cap-world.ts",
+      "after": "f66675a7740ac2b62fa5db5aed7c2db51d43cf5822c3af2b00b6a4e1e4798739",
+      "bytes": 5717
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/ifc-cap-panel-source.ts",
+      "after": "490660a46b79b2cb1ed082410b39c974a44fc9d891b9c6af370988661b9b98b7",
+      "bytes": 2988
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/ifc-worker-liveness.ts",
+      "after": "053a1c880ca8a261da221554644d103885f08ca3a2925195a8d076d5dc70d658",
+      "bytes": 1295
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/🧊️boolean/🟦️.ts",
+      "after": "09f6476cbc6347dcc683dd45e7fb55957873eab06d5cc23e3e7bf050b029102b",
+      "bytes": 49384
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/geometry/triangulated.ts",
+      "after": "3428b7a46ea46acd4216702299cf0962acbf79516a396339c9544ac0291fa301",
+      "bytes": 16814
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/texture-compose.ts",
+      "after": "46207b1072203606e89483c5ee37be8dc64f97726fb5a39f9c0e2e8923abfe4a",
+      "bytes": 18351
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/render.ts",
+      "after": "9182b05212f45cf3a6d846b1ff3b636adfafb4f3196e75c6a9e5a04db8cdc71b",
+      "bytes": 25202
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/texture.ts",
+      "after": "bfc34955b7fe43efffdb4c78726f1ea725257a6adac20ecd65cd6795f24f2427",
+      "bytes": 5687
+    }
+  ]
+}

@@ -11,7 +11,7 @@ import {RetainedWorkRetirement,type RetainedWorkLedger,type RetainedWorkDemand,t
 import {RetainedWorkProducerRuntime,type RetainedWorkProducerStep} from "../../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📈️producer/🟦️.ts";
 import {BytePageWriter,type EncodedBytePages} from "../../../../../../📦️owned/📜️pages/🟦️.ts";
 import {ExportTextFragment} from "../../../../../../📦️owned/📜️pages/🔤️fragment/🟦️.ts";
-import {uprightMatrix,type PageImage,type ScenePicture} from "../../../../../../../../🧬️schema/🎬️scene/🖼️picture/🟦️.ts";
+import {uprightMatrix,type PageImage,type PageStreamCursor,type ScenePicture} from "../../../../../../../../🧬️schema/🎬️scene/🖼️picture/🟦️.ts";
 import {pdfNumber} from "../../../../📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🔢️number/🟦️.ts";
 import type {EpsWriteLimits,EpsWriteProgress} from "./🧬️schema/🟦️.ts";
 export type {EpsWriteLimits,EpsWriteProgress} from "./🧬️schema/🟦️.ts";
@@ -86,7 +86,7 @@ function translucent(plan:ScenePlanRead,classes:readonly number[],node:ScenePlan
  for(let pass=0;pass<2;pass++){
   const ink=resolve(plan,node,pass);
   if(ink.kind==="solid"&&ink.color[3]<1)return true;
-  if(ink.kind==="tile"&&classes[ink.asset]!&PARTIAL)return true;
+  if(ink.kind==="tile"){const paint=source(node,pass);if((classes[ink.asset]!&PARTIAL)!==0||paint?.kind==="pattern"&&(paint.opacity??1)<1)return true;}
   if(ink.kind==="gradient"||ink.kind==="conic"){const stops=stopsOf(source(node,pass))!;for(let at=0;at<stops.length;at++)if(stops.at(at)!.color[3]!==1)return true;}
  }
  return false;
@@ -159,7 +159,7 @@ function titleLine(title:Uint8Array,from:number):[string,number]{
 
 /** 🖨️ Resumable EPS writer under the caller's work grant: progress, cancellation and typed refusals. */
 export class EpsWriteJob{
- #runtime=new RetainedWorkProducerRuntime();#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};#output:BytePageWriter;#fragment=new ExportTextFragment();#outputOwner:EncodedBytePages|null=null;#raster:RasterSceneJob|null=null;#rasterClose:RetainedWorkRetirementCursor|null=null;
+ #pageCursor:PageStreamCursor|null=null;#runtime=new RetainedWorkProducerRuntime();#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};#output:BytePageWriter;#fragment=new ExportTextFragment();#outputOwner:EncodedBytePages|null=null;#raster:RasterSceneJob|null=null;#rasterClose:RetainedWorkRetirementCursor|null=null;
  private phase:Phase="assets";private at=0;private part=0;private asset=0;private pixel=0;private titleAt=0;private work=0;private rasterised=0;private aborted=false;private transferred=false;private failure:unknown=null;
  private classes:number[]=[];private defined=new Set<number>();private scopes:Scope[]=[];private scan:Scan={at:0,segment:0,masked:false,hard:true,bounds:unpainted()};private clip:Clip={at:0,evenOdd:false,nodes:[],boxes:[]};private flat:Flat|null=null;private samples:Samples|null=null;
  private planning=false;private flattened:Flattened[]=[];private planAt=0;private quantum=1;private pass=0;private ink:Ink={kind:"blank"};private stops:number[]=[];private spans:[number,number,number,number][]=[];private reach=0;private conicPathReach=new ConicPathReach();private paintPathCursor=new PaintPathCursor();
@@ -316,19 +316,18 @@ export class EpsWriteJob{
   if(this.defined.has(asset)){this.phase=back;return;}
   const image=this.plan!.assets.at(asset)!.image;
   const page=this.plan!.assets.at(asset)!.picture?.page;
-  if(this.#output.byteLength+(page?Math.floor(page.stream().length*5/4):Math.floor(image.width*image.height*15/256))>this.limits.maxOutputBytes)throw Error(IMAGE_LIMIT);
-  this.defined.add(asset);this.samples={asset,masked:(this.classes[asset]!&MASKED)!==0,plane:0,at:0,column:0,carry:[],back};this.phase="data";
+  if(this.#output.byteLength+(page?Math.floor(page.length*5/4):Math.floor(image.width*image.height*15/256))>this.limits.maxOutputBytes)throw Error(IMAGE_LIMIT);
+  this.#pageCursor=page?.cursor()??null;this.defined.add(asset);this.samples={asset,masked:(this.classes[asset]!&MASKED)!==0,plane:0,at:0,column:0,carry:[],back};this.phase="data";
  }
  private dataStep(c:RetainedWorkProducerStep):boolean{
   const file=this.samples!.asset===null?undefined:this.plan!.assets.at(this.samples!.asset)!.picture?.page;
   if(file){
-   const taken=this.samples!,stream=file.stream(),end=Math.min(stream.length,taken.at+DATA_PIXELS),state={column:taken.column};
-   let text=(taken.at===0?"currentfile /ASCII85Decode filter /ReusableStreamDecode filter\n":"")+ascii85(Array.from(stream.subarray(taken.at,end)),state);
-   if(end===stream.length)text+=`${state.column>0?"\n":""}~>\n/${streamName(taken.asset,FILE_PLANE)} exch def\n`;
-   if(this.#output.byteLength+text.length>this.limits.maxOutputBytes)throw Error(IMAGE_LIMIT);
-   if(!this.emit(text,c))return false;
-   if(end<stream.length){taken.at=end;taken.column=state.column;}else{this.samples=null;this.phase=taken.back;}
-   return true;
+   const taken=this.samples!;if(!c.work.copyBytes(32))return false;const step=this.#pageCursor!.peek(DATA_PIXELS);if(step.bytes.length===0&&taken.at<file.length){step.commit();this.#pageCursor!.advanceSpan();return true;}
+   const packed=[...taken.carry,...step.bytes],end=taken.at+step.bytes.length,last=end===file.length,whole=last?packed.length:packed.length-packed.length%4,state={column:taken.column};
+   let text=(taken.at===0?"currentfile /ASCII85Decode filter /ReusableStreamDecode filter\n":"")+ascii85(packed.slice(0,whole),state);
+   if(last)text+=`${state.column>0?"\n":""}~>\n/${streamName(taken.asset,FILE_PLANE)} exch def\n`;
+   if(this.#output.byteLength+text.length>this.limits.maxOutputBytes)throw Error(IMAGE_LIMIT);if(!this.emit(text,c))return false;step.commit();this.#pageCursor!.advanceSpan();
+   if(!last){taken.at=end;taken.column=state.column;taken.carry=packed.slice(whole);}else{this.#pageCursor=null;this.samples=null;this.phase=taken.back;}return true;
   }
   const samples=this.samples!,image=samples.asset===null?this.flat!.image!:this.plan!.assets.at(samples.asset)!.image,total=image.width*image.height,count=Math.min(DATA_PIXELS,total-samples.at),plane=new Uint8Array(count);
   for(let index=0;index<count;index++){
@@ -453,7 +452,7 @@ export class EpsWriteJob{
   if(this.#rasterClose)children.push(this.#rasterClose);if(this.#raster)children.push(this.#raster.intoRetirement().job);
   if(output===null)children.push(this.#outputOwner??this.#output.intoRetirement());
   children.push(this.#fragment.intoRetirement());
-  this.#raster=null;this.#rasterClose=null;this.#outputOwner=null;this.flat=null;this.samples=null;
+  this.#raster=null;this.#rasterClose=null;this.#outputOwner=null;this.flat=null;this.samples=null;this.#pageCursor=null;
   const job=new RetainedWorkRetirement((work,turn)=>{
    const child=children.at(-1);
    if(child){if(!child.terminalIsEmpty()){try{child.advance(1,work);}finally{turn.commitActualWork(child.lastTurnWork());}return false;}if(!work.canStep())return false;children.pop();turn.commitActualWork();return false;}

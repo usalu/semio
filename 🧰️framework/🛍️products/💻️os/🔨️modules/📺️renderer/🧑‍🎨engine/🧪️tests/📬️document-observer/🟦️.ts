@@ -112,7 +112,7 @@ it("retires a whole picker tree only on a durable acknowledgement for its attach
   const notify = (clientInstanceId: string) => handleDocumentEventMessage({
     openDocumentSessionsRef: sessions,
     message: { kind: "event", documentId: "document", clientInstanceId, event: { kind: "documentArchiveHeld", archive } },
-    core: { sessionRef: { current: null }, documents: { browserWriteGoneV1: live, savedBrowserBlobHashesV1: saved } },
+    core: { sessionRef: { current: null }, documents: { browserWriteGoneV1: live, savedBrowserBlobHashesV1: saved, withSavedBrowserBlobCustodyV1: async (_key: string, _hashes: readonly string[], current: () => boolean, release: () => Promise<boolean>) => current() && release() } },
   } as unknown as Parameters<typeof handleDocumentEventMessage>[0]);
 
   notify("retired");

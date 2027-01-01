@@ -46,9 +46,10 @@ impl<'ctx> PointerCtx<'ctx> {
         #[cfg(not(target_arch = "wasm32"))]
         semio_renderer_wgpu_program_bridge::poll_native_extension_retirements();
         #[cfg(not(target_arch = "wasm32"))]
-        let shell_io_changed = self.as_session().poll_shell_io() | self.as_window_actions().poll_original_media().await | self.as_actions().poll_native_plugin_reload().await;
+        let shell_io_changed = self.as_session().poll_shell_io() | self.as_window_actions().poll_natural_files().await | self.as_window_actions().poll_original_media().await | self.as_actions().poll_native_plugin_reload().await;
         #[cfg(target_arch = "wasm32")]
         let shell_io_changed = self.as_session().poll_shell_io()
+            | self.as_window_actions().poll_natural_files().await
             | self.as_actions().poll_browser_hub_plugins()
             | self.as_actions().poll_browser_plugin_reload().await
             | self.as_actions().poll_browser_group_retirement().await;

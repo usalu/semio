@@ -1,0 +1,522 @@
+{
+"m01": [
+[
+"01 Jan 08:32",
+3451,
+"✏️s/🔌️plugins/🪺️nest/⚙️engine/🧊️spatial/🧪️tests/🔬️unit/live-rules.rs"
+],
+[
+"01 Jan 08:24",
+589,
+"✏️s/🔌️plugins/🪺️nest/⚙️engine/🧊️spatial/🧪️tests/🔬️unit/search-budget.json"
+],
+[
+"01 Jan 06:47",
+3359,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👆️hover-geometry/🦀️.rs"
+],
+[
+"01 Jan 06:17",
+4832,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔗️linked-member.rs"
+],
+[
+"01 Jan 06:10",
+286,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️linked-mesh/🟦️.ts"
+],
+[
+"01 Jan 06:10",
+1928,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️linked-mesh/🦀️.rs"
+],
+[
+"01 Jan 06:15",
+267,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️linked-mesh/🖼️assets/🔣️mesh.json"
+],
+[
+"01 Jan 06:10",
+582,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️linked-mesh/🖼️assets/🗣️.dsl.semio"
+],
+[
+"01 Jan 06:10",
+1180,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️linked-mesh/🧪️tests/🟦️.ts"
+],
+[
+"01 Jan 06:12",
+1399,
+"✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️linked-mesh/🧪️tests/🦀️.rs"
+]
+],
+"m07": [
+[
+"01 Jan 06:42",
+245,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/edge-retention.json"
+],
+[
+"01 Jan 08:30",
+6151,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/exact-property-values.json"
+],
+[
+"01 Jan 08:30",
+3955,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/exact-property-values.schema.json"
+],
+[
+"01 Jan 06:42",
+183,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/port-replacement.json"
+],
+[
+"01 Jan 09:04",
+557,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧱️canvases/🧪️tests/🔬️unit/parallel-edges-oracle.ts"
+],
+[
+"01 Jan 09:16",
+413,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧱️canvases/🧪️tests/🔬️unit/parallel-edges.json"
+],
+[
+"01 Jan 09:21",
+64,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/payload-limit.json"
+],
+[
+"01 Jan 09:37",
+102,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/transport.json"
+],
+[
+"01 Jan 08:15",
+749,
+"✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🔤️expression-language/🧫️vectors/integer.json"
+],
+[
+"01 Jan 08:26",
+671,
+"🧰️framework/🔨️modules/🕸️graph/🗣️dsl/🧪️tests/🔬️wire-unit/typed-values-oracle.mjs"
+],
+[
+"01 Jan 08:26",
+308,
+"🧰️framework/🔨️modules/🕸️graph/🗣️dsl/🧪️tests/🔬️wire-unit/typed-values.json"
+],
+[
+"01 Jan 08:43",
+2448,
+"🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🛬️receive/🎟️work/🧪️tests/typed-receive.rs"
+],
+[
+"01 Jan 09:53",
+1173,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/🧪️tests/🔣️board-transport.json"
+]
+],
+"m10": [
+[
+"01 Jan 09:47",
+381,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/♻️window-cache/🔣️.json"
+],
+[
+"01 Jan 09:46",
+10775,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/♻️window-cache/🦀️.rs"
+],
+[
+"01 Jan 09:48",
+7221,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/♻️window-cache/🧪️.rs"
+],
+[
+"01 Jan 06:57",
+46820,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️canvas-public/🦀️.rs"
+],
+[
+"01 Jan 06:57",
+8601,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️canvas-tool/🧪️common.rs"
+],
+[
+"01 Jan 09:28",
+544,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/🧪️tests/🔬️unit/🔣️projection-authority.json"
+],
+[
+"01 Jan 09:14",
+9486,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🔎️picker-jobs/🦀️.rs"
+],
+[
+"01 Jan 09:13",
+301,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔣️preparation-notice.json"
+],
+[
+"01 Jan 06:19",
+144,
+"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔣️properties-refresh.json"
+],
+[
+"01 Jan 06:26",
+684,
+"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🎬️scene-assembly/🧪️tests/🔬️unit/external-ktx2.json"
+],
+[
+"01 Jan 08:27",
+114,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/image-paged.json"
+],
+[
+"01 Jan 09:35",
+52,
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/shared-content.json"
+]
+],
+"m15": [
+[
+"01 Jan 09:24",
+819,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/⚡️simulation/🧪️tests/🔬️unit/captured-station.json"
+],
+[
+"01 Jan 09:24",
+2121,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/⚡️simulation/🧪️tests/🔬️unit/captured-station.schema.json"
+],
+[
+"01 Jan 09:24",
+534,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/⚡️simulation/🧪️tests/🔬️unit/captured-station.test.ts"
+],
+[
+"01 Jan 07:02",
+995,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/⚡️simulation/🧪️tests/🔬️unit/getting-started.json"
+],
+[
+"01 Jan 07:20",
+2771,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/💱️cost-basis/🦀️.rs"
+],
+[
+"01 Jan 07:57",
+104,
+"🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🧪️tests/export-destination.fixture.json"
+],
+[
+"01 Jan 08:02",
+339,
+"🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🧪️tests/startup-wire.fixture.json"
+],
+[
+"01 Jan 07:09",
+872,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/💱️cost-basis/🧪️tests/cases.json"
+],
+[
+"01 Jan 07:09",
+1262,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/💱️cost-basis/🧪️tests/🦀️.rs"
+],
+[
+"01 Jan 07:09",
+1567,
+"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/💱️cost-basis/🧬️schema/🟨️.json"
+]
+],
+"m21": [
+[
+"31 Dec 21:24",
+4189,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-export.mjs"
+],
+[
+"01 Jan 09:03",
+4610,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-export.test.mjs"
+],
+[
+"31 Dec 18:59",
+454,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-export.worker.js"
+],
+[
+"31 Dec 17:52",
+6654,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-report.fixture.csv"
+],
+[
+"31 Dec 18:41",
+3108,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-report.test.mjs"
+],
+[
+"01 Jan 07:19",
+435,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/artifact-schema-exports.fixture.json"
+],
+[
+"01 Jan 07:24",
+2781,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/artifact-schema-exports.test.mjs"
+],
+[
+"01 Jan 06:31",
+1662,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/binaural-correlation-export.fixture.json"
+],
+[
+"01 Jan 07:24",
+3295,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/coverage.schema.json"
+],
+[
+"01 Jan 09:03",
+490,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/csv-identifier.fixture.json"
+],
+[
+"31 Dec 18:28",
+392,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/native-modes-preferences.fixture.json"
+],
+[
+"31 Dec 18:29",
+996,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/native-modes-preferences.test.mjs"
+],
+[
+"31 Dec 18:29",
+595,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/native-modes-window.schema.json"
+],
+[
+"31 Dec 17:44",
+3440,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/native-pair-metrics.fixture.json"
+],
+[
+"31 Dec 17:44",
+1214,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/native-pair-metrics.schema.json"
+],
+[
+"31 Dec 17:45",
+1525,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/native-pair-metrics.test.mjs"
+],
+[
+"31 Dec 21:18",
+559,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/point-id.fixture.json"
+],
+[
+"01 Jan 06:08",
+112,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/portable-carrier-control.fixture.json"
+],
+[
+"01 Jan 05:57",
+177,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/portable-file-policy.json"
+],
+[
+"01 Jan 05:56",
+279,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/portable-file-size.fixture.json"
+],
+[
+"31 Dec 21:44",
+685,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/portable-json-input.fixture.json"
+],
+[
+"01 Jan 09:51",
+879,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/preview3d.test.mjs"
+],
+[
+"31 Dec 18:23",
+1368,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-example-classroom.json"
+],
+[
+"31 Dec 18:23",
+1373,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-example-hall.json"
+],
+[
+"31 Dec 18:23",
+1350,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-example-studio.json"
+],
+[
+"31 Dec 18:26",
+1590,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-examples.test.mjs"
+],
+[
+"01 Jan 07:31",
+90,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-recovery.fixture.json"
+],
+[
+"01 Jan 09:05",
+6124,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-stl.mjs"
+],
+[
+"01 Jan 09:04",
+7155,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-stl.test.mjs"
+],
+[
+"01 Jan 09:01",
+934,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/stl-units.fixture.json"
+],
+[
+"01 Jan 09:47",
+4473,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/wav-app.test.mjs"
+],
+[
+"01 Jan 09:31",
+3155,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/wav-mode.test.mjs"
+],
+[
+"01 Jan 10:02",
+3227,
+"✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/workspace-dom.mjs"
+],
+[
+"01 Jan 09:08",
+203,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/coverage-csv.fixture"
+],
+[
+"01 Jan 09:09",
+1081,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/coverage-csv.test.mjs"
+],
+[
+"01 Jan 08:29",
+171,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/coverage-row.fixture"
+],
+[
+"31 Dec 17:18",
+1996,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/room-shell.fixture.json"
+],
+[
+"31 Dec 17:19",
+1257,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/room-shell.test.mjs"
+],
+[
+"01 Jan 09:23",
+8319,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/coverage_csv.rs"
+],
+[
+"01 Jan 08:45",
+2653,
+"✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/coverage_mesh.rs"
+],
+[
+"01 Jan 07:51",
+3419,
+"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/🧪️testkit/🦀️.rs"
+],
+[
+"01 Jan 08:31",
+228,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/✂️section-cut/🧪️tests/normal-scale.json"
+],
+[
+"01 Jan 08:31",
+1362,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/✂️section-cut/🧪️tests/normal-scale.test.ts"
+],
+[
+"01 Jan 09:50",
+2910,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/✂️section-cut/🧪️tests/precision.cases.json"
+],
+[
+"31 Dec 20:51",
+613,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧪️tests/bore-fallback.json"
+],
+[
+"01 Jan 06:23",
+126,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🗂️layers/🧪️tests/assembly.json"
+],
+[
+"01 Jan 09:04",
+73,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🗂️layers/🧪️tests/large-fit.json"
+],
+[
+"01 Jan 09:11",
+73,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🗂️layers/🧪️tests/manual-depth.json"
+],
+[
+"01 Jan 06:40",
+216,
+"🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🧪️tests/🔭️view/small-face.json"
+],
+[
+"01 Jan 06:15",
+401,
+"🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachment-cases.json"
+],
+[
+"31 Dec 20:03",
+498,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪪️window-action-panel/🔣️.json"
+],
+[
+"01 Jan 07:01",
+634,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-chrome-overlays-tour/dialog-origin.json"
+],
+[
+"01 Jan 06:49",
+2100,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-tutorial/interaction-selection-owners.json"
+],
+[
+"01 Jan 07:59",
+131,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📬️delivery/🔣️clipboard-owner.json"
+],
+[
+"01 Jan 05:29",
+448,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📬️delivery/🔣️portable-names.json"
+],
+[
+"31 Dec 19:33",
+171,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🧪️tests/pane-viewports.json"
+],
+[
+"31 Dec 19:41",
+3782,
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🧪️tests/pane-viewports.test.ts"
+]
+]
+}

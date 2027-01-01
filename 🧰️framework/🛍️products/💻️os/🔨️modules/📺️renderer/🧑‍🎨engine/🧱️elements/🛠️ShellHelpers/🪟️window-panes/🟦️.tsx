@@ -160,8 +160,8 @@ function utilityBlocksAction(disabled: boolean, action: string): boolean {
 
 function WindowActionTree({ sections }: { readonly sections: TreeDataSection[] }): ReactElement {
   return (
-    <div data-slot="window-action-pane" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-      <Tree className="shrink-0" sections={sections} showLines={false} sortableSections={false} />
+    <div data-slot="window-action-pane" className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <Tree scrollRows sections={sections} showLines={false} sortableSections={false} />
     </div>
   );
 }

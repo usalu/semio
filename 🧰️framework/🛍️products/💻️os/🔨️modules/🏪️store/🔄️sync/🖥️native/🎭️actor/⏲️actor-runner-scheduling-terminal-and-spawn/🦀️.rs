@@ -17,7 +17,16 @@ impl ActorRunner {
         if generation != self.turn_generation.load(std::sync::atomic::Ordering::Acquire) {
             return;
         }
-        self.schedule();
+        if self.terminal.load(std::sync::atomic::Ordering::Acquire) {
+            if self.private_custody.load(std::sync::atomic::Ordering::Acquire)
+                && *self.terminal_reason.lock().unwrap_or_else(std::sync::PoisonError::into_inner) == Some(ArtifactActorTerminalReason::Cancelled)
+            {
+                self.wake_requested.store(true, std::sync::atomic::Ordering::Release);
+                self.enqueue(true);
+            }
+        } else {
+            self.schedule();
+        }
     }
 
     pub(super) fn enqueue(self: &Arc<Self>, terminal_close: bool) {
@@ -74,10 +83,12 @@ impl ActorRunner {
     /// 🏃️ TurnFault retains the future in `terminal_turn`. Do not `enqueue` a drain job: See [design notes](README.md).
     pub(super) fn run_job(self: Arc<Self>) {
         if self.terminal.load(std::sync::atomic::Ordering::Acquire) {
-            self.close_one_terminal_owner();
+            self.poll_terminal_private_turn();
+            let advanced = self.close_one_terminal_owner();
             self.scheduled.store(false, std::sync::atomic::Ordering::Release);
+            let woke = self.wake_requested.swap(false, std::sync::atomic::Ordering::AcqRel);
             if self.has_terminal_owner() {
-                self.enqueue(true);
+                if advanced || woke { self.enqueue(true); }
             } else {
                 self.finish_terminal();
             }
@@ -121,6 +132,7 @@ impl ActorRunner {
                 }
             }
             Ok(std::task::Poll::Ready((mut actor, mut outcome))) => {
+                self.private_custody.store(actor.catalog_sources.as_ref().is_some_and(|custody| custody.has_retained_sources()), std::sync::atomic::Ordering::Release);
                 self.turn_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
                 self.deadline_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
                 self.deadline_armed.store(false, std::sync::atomic::Ordering::Release);
@@ -198,7 +210,7 @@ impl ActorRunner {
         });
     }
 
-    fn begin_terminal(&self, reason: ArtifactActorTerminalReason) {
+    pub(super) fn begin_terminal(&self, reason: ArtifactActorTerminalReason) {
         if self.terminal.swap(true, std::sync::atomic::Ordering::AcqRel) {
             return;
         }
@@ -231,6 +243,36 @@ impl ActorRunner {
         self.schedule();
     }
 
+    pub(super) fn poll_terminal_private_turn(self: &Arc<Self>) -> bool {
+        if !self.private_custody.load(std::sync::atomic::Ordering::Acquire)
+            || *self.terminal_reason.lock().unwrap_or_else(std::sync::PoisonError::into_inner) != Some(ArtifactActorTerminalReason::Cancelled)
+        {
+            return false;
+        }
+        let mut slot = self.terminal_turn.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !matches!(slot.as_ref(), Some(ActorTurnOwner::Future(_))) { return false; }
+        let Some(ActorTurnOwner::Future(mut future)) = slot.take() else { unreachable!() };
+        drop(slot);
+        let generation = self.turn_generation.load(std::sync::atomic::Ordering::Acquire);
+        let waker = std::task::Waker::from(Arc::new(ActorTurnWake { runner: Arc::downgrade(self), generation }));
+        let mut context = std::task::Context::from_waker(&waker);
+        let _io_reactor = self.io_reactor.as_ref().map(tokio::runtime::Handle::enter);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| future.as_mut().poll(&mut context)));
+        let owner = match result {
+            Ok(std::task::Poll::Ready((actor, _))) => {
+                self.private_custody.store(actor.catalog_sources.as_ref().is_some_and(|custody| custody.has_retained_sources()), std::sync::atomic::Ordering::Release);
+                ActorTurnOwner::Actor(actor)
+            }
+            Ok(std::task::Poll::Pending) => ActorTurnOwner::Future(future),
+            Err(_) => {
+                *self.terminal_reason.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(ArtifactActorTerminalReason::TurnFault);
+                ActorTurnOwner::Future(future)
+            }
+        };
+        *self.terminal_turn.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(owner);
+        true
+    }
+
     pub(super) fn close_one_terminal_owner(&self) -> bool {
         if let Some(owner) = self.terminal_job.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() {
             self.scheduled.store(false, std::sync::atomic::Ordering::Release);
@@ -240,10 +282,17 @@ impl ActorRunner {
         if self.mailbox.close_one() {
             return true;
         }
-        let owner = self.terminal_turn.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
-        if owner.is_none() {
-            return false;
-        }
+        if self.mailbox.has_pending() { return false; }
+        let mut slot = self.terminal_turn.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let blocked = match slot.as_ref() {
+            Some(ActorTurnOwner::Actor(actor)) => actor.catalog_sources.as_ref().is_some_and(|custody| custody.has_retained_sources()),
+            Some(ActorTurnOwner::Future(_)) => self.private_custody.load(std::sync::atomic::Ordering::Acquire),
+            None => false,
+        };
+        if blocked { return false; }
+        let owner = slot.take();
+        drop(slot);
+        if owner.is_none() { return false; }
         drop(owner);
         true
     }
@@ -310,6 +359,47 @@ impl ActorRunner {
     }
 }
 
+impl ArtifactActorRunnerHandle {
+    /// 📤️ Moves one retained non-command mailbox owner to an empty host recipient after terminal close.
+    pub fn take_terminal_mailbox_item(&self, output: &mut Option<semio_os_store_sync::ArtifactMailboxItem>) -> bool {
+        if !self.runner.terminal.load(std::sync::atomic::Ordering::Acquire) || !self.runner.mailbox.take_retained_item(output) { return false; }
+        self.runner.wake_requested.store(true, std::sync::atomic::Ordering::Release);
+        self.runner.enqueue(true);
+        true
+    }
+
+    /// 🧷️ Joins an exact mounted guard to rooted custody in the recovered terminal actor.
+    pub fn attach_terminal_catalog_registration(
+        &self, port: &Arc<semio_os_store_sync::AtomicPortScope>, scope: &semio_os_store_sync::CatalogSourceScope,
+        binding: &semio_framework_blob_folder::NativeBlobBinding, registration: &mut Option<semio_framework_blob_folder::NativeBlobRegistration>,
+    ) -> bool {
+        use std::sync::atomic::Ordering::Acquire;
+        if registration.is_none() || !self.runner.terminal.load(Acquire) || self.runner.mailbox.has_pending()
+            || !self.runner.mailbox.matches_closed_mount(port)
+            || port.actor_generation != self.generation || scope.generation != self.generation
+            || scope.document != port.document || scope.plugin != port.plugin || scope.instance != port.instance
+            || binding.plugin_id != port.plugin || binding.app_id != port.app || binding.instance_id != port.instance
+            || binding.binding_generation != port.binding_generation || binding.actor_uri != port.actor_uri || binding.document_key != port.document_key
+        { return false; }
+        let mut slot = self.runner.terminal_turn.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(ActorTurnOwner::Actor(actor)) = slot.as_mut() else { return false };
+        actor.catalog_sources.as_mut().is_some_and(|custody| custody.attach_rooted_registration(scope, binding, registration))
+    }
+
+    /// 🧺️ Moves the actual remaining catalog custody only after the closed mailbox has been handed back.
+    pub fn take_terminal_catalog_custody(&self, output: &mut Option<semio_os_store_sync_folder::CatalogSourceCustody>) -> bool {
+        if output.is_some() || !self.runner.terminal.load(std::sync::atomic::Ordering::Acquire) || self.runner.mailbox.has_pending() { return false; }
+        let mut slot = self.runner.terminal_turn.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(ActorTurnOwner::Actor(actor)) = slot.as_mut() else { return false };
+        if actor.catalog_sources.as_ref().is_none_or(|custody| !custody.has_retained_sources()) { return false; }
+        *output = actor.catalog_sources.take();
+        drop(slot);
+        self.runner.wake_requested.store(true, std::sync::atomic::Ordering::Release);
+        self.runner.enqueue(true);
+        true
+    }
+}
+
 /// 🔌️ The one platform I/O reactor every native document actor polls its hub socket against: a See [design notes](README.md).
 pub(super) fn document_socket_io_reactor() -> Option<tokio::runtime::Handle> {
     static REACTOR: std::sync::OnceLock<Option<tokio::runtime::Handle>> = std::sync::OnceLock::new();
@@ -345,6 +435,7 @@ pub(in super::super) async fn spawn_actor(
     if let Some(pair) = seed {
         actor.seed_hub_document(pair).await;
     }
+    let private_custody = actor.private_custody.clone();
     let runner = Arc::new(ActorRunner {
         pool,
         io_reactor,
@@ -352,6 +443,7 @@ pub(in super::super) async fn spawn_actor(
         turn: std::sync::Mutex::new(Some(ActorTurnOwner::Actor(Box::new(actor)))),
         terminal_turn: std::sync::Mutex::new(None),
         mailbox,
+        private_custody,
         scheduled: std::sync::atomic::AtomicBool::new(false),
         wake_requested: std::sync::atomic::AtomicBool::new(false),
         turn_generation: std::sync::atomic::AtomicU64::new(1),

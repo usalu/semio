@@ -50,6 +50,10 @@ impl ArtifactViewer for Nest3dViewer {
     const DIALECT: semio_framework_artifact_reference::Dialect = NEST_3D_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = NEST3D_DOCUMENT_SCHEMA;
 
+    fn genesis_child_pack(snapshot: &Self::Snapshot, slot: &str, child_id: &str) -> Result<Option<Vec<u8>>, semio_framework_value::ValueError> {
+        crate::examples::linked_mesh::genesis_child_pack(snapshot, slot, child_id)
+    }
+
     fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
         semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| Fault::from(format!("nest 3d child projection failed: {error}")))
     }
@@ -67,7 +71,7 @@ impl ArtifactViewer for Nest3dViewer {
     }
 
     fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
-        semio_plugin::cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()
+        semio_s_artifact_nest_3d_run::document_store::source_demands()
     }
 
     fn build_document_store_owners(
@@ -76,18 +80,15 @@ impl ArtifactViewer for Nest3dViewer {
         (store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, semio_plugin::__value::retained_clone::RetainedCloneProgress),
         store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>,
     >> {
-        Some(semio_plugin::cold_replay_document_store_owners::<Self::Snapshot, Self::Mutation>(grant).map(|(mut owners, progress)| {
-            owners.operation_wire = store::os_store::original_edit::with_original_edit_message(owners.operation_wire.with_original_target(|operation| Some(operation)).with_original_receiving());
-            (owners, progress)
-        }))
+        semio_s_artifact_nest_3d_run::document_store::owners(grant)
     }
 
     fn build_document_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ArtifactStore<Self::Snapshot, Self::Mutation>>>> {
-        Some(semio_plugin::bounded_document_store_disposer::<Self::Snapshot, Self::Mutation>())
+        semio_s_artifact_nest_3d_run::document_store::disposer()
     }
 
     fn build_config_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ConfigStore<Self::Config, Self::ConfigMutation>>>> {
-        Some(semio_plugin::bounded_config_store_disposer::<Self::Config, Self::ConfigMutation>())
+        Some(semio_plugin::no_config_store_disposer())
     }
 
     fn build_presence_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::PresenceStore<Self::Presence, Self::PresenceMutation>>>> {

@@ -1,12 +1,74 @@
 {
   "initial": 12,
-  "placementCopies": [0, 4, 9],
+  "placementCopies": [
+    0,
+    4,
+    9
+  ],
   "kind": "number",
-  "commit": "blur",
+  "commit": "blurExpected",
   "cases": [
-    {"drafts": [1, 10], "gesture": "enter", "values": [10], "remainingCopies": [0, 4, 9]},
-    {"drafts": [1, 12], "gesture": "blur", "values": [12], "remainingCopies": [0, 4, 9]},
-    {"drafts": [1, 5], "gesture": "blur", "values": [5], "remainingCopies": [0, 4]},
-    {"drafts": [1], "gesture": "escape", "values": [], "remainingCopies": [0, 4, 9]}
-  ]
+    {
+      "drafts": [
+        1,
+        10
+      ],
+      "gesture": "enter",
+      "values": [
+        10
+      ],
+      "remainingCopies": [
+        0,
+        4,
+        9
+      ]
+    },
+    {
+      "drafts": [
+        1,
+        12
+      ],
+      "gesture": "blur",
+      "values": [
+        12
+      ],
+      "remainingCopies": [
+        0,
+        4,
+        9
+      ]
+    },
+    {
+      "drafts": [
+        1,
+        5
+      ],
+      "gesture": "blur",
+      "values": [
+        5
+      ],
+      "remainingCopies": [
+        0,
+        4
+      ]
+    },
+    {
+      "drafts": [
+        1
+      ],
+      "gesture": "escape",
+      "values": [],
+      "remainingCopies": [
+        0,
+        4,
+        9
+      ]
+    }
+  ],
+  "removeCurveGroup": {
+    "id": "linear-group-remove",
+    "en": "Remove group",
+    "de": "Gruppe entfernen",
+    "value": "0"
+  }
 }

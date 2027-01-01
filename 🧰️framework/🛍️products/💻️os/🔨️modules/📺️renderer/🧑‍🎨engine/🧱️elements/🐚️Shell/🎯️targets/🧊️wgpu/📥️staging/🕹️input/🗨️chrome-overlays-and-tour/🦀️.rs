@@ -34,7 +34,7 @@ pub enum ChromeDialogPaintOp {
 /// 👆️ What one click on the open dialog landed on.
 #[derive(Clone, Copy, Debug)]
 pub enum ChromeDialogPress {
-    Stop { stop: ChromeDialogStop, enabled: bool, rect: Rect },
+    Stop { stop: ChromeDialogStop, rect: Rect },
     Segment { field: usize, option: usize },
     Nudge { field: usize, sign: f64 },
 }

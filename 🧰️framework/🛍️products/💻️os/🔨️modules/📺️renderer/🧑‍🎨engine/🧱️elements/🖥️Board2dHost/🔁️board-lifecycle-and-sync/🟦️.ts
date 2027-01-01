@@ -1,24 +1,38 @@
 /** 🔁️ Board2dHost lifecycle and sync: the layout effect that creates the board session and the scene sync effects that feed the session and the canvas appearance. */
 import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
-import { useContext, useEffect, useLayoutEffect } from "../../⚛️react-port/🟦️.ts";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { useCanvasAppearanceSync } from "@semio-tech/ui-react";
 import { syncSessionCanvasTheme } from "@semio-tech/ui-styling";
 import { type DemandFrameSchedulerV1, createDemandFrameScheduler, frameDemandingSessionV1, type Board2dWasmSession } from "@semio-tech/framework/canvas/react-renderer";
+import { usePresenceRuntimeKeyV1 } from "../../👕️canvas-presence/🟦️.tsx";
 import { type Board2dPeer } from "../../🪪️WasmSessionLoader/🟦️.tsx";
 import { parseBoard2dAreaBrushSize, parseBoard2dTransformFlags, parseBoardCamera } from "../🔬️board-parsing/🟦️.ts";
-import { applyBoard2dHighlightedIds, applySnapshotToSession, applyToSession, boardPeerOwnsGesture, registerBoard2dPeer, unregisterBoard2dPeer } from "../🔄️session-sync/🟦️.ts";
+import { applyBoard2dHighlightedIds, applyToSession, boardPeerOwnsGesture, registerBoard2dPeer, shouldDeferBoardSnapshot, unregisterBoard2dPeer } from "../🔄️session-sync/🟦️.ts";
 import type { BoardCore2 } from "../💡️board-suggestions-and-events/🟦️.ts";
 
 // #region Board2dHost
 /** 🔁️ Creates the board session and keeps it in step with the scene lanes. */
 export function useBoardLifecycleAndSync(core: BoardCore2) {
   const windowInstanceId = useContext(WindowInstanceIdContext);
-  const { board2dHostShellScope, bootSyncedRef, cameraInteractionActiveRef, canvasRef, containerRef, readUtility, syncUtility, factory, hoverActiveRef, node, onPeerGestureEndedRef, peerRef, peerScope, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, publishBoardVitalsRef, publishHoverPaint, rawSessionRef, readContainerSize, recordSnapshotVerdict, scene, schedulerRef, sessionEpoch, sessionRef, setLocalSelectionJson, setSessionEpoch, setSessionError, vitalsPendingRef } = core;
+  const { setAnnotationFrame, setSnapshotProjection, syncBoardStyle, applyPendingSnapshotIfReady, cancelSnapshotFrame, discardPendingSnapshot, setSnapshotPending, board2dHostShellScope, boardStatusRef, bootSyncedRef, cameraInteractionActiveRef, canvasRef, containerRef, readUtility, syncUtility, factory, node, onPeerGestureEndedRef, peerRef, peerScope, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, publishBoardVitalsRef, syncGuestHover, rawSessionRef, readContainerSize, scene, schedulerRef, sessionEpoch, sessionRef, rememberGuestSelection, setSessionEpoch, setSessionError, vitalsPendingRef } = core;
 
   const activeUtility = readUtility();
+  const presenceRuntimeKey = usePresenceRuntimeKeyV1();
+  const [presentedViewport, setPresentedViewport] = useState<{ cameraJson: string; size: readonly [number, number] }>();
+  const needsViewport = Boolean(presenceRuntimeKey || scene?.toolRunTrace || presentedViewport);
+  const needsViewportRef = useRef(needsViewport);
+  needsViewportRef.current = needsViewport;
+
+  useEffect(() => {
+    if (needsViewport) schedulerRef.current?.invalidate();
+  }, [needsViewport]);
 
   //#region SessionLifecycle
   useLayoutEffect(() => {
+    setAnnotationFrame("");
+    setPresentedViewport(undefined);
+    setSnapshotProjection();
+    rememberGuestSelection("[]");
     const canvas = canvasRef.current;
     const container = containerRef.current;
     if (!canvas || !container) return undefined;
@@ -57,9 +71,18 @@ export function useBoardLifecycleAndSync(core: BoardCore2) {
         return;
       }
       owner = session;
+      let canvasSize: readonly [number, number] = [1, 1];
       const scheduler = createDemandFrameScheduler(() => {
         try {
           session.renderFrame();
+          setAnnotationFrame(session.annotationPaintStateJson?.() ?? "");
+          if (needsViewportRef.current) {
+            const cameraJson = session.cameraJson?.();
+            const size = canvasSize;
+            if (cameraJson !== undefined) setPresentedViewport(previous =>
+              previous?.cameraJson === cameraJson && previous.size[0] === size[0] && previous.size[1] === size[1] ? previous : { cameraJson, size },
+            );
+          }
         } catch (error) {
           fail(error);
           return;
@@ -76,6 +99,7 @@ export function useBoardLifecycleAndSync(core: BoardCore2) {
         const nextDpr = globalThis.devicePixelRatio || 1;
         const { w, h } = readContainerSize();
         session.setSize(w, h, nextDpr);
+        canvasSize = [w, h];
         scheduler.invalidate();
       };
 
@@ -120,6 +144,9 @@ export function useBoardLifecycleAndSync(core: BoardCore2) {
 
     return () => {
       disposed = true;
+      cancelSnapshotFrame();
+      pendingSnapshotSceneRef.current = null;
+      bootSyncedRef.current = false;
       resizeObserver?.disconnect();
       ownerScheduler?.dispose();
       unregisterBoard2dPeer(peerScope, node.controllerId, node.surfaceId, peer);
@@ -127,41 +154,32 @@ export function useBoardLifecycleAndSync(core: BoardCore2) {
       if (sessionRef.current === ownerHandle) sessionRef.current = null;
       if (!booting) release();
     };
-  }, [node.controllerId, node.surfaceId, readContainerSize, factory?.create, factory?.pluginId, factory?.appId, factory?.instanceId, peerScope, board2dHostShellScope]);
+  }, [node.controllerId, node.surfaceId, readContainerSize, factory?.create, factory?.pluginId, factory?.appId, factory?.instanceId, peerScope, board2dHostShellScope, Boolean(scene)]);
   //#endregion SessionLifecycle
+
+  useEffect(() => { if (!scene) setAnnotationFrame(""); }, [scene, setAnnotationFrame]);
 
   //#region SceneSync
   useEffect(() => {
-    if (!scene) return;
+    if (!scene) { discardPendingSnapshot(); return; }
+    cancelSnapshotFrame();
+    pendingSnapshotSceneRef.current = scene;
+    setSnapshotPending(shouldDeferBoardSnapshot(scene));
     const session = sessionRef.current;
     if (!session) return;
-    if (session.defersDescriptorSyncFromJs?.() || cameraInteractionActiveRef.current || boardPeerOwnsGesture(peerScope, node.controllerId, node.surfaceId)) {
-      pendingSnapshotSceneRef.current = scene;
-      return;
-    }
-    applyToSession(session, (s) => recordSnapshotVerdict(scene, applySnapshotToSession(s, scene)));
-    if (!bootSyncedRef.current) {
-      bootSyncedRef.current = true;
-      try {
-        session.drainEventsJson();
-      } catch {}
-    }
-  }, [peerScope, recordSnapshotVerdict, sessionEpoch, scene?.snapshotJson, node.controllerId, node.surfaceId]);
+    applyPendingSnapshotIfReady(session);
+  }, [applyPendingSnapshotIfReady, cancelSnapshotFrame, discardPendingSnapshot, sessionEpoch, scene?.snapshotJson]);
 
   useEffect(() => {
-    if (!scene) return;
-    applyToSession(sessionRef.current, (session) => session.setKindCatalogsJson(scene.glyphCatalogsJson));
-  }, [sessionEpoch, scene?.glyphCatalogsJson]);
-
-  useEffect(() => {
-    if (!scene) return;
-    applyToSession(sessionRef.current, (session) => session.setHandleLinkCompatJson?.(scene.placementCompatibilityJson));
-  }, [sessionEpoch, scene?.placementCompatibilityJson]);
+    const session = sessionRef.current;
+    if (!scene || !session || pendingSnapshotSceneRef.current || boardStatusRef.current.snapshotParsed !== true) return;
+    syncBoardStyle(session, scene);
+  }, [syncBoardStyle, sessionEpoch, scene?.glyphCatalogsJson, scene?.placementCompatibilityJson]);
 
   useEffect(() => {
     if (!scene) return;
     const session = sessionRef.current;
-    if (!session) return;
+    if (!session || pendingSnapshotSceneRef.current || boardStatusRef.current.snapshotParsed !== true) return;
     if (boardPeerOwnsGesture(peerScope, node.controllerId, node.surfaceId)) {
       pendingSelectionJsonRef.current = scene.selectionJson;
       return;
@@ -169,14 +187,14 @@ export function useBoardLifecycleAndSync(core: BoardCore2) {
     applyToSession(session, (s) => {
       if (s.setSelectionIdsJsonSilent) s.setSelectionIdsJsonSilent(scene.selectionJson);
       else s.setSelectionIdsJson(scene.selectionJson);
+      rememberGuestSelection(scene.selectionJson);
     });
-    setLocalSelectionJson(null);
-  }, [peerScope, sessionEpoch, scene?.selectionJson, node.controllerId, node.surfaceId]);
+  }, [peerScope, sessionEpoch, scene?.selectionJson, node.controllerId, node.surfaceId, rememberGuestSelection]);
 
   useEffect(() => {
     if (!scene) return;
     const session = sessionRef.current;
-    if (!session || session.defersDescriptorSyncFromJs?.() || cameraInteractionActiveRef.current) return;
+    if (!session || pendingSnapshotSceneRef.current || boardStatusRef.current.snapshotParsed !== true || session.defersDescriptorSyncFromJs?.() || cameraInteractionActiveRef.current) return;
     applyToSession(session, (s) => {
       const camera = parseBoardCamera(scene.cameraJson);
       if (!camera) return;
@@ -186,10 +204,10 @@ export function useBoardLifecycleAndSync(core: BoardCore2) {
   }, [sessionEpoch, scene?.cameraJson]);
 
   useEffect(() => {
-    if (!scene || hoverActiveRef.current) return;
-    publishHoverPaint(scene.hoveredId ?? null);
-    applyToSession(sessionRef.current, (session) => session.setHoveredIdSilent?.(scene.hoveredId ?? null));
-  }, [publishHoverPaint, sessionEpoch, scene?.hoveredId]);
+    const session = sessionRef.current;
+    if (!scene || !session || pendingSnapshotSceneRef.current || boardStatusRef.current.snapshotParsed !== true) return;
+    syncGuestHover(session, scene.hoveredId ?? null);
+  }, [syncGuestHover, sessionEpoch, scene?.hoveredId]);
 
   useEffect(() => {
     if (!scene) return;
@@ -197,7 +215,7 @@ export function useBoardLifecycleAndSync(core: BoardCore2) {
   }, [sessionEpoch, syncUtility, activeUtility]);
 
   useEffect(() => {
-    if (!scene) return;
+    if (!scene || pendingSnapshotSceneRef.current || boardStatusRef.current.snapshotParsed !== true) return;
     applyBoard2dHighlightedIds(sessionRef.current, scene);
   }, [sessionEpoch, scene?.highlightedIdsJson]);
 
@@ -281,6 +299,7 @@ export function useBoardLifecycleAndSync(core: BoardCore2) {
     true,
     board2dHostShellScope?.rootRef.current ?? undefined,
   );
+  return { presentedViewport, presenceRuntimeKey };
 }
 
 export type BoardCore3 = BoardCore2 & ReturnType<typeof useBoardLifecycleAndSync>;

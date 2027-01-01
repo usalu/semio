@@ -46,4 +46,10 @@ pub mod set_active_example;
 pub mod set_camera_zoom;
 #[path = "../📸️replace-document/🦀️.rs"]
 pub mod replace_document;
+#[path = "../🌐️set-snap-grid/🦀️.rs"]
+pub mod set_snap_grid;
+#[path = "../🧲️set-snap-objects/🦀️.rs"]
+pub mod set_snap_objects;
+#[path = "../📌️set-keep-tool-active/🦀️.rs"]
+pub mod set_keep_tool_active;
 //#endregion 🪢️TaxonomyMounts

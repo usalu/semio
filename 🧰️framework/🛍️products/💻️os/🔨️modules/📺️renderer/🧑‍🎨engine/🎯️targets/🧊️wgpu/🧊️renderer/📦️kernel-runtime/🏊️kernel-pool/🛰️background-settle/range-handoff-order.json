@@ -1,0 +1,8 @@
+[
+  {"name": "initial turn before command birth", "stage": "before", "captured": false},
+  {"name": "birth before window binding", "stage": "born", "captured": false},
+  {"name": "issued and window bound", "stage": "live", "captured": true},
+  {"name": "operation terminal", "stage": "terminal", "captured": false},
+  {"name": "window replaced", "stage": "window", "captured": false},
+  {"name": "activation retired", "stage": "retired", "captured": false}
+]

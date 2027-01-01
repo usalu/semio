@@ -265,6 +265,51 @@
    "admitted": [
     "inner"
    ]
+  },
+  {
+   "name": "a marked quiet request precedes the older ordinary head",
+   "availableMegabytes": 19900,
+   "marks": [
+    "quiet-request-x"
+   ],
+   "waiters": [
+    {
+     "id": "ordinary-head-x",
+     "megabytes": 5000,
+     "waitedSeconds": 3600
+    },
+    {
+     "id": "quiet-request-x",
+     "megabytes": 640,
+     "waitedSeconds": 5,
+     "quiet": true
+    }
+   ],
+   "admitted": [
+    "quiet-request-x"
+   ]
+  },
+  {
+   "name": "a newer marked quiet request waits behind the older marked head",
+   "availableMegabytes": 19900,
+   "marks": [
+    "ordinary-head-x",
+    "quiet-request-x"
+   ],
+   "waiters": [
+    {
+     "id": "ordinary-head-x",
+     "megabytes": 5000,
+     "waitedSeconds": 3600
+    },
+    {
+     "id": "quiet-request-x",
+     "megabytes": 640,
+     "waitedSeconds": 5,
+     "quiet": true
+    }
+   ],
+   "admitted": []
   }
  ]
 }

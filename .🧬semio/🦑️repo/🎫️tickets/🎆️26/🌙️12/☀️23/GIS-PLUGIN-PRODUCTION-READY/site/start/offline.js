@@ -2,6 +2,7 @@
 const FILES = new Set([]);
 const CACHE = "semio-gis-offline";
 const PAGE_NETWORK_WAIT_MS = 1500;
+const PAGE_BACKGROUND_REFRESH_MS = 15000;
 const MAX_PREVIOUS_ASSETS = 128;
 const VERSIONED_ASSET = /^\/assets\/(?:entry|chunk|asset)-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/;
 const TEMPORARY_FAILURES = new Set([500, 502, 503, 504]);
@@ -21,11 +22,38 @@ function own(url) {
 
 const mark = (response) => response?.headers.get("etag") ?? response?.headers.get("last-modified") ?? "";
 
-/** 📥️ Stores a full answer unless the same one is kept already. */
-async function keep(path, response) {
-  const cache = await caches.open(CACHE), known = await cache.match(path);
-  if (known && mark(known) && mark(known) === mark(response)) return void response.body?.cancel();
-  await cache.put(path, response);
+const writes = new Map();
+
+/** 📥️ Serializes writes while requests overlap and keeps the newest successful network copy. */
+function cacheWriter(path, prefetch = false) {
+  let state = writes.get(path);
+  if (!state) {
+    state = { users: 0, order: 0, committed: 0, tail: Promise.resolve() };
+    writes.set(path, state);
+  }
+  state.users += 1;
+  const order = ++state.order;
+  let pending;
+  return {
+    keep(response) {
+      pending = state.tail.then(async () => {
+        const cache = await caches.open(CACHE);
+        const known = await cache.match(path);
+        if (order < state.committed || (prefetch && known) || (known && mark(known) && mark(known) === mark(response))) {
+          void response.body?.cancel().catch(() => undefined);
+        } else {
+          await cache.put(path, response);
+        }
+        if (!prefetch) state.committed = Math.max(state.committed, order);
+      }).catch(() => undefined);
+      state.tail = pending;
+    },
+    async close() {
+      await pending;
+      state.users -= 1;
+      if (state.users === 0) writes.delete(path);
+    },
+  };
 }
 
 addEventListener("install", () => skipWaiting());
@@ -61,24 +89,33 @@ addEventListener("fetch", (event) => {
       const known = await readCached();
       if (known) return forMethod(known);
     }
+    const refresh = path?.endsWith("/") && !prefersNetwork ? new AbortController() : undefined;
+    let writeComplete;
     const network = (async () => {
-      let response, failure;
+      const writer = path && request.method === "GET" ? cacheWriter(path) : undefined;
       try {
-        response = await fetch(request);
-        if (path && request.method === "GET" && response.status === 200) {
-          event.waitUntil(keep(path, response.clone()).catch(() => undefined));
+        let response, failure;
+        try {
+          const signal = refresh && AbortSignal.any([request.signal, refresh.signal]);
+          response = await fetch(request, signal && { signal });
+          if (writer && response.status === 200) writer.keep(response.clone());
+          if (!TEMPORARY_FAILURES.has(response.status)) return response;
+        } catch (error) {
+          failure = error;
         }
-        if (!TEMPORARY_FAILURES.has(response.status)) return response;
-      } catch (error) {
-        failure = error;
+        const known = cachedPath && !cacheFirst && await readCached();
+        if (known) return forMethod(known);
+        if (response) return response;
+        if (!path) return new Response(null, { status: 404 });
+        throw failure;
+      } finally {
+        if (writer) {
+          writeComplete = writer.close();
+          event.waitUntil(writeComplete);
+        }
       }
-      const known = cachedPath && !cacheFirst && await readCached();
-      if (known) return forMethod(known);
-      if (response) return response;
-      if (!path) return new Response(null, { status: 404 });
-      throw failure;
     })();
-    if (!path?.endsWith("/") || prefersNetwork) return network;
+    if (!refresh) return network;
 
     let timer;
     const fallback = new Promise((resolve) => {
@@ -89,7 +126,15 @@ addEventListener("fetch", (event) => {
     });
     const first = Promise.race([network.then((response) => ({ response, cached: false })), fallback]);
     event.waitUntil(first.then(async ({ cached }) => {
-      if (cached) (await network).body?.cancel().catch(() => undefined);
+      if (!cached) return;
+      const deadline = setTimeout(() => refresh.abort(), PAGE_BACKGROUND_REFRESH_MS);
+      try {
+        const response = await network;
+        void response.body?.cancel().catch(() => undefined);
+        await writeComplete;
+      } finally {
+        clearTimeout(deadline);
+      }
     }).catch(() => undefined));
     try {
       return (await first).response;
@@ -107,7 +152,11 @@ function warm(cache, path) {
   const pending = (async () => {
     if (await cache.match(path)) return;
     const response = await fetch(path, { cache: "force-cache" });
-    if (response.status === 200 && !(await cache.match(path))) await cache.put(path, response);
+    if (response.status === 200) {
+      const writer = cacheWriter(path, true);
+      writer.keep(response);
+      await writer.close();
+    }
   })().catch(() => undefined).finally(() => warming.delete(path));
   warming.set(path, pending);
   return pending;

@@ -1,0 +1,7 @@
+case	expected
+valid_little_endian	accept
+short	reject
+long	reject
+different_job	reject
+restored	reject
+stale_slot	reject

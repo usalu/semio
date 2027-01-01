@@ -1,0 +1,61 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "rows"
+  ],
+  "properties": {
+    "source": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "edge",
+          "face",
+          "surface",
+          "curve",
+          "uv",
+          "y"
+        ],
+        "properties": {
+          "edge": {
+            "type": "integer"
+          },
+          "face": {
+            "type": "integer"
+          },
+          "surface": {
+            "type": "integer"
+          },
+          "curve": {
+            "type": "integer"
+          },
+          "uv": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer"
+            }
+          },
+          "y": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

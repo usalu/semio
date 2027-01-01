@@ -1,0 +1,7 @@
+# Upgrade browser path budget
+
+The candidate evidence runner now puts the uniquely named upgrade proof directly under ticket generated and passes that directory as the work parent. The upgrade producer uses mkdtemp to create a fresh short u- root, separates committed and current work as c and n, and uses p-en and p-de for browser profiles. The proof still uses a unique temporary name and atomic link publication. Cohort isolation and the existing retained evidence remain intact. No r05 selection or Pages checkout was changed.
+
+The language-neutral upgrade-path-budget.cases.json and SQLite-backed test create two independent roots, check disjoint cohorts and verify known Chromium descendants against the 256-unit NFD path budget. The maximum tested path on this checkout was 199 units. The test also checks the live runner wiring. Run 20261231T191952698Z-50092-rpvab9 passed 25 tests and 174 assertions across the budget, browser suite and upgrade helpers. After removal of an unused local variable, run 20261231T192019905Z-55955-sdmmni passed 23 tests and 163 assertions; its intended upgrade-wall test path was mistyped and did not run, while that unchanged file passed in the prior run.
+
+Browser suite identity after the changes is 458a4c7f2f06e9c079cc39887354c1144fc91f76b5795e792e832ce8ddf6fa45 across 89 files. A new browser proof must capture this suite; these lightweight tests do not establish the real candidate upgrade.

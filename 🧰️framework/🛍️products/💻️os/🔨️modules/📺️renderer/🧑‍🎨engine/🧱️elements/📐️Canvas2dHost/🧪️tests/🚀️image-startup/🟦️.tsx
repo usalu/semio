@@ -5,6 +5,7 @@ import { mat2d, vec2 } from "gl-matrix";
 import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 import fixture from "./🔣️.json";
+import transparentPriority from "./transparent-priority.json";
 
 it("mounts the real canvas pointer path before an image finishes decoding", async () => {
   let finish!: () => void;
@@ -59,7 +60,7 @@ it("starts viewport images before offscreen prefetch using painted bounds", asyn
   expect([...vec2.transformMat2d(vec2.create(), [20, 10], matrix)]).toEqual([995, 515]);
   const session = new JsonLayersCanvasSession(() => JSON.stringify(scene.layers), scene.camera, () => {});
   vi.spyOn(session, "renderFrame").mockImplementation(() => {});
-  const canvas = { getContext: () => ({}) } as unknown as HTMLCanvasElement;
+  const canvas = { getContext: () => ({}), closest: () => null } as unknown as HTMLCanvasElement;
   try {
     await session.attachCanvas(canvas, scene.width, scene.height, 1);
     expect(started).toEqual(scene.initial);
@@ -82,7 +83,7 @@ it("reprioritizes pending images after the camera moves", async () => {
   vi.spyOn(session, "renderFrame").mockImplementation(() => {});
   const classify = vi.spyOn(session as any, "onScreen");
   try {
-    await session.attachCanvas({ getContext: () => ({}) } as unknown as HTMLCanvasElement, 200, 100, 1);
+    await session.attachCanvas({ getContext: () => ({}), closest: () => null } as unknown as HTMLCanvasElement, 200, 100, 1);
     expect(started).toEqual(scene.initial);
     const initialClassifications = classify.mock.calls.length;
     session.updateCamera({ x: 1000, y: 0, zoom: 1 });
@@ -121,7 +122,7 @@ it("starts visible pattern fills and strokes before offscreen images and tiles",
   vi.spyOn(session, "renderFrame").mockImplementation(() => {});
   const measure = vi.spyOn(session as any, "effectContentBounds");
   try {
-    await session.attachCanvas({ getContext: () => ({}) } as unknown as HTMLCanvasElement, 200, 100, 1);
+    await session.attachCanvas({ getContext: () => ({}), closest: () => null } as unknown as HTMLCanvasElement, 200, 100, 1);
     expect(started).toEqual(scene.initial);
     expect(measure).toHaveBeenCalledTimes(2);
     session.updateCamera({ x: scene.remoteX, y: 0, zoom: 1 });
@@ -129,4 +130,31 @@ it("starts visible pattern fills and strokes before offscreen images and tiles",
     await vi.waitFor(() => expect(started.slice(4)).toEqual(scene.remaining));
     expect(measure).toHaveBeenCalledTimes(2);
   } finally { session.detachGpu(); vi.unstubAllGlobals(); }
+});
+
+it("prioritizes visible pattern paint over transparent pattern prefetch",async()=>{
+ const started:string[]=[],pending=new Map<string,()=>void>();
+ vi.stubGlobal("Image",class{src="";decoding="";decode(){started.push(this.src);return new Promise<void>(resolve=>pending.set(this.src,resolve));}removeAttribute(){}});
+ const source=(asset:string,opacity:number)=>({kind:"pattern",asset,width:2,height:2,transform:[1,0,0,1,0,0],opacity});
+ const segments=[{kind:"move",to:[0,0]},{kind:"line",to:[10,0]},{kind:"line",to:[10,10]},{kind:"close"}];
+ const layers=[...transparentPriority.background.map((asset,index)=>index%2?{segments,stroke:{width:2,paint:source(asset,transparentPriority.mutedOpacity)}}:{segments,fill:source(asset,transparentPriority.mutedOpacity)}),{segments,fill:source(transparentPriority.visible,transparentPriority.mutedOpacity)},{segments,fill:source(transparentPriority.visible,transparentPriority.visibleOpacity)}];
+ const lane=[...transparentPriority.background,transparentPriority.visible].map(asset=>[asset,asset]);
+ const session=new JsonLayersCanvasSession(()=>JSON.stringify(layers),{x:0,y:0,zoom:1},()=>{},undefined,undefined,undefined,undefined,undefined,()=>JSON.stringify(lane));
+ vi.spyOn(session,"renderFrame").mockImplementation(()=>{});
+ try{await session.attachCanvas({getContext:()=>({}),closest:()=>null} as unknown as HTMLCanvasElement,100,100,1);expect(started).toEqual(transparentPriority.initial);pending.get(transparentPriority.visible)!();await vi.waitFor(()=>expect(started[4]).toBe(transparentPriority.afterOne));}
+ finally{session.detachGpu();for(const resolve of pending.values())resolve();vi.unstubAllGlobals();}
+});
+
+it("promotes a transparent tile when its stroke becomes visible",async()=>{
+ const started:string[]=[],cancelled:string[]=[],pending=new Map<string,()=>void>();
+ vi.stubGlobal("Image",class{src="";decoding="";decode(){started.push(this.src);return new Promise<void>(resolve=>pending.set(this.src,resolve));}removeAttribute(){cancelled.push(this.src);}});
+ const source=(asset:string,opacity:number)=>({kind:"pattern",asset,width:2,height:2,transform:[1,0,0,1,0,0],opacity});
+ const segments=[{kind:"move",to:[0,0]},{kind:"line",to:[10,0]},{kind:"line",to:[10,10]},{kind:"close"}];
+ const layers=transparentPriority.background.map(asset=>({segments,stroke:{width:2,paint:source(asset,transparentPriority.mutedOpacity)}}));
+ layers.push({segments,stroke:{width:2,paint:source(transparentPriority.visible,transparentPriority.visibleOpacity)}});
+ const lane=[...transparentPriority.background,transparentPriority.visible].map(asset=>[asset,asset]);
+ const session=new JsonLayersCanvasSession(()=>JSON.stringify(layers),{x:0,y:0,zoom:1},()=>{},undefined,undefined,undefined,undefined,undefined,()=>JSON.stringify(lane));
+ vi.spyOn(session,"renderFrame").mockImplementation(()=>{});
+ try{await session.attachCanvas({getContext:()=>({}),closest:()=>null} as unknown as HTMLCanvasElement,100,100,1);expect(started).toEqual(transparentPriority.initial);layers[3]!.stroke.paint.opacity=transparentPriority.visibleOpacity;session.syncLayersJson();expect(started[4]).toBe(transparentPriority.afterOne);expect(cancelled).toHaveLength(1);}
+ finally{session.detachGpu();for(const resolve of pending.values())resolve();vi.unstubAllGlobals();}
 });

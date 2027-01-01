@@ -443,6 +443,21 @@ pub fn plan_section(&self,source:&str,origin:Vec3,normal:Vec3)->Result<brep_engi
     self.kernel().try_lock().map_err(|_|ownership_busy())?.plan_section(source,origin,normal)
 }
 
+/// 🛡️ Proves strict separation only for two currently claimed original solids within the lookup ceiling.
+pub fn exact_solids_disjoint(&self, a: &str, b: &str, maximum_depth: usize) -> Result<bool, ValueError> {
+    if a.len() > 256 || b.len() > 256 || self.is_closed() { return Ok(false); }
+    let claims = self.state.claims.try_lock().map_err(|_| ownership_busy())?;
+    let Some(own) = claims.get(&self.state.authority) else { return Ok(false); };
+    let depth = claims.next_contains_depth_demand(&self.state.authority)?
+        .checked_add(own.handles.next_contains_depth_demand(a)?.max(own.handles.next_contains_depth_demand(b)?))
+        .ok_or_else(|| ValueError::invariant("disjoint claim depth overflow"))?;
+    if depth > maximum_depth || !own.contains(a) || !own.contains(b) || self.is_closed() { return Ok(false); }
+    let kernel = self.kernel().try_lock().map_err(|_| ownership_busy())?;
+    let depths = (kernel.analytic_bounds_depth(a), kernel.analytic_bounds_depth(b));
+    if !matches!(depths, (Ok(x), Ok(y)) if x <= maximum_depth && y <= maximum_depth) { return Ok(false); }
+    Ok(kernel.exact_solids_disjoint(a, b))
+}
+
 /// 🎟️ Quotes original native reads for the analytic bounding interval.
 pub fn analytic_bounds_depth(&self, handle: &str) -> Result<usize, ValueError> {
     self.with_original_geometry_query(|kernel| kernel.analytic_bounds_depth(handle))
@@ -1691,16 +1706,33 @@ pub fn export_solid_json(&self, handles: &[String], format: &str, deflection: f6
         Err(error) => pack_json::to_string(&pack_json::object([("error".to_string(), pack_json::Value::String(error.to_string()))])),
     }
 }
-/// 📥️ Admits a bounded exact GLB and records only its newly constructed solid under this authority.
-pub fn import_exact_glb(&self, bytes: &[u8]) -> Result<String, BrepModuleError> {
+/// 📥️ Admits an exact original and records only its newly constructed solid under this authority.
+fn import_exact(&self, bytes: &[u8], import: impl FnOnce(&mut Brep, &[u8]) -> Result<GeometryHandle, brep_engine::BrepError>) -> Result<String, BrepModuleError> {
     let mut claims = self.state.claims.try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
     if self.is_closed() { return Err(BrepModuleError::InvalidArgs("geometry.session-closed".into())); }
     let mut kernel = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-    let handle = kernel.import_recognized_solid_glb_sync(bytes).map_err(BrepModuleError::from)?.0;
+    let handle = import(&mut kernel, bytes).map_err(BrepModuleError::from)?.0;
     claims.entry(self.state.authority).or_default().extend([handle.clone()]);
     CREATED.with_borrow_mut(|created| if let Some(created) = created { created.push(handle.clone()); });
     self.claims_changed();
     Ok(handle)
+}
+/// 📎️ Admits a bounded exact GLB under this authority.
+pub fn import_exact_glb(&self, bytes: &[u8]) -> Result<String, BrepModuleError> {
+    self.import_exact(bytes, |kernel, bytes| kernel.import_recognized_solid_glb_sync(bytes))
+}
+/// 🧬️ Admits bounded canonical topology bytes under this authority.
+pub fn import_exact_topology(&self, bytes: &[u8]) -> Result<String, BrepModuleError> {
+    self.import_exact(bytes, |kernel, bytes| kernel.import_recognized_solid_sync(bytes))
+}
+/// 📦️ Admits a canonical box only when the original Pack and exchange topology independently match.
+pub fn import_exact_topology_with_source(&self, topology: &[u8], source: &[u8]) -> Result<String, BrepModuleError> {
+    use semio_s_artifact_stdio_semio_brep_schema::schema::canonical_source::canonical_box_source_matches_topology;
+    if self.is_closed() { return Err(BrepModuleError::InvalidArgs("geometry.session-closed".into())); }
+    if !canonical_box_source_matches_topology(source, topology) {
+        return Err(BrepModuleError::InvalidArgs("geometry.exact-topology-source-mismatch".into()));
+    }
+    self.import_exact(topology, |kernel, bytes| kernel.import_recognized_box_sync(bytes))
 }
 pub fn import_solid_json(&self, format: &str, data: &str, tolerance: f64) -> String {
     let mut claims = self.state.claims.try_lock().expect("geometry claims");

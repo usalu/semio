@@ -1,0 +1,20 @@
+{
+  "listed": "DEBUG_OUTPUT_DIR",
+  "crates": ["pathmacro", "pathuser"],
+  "cases": [
+    {"case": "listed-empty", "name": "DEBUG_OUTPUT_DIR", "writes": false, "environment": {}, "shared": true},
+    {"case": "listed-written", "name": "DEBUG_OUTPUT_DIR", "writes": true, "environment": {}, "shared": false},
+    {"case": "listed-debugging", "name": "DEBUG_OUTPUT_DIR", "writes": false, "environment": {"WIT_BINDGEN_DEBUG": "1"}, "shared": false},
+    {"case": "other-name", "name": "OTHER_OUTPUT_DIR", "writes": false, "environment": {}, "shared": false}
+  ],
+  "honesty": [
+    {"lane": "a", "change": "nothing is stored yet", "adds": 1, "file": "abc", "environment": {}, "prints": "4", "macro": "miss", "user": "miss"},
+    {"lane": "b", "change": "nothing", "adds": 1, "file": "abc", "environment": {}, "prints": "4", "macro": "hit", "user": "hit"},
+    {"lane": "c", "change": "a file the macro reads", "adds": 1, "file": "abcdef", "environment": {}, "prints": "7", "macro": "hit", "user": "miss"},
+    {"lane": "d", "change": "an environment variable the expansion asks for", "adds": 1, "file": "abc", "environment": {"PATHMACRO_ASKED": "xx"}, "prints": "6", "macro": "hit", "user": "miss"},
+    {"lane": "e", "change": "the value of that variable", "adds": 1, "file": "abc", "environment": {"PATHMACRO_ASKED": "xxx"}, "prints": "7", "macro": "hit", "user": "miss"},
+    {"lane": "f", "change": "the macro itself", "adds": 10, "file": "abc", "environment": {}, "prints": "13", "macro": "miss", "user": "miss"},
+    {"lane": "g", "change": "the macro is debugged", "adds": 1, "file": "abc", "environment": {"WIT_BINDGEN_DEBUG": "1"}, "prints": "7000", "macro": "miss", "user": "miss"},
+    {"lane": "h", "change": "back to the beginning", "adds": 1, "file": "abc", "environment": {}, "prints": "4", "macro": "hit", "user": "hit"}
+  ]
+}

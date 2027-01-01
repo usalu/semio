@@ -31,6 +31,8 @@ async function snapshot(page: Page, world: ReturnType<Page["locator"]>) {
 try {
   for (const route of ["block3d", "block5d"]) {
     const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.setDefaultNavigationTimeout(45000);
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.addInitScript(installMeshReadProbe, name);
@@ -58,11 +60,32 @@ try {
       await command.waitFor({ state: "visible", timeout: 15000 });
       assert.equal(await command.getAttribute("role"), "option");
       assert.equal(await command.getAttribute("aria-label"), "Netz importieren…");
-      const chooser = page.waitForEvent("filechooser", { timeout: 20000 });
-      await page.keyboard.press("ArrowDown");
-      await page.keyboard.press("Enter");
-      await (await chooser).setFiles({ name, mimeType: "text/plain", buffer: input });
-      await page.waitForFunction(() => window.__meshReadProbe.pending, undefined, { timeout: 10000 });
+      const optionId = await command.getAttribute("id");
+      assert.ok(optionId, "The import option must have a stable accessible ID");
+      await search.focus();
+      for (let moves = 0; moves < 12 && await search.getAttribute("aria-activedescendant") !== optionId; moves += 1) {
+        await search.press("ArrowDown");
+      }
+      const activeId = await search.getAttribute("aria-activedescendant");
+      assert.equal(activeId, optionId, "Keyboard navigation must select the exact mesh import option");
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser", { timeout: 20000 }),
+        search.press("Enter"),
+      ]).catch(async error => {
+        const open = await page.getByRole("dialog").locator("button").allTextContents();
+        console.log(JSON.stringify({ route, stage: "german-import-activation", activeId, optionId, open, errors }));
+        throw error;
+      });
+      await chooser.setFiles({ name, mimeType: "text/plain", buffer: input });
+      await page.waitForFunction(() => window.__meshReadProbe.pending, undefined, { timeout: 10000 }).catch(async error => {
+        const probe = await page.evaluate(() => {
+          const { armed, count, observed, pending } = window.__meshReadProbe;
+          return { armed, count, observed, pending };
+        });
+        const status = await page.getByRole("alert").allTextContents();
+        console.log(JSON.stringify({ route, stage: "german-import-read", probe, status, errors }));
+        throw error;
+      });
       const row = page.locator("[data-semio-task-manager-lane=\"documentTransfer\"]").filter({ hasText: name });
       const progress = row.locator("[data-semio-task-manager-progress]");
       await progress.waitFor({ state: "visible" });

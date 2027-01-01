@@ -1,4 +1,5 @@
 import{test,expect}from"bun:test";
+import{Database}from"bun:sqlite";
 import{spawnSync}from"node:child_process";
 import Ajv from"ajv";
 import{admitCargoSourceBoundariesV1,mergeCargoCfgFeaturesV1}from"../../🟦️.ts";
@@ -29,4 +30,25 @@ test("analysed Source is shared per cfg and never across cfg",async()=>{
  const{source,inner,withFlag,withoutFlag}=corpus.analysis,files=new Map([["src/lib.rs",source],["src/inner.rs",inner]]),read=async(path:string)=>{const text=[...files].find(([name])=>path.replaceAll("\\","/").endsWith(name))?.[1];return text===undefined?null:new TextEncoder().encode(text);},analysis=createRustSourceAnalysisV1(),run=(cfg:string[],memo?:ReturnType<typeof createRustSourceAnalysisV1>)=>readRustSourceClosureV1(["/repo/src/lib.rs"],"/repo",cfg,read,undefined,memo);
  expect((await run(["flag"],analysis)).length).toBe(withFlag);expect((await run([],analysis)).length).toBe(withoutFlag);expect((await run(["flag"],analysis)).length).toBe(withFlag);expect((await run([],analysis)).length).toBe(withoutFlag);
  expect(await run(["flag"],analysis)).toEqual(await run(["flag"]));
+});
+
+test("the source analysis memo stays within its character capacity after replacement", () => {
+  const { maximumCharacters, admissions } = corpus.memo;
+  const memo = createRustSourceAnalysisV1(maximumCharacters);
+  using oracle = new Database(":memory:");
+  oracle.run("create table selected (digest text primary key, source text)");
+  const occupied = oracle.query<{ count: number }, [string]>("select coalesce(sum(length(source)), 0) as count from selected where digest != ?");
+  const candidate = oracle.query("insert or replace into selected values (?, ?)");
+  const names = [...new Set(admissions.map(row => row.digest))];
+  for (const { digest, source, expected } of admissions) {
+    if (source.length <= maximumCharacters) {
+      if (occupied.get(digest)!.count + source.length > maximumCharacters) oracle.run("delete from selected");
+      candidate.run(digest, source);
+    }
+    memo.remember(digest, "release", { text: source, references: [], outputs: [] });
+    const actual = names.filter(name => memo.selected(name, "release") !== undefined);
+    const reference = oracle.query<{ digest: string }, []>("select digest from selected order by digest").all().map(row => row.digest);
+    expect(reference).toEqual(expected);
+    expect(actual).toEqual(reference);
+  }
 });

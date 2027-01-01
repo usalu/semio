@@ -20,7 +20,8 @@
     {
       "id": "ab",
       "source": "a@out",
-      "target": "b@in"
+      "target": "b@in",
+      "label": "Feed line"
     },
     {
       "id": "bc",

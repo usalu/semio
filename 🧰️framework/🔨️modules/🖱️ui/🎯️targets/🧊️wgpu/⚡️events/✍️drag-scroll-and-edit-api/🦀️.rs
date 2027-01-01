@@ -213,7 +213,10 @@ impl EventRouter {
         let Some(text) = editable_value(&node.spec.0) else { return };
         let caret = text.len();
         node.state.edit = Some(EditState { text, caret, anchor: caret, composition: None, scroll_x: 0.0 });
-        node.state.submitted_edit = false;
+        node.state.submitted_edit = matches!(&node.spec.0, UiNode::Input(input) if input.commit.as_deref() == Some(ui_contract::UI_EXPECTED_VALUE_COMMIT));
+        node.state.expected_edit_value = None;
+        node.state.expected_submitted_value = None;
+        semio_ui_wgpu_events_commit::capture_expected_edit_value(node);
         node.state.number_refusal = None;
         tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
     }
@@ -223,7 +226,7 @@ impl EventRouter {
     pub(super) fn write_edit_buffer(&mut self, tree: &mut UiTree, id: NodeId, text: &str) {
         if let Some(node) = tree.node_mut(id) {
             let caret = text.len();
-            if node.state.edit.as_ref().is_none_or(|edit| edit.text != text) { node.state.submitted_edit = false; }
+            if node.state.edit.as_ref().is_none_or(|edit| edit.text != text) { semio_ui_wgpu_events_commit::capture_expected_edit_value(node); node.state.submitted_edit = false; }
             node.state.edit = Some(EditState { text: text.to_string(), caret, anchor: caret, composition: None, scroll_x: 0.0 });
         }
         self.normalize_stepper_edit(tree, id);
@@ -380,7 +383,7 @@ impl EventRouter {
         let (start, end) = selection_bounds(edit.anchor, edit.caret);
         let changed = edit.text.get(start..end) != Some(replacement);
         insert_at_caret(edit, replacement);
-        if changed { node.state.submitted_edit = false; }
+        if changed { semio_ui_wgpu_events_commit::capture_expected_edit_value(node); node.state.submitted_edit = false; }
         self.normalize_stepper_edit(tree, id);
         tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
         self.push_buffer_change(tree, &mut out);
@@ -413,8 +416,9 @@ impl EventRouter {
                 node.state.composition_cursor = None;
                 let (start, end) = selection_bounds(edit.anchor, edit.caret);
                 let text = admitted_insertion(edit, text, max_length);
-                if edit.text.get(start..end) != Some(text) { node.state.submitted_edit = false; }
+                let changed = edit.text.get(start..end) != Some(text);
                 insert_at_caret(edit, text);
+                if changed { semio_ui_wgpu_events_commit::capture_expected_edit_value(node); node.state.submitted_edit = false; }
                 true
             }
             ImeEvent::Cancel => {
@@ -529,18 +533,20 @@ impl EventRouter {
                 Some(None) => return out,
                 _ => {}
             }
-            let fired = tree.node(id).filter(|node| commits_on_blur(&node.spec.0)).and_then(|node| node.state.edit.as_ref().and_then(|edit| edit_commit_action(node, &edit.text)));
+            let fired = tree.node(id).filter(|node| commits_on_blur(&node.spec.0) && !(node.state.submitted_edit && matches!(&node.spec.0, UiNode::Input(input) if input.commit.as_deref() == Some(ui_contract::UI_EXPECTED_VALUE_COMMIT)))).and_then(|node| node.state.edit.as_ref().and_then(|edit| edit_commit_action(node, &edit.text)));
             if let Some(node) = tree.node_mut(id) {
                 let refusal = edit_refusal(node);
                 node.state.number_refusal = refusal;
             }
             tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
             if let Some(fired) = fired {
+                let expected_submission = tree.node(id).filter(|node| matches!(&node.spec.0, UiNode::Input(input) if input.commit.as_deref() == Some(ui_contract::UI_EXPECTED_VALUE_COMMIT))).and_then(|_| fired.input.as_ref()?.get("value").cloned());
                 let before = out.len();
                 self.push_app_command(tree, id, fired, &mut out);
                 if out.len() > before {
                     if let Some(node) = tree.node_mut(id) {
                         node.state.submitted_edit = node.state.edit.is_some();
+                        node.state.expected_submitted_value = expected_submission;
                     }
                 }
             }
@@ -687,7 +693,7 @@ impl EventRouter {
             _ => return out,
         }
         if mutated {
-            if witness_changed { if let Some(node) = tree.node_mut(id) { node.state.submitted_edit = false; } }
+            if witness_changed { if let Some(node) = tree.node_mut(id) { semio_ui_wgpu_events_commit::capture_expected_edit_value(node); node.state.submitted_edit = false; } }
             self.normalize_stepper_edit(tree, id);
         }
         tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);

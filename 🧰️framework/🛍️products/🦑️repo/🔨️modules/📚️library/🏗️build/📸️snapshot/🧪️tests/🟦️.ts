@@ -19,9 +19,11 @@ import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import digestCases from "./🔣️digest.json" with {type:"json"};
 import executeModes from "./execute-modes.json" with {type:"json"};
 import preparationCases from "./preparation.json" with {type:"json"};
+import progressResume from "./🔣️progress-resume.json" with {type:"json"};
 import cargoInputs from "../⏩️advance/🧪️tests/🔣️cargo-inputs.json" with {type:"json"};
 import {landLinkWorkspaceV1} from "../../🚉️land/🪟️overlay/🟦️.ts";
 import {readSnapshotPolicyV1,snapshotCaptureV1,snapshotDigestV1,snapshotDueV1,snapshotEnumerateV1,snapshotNoticesV1,snapshotObservedFilesV1,snapshotReceiptOfV1,snapshotRunV1,validateSnapshotReceiptV1} from "../🟦️.ts";
+import {snapshotLeaseTakeV1} from "../🔒️lease/🟦️.ts";
 import {snapshotPruneV1,snapshotBaseV1,snapshotMachineStateUnindexedV1,snapshotTakeLaneV1} from "../🪨️lane-store/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
@@ -115,6 +117,37 @@ test("a refresh of the same lane copies only what changed and removes what is go
  expect([changed.copied,changed.removed]).toEqual([2,1]);
  expect(existsSync(join(changed.snapshotRoot,"🧰️framework/a/y.ts"))).toBe(false);
  expect(read(changed.snapshotRoot,"🧰️framework/a/x.ts")).toBe("export const x=9;\n");
+}));
+
+for(const row of progressResume.cases)test(`keeps each completed source copy recoverable when interrupted ${row.name}`,scratch(async directory=>{
+ const root=live(directory),options=ports(directory),request={root,lane:"resume"};
+ const progress=join(options.base,request.lane+".progress.jsonl"),manifest=join(options.base,request.lane+".manifest.json");
+ const journal=():string[]=>existsSync(progress)?readFileSync(progress,"utf8").trim().split("\n").filter(Boolean).map(line=>JSON.parse(line)[0]):[];
+ const suffix=readSnapshotPolicyV1().storage.lockSuffix,lock=join(options.base,request.lane+suffix);
+ const release=await snapshotLeaseTakeV1(options.base,request.lane,suffix);
+ expect(release).toBeDefined();
+ try{
+  const completed:string[]=[];
+  await expect(snapshotCaptureV1(request,{...options,afterCopy(path){
+   if(completed.length+1===row.interruptAt){
+    expect(readdirSync(lock).some(name=>name.startsWith("entries-")&&existsSync(join(lock,name,"capture.db")))).toBe(true);
+    expect(journal()).toEqual(completed);
+    expect(existsSync(progress)).toBe(row.recorded>0);
+    throw Error("interrupt source capture");
+   }
+   completed.push(path);
+  }})).rejects.toThrow("interrupt source capture");
+  expect(readdirSync(lock).filter(name=>name.startsWith("entries-"))).toEqual([]);
+  expect(JSON.parse(readFileSync(manifest,"utf8")).open).toBe(true);
+  expect(journal()).toEqual(completed);
+  if(completed[0])write(root,completed[0],"edited across the interruption");
+  const resumed=await snapshotCaptureV1(request,options);
+  expect(resumed.consistent).toBe(true);
+  expect(resumed.copied).toBe(row.expectedCopies);
+  expect(resumed.digest).toBe(oracle(root,progressResume.paths));
+  expect(existsSync(progress)).toBe(false);
+  expect(readdirSync(lock).filter(name=>name.startsWith("entries-"))).toEqual([]);
+ }finally{release?.();}
 }));
 
 test("a local-only capture restores an unchanged file missing from its prior physical cut",scratch(async directory=>{

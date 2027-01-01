@@ -4,7 +4,7 @@ use crate::standards::v1::subsets::any::schema::rule::{Rule, RuleEndpoint, RuleM
 use semio_s_trinity_rewriting_expression::{parse, print};
 
 fn readable(text: &str) -> String {
-    parse(text).map_or_else(|_| text.to_owned(), |expression| print(&expression))
+    parse(text).ok().and_then(|expression| print(&expression).ok()).unwrap_or_else(|| text.to_owned())
 }
 
 fn node_text(rule: &Rule, var: &str, bare: bool) -> String {

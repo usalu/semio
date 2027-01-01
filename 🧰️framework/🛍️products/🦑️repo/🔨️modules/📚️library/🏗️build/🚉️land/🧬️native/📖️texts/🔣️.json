@@ -6,6 +6,8 @@
   "de"
  ],
  "messages": {
+  "scan-start": {"en":"Checking native source closure for {stage}","de":"Prüfe nativen Quellabschluss für {stage}"},
+  "scan-done": {"en":"Native source closure check finished for {stage}","de":"Prüfung des nativen Quellabschlusses für {stage} abgeschlossen"},
   "stale": {
    "en": "{count} file(s) of this landing are built into the native repo program: {files}. The installed repo is out of date afterwards.",
    "de": "{count} Datei(en) dieser Landung werden in das native Programm repo eingebaut: {files}. Die installierte repo ist danach veraltet."

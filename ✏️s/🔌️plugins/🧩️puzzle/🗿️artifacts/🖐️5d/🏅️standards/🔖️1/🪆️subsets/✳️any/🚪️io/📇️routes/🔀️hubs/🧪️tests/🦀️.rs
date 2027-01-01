@@ -101,8 +101,15 @@ async fn a_block_becomes_a_catalog_and_returns_its_kind() {
         id: "gallery-piece".into(),
         part_kind: Some(block.part_kind.id.clone()),
         anchor: Puzzle5dPartAnchor::Fixed,
+        grips: vec![semio_framework_pack_json::from_json_str(
+            &fixture["placement"]["editedGrip"].to_string(),
+            semio_framework_pack_json::JsonMemberPolicy::Reject,
+        ).unwrap()],
         ..Default::default()
     });
     let plotted = assembly(&puzzle, &mut || Ok(())).unwrap();
     assert_eq!(plotted.pieces[0].mesh, "/mesh/🧊️capsule_J.glb");
+    let (after_placement, _): (Block5dSnapshot, _) = run(NATIVE, BLOCK, &puzzle).await;
+    assert_eq!(after_placement.grips, block.grips);
+    assert_eq!(after_placement.grip_kinds, block.grip_kinds);
 }

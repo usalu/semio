@@ -2,6 +2,16 @@
   "schema": "semio.os.channel-version-consumers/v1",
   "consumers": [
     {
+      "path": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/🚦️gate/🧊️frozen/🧪️tests/🟦️.test.ts",
+      "occurrences": 1
+    },
+    {
+      "path": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/🚦️gate/🧊️frozen/🧪️tests/🧫️fixtures/🔣️.json",
+      "occurrences": 16,
+      "hostileValues": [30, 31],
+      "hostileOccurrences": 7
+    },
+    {
       "path": "🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/📦️catalog-package/🔣️.json",
       "occurrences": 1
     },
@@ -12,7 +22,8 @@
     },
     {
       "path": "🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts",
-      "occurrences": 1
+      "occurrences": 1,
+      "importedVersion": "BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION"
     },
     {
       "path": "🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🧬️publication-receipt.schema.json",
@@ -20,7 +31,8 @@
     },
     {
       "path": "🔨️modules/📇️directory/🧬️schema/📂️document-open/🟦️.ts",
-      "occurrences": 1
+      "occurrences": 1,
+      "importedVersion": "DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1"
     },
     {
       "path": "🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts",

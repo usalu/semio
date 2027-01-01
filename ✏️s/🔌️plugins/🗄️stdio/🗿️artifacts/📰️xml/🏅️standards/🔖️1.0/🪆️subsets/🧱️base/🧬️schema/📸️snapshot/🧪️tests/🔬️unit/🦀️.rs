@@ -193,3 +193,20 @@ fn real_svg_xlink_href_survives_decode_encode_decode() {
     assert!(escaped_newlines >= 95, "re-encode must re-escape every decoded newline as &#10;, found {escaped_newlines}");
 }
 //#endregion 🔖️RealFixtureRoundTrip
+
+#[test]
+fn neutral_depth_limit_refuses_before_descending() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/📏️depth.json")).unwrap();
+    let limit = fixture["limit"].as_u64().unwrap() as usize;
+    for case in fixture["cases"].as_array().unwrap() {
+        let depth = case["depth"].as_u64().unwrap() as usize;
+        let source = format!("<svg>{}{}{}</svg>", fixture["open"].as_str().unwrap().repeat(depth - 1), fixture["content"].as_str().unwrap(), fixture["close"].as_str().unwrap().repeat(depth - 1));
+        let actual = xml_document_from_text_with_max_depth(&source, limit);
+        if depth == limit + 1 { assert!(xml_document_from_text(&source).is_ok()); }
+        assert_eq!(actual.is_ok(), case["admitted"].as_bool().unwrap(), "{}", case["name"]);
+        if actual.is_err() { assert_eq!(actual.unwrap_err(), "XML element depth exceeds limit"); }
+    }
+    assert_eq!(xml_document_from_text_with_max_depth("<svg/>", 0).unwrap_err(), "XML element depth exceeds limit");
+    let malformed = format!("<svg>{}<unfinished", "<g>".repeat(limit - 1));
+    assert_eq!(xml_document_from_text_with_max_depth(&malformed, limit).unwrap_err(), "XML element depth exceeds limit");
+}

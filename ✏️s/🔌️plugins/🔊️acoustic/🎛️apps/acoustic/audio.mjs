@@ -261,7 +261,15 @@ export async function renderImpulseResponse(pair, bands, { heading = 0, mode = "
   }
 }
 
-export async function exportImpulseResponse(pair, bands, options) {
+export async function exportImpulseResponse(pair, bands, options = {}) {
+  options.signal?.throwIfAborted();
+  if (options.mode === "dry") {
+    const sampleRate = options.sampleRate ?? 48000;
+    if (!Number.isInteger(sampleRate) || sampleRate < 8000 || sampleRate > 192000) throw new RangeError("Invalid sample rate.");
+    const impulse = new Float32Array(Math.ceil(sampleRate * 0.02));
+    impulse[0] = 1;
+    return encodeWave({ length: impulse.length, sampleRate, getChannelData: () => impulse });
+  }
   return encodeWave(await renderImpulseResponse(pair, bands, options));
 }
 
@@ -281,6 +289,7 @@ export function createAudioPlayer({ onEnded, onError } = {}) {
   let timer;
   let endTimer;
   let rendering = false;
+  let responseController;
   let playing = false;
   let disposed = false;
   let revision = 0;
@@ -347,6 +356,7 @@ export function createAudioPlayer({ onEnded, onError } = {}) {
   function stop() {
     revision += 1;
     requestId += 1;
+    responseController?.abort();
     playing = false;
     gateHeld = false;
     if (mixGate) mixGate.gain.setValueAtTime(1, context.currentTime);
@@ -420,9 +430,15 @@ export function createAudioPlayer({ onEnded, onError } = {}) {
     output = { feed, node, gain: fade };
   }
 
-  function response(pair, bands, { heading, mode }) {
+  async function response(pair, bands, { heading, mode }) {
     if (mode === "dry" || (Array.isArray(pair) && !pair.length)) return null;
-    return queueImpulse(pair, bands, { heading, mode, sampleRate: context.sampleRate });
+    const controller = new AbortController();
+    responseController = controller;
+    try {
+      return await renderImpulseResponse(pair, bands, { heading, mode, sampleRate: context.sampleRate, signal: controller.signal });
+    } finally {
+      if (responseController === controller) responseController = undefined;
+    }
   }
 
   async function flush() {
@@ -461,7 +477,7 @@ export function createAudioPlayer({ onEnded, onError } = {}) {
       }
     } finally {
       rendering = false;
-      if (pending) timer = setTimeout(flush, updateInterval);
+      if (source && pending) timer = setTimeout(flush, updateInterval);
     }
   }
 
@@ -474,6 +490,7 @@ export function createAudioPlayer({ onEnded, onError } = {}) {
       mixGate.gain.setValueAtTime(0, context.currentTime);
     }
     scheduled = pending = { id: ++requestId, pair, bands, heading, mode };
+    responseController?.abort();
     clearTimeout(timer);
     if (source && !rendering) timer = setTimeout(flush, updateInterval);
   }
@@ -485,13 +502,23 @@ export function createAudioPlayer({ onEnded, onError } = {}) {
       const audio = open();
       playing = true;
       setVolume(volume);
-      gateHeld = mode !== "dry" && Array.isArray(pair) && !pair.length;
-      mixGate.gain.setValueAtTime(gateHeld ? 0 : 1, audio.currentTime);
       scheduled = { pair, bands, heading, mode };
       await audio.resume();
-      if (current !== revision) return false;
-      const initial = await response(pair, bands, { heading, mode });
-      if (current !== revision) return false;
+      let initial, request;
+      for (;;) {
+        if (current !== revision) return false;
+        request = scheduled;
+        try {
+          initial = await response(request.pair, request.bands, request);
+        } catch (error) {
+          if (request === scheduled) throw error;
+          continue;
+        }
+        if (request === scheduled) break;
+      }
+      pending = undefined;
+      gateHeld = request.mode !== "dry" && Array.isArray(request.pair) && !request.pair.length;
+      mixGate.gain.setValueAtTime(gateHeld ? 0 : 1, audio.currentTime);
       source = audio.createBufferSource();
       source.buffer = buffer ?? signalBuffer(audio, signal);
       source.loop = loop;

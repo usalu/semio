@@ -68,6 +68,18 @@
       "holders": 2,
       "afterOneRetired": "one-live",
       "afterAllRetired": "none"
+    },
+    {
+      "name": "preview-reopen-bounded",
+      "bytes": [
+        0,
+        7,
+        221,
+        255
+      ],
+      "overExtent": 65537,
+      "sourceBeforeSave": "private",
+      "sourceAfterSave": "durable"
     }
   ]
 }

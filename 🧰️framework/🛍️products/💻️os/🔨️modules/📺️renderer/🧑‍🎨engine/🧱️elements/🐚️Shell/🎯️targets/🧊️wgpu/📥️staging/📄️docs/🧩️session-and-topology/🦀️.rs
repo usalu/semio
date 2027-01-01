@@ -26,10 +26,39 @@ impl DocumentState {
         self.session.as_ref().is_some_and(|owner| owner.plugin_id == session.plugin_id && owner.app.id == session.app.id && owner.instance_id == session.instance_id)
     }
 
-    pub fn chrome_dialog_request(&self, dialog_id: &str, args: Option<DslValue>, prefs: &PrefsState) -> Option<ChromeDialogRequest> {
-        let session = self.session.as_ref()?;
+    /// 🗨 Looks up a dialog only in the app instance that requested it.
+    pub fn chrome_dialog_request(&self, dialog_id: &str, args: Option<DslValue>, prefs: &PrefsState, origin: semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin) -> Option<ChromeDialogRequest> {
+        let session = self.dialog_origin_session(&origin)?;
+        if origin.window.as_ref().is_some_and(|window| !session.view_state.window_instances.iter().any(|entry| entry.id == window.id)) { return None; }
         let dialog = session.app.dialogs.iter().find(|dialog| dialog.id == dialog_id)?;
-        Some(ChromeDialogRequest::from_definition(&session.app.controller_id, dialog, args, prefs.active_terminology(), prefs.active_locale()))
+        let mut request = ChromeDialogRequest::from_definition(&session.app.controller_id, dialog, args, prefs.active_terminology(), prefs.active_locale());
+        request.origin = Some(origin);
+        Some(request)
+    }
+
+    /// 🪪 Captures a primary dialog origin for shell controls and tutorial restore.
+    pub fn primary_dialog_origin(&self) -> Option<semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin> {
+        let session = self.session.as_ref()?;
+        Some(Self::dialog_origin(session, None))
+    }
+
+    /// 🧭 Captures the program identity alongside the window's optional mount witness.
+    pub fn dialog_origin(session: &ActiveSession, window: Option<semio_renderer_wgpu_shell_chrome_state::ChromeDialogWindowOrigin>) -> semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin {
+        semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin { owner: (session.plugin_id.clone(), session.instance_id), app_id: session.app.id.clone(), window }
+    }
+
+    /// 🎫 Resolves an origin only while its exact program session remains live.
+    pub fn dialog_origin_session(&self, origin: &semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin) -> Option<&ActiveSession> {
+        self.activation_owner(|live| live.plugin_id == origin.owner.0 && live.instance_id == origin.owner.1 && live.app.id == origin.app_id)
+    }
+
+    /// 🎯 Projects the current selection of a dialog's owner.
+    pub fn dialog_interaction_selection(&self, request: Option<&ChromeDialogRequest>) -> &HashMap<String, semio_framework::DomainSelection> {
+        let owner = request.and_then(|request| match request.origin.as_ref() {
+            Some(origin) => self.dialog_origin_session(origin),
+            None => self.session.as_ref(),
+        });
+        self.interaction_selection_for(owner)
     }
 
     /// 🕒️ Who a `noteShellCommand` is addressed to: the LIVE session's app first, and only then the
@@ -177,13 +206,42 @@ impl DocumentState {
         matches.next().is_none().then_some(owner)
     }
 
-    pub(crate) fn tool_owner_key(session: &ActiveSession) -> (String, String, u32) {
+    pub(crate) fn session_owner_key(session: &ActiveSession) -> (String, String, u32) {
         (session.plugin_id.clone(), session.app.id.clone(), session.instance_id)
+    }
+
+    /// 🎯 Reads the accepted selection from one app instance's projection.
+    pub fn interaction_selection_for(&self, owner: Option<&ActiveSession>) -> &HashMap<String, semio_framework::DomainSelection> {
+        static EMPTY: std::sync::LazyLock<HashMap<String, semio_framework::DomainSelection>> = std::sync::LazyLock::new(HashMap::new);
+        owner.and_then(|owner| self.interaction_selections.iter().find_map(|((plugin, app, instance), selection)| {
+            (plugin == &owner.plugin_id && app == &owner.app.id && *instance == owner.instance_id).then_some(selection)
+        })).unwrap_or(&EMPTY)
+    }
+
+    /// 🧭 Restores the selection of the primary app that owns the tutorial snapshot.
+    pub fn restore_primary_interaction_selection(&mut self, selection: HashMap<String, semio_framework::DomainSelection>) {
+        if let Some(owner) = self.session.as_ref() {
+            let key = Self::session_owner_key(owner);
+            if selection.is_empty() { self.interaction_selections.remove(&key); }
+            else { self.interaction_selections.insert(key, selection); }
+        }
+    }
+
+    /// 🎬 Accepts interaction output only from the addressed app instance while it is live.
+    pub fn observe_interaction_output(&mut self, source: &ActiveSession, output: &DslValue) {
+        let Some(view) = output.get("interactionView") else { return };
+        let view = semio_renderer_wgpu_shell_prefs::dsl_value_as_json(view);
+        let selection = view.get("selection").and_then(|value| serde_json::from_value::<HashMap<String, semio_framework::DomainSelection>>(value.clone()).ok());
+        let Some(selection) = selection.or_else(|| (view.get("selectionCleared").and_then(serde_json::Value::as_bool) == Some(true)).then(HashMap::new)) else { return };
+        let owner = self.activation_owner(|live| live.plugin_id == source.plugin_id && live.app.id == source.app.id && live.instance_id == source.instance_id);
+        let Some(key) = owner.map(Self::session_owner_key) else { return };
+        if selection.is_empty() { self.interaction_selections.remove(&key); }
+        else { self.interaction_selections.insert(key, selection); }
     }
 
     /// 🔢️ Reads the generation of an app instance's tool register.
     pub fn tool_generation(&self, session: &ActiveSession) -> u64 {
-        self.tool_generations.get(&Self::tool_owner_key(session)).copied().unwrap_or_default()
+        self.tool_generations.get(&Self::session_owner_key(session)).copied().unwrap_or_default()
     }
 
     /// 🎚️ Builds a compare-and-set press for a shell-owned tool control.
@@ -201,7 +259,7 @@ impl DocumentState {
         if owner.view_state.active_tool_id.as_deref() == tool_id || tool_id.is_some_and(|id| !owner.app.tools.iter().any(|tool| tool.id == id)) {
             return None;
         }
-        let key = Self::tool_owner_key(owner);
+        let key = Self::session_owner_key(owner);
         let primary = self.session.as_ref().is_some_and(|session| std::ptr::eq(session, owner));
         let session = if primary { self.session.as_mut()? } else { self.spawned_session.as_mut()? };
         let generation = self.tool_generations.entry(key).or_default();

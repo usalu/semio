@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "id": "w-south",
+      "kind": "wall",
+      "library": false
+    },
+    {
+      "id": "wt-300",
+      "kind": "wall-type",
+      "library": true
+    },
+    {
+      "id": "membership-empty",
+      "kind": "wall",
+      "library": false
+    },
+    {
+      "id": "membership-long",
+      "kind": "wall",
+      "library": false
+    },
+    {
+      "id": "membership-collision",
+      "kind": "wall",
+      "library": false
+    },
+    {
+      "id": "membership-note",
+      "kind": "text-note",
+      "library": false
+    },
+    {
+      "id": "membership-missing",
+      "kind": null,
+      "library": null
+    }
+  ]
+}

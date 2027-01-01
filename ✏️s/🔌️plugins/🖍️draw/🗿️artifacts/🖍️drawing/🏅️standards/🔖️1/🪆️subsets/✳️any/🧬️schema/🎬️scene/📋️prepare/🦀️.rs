@@ -164,7 +164,7 @@ pub struct RasterRefinementBudget<'a>{pub baseline:&'a [RasterSceneAsset],pub ad
 /// 🧵️ Retains only the output payloads admitted by the original work ledger.
 pub struct DocumentSceneCursor{
  pub limits:DocumentSceneLimits,pub frames:[Frame;33],pub frame_count:usize,pub path:[usize;32],pub depth:usize,pub parent:Frame,pub node:Option<DocumentSceneNode>,pub plan:DocumentScenePlan,pub output_taken:bool,
- pub asset_samples:semio_framework_pixels::PagedRaster,pub pending_asset:Option<RasterSceneAsset>,pub picture:Option<Arc<ScenePicture>>,pub picture_job:Option<AssetPixelsJob>,pub spent_jobs:Vec<AssetPixelsJob>,pub decoded:Option<RasterLease>,pub ready:Option<PagedRasterLease>,pub raster_only:bool,pub baseline_pictures:PicturePixels,pub traced:bool,pub composited:bool,pub asset_id:String,pub reference:String,pub group:Option<DrawingSceneGroup>,pub asset_char:usize,pub text_chunk:usize,
+ asset_integrity:picture_pixels::AssetIntegrityCursor,pub asset_samples:semio_framework_pixels::PagedRaster,pub pending_asset:Option<RasterSceneAsset>,pub picture:Option<Arc<ScenePicture>>,pub picture_job:Option<AssetPixelsJob>,pub spent_jobs:Vec<AssetPixelsJob>,pub decoded:Option<RasterLease>,pub ready:Option<PagedRasterLease>,pub raster_only:bool,pub baseline_pictures:PicturePixels,pub traced:bool,pub composited:bool,pub asset_id:String,pub reference:String,pub group:Option<DrawingSceneGroup>,pub asset_char:usize,pub text_chunk:usize,
  pub phase:&'static str,pub layers:usize,pub assets:usize,pub segments:usize,pub references:usize,pub source_bytes:usize,pub additional_source_bytes:usize,pub refinement_binding:Option<Option<(usize,usize,usize,Option<RasterDetailSelection>)>>,pub work:u64,pub last_turn_work:u64,pub last_turn_semantic_work:u64,pub step_work:u64,pub pending:semio_framework_value::RetirementDemand,
  pub at:usize,pub stroke_at:usize,pub paint_at:usize,pub text_at:usize,pub text_chars:usize,pub text_chunk_offset:usize,pub group_at:usize,
  pub validate_at:usize,pub ref_at:usize,pub cycle_at:usize,pub graph:[(usize,usize);1024],pub graph_len:usize,pub visited:[bool;1024],pub visiting:[bool;1024],pub order:IdOrder,pub cancelled:bool,pub failure:Option<DocumentSceneError>,
@@ -180,7 +180,7 @@ fn paint_head(source:&FillStyle)->Result<FillStyle,DocumentSceneError>{
   FillStyle::LinearGradient{x1,y1,x2,y2,..}=>FillStyle::LinearGradient{x1:coordinate(*x1)?,y1:coordinate(*y1)?,x2:coordinate(*x2)?,y2:coordinate(*y2)?,stops:Default::default()},
   FillStyle::RadialGradient{cx,cy,r,..}=>FillStyle::RadialGradient{cx:coordinate(*cx)?,cy:coordinate(*cy)?,r:positive(*r)?,stops:Default::default()},
   FillStyle::ConicGradient{cx,cy,angle,..}=>FillStyle::ConicGradient{cx:coordinate(*cx)?,cy:coordinate(*cy)?,angle:coordinate(*angle)?,stops:Default::default()},
-  FillStyle::Pattern{asset,width,height,transform}=>{for n in transform{coordinate(*n)?;}FillStyle::Pattern{asset:asset.clone(),width:positive(*width)?,height:positive(*height)?,transform:*transform}},
+  FillStyle::Pattern{asset,width,height,transform,opacity}=>{for n in transform{coordinate(*n)?;}FillStyle::Pattern{asset:asset.clone(),width:positive(*width)?,height:positive(*height)?,transform:*transform,opacity:opacity.map(unit).transpose()?}},
  })
 }
 fn preparation_invalid(message:&'static str)->DocumentSceneError{DocumentSceneError::literal(message)}
@@ -309,7 +309,7 @@ impl DocumentSceneCursor{
  }
  fn construct(document:&impl DrawingSceneSource,limits:DocumentSceneLimits,raster_only:bool,traced:bool,baseline_pictures:PicturePixels)->Result<Self,DocumentSceneError>{
   if !(1..=1024).contains(&limits.max_nodes)||!(1..=32).contains(&limits.max_depth)||!(1..=65536).contains(&limits.max_segments)||!(1..=32768).contains(&limits.max_references)||!(1..=268439552).contains(&limits.max_source_bytes)||!raster_only&&document.root_count()>limits.max_nodes||document.asset_count()>1024{return Err(preparation_invalid("Invalid scene preparation limits or document"));}
-  Ok(Self{limits,frames:[Frame::EMPTY;33],frame_count:usize::from(!raster_only),path:[0;32],depth:0,parent:Frame::EMPTY,node:None,plan:DocumentScenePlan::default(),output_taken:false,asset_samples:semio_framework_pixels::PagedRaster::default(),pending_asset:None,picture:None,picture_job:None,spent_jobs:Vec::new(),decoded:None,ready:None,raster_only,baseline_pictures,traced,composited:false,asset_id:String::new(),reference:String::new(),group:None,asset_char:0,text_chunk:0,phase:if raster_only{"assets"}else{"layers"},layers:0,assets:0,segments:0,references:0,source_bytes:0,additional_source_bytes:0,refinement_binding:None,work:0,last_turn_work:0,last_turn_semantic_work:0,step_work:0,pending:semio_framework_value::RetirementDemand{depth:1,..Default::default()},at:0,stroke_at:0,paint_at:0,text_at:0,text_chars:0,text_chunk_offset:0,group_at:0,validate_at:0,ref_at:0,cycle_at:0,graph:[(0,0);1024],graph_len:0,visited:[false;1024],visiting:[false;1024],order:IdOrder::EMPTY,cancelled:false,failure:None})
+  Ok(Self{limits,frames:[Frame::EMPTY;33],frame_count:usize::from(!raster_only),path:[0;32],depth:0,parent:Frame::EMPTY,node:None,plan:DocumentScenePlan::default(),output_taken:false,asset_integrity:Default::default(),asset_samples:semio_framework_pixels::PagedRaster::default(),pending_asset:None,picture:None,picture_job:None,spent_jobs:Vec::new(),decoded:None,ready:None,raster_only,baseline_pictures,traced,composited:false,asset_id:String::new(),reference:String::new(),group:None,asset_char:0,text_chunk:0,phase:if raster_only{"assets"}else{"layers"},layers:0,assets:0,segments:0,references:0,source_bytes:0,additional_source_bytes:0,refinement_binding:None,work:0,last_turn_work:0,last_turn_semantic_work:0,step_work:0,pending:semio_framework_value::RetirementDemand{depth:1,..Default::default()},at:0,stroke_at:0,paint_at:0,text_at:0,text_chars:0,text_chunk_offset:0,group_at:0,validate_at:0,ref_at:0,cycle_at:0,graph:[(0,0);1024],graph_len:0,visited:[false;1024],visiting:[false;1024],order:IdOrder::EMPTY,cancelled:false,failure:None})
  }
  fn layer<'d>(&self,document:&'d impl DrawingSceneSource)->Result<&'d DrawingLayerNode,DocumentSceneError>{scene_layer_at(document,&self.path[..self.depth])}
  fn transition(&mut self,phase:&'static str){self.phase=phase;self.text_chunk=0;}
@@ -340,19 +340,25 @@ impl DocumentSceneCursor{
    "assets"=>{
     let Some((key,asset))=document.asset_at(self.assets)else{if work.can_step(){self.transition("validation");}return Ok(true);};
     id(key)?;let(complete,semantic)=scene_text_copy(key,&mut self.asset_id,&mut self.text_chunk,work,effect)?;if !complete{return Ok(semantic);}
+    let Some(verified)=self.asset_integrity.verified(asset) else {
+     let bytes=2*std::mem::size_of::<picture_pixels::AssetIntegrityCursor>()+picture_pixels::AssetIntegrityCursor::STEP_BYTES+64;
+     if !work.copy_bytes(bytes){return Ok(false);}
+     if self.asset_integrity.step(asset)==Some(false){return Err(preparation_invalid("Drawing image content hash does not match"));}
+     return Ok(true);
+    };
     if self.raster_only{
      let original=refinement.and_then(|budget|budget.baseline.get(self.assets)).ok_or_else(||preparation_invalid("Raster baseline asset missing"))?;
      let held=original.picture.as_ref().ok_or_else(||preparation_invalid("Raster baseline picture missing"))?;
-     if original.id!=self.asset_id||[held.width,held.height]!=[asset.width,asset.height]||!asset.media_type.eq_str(held.media_type){return Err(preparation_invalid("Raster baseline asset changed"))}
+     if original.id!=self.asset_id||[held.width,held.height]!=[asset.width,asset.height]||!asset.media_type.eq_str(held.media_type)||!held.matches_original(&verified){return Err(preparation_invalid("Raster baseline asset changed"))}
      let bytes=std::mem::size_of::<Option<Arc<ScenePicture>>>()+std::mem::size_of::<Option<PagedRasterLease>>()+5*std::mem::size_of::<usize>();
      if !work.copy_bytes(bytes){return Ok(false)}
      self.picture=Some(Arc::clone(held));let side=self.picture_side(refinement);
      let baseline_side=if self.traced{None}else{self.baseline_pictures.side_for(held)};
      if side==baseline_side{self.charge(original.image.samples.len().saturating_mul(4),refinement,true)?;self.ready=Some(PagedRasterLease(Arc::clone(&original.image)));self.transition("publish");return Ok(true)}
-    }else{self.picture=Some(ScenePicture::of(asset,self.limits.pictures).map_err(|fault|preparation_invalid(fault.code()))?);}
+    }else{self.picture=Some(ScenePicture::of(&verified,self.limits.pictures).map_err(|fault|preparation_invalid(fault.code()))?);}
     let passed=self.passes(self.picture.as_ref().ok_or_else(DocumentSceneError::held)?);let side=self.picture_side(refinement);
     if passed{self.transition("publish");return Ok(true);}
-    match picture_pixels::cached_pages(&picture_pixels::key(asset),side){
+    match picture_pixels::cached_pages(&verified,side){
      Some(raster)=>{let shared=refinement.and_then(|budget|budget.baseline.get(self.assets)).is_some_and(|asset|asset.id==self.asset_id&&Arc::ptr_eq(&asset.image,&raster));self.charge(raster.samples.len().saturating_mul(4),refinement,shared)?;self.ready=Some(PagedRasterLease(raster));self.transition("publish");},
      None=>{self.picture_job=Some(AssetPixelsJob::new(asset,side).map_err(|fault|preparation_invalid(fault.code()))?);self.transition("pixels");}
     }
@@ -379,12 +385,13 @@ impl DocumentSceneCursor{
     if !work.arc_ready::<semio_framework_pixels::PagedRaster>().map_err(preparation_invalid)?{return Ok(false);}
     let image=match work.arc_new(std::mem::take(&mut self.asset_samples),effect.actual()){Ok(image)=>image,Err((error,raster))=>{self.asset_samples=raster;return Err(preparation_invalid(error))}};
     let (_,asset)=document.asset_at(self.assets).ok_or_else(||preparation_invalid("Captured scene asset disappeared"))?;
-    picture_pixels::keep_pages(picture_pixels::key(asset),self.picture_side(refinement),&image);self.decoded=None;self.ready=Some(PagedRasterLease(image));self.transition("publish");
+    let verified=self.asset_integrity.verified(asset).ok_or_else(||preparation_invalid("Captured scene asset changed"))?;
+    picture_pixels::keep_pages(&verified,self.picture_side(refinement),&image);self.decoded=None;self.ready=Some(PagedRasterLease(image));self.transition("publish");
    },
    "publish"=>{
     if !scene_vector_slot(&mut self.plan.assets,work,effect)?||self.ready.is_none()&&!work.arc_ready::<semio_framework_pixels::PagedRaster>().map_err(preparation_invalid)?{return Ok(false);}
     let image=match self.ready.take(){Some(lease)=>lease.0,None=>work.arc_new(semio_framework_pixels::PagedRaster::default(),effect.actual()).map_err(|(error,_)|preparation_invalid(error))?};
-    if let Err((error,asset))=work.vec_push(&mut self.plan.assets,RasterSceneAsset{id:std::mem::take(&mut self.asset_id),image,picture:self.picture.take()}){self.pending_asset=Some(asset);return Err(preparation_invalid(error))}self.assets+=1;self.transition("assets");
+    if let Err((error,asset))=work.vec_push(&mut self.plan.assets,RasterSceneAsset{id:std::mem::take(&mut self.asset_id),image,picture:self.picture.take()}){self.pending_asset=Some(asset);return Err(preparation_invalid(error))}self.assets+=1;self.asset_integrity=Default::default();self.transition("assets");
    },
    "layers"=>{
     if self.frame_count==0{if work.can_step(){self.transition("assets");}return Ok(true);}

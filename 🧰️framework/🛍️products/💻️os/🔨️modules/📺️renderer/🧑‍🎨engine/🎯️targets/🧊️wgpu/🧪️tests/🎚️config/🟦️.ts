@@ -96,6 +96,7 @@ export default defineConfig({
       "🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️typed-operations-and-handle/settlements.test.ts",
       "🎯️targets/🧊️wgpu/🚪️host-io/local-catalog.test.ts",
       "🎯️targets/🧊️wgpu/🚪️host-io/📤️segmented-download/🧪️tests/delivery.test.ts",
+      "🎯️targets/🧊️wgpu/🚪️host-io/📤️segmented-download/🧪️tests/🟦️.test.ts",
       "🎯️targets/🧊️wgpu/🚪️host-io/🧪️tests/svg-picture.test.ts",
     ],
     coverage: { include: ["🎯️targets/🧊️wgpu/🎬️renderer-boot/🟦️.ts"] },

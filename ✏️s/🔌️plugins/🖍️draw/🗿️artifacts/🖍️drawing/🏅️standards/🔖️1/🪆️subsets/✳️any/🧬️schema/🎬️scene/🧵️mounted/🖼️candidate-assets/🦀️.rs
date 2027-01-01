@@ -1,6 +1,6 @@
 //! 🖼️ Candidate assets are encoded in plan order and stay private until every owner closes.
 use super::*;
-use super::candidate_raster::CandidateRaster;
+use semio_s_artifact_draw_drawing_scene_canvas_output::candidate_raster::CandidateRaster;
 
 fn reserve_values<F>(values:&mut Vec<RasterText>,count:usize,effect:&mut RetainedAllocationEffect<'_>,reserve:F)->Result<RetainedCloneStep,ValueError> where F:FnOnce(&mut Vec<RasterText>,usize)->Result<(),std::collections::TryReserveError>{
  if effect.actual().is_some()||values.capacity()!=0{return Err(ValueError::invariant("drawing.candidate-assets-allocation-marker"))}if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*effect.actual()=Some(0);let reserved=reserve(values,count);let actual=values.capacity().checked_mul(std::mem::size_of::<RasterText>()).ok_or_else(||ValueError::invariant("drawing.candidate-assets-extent"))?;*effect.actual()=Some(actual);let progress=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Vec<RasterText>>(),retained_capacity_bytes:actual,..Default::default()};if reserved.is_err(){return Err(ValueError::invariant("drawing.candidate-assets-allocation"))}if actual>effect.grant().maximum_capacity_bytes{return Err(ValueError::invariant("drawing.candidate-assets-allocation-exceeded").with_retained_progress(progress))}Ok(RetainedCloneStep::Progress(progress))

@@ -108,3 +108,32 @@ test("preview polling reoffers the exact complete owner until a page is delivere
  const seen:Crossing[]=[];const step=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>{seen.push(crossing);expect(crossing).toBeDefined();const receipt={loan:loan.loan,...identity(crossing),result:"pending"};observe({kind:1,originalMediaAck:seen.length===1?receipt:{...receipt,preview:{extent:1,offset:0,bytes:new Uint8Array([5])}}});};
  const result=await transfer.advance(input({phase:"complete",preview:true}),step);expect(seen).toHaveLength(2);expect(identity(seen[0])).toEqual(identity(seen[1]));expect(result.receipt).toMatchObject({result:"pending",preview:{extent:1,offset:0,bytes:[5]}});
 });
+
+test("pending preview can be declined once without reopening or changing the completion owner", async () => {
+  const transfer = make();
+  const admitted = guest([]);
+  for (const frame of [begin, page0, page1]) await transfer.advance(input(frame), admitted.step);
+  const opted = input({ phase: "complete", preview: true });
+  const negotiate = async (crossing: Crossing, observe: (ingress: unknown) => void) => {
+    observe({ kind: 1, originalMediaAck: {
+      loan: loan.loan, ...identity(crossing), result: "pending",
+      preview: { extent: 4097, offset: 0, bytes: new Uint8Array(4096) },
+    } });
+  };
+  expect((await transfer.advance(opted, negotiate)).receipt.preview?.offset).toBe(0);
+  await expect(transfer.advance({ ...input(complete), issued: {
+    ...loan, loan: { ...loan.loan, documentId: "foreign" },
+  } }, admitted.step)).rejects.toThrow();
+
+  const waiting = guest(Array(16).fill("pending"));
+  expect((await transfer.advance(input(complete), waiting.step)).receipt.result).toBe("pending");
+  const [decline] = waiting.crossings.filter((crossing): crossing is NonNullable<Crossing> => crossing !== undefined);
+  const event = decline?.events[0];
+  expect(event).toMatchObject({ val: { control: { tag: "complete", val: { preview: false } } } });
+  expect(identity(decline)).toMatchObject({ seq: 4n, phase: "complete", extent: 4097 });
+  await expect(transfer.advance(opted, admitted.step)).rejects.toThrow("signed-original-media.pending-frame");
+
+  const completed = guest([], { operation: 8n, revision: 9n });
+  expect((await transfer.advance(input(complete), completed.step)).commit).toEqual({ operation: "8", revision: "9" });
+});
+

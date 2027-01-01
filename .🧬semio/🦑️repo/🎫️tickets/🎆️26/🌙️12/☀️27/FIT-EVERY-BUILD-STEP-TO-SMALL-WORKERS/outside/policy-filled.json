@@ -1,0 +1,30 @@
+{
+ "version": 1,
+ "ticketEnvironment": "SEMIO_HOST_QUEUE_TICKET",
+ "doorEnvironment": "SEMIO_HOST_QUEUE_DOOR",
+ "handoverEnvironment": "SEMIO_HOST_CAPACITY_HANDOVER",
+ "switchEnvironment": "SEMIO_HOST_QUEUE_OUTSIDE",
+ "offerEnvironment": "SEMIO_HOST_QUEUE_OFFER",
+ "roundEnvironment": "SEMIO_HOST_QUEUE_ROUND",
+ "sinceEnvironment": "SEMIO_HOST_QUEUE_SINCE",
+ "maximumRounds": 8,
+ "registry": "semio.hostQueueOutside.v1",
+ "errorCode": "SEMIO_HOST_QUEUE_LEFT",
+ "commands": [["run"], ["run-many"], ["affected"], ["test"], ["units"], ["cargo"], ["exec"], ["capacity", "run"]],
+ "leaveAfterMilliseconds": 30000,
+ "callerPollMilliseconds": 10000,
+ "callerGoneMilliseconds": 60000,
+ "callerNoticeMilliseconds": 600000,
+ "offerMilliseconds": 120000,
+ "abandonedExitCode": 129,
+ "texts": {
+  "en": {
+   "leaving": "[capacity] {operation} has waited {seconds}s: its programs end now and a small one keeps its place in the queue; the command starts again by itself once there is room.",
+   "abandoned": "[capacity] Whoever started {operation} has been gone for {seconds}s; it stops waiting unless somebody still reads this."
+  },
+  "de": {
+   "leaving": "[capacity] {operation} wartet seit {seconds}s: seine Programme enden jetzt, und ein kleines hält seinen Platz in der Schlange; der Befehl startet von selbst neu, sobald Platz ist.",
+   "abandoned": "[capacity] Wer {operation} gestartet hat, ist seit {seconds}s fort; es wartet nicht weiter, außer jemand liest dies noch."
+  }
+ }
+}

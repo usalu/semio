@@ -44,6 +44,36 @@
       }
     ]
   },
+  "stdio-ifc-4x3": {
+    "name": "semio · IFC 4.3",
+    "host": "ifc.semio-tech.com",
+    "components": [
+      "🌎️hub/🧩️compositions/🗄️stdio/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+      "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🏠️bim/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+    ],
+    "text": {
+      "en": {
+        "title": "semio · IFC 4.3",
+        "summary": "Open, edit and save IFC 4.3 models in your browser.",
+        "description": "Edit building and infrastructure model entities and save an IFC file.",
+        "loading": "Downloading the IFC editor",
+        "starting": "The IFC editor is loading…",
+        "unsaved": "This browser does not allow saving. Export what you want to keep.",
+        "preview": "Preview for trying out. Export what you want to keep.",
+        "previewFaults": "Models edited here may not open in later versions."
+      },
+      "de": {
+        "title": "semio · IFC 4.3",
+        "summary": "IFC-4.3-Modelle im Browser öffnen, bearbeiten und speichern.",
+        "description": "Gebäude- und Infrastrukturmodelle bearbeiten und als IFC-Datei speichern.",
+        "loading": "Der IFC-Editor wird heruntergeladen",
+        "starting": "Der IFC-Editor wird geladen…",
+        "unsaved": "Dieser Browser lässt das Speichern nicht zu. Bitte exportieren, was bleiben soll.",
+        "preview": "Vorschau zum Ausprobieren. Was bleiben soll, exportieren.",
+        "previewFaults": "Hier bearbeitete Modelle lassen sich in späteren Versionen vielleicht nicht öffnen."
+      }
+    }
+  },
   "stdio-gltf": {
     "name": "semio · glTF",
     "host": "gltf.semio-tech.com",

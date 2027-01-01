@@ -108,6 +108,15 @@ pub mod play_snapshot;
                             pub use semio_s_artifact_puzzle_5d_mut_any::standards::v1::subsets::any::schema::mutations::change_part_3d_mesh::inverse;
                         }
                         #[path = "."]
+                        pub mod select_part_3d_representation {
+                            pub use semio_s_artifact_puzzle_5d_mut_any::standards::v1::subsets::any::schema::mutations::select_part_3d_representation::*;
+                            pub use semio_s_artifact_puzzle_5d_mut_any::standards::v1::subsets::any::schema::mutations::select_part_3d_representation::diff;
+                            pub use semio_s_artifact_puzzle_5d_mut_any::standards::v1::subsets::any::schema::mutations::select_part_3d_representation::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🎯select-part3d-representation/🧪️tests/🦀️.rs"]
+                            pub mod tests_representation;
+                        }
+                        #[path = "."]
                         pub mod edit_part_3d_label {
                             pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::edit_part_3d_label::*;
                             pub use semio_s_artifact_puzzle_5d_mut_any_2::standards::v1::subsets::any::schema::mutations::edit_part_3d_label::diff;

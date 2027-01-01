@@ -33,6 +33,7 @@ export interface SectionBody {
  * was crossed, and the cut faces by ascending body.
  */
 export interface SectionResult {
+  /** 📏️ The smallest contour tolerance, bounded by its weld radius, or the smallest nearby-body tolerance without contours. */
   readonly tolerance: number;
   readonly sources: Int32Array;
   readonly weights: Float64Array;
@@ -47,6 +48,7 @@ const BUDGET = 1024;
 const RELATIVE_TOLERANCE = 1e-6;
 const POSITION_NOISE = 2 ** -22;
 const NOISE_REACH = 4096;
+const WELD = 4;
 /** 🔍️ Up to this many contour ends a body is welded by scanning instead of hashing. */
 const SCANNED = 64;
 
@@ -54,8 +56,10 @@ const subtract = (a: SectionPoint, b: SectionPoint): SectionPoint => [a[0] - b[0
 const dot = (a: SectionPoint, b: SectionPoint) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: SectionPoint, b: SectionPoint): SectionPoint => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a: SectionPoint): SectionPoint => {
-  const length = Math.hypot(a[0], a[1], a[2]);
-  return [a[0] / length, a[1] / length, a[2] / length];
+  const scale = Math.max(Math.abs(a[0]), Math.abs(a[1]), Math.abs(a[2]));
+  const x = a[0] / scale, y = a[1] / scale, z = a[2] / scale;
+  const length = Math.hypot(x, y, z);
+  return [x / length, y / length, z / length];
 };
 const mix = (a: SectionPoint, b: SectionPoint, t: number): SectionPoint => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const compare = (a: SectionPoint, b: SectionPoint) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
@@ -123,31 +127,44 @@ export function cutSection(plane: SectionPlane, corners: ArrayLike<number>, bodi
 
 interface Raw {
   face: number;
-  readonly segments: SectionSegment[];
+  readonly segments: { segment: SectionSegment; tolerance: number }[];
 }
 
 function* cutting(plane: SectionPlane, corners: ArrayLike<number>, bodies: ArrayLike<number>): Generator<void, SectionResult> {
   const frame = sectionFrame(plane);
   const count = Math.floor(corners.length / 9);
-  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
-  let reach = 0;
-  for (let index = 0; index < count * 9; index++) {
-    if (index % (BUDGET * 9) === 0) yield;
-    const value = corners[index]!, axis = index % 3;
-    if (value < low[axis]!) low[axis] = value;
-    if (value > high[axis]!) high[axis] = value;
-    if (Math.abs(value) > reach) reach = Math.abs(value);
+  const [nx, ny, nz] = frame.normal;
+  const [ox, oy, oz] = plane.origin;
+  const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
+  const tolerances = new Map<number, number>();
+  for (let face = 0; face < count; face++) {
+    if (face % BUDGET === 0) yield;
+    let low = Infinity, high = -Infinity, reach = 0;
+    for (let index = face * 9; index < (face + 1) * 9; index += 3) {
+      const x = corners[index]!, y = corners[index + 1]!, z = corners[index + 2]!;
+      const distance = nx * (x - ox) + ny * (y - oy) + nz * (z - oz);
+      low = Math.min(low, distance);
+      high = Math.max(high, distance);
+      reach = Math.max(reach, ax * Math.abs(x) + ay * Math.abs(y) + az * Math.abs(z));
+    }
+    const local = Math.max(RELATIVE_TOLERANCE * (high - low), POSITION_NOISE * Math.min(reach, NOISE_REACH), 1e-12);
+    if (low > local || high < -local) continue;
+    const body = bodies[face]!;
+    tolerances.set(body, Math.min(tolerances.get(body) ?? Infinity, local));
   }
-  const diagonal = count ? Math.hypot(high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!) : 0;
-  const tolerance = Math.max(RELATIVE_TOLERANCE * diagonal, POSITION_NOISE * Math.min(reach, NOISE_REACH), 1e-12);
+  let tolerance = Infinity;
+  let measured = 0;
+  for (const local of tolerances.values()) {
+    if (measured++ % BUDGET === 0) yield;
+    tolerance = Math.min(tolerance, local);
+  }
+  if (!tolerances.size) tolerance = 1e-12;
   const sources = new Int32Array(count * 2), weights = new Float64Array(count * 18), kept = new Float64Array(count * 18), crossed = new Uint8Array(count * 2);
   let size = 0;
   const cuts = new Map<number, Raw>();
-  const distances = new Float64Array(3);
+  const distances = new Float64Array(3), errors = new Float64Array(3);
   const polygon = new Float64Array(24);
   const ends = new Float64Array(6);
-  const [nx, ny, nz] = frame.normal;
-  const [ox, oy, oz] = plane.origin;
   const corner = (at: number, x: number, y: number, z: number, from: number, to: number, t: number) => {
     polygon[at * 6] = x;
     polygon[at * 6 + 1] = y;
@@ -164,7 +181,8 @@ function* cutting(plane: SectionPlane, corners: ArrayLike<number>, bodies: Array
       const at = base + index * 3;
       const distance = nx * (corners[at]! - ox) + ny * (corners[at + 1]! - oy) + nz * (corners[at + 2]! - oz);
       distances[index] = distance;
-      if (distance > tolerance) above++;
+      errors[index] = Math.max(POSITION_NOISE * Math.min(ax * Math.abs(corners[at]!) + ay * Math.abs(corners[at + 1]!) + az * Math.abs(corners[at + 2]!), NOISE_REACH), 1e-12);
+      if (distance > errors[index]!) above++;
     }
     if (above === 3) continue;
     if (above === 0) {
@@ -174,13 +192,14 @@ function* cutting(plane: SectionPlane, corners: ArrayLike<number>, bodies: Array
       size++;
       continue;
     }
+    const tolerance = Math.min(errors[0]!, errors[1]!, errors[2]!);
     let vertices = 0, found = 0;
     for (let index = 0; index < 3; index++) {
       const next = index === 2 ? 0 : index + 1;
-      const keeps = distances[index]! <= tolerance;
       const at = base + index * 3;
+      const keeps = distances[index]! <= errors[index]!;
       if (keeps) corner(vertices++, corners[at]!, corners[at + 1]!, corners[at + 2]!, index, index, 0);
-      if (keeps === distances[next]! <= tolerance) continue;
+      if (keeps === (distances[next]! <= errors[next]!)) continue;
       const below = keeps ? index : next, over = keeps ? next : index;
       const depth = Math.min(distances[below]!, 0);
       const t = depth / (depth - distances[over]!);
@@ -218,49 +237,64 @@ function* cutting(plane: SectionPlane, corners: ArrayLike<number>, bodies: Array
     const body = bodies[face]!;
     let raw = cuts.get(body);
     if (!raw) cuts.set(body, (raw = { face, segments: [] }));
-    raw.segments.push([[ends[0]!, ends[1]!, ends[2]!], [ends[3]!, ends[4]!, ends[5]!]]);
+    const segment: SectionSegment = [[ends[0]!, ends[1]!, ends[2]!], [ends[3]!, ends[4]!, ends[5]!]];
+    const reach = Math.max(...segment.map(([x, y, z]) => Math.max(Math.abs(x), Math.abs(y), Math.abs(z))));
+    raw.segments.push({ segment, tolerance: Math.max(RELATIVE_TOLERANCE * Math.hypot(x, y, z), POSITION_NOISE * Math.min(reach, NOISE_REACH), 1e-12) });
   }
   const result: SectionBody[] = [];
+  let contourTolerance = Infinity;
   for (const body of [...cuts.keys()].sort((a, b) => a - b)) {
     const { face, segments } = cuts.get(body)!;
-    const cap = yield* assemble(frame, tolerance, segments);
-    if (cap.lines.length) result.push({ body, face, ...cap });
+    const local = segments.reduce((smallest, segment) => Math.min(smallest, segment.tolerance), Infinity);
+    const cap = yield* assemble(frame, local, segments);
+    if (!cap.lines.length) continue;
+    contourTolerance = Math.min(contourTolerance, Math.max(local, Math.min(WELD * local, tolerances.get(body)!)));
+    result.push({ body, face, ...cap });
   }
-  return { tolerance, sources: sources.slice(0, size), weights: weights.slice(0, size * 9), corners: kept.slice(0, size * 9), crossed: crossed.slice(0, size), bodies: result };
+  return { tolerance: Number.isFinite(contourTolerance) ? contourTolerance : tolerance, sources: sources.slice(0, size), weights: weights.slice(0, size * 9), corners: kept.slice(0, size * 9), crossed: crossed.slice(0, size), bodies: result };
 }
 
 /** 🧵️ Welds the contour segments of one body, keeps the closed ones as loops and fills them with trapezoids. */
-function* assemble(frame: SectionFrame, tolerance: number, segments: readonly SectionSegment[]): Generator<void, { lines: SectionSegment[]; open: SectionSegment[]; loops: SectionPoint[][]; triangles: SectionTriangle[] }> {
+function* assemble(frame: SectionFrame, tolerance: number, segments: readonly { segment: SectionSegment; tolerance: number }[]): Generator<void, { lines: SectionSegment[]; open: SectionSegment[]; loops: SectionPoint[][]; triangles: SectionTriangle[] }> {
   yield;
-  const weld = 4 * tolerance;
-  const ends: SectionPoint[] = [];
-  for (const segment of segments) ends.push(segment[0], segment[1]);
+  const weld = WELD * tolerance;
+  const ends: SectionPoint[] = [], radii: number[] = [];
+  for (const { segment, tolerance } of segments) { ends.push(segment[0], segment[1]); radii.push(WELD * tolerance, WELD * tolerance); }
   const order = ends.map((_, index) => index).sort((a, b) => compare(ends[a]!, ends[b]!));
-  const vertices: SectionPoint[] = [];
+  const vertices: SectionPoint[] = [], vertexRadii: number[] = [];
   const ids = new Int32Array(ends.length);
-  const cells = ends.length > SCANNED ? new Map<string, number[]>() : undefined;
-  const near = (a: SectionPoint, b: SectionPoint) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 <= weld * weld;
+  const cells = ends.length > SCANNED ? new Map<number, Map<string, number[]>>() : undefined;
+  const near = (a: SectionPoint, b: SectionPoint, radius: number) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 <= radius * radius;
   for (let done = 0; done < order.length; done++) {
     if (done % BUDGET === BUDGET - 1) yield;
-    const point = ends[order[done]!]!;
+    const point = ends[order[done]!]!, radius = radii[order[done]!]!;
     let id: number | undefined;
     if (cells) {
-      const x = Math.floor(dot(point, frame.u) / weld), y = Math.floor(dot(point, frame.v) / weld);
-      for (let dx = -1; dx <= 1 && id === undefined; dx++) for (let dy = -1; dy <= 1 && id === undefined; dy++) {
-        id = cells.get(`${x + dx},${y + dy}`)?.find((known) => near(vertices[known]!, point));
+      for (const [level, grid] of cells) {
+        const cellSize = 2 ** level, x = Math.floor(dot(point, frame.u) / cellSize), y = Math.floor(dot(point, frame.v) / cellSize);
+        const reach = Math.min(2, Math.ceil(radius / cellSize));
+        for (let dx = -reach; dx <= reach; dx++) for (let dy = -reach; dy <= reach; dy++) {
+          for (const known of grid.get(`${x + dx},${y + dy}`) ?? []) if ((id === undefined || known < id) && near(vertices[known]!, point, Math.min(vertexRadii[known]!, radius))) id = known;
+        }
       }
       if (id === undefined) {
-        const cell = cells.get(`${x},${y}`);
+        const level = Math.floor(Math.log2(radius)), cellSize = 2 ** level;
+        let grid = cells.get(level);
+        if (!grid) cells.set(level, (grid = new Map()));
+        const key = `${Math.floor(dot(point, frame.u) / cellSize)},${Math.floor(dot(point, frame.v) / cellSize)}`;
+        const cell = grid.get(key);
         if (cell) cell.push(vertices.length);
-        else cells.set(`${x},${y}`, [vertices.length]);
+        else grid.set(key, [vertices.length]);
       }
     } else {
-      for (let known = 0; known < vertices.length; known++) if (near(vertices[known]!, point)) {
+      for (let known = 0; known < vertices.length; known++) if (near(vertices[known]!, point, Math.min(vertexRadii[known]!, radius))) {
         id = known;
         break;
       }
     }
-    ids[order[done]!] = id ?? vertices.push(point) - 1;
+    if (id === undefined) { id = vertices.length; vertices.push(point); vertexRadii.push(radius); }
+    else vertexRadii[id] = Math.min(vertexRadii[id]!, radius);
+    ids[order[done]!] = id;
   }
   const size = vertices.length;
   const uses = new Map<number, number>();

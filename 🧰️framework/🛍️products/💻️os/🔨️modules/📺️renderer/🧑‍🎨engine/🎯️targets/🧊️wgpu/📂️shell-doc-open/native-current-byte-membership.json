@@ -1,0 +1,11 @@
+{
+  "cases":[
+    {"name":"same snapshot and exact root","generation":"4","incarnation":"19","revision":"original","references":["expected"],"capture":true,"current":true},
+    {"name":"foreign root","generation":"4","incarnation":"19","revision":"original","references":["other"],"capture":false,"current":false},
+    {"name":"more than one root","generation":"4","incarnation":"19","revision":"original","references":["expected","other"],"capture":false,"current":false},
+    {"name":"identity only","generation":"4","incarnation":"19","revision":"original","references":[],"capture":false,"current":false},
+    {"name":"different revision","generation":"4","incarnation":"19","revision":"other","references":["expected"],"capture":false,"current":false},
+    {"name":"actor was reopened","generation":"4","incarnation":"20","revision":"original","references":["expected"],"capture":true,"current":false},
+    {"name":"actor generation changed","generation":"5","incarnation":"19","revision":"original","references":["expected"],"capture":true,"current":false}
+  ]
+}

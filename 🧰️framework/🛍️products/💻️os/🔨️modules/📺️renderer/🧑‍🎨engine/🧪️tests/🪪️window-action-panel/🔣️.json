@@ -1,0 +1,34 @@
+{
+  "initialUtilityId": "modal",
+  "cases": [
+    {
+      "register": {
+        "second": null
+      },
+      "allowed": [
+        "second"
+      ]
+    },
+    {
+      "register": {
+        "first": null,
+        "second": "modal"
+      },
+      "allowed": [
+        "first"
+      ]
+    }
+  ],
+  "searchScope": {
+    "id": "inspect",
+    "windows": [
+      "guest::first",
+      "guest::second"
+    ],
+    "expectedRoutes": [
+      "command",
+      "guest::first",
+      "guest::second"
+    ]
+  }
+}

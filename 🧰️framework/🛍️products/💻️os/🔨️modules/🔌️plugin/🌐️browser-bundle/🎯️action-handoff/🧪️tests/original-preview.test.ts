@@ -1,9 +1,24 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
-import { parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import { BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import cases from "./🧫️fixtures/original-preview.json";
+
+import pin from "../../../../🧑‍💻dev/🔖️channel-version/📌️pin/🔣️.json";
+
+test("signed handoff schema, runtime and shared native pin agree on one channel", () => {
+  const version = pin.channelVersion;
+  expect(BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION).toBe(version);
+  expect(schema.definitions.owner.properties.appChannelVersion.const).toBe(version);
+  expect(fixture.request.appChannelVersion).toBe(version);
+  expect(fixture.acknowledged.appChannelVersion).toBe(version);
+  const validate = new Ajv({ strict: true }).compile({ ...schema, $ref: "#/definitions/request" });
+  expect(validate(fixture.request)).toBe(true);
+  const foreign = { ...fixture.request, appChannelVersion: version + 1 };
+  expect(validate(foreign)).toBe(false);
+  expect(() => parseBrowserActorActionRequestV1(foreign)).toThrow("unsupported");
+});
 
 const validate = new Ajv({ strict: true }).compile({ ...schema, $ref: "#/definitions/result" });
 for (const law of cases.receipts) test(law.name, () => {

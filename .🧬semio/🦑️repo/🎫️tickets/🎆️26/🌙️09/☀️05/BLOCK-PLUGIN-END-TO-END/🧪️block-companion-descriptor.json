@@ -1,0 +1,29 @@
+{
+  "markers": [
+    "fileModelSetAsGlb",
+    "fileObjSetAsGlb"
+  ],
+  "cases": [
+    {
+      "name": "both formats in both editors"
+    },
+    {
+      "name": "3D missing glTF",
+      "variant": "block3d",
+      "marker": "fileModelSetAsGlb",
+      "mode": "missing"
+    },
+    {
+      "name": "5D visible OBJ marker",
+      "variant": "block5d",
+      "marker": "fileObjSetAsGlb",
+      "mode": "visible"
+    },
+    {
+      "name": "duplicate 5D glTF marker",
+      "variant": "block5d",
+      "marker": "fileModelSetAsGlb",
+      "mode": "duplicate"
+    }
+  ]
+}

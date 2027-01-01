@@ -1,5 +1,8 @@
 /** 🗂️ Maps the source layers of a model to the target layers of its drawing. */
+import type { Camera, Object3D } from "three";
+import { isIconLine, isIconMesh } from "../../🧊️scene-objects/🟦️.ts";
 import type { IconRenderRequest } from "@semio-tech/ui-styling";
+import type { Slices } from "../⏱️slices/🟦️.ts";
 
 type IconRenderLayerMapping = NonNullable<NonNullable<IconRenderRequest["drawing"]>["layerMappings"]>[number];
 
@@ -61,4 +64,28 @@ export class LayerTable {
   unnamed(): boolean {
     return this.targets.every((layer) => layer.name === "");
   }
+}
+
+/** 🧩️ Resolves an anchor's single visible primitive layer; null means all of its primitives are hidden. */
+export async function anchorLayer(source: Object3D, slices: Slices, camera?: Camera): Promise<string | null | undefined> {
+  const pending: [Object3D, boolean][] = [[source, true]];
+  let drawable = false, layer: string | undefined;
+  while (pending.length) {
+    if (slices.due()) await slices.pause();
+    const [object, parentVisible] = pending.pop()!;
+    const visible = parentVisible && object.visible;
+    if (isIconMesh(object) || isIconLine(object)) {
+      drawable = true;
+      if (visible && (!camera || camera.layers.test(object.layers))) {
+        const name = typeof object.userData[ICON_SOURCE_LAYER] === "string" ? object.userData[ICON_SOURCE_LAYER] : "";
+        if (layer !== undefined && layer !== name) return undefined;
+        layer = name;
+      }
+    }
+    if (visible || !drawable) for (const child of object.children) {
+      if (slices.due()) await slices.pause();
+      pending.push([child, visible]);
+    }
+  }
+  return layer ?? (drawable ? null : undefined);
 }

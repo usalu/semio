@@ -2,7 +2,8 @@
  * @see ../🟦️.ts
  * @see ../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧪️tests/🧫️fixtures/🔣️.json */
 import{afterEach,expect,test}from"bun:test";
-import{existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync}from"node:fs";
+import{spawnSync}from"node:child_process";
+import{existsSync,mkdirSync,mkdtempSync,openSync,closeSync,readdirSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import{collectRepositoryPartitionsV1,REPOSITORY_PARTITIONS_FLOOR_V1,REPOSITORY_PARTITIONS_POLICY_V1}from"../🟦️.ts";
@@ -55,4 +56,44 @@ test("a held partition is kept with its reason and a cancel ends the class",asyn
  expect(existsSync(join(root,".cache","b","p"))).toBe(true);
  const stop=new AbortController();stop.abort();
  await expect(collectRepositoryPartitionsV1(root,ports(root),{dryRun:false,signal:stop.signal})).rejects.toThrow();
+});
+
+const LEASES=join(import.meta.dirname,"../../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts"),POLICY=REPOSITORY_PARTITIONS_POLICY_V1;
+const leased=()=>{const root=build(),directory=join(root,POLICY.nativeRoot,...POLICY.leasePartitionDirectory,...POLICY.leaseMountedDirectory);mkdirSync(directory,{recursive:true});return{root,directory,resource:(name:string)=>POLICY.leaseResourcePrefix+join(root,".cache","b",name)};};
+const BUILDER=`const{acquireResourceLease}=await import(process.argv[1]);try{const lease=await acquireResourceLease({directory:process.argv[2],resource:process.argv[3],mode:"shared",signal:new AbortController().signal,timeoutMs:0});console.log("held");if(process.argv[4]==="stay")for await(const _ of process.stdin);lease.release();}catch(error){console.log(error.code??String(error));}`;
+const tries=(directory:string,resource:string)=>spawnSync(process.execPath,["-e",BUILDER,LEASES,directory,resource,"go"],{encoding:"utf8",timeout:30_000}).stdout.trim();
+const real=()=>emergencyPortsV1(POLICY,()=>0);
+
+test.skipIf(process.platform==="win32")("a real run holds the lease of a store from its last look to the move, and no longer",async()=>{
+ const{root,directory,resource}=leased(),base=ports(root),machine=real(),during:string[]=[],later:string[]=[];
+ const done=await collectRepositoryPartitionsV1(root,{...base,open:machine.open,fresh:machine.fresh,self:machine.self,rename:(from,to)=>{during.push(tries(directory,POLICY.leaseResourcePrefix+from));base.rename(from,to);},empty:(path,deadline,cancelled)=>{if(path.includes("birth-")&&later.length===0)later.push(...["p","n","o"].filter(name=>!existsSync(join(root,".cache","b",name))).map(name=>tries(directory,resource(name))));return base.empty(path,deadline,cancelled);}},{dryRun:false,signal:new AbortController().signal});
+ expect(during.length).toBeGreaterThan(0);expect(new Set(during)).toEqual(new Set(["SEMIO_LEASE_TIMEOUT"]));expect(later).toEqual(["held"]);
+ expect(done.items!.map(row=>row.path).sort()).toEqual(["diagnostics","nx","products","unit-cache"]);for(const name of ["p","n","o"])expect(tries(directory,resource(name))).toBe("held");
+},120_000);
+
+test.skipIf(process.platform==="win32")("a store that a build has booked stays, the others go",async()=>{
+ const{root,directory,resource}=leased(),builder=Bun.spawn([process.execPath,"-e",BUILDER,LEASES,directory,resource("p"),"stay"],{stdin:"pipe",stdout:"pipe"});
+ try{
+  const reader=builder.stdout.getReader();expect(new TextDecoder().decode((await reader.read()).value).trim()).toBe("held");
+  const done=await run(root,false);
+  expect(done.keptItems).toContainEqual(expect.objectContaining({path:"products",reason:"partition-leased"}));expect(existsSync(join(root,".cache","b","p","m","a.bin"))).toBe(true);expect(existsSync(join(root,".cache","b","n"))).toBe(false);
+ }finally{builder.stdin.end();await builder.exited;}
+},120_000);
+
+test.skipIf(process.platform==="win32")("a program that opens the store between the last look and the move gets its store back",async()=>{
+ const{root,directory,resource}=leased(),base=ports(root),machine=real(),target=join(root,".cache","b","p"),open:number[]=[],programs:ReturnType<typeof Bun.spawn>[]=[];
+ try{
+  const done=await collectRepositoryPartitionsV1(root,{...base,open:machine.open,fresh:machine.fresh,self:machine.self,rename:(from,to)=>{if(from===target&&programs.length===0){open.push(openSync(join(target,"m","a.bin"),"r"));programs.push(Bun.spawn(["/bin/sleep","60"],{stdin:open[0]!}));}base.rename(from,to);}},{dryRun:false,signal:new AbortController().signal});
+  expect(programs).toHaveLength(1);expect(programs[0]!.exitCode).toBeNull();
+  expect(done.keptItems).toContainEqual(expect.objectContaining({path:"products",reason:"partition-held"}));expect(done.items!.map(row=>row.path)).not.toContain("products");
+  expect(readFileSync(join(target,"m","a.bin")).length).toBe(300_000);expect(readdirSync(join(root,".cache","b")).filter(name=>name.startsWith("birth-"))).toEqual([]);expect(existsSync(join(root,".cache","b","n"))).toBe(false);
+  expect(tries(directory,resource("p"))).toBe("held");
+ }finally{for(const program of programs){program.kill();await program.exited;}for(const descriptor of open)closeSync(descriptor);}
+},120_000);
+
+test("a store opened meanwhile whose name is taken again stays aside, both whole",async()=>{
+ const{root}=leased(),base=ports(root),target=join(root,".cache","b","p"),rows:{pid:number;command:string;path:string}[]=[];
+ const done=await collectRepositoryPartitionsV1(root,{...base,open:()=>rows,rename:(from,to)=>{base.rename(from,to);if(from===target&&rows.length===0){rows.push({pid:99,command:"node",path:join(to,"m","a.bin")});file(join(target,"m","new.bin"),10);}}},{dryRun:false,signal:new AbortController().signal});
+ const aside=readdirSync(join(root,".cache","b")).filter(name=>name.startsWith("birth-"));
+ expect(aside).toHaveLength(1);expect(existsSync(join(root,".cache","b",aside[0]!,"m","a.bin"))).toBe(true);expect(existsSync(join(target,"m","new.bin"))).toBe(true);expect(done.keptItems).toContainEqual(expect.objectContaining({path:"products",reason:"partition-held"}));
 });

@@ -18,7 +18,7 @@ use crate::editor::puzzle2d::engine::{
 use crate::Puzzle2dSnapshot;
 use semio_os_infinite_board_normal_focus::{wheel_screen, clear_external_link_preview, set_camera_silent, set_preselect_state_silent, set_selection_ids, set_selection_ids_silent};
 use semio_os_infinite_board_normal_gestures::{defers_descriptor_sync_from_js, interaction_json, set_drop_preview_json, set_transform_flags, target_regions_json};
-use semio_os_infinite_board_normal_scene::{handle_positions_json, overlay_paint_state_json};
+use semio_os_infinite_board_normal_scene::{annotation_paint_state_json, handle_positions_json, overlay_paint_state_json};
 
 // #region 🔖️WasmHost
 use wasm_bindgen::prelude::*;
@@ -327,6 +327,12 @@ impl BoardSession {
     #[wasm_bindgen(js_name = overlayPaintStateJson)]
     pub fn overlay_paint_state_json_wasm(&self) -> String {
         match &self.state.borrow().host { __host => overlay_paint_state_json(&__host.scene, &__host.style) }
+    }
+
+    #[wasm_bindgen(js_name = annotationPaintStateJson)]
+    pub fn annotation_paint_state_json(&self) -> String {
+        let state = self.state.borrow();
+        annotation_paint_state_json(&state.host.scene, &state.host.style)
     }
 
     #[wasm_bindgen(js_name = setSelectionOptions)]

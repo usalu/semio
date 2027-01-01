@@ -1,0 +1,1 @@
+{"copyBytes":8,"work":1,"cases":[{"name":"unissued","accepted":true},{"name":"missingReceipt","accepted":false},{"name":"exactReceipt","accepted":true},{"name":"duplicate","accepted":false}]}

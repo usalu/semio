@@ -4,5 +4,7 @@
   {"scenario": "refused publication", "attach": true, "publish": false, "error": "not-shown", "events": ["start", "read", "load", "identity", "attach", "publish", "discard"]},
   {"scenario": "cancelled checkpoint read", "attach": true, "publish": true, "cancelAfter": "read", "error": "cancelled opening", "events": ["start", "read", "discard"]},
   {"scenario": "cancelled default archive", "attach": true, "publish": true, "cancelAfter": "archive", "error": "cancelled opening", "events": ["start", "read", "archive", "discard"]},
-  {"scenario": "cancelled identity read", "attach": true, "publish": true, "cancelAfter": "identity", "error": "cancelled opening", "events": ["start", "read", "load", "identity", "discard"]}
+  {"scenario": "cancelled identity read", "attach": true, "publish": true, "cancelAfter": "identity", "error": "cancelled opening", "events": ["start", "read", "load", "identity", "discard"]},
+  {"scenario": "blank creation", "create": true, "attach": true, "publish": true, "events": ["create", "start", "read", "initialize", "archive", "write", "identity", "attach", "publish"]},
+  {"scenario": "cancelled blank initialization", "create": true, "attach": true, "publish": true, "cancelAfter": "initialize", "error": "cancelled opening", "events": ["create", "start", "read", "initialize", "discard", "remove", "purge"]}
 ]

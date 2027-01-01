@@ -25,6 +25,10 @@ path = "../../🦀️.rs"
 name = "request-registry"
 path = "../../📮️requests/🧪️tests/🔬️request-registry/🦀️.rs"
 
+[[test]]
+name = "executor"
+path = "../../../⚛️reactor/🧵️executor/🧪️tests/🔬️integration/🦀️.rs"
+
 [dependencies]
 semio-framework-job = { path = "../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }

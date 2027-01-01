@@ -1,0 +1,117 @@
+{
+  "holdMs": 500,
+  "heldAnnouncements": [
+    "No marker is focused, so there are no suggestions.",
+    "Keine Markierung ist fokussiert, daher gibt es keine Vorschläge."
+  ],
+  "face": {
+    "normal": [
+      1,
+      0,
+      0
+    ],
+    "point": [
+      0,
+      0,
+      0
+    ],
+    "offset": 35
+  },
+  "finishes": [
+    {
+      "id": "release",
+      "faceEdits": 1,
+      "events": [
+        "press",
+        "face",
+        "up"
+      ]
+    },
+    {
+      "id": "cancel",
+      "faceEdits": 0,
+      "events": [
+        "press",
+        "face",
+        "cancel"
+      ]
+    },
+    {
+      "id": "pinch",
+      "faceEdits": 0,
+      "events": [
+        "press",
+        "face",
+        "pinch",
+        "up"
+      ]
+    },
+    {
+      "id": "lost capture",
+      "faceEdits": 0,
+      "events": [
+        "press",
+        "face",
+        "lost capture",
+        "up"
+      ]
+    },
+    {
+      "id": "another pointer lost capture",
+      "faceEdits": 1,
+      "events": [
+        "press",
+        "face",
+        "unrelated capture loss",
+        "up"
+      ]
+    },
+    {
+      "id": "another pointer canceled",
+      "faceEdits": 1,
+      "events": [
+        "press",
+        "face",
+        "unrelated cancel",
+        "up"
+      ]
+    }
+  ],
+  "touch": [
+    {
+      "id": "tap",
+      "held": false,
+      "picks": 1,
+      "elapsedMs": 499
+    },
+    {
+      "id": "long press",
+      "held": true,
+      "picks": 0,
+      "elapsedMs": 500
+    }
+  ],
+  "capture": [
+    {
+      "id": "own capture",
+      "pointerId": 1,
+      "lostId": 1,
+      "picks": 0,
+      "handoff": false
+    },
+    {
+      "id": "other capture",
+      "pointerId": 1,
+      "lostId": 12,
+      "picks": 1,
+      "handoff": false
+    },
+    {
+      "id": "capture transferred to the viewport",
+      "pointerId": 1,
+      "lostId": 1,
+      "handoff": true,
+      "picks": 1
+    }
+  ]
+}

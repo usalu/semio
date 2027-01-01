@@ -3,20 +3,41 @@
     {
       "name": "a4 portrait with background, holed fill and dashed line",
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" version=\"1.1\" width=\"210mm\" height=\"297mm\" viewBox=\"-105 -148.5 210 297\"><g id=\"background\"><rect x=\"-105\" y=\"-148.5\" width=\"210\" height=\"297\" fill=\"#ffffff\"/></g><g id=\"fills\"><path d=\"M-50,-50L50,-50L50,50L-50,50ZM-20,-20L20,-20L20,20L-20,20Z\" fill=\"#ff0000\" fill-rule=\"evenodd\"/></g><g id=\"hidden-lines\" fill=\"none\" stroke=\"#808080\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"4 3\"><path d=\"M-60,0L60,0\"/></g></svg>",
-      "millimetres": [210, 297],
-      "expected": { "filled": 2, "stroked": 1, "groups": 0 }
+      "millimetres": [
+        210,
+        297
+      ],
+      "expected": {
+        "filled": 2,
+        "stroked": 1,
+        "groups": 0
+      }
     },
     {
       "name": "translucent layered fills and rounded corner",
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:inkscape=\"http://www.inkscape.org/namespaces/inkscape\" version=\"1.1\" width=\"50.8mm\" height=\"25.4mm\" viewBox=\"-100 -50 200 100\"><g id=\"fills\" opacity=\"0.5\"><g id=\"fills-layer-0\" inkscape:groupmode=\"layer\" inkscape:label=\"Walls &amp; Roof\" data-layer=\"Walls &amp; Roof\"><path d=\"M0,0L10,0L10,10Z\" fill=\"#00ff00\" fill-opacity=\"0.25\" fill-rule=\"evenodd\" data-role=\"backing\"/></g></g><g id=\"visible-lines\" fill=\"none\" stroke=\"black\" stroke-width=\"0.5\"><path d=\"M-10,-10L0,-10Q10,-10 10,0L10,10\"/></g></svg>",
-      "millimetres": [50.8, 25.4],
-      "expected": { "filled": 1, "stroked": 1, "groups": 1 }
+      "millimetres": [
+        50.8,
+        25.4
+      ],
+      "expected": {
+        "filled": 1,
+        "stroked": 1,
+        "groups": 1
+      }
     },
     {
       "name": "elliptic shot",
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" version=\"1.1\" width=\"100mm\" height=\"100mm\" viewBox=\"-50 -50 100 100\"><defs><clipPath id=\"semio-icon-ellipse-clip\"><ellipse cx=\"0\" cy=\"0\" rx=\"50\" ry=\"50\"/></clipPath></defs><g clip-path=\"url(#semio-icon-ellipse-clip)\"><path d=\"M-50,-50L50,-50L50,50L-50,50Z\" fill=\"#123456\"/></g></svg>",
-      "millimetres": [100, 100],
-      "expected": { "filled": 1, "stroked": 0, "groups": 0 }
+      "millimetres": [
+        100,
+        100
+      ],
+      "expected": {
+        "filled": 1,
+        "stroked": 0,
+        "groups": 0
+      }
     }
   ],
   "rejected": [
@@ -24,5 +45,26 @@
     "<svg width=\"10mm\" height=\"10mm\" viewBox=\"0 0 10 10\"><text>x</text></svg>",
     "<svg width=\"10mm\" height=\"10mm\" viewBox=\"0 0 10 10\">stray</svg>",
     "<svg width=\"10mm\" height=\"10mm\" viewBox=\"0 0 10 10\"><path d=\"M0,0A1,1 0 0 1 2,2\" fill=\"#000000\"/></svg>"
-  ]
+  ],
+  "alpha": {
+    "svg": "<svg width=\"10mm\" height=\"10mm\" viewBox=\"0 0 10 10\" stroke-opacity=\"0.7\"><g stroke=\"black\" fill=\"red\" fill-opacity=\"0.25\" stroke-opacity=\"0.4\"><path d=\"M0,0L1,1\"/><g stroke-opacity=\"0.8\"><path d=\"M1,1L2,2\" fill-opacity=\"0.6\"/></g><path d=\"M2,2L3,3\" stroke-opacity=\"1\" fill-opacity=\"1\"/></g><path d=\"M3,3L4,4\" stroke=\"black\" fill=\"none\"/></svg>",
+    "expected": [
+      [
+        0.25,
+        0.4
+      ],
+      [
+        0.6,
+        0.8
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        0.7
+      ]
+    ]
+  }
 }

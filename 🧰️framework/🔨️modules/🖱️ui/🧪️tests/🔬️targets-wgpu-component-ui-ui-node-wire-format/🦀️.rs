@@ -490,8 +490,10 @@ mod ui_node_wire_format_tests {
             hover_action: Some("previewDelete".into()),
             hover_args: Some(DslValue::Object(vec![("x".into(), DslValue::float(1.0)), ("y".into(), DslValue::float(2.0))])),
             children: None,
-        };
+            ..Default::default()
+        }.with_delete_intent();
         let json = serde_json::to_string(&item).unwrap();
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&json).unwrap()["intent"], "delete");
         assert!(json.contains("\"hoverAction\""), "hover_action must serialize as hoverAction: {json}");
         assert!(json.contains("\"hoverArgs\":{\"x\":1.0,\"y\":2.0}"), "hover_args must serialize as hoverArgs: {json}");
         assert!(!json.contains("\"color\""), "None fields must be omitted: {json}");
@@ -501,6 +503,7 @@ mod ui_node_wire_format_tests {
         let refused = ContextMenuItemSpec { id: "delete".into(), label: Some("Delete".into()), ..Default::default() }.disabled_because("Nothing selected".into());
         let json = serde_json::to_string(&refused).unwrap();
         assert!(json.contains("\"disabled\":true") && json.contains("\"reason\":\"Nothing selected\""), "a disabled row names its reason: {json}");
+        assert!(!json.contains("\"intent\""), "a display row has no keyboard intent: {json}");
         assert_eq!(serde_json::from_str::<ContextMenuItemSpec>(&json).unwrap(), refused);
     }
 

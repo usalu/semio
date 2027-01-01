@@ -35,6 +35,8 @@ function declineClauseV1(language:"en"|"de",decline:RemoteDeclineV1):string{
  return remoteOperationTextV1(language,`clause.${decline.stage}${amounts?"-amounts":""}${message?"-message":""}`,{worker:decline.worker,predicate:decline.predicate,...amounts?{measured:decline.measured!,needed:decline.needed!}:{},...message?{message:decline.message!}:{}});
 }
 
+const testFilePathV1=(path:string):string=>path.replace(/^(?:\.\/)+/u,"");
+
 /** 🧷️ Reads `run --on <worker|any> [--platform <os-arch>] [--capability <name>] [--headroom <MB>] [--memory <MB>] [--seconds <n>] <operation> [<word>...] [--<flag>[=<value>]]...` against the catalogue: the longest leading words that name an operation are its id, every `--flag` must be declared by that operation, bare words fill its one positional argument; nothing else is accepted (the validation proper is `resolveRemoteOperationV1`). */
 export function remoteRunArgumentsV1(args:readonly string[],table:ReturnType<typeof remoteOperationTableV1>=remoteOperationTableV1(),workspace?:string):RemoteRunArgumentsV1{
  const syntax=():never=>{throw Error(remoteOperationBothV1("error.syntax"));};
@@ -77,7 +79,7 @@ export function remoteRunArgumentsV1(args:readonly string[],table:ReturnType<typ
  const wanted=row.spec.arguments.find(entry=>entry.kind==="output"&&(entry.min??0)>0);
  if(wanted!==undefined&&values[wanted.name]===undefined)syntax();
  const list=row.spec.arguments.find(entry=>entry.kind==="words"||entry.kind==="paths"||entry.kind==="names");
- if(positional.length>0){if(list===undefined)syntax();values[list!.name]=positional;}
+ if(positional.length>0){if(list===undefined)syntax();values[list!.name]=id==="test-file"?positional.map(testFilePathV1):positional;}
  if(seconds===undefined&&id==="test-file"){
   const resolved=resolveRemoteOperationV1(table,id,values);
   if(resolved.ok&&resolved.row.spec.seconds>row.spec.seconds)seconds=resolved.row.spec.seconds;
@@ -104,7 +106,7 @@ export async function nativeDashboardArgumentsV1(args:readonly string[],environm
  if(typeof parsed!=="object"||parsed===null||Array.isArray(parsed))return;
  const row=parsed as Record<string,unknown>,worker=args[1]!.slice(5);
  if(Object.keys(row).sort().join(",")!=="path,version,worker"||row.version!==1||!worker||worker===automaticRemoteTargetV1||row.worker!==worker||row.path!==args[4])return;
- const arguments_={paths:[args[4]!]};
+ const arguments_={paths:[testFilePathV1(args[4]!)]};
  const resolved=resolveRemoteOperationV1(remoteOperationTableV1(),"test-file",arguments_);
  return {id:"test-file",target:{kind:"worker",name:worker},arguments:arguments_,...resolved.ok&&resolved.row.spec.seconds>remoteOperationTableV1().get("test-file")!.spec.seconds?{seconds:resolved.row.spec.seconds}:{}};
 }

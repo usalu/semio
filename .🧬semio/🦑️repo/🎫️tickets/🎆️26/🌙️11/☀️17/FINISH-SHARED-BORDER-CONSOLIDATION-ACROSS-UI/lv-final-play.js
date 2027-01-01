@@ -4,7 +4,7 @@ const sl = ms => new Promise(x => setTimeout(x, ms));
 const read = async label => {
   let r;
   for (let i = 0; i < 25; i++) { r = probe({}); if (!r.pending) break; await sl(400); }
-  return `${label} w${innerWidth} count=${r.count} pending=${!!r.pending} edges=${r.edges} ov=${r.overlaps.length}` + r.violations.slice(0, 6).map(v => `\n   ${v.distance} ${v.a.slice(0, 90)} || ${v.b.slice(0, 90)}`).join("");
+  return `${label} w${innerWidth} count=${r.count} pending=${!!r.pending} edges=${r.edges} ov=${r.overlaps.length}` + (r.overlaps.length ? ` overlaps=${JSON.stringify(r.overlaps.slice(0, 4))}` : "") + r.violations.slice(0, 6).map(v => `\n   ${v.distance} ${v.a.slice(0, 90)} || ${v.b.slice(0, 90)}`).join("");
 };
 export const rows = [];
 export async function run() {

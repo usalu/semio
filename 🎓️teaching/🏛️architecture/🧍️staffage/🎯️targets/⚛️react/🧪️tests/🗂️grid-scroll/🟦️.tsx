@@ -3,7 +3,7 @@
  * @see ../../🔨️modules/🏠️overview/🟦️.tsx — the root grid
  * @see ../../🔨️modules/🗃️browse/🟦️.tsx — a category grid
  */
-import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor as waitForDom, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CATEGORIES, type Asset, type Issue, type JobControl, type Manifest, type ManifestEntry } from "@teaching/staffage";
 import { mountArchive } from "@teaching/staffage-react/app";
@@ -13,6 +13,7 @@ import type { AssetCheck, CatalogSource } from "../../🔨️modules/📚️cata
 import { walker } from "../🧰️support/🧰️.ts";
 import { tracks } from "../../🔨️modules/🥞️levels/🟦️.tsx";
 import { ROOT_PAGES } from "../../🔨️modules/🏠️overview/🧭️index/🟦️.ts";
+import { warmWorkspace } from "../../🔨️modules/🏠️overview/🦥️pages/🟦️.tsx";
 
 const text = (value: string) => ({ en: value, de: value });
 const human = (id: string): ManifestEntry => ({ id, category: "humans", title: text(id), heightM: 1.7, widthM: 0.5, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "unavailable", "100": "authored", "50": "unavailable" }, symbols: [], styles: ["realistic"], analytics: [], exports: ["svg"], distinction: text(id), completion: "planned" });
@@ -22,16 +23,24 @@ const view = { width: 1280, height: 400 };
 const originalMatch = window.matchMedia;
 const originalObserver = globalThis.ResizeObserver;
 
+function waitFor<T>(check: () => T, options?: Parameters<typeof waitForDom>[1]): Promise<T> {
+  return waitForDom(check, { timeout: 5000, ...options });
+}
+
 function installViewport(width: number, height: number, coarse = false): void {
   view.width = width;
   view.height = height;
   Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
   Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
   window.matchMedia = (query: string): MediaQueryList => {
-    const max = /max-width:\s*(\d+)px/u.exec(query);
-    const min = /min-width:\s*(\d+)px/u.exec(query);
-    const maxHeight = /max-height:\s*(\d+)px/u.exec(query);
-    const matches = (!query.includes("pointer: coarse") || coarse) && (maxHeight === null || height <= Number(maxHeight[1])) && !query.includes("prefers-") && (max === null || width <= Number(max[1])) && (min === null || width >= Number(min[1]));
+    const matches = query.split(",").some((branch) => {
+      if (branch.includes("prefers-") || (branch.includes("pointer: coarse") && !coarse)) return false;
+      for (const [, bound, dimension, pixels] of branch.matchAll(/(min|max)-(width|height):\s*(\d+)px/gu)) {
+        const size = dimension === "width" ? width : height;
+        if (bound === "min" ? size < Number(pixels) : size > Number(pixels)) return false;
+      }
+      return true;
+    });
     return { matches, media: query, onchange: null, addListener: () => undefined, removeListener: () => undefined, addEventListener: () => undefined, removeEventListener: () => undefined, dispatchEvent: () => false };
   };
   globalThis.ResizeObserver = class {
@@ -89,17 +98,18 @@ describe("the mounted archive", () => {
 
   it("keeps collection actions above the scrollable cards", async () => {
     installViewport(1280, 400);
+    await warmWorkspace("collections");
     const collection = { id: "people", title: text("People"), description: text("Figures"), assets: manifest.entries.map(entry => entry.id) };
     const archive = { ...manifest, collections: [collection] };
     const root = mount({ manifest: async () => archive, category: async () => null }, "#/collections/people");
-    const results = await within(root).findByRole("region", { name: "People" });
+    const results = await waitFor(() => within(root).getByRole("region", { name: "People" }));
     expect(results.tabIndex).toBe(0);
     expect(within(results).getAllByRole("listitem")).toHaveLength(collection.assets.length);
     const actions = within(root).getByRole("group", { name: "Actions for People" });
     expect(results.contains(actions)).toBe(false);
     results.scrollTop = 400;
     window.location.hash = "#/collections";
-    const index = await within(root).findByRole("region", { name: "Collections" });
+    const index = await waitFor(() => within(root).getByRole("region", { name: "Collections" }));
     expect(index.scrollTop).toBe(0);
   });
 

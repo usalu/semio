@@ -23,17 +23,11 @@ pub fn handle(
 }
 
 /// 📦️ Prepares a revision-bound host-resolved catalog when the exact retained transport is selected.
-pub fn retained_effect(snapshot: &Block3dSnapshot, revision: [u8; 32]) -> Result<Option<semio_framework::kernel::Effect>, Fault> {
+pub fn retained_publication(snapshot: &Block3dSnapshot, revision: [u8; 32]) -> Result<Option<semio_s_plugin_block_exchange::Publication>, Fault> {
     let plan = match semio_s_artifact_block_3d_io_write::puzzle_catalog::puzzle3d_catalog_plan(snapshot, revision) {
         Ok(plan) => plan,
         Err("no-catalog-byte-file") => return Ok(None),
         Err(error) => return Err(semio_s_plugin_block_exchange::puzzle_catalog_export_fault(error)),
     };
-    semio_framework_pack_json::bounded_json_len(&plan, 255 * 1024).ok_or_else(|| Fault::from("retained-catalog-plan-too-large"))?;
-    Ok(Some(semio_framework::kernel::Effect::DownloadMediaExport {
-        filename: semio_s_plugin_block_exchange::retained_catalog_filename(&snapshot.object_kind.name),
-        mime_type: "application/zip".into(),
-        data: plan.to_string(),
-        encoding: Some("retained-zip-v1".into()),
-    }))
+    semio_s_plugin_block_exchange::retained_catalog_publication(&snapshot.object_kind.name, &plan).map(Some)
 }

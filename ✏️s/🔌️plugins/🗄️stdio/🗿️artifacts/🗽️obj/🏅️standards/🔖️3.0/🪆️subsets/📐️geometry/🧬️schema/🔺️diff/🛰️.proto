@@ -6,8 +6,9 @@ message ObjUsemtlRange { uint64 face_index_from = 1; string material = 2; }
 message ObjSmoothingRange { uint64 face_index_from = 1; optional uint32 group = 2; }
 message ObjUnknownStatement { uint64 line_index = 1; string raw = 2; }
 
-message ObjVertexPayload { double x = 1; double y = 2; double z = 3; optional double w = 4; }
-message ObjVertexDiff { optional double x = 1; optional double y = 2; optional double z = 3; optional double w = 4; bool w_present = 5; }
+message ObjColor { double r = 1; double g = 2; double b = 3; }
+message ObjVertexPayload { double x = 1; double y = 2; double z = 3; optional double w = 4; ObjColor color = 5; }
+message ObjVertexDiff { optional double x = 1; optional double y = 2; optional double z = 3; optional double w = 4; bool w_present = 5; ObjColor color = 6; bool color_present = 7; }
 message ObjVertexModified { uint64 index = 1; ObjVertexDiff diff = 2; }
 message ObjVertexAdded { uint64 index = 1; ObjVertexPayload vertex = 2; }
 message ObjVerticesDiff { repeated uint64 removed = 1; repeated ObjVertexModified modified = 2; repeated ObjVertexAdded added = 3; }

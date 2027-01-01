@@ -26,6 +26,7 @@ export type ContextMenuItemSpec = {
   readonly separator?: boolean;
   readonly checked?: boolean;
   readonly destructive?: boolean;
+  readonly intent?: "delete";
   readonly action?: string;
   readonly args?: Record<string, unknown>;
   readonly hoverAction?: string;

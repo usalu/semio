@@ -9,6 +9,8 @@ use semio_plugin_decl_views::tool_run_contract::ToolRunJobPort;
 use semio_plugin_decl_views::tool_run_contract::ToolRunJobPurpose;
 use semio_plugin_decl_views::tool_run_contract::ToolRunTraceKeys;
 
+pub use semio_plugin_decl_projection::{CapturedJsonSession, CapturedPayloadJsonSource, JsonError, JsonPaidSessionDemand, JsonPaidSessionStep, JsonReadLimits, JsonMemberProjection, ToolRunPayloadJsonSource};
+
 /// 🧳️ Everything an app needs to build one run or revalidate job (§3.7).
 ///
 /// - `snapshot` is the run's base for `Run` and the committed head for `Revalidate`.

@@ -17,7 +17,7 @@ const historicalActivate = `const activate = async () => {
     await boundedCache(async () => {
       const store = await caches.open(CONTENT);
       if (!pruning) return;
-      const wanted = new Set(RELEASE.files.map(key)), namespace = new URL("__semio/", BASE).href;
+      const wanted = new Set(RELEASE.files.map(file => releaseBodyKeyV1(BASE, file))), namespace = new URL("__semio/", BASE).href;
       for (const request of await store.keys()) {
         if (!pruning) return;
         if (request.url.startsWith(namespace) && !wanted.has(request.url)) await store.delete(request);
@@ -34,7 +34,7 @@ const base="https://example.test/draw/", digest = text => createHash("sha256").u
 const file = (path,text) => ({path,bytes:Buffer.byteLength(text),sha256:digest(text),start:true});
 const a=file("a.js","generation A"),b=file("b.js","generation B"),shared=file("shared.js","shared");
 let deletionGate;
-const entries=new Map(), key=f=>new URL(`__semio/${f.sha256}`,base).href;
+const entries=new Map(), key=f=>new URL(`__semio/${f.sha256}/${f.bytes}`,base).href;
 const store={match:async key=>entries.get(key)?.clone(),put:async(key,response)=>entries.set(key,response.clone()),keys:async()=>[...entries.keys()].map(url=>({url})),delete:async request=>{if(deletionGate)await deletionGate();return entries.delete(request.url);}};
 function worker(release, claim, program=source) {
  const listeners=new Map();

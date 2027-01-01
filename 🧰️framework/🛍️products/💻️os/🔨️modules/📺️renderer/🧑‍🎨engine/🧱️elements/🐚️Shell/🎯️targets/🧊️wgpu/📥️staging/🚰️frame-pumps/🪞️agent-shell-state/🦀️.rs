@@ -522,20 +522,22 @@ impl FramePumpsCtx<'_> {
                 }
             }
             ShellCommand::OpenDialog { dialog_id, seed_args } => {
-                if self.docs.session.is_none() {
-                    return Err("dialog.no-session".into());
-                }
+                let session = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), self.plugins).ok_or("dialog.no-session")?;
+                let window = self.windows.active_window_id.as_ref().map(|id| semio_renderer_wgpu_shell_chrome_state::ChromeDialogWindowOrigin {
+                    id: id.clone(), mount: self.windows.window_control_mounts.get(id).map(str::to_owned),
+                });
+                let origin = DocumentState::dialog_origin(session, window);
                 let seed = match seed_args {
                     None | Some(Value::Null) => None,
                     Some(value) if value.is_object() => Some(semio_framework_value::DslValue::from(value)),
                     Some(_) => return Err("dialog.seed-invalid".into()),
                 };
-                let request = self.docs.chrome_dialog_request(&dialog_id, seed, self.prefs).ok_or_else(|| format!("dialog.unknown:{dialog_id}"))?;
+                let request = self.docs.chrome_dialog_request(&dialog_id, seed, self.prefs, origin).ok_or_else(|| format!("dialog.unknown:{dialog_id}"))?;
                 self.chrome.chrome_build.open_dialog(request);
             }
             ShellCommand::CloseDialog { dialog_id: None } => self.chrome.chrome_build.close_topmost_dialog(),
             ShellCommand::CloseDialog { dialog_id: Some(dialog_id) } => {
-                let position = self.chrome.chrome_build.dialog_stack.iter().position(|dialog| dialog.id == dialog_id).ok_or(UNKNOWN_TARGET)?;
+                let position = self.chrome.chrome_build.dialog_stack.iter().rposition(|dialog| dialog.id == dialog_id).ok_or(UNKNOWN_TARGET)?;
                 self.chrome.chrome_build.dialog_stack.remove(position);
             }
             ShellCommand::ShowTransientNotice { notice } => {

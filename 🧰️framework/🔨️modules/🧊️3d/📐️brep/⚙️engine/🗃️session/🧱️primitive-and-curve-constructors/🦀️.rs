@@ -21,15 +21,18 @@ fn require_sizes(sizes: &[f64]) -> Result<(), BrepError> {
 impl BrepSession {
     /// 📎️ Reconstructs a recognized box from a single untransformed GLB attachment; imported labels are not retained.
     pub fn import_recognized_box_glb_sync(&mut self, bytes:&[u8])->Result<GeometryHandle,BrepError> {
-        let payload=semio_framework_3d_brep_representation::topology::solid_exchange::exact_box_glb_payload(bytes).map_err(|_|BrepError::InvalidInput("unsupported exact box GLB".into()))?;
+        let payload=semio_framework_3d_brep_representation::topology::solid_exchange::unaccompanied_exact_glb_payload(bytes).map_err(|_|BrepError::InvalidInput("unsupported exact box GLB".into()))?;
         self.import_recognized_box_sync(payload)
     }
     /// 🧊️ Reconstructs supported canonical solids from an untransformed exact GLB attachment.
     pub fn import_recognized_solid_glb_sync(&mut self, bytes: &[u8]) -> Result<GeometryHandle, BrepError> {
-        use semio_framework_3d_brep_representation::topology::solid_exchange::{decode_json, exact_box_glb_payload};
-
-        let payload = exact_box_glb_payload(bytes).map_err(|_| BrepError::InvalidInput("unsupported exact solid GLB".into()))?;
-        let imported = decode_json(payload).map_err(|_| BrepError::InvalidInput("invalid exact solid exchange".into()))?;
+        let payload = semio_framework_3d_brep_representation::topology::solid_exchange::unaccompanied_exact_glb_payload(bytes).map_err(|_| BrepError::InvalidInput("unsupported exact solid GLB".into()))?;
+        self.import_recognized_solid_sync(payload)
+    }
+    /// 📥️ Reconstructs a canonical solid directly from bounded exact topology bytes.
+    pub fn import_recognized_solid_sync(&mut self, bytes: &[u8]) -> Result<GeometryHandle, BrepError> {
+        if bytes.is_empty() || bytes.len() > 262_144 { return Err(BrepError::InvalidInput("exact solid exchange exceeds input bound".into())); }
+        let imported = semio_framework_3d_brep_representation::topology::solid_exchange::decode_json(bytes).map_err(|_| BrepError::InvalidInput("invalid exact solid exchange".into()))?;
         if let Some([width, depth, height]) = imported.recognized_axis_box() {
             return self.box_prim_sync(width, depth, height);
         }
@@ -356,6 +359,78 @@ mod exchange_solid_tests {
         let mut bin=vec![0;36];bin.extend_from_slice(payload);while bin.len()%4!=0 {bin.push(0)}
         let mut out=Vec::new();out.extend_from_slice(b"glTF");out.extend_from_slice(&2u32.to_le_bytes());out.extend_from_slice(&((28+json.len()+bin.len()) as u32).to_le_bytes());out.extend_from_slice(&(json.len() as u32).to_le_bytes());out.extend_from_slice(b"JSON");out.extend_from_slice(&json);out.extend_from_slice(&(bin.len() as u32).to_le_bytes());out.extend_from_slice(b"BIN\0");out.extend_from_slice(&bin);out
     }
+    fn glb_with_carrier(payload: &[u8]) -> Vec<u8> {
+        let carrier = b"SBRP\x01\x01\x01\x02\x00\x01\x00\x00\x00idX";
+        let doc = serde_json::json!({"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],
+            "meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"buffers":[{"byteLength":36+payload.len()+carrier.len()}],
+            "bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":payload.len()},
+                {"buffer":0,"byteOffset":36+payload.len(),"byteLength":carrier.len()}],
+            "extensionsUsed":["SEMIO_brep","SEMIO_brep_topology"],"extensions":{"SEMIO_brep":{"bufferView":2},"SEMIO_brep_topology":{"bufferView":1}}});
+        let mut json = serde_json::to_vec(&doc).unwrap(); while json.len() % 4 != 0 { json.push(b' '); }
+        let mut bin = vec![0; 36]; bin.extend_from_slice(payload); bin.extend_from_slice(carrier); while bin.len() % 4 != 0 { bin.push(0); }
+        let mut out = Vec::new(); out.extend_from_slice(b"glTF"); out.extend_from_slice(&2u32.to_le_bytes());
+        out.extend_from_slice(&((28+json.len()+bin.len()) as u32).to_le_bytes()); out.extend_from_slice(&(json.len() as u32).to_le_bytes());
+        out.extend_from_slice(b"JSON"); out.extend_from_slice(&json); out.extend_from_slice(&(bin.len() as u32).to_le_bytes()); out.extend_from_slice(b"BIN\0"); out.extend_from_slice(&bin); out
+    }
+    #[test]
+    fn exact_glb_refuses_an_unverified_companion_without_mutation() {
+        let source = include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json");
+        let bytes = glb_with_carrier(source);
+        assert!(semio_framework_3d_brep_representation::topology::solid_exchange::exact_box_glb_payload(&bytes).is_ok());
+        let mut kernel = BrepSession::new();
+        let before = kernel.live_handles();
+        assert!(kernel.import_recognized_box_glb_sync(&bytes).is_err());
+        assert!(kernel.import_recognized_solid_glb_sync(&bytes).is_err());
+        assert_eq!(kernel.live_handles(), before);
+    }
+    #[test]
+    fn constructor_sphere_topology_roundtrips_through_glb() {
+        use serde_json::json;
+        use semio_framework_3d_brep_curve::Curve2;
+        let mut kernel=BrepSession::new();
+        let original=kernel.sphere_prim_sync(1.0).unwrap();
+        let body=kernel.representation();
+        let point=|p:Pnt3| [p.x,p.y,p.z];
+        let vector=|v:NativeVec3| [v.x,v.y,v.z];
+        let frame=|f:&Frame3| json!({"origin":point(f.origin),"x":vector(f.x),"y":vector(f.y),"z":vector(f.z)});
+        let vertices:Vec<_>=body.vertices.iter().map(|(_,x)|json!({"position":point(x.position),"tolerance":x.tol.value(),"label":x.label.0.to_string()})).collect();
+        let curves3:Vec<_>=body.curves3.iter().map(|(_,x)|match x {
+            Curve3::Line{origin,dir}=>json!({"kind":"line","origin":point(*origin),"direction":vector(*dir)}),
+            Curve3::Circle{frame:f,radius}=>json!({"kind":"circle","frame":frame(f),"radius":radius}),
+            _=>panic!("unexpected sphere curve"),
+        }).collect();
+        let curves2:Vec<_>=body.curves2.iter().map(|(_,x)|match x {
+            Curve2::Line{origin,dir}=>json!({"kind":"line","origin":[origin.x,origin.y],"direction":[dir.x,dir.y]}),
+            _=>panic!("unexpected sphere trim"),
+        }).collect();
+        let surfaces:Vec<_>=body.surfaces.iter().map(|(_,x)|match x {
+            Surface::Sphere{frame:f,radius}=>json!({"kind":"sphere","frame":frame(f),"radius":radius}),
+            _=>panic!("unexpected sphere surface"),
+        }).collect();
+        let edges:Vec<_>=body.edges.iter().map(|(_,x)| {
+            let curve=body.curves3.iter().position(|(id,_)|id==x.curve).unwrap();
+            let start=body.vertices.iter().position(|(id,_)|id==x.v0).unwrap();
+            let end=body.vertices.iter().position(|(id,_)|id==x.v1).unwrap();
+            let mut record=json!({"curve":curve,"range":[x.range.0,x.range.1],"start":start,"end":end,"tolerance":x.tol.value(),"label":x.label.0.to_string()});
+            if start==end {record["kind"]=json!("collapsed");} record
+        }).collect();
+        let loops:Vec<_>=body.loops.iter().map(|(id,_)| {
+            let coedges:Vec<_>=body.loop_coedges(id).into_iter().map(|id| {
+                let c=body.coedges.get(id).unwrap();
+                json!({"edge":body.edges.iter().position(|(id,_)|id==c.edge).unwrap(),"forward":c.forward,"pcurve":body.curves2.iter().position(|(id,_)|Some(id)==c.pcurve).unwrap(),"range":[c.prange.0,c.prange.1]})
+            }).collect(); json!({"coedges":coedges})
+        }).collect();
+        assert!(body.faces.iter().all(|(_,x)|x.inners.is_empty()));
+        assert!(body.solids.iter().all(|(_,x)|x.inners.is_empty()));
+        let faces:Vec<_>=body.faces.iter().map(|(_,x)|json!({"surface":body.surfaces.iter().position(|(id,_)|id==x.surface).unwrap(),"outer":body.loops.iter().position(|(id,_)|Some(id)==x.outer).unwrap(),"inners":[],"flipped":x.flipped,"tolerance":x.tol.value(),"label":x.label.0.to_string()})).collect();
+        let shells:Vec<_>=body.shells.iter().map(|(_,x)|json!({"faces":x.faces.iter().map(|face|body.faces.iter().position(|(id,_)|id==*face).unwrap()).collect::<Vec<_>>(),"label":x.label.0.to_string()})).collect();
+        let solids:Vec<_>=body.solids.iter().map(|(_,x)|json!({"outer":body.shells.iter().position(|(id,_)|id==x.outer).unwrap(),"inners":[],"label":x.label.0.to_string()})).collect();
+        let payload=serde_json::to_vec(&json!({"format":"SEMIO_brep","version":2,"vertices":vertices,"curves3":curves3,"curves2":curves2,"surfaces":surfaces,"edges":edges,"loops":loops,"faces":faces,"shells":shells,"solids":solids})).unwrap();
+        let imported=kernel.import_recognized_solid_glb_sync(&glb(&payload,"")).unwrap();
+        assert_ne!(original,imported);
+        assert!(kernel.capture_boolean_operand(imported.as_str()).is_ok());
+        assert!((kernel.live_certified_volume(imported.as_str()).unwrap()-4.0*std::f64::consts::PI/3.0).abs()<1e-10);
+    }
     #[test]
     fn imports_sphere_with_same_session_certified_provenance() {
         let source=include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-sphere.json");
@@ -406,6 +481,72 @@ mod exchange_solid_tests {
         panic!("solid publication did not close")
     }
     #[test]
+    fn direct_topology_and_glb_admit_the_same_placed_solids() {
+        let fixtures: [&[u8]; 3] = [
+            include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json"),
+            include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-sphere.json"),
+            include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cylinder.json"),
+        ];
+        let mut kernel = BrepSession::new();
+        for fixture in fixtures {
+            let direct = kernel.import_recognized_solid_sync(fixture).unwrap();
+            let wrapped = kernel.import_recognized_solid_glb_sync(&glb(fixture, "")).unwrap();
+            assert_eq!(kernel.live_certified_volume(direct.as_str()), kernel.live_certified_volume(wrapped.as_str()));
+            let affine = || AnalyticTransform::Affine([[1.0,0.0,0.0,10.0],[0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0]]);
+            let direct_plan = kernel.native.plan_certified_solid_transform(direct.as_str(), affine()).unwrap().unwrap();
+            let placed_direct = publish(&mut kernel, direct_plan);
+            let wrapped_plan = kernel.native.plan_certified_solid_transform(wrapped.as_str(), affine()).unwrap().unwrap();
+            let placed_wrapped = publish(&mut kernel, wrapped_plan);
+            assert!(kernel.exact_solids_disjoint(direct.as_str(), &placed_direct));
+            assert!(kernel.exact_solids_disjoint(wrapped.as_str(), &placed_wrapped));
+            assert!(!kernel.exact_solids_disjoint(&placed_direct, &placed_wrapped));
+        }
+        let before = kernel.live_handles();
+        assert!(kernel.import_recognized_solid_sync(b"").is_err());
+        assert!(kernel.import_recognized_solid_sync(b"{}").is_err());
+        assert!(kernel.import_recognized_solid_sync(&vec![b' '; 262_145]).is_err());
+        assert_eq!(kernel.live_handles(), before);
+    }
+    #[test]
+    fn disjoint_proof_requires_current_owned_original_solids() {
+        let sphere=include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-sphere.json");
+        let fixtures: [&[u8]; 3]=[
+            include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json"),
+            sphere,
+            include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cylinder.json"),
+        ];
+        let mut kernel=BrepSession::new();
+        let imported: Vec<_>=fixtures.into_iter().map(|fixture| kernel.import_recognized_solid_glb_sync(&glb(fixture, "")).unwrap()).collect();
+        let plan=kernel.plan_recognized_sphere_glb(&glb(sphere, ""),[10.0,0.0,0.0]).unwrap();
+        let distant=publish(&mut kernel,plan);
+        for original in &imported {
+            let proof=kernel.native.disjoint_solid_proof(original.as_str(),&distant).unwrap();
+            assert!(proof.is_current(&kernel.native,original.as_str(),&distant));
+            assert!(!proof.is_current(&kernel.native,&distant,original.as_str()));
+            assert!(!proof.is_current(&BrepSession::new().native,original.as_str(),&distant));
+            assert!(kernel.native.disjoint_solid_proof(original.as_str(),original.as_str()).is_none());
+            assert!(kernel.native.disjoint_solid_proof(original.as_str(),"missing").is_none());
+        }
+        assert!(kernel.native.disjoint_solid_proof(imported[0].as_str(),imported[1].as_str()).is_none());
+        let proof=kernel.native.disjoint_solid_proof(imported[0].as_str(),&distant).unwrap();
+        let cone=kernel.cone_prim_sync(1.0,1.0).unwrap();
+        assert!(!proof.is_current(&kernel.native,imported[0].as_str(),&distant));
+        assert!(kernel.native.disjoint_solid_proof(cone.as_str(),&distant).is_none());
+        let current=kernel.native.disjoint_solid_proof(imported[0].as_str(),&distant).unwrap();
+        kernel.native.invalidate_solid_primitive(imported[0].as_str());
+        assert!(!current.is_current(&kernel.native,imported[0].as_str(),&distant));
+        assert!(kernel.native.disjoint_solid_proof(imported[0].as_str(),&distant).is_none());
+        kernel=BrepSession::new();
+        let replacement: Vec<_>=fixtures.into_iter().map(|fixture| kernel.import_recognized_solid_glb_sync(&glb(fixture, "")).unwrap()).collect();
+        let plan=kernel.plan_recognized_sphere_glb(&glb(sphere, ""),[10.0,0.0,0.0]).unwrap();
+        let new_distant=publish(&mut kernel,plan);
+        assert_eq!(replacement[0].as_str(),imported[0].as_str());
+        assert_eq!(new_distant,distant);
+        assert!(kernel.native.disjoint_solid_proof(replacement[0].as_str(),&new_distant).is_some());
+        assert!(!proof.is_current(&kernel.native,replacement[0].as_str(),&new_distant));
+    }
+
+    #[test]
     fn placed_sphere_exchange_stages_a_certified_curved_cut() {
         let source=include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-sphere.json");
         let law:serde_json::Value=serde_json::from_slice(include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/sphere-cut-law.json")).unwrap();
@@ -435,6 +576,27 @@ mod exchange_solid_tests {
         let faces:Vec<_>=shell.faces.iter().map(|id|body.faces.get(*id).unwrap()).collect();
         assert_eq!(faces.iter().filter(|f|f.flipped).count(),1);
         assert!(faces.iter().all(|f|matches!(body.surfaces.get(f.surface),Some(Surface::Sphere{radius,..}) if *radius==1.0)));
+        assert!(kernel.native.live_sphere_cut_ownership(&a).is_none());
+        assert!(kernel.native.live_sphere_cut_ownership(&b).is_none());
+        let proof=kernel.native.live_sphere_cut_ownership(&result).unwrap();
+        assert_eq!(proof.face_source(&kernel.native,&result,faces[0].label.0),Some(0));
+        assert_eq!(proof.face_source(&kernel.native,&result,faces[1].label.0),Some(1));
+        assert_eq!(proof.face_source(&kernel.native,&result,0),None);
+        assert_eq!(proof.face_source(&kernel.native,&a,faces[0].label.0),None);
+        let foreign=BrepSession::new();
+        assert_eq!(proof.face_source(&foreign.native,&result,faces[0].label.0),None);
+        let edge_first=faces[0].label.0-5;
+        use semio_framework_3d_brep_native_registry::SphereCutEdge;
+        for (index,kind) in [(0,SphereCutEdge::Intersection),(1,SphereCutEdge::Seam),(2,SphereCutEdge::Pole),(3,SphereCutEdge::Seam),(4,SphereCutEdge::Pole)] {
+            let label=edge_first+index;
+            assert!(body.edges.iter().any(|(_,edge)|edge.label.0==label));
+            assert_eq!(proof.edge_kind(&kernel.native,&result,label),Some(kind));
+        }
+        assert_eq!(proof.edge_kind(&kernel.native,&result,edge_first+5),None);
+        let (center,axis,radius)=proof.intersection(&kernel.native,&result).unwrap();
+        for i in 0..3 { assert!((center[i]-vector("rimCenter")[i]).abs()<1e-10); }
+        assert!((axis[0]-1.0).abs()<1e-10);
+        assert!((radius*radius-law["rimRadiusSquared"].as_f64().unwrap()).abs()<1e-10);
         let mesh=kernel.tessellate_sync(&GeometryHandle(result.clone()),0.05).unwrap();
         assert_eq!(mesh.face_groups.len(),2);
         assert_eq!(mesh.position.len(),mesh.normal.len());
@@ -468,6 +630,9 @@ mod exchange_solid_tests {
             assert!(oriented>0);
         }
         assert!((mesh_area-area).abs()/area<0.15);
+        kernel.native.invalidate_solid_primitive(&b);
+        assert_eq!(proof.intersection(&kernel.native,&result),None);
+        assert!(kernel.native.live_sphere_cut_ownership(&result).is_some());
     }
 
 }

@@ -1,6 +1,6 @@
 /** 🧪️ The controlled handover filter drops only asks to the designated browser-store channel. */
 import { expect, test } from "bun:test";
-import { forceUnresponsiveDrawOwnerV1, observeUnavailableDrawCustodyV1 } from "./🤝️forced-copy.mjs";
+import { captureDrawRecoveryFileV1, forceUnresponsiveDrawOwnerV1, observeUnavailableDrawCustodyV1 } from "./🤝️forced-copy.mjs";
 
 test("only the original store's handover asks are suppressed", () => {
   const previous = globalThis.BroadcastChannel, priorWindow = globalThis.window;
@@ -54,6 +54,35 @@ test("observes only nonblocking Draw custody refusals and preserves native callb
   } finally {
     globalThis.window = priorWindow;
     if (priorNavigator) Object.defineProperty(globalThis, "navigator", priorNavigator);
+    else delete globalThis.navigator;
+  }
+});
+
+test("captures only a closed portable write while requiring live activation at the picker", async () => {
+  const priorWindow = globalThis.window;
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  const activation = { isActive: false };
+  globalThis.window = {};
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userActivation: activation } });
+  try {
+    captureDrawRecoveryFileV1();
+    await expect(window.showSaveFilePicker({ suggestedName: "drawing.semio-document" })).rejects.toMatchObject({ name: "SecurityError" });
+    activation.isActive = true;
+    const target = await window.showSaveFilePicker({ suggestedName: "drawing.semio-document" });
+    activation.isActive = false;
+    const writer = await target.createWritable();
+    const file = new Blob(["portable fixture"], { type: "application/vnd.semio.document" });
+    await writer.write(file);
+    expect(window.__drawRecoveryFile).toBeUndefined();
+    await writer.close();
+    expect(window.__drawRecoveryFile).toEqual({ name: "drawing.semio-document", file });
+    const retry = await target.createWritable();
+    await retry.write(new Blob(["discard"]));
+    await retry.abort();
+    expect(window.__drawRecoveryFile.file).toBe(file);
+  } finally {
+    globalThis.window = priorWindow;
+    if (descriptor) Object.defineProperty(globalThis, "navigator", descriptor);
     else delete globalThis.navigator;
   }
 });

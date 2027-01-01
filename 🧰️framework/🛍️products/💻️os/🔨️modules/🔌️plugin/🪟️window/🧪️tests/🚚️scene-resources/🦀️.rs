@@ -6,6 +6,21 @@ fn payload(node: &BuiltNode, out: &mut String) {
     for child in node.children.iter() { payload(child, out); }
 }
 
+fn leaf_keys<'a>(node: &'a BuiltNode, keys: &mut Vec<&'a str>) {
+    if matches!(&node.component, Component::Text(_)) {
+        keys.push(node.key.as_str());
+    }
+    for child in node.children.iter() { leaf_keys(child, keys); }
+}
+
+fn assert_sealed_page(page: &BuiltNode) {
+    let mut keys = Vec::new();
+    leaf_keys(page, &mut keys);
+    let last = format!("{}{}", window_resource::WINDOW_RESOURCE_SCENE_PAGE_SEAL_PREFIX, keys.len());
+    assert_eq!(keys.last().copied(), Some(last.as_str()));
+    assert_eq!(keys.iter().filter(|key| key.starts_with(window_resource::WINDOW_RESOURCE_SCENE_PAGE_SEAL_PREFIX)).count(), 1);
+}
+
 #[test]
 fn scene_pages_are_bounded_segmented_and_requested_by_revision() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
@@ -28,6 +43,7 @@ fn scene_pages_are_bounded_segmented_and_requested_by_revision() {
     assert!(first.resource.matches_owner("window", "scene/framework.scene.world3d.meshes/0"));
     assert!(second.resource.matches_owner("window", "scene/framework.scene.world3d.meshes/1"));
     assert!(!lane.children[0].children.is_empty());
+    assert_sealed_page(&lane.children[0]);
     assert!(lane.children[1].children.is_empty());
     assert_eq!(first.resource.bytes as usize + second.resource.bytes as usize, source.len());
     let requested = semio_framework::TreeWindowRequest { body_key: "body".into(), node_key: second.resource.request_key(), open: None, offset: 1, rows: 1 };
@@ -35,6 +51,7 @@ fn scene_pages_are_bounded_segmented_and_requested_by_revision() {
     let lane = selected.children.iter().find(|node| node.key.as_str() == "framework.scene.world3d.meshes").unwrap();
     assert!(lane.children[0].children.is_empty());
     assert!(!lane.children[1].children.is_empty());
+    assert_sealed_page(&lane.children[1]);
     assert!(nodes(&selected) <= TREE_WINDOW_BODY_NODE_BUDGET);
     let mut assembled = String::new();
     for resource in [first.resource, second.resource] {
@@ -44,6 +61,7 @@ fn scene_pages_are_bounded_segmented_and_requested_by_revision() {
             let page_surface = scene_surface_with_resources("scene", SurfaceKind::World3d, scene.clone(), "Scene", None, &WindowResourceRequests { window_id: "window", body_key: "body", requests: &[request] }).unwrap();
             let lane = page_surface.children.iter().find(|node| node.key.as_str() == "framework.scene.world3d.meshes").unwrap();
             let page_node = lane.children.iter().find(|node| window_resource::WindowResourcePage::parse(node.key.as_str()).is_some_and(|page| page.resource == resource)).unwrap();
+            assert_sealed_page(page_node);
             let mut text = String::new();
             payload(page_node, &mut text);
             reader.accept(window_resource::WindowResourcePage::parse(page_node.key.as_str()).unwrap(), &text).unwrap();
@@ -183,10 +201,31 @@ fn borrowed_canvas_pages_match_the_owned_reference_and_reject_bad_intervals() {
         let actual=canvas2d_surface_from_borrowed_pages("scene",blank(),semio_ui_scene::Canvas2dSceneLane::Layers,&source,digest,std::slice::from_ref(&segment),"Page",None,&requests).unwrap();
         let expected=scene_surface_with_resources("scene",SurfaceKind::Canvas2d,reference.clone(),"Page",None,&requests).unwrap();
         assert_eq!(shape(&actual),shape(&expected));
-        let node=&actual.children[0].children[0];let mut text=String::new();payload(node,&mut text);
+        let node=&actual.children[0].children[0];assert_sealed_page(node);let mut text=String::new();payload(node,&mut text);
         reader.accept(window_resource::WindowResourcePage::parse(node.key.as_str()).unwrap(),&text).unwrap();
     }
     assert_eq!(reader.complete(),Some(source.as_str()));
+    let stale = window_resource::WindowResourceAttempt { resource, generation: 1 };
+    let retry = window_resource::WindowResourceAttempt { resource, generation: u32::MAX };
+    let request = |attempt: window_resource::WindowResourceAttempt, offset| semio_framework::TreeWindowRequest {
+        body_key: "body".into(), node_key: attempt.request_key(), open: None, offset, rows: 1,
+    };
+    let retry_requests = [request(stale, 1), request(retry, 2)];
+    let retried = WindowResourceRequests { window_id: "window", body_key: "body", requests: &retry_requests };
+    let actual = canvas2d_surface_from_borrowed_pages("scene", blank(), semio_ui_scene::Canvas2dSceneLane::Layers, &source, digest, std::slice::from_ref(&segment), "Page", None, &retried).unwrap();
+    let expected = scene_surface_with_resources("scene", SurfaceKind::Canvas2d, reference.clone(), "Page", None, &retried).unwrap();
+    assert_eq!(shape(&actual), shape(&expected));
+    let node = &actual.children[0].children[0];
+    assert_sealed_page(node);
+    let (attempt, page) = window_resource::WindowResourceAttempt::parse_page_key(node.key.as_str()).unwrap();
+    assert_eq!((attempt, page.index), (retry, 2));
+    assert!(window_resource::WindowResourcePage::parse(node.key.as_str()).is_none());
+    let mut text = String::new();
+    payload(node, &mut text);
+    assert_eq!(page.text(&source), Some(text.as_str()));
+    let largest = window_resource::WindowResource { bytes: window_resource::WINDOW_RESOURCE_MAX_BYTES as u32, ..resource };
+    let largest_retry = window_resource::WindowResourceAttempt { resource: largest, generation: u32::MAX };
+    assert!(column().try_id(largest_retry.page_key(largest.pages())).is_ok());
     let bad=Segment{start:1,end:source.len(),digest:segment.digest};
     assert!(canvas2d_surface_from_borrowed_pages("scene",blank(),semio_ui_scene::Canvas2dSceneLane::Layers,&source,digest,&[bad],"Page",None,&requests).is_err());
     let foreign=WindowResourceRequests{window_id:"other",body_key:"body",requests:&[]};
@@ -309,6 +348,26 @@ fn kept_pages_are_built_once_per_window_and_key_and_dropped_before_their_success
 
 /// 🧊️ Law: a content receiver gets the lane with its references and each asked text in one publication, `gone` for an unheld key; any other receiver gets the text inline.
 #[test]
+fn shared_resource_survives_removal_of_another_reference() {
+    let rules: serde_json::Value = serde_json::from_str(include_str!("shared-content.json")).unwrap();
+    let prefix = rules["pageCharacter"].as_str().unwrap().repeat(window_resource::WINDOW_RESOURCE_MAX_BYTES);
+    let first = format!("{prefix}{}", rules["suffixes"][0].as_str().unwrap());
+    let second = format!("{prefix}{}", rules["suffixes"][1].as_str().unwrap());
+    let mut content = SceneContent::<std::sync::Arc<str>>::default();
+    let first_ref = content.insert(first.into()).unwrap();
+    let second_ref = content.insert(second.clone().into()).unwrap();
+    assert_eq!(content.insert(second.into()).unwrap(), second_ref);
+    let shared = first_ref.split_once('+').unwrap().0;
+    assert_eq!(second_ref.split_once('+').unwrap().0, shared);
+    content.remove(&first_ref);
+    assert_eq!(content.get(shared), Some(prefix.as_str()));
+    assert_eq!(content.references().count(), 1);
+    content.remove(&second_ref);
+    assert!(content.is_empty());
+    assert!(content.get(shared).is_none());
+}
+
+#[test]
 fn scene_content_is_served_on_request_and_inlined_for_other_receivers() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🔨️modules/🖱️ui/🧬️contract/🚚️window-resource/🧫️fixtures/🧊️content.json")).unwrap();
     let text = |name: &str| fixture["contents"][name].as_str().unwrap();
@@ -371,4 +430,65 @@ fn canvas_layer_carriers_are_keyed_by_record_chunk_so_an_edit_patches_few_leaves
     assert!(changed(&still_overlay, &edited_overlay) <= 3, "the header and the leaves around one record");
     let keys = still.iter().map(|(key, _)| key.as_str()).collect::<std::collections::BTreeSet<_>>();
     assert_eq!(keys.len(), still.len(), "leaf keys are unique");
+}
+
+#[test]
+fn prepared_canvas_geometry_keeps_the_same_resource_when_its_outline_changes() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("canvas.json")).unwrap();
+    let cases: serde_json::Value = serde_json::from_str(include_str!("canvas-outline.json")).unwrap();
+    let count = fixture["repetitions"].as_u64().unwrap() as usize;
+    let layers = serde_json::json!([{"type": "text", "text": fixture["text"].as_str().unwrap().repeat(count)}]).to_string();
+    let make = || semio_ui_scene::Canvas2dScene::base(0.0, 0.0, 1.0, layers.clone());
+    let requests = WindowResourceRequests { window_id: "window", body_key: "body", requests: &[] };
+    let pages = prepare_scene_pages("scene", make(), "window").unwrap();
+    let geometry = |node: &BuiltNode| shape(node.children.iter().find(|child| child.key.as_str() == semio_ui_scene::Canvas2dSceneLane::Layers.body_key()).unwrap());
+    let key = semio_ui_scene::Canvas2dSceneLane::SelectionOutline.body_key();
+    let initial = canvas2d_surface_from_pages_with_outline("scene", &pages, "Section", None, None, &requests).unwrap();
+    for case in cases["pages"].as_array().unwrap() {
+        let text = case.to_string();
+        let output = canvas2d_surface_from_pages_with_outline("scene", &pages, "Section", None, Some(&text), &requests).unwrap();
+        assert_eq!(geometry(&initial), geometry(&output));
+        let mut actual = String::new();
+        payload(output.children.iter().find(|child| child.key.as_str() == key).unwrap(), &mut actual);
+        assert_eq!(actual, text);
+        assert!(nodes(&output) <= TREE_WINDOW_BODY_NODE_BUDGET);
+        let mut duplicate = make();
+        duplicate.selection_outline_json = Some(text.clone());
+        let duplicate = prepare_scene_pages("scene", duplicate, "window").unwrap();
+        assert!(canvas2d_surface_from_pages_with_outline("scene", &duplicate, "Section", None, Some(&text), &requests).is_err());
+    }
+    let oversized = "x".repeat(window_resource::WINDOW_RESOURCE_PAGE_BYTES + 1);
+    assert!(canvas2d_surface_from_pages_with_outline("scene", &pages, "Section", None, Some(&oversized), &requests).is_err());
+    let cleared = canvas2d_surface_from_pages_with_outline("scene", &pages, "Section", None, None, &requests).unwrap();
+    assert!(cleared.children.iter().all(|child| child.key.as_str() != key));
+    assert_eq!(geometry(&initial), geometry(&cleared));
+}
+
+#[test]
+fn paged_image_preserves_borrowed_utf8_and_rejects_bad_extents() {
+    use semio_framework_value::paged::Utf8Text;
+    struct Parts { parts: Vec<String>, declared: usize, missing: bool }
+    impl Utf8Text for Parts {
+        fn text_bytes(&self) -> usize { self.declared }
+        fn text_chunk_count(&self) -> usize { self.parts.len() }
+        fn text_chunk(&self, index: usize) -> Option<&str> { if self.missing && index == 1 { None } else { self.parts.get(index).map(String::as_str) } }
+    }
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("image-paged.json")).unwrap();
+    let mut parts = vec![fixture["prefix"].as_str().unwrap().to_owned()];
+    for _ in 0..fixture["repeat"].as_u64().unwrap() { parts.push(fixture["chunk"].as_str().unwrap().to_owned()); }
+    let expected = parts.concat();
+    let source = Parts { parts, declared: expected.len(), missing: false };
+    let key = fixture["key"].as_str().unwrap();
+    let node = image_with_paged_source("preview", key, &source, Label::try_from("Preview".to_owned()).unwrap()).unwrap();
+    let Component::Image(image) = &node.component else { panic!("image expected") };
+    assert_eq!(image.src.as_str(), key);
+    assert_eq!(image.source_body_bytes, Some(expected.len() as u32));
+    assert!(image.alt.is_some());
+    let mut actual = String::new(); payload(&node, &mut actual); assert_eq!(actual, expected);
+    let empty = Parts { parts: Vec::new(), declared: 0, missing: false };
+    assert!(image_with_paged_source("preview", key, &empty, Label::try_from("Preview".to_owned()).unwrap()).is_err());
+    let oversized = Parts { parts: Vec::new(), declared: window_resource::WINDOW_RESOURCE_PAGE_BYTES + 1, missing: false };
+    assert!(image_with_paged_source("preview", key, &oversized, Label::try_from("Preview".to_owned()).unwrap()).is_err());
+    assert!(image_with_paged_source("preview", key, &Parts { declared: source.declared + 1, missing: false, parts: source.parts.clone() }, Label::try_from("Preview".to_owned()).unwrap()).is_err());
+    assert!(image_with_paged_source("preview", key, &Parts { declared: source.declared, missing: true, parts: source.parts }, Label::try_from("Preview".to_owned()).unwrap()).is_err());
 }

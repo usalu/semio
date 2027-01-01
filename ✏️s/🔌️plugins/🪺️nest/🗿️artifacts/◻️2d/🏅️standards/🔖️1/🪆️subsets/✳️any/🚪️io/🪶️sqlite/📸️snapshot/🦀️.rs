@@ -210,7 +210,7 @@ impl Nest2dSnapshot {
         let work_limit = rules.work_limit.map(|value| value.to_string());
         let search_lanes = rules.search_lanes.map_or(Cell::Null, |value| Cell::Integer(i64::from(value)));
         let seed = rules.seed.to_string();
-        let cells = [Cell::Integer(1), Cell::Real(rules.spacing), Cell::Real(rules.kerf), Cell::Text(rules.objective.as_str()), flag_cell(rules.part_in_hole), flag_cell(rules.common_line), flag_cell(rules.guillotine), Cell::Text(rules.start_corner.as_str()), text_cell(&work_limit), Cell::Text(&seed), search_lanes, real_cell(rules.curve_tolerance), real_cell(rules.linear.as_ref().map(|plan| plan.gap))];
+        let cells = [Cell::Integer(1), Cell::Real(rules.spacing), Cell::Real(rules.kerf), Cell::Text(rules.objective.as_str()), flag_cell(rules.part_in_hole), flag_cell(rules.common_line), flag_cell(rules.guillotine), Cell::Text(rules.start_corner.as_str()), text_cell(&work_limit), Cell::Text(&seed), search_lanes, real_cell(rules.curve_tolerance), real_cell(rules.linear.as_ref().map(|plan| plan.gap)), rules.linear.as_ref().map_or(Cell::Null, |plan| Cell::Text(plan.priority.as_str()))];
         let rules_id = writer.insert_float("nest2d_rules", &cells, floats("nest2d_rules"))?;
         if let Some(plan) = &rules.linear {
             for (index, point) in plan.curve.iter().enumerate() {
@@ -392,7 +392,9 @@ impl pack::snapshot::ArtifactSqliteSnapshot for Nest2dSnapshot {
         owned.scalar()?;
         let vertices = ordered(table_rows(database, "nest2d_linear_vertex", owned.control())?, 2)?;
         let elements = ordered(table_rows(database, "nest2d_linear_element", owned.control())?, 2)?;
+        let priority = rules.optional_text(14)?;
         let linear = if let Some(gap) = optional_real(rules, 13)? {
+            let priority = priority.and_then(Nest2dLinearPriority::from_token).ok_or_else(|| invalid("invalid Curve processing order / Ungültige Kurven-Sortierung"))?;
             let mut curve = Vec::new();
             for vertex in vertices {
                 if vertex.integer(1)? != rules.rowid {
@@ -408,8 +410,8 @@ impl pack::snapshot::ArtifactSqliteSnapshot for Nest2dSnapshot {
                 }
                 rows.push(Nest2dLinearElement { part_id: owned.text(item.text(3)?)?, copy: word(&item, 4)?, start: [item.real(5)?, item.real(6)?], end: [item.real(7)?, item.real(8)?], pinned_distance: optional_real(&item, 9)? });
             }
-            Some(Nest2dLinearSnapshot { curve, elements: rows, gap })
-        } else if vertices.is_empty() && elements.is_empty() {
+            Some(Nest2dLinearSnapshot { priority, curve, elements: rows, gap })
+        } else if priority.is_none() && vertices.is_empty() && elements.is_empty() {
             None
         } else {
             return Err(invalid("linear rows without a target / lineare Zeilen ohne Ziel"));

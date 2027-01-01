@@ -87,3 +87,7 @@ pub(super) fn live_rows(document: &Nest2dSnapshot, run: &Nest2dRunView, locale: 
         ("conflicts", say("Active conflicts", "Aktuelle Konflikte"), run.conflicts.len().to_string()),
     ].into_iter().map(|(id, name, value)| (id.to_string(), vec![name, value])).collect()
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

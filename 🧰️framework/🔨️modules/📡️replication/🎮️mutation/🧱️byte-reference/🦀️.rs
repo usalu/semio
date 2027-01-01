@@ -10,6 +10,10 @@ use semio_framework_value_derive::{FromValue, ToValue};
 mod receipt_writer;
 pub use receipt_writer::{ByteTreeReceiptAction, ByteTreeReceiptQuote, ByteTreeReceiptWriter};
 
+#[path = "📥️receipt-reader/🦀️.rs"]
+mod receipt_reader;
+pub use receipt_reader::{ByteTreeReceiptVerifier, ByteTreeReceiptRangeStep, ByteTreeVerifyAction, ByteTreeVerifyQuote};
+
 /// 🧱️ Bytes of one chunk, the last one shorter.
 pub const BYTE_CHUNK_BYTES: usize = 65_536;
 /// 🌳️ Most children of one node.
@@ -224,6 +228,12 @@ pub fn byte_links(link: &ByteTreeLink, bytes: &[u8]) -> Result<Vec<ByteTreeLink>
 }
 
 fn checked_child_links<'a>(link: &ByteTreeLink, bytes: &'a [u8]) -> Result<impl ExactSizeIterator<Item = ByteTreeLink> + DoubleEndedIterator + 'a, ByteTreeError> {
+    let children = verified_child_links(link, bytes)?;
+    if *semio_framework_hash::hash(bytes).as_bytes() != link.hash { return Err(ByteTreeError::Hash); }
+    Ok(children)
+}
+
+fn verified_child_links<'a>(link: &ByteTreeLink, bytes: &'a [u8]) -> Result<impl ExactSizeIterator<Item = ByteTreeLink> + DoubleEndedIterator + 'a, ByteTreeError> {
     let (expected, level, byte_size) = match link.kind {
         ByteTreeKind::Chunk { bytes } => (bytes as usize, 0, 0),
         ByteTreeKind::Node { level, byte_size } => {
@@ -235,9 +245,6 @@ fn checked_child_links<'a>(link: &ByteTreeLink, bytes: &'a [u8]) -> Result<impl 
     };
     if bytes.len() != expected {
         return Err(ByteTreeError::Length);
-    }
-    if *semio_framework_hash::hash(bytes).as_bytes() != link.hash {
-        return Err(ByteTreeError::Hash);
     }
     let below = span(level);
     let links = if byte_size == 0 { &[] } else { bytes };
@@ -328,6 +335,17 @@ pub struct ByteTreeRangeDemand {
     pub frontier_links: usize,
 }
 
+/// 🧮️ Exact logical I/O for a bounded range, excluding allocator capacity and paid Source receipts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ByteTreeBoundedRangeIoDemand {
+    pub output_bytes: usize,
+    pub frontier_links: usize,
+    pub node_blobs: usize,
+    pub chunk_blobs: usize,
+    pub input_bytes: u64,
+    pub maximum_blob_bytes: usize,
+}
+
 /// 📖️ Reads a byte tree blob by blob in file order: ask [`Self::next`], then [`Self::accept`] its bytes.
 #[derive(Clone, Debug)]
 pub struct ByteTreeReader {
@@ -361,6 +379,39 @@ impl ByteTreeReader {
             output_bytes: (to - from) as usize,
             frontier_links: leaves.min(1 + level * (BYTE_NODE_CHILDREN - 1)),
         })
+    }
+
+    /// 🧮️ Exact blob counts and bytes for a range no longer than one chunk, before reading or allocating.
+    pub fn bounded_range_io_demand(file: &ByteReference, from: u64, to: u64) -> Result<ByteTreeBoundedRangeIoDemand, ByteTreeError> {
+        let demand = Self::range_demand(file, from, to)?;
+        if to - from > BYTE_CHUNK_BYTES as u64 { return Err(ByteTreeError::Size); }
+        let mut result = ByteTreeBoundedRangeIoDemand {
+            output_bytes: demand.output_bytes, frontier_links: demand.frontier_links,
+            node_blobs: 0, chunk_blobs: 0, input_bytes: 0, maximum_blob_bytes: 0,
+        };
+        if from == to { return Ok(result); }
+        let chunk = BYTE_CHUNK_BYTES as u64;
+        let group = chunk * BYTE_NODE_CHILDREN as u64;
+        let first = from / chunk;
+        let last = (to - 1) / chunk;
+        let mut add = |bytes: u64, node: bool| {
+            if node { result.node_blobs += 1; } else { result.chunk_blobs += 1; }
+            result.input_bytes += bytes;
+            result.maximum_blob_bytes = result.maximum_blob_bytes.max(bytes as usize);
+        };
+        if file.byte_size > group {
+            add(file.byte_size.div_ceil(group) * 32, true);
+            for index in first / BYTE_NODE_CHILDREN as u64..=last / BYTE_NODE_CHILDREN as u64 {
+                let size = (file.byte_size - index * group).min(group);
+                add(size.div_ceil(chunk) * 32, true);
+            }
+        } else if file.byte_size > chunk {
+            add(file.byte_size.div_ceil(chunk) * 32, true);
+        }
+        for index in first..=last {
+            add((file.byte_size - index * chunk).min(chunk), false);
+        }
+        Ok(result)
     }
 
     /// 🏁️ A reader with nothing left to read and no bytes.
@@ -403,6 +454,85 @@ impl ByteTreeReader {
     /// 📤️ The requested bytes once [`Self::next`] is `None`.
     pub fn into_bytes(self) -> Option<Vec<u8>> {
         self.open.is_empty().then_some(self.bytes)
+    }
+}
+
+/// 🧭️ A fixed-frontier verified reader for one range of at most one chunk of output.
+#[derive(Debug)]
+pub struct ByteTreeBoundedReader {
+    open: [Option<(ByteTreeLink, u64)>; 2],
+    len: usize,
+    from: u64,
+    to: u64,
+}
+
+/// 🪙️ A verified step, held without advancing the reader until the owner commits its paid result.
+pub struct ByteTreeBoundedRead<'a, 'b> {
+    reader: &'a mut ByteTreeBoundedReader,
+    open: [Option<(ByteTreeLink, u64)>; 2],
+    len: usize,
+    output: Option<&'b [u8]>,
+}
+
+impl ByteTreeBoundedRead<'_, '_> {
+    /// 📤️ The borrowed intersection of a verified chunk, or none for a node.
+    pub fn output(&self) -> Option<&[u8]> { self.output }
+
+    /// ✅️ Advances only after the owner has settled the input work and any output custody.
+    pub fn commit(self) {
+        self.reader.open = self.open;
+        self.reader.len = self.len;
+    }
+}
+
+impl ByteTreeBoundedReader {
+    /// 🚪️ Opens a half-open range without allocating or acquiring a source.
+    pub fn range(file: &ByteReference, from: u64, to: u64) -> Result<Self, ByteTreeError> {
+        ByteTreeReader::bounded_range_io_demand(file, from, to)?;
+        let mut open = [None; 2];
+        let len = usize::from(from != to);
+        if len != 0 { open[0] = Some((byte_link(file)?, 0)); }
+        Ok(Self { open, len, from, to })
+    }
+
+    /// ⏭️ Names the single blob the caller must obtain from its own authorized source.
+    pub fn next(&self) -> Option<ByteTreeLink> {
+        self.len.checked_sub(1).and_then(|index| self.open[index].map(|(link, _)| link))
+    }
+
+    /// 🔎️ Verifies one supplied blob and stages the next frontier without allocating or advancing.
+    pub fn prepare<'a, 'b>(&'a mut self, bytes: &'b [u8]) -> Result<ByteTreeBoundedRead<'a, 'b>, ByteTreeError> {
+        let link = self.next().ok_or(ByteTreeError::Length)?;
+        drop(checked_child_links(&link, bytes)?);
+        self.prepare_verified(bytes)
+    }
+
+    fn prepare_verified<'a, 'b>(&'a mut self, bytes: &'b [u8]) -> Result<ByteTreeBoundedRead<'a, 'b>, ByteTreeError> {
+        let index = self.len.checked_sub(1).ok_or(ByteTreeError::Length)?;
+        let (link, offset) = self.open[index].ok_or(ByteTreeError::Length)?;
+        let children = verified_child_links(&link, bytes)?;
+        let mut open = self.open;
+        let mut len = index;
+        open[index] = None;
+        let output = match link.kind {
+            ByteTreeKind::Chunk { .. } => {
+                let from = self.from.saturating_sub(offset) as usize;
+                let to = (self.to - offset).min(bytes.len() as u64) as usize;
+                Some(&bytes[from..to])
+            }
+            ByteTreeKind::Node { level, .. } => {
+                let below = span(level - 1);
+                let first = (self.from.saturating_sub(offset) / below) as usize;
+                let end = ((self.to - offset).div_ceil(below) as usize).min(children.len());
+                for (child_index, child) in children.enumerate().skip(first).take(end - first).rev() {
+                    if len == open.len() { return Err(ByteTreeError::Size); }
+                    open[len] = Some((child, offset + child_index as u64 * below));
+                    len += 1;
+                }
+                None
+            }
+        };
+        Ok(ByteTreeBoundedRead { reader: self, open, len, output })
     }
 }
 

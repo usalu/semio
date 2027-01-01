@@ -85,12 +85,12 @@ export function CanvasChartReadoutV1({ layersJson, camera, surface, viewportWidt
   if (!chart) return null;
   const read = hovered ?? keyed ?? tapped;
   const cursor = read && chartClampV1(chart, read);
-  const spoken = chartClampV1(chart, keyed ?? tapped ?? { series: 0, point: 0 });
+  const spoken = cursor ?? { series: 0, point: 0 };
   const point = cursor && chart.series[cursor.series]!.points[cursor.point]!;
   const { x: left, y: top } = point ? worldToScreenLogical(point[0], point[1], camera.current, viewportWidth, viewportHeight) : { x: 0, y: 0 };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const step = chartStepV1(chart, keyed ?? tapped, event.key, event.shiftKey);
+    const step = chartStepV1(chart, cursor, event.key, event.shiftKey);
     if (!step) return;
     event.preventDefault();
     event.stopPropagation();

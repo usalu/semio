@@ -4,7 +4,7 @@
 use crate::math::{add, compose, cross, dot, matrix, normalized, rotate, sub, Aabb, Quat, IDENTITY, V3};
 use crate::problem::{ContainerShape, OrientationPolicy, SpatialProblem, SpatialShape};
 use crate::shape::{Solid, EPS};
-use semio_s_plugin_nest_foundation::Rng;
+use semio_s_plugin_nest_foundation::{InstanceId, Rng};
 use std::sync::{Arc, OnceLock};
 
 const HALF: f64 = std::f64::consts::FRAC_1_SQRT_2;
@@ -267,6 +267,60 @@ impl<S: std::borrow::Borrow<Model>> ModelPreparation<S> {
     pub fn finish(self) -> Option<Model> {
         if self.progress().0 != self.progress().1 { return None; }
         Some(Model { problem: self.problem, orientations: self.orientations, bins: self.bins })
+    }
+}
+
+/// 🧵️ Replacement geometry and its ordered physical instances, prepared under one credit budget.
+pub struct RetargetModelPreparation<S: std::borrow::Borrow<Model>> {
+    work: Option<ModelPreparation<S>>,
+    model: Option<Model>,
+    instances: Vec<InstanceId>,
+    part: usize,
+    copy: u32,
+    geometry_total: usize,
+    total: usize,
+}
+
+impl<S: std::borrow::Borrow<Model>> RetargetModelPreparation<S> {
+    /// 🆕️ Retains the old model and the complete target problem.
+    pub fn new(problem: SpatialProblem, earlier: Option<S>) -> Self {
+        let geometry_total = problem.parts.len() + problem.containers.len();
+        let total = problem.parts.iter().fold(geometry_total + problem.parts.len(), |sum, part| sum.saturating_add(part.quantity as usize));
+        Self { work: Some(ModelPreparation::new(problem, earlier)), model: None, instances: Vec::new(), part: 0, copy: 0, geometry_total, total }
+    }
+
+    /// 📊️ Completed and total geometry and instance enumeration units.
+    pub fn progress(&self) -> (usize, usize) {
+        let geometry = self.work.as_ref().map_or(self.geometry_total, |work| work.progress().0);
+        (geometry + self.instances.len() + self.part, self.total)
+    }
+
+    /// 🔺️ Triangle progress within the current mesh orientation.
+    pub fn mesh_progress(&self) -> Option<(u64, u64)> { self.work.as_ref().and_then(ModelPreparation::mesh_progress) }
+
+    /// ⏭️ Advances geometry or one ordered instance per credit.
+    pub fn advance(&mut self, credits: usize) -> bool {
+        for _ in 0..credits {
+            if let Some(work) = &mut self.work {
+                if work.advance(1) { self.model = self.work.take().and_then(ModelPreparation::finish); }
+            } else if let Some(model) = &self.model {
+                if self.part == model.problem.parts.len() { return true; }
+                if self.copy < model.problem.parts[self.part].quantity {
+                    self.instances.push(InstanceId::new(self.part as u32, self.copy));
+                    self.copy += 1;
+                } else {
+                    self.part += 1;
+                    self.copy = 0;
+                }
+            }
+        }
+        self.model.as_ref().is_some_and(|model| self.part == model.problem.parts.len())
+    }
+
+    /// 🏁️ Consumes a completed replacement and its ordered instances.
+    pub fn finish(self) -> Option<(Model, Vec<InstanceId>)> {
+        let model = self.model?;
+        (self.part == model.problem.parts.len()).then_some((model, self.instances))
     }
 }
 

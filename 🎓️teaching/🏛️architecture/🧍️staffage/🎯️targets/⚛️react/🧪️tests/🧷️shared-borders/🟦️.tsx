@@ -91,6 +91,15 @@ describe("🧷️ shared borders", () => {
     expect(source).toMatch(/aria-hidden="true" data-border-probe-art=""/u);
   });
 
+  it("places asset actions in the card footer and the compact catalogue row", () => {
+    const browse = source("🗃️browse/🟦️.tsx");
+    expect(browse).toMatch(/footerRight=.{0,240}\{menuTrigger\}/su);
+    expect(browse).toMatch(/className="staffage-asset-list-row".*?\{menuTrigger\}.*?<\/SharedBorderRow>/su);
+    const context = source("🪟️chrome/📋️context/🟦️.tsx");
+    expect(context).toMatch(/<SharedBorderRow [^>]+orientation="vertical" role="menu"/u);
+    expect(context).toContain('role="menuitem" data-shared-border-cell=""');
+  });
+
   it("shows the navbar search only where it has room, never squeezed to zero width beside the language choice", () => {
     const app = readFileSync(resolve(import.meta.dirname, "../../📦️packages/🟦️typescript/📚️app/🟦️.tsx"), "utf8");
     expect(app).toMatch(/key: "search",\s*className: "hidden min-w-0 shrink lg:flex"/u);

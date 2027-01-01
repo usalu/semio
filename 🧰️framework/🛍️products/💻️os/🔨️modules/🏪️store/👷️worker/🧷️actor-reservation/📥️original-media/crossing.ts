@@ -48,6 +48,12 @@ export class SignedOriginalMediaTransfer {
     const lease = this.owner.verify(issued);
     const previous = this.transfer?.pending;
     if (previous && sameFrame(previous.frame, frame)) return { transfer: this.transfer!, pending: previous };
+    if (previous?.frame.phase === "complete" && previous.frame.preview === true &&
+        frame.phase === "complete" && frame.preview === undefined) {
+      previous.frame = frame;
+      previous.offer = true;
+      return { transfer: this.transfer!, pending: previous };
+    }
     if (previous && frame.phase !== "cancel") throw new Error("signed-original-media.pending-frame");
     let transfer = this.transfer;
     if (frame.phase === "begin") {

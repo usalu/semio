@@ -7,6 +7,7 @@ struct NativeWorldBlobScope {
     binding: semio_framework_blob_folder::NativeBlobBinding,
     witness: program_bridge::NativeWindowWitness,
     sources: semio_framework_blob_folder::NativeBlobReadScope,
+    durable: std::sync::Arc<[semio_framework_blob_folder::BlobFolder]>,
 }
 
 enum ScopeCapture { Busy, Unscoped, Gone, Scoped(NativeWorldBlobScope) }
@@ -22,8 +23,10 @@ fn capture_scope<R: MailboxRuntime>(mailbox: &RuntimeMailbox<R>, fetch: &Rendere
     if owner.plugin_id != session.plugin_id || owner.app_id != session.app.id || owner.instance_id != session.instance_id { return ScopeCapture::Unscoped; }
     let Some(witness) = interaction.shell.docs.capture_native_window(&session.plugin_id, session.instance_id, &session.app.id, &session.view_state, window) else { return ScopeCapture::Unscoped };
     let binding = owner.native_blob_binding();
+    let Some(channel) = interaction.shell.sync.sync_channel.as_ref() else { return ScopeCapture::Unscoped };
     let sources = semio_framework_blob_folder::capture_owned_blob_sources(&binding);
-    ScopeCapture::Scoped(NativeWorldBlobScope { binding, witness, sources })
+    let durable = std::sync::Arc::clone(&channel.native_blob_folders);
+    ScopeCapture::Scoped(NativeWorldBlobScope { binding, witness, sources, durable })
 }
 
 fn scope_current<R: MailboxRuntime>(mailbox: &RuntimeMailbox<R>, fetch: &RendererAssetFetchOwner, scope: &NativeWorldBlobScope) -> Option<bool> {
@@ -68,8 +71,8 @@ pub(super) async fn stream_native_byte_file<R: MailboxRuntime>(
     let mut pending = vec![root];
     while let Some(link) = pending.pop() {
         if !scope_is_current(mailbox, fetch, scope.as_ref()).await { return Err(NativeAssetStreamFailure::Cancelled); }
-        let private = match &scope { Some(scope) => scope.sources.read(&link.hash), None => Ok(semio_framework_blob_folder::BlobRead::Pending) };
-        let bytes = private.and_then(|read| match read { semio_framework_blob_folder::BlobRead::Present(bytes) => Ok(bytes), semio_framework_blob_folder::BlobRead::Pending => guest_read_bounded(&link.hash) }).map_err(|error| NativeAssetStreamFailure::Unavailable {
+        let captured = match &scope { Some(scope) => scope.sources.read_with_folders(&link.hash, &scope.durable), None => Ok(semio_framework_blob_folder::BlobRead::Pending) };
+        let bytes = captured.and_then(|read| match read { semio_framework_blob_folder::BlobRead::Present(bytes) => Ok(bytes), semio_framework_blob_folder::BlobRead::Pending => guest_read_bounded(&link.hash) }).map_err(|error| NativeAssetStreamFailure::Unavailable {
             retryable: matches!(error, BlobError::Missing(_)),
             detail: error.to_string(),
         })?;

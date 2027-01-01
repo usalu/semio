@@ -101,6 +101,15 @@ export type InteractionSelectionPortV1 = {
   readonly selection: (domainId: string) => readonly string[] | null;
 };
 
+/** 🧭️ Binds retained document controls to their app instance and its world overlay scope. */
+export function interactionSelectionPortV1(
+  store: { readonly subscribe: InteractionSelectionPortV1["subscribe"]; readonly get: () => { readonly selection: Readonly<Record<string, { readonly ids: readonly string[] }>> } },
+  root: object,
+  program: string | null,
+): InteractionSelectionPortV1 {
+  return { root, program, subscribe: store.subscribe, selection: (domain) => store.get().selection[domain]?.ids ?? null };
+}
+
 const NO_INTERACTION_SELECTION: InteractionSelectionPortV1 = { subscribe: () => () => {}, selection: () => null };
 export const InteractionSelectionContextV1 = createContext<InteractionSelectionPortV1>(NO_INTERACTION_SELECTION);
 

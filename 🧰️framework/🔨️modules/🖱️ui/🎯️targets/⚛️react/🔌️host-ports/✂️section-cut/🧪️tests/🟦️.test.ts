@@ -2,10 +2,11 @@
 import { readFileSync } from "node:fs";
 import ManifoldModule from "manifold-3d";
 import polygonClipping from "polygon-clipping";
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Line3, Matrix4, Mesh, MeshBasicMaterial, Plane, Raycaster, Vector3 } from "three";
 import { expect, test } from "bun:test";
 import { SectionCut, clipSectionSegment, cutSection, hatchSection, sectionFrame, sectionPieces, type SectionBody, type SectionPoint, type SectionPoint2, type SectionResult, type SectionTriangle } from "../🟦️.ts";
 import { touchingSections, uniteSections } from "../../🧩️section-union/🟦️.ts";
+import precision from "./precision.cases.json";
 
 interface Part { box?: [number[], number[]]; triangles?: number[][][]; sphere?: [number, number, number]; body: number; flip?: boolean; omit?: string[] }
 interface Expected { body: number; loops: number; area: number; perimeter: number; lines: number }
@@ -102,6 +103,90 @@ for (const example of fixture.cases) {
     expect(again.bodies.map((body) => ({ loops: body.loops, lines: body.lines }))).toEqual(result.bodies.map((body) => ({ loops: body.loops, lines: body.lines })));
   });
 }
+
+test("distant bodies do not change a section", () => {
+  const example = fixture.cases.find(({ name }) => name === "distant-unrelated-body")!;
+  const alone = mesh(example.mesh.slice(0, 1)), together = mesh(example.mesh);
+  const first = cutSection(example, alone.corners, alone.bodies), both = cutSection(example, together.corners, together.bodies);
+  expect([...both.corners.slice(0, 9)]).toEqual([...first.corners]);
+  expect([...both.crossed.slice(0, 1)]).toEqual([1]);
+  expect(both.tolerance).toBe(first.tolerance);
+  expect(both.bodies[0]!.lines).toEqual(first.bodies[0]!.lines);
+  const plane = new Plane().setFromNormalAndCoplanarPoint(new Vector3(...example.normal).normalize(), new Vector3(...example.origin));
+  const vertices = example.mesh[0]!.triangles![0]!.map((point) => new Vector3(...point));
+  const crossings = vertices.flatMap((vertex, index) => {
+    const hit = plane.intersectLine(new Line3(vertex, vertices[(index + 1) % 3]!), new Vector3());
+    return hit ? [hit.toArray()] : [];
+  }).sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]! || a[2]! - b[2]!);
+  expect(crossings).toHaveLength(2);
+  expect(both.bodies[0]!.lines[0]).toEqual([crossings[0]!, crossings[1]!]);
+});
+
+for (const rotation of [0, Math.PI / 5]) test(`section depth controls same-body precision at rotation ${rotation}`, () => {
+  const transform = new Matrix4().makeRotationY(rotation);
+  const moved = (point: number[]) => new Vector3().fromArray(point).applyMatrix4(transform).toArray();
+  const plane = { origin: moved(precision.plane.origin), normal: moved(precision.plane.normal) };
+  const cut = (parts: Part[]) => {
+    const triangles = parts.flatMap(partTriangles).map(triangle => triangle.map(moved));
+    const { corners, bodies } = mesh([{ body: 0, triangles }]);
+    return cutSection(plane, corners, bodies);
+  };
+  const near = { body: 0, triangles: [precision.triangle.near] };
+  const far = { body: 0, triangles: [precision.triangle.far] };
+  const distantBelowPlane = { body: 0, triangles: [precision.triangle.far.map(([x, y, z]) => [x!, y!, z! - Math.abs(x!)])] };
+  const alone = cut([near]);
+  for (const extra of [far, distantBelowPlane]) {
+    const together = cut([near, extra]);
+    expect([...together.corners.slice(0, alone.corners.length)]).toEqual([...alone.corners]);
+    expect(together.bodies[0]!.lines).toEqual(alone.bodies[0]!.lines);
+  }
+
+  const shared = precision.shared.triangles;
+  const [a, b] = shared[0]!.map(point => new Vector3(...moved(point)));
+  const threePlane = new Plane().setFromNormalAndCoplanarPoint(new Vector3(...plane.normal), new Vector3(...plane.origin));
+  const intersection = threePlane.intersectLine(new Line3(a!, b!), new Vector3())!;
+  expect(intersection.distanceTo(new Vector3(...moved(precision.shared.intersection)))).toBeLessThan(1e-10);
+  for (const triangles of [shared, [...shared].reverse()]) {
+    const result = cut([{ body: 0, triangles }]);
+    expect(new Set([...result.sources].filter((_, index) => result.crossed[index])).size).toBe(2);
+    expect(result.bodies[0]!.lines.filter(line => line.some(point => intersection.distanceTo(new Vector3(...point)) < 1e-9))).toHaveLength(2);
+  }
+
+  const boxes = precision.shell.boxes.map(([low, high]): Part => ({ body: 0, box: [low!, high!] }));
+  const body = cut([...boxes, far]).bodies[0]!;
+  expect(body.loops).toHaveLength(precision.shell.loops);
+  expect(total(body.triangles.map(area))).toBeCloseTo(precision.shell.area, 8);
+});
+
+test("a deep crossing does not hide a small crossing of the same body", () => {
+  const { smallTriangle, largeTriangle, smallKept, smallSection, shell } = precision.mixedDepth;
+  const [first, second] = smallSection.map(point => new Vector3().fromArray(point).toArray());
+  const expectedSection = [first!, second!] as const;
+  const plane = { origin: [0, 0, 0], normal: [0, 0, 1] } as const;
+  for (const triangles of [[smallTriangle, largeTriangle], [largeTriangle, smallTriangle]]) {
+    const { corners, bodies } = mesh([{ body: 0, triangles }]);
+    const result = cutSection(plane, corners, bodies);
+    expect(result.bodies[0]!.lines).toContainEqual(expectedSection);
+    const smallFace = triangles.indexOf(smallTriangle);
+    const at = [...result.sources].indexOf(smallFace);
+    expect([...result.corners.slice(at * 9, at * 9 + 9)]).toEqual(smallKept.flat());
+  }
+  const alone = mesh([{ body: 0, triangles: [largeTriangle] }]);
+  expect(cutSection(plane, alone.corners, alone.bodies).bodies[0]!.lines).toHaveLength(1);
+  const reference = new Plane(new Vector3(...plane.normal).normalize(), 0);
+  const vertices = smallTriangle.map((point) => new Vector3(point[0], point[1], point[2]));
+  const crossings = vertices.flatMap((vertex, index) => {
+    const hit = reference.intersectLine(new Line3(vertex, vertices[(index + 1) % 3]!), new Vector3());
+    return hit ? [hit.toArray()] : [];
+  }).sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]! || a[2]! - b[2]!);
+  expect(crossings).toEqual([...expectedSection]);
+  const nested = mesh(shell.boxes.map(([low, high]) => ({ body: 0, box: [low!, high!] })));
+  const body = cutSection(plane, nested.corners, nested.bodies).bodies[0]!;
+  expect(body.loops).toHaveLength(shell.loops);
+  expect(total(body.triangles.map(area))).toBeCloseTo(shell.area, 8);
+  const oracle = polygonClipping.xor([[[0, 0], [4, 0], [4, 4], [0, 4]]], [[[1, 1], [3, 1], [3, 3], [1, 3]]]);
+  expect(total(oracle.map((polygon) => ringsArea(polygon)))).toBe(shell.area);
+});
 
 test("agrees with manifold on the cut area and contour count of closed bodies", async () => {
   const manifold = await ManifoldModule();

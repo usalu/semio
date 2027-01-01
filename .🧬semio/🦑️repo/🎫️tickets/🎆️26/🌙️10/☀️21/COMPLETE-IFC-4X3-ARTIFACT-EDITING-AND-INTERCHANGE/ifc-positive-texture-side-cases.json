@@ -1,0 +1,86 @@
+{
+  "camera": {
+    "yaw": 0,
+    "pitch": 0,
+    "zoom": 1,
+    "panX": 0,
+    "panY": 0
+  },
+  "view": {
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "radius": 2
+  },
+  "viewport": {
+    "width": 400,
+    "height": 400
+  },
+  "triangles": [
+    {
+      "name": "positive",
+      "points": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "expected": "positive"
+    },
+    {
+      "name": "negative",
+      "points": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "expected": "negative"
+    },
+    {
+      "name": "edge-on",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "expected": "indeterminate"
+    }
+  ]
+}

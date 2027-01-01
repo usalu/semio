@@ -79,3 +79,15 @@ The Acoustic standalone lock was missing the newly replicated `semio-framework-r
 The fleet accepted the scoped Acoustic workspace Cargo check syntax and obtained a replica cut, but declined before worker execution because the cache health endpoint was unreachable (`20261231T203808014Z-51418-67lwrz`). No additional remote compile was started. The existing model-only local attempt and the linked editor test remain live.
 
 The managed Acoustic simulation build compiled the current library, then rejected the Rust journal integration fixture reader because its literal constructors omitted the new source orientation and atmospheric fields (`20261231T193438260Z-46020-fwz8df`). The reader now replays and validates those fixture edits. All 41 Rust simulation unit tests passed using the pinned standalone compiler (`20261231T205844678Z-84065-e64p1w`), and the independent fixture replay checked the final orientation and atmosphere (`20261231T205951036Z-88514-pkyrwb`). The managed rerun `20261231T205915796Z-86146-ohlrl6` is queued for memory. Native descriptor generation, host binding, and linked editor execution remain separate gates.
+
+## Native playback admission
+
+The managed editor command from the earlier session ceased to have a live process handle. The current targeted editor check regenerated stale shared inputs and selected a Cargo lane, then queued for host memory (run 20270101T042646368Z-2135-p8ybgv). Native WAV selection is bound to the displayed snapshot and its retained impulse storage now fits the per-turn Original construction budget. [Native playback verification](NATIVE-PLAYBACK-ADMISSION.md)
+
+## Fleet native check retry
+
+Host g1-m01 appeared free but had no scheduler registration. The 3,072 MB any-worker request reached worker selection and found no eligible worker with that headroom. The latest 2,560 MB request completed the replica-cut and upload phases, then entered the scheduler queue after g1-m14 and g1-m17 declined because they were drained (20270101T045742845Z-12341-9tnbub). The local editor and descriptor requests are still live. The new Studio release aligns the portable file size limits and displays import feedback in the workspace status region. [Portable file compatibility](PORTABLE-FILE-COMPATIBILITY.md)
+
+The native editor’s numeric controls now separate the document command group from the bound action, and use the accepted room dimensions for source and listener coordinate bounds. The source gate passes for Acoustic and the Hub component after reconciling framework dependencies in both locks. The standalone lock is confirmed by Cargo. The full Hub lock resolution is queued. [Native numeric controls and verification](NATIVE-NUMERIC-FIELDS.md)
+
+Restored the missing Draw PDF serializer and write-support manifests that stopped the managed Hub lock update. The preserving update with the current workspace members is queued. See [native coverage and build verification](NATIVE-COVERAGE-PUBLICATION.md).

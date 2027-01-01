@@ -1,0 +1,17 @@
+{
+  "recoveries": [
+    {
+      "phase": "asset",
+      "manifestAfterStop": "prior",
+      "resume": "next"
+    },
+    {
+      "phase": "manifest",
+      "manifestAfterStop": "next",
+      "resume": "prior"
+    }
+  ],
+  "foreignBytes": "local unowned bytes",
+  "partialBytes": 71,
+  "exitAfterAsset": 77
+}

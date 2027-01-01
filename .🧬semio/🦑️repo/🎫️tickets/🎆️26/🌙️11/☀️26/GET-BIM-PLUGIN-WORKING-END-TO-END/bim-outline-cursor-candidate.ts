@@ -1,0 +1,41 @@
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+const ticket=import.meta.dir, root=process.cwd(), gen=join(ticket,'🗑️generated'), stage=JSON.parse(await readFile(join(gen,'am/01/stage.json'),'utf8'));
+const prefix='✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/';
+const dir=join(gen,'outline-cursor-objects'); await mkdir(dir,{recursive:true});
+const sha=(v)=>Bun.SHA256.hash(v,'hex'); const changes=[];
+const replace=(s,a,b)=>{assert.equal(s.split(a).length,2,'expected one insertion point: '+a.slice(0,100));return s.replace(a,b)};
+async function edit(path,fn){const full=prefix+path, before=stage.objects[full]??null; let s=before?await readFile(join(gen,'am/01/objects',before),'utf8'):''; if(before)assert.equal(sha(s),before);let out=await fn(s);assert.notEqual(out,s,path);let after=sha(out);await writeFile(join(dir,after),out);changes.push({stage:'guest',path:full,before,after,source:'object'});}
+const livePins={
+  "🎮️commands/🌳️outline-page/🦀️.rs": "43a907d6c7c3f937d0636bda9f00eb14a06c02c0c53b308aa8ff009862a77433",
+  "🦀️.rs": "c317827daa01bba53c87417074719d91f9f81c25d07fc1b01914062f942c79cb",
+  "🔀️args-bridge/🦀️.rs": "e67963bedc7cf1be06526b383763806b2e8c68742b37c33809fbf92113e4ed53",
+  "🗣️terminology/🎮️command-and-argument-labels/🦀️.rs": "c51f8f62f98a6dae12a80146bdd00404768ac762d78c82a752289db68ac39ea6",
+  "🫧️transient/🧪️tests/🔬️unit/🦀️.rs": "688077199ce4d9601b116ce07111507e2140b43c4cc1b4f0b36f80463d6a7c52",
+  "🫧️transient/🧪️tests/🔬️unit/outline-cursor.json": "5da9d981dfcc4779ad690d4e12cb01283c7c232d94ba03e29f84d738de99174e",
+  "🧪️tests/🔬️unit/🦀️.rs": "ba06bf7d0d6b665d7cbd9d7dd76711b87dedbb620b902494b7391054ee03127c"
+};
+const live=async p=>{const bytes=await readFile(join(root,prefix+p));assert.equal(sha(bytes),livePins[p],"Live source changed: "+p);return bytes.toString();};
+await edit('🎮️commands/🌳️outline-page/🦀️.rs',async()=>await live('🎮️commands/🌳️outline-page/🦀️.rs'));
+await edit('🫧️transient/🦀️.rs',s=>{
+ s=replace(s,'    pub entry_generation: u64,\n}', '    pub entry_generation: u64,\n    pub outline_anchor: String,\n    pub outline_offset: u64,\n    pub outline_generation: u64,\n}');
+ s=replace(s,'self.pointer_generation.max(self.step_generation).max(self.entry_generation)','self.pointer_generation.max(self.step_generation).max(self.entry_generation).max(self.outline_generation)');
+ s=replace(s,'    /// 🏷️ Marks the parts', '    /// 🌳️ The cursor applies only to the exact surface, view and revision that authored it.\n    pub fn outline_offset(&self, anchor: &str) -> usize {\n        if self.outline_anchor == anchor { usize::try_from(self.outline_offset).unwrap_or(0) } else { 0 }\n    }\n\n    /// 🏷️ Marks the parts');
+ s=replace(s,'        self.pointer_generation = if preview { tick } else { before.pointer_generation };','        self.pointer_generation = if preview { tick } else { before.pointer_generation };\n        self.outline_generation = if self.outline_generation != before.outline_generation || self.outline_anchor != before.outline_anchor || self.outline_offset != before.outline_offset { tick } else { before.outline_generation };');
+ s=replace(s,'        self\n    }\n}\n\nsemio_framework_value::artifact_retire_struct!', '        if base.outline_generation > self.outline_generation {\n            self.outline_generation = base.outline_generation;\n            self.outline_anchor.clone_from(&base.outline_anchor);\n            self.outline_offset = base.outline_offset;\n        }\n        self\n    }\n}\n\nsemio_framework_value::artifact_retire_struct!');
+ s=replace(s,'step_generation, entry_generation });','step_generation, entry_generation, outline_anchor, outline_offset, outline_generation });');
+ return replace(s,'step_generation: u64, entry_generation: u64 },','step_generation: u64, entry_generation: u64, outline_anchor: String, outline_offset: u64, outline_generation: u64 },');
+});
+await edit('🧵️gestures/🦀️.rs',s=>replace(s,'entry_generation: ctx.window_transient.entry_generation });','entry_generation: ctx.window_transient.entry_generation, outline_anchor: ctx.window_transient.outline_anchor.clone(), outline_offset: ctx.window_transient.outline_offset, outline_generation: ctx.window_transient.outline_generation });'));
+await edit('🦀️.rs',async s=>{let l=await live('🦀️.rs');let decl=l.slice(l.indexOf('#[path = "🎮️commands/🌳️outline-page/🦀️.rs"]'),l.indexOf('#[path = "🎮️commands/🌳️outline-page/🦀️.rs"]')+86); decl=l.match(/#\[path = "🎮️commands\/🌳️outline-page\/🦀️.rs"\]\npub mod bim_outline_page;\n\n/)[0];s=replace(s,'//#region 🔖️Constants',decl+'//#region 🔖️Constants');let line=l.split('\n').find(x=>x.includes('"bimOutlinePage" as'));return replace(s,'            "engagementInput" as',line+'\n            "engagementInput" as');});
+await edit('🔀️args-bridge/🦀️.rs',async s=>{let line=(await live('🔀️args-bridge/🦀️.rs')).split('\n').find(x=>x.includes('"bimOutlinePage" =>'));return replace(s,'        "engagementInput" =>',line+'\n        "engagementInput" =>');});
+await edit('🗣️terminology/🎮️command-and-argument-labels/🦀️.rs',async s=>{let lines=(await live('🗣️terminology/🎮️command-and-argument-labels/🦀️.rs')).split('\n').filter(x=>x.includes('cmd_bim_outline_page'));assert.equal(lines.length,2);return replace(s,'    cmd_engagement_input:',lines.join('\n')+'\n    cmd_engagement_input:');});
+await edit('🫧️transient/🧪️tests/🔬️unit/🦀️.rs',async s=>{s=replace(s,'step_generation: 4, entry_generation: 2 }','step_generation: 4, entry_generation: 2, ..BimWindowTransient::default() }');s=replace(s,'step_generation: 0, entry_generation: 0 });','step_generation: 0, entry_generation: 0, ..BimWindowTransient::default() });');let l=await live('🫧️transient/🧪️tests/🔬️unit/🦀️.rs');let marker='#[semio_framework_async_macros::async_test]\nasync fn outline_cursor_is_window_local_and_merges_independently()';assert.ok(l.includes(marker));return s+'\n'+l.slice(l.indexOf(marker));});
+await edit('🫧️transient/🧪️tests/🔬️unit/outline-cursor.json',async()=>await live('🫧️transient/🧪️tests/🔬️unit/outline-cursor.json'));
+await edit('🧪️tests/🔬️unit/🦀️.rs',async s=>{let l=await live('🧪️tests/🔬️unit/🦀️.rs');let lines=l.split('\n').filter(x=>x.includes('BimCommand::BimOutlinePage'));assert.equal(lines.length,2);s=replace(s,'        BimCommand::EngagementInput(',lines[0]+'\n        BimCommand::EngagementInput(');return replace(s,'    assert_eq!(bridge("createEntity"',lines[1]+'\n    assert_eq!(bridge("createEntity"');});
+await edit('🫧️transient/🧬️schema/🔗️.graphql',s=>replace(s,'  entryGeneration: Long!\n}', '  entryGeneration: Long!\n  outlineAnchor: String!\n  outlineOffset: Long!\n  outlineGeneration: Long!\n}'));
+await edit('🫧️transient/🧬️schema/🛰️.proto',s=>replace(s,'  uint64 entry_generation = 7;','  uint64 entry_generation = 7;\n  string outline_anchor = 8;\n  uint64 outline_offset = 9;\n  uint64 outline_generation = 10;'));
+await edit('🫧️transient/🧬️schema/🔣️.json',s=>{let x=JSON.parse(s);x.required.push('outlineAnchor','outlineOffset','outlineGeneration');x.properties.outlineAnchor={type:'string'};x.properties.outlineOffset={type:'integer',minimum:0,maximum:9007199254740991};x.properties.outlineGeneration={type:'integer',minimum:0,maximum:9007199254740991};return JSON.stringify(x,null,2)+'\n';});
+await edit('🫧️transient/🧬️schema/🟦️.ts',s=>{s=replace(s,'  entryGeneration: number;\n}', '  entryGeneration: number;\n  outlineAnchor: string;\n  outlineOffset: number;\n  outlineGeneration: number;\n}');s=replace(s,'"stepGeneration", "entryGeneration"]','"stepGeneration", "entryGeneration", "outlineAnchor", "outlineOffset", "outlineGeneration"]');return replace(s,'    entryGeneration: count(row.entryGeneration, "$.entryGeneration"),','    entryGeneration: count(row.entryGeneration, "$.entryGeneration"),\n    outlineAnchor: text(row.outlineAnchor, "$.outlineAnchor"),\n    outlineOffset: count(row.outlineOffset, "$.outlineOffset"),\n    outlineGeneration: count(row.outlineGeneration, "$.outlineGeneration"),');});
+const bytes=JSON.stringify({schema:'semio.bim.source-layer-review/v1',changes},null,2)+'\n';await writeFile(join(ticket,'bim-outline-cursor-candidate-review.json'),bytes);console.log(JSON.stringify({review:sha(bytes),changes:changes.length}));

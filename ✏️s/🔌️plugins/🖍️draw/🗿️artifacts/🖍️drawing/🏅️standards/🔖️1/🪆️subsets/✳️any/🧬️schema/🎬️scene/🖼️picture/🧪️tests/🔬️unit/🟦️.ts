@@ -2,7 +2,9 @@
 import {describe,expect,test} from "bun:test";
 import {inflateSync} from "node:zlib";
 import sharp from "sharp";
-import {newPicture,pageImage,passes,uprightMatrix} from "../../🟦️.ts";
+import {newPicture,pageImage,passes,scenePicture,uprightMatrix} from "../../🟦️.ts";
+
+import {admitPicture,probePicture,JpegInfoJob} from "../../../../🖼️picture-pixels/🟦️.ts";
 
 const stored={width:3,height:2,values:[10,60,110,160,210,250]};
 const tagged=async(orientation:number)=>sharp(Buffer.from(stored.values.flatMap(value=>[value,value,value])),{raw:{width:3,height:2,channels:3}}).withMetadata({orientation}).png().toBuffer();
@@ -32,6 +34,11 @@ describe("scene pictures",()=>{
   const indexed=pageImage("image/png",await solid(3).png({palette:true,colours:256}).toBuffer());
   if(indexed)expect(indexed.palette.length%3).toBe(0);
  });
+ test("deferred PNG page metadata retains export and passthrough semantics",async()=>{
+  for(const channels of [3,4] as const){const bytes=await solid(channels).png({adaptiveFiltering:false,palette:false}).toBuffer(),asset=admitPicture(bytes),picture=scenePicture(asset,bytes,probePicture(bytes),true),eager=newPicture(asset.width,asset.height,"image/png",1,bytes);expect(passes("screen",picture)).toBe(false);expect(passes("svgFiles",picture)).toBe(true);expect(passes("pageFiles",picture)).toBe(passes("pageFiles",eager));if(eager.page){expect(picture.page?.filter).toBe(eager.page.filter);expect([...picture.page!.stream()]).toEqual([...eager.page.stream()]);}}
+ });
+ test("deferred JPEG page metadata preserves encoded passthrough",async()=>{const bytes=await solid(3).jpeg().toBuffer(),asset=admitPicture(bytes),picture=scenePicture(asset,bytes,probePicture(bytes),true);expect(passes("screen",picture)).toBe(false);expect(passes("pageFiles",picture)).toBe(true);expect([...picture.page!.stream()]).toEqual([...bytes]);});
+ test("funded JPEG frame metadata avoids a second marker scan",async()=>{const bytes=await solid(3).jpeg().toBuffer(),asset=admitPicture(bytes),job=new JpegInfoJob(bytes);while(!job.advance()){}const picture=scenePicture(asset,bytes,job.result(),true,job.frameInfo()),marker=bytes[2];bytes[2]=0;expect(passes("pageFiles",picture)).toBe(true);expect(picture.page?.filter).toBe("dct");expect(picture.page?.stream()).toBe(bytes);bytes[2]=marker!;expect((await sharp(picture.page!.stream()).metadata()).width).toBe(3);});
  test("alpha, interlace and transparency need decoding",async()=>{
   expect(pageImage("image/png",await solid(4).png().toBuffer())).toBeUndefined();
   expect(pageImage("image/png",await solid(3).png({progressive:true}).toBuffer())).toBeUndefined();

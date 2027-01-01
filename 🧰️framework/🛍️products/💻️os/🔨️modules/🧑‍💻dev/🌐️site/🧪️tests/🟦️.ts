@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { test } from "bun:test";
 import Ajv from "ajv";
 import artifactReferenceSchema from "../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔣️.json" with { type: "json" };
@@ -26,7 +26,7 @@ import { OsShellConfig } from "../../../../../../🔨️modules/🖥️platform/
 import { packStaticSite } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts";
 import { RUNTIME_BASE_META, runtimeBasePath } from "../../../../../../🔨️modules/🖼️assets/🌐️published-page/🟦️.ts";
 import { parseDevContribution } from "../../🧩️contribution/🧬️schema/🟦️.ts";
-import { withStaticSitePublicationLockV1 } from "../../🚚️distribution/🌐️static-site/📤️installation/🟦️.ts";
+import { prepareStaticSiteInstallationV1, withStaticSitePublicationLockV1 } from "../../🚚️distribution/🌐️static-site/📤️installation/🟦️.ts";
 import { renderEditorPageV1, renderStartPageV1, type PlaygroundSiteV1 } from "../📄️pages/🟦️.ts";
 import { firstDownloadBytesV1, listBuildOutputV1, parseSitePublishArgsV1, parseSitePromoteArgsV1, publishSiteV1, promoteSiteV1, readSitePromotionCandidateV1, SITE_MANIFEST } from "../📤️publication/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
@@ -34,6 +34,7 @@ import { readEmbeddedSiteV1, selectPlaygroundVariantV1, siteExampleV1, siteNavig
 import fixture from "./🔣️.json" with { type: "json" };
 import flowFixture from "./flow.json" with { type: "json" };
 import adoption from "./adoption.json" with { type: "json" };
+import previousManifest from "./previous-manifest.json" with { type: "json" };
 import staticLocal from "./static-local.json" with { type: "json" };
 
 const site = fixture.site as PlaygroundSiteV1;
@@ -89,7 +90,7 @@ async function tree(root: string, files: Record<string, string>): Promise<void> 
 }
 
 async function studio(run: (paths: { build: string; data: string; destination: string }) => Promise<void>): Promise<void> {
-  const root = await mkdtemp(join(process.env.SEMIO_TICKET_DIR ?? tmpdir(), "site-"));
+  const root = await mkdtemp(resolve(process.env.SEMIO_TICKET_DIR ?? tmpdir(), "site-"));
   try {
     const paths = { build: join(root, "build"), data: join(root, "data"), destination: join(root, "destination") };
     await tree(paths.build, fixture.build);
@@ -753,6 +754,55 @@ test("promotion installs only the pinned current release with exact bytes", () =
   await assert.rejects(promoteSiteV1({ candidate, receiptSha256: pin, destination }), /changed|digest/i);
 }));
 
+test("the previous manifest pin survives an interrupted promotion and rejects a different installed preview", () => studio(async ({ destination }) => {
+  const name = "semio-release.json";
+  const digest = (body: string) => createHash("sha256").update(body).digest("hex");
+  const receipt = (files: Record<string, string>) => JSON.stringify({
+    version: 1, files: Object.entries(files).map(([path, body]) => ({ path, bytes: Buffer.byteLength(body), sha256: digest(body) })),
+  });
+  const preview = { "index.html": "<title>Preview</title>", [name]: previousManifest.preview };
+  const release = { "index.html": "<title>Release</title>", [name]: previousManifest.release };
+  const candidate = join(dirname(destination), "accepted");
+  await tree(destination, { ...preview, [SITE_MANIFEST]: receipt(preview) });
+  await tree(candidate, { ...release, [SITE_MANIFEST]: receipt(release) });
+  const args = ["--candidate", candidate, "--receipt-sha256", digest(receipt(release)), "--destination", destination, "--previous-manifest-sha256", digest(preview[name])];
+  const request = parseSitePromoteArgsV1(args);
+  assert.throws(() => parseSitePromoteArgsV1([...args.slice(0, -1), "invalid"]));
+  assert.equal(request.previousManifestSha256, digest(preview[name]));
+  await promoteSiteV1({ ...request, dryRun: true });
+
+  await writeFile(join(destination, name), previousManifest.altered);
+  for (const dryRun of [true, false]) {
+    await assert.rejects(promoteSiteV1({ ...request, dryRun }), /previous manifest.*changed/i);
+    assert.equal(await readFile(join(destination, "index.html"), "utf8"), preview["index.html"]);
+    assert.equal(await readFile(join(destination, name), "utf8"), previousManifest.altered);
+  }
+  await writeFile(join(destination, name), preview[name]);
+
+  const { work, staged } = await prepareStaticSiteInstallationV1(destination);
+  await tree(work, { "journal.json": JSON.stringify({ remove: [name], add: [name] }), ["old/" + name]: preview[name] });
+  await tree(staged, { [name]: release[name] });
+  await rename(join(staged, name), join(destination, name));
+  const report = await promoteSiteV1(request);
+  assert.ok(report.written.includes(name));
+  assert.equal(await readFile(join(destination, "index.html"), "utf8"), release["index.html"]);
+  assert.equal(await readFile(join(destination, name), "utf8"), release[name]);
+  assert.equal(await readFile(join(destination, "CNAME"), "utf8"), fixture.destination.CNAME);
+  await assert.rejects(readdir(work), { code: "ENOENT" });
+
+  const cliTarget = join(dirname(destination), "cli-preview");
+  await tree(cliTarget, { ...preview, [SITE_MANIFEST]: receipt(preview), CNAME: fixture.destination.CNAME });
+  const cliArgs = args.map(value => value === destination ? cliTarget : value);
+  const publisher = relative(process.cwd(), join(import.meta.dir, "../📜️script.ts")).split(sep).join("/");
+  const cli = (extra: string[]) => execFileSync("repo", [publisher, "promote", ...extra], { cwd: process.cwd(), env: process.env, stdio: "pipe", timeout: 10000 });
+  assert.throws(() => cli([...cliArgs.slice(0, -1), digest(previousManifest.altered)]), /previous manifest.*changed/i);
+  assert.equal(await readFile(join(cliTarget, name), "utf8"), preview[name]);
+  cli(cliArgs);
+  assert.equal(await readFile(join(cliTarget, name), "utf8"), release[name]);
+  assert.equal(await readFile(join(cliTarget, "CNAME"), "utf8"), fixture.destination.CNAME);
+}));
+
+
 test("digest-bound adoption replaces only an authorized unmanaged candidate file", () => studio(async ({ destination }) => {
   const candidate = join(dirname(destination), "candidate"), path = adoption.path;
   await tree(candidate, { [path]: adoption.after });
@@ -894,6 +944,18 @@ test("publication excludes only the root build marker", () => studio(async ({ bu
   const second = await publishSiteV1({ buildOutput: build, siteRoot: data, destination, site: declaration });
   assert.deepEqual(second.files, first.files);
   assert.deepEqual(second.written, []);
+}));
+
+test("the static-local Pages receipt binds the Vite source witness bytes", () => studio(async ({ build, data, destination }) => {
+  const name = ".semio-vite-sources.json";
+  const witness = JSON.stringify({ version: 2, owner: "os-dev:block2d:react", inputs: [], outputs: [], startup: [] });
+  await tree(build, { [name]: witness });
+  await publishSiteV1({ buildOutput: build, siteRoot: data, destination, site: { ...site, budgetBytes: staticLocal.budgetBytes, staticLocalStorage: true } });
+  assert.equal(await readFile(join(destination, name), "utf8"), witness);
+  const receipt = JSON.parse(await readFile(join(destination, SITE_MANIFEST), "utf8"));
+  assert.deepEqual(receipt.files.find((row: { path: string }) => row.path === name), {
+    path: name, bytes: Buffer.byteLength(witness), sha256: createHash("sha256").update(witness).digest("hex"),
+  });
 }));
 
 test("a pinned static-local candidate promotes the exact tested bytes", () => studio(async ({ build, data, destination }) => {

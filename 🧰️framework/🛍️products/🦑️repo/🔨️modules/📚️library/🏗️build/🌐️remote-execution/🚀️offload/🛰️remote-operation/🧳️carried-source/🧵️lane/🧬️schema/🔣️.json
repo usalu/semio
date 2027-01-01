@@ -1,0 +1,51 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/remote-execution/carried-lane/v1",
+ "title": "The lane of a carried source: how its own job announces it and what the worker says about its removal and about the other lanes of before the job, in English and German.",
+ "announcedNew": "new",
+ "listedLanes": 32,
+ "listings": {
+  "en": {
+   "stood": "[carried lane] other lanes of before the job that still stand: {lanes}",
+   "vanished": "[carried lane] lanes of before the job that are gone now, not removed by this job: {lanes}"
+  },
+  "de": {
+   "stood": "[carried lane] weitere Spuren von vor dem Auftrag, die noch stehen: {lanes}",
+   "vanished": "[carried lane] Spuren von vor dem Auftrag, die jetzt fehlen und nicht von diesem Auftrag entfernt wurden: {lanes}"
+  }
+ },
+ "messages": {
+  "en": {
+   "removed": "[carried lane] removed lane {lane}",
+   "gone": "[carried lane] lane {lane} is already gone",
+   "none": "[carried lane] the job named no new lane, nothing is removed",
+   "form": "[carried lane] {lane} is no identifier of a pooled lane, nothing is removed",
+   "older": "[carried lane] lane {lane} existed before the job, it stays",
+   "claimed": "[carried lane] lane {lane} stays: a process claims it",
+   "held": "[carried lane] lane {lane} stays: it is held for a restart",
+   "live": "[carried lane] lane {lane} stays: a live process holds it",
+   "busy": "[carried lane] lane {lane} stays: a build still works in it",
+   "conflict": "[carried lane] lane {lane} stays: a receipt conflicts with the shared ledger",
+   "custody": "[carried lane] lane {lane} stays: the custody of its receipts is unresolved",
+   "refused": "[carried lane] lane {lane} stays: the removal was refused",
+   "unproven": "[carried lane] lane {lane} stays: its record does not show that it is still this job's, another build may have taken it",
+   "failed": "[carried lane] the removal of lane {lane} failed: {reason}"
+  },
+  "de": {
+   "removed": "[carried lane] Spur {lane} entfernt",
+   "gone": "[carried lane] Spur {lane} ist bereits entfernt",
+   "none": "[carried lane] der Auftrag nannte keine neue Spur, nichts wird entfernt",
+   "form": "[carried lane] {lane} ist keine Kennung einer Spur des Pools, nichts wird entfernt",
+   "older": "[carried lane] Spur {lane} gab es schon vor dem Auftrag, sie bleibt",
+   "claimed": "[carried lane] Spur {lane} bleibt: ein Prozess beansprucht sie",
+   "held": "[carried lane] Spur {lane} bleibt: sie ist für einen Neustart reserviert",
+   "live": "[carried lane] Spur {lane} bleibt: ein laufender Prozess hält sie",
+   "busy": "[carried lane] Spur {lane} bleibt: ein Build arbeitet noch darin",
+   "conflict": "[carried lane] Spur {lane} bleibt: ein Beleg widerspricht dem gemeinsamen Journal",
+   "custody": "[carried lane] Spur {lane} bleibt: die Verwahrung ihrer Belege ist ungeklärt",
+   "refused": "[carried lane] Spur {lane} bleibt: das Entfernen wurde verweigert",
+   "unproven": "[carried lane] Spur {lane} bleibt: ihr Eintrag belegt nicht, dass sie noch diesem Auftrag gehört, ein anderer Build kann sie übernommen haben",
+   "failed": "[carried lane] das Entfernen der Spur {lane} schlug fehl: {reason}"
+  }
+ }
+}

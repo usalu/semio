@@ -27,6 +27,7 @@ const vertexIdsByGeometry = new WeakMap<BufferGeometry, ArrayLike<number>>();
 /** 🔗️ Binds draw positions to document vertex identities, including repeated corners and both ends of each edge. */
 export function bindWorldComponentVertices(geometry: BufferGeometry, ids: ArrayLike<number> | undefined): void {
   if (ids && ids.length === geometry.getAttribute("position")?.count) vertexIdsByGeometry.set(geometry, ids);
+  else vertexIdsByGeometry.delete(geometry);
 }
 
 function hasGeometry(node: Object3D): node is GeometryNode {
@@ -65,15 +66,25 @@ function recordComponentUpload(uploads: GeometryUploads, attribute: GeometryAttr
     return;
   }
   const { ranges } = plan;
-  const last = ranges[ranges.length - 1]!;
-  if (plan.covering || start <= last.start + last.count) {
-    last.count = end - last.start;
-  } else if (ranges.length < MAX_COMPONENT_UPLOAD_RANGES) {
-    ranges.push({ start, count: 3 });
-  } else {
-    ranges.length = 1;
-    const first = ranges[0]!;
-    first.count = end - first.start;
+  if (plan.covering) {
+    const range = ranges[0]!;
+    const coveringEnd = Math.max(range.start + range.count, end);
+    range.start = Math.min(range.start, start);
+    range.count = coveringEnd - range.start;
+    return;
+  }
+  let first = 0, mergedStart = start, mergedEnd = end;
+  while (first < ranges.length && ranges[first]!.start + ranges[first]!.count < mergedStart) first += 1;
+  let last = first;
+  while (last < ranges.length && ranges[last]!.start <= mergedEnd) {
+    mergedStart = Math.min(mergedStart, ranges[last]!.start);
+    mergedEnd = Math.max(mergedEnd, ranges[last]!.start + ranges[last]!.count);
+    last += 1;
+  }
+  ranges.splice(first, last - first, { start: mergedStart, count: mergedEnd - mergedStart });
+  if (ranges.length > MAX_COMPONENT_UPLOAD_RANGES) {
+    const firstRange = ranges[0]!, lastRange = ranges[ranges.length - 1]!;
+    ranges.splice(0, ranges.length, { start: firstRange.start, count: lastRange.start + lastRange.count - firstRange.start });
     plan.covering = true;
   }
 }

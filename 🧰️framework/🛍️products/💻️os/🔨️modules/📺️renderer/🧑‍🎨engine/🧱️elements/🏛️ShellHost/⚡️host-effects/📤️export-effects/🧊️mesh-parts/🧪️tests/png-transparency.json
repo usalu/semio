@@ -1,0 +1,37 @@
+{
+  "view": [
+    4,
+    -4,
+    3
+  ],
+  "front": {
+    "color": [
+      1,
+      0,
+      0,
+      0.5
+    ],
+    "depth": 0.25,
+    "textureAlpha": 128
+  },
+  "back": {
+    "color": [
+      0,
+      0,
+      1,
+      0.5
+    ],
+    "depth": -0.25,
+    "textureAlpha": 255
+  },
+  "opaque": {
+    "color": [
+      0,
+      1,
+      0,
+      1
+    ],
+    "depth": 0,
+    "textureAlpha": 255
+  }
+}

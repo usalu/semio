@@ -161,3 +161,36 @@ fn exact_orthogonal_multicut_preview_preserves_ordered_sources_and_funded_retire
     assert!(job.face_source(&session,&handle,0).is_err());assert!(job.edge_source(&session,&handle,0).is_err());assert!(job.edge_is_feature(&session,&handle,0).is_err());assert!(job.family(&session,&handle).is_err());assert!(job.source_label(&session,&handle).is_err());assert!(job.cutter_count(&session,&handle).is_err());
     close(&mut job,&session);session.close();
 }
+
+#[test]
+fn exact_sphere_preview_owns_faces_and_analytic_rim(){
+    let law:Value=serde_json::from_str(include_str!("../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/sphere-cut-law.json")).unwrap();
+    let session=Session::new();
+    let stock=invoke(&session,"sphere",&serde_json::json!({"radius":law["radius"]}));
+    let tool=invoke(&session,"sphere",&serde_json::json!({"radius":law["radius"]}));
+    let xyz=|v:&Value| -> [f64;3] {std::array::from_fn(|i|v[i].as_f64().unwrap())};
+    let [x,y,z]=xyz(&law["toolCenter"]);
+    let mut slot=None;paid(|effect|ExactSolidJob::admit_placement(&session,&tool,[[1.,0.,0.,x],[0.,1.,0.,y],[0.,0.,1.,z]],&mut slot,effect));
+    let tool=publish(&session,slot.unwrap());
+    let mut slot=None;paid(|effect|ExactSolidJob::admit(&session,&stock,&tool,&mut slot,effect));
+    let handle=publish(&session,slot.unwrap());
+    let foreign=Session::new();assert!(ExactPreview::admission_demand(&foreign,&handle).is_err());foreign.close();
+    let mut slot=None;paid(|effect|ExactPreview::admit(&session,&handle,0.05,&mut slot,effect));let mut cancelled=slot.unwrap();
+    for _ in 0..12{paid(|effect|cancelled.step(&session,&handle,effect));}close(&mut cancelled,&session);
+    let mut slot=None;paid(|effect|ExactPreview::admit(&session,&handle,0.05,&mut slot,effect));let mut job=slot.unwrap();
+    let duplicate=handle.clone();assert!(job.demand(&session,&duplicate).is_err());
+    for _ in 0..100000 {if let ExactPreviewStep::Ready(_)=paid(|effect|job.step(&session,&handle,effect)){break}}
+    assert_eq!(job.family(&session,&handle).unwrap(),"sphere");assert_eq!(job.cutter_count(&session,&handle).unwrap(),1);
+    assert_eq!(job.face_source(&session,&handle,0).unwrap(),Some(0));assert_eq!(job.face_source(&session,&handle,1).unwrap(),Some(1));
+    assert_eq!(job.face_source(&session,&handle,2).unwrap(),None);
+    let rim=job.sphere_rim(&session,&handle).unwrap();let center=xyz(&law["rimCenter"]);
+    for i in 0..3{assert!((rim[i+1]-center[i]).abs()<1e-10)}
+    let axis=parry3d::na::Vector3::new(rim[4],rim[5],rim[6]);assert!((axis.norm()-1.).abs()<1e-10);
+    assert!((rim[7]*rim[7]-law["rimRadiusSquared"].as_f64().unwrap()).abs()<1e-10);
+    let edge=rim[0] as usize;assert_eq!(job.edge_is_seam(&session,&handle,edge).unwrap(),Some(false));
+    assert!(job.component_label(&session,&handle,true,edge).unwrap().is_some());
+    let mut n=0;while job.component_label(&session,&handle,true,n).unwrap().is_some(){assert_eq!(job.edge_is_seam(&session,&handle,n).unwrap(),Some(n!=edge));n+=1;}assert!(n>1);
+    assert!(job.indices(&session,&handle,ExactPreviewIndexBuffer::Edges,0,1024).unwrap().contains(&(edge as u32)));
+    session.dispose_geometry(&handle).unwrap();assert!(job.sphere_rim(&session,&handle).is_err());assert!(job.face_source(&session,&handle,0).is_err());
+    close(&mut job,&session);session.close();
+}

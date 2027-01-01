@@ -9,12 +9,39 @@ fn asset(row: &serde_json::Value) -> DrawingImageAsset {
     DrawingImageAsset { width: info.width, height: info.height, media_type: info.media_type.into(), source: DrawingImageSource::Inline { hash: content_hash(&data).into(), data } }
 }
 
+fn verify(asset: &DrawingImageAsset) -> VerifiedPicture<'_> {
+    let mut cursor = AssetIntegrityCursor::default();
+    while cursor.step(asset).is_none() {}
+    cursor.verified(asset).unwrap()
+}
+
 fn fixture() -> serde_json::Value {
     serde_json::from_str(fixture_text!("../../🖼️picture-pixels/🧫️fixtures/🔣️.json")).unwrap()
 }
 
 fn bytes(row: &serde_json::Value) -> Vec<u8> {
     base64_codec::base64_standard_decode(row["data"].as_str().unwrap().as_bytes()).unwrap()
+}
+
+#[test]
+fn asset_integrity_reads_the_exact_original_in_bounded_steps() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../✅️validation/🧪️asset-hash.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let asset = DrawingImageAsset {
+            width: 1,
+            height: 1,
+            media_type: "image/png".into(),
+            source: DrawingImageSource::Inline { hash: row["hash"].as_str().unwrap().into(), data: bytes(row) },
+        };
+        let mut cursor = AssetIntegrityCursor::default();
+        let turns = asset.bytes().len().div_ceil(AssetIntegrityCursor::STEP_BYTES);
+        for _ in 1..turns {
+            assert_eq!(cursor.step(&asset), None, "{}", row["name"]);
+        }
+        assert_eq!(cursor.step(&asset), row["valid"].as_bool(), "{}", row["name"]);
+        let swapped = asset.clone();
+        assert_eq!(cursor.step(&swapped), Some(false), "{}", row["name"]);
+    }
 }
 
 fn named<'a>(fixture: &'a serde_json::Value, name: &str) -> &'a serde_json::Value {
@@ -55,13 +82,17 @@ fn stored_pictures_decode_to_the_oracle_pixels() {
         let upright = &row["upright"];
         assert_eq!((u64::from(asset.width), u64::from(asset.height)), (upright["width"].as_u64().unwrap(), upright["height"].as_u64().unwrap()));
         assert_eq!(Some(probe(&bytes(row)).unwrap().orientation), Orientation::from_exif(row["orientation"].as_u64().unwrap() as u16), "{}", row["name"]);
-        assert_pixels(&decode(&asset, None), upright, &row["tolerance"], &row["name"]);
+        let image = decode(&asset, None);
+        assert_pixels(&image, upright, &row["tolerance"], &row["name"]);
+        if !row["normalized"].is_null() { assert_pixels(&image, &row["normalized"], &serde_json::json!(0), &row["name"]); }
         assert!(cached(&key(&asset), None).is_some());
-        assert!(Arc::ptr_eq(&original(&asset), &original(&asset.clone())), "one shared original per content");
+        assert!(Arc::ptr_eq(&original(&verify(&asset)), &original(&verify(&asset.clone()))), "one shared original per content");
         assert_eq!(data_uri(&asset), format!("data:{};base64,{}", row["mediaType"].as_str().unwrap(), row["data"].as_str().unwrap()));
         let averaged = &row["averaged"];
         let longest_side = averaged["longestSide"].as_u64().unwrap() as u32;
-        assert_pixels(&decode(&asset, Some(longest_side)), averaged, &row["tolerance"], &row["name"]);
+        let image = decode(&asset, Some(longest_side));
+        assert_pixels(&image, averaged, &row["tolerance"], &row["name"]);
+        if !row["normalizedAveraged"].is_null() { assert_pixels(&image, &row["normalizedAveraged"], &serde_json::json!(0), &row["name"]); }
         assert!(cached(&key(&asset), Some(longest_side)).is_some());
     }
 }
@@ -253,7 +284,29 @@ fn completed_picture_is_owned_even_without_a_cache_entry() {
 fn shared_original_is_a_sized_owner_with_reclaimable_weak_tail(){
  let mut source=asset(named(&fixture(),"png-palette"));let DrawingImageSource::Inline{hash,data}=&mut source.source;
  data.extend_from_slice(b"semio-sized-original-custody");*hash=content_hash(data).into();let expected=data.clone();
- let first:Arc<Vec<u8>>=original(&source);let second:Arc<Vec<u8>>=original(&source);assert!(Arc::ptr_eq(&first,&second));
+ let first:Arc<Vec<u8>>=original(&verify(&source));let second:Arc<Vec<u8>>=original(&verify(&source));assert!(Arc::ptr_eq(&first,&second));
  let weak=Arc::downgrade(&first);drop(first);let recovered=Arc::into_inner(second).expect("the final strong owner yields the original vector");
  assert_eq!(recovered,expected);assert!(weak.upgrade().is_none());
+}
+
+#[test]
+fn paged_scene_picture_encodes_the_bounded_picker_preview() {
+    let row = named(&fixture(), "png-palette").clone();
+    let picture = asset(&row);
+    let image = decode(&picture, None);
+    let pages = Arc::new(PagedRaster { width: image.width, height: image.height, samples: image.pixels.chunks_exact(4).map(|p| [p[0], p[1], p[2], p[3]]).collect() });
+    for (index, expected) in row["upright"]["pixels"].as_array().unwrap().chunks_exact(4).enumerate() {
+        let actual = pages.samples.get(index).copied().unwrap();
+        for (channel, expected) in actual.iter().zip(expected) {
+            assert!(channel.abs_diff(expected.as_u64().unwrap() as u8) <= row["tolerance"].as_u64().unwrap() as u8);
+        }
+    }
+    assert!(pages.samples.get(image.pixels.len() / 4).is_none());
+    let (_, _, expected) = crate::thumbnail::thumbnail(image.width, image.height, crate::thumbnail::THUMBNAIL_EDGE, |index| image.pixels[index * 4..index * 4 + 4].try_into().unwrap()).unwrap();
+    let png = pattern_preview_png_from_samples(image.width, image.height, |index| pages.samples.get(index).copied().unwrap()).unwrap();
+    let mut reader = png::Decoder::new(std::io::Cursor::new(png)).read_info().unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut pixels).unwrap();
+    assert_eq!((info.width, info.height), (image.width, image.height));
+    assert_eq!(&pixels[..info.buffer_size()], expected);
 }

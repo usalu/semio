@@ -87,3 +87,7 @@ record set-shot-sources tag=36
 field payload bytes
 record set-asset-transform-axis tag=37
 field payload bytes
+record change-scene-shadow-opacity tag=38
+field payload bytes
+record change-scene-shadow-softness tag=39
+field payload bytes

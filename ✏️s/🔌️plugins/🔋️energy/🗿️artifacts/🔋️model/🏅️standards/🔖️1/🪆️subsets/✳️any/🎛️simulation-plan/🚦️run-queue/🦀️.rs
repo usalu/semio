@@ -2,7 +2,7 @@
 //! [`RunQueue::apply`] alone changes it. A run counts only by the [`VariantTag`] its job recorded, so a run started by
 //! hand never becomes an entry. At most one run is asked for at a time; `O` is what a finished run leaves behind.
 
-use crate::variation::Setting;
+use crate::variation::{Setting, MAXIMUM_AXES, MAXIMUM_RUNS};
 use semio_framework_tool_run::ToolRunState;
 
 /// 🏷️ Which queue, which continuation of it and which entry a published result belongs to; a normal run has none.
@@ -87,6 +87,13 @@ pub enum QueueRefusal {
     Busy,
     Empty,
     NotSuperseded,
+    IdentityExhausted,
+    RoundExhausted,
+    PlanTooLarge,
+}
+
+fn plan_too_large(plan: &[Vec<Setting>]) -> bool {
+    plan.len() > MAXIMUM_RUNS || plan.iter().any(|run| run.len() > MAXIMUM_AXES)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -183,7 +190,11 @@ impl<O: Clone> RunQueue<O> {
         if plan.is_empty() {
             return Err(QueueRefusal::Empty);
         }
-        Ok(vec![QueueEvent::Queued { plan, base_revision, queue: self.queue + 1 }, QueueEvent::Requested { index: 0 }])
+        if plan_too_large(&plan) {
+            return Err(QueueRefusal::PlanTooLarge);
+        }
+        let queue = self.queue.checked_add(1).ok_or(QueueRefusal::IdentityExhausted)?;
+        Ok(vec![QueueEvent::Queued { plan, base_revision, queue }, QueueEvent::Requested { index: 0 }])
     }
 
     /// 👁️ The events a sighting means; one without the tag of the current entry means none.
@@ -269,6 +280,9 @@ impl<O: Clone> RunQueue<O> {
         if self.end != Some(QueueEnd::Superseded) {
             return Err(QueueRefusal::NotSuperseded);
         }
+        if self.round == u32::MAX {
+            return Err(QueueRefusal::RoundExhausted);
+        }
         Ok(vec![QueueEvent::Continued { base_revision: current_revision }, QueueEvent::Requested { index: 0 }])
     }
 
@@ -302,7 +316,10 @@ impl<O: Clone> RunQueue<O> {
 
     pub fn apply(&mut self, event: QueueEvent<O>) {
         match event {
-            QueueEvent::Queued { plan, base_revision, queue } => *self = Self { runs: vec![RunStatus::Waiting; plan.len()], computed_on: vec![[0; 32]; plan.len()], plan, base_revision, queue, round: 0, attempts: 0, end: None },
+            QueueEvent::Queued { plan, base_revision, queue } => {
+                if plan.is_empty() || plan_too_large(&plan) { return; }
+                *self = Self { runs: vec![RunStatus::Waiting; plan.len()], computed_on: vec![[0; 32]; plan.len()], plan, base_revision, queue, round: 0, attempts: 0, end: None };
+            }
             QueueEvent::Requested { index } | QueueEvent::Resumed { index } => {
                 self.attempts = 0;
                 self.set(index, RunStatus::Requested);
@@ -322,7 +339,11 @@ impl<O: Clone> RunQueue<O> {
                 self.set(index, RunStatus::Done(outcome));
             }
             QueueEvent::Failed { index, reason } => self.set(index, RunStatus::Failed(reason)),
-            QueueEvent::Continued { base_revision } => (self.base_revision, self.round, self.end) = (base_revision, self.round + 1, None),
+            QueueEvent::Continued { base_revision } => {
+                if let Some(round) = self.round.checked_add(1) {
+                    (self.base_revision, self.round, self.end) = (base_revision, round, None);
+                }
+            }
             QueueEvent::Discarded { queue } => *self = Self { queue, ..Self::default() },
             QueueEvent::Ended { end } => {
                 self.end = Some(end);

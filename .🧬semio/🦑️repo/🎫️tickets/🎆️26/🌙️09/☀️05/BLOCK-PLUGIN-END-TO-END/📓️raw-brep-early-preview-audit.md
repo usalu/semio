@@ -81,3 +81,21 @@ The guest now defers extraction until the reactor has no unrelated output in the
 ## Browser command capability gate
 
 Current Block3D and Block5D declare `openImportBrep` with `required_host_ingress=OriginalMedia`. Block3D’s hide list excludes this ID; Block5D’s `bounded_catalog` delegates to a constructor with `in_palette: true`. Browser discovery and dispatch require a current signed actor, a painted window at `identity.windowKindId`, and a callable original-media crossing. The browser patch key set contains declared window-kind IDs and extra window instance IDs; accepted window patches populate the retained map by surface key. Thus kind-key lookup is supported when the patch has actually painted, but source inspection cannot establish a mounted candidate did so. The installed POC’s 3D declaration had `inPalette: false` and no ingress requirement, and its 5D declaration was absent; those observations describe the older artifact. Its 3D GLB BRep round trip passed in 20261231T204403797Z-73689-iy2ee0. The raw picker still needs fresh mounted verification.
+
+The signed preview now aborts its in-flight GLB validation when the preview owner retires. The independent geometry fixture reproduced a late preview after explicit retirement in 20270101T050249831Z-95376-9q1dhj; all eight focused cases passed after the fix in 20270101T050307051Z-96423-v6530e. The exact model is discarded while the canonical import continues.
+
+### Optional preview receiver failure
+
+A rejected preview consumer escaped the signed browser exchange and caused the canonical pickup to reject while its exact native completion was pending. The crossing now retires only the optional presentation on a refused page or receiver error, clears the preview progress, and continues the same signed completion until its authoritative receipt. The neutral fixture deliberately rejects the first preview page and proves the receiver is called once and the exact operation still commits and finishes. Red run 20270101T050740553Z-12247-m9j52p. Focused green run 20270101T050814245Z-14164-a198jb with 9 tests and 132 assertions. Combined green run 20270101T050919000Z-18034-t12fmj with 95 tests and 644 assertions.
+
+
+## Embedded texture validation boundaries
+
+Browser canonical model and signed preview use the ranged GLB validation path in `ShellHelpers/🧊️model-file/🟦️.ts`; the OBJ companion producer separately checks image dimensions and browser decoding. Native WGPU portable catalog intake validates ZIP roster, CRC and GLB framing before staging exact bytes, not all embedded images. Later `🦴️glb-decode/🧵️materialize-cursor-step/🦀️.rs` resolves material-referenced textures from embedded views, uses funded PNG decoding or a JPEG worker, and seals raster leases. This is native rendering and validates consumed texture data at that later boundary, not all-image canonical intake. Existing WGPU GLB material tests and ticket `🧪️obj-large-catalog.ts` are fixture seams. No native build or mounted texture result is claimed.
+
+
+## Embedded glTF data URI decoding
+
+The model converter’s `dataUri` copies the whole base64 substring, processes 65,536-character chunks with a regex, `atob` and a character-to-byte loop, and yields between chunks. The first-party `🚪️io/🔤️base64/🟦️.ts` provides a range-based `Base64DecodeCursor` with 4,096-character increments, allocation admission and cancellation/progress, avoiding the whole substring. Its canonical unused-bit and padding rules are stricter than the existing `atob` path; substituting it without a deliberate contract and fixtures changes behavior. An offset-based implementation retaining current acceptance and yield behavior is another possible bounded-copy optimization, subject to measurement.
+
+The dual-BRep GLTF case at `model-file/🧪️tests/🚚️import/🟦️.ts:752–784` performs several synchronous conversions and two independent GLTFLoader parses. Instrument separate conversion and loader stages with bounded deadlines and an event-loop heartbeat, using the identical fixture under Node, Bun and an actual browser; a Node pass and Bun/Vitest stalls do not alone identify which stage or runtime behavior is responsible. No tests or builds were run in this audit.

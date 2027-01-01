@@ -1,0 +1,10 @@
+import Parser from "web-tree-sitter";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+await Parser.init();
+const parser = new Parser();
+parser.setLanguage(await Parser.Language.load(fileURLToPath(import.meta.resolve("tree-sitter-wasms/out/tree-sitter-rust.wasm"))));
+const source = await readFile("✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌡️temperature-state/🦀️.rs", "utf8");
+const root = parser.parse(source).rootNode;
+if (root.hasError()) throw new Error(root.toString());
+console.log("Rust grammar passed");

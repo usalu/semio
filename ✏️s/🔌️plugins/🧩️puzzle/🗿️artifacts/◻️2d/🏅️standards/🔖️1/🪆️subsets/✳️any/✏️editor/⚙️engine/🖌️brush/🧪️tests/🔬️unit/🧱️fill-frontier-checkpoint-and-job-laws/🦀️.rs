@@ -260,7 +260,7 @@
                 height: None,
                 scale: None,
             });
-            descriptor.handles.push(HandleDescriptor {
+            descriptor.handles.push(HandleDescriptor { label: None,
                 id: format!("{node_id}:h0"),
                 node_id,
                 angle: 0.0,

@@ -217,6 +217,8 @@ impl<'ctx> ActionsCtx<'ctx> {
         let actor_uri = format!("actor://{document_id}");
         let binding_generation = self.sync.mint_sync_binding_generation()?;
         let actor = self.directory.current_shell_actor(session.instance_id);
+        #[cfg(not(target_arch = "wasm32"))]
+        let native_blob_folders = ShellSyncChannel::native_durable_folders(&bindings);
         let channels = self.sync.document_host.open(ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: document_id.clone(), schema, bindings, watch_external: true, actor }).await;
         let events = self.sync.document_host.subscribe_key(&channels.document_key).await;
         let binding_effects = match plugin.bind_document_backbone(session.instance_id, binding_generation, &actor_uri).await {
@@ -229,13 +231,26 @@ impl<'ctx> ActionsCtx<'ctx> {
                 return Err(detail);
             }
         };
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut channels = channels;
+        #[cfg(not(target_arch = "wasm32"))]
+        let actor_generation = channels.runner.generation();
+        #[cfg(not(target_arch = "wasm32"))]
+        let Some(atomic_port) = channels.runner.bind_atomic_mount(&channels.document_key, store_sync::sync::AtomicPortScope {
+            document: document_id.clone(), actor_generation, plugin: session.plugin_id.clone(), app: session.app.id.clone(),
+            instance: session.instance_id, binding_generation, actor_uri: actor_uri.clone(), document_key: channels.document_key.binding_key(),
+        }) else {
+            if let Err(refusal) = plugin.retire_document_backbone(session.instance_id, binding_generation, &actor_uri).await {
+                self.prefs.note_refused_open(refusal, &mut self.chrome);
+            }
+            let _ = channels.cmd_tx.send(ArtifactActorMsg::Detach);
+            return Err("the native document actor changed while binding the guest".into());
+        };
         let cmd_tx = channels.cmd_tx.clone();
         let _ = cmd_tx.send(ArtifactActorMsg::LocalMutations { envelopes: Vec::new() });
         self.sync.sync_link = DocumentLinkStatus::Linked;
         self.sync.sync_backbone_uri = Some(backbone_uri.unwrap_or_else(|| actor_uri.clone()));
-        let channel = ShellSyncChannel { document_id, document_key: channels.document_key, actor_uri, instance_id: session.instance_id, plugin_id: session.plugin_id.clone(), app_id: session.app.id.clone(), hub_owner, binding_generation, guest_backbone_retired: false, #[cfg(not(target_arch = "wasm32"))] native_blob_registrations: Vec::new(), #[cfg(not(target_arch = "wasm32"))] atomic_port: None, cmd_tx, events, connected_at_ms: chrome_now_ms() as i64 };
-        #[cfg(not(target_arch = "wasm32"))]
-        let channel = channel.with_atomic_port();
+        let channel = ShellSyncChannel { document_id, document_key: channels.document_key, actor_uri, instance_id: session.instance_id, plugin_id: session.plugin_id.clone(), app_id: session.app.id.clone(), hub_owner, binding_generation, guest_backbone_retired: false, #[cfg(not(target_arch = "wasm32"))] native_blob_registrations: Vec::new(), #[cfg(not(target_arch = "wasm32"))] native_blob_folders, #[cfg(not(target_arch = "wasm32"))] atomic_port: Some(atomic_port), cmd_tx, events, connected_at_ms: chrome_now_ms() as i64 };
         self.sync.sync_channel = Some(channel);
         let channel = self.sync.sync_channel.as_ref().expect("new sync channel is installed");
         let remaining = match route_document_backbone_effects(&channel.actor_uri, &channel.cmd_tx, binding_effects) {

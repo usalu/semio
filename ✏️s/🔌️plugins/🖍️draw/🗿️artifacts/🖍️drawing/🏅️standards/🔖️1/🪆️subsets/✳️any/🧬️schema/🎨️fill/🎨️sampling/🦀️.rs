@@ -10,13 +10,13 @@ fn valid_color(color:&[f64;4])->bool{color.iter().all(|value|unit(*value))}
 fn valid_stop(stop:&GradientStop)->bool{unit(stop.offset)&&valid_color(&stop.color)}
 fn source_stops(fill:&FillStyle)->Option<&PagedList<GradientStop,{usize::MAX}>>{match fill{FillStyle::Solid{..}|FillStyle::Pattern{..}=>None,FillStyle::LinearGradient{stops,..}|FillStyle::RadialGradient{stops,..}|FillStyle::ConicGradient{stops,..}=>Some(stops)}}
 #[derive(Clone,Copy,semio_framework_value::RetireOwned)]
-enum Geometry{Solid([f64;4]),Linear{origin:[f64;2],unit:[f64;2],length:f64},Radial{center:[f64;2],radius:f64},Conic{center:[f64;2],angle:f64},Pattern{inverse:[f64;6],size:[f64;2]}}
+enum Geometry{Solid([f64;4]),Linear{origin:[f64;2],unit:[f64;2],length:f64},Radial{center:[f64;2],radius:f64},Conic{center:[f64;2],angle:f64},Pattern{inverse:[f64;6],size:[f64;2],opacity:f64}}
 fn geometry(fill:&FillStyle)->Result<Geometry,&'static str>{match fill{
  FillStyle::Solid{color}=>{if !valid_color(color){return Err("Invalid fill color")}Ok(Geometry::Solid(*color))}
  FillStyle::LinearGradient{x1,y1,x2,y2,..}=>{let dx=x2-x1;let dy=y2-y1;let length=dx.hypot(dy);if ![x1,y1,x2,y2,&length].iter().all(|value|value.is_finite()){return Err("Invalid linear gradient geometry")}Ok(Geometry::Linear{origin:[*x1,*y1],unit:if length==0.{[0.;2]}else{[dx/length,dy/length]},length})}
  FillStyle::RadialGradient{cx,cy,r,..}=>{if ![cx,cy,r].iter().all(|value|value.is_finite())||*r<0.{return Err("Invalid radial gradient geometry")}Ok(Geometry::Radial{center:[*cx,*cy],radius:*r})}
  FillStyle::ConicGradient{cx,cy,angle,..}=>{if ![cx,cy,angle].iter().all(|value|value.is_finite()){return Err("Invalid conic gradient geometry")}Ok(Geometry::Conic{center:[*cx,*cy],angle:*angle})}
- FillStyle::Pattern{width,height,transform:[a,b,c,d,e,f],..}=>{let det=a*d-b*c;let inverse=[d/det,-b/det,-c/det,a/det,(c*f-d*e)/det,(b*e-a*f)/det];if !inverse.iter().all(|value|value.is_finite())||![width,height].iter().all(|value|value.is_finite()&&**value>0.){return Err("Invalid pattern geometry")}Ok(Geometry::Pattern{inverse,size:[*width,*height]})}
+ FillStyle::Pattern{width,height,transform:[a,b,c,d,e,f],opacity,..}=>{let opacity=opacity.unwrap_or(1.0);if !unit(opacity){return Err("Invalid pattern opacity")}let det=a*d-b*c;let inverse=[d/det,-b/det,-c/det,a/det,(c*f-d*e)/det,(b*e-a*f)/det];if !inverse.iter().all(|value|value.is_finite())||![width,height].iter().all(|value|value.is_finite()&&**value>0.){return Err("Invalid pattern geometry")}Ok(Geometry::Pattern{inverse,size:[*width,*height],opacity})}
 }}
 fn offset(geometry:Geometry,point:[f64;2])->Result<f64,&'static str>{if !point.into_iter().all(f64::is_finite){return Err("Fill sample position must be finite")}Ok(match geometry{Geometry::Solid(_)|Geometry::Pattern{..}=>0.,Geometry::Linear{origin,unit,length}=>if length==0.{1.}else{((point[0]-origin[0])*unit[0]+(point[1]-origin[1])*unit[1])/length},Geometry::Radial{center,radius}=>if radius==0.{1.}else{(point[0]-center[0]).hypot(point[1]-center[1])/radius},Geometry::Conic{center,angle}=>{let(dx,dy)=(point[0]-center[0],point[1]-center[1]);if dx==0.&&dy==0.{0.}else{((dy.atan2(dx)-angle)/std::f64::consts::TAU).rem_euclid(1.)}}})}
 /// 🧱️ Nearest sample of the repeating tile under a local-space point.
@@ -77,7 +77,7 @@ impl PreparedFill{
  pub fn cancel(&mut self){self.cancelled=true;}
  fn ready(&self)->Result<Geometry,&'static str>{if self.cancelled{return Err("Fill preparation cancelled")}if let Some(error)=self.failed{return Err(error)}if self.stage!=Stage::Complete{return Err("Fill preparation is incomplete")}self.geometry.ok_or("Fill preparation is incomplete")}
  pub fn constant_color(&self)->Option<[f64;4]>{match self.ready().ok()?{Geometry::Solid(color)=>Some(color),Geometry::Linear{length:0.,..}|Geometry::Radial{radius:0.,..}=>self.ramp.sample(1.).ok(),Geometry::Pattern{..}=>None,_=>self.ramp.constant_color()}}
- pub fn sample(&self,point:[f64;2])->Result<[f64;4],&'static str>{let shape=self.ready()?;let position=offset(shape,point)?;match shape{Geometry::Solid(color)=>Ok(color),Geometry::Pattern{inverse,size}=>tile_sample(self.tile.as_ref().ok_or("Pattern paint needs its image tile")?,inverse,size,point),_=>self.ramp.sample(position)}}
+ pub fn sample(&self,point:[f64;2])->Result<[f64;4],&'static str>{let shape=self.ready()?;let position=offset(shape,point)?;match shape{Geometry::Solid(color)=>Ok(color),Geometry::Pattern{inverse,size,opacity}=>{let mut color=tile_sample(self.tile.as_ref().ok_or("Pattern paint needs its image tile")?,inverse,size,point)?;color[3]*=opacity;Ok(color)},_=>self.ramp.sample(position)}}
  pub fn into_retirement(self)->PreparedFillRetirement{PreparedFillRetirement::new(self)}
 }
 semio_framework_value::artifact_retire_leaf!(Stage);

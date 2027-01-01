@@ -1,7 +1,12 @@
 import { test } from "bun:test";
 import { expect } from "@playwright/test";
-import { chromium, webkit, type Page } from "playwright";
+import { chromium, webkit, type Locator, type Page } from "playwright";
 import { durableBrowserDocumentRevision } from "./💾️checkpoint.ts";
+import { focusBoardOutlineOption } from "./outline.ts";
+import largeBoardFixture from "./large-board-graph.json";
+import { largeBoardGraphMl } from "./large-board-graph.ts";
+import bulkDeleteFixture from "./bulk-delete.json";
+import { bulkDeleteEdgeIds, bulkDeleteGraphMl } from "./bulk-delete.ts";
 
 const address = process.env.REWRITING_RELEASE_URL;
 const smoke = address ? test : test.skip;
@@ -20,6 +25,29 @@ async function downloadWorkingGraph(page: Page) {
   const chunks: Buffer[] = [];
   for await (const chunk of await download.createReadStream()) chunks.push(Buffer.from(chunk));
   return { bytes: Buffer.concat(chunks), filename: download.suggestedFilename() };
+}
+
+async function dragBoardLink(page: Page, board: Locator, source: string, target: string) {
+  const handles = [source, target];
+  await expect.poll(async () => {
+    const raw = await board.getAttribute("data-board-handle-positions-json");
+    const rows = raw ? JSON.parse(raw).rows as [string, number, number][] : [];
+    return handles.every(id => rows.some(row => row[0] === id));
+  }, { timeout: 120_000 }).toBe(true);
+  const points = await board.evaluate((element, ids) => {
+    const box = element.getBoundingClientRect();
+    const camera = JSON.parse(element.getAttribute("data-board-camera-json")!);
+    const rows = JSON.parse(element.getAttribute("data-board-handle-positions-json")!).rows as [string, number, number][];
+    return ids.map(id => {
+      const row = rows.find(entry => entry[0] === id);
+      if (!row) throw new Error(`Handle ${id} is not visible`);
+      return { x: box.left + (row[1] - camera.x) * camera.zoom + box.width / 2, y: box.top + (row[2] - camera.y) * camera.zoom + box.height / 2 };
+    });
+  }, handles);
+  await page.mouse.move(points[0]!.x, points[0]!.y);
+  await page.mouse.down();
+  await page.mouse.move(points[1]!.x, points[1]!.y, { steps: 20 });
+  await page.mouse.up();
 }
 
 smoke("an unknown Pages URL links back to a ready editor", async () => {
@@ -50,10 +78,10 @@ smoke("all four graph panes use the shared 2D board", async () => {
     await page.goto(address!, { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("button", { name: "Apply to graph", exact: true })).toBeVisible({ timeout: 120_000 });
     for (const [tab, surface] of [["Rule: find", "lhs"], ["Rule: replace", "rhs"], ["Before", "before"], ["After", "after"]]) {
-      const board = page.locator(`[data-surface-id="trinity.rewriting.${surface}"][data-board-nodes]`);
+      const board = page.locator(`.semio-board-2d-host[data-surface-id="trinity.rewriting.${surface}"][data-board-nodes]`);
       if (!(await board.isVisible())) await page.getByRole("tab", { name: tab, exact: true }).click();
       await expect(board).toBeVisible({ timeout: 120_000 });
-      await expect(board.locator("canvas")).toBeVisible();
+      await expect(board.locator("canvas[aria-label]")).toBeVisible();
       await expect(board).toHaveAttribute("data-board-edges", /^\d+$/u);
     }
   } finally {
@@ -62,7 +90,50 @@ smoke("all four graph panes use the shared 2D board", async () => {
   }
 }, 300_000);
 
-smoke("a working graph cycle can be drawn and restored", async () => {
+smoke("the rule viewer browses both sides on the shared 2D board", async () => {
+  const browser = await launchBrowser();
+  const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await context.newPage();
+    const url = new URL(address!);
+    url.searchParams.set("role", "viewer");
+    url.searchParams.set("example", "demo");
+    await page.goto(url.href, { waitUntil: "domcontentloaded" });
+    for (const [tab, side] of [["Rule left side", "left"], ["Rule right side", "right"]]) {
+      const board = page.locator('.semio-board-2d-host[data-surface-id="trinity.rewriting.view.' + side + '"]');
+      const tabButton = page.getByRole("tab", { name: tab, exact: true });
+      await expect(tabButton.or(board).filter({ visible: true }).first()).toBeVisible({ timeout: 120_000 });
+      if (!(await board.isVisible())) await tabButton.click();
+      await expect(board).toHaveAttribute("data-board-snapshot-parsed", "true", { timeout: 120_000 });
+      await expect(board).toHaveAttribute("data-board-nodes", /^[1-9]\d*$/u);
+      const canvas = board.locator("canvas[aria-label]");
+      await expect(canvas).toHaveAttribute("tabindex", "0");
+      await board.getByRole("button", { name: "Board elements", exact: true }).click();
+      const outline = board.getByRole("listbox", { name: "Board elements" });
+      await expect(outline).toHaveAttribute("aria-readonly", "true");
+      await expect(outline.getByRole("option").first()).toBeVisible();
+      const selection = await board.getAttribute("data-board-selection-json");
+      await outline.press("Enter");
+      expect(await board.getAttribute("data-board-selection-json")).toBe(selection);
+      await outline.press("Escape");
+      await expect(canvas).toBeFocused();
+      const cameraKeyHandled = await canvas.evaluate(element => {
+        const event = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
+        return !element.dispatchEvent(event);
+      });
+      expect(cameraKeyHandled).toBe(true);
+      await canvas.press("Shift+F10");
+      await expect(canvas).toBeFocused();
+      await expect(page.getByRole("menu")).toHaveCount(0);
+    }
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}, 300_000);
+
+smoke("cyclic, parallel and self-loop connections can be drawn and restored", async () => {
+  const authoredPositions = { a: [-100, 0], b: [0, 80], c: [100, 0] };
   const browser = await launchBrowser();
   const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   try {
@@ -76,26 +147,20 @@ smoke("a working graph cycle can be drawn and restored", async () => {
     if (!(await board.isVisible())) await page.getByRole("tab", { name: "Before", exact: true }).click();
     await expect(board).toHaveAttribute("data-board-nodes", "3", { timeout: 120_000 });
     await expect(board).toHaveAttribute("data-board-edges", "2", { timeout: 120_000 });
-    await expect.poll(async () => JSON.parse(await board.getAttribute("data-board-positions-json") ?? "{}"), { timeout: 120_000 }).toMatchObject({ a: [-100, 0], b: [0, 80], c: [100, 0] });
+    await expect.poll(async () => JSON.parse(await board.getAttribute("data-board-positions-json") ?? "{}"), { timeout: 120_000 }).toMatchObject(authoredPositions);
     await expect.poll(async () => {
       const raw = await board.getAttribute("data-board-handle-positions-json");
       const rows = raw ? JSON.parse(raw).rows : undefined;
       return rows?.filter((row: unknown[]) => row[0] === "r1:cout" || row[0] === "r1:ain") ?? [];
     }, { timeout: 120_000 }).toHaveLength(2);
-    const points = await board.evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      const camera = JSON.parse(element.getAttribute("data-board-camera-json")!);
-      const rows = JSON.parse(element.getAttribute("data-board-handle-positions-json")!).rows as [string, number, number, string, string, boolean][];
-      return ["r1:cout", "r1:ain"].map(id => {
-        const row = rows.find(entry => entry[0] === id && entry[5]);
-        if (!row) throw new Error(`Open handle ${id} is not visible`);
-        return { x: box.left + (row[1] - camera.x) * camera.zoom + box.width / 2, y: box.top + (row[2] - camera.y) * camera.zoom + box.height / 2 };
-      });
-    });
-    await page.mouse.move(points[0]!.x, points[0]!.y);
-    await page.mouse.down();
-    await page.mouse.move(points[1]!.x, points[1]!.y, { steps: 20 });
-    await page.mouse.up();
+    const annotations = board.locator(".semio-board-2d-annotations");
+    await expect(annotations.getByText(/^Feed line(?: · .+)?$/u)).toBeVisible({ timeout: 120_000 });
+    await expect(annotations.getByText("bc", { exact: true })).toHaveCount(0);
+    const outline = await focusBoardOutlineOption(board, "b");
+    await outline.press("Enter");
+    await expect(board).toHaveAttribute("data-board-selection-json", JSON.stringify(["b"]));
+    await expect(board.locator("canvas[tabindex='0']")).toBeFocused();
+    await dragBoardLink(page, board, "r1:cout", "r1:ain");
     await expect(board).toHaveAttribute("data-board-edges", "3", { timeout: 120_000 });
     await expect(page.locator('[data-semio-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
     await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
@@ -105,17 +170,449 @@ smoke("a working graph cycle can be drawn and restored", async () => {
     await page.getByRole("menuitem", { name: "Redo", exact: true }).click();
     await expect(board).toHaveAttribute("data-board-edges", "3", { timeout: 120_000 });
     await expect(page.locator('[data-semio-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
+    await dragBoardLink(page, board, "r1:cout", "r1:ain");
+    await expect(board).toHaveAttribute("data-board-edges", "4", { timeout: 120_000 });
+    await expect(page.locator('[data-semio-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
+    await dragBoardLink(page, board, "r1:aout", "r1:ain");
+    await expect(board).toHaveAttribute("data-board-edges", "5", { timeout: 120_000 });
+    await expect(page.locator('[data-semio-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(board).toHaveAttribute("data-board-edges", "3", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", "5", { timeout: 120_000 });
+    await expect.poll(async () => JSON.parse(await board.getAttribute("data-board-positions-json") ?? "{}"), { timeout: 120_000 }).toMatchObject(authoredPositions);
+    await expect(annotations.getByText(/^Feed line(?: · .+)?$/u)).toBeVisible({ timeout: 120_000 });
+    const box = await board.boundingBox();
+    if (!box) throw new Error("The reloaded board has no visible bounds");
+    const center = await board.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      const camera = JSON.parse(element.getAttribute("data-board-camera-json")!);
+      const positions = JSON.parse(element.getAttribute("data-board-positions-json")!) as Record<string, [number, number]>;
+      return { x: bounds.left + (positions.b![0] - camera.x) * camera.zoom + bounds.width / 2, y: bounds.top + (positions.b![1] - camera.y) * camera.zoom + bounds.height / 2 };
+    });
+    await page.mouse.move(center.x, center.y);
+    for (let attempt = 0; attempt < 8 && !(await annotations.getByText("out", { exact: true }).first().isVisible()); attempt += 1) {
+      await page.mouse.wheel(0, -120);
+      await page.waitForTimeout(300);
+    }
+    await expect(annotations.getByText("out", { exact: true }).first()).toBeVisible({ timeout: 120_000 });
+    await expect(annotations.getByText("in", { exact: true }).first()).toBeVisible({ timeout: 120_000 });
+    await expect(annotations).toHaveCSS("pointer-events", "none");
+    const beforeLastLink = await page.evaluate(durableBrowserDocumentRevision);
+    await dragBoardLink(page, board, "r1:bout", "r1:bin");
+    await expect(board).toHaveAttribute("data-board-edges", "6", { timeout: 120_000 });
+    await expect.poll(() => page.evaluate(durableBrowserDocumentRevision), { timeout: 120_000 }).toBeGreaterThan(beforeLastLink);
+    const beforeUndo = await page.evaluate(durableBrowserDocumentRevision);
+    await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Undo", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-edges", "5", { timeout: 120_000 });
+    await expect.poll(() => page.evaluate(durableBrowserDocumentRevision), { timeout: 120_000 }).toBeGreaterThan(beforeUndo);
+    const readPositions = async () => JSON.parse(await board.getAttribute("data-board-positions-json") ?? "{}") as Record<string, [number, number]>;
+    const startPoint = await board.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      const camera = JSON.parse(element.getAttribute("data-board-camera-json")!);
+      const positions = JSON.parse(element.getAttribute("data-board-positions-json")!) as Record<string, [number, number]>;
+      const [x, y] = positions.b!;
+      const cx = box.left + box.width / 2 + (x - camera.x) * camera.zoom;
+      const cy = box.top + box.height / 2 + (y - camera.y) * camera.zoom;
+      return { x: cx, y: cy, dx: cx + 70 < box.right ? 65 : -65 };
+    });
+    const beforeMove = await page.evaluate(durableBrowserDocumentRevision);
+    await page.mouse.click(startPoint.x, startPoint.y);
+    await expect(board).toHaveAttribute("data-board-selection-json", JSON.stringify(["b"]));
+    await page.mouse.move(startPoint.x, startPoint.y);
+    await page.mouse.down();
+    await page.mouse.move(startPoint.x + startPoint.dx, startPoint.y, { steps: 12 });
+    await page.mouse.up();
+    await expect.poll(async () => Math.abs((await readPositions()).b?.[0] ?? 0), { timeout: 120_000 }).toBeGreaterThan(10);
+    await expect.poll(() => page.evaluate(durableBrowserDocumentRevision), { timeout: 120_000 }).toBeGreaterThan(beforeMove);
+    const moved = await readPositions();
+    expect(moved).toMatchObject({ a: authoredPositions.a, c: authoredPositions.c });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    if (!(await board.isVisible())) await page.getByRole("tab", { name: "Before", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-edges", "5", { timeout: 120_000 });
+    await expect.poll(readPositions, { timeout: 120_000 }).toEqual(moved);
     const { bytes } = await downloadWorkingGraph(page);
     const exchange = JSON.parse(bytes.toString("utf8")) as {
-      graph: { edges: { source: { value: string }, target: { value: string }, sourcePort: string, targetPort: string }[] };
+      graph: { edges: { source: { value: string }, target: { value: string }, sourcePort: string, targetPort: string, label: string }[] };
     };
+    expect(exchange.graph.edges.find(edge => edge.source.value === "a" && edge.target.value === "b")?.label).toBe("Feed line");
     expect(exchange.graph.edges.map(edge => [edge.source.value, edge.sourcePort, edge.target.value, edge.targetPort].join("/")).sort()).toEqual([
+      "a/out/a/in",
       "a/out/b/in",
       "b/out/c/in",
       "c/out/a/in",
+      "c/out/a/in",
     ]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}, 300_000);
+
+smoke("the Puzzle board loads large parallel graphs across scene resource pages", async () => {
+  const browser = await launchBrowser();
+  const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto(address!, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("button", { name: "Apply to graph", exact: true })).toBeVisible({ timeout: 120_000 });
+    const beforeImport = await page.evaluate(durableBrowserDocumentRevision);
+    const cycle = await Bun.file(new URL("./cycle.graphml", import.meta.url)).text();
+    const label = "Paged edge annotation ".repeat(22).trim();
+    const lateLabel = "Far-end link " + label;
+    const parallels = Array.from({ length: 449 }, (_, index) =>
+      `<edge id="parallel-${index}" source="a" target="b" sourceport="out" targetport="in"><data key="edge-kind">Connection</data><data key="edge-label">${index === 448 ? lateLabel : label}</data></edge>`,
+    ).join("\n");
+    const graph = cycle.replace("</graph>", `${parallels}\n</graph>`);
+    await page.getByRole("menuitem", { name: "File", exact: true }).click();
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Import Graph…", exact: true }).click()]);
+    await chooser.setFiles({ name: "parallel.graphml", mimeType: "application/graphml+xml", buffer: Buffer.from(graph) });
+    const board = page.locator('[data-surface-id="trinity.rewriting.before"][data-board-nodes]');
+    if (!(await board.isVisible())) await page.getByRole("tab", { name: "Before", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-nodes", "3", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", "451", { timeout: 120_000 });
+    await expect.poll(() => page.evaluate(durableBrowserDocumentRevision), { timeout: 120_000 }).toBeGreaterThan(beforeImport);
+    const beforeLink = await page.evaluate(durableBrowserDocumentRevision);
+    await dragBoardLink(page, board, "r1:cout", "r1:ain");
+    await expect(board).toHaveAttribute("data-board-edges", "452", { timeout: 120_000 });
+    await expect.poll(() => page.evaluate(durableBrowserDocumentRevision), { timeout: 120_000 }).toBeGreaterThan(beforeLink);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("button", { name: "Apply to graph", exact: true })).toBeVisible({ timeout: 120_000 });
+    if (!(await board.isVisible())) await page.getByRole("tab", { name: "Before", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-nodes", "3", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", "452", { timeout: 120_000 });
+    await expect.poll(async () => JSON.parse(await board.getAttribute("data-board-positions-json") ?? "{}"), { timeout: 120_000 }).toMatchObject({ a: [-100, 0], b: [0, 80], c: [100, 0] });
+    const outline = board.locator("[data-canvas-outline]").getByRole("listbox");
+    await outline.focus({ timeout: 120_000 });
+    await page.keyboard.type("far-end");
+    await expect.poll(() => outline.evaluate(list => {
+      const active = list.getAttribute("aria-activedescendant");
+      return active ? list.ownerDocument.getElementById(active)?.getAttribute("data-outline-target") : null;
+    }), { timeout: 15_000 }).toBe("parallel-448");
+    const option = outline.locator('[data-outline-target="parallel-448"]');
+    await expect(option).toHaveAttribute("aria-selected", "false");
+    expect(Number(await option.getAttribute("aria-posinset"))).toBeGreaterThan(48);
+    await outline.press("Enter");
+    await expect(board).toHaveAttribute("data-board-selection-json", JSON.stringify(["parallel-448"]));
+    await expect(board.locator("canvas[tabindex='0']")).toBeFocused();
+    const { bytes } = await downloadWorkingGraph(page);
+    const exchange = JSON.parse(bytes.toString("utf8")) as { graph: { edges: { id: { value: string }, source: { value: string }, target: { value: string }, sourcePort: string, targetPort: string, label: string }[] } };
+    expect(new Set(exchange.graph.edges.map(edge => edge.id.value)).size).toBe(452);
+    expect(exchange.graph.edges.filter(edge => edge.source.value === "a" && edge.target.value === "b")).toHaveLength(450);
+    expect(exchange.graph.edges.filter(edge => edge.label === label)).toHaveLength(448);
+    expect(exchange.graph.edges.filter(edge => edge.label === lateLabel).map(edge => edge.id.value)).toEqual(["parallel-448"]);
+    expect(exchange.graph.edges.filter(edge => edge.source.value === "c" && edge.target.value === "a").map(edge => [edge.sourcePort, edge.targetPort])).toEqual([["out", "in"]]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}, 300_000);
+
+smoke("the editable Puzzle Board reaches later graph pages without changing the document", async () => {
+  const browser = await launchBrowser();
+  const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto(address!, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("button", { name: "Apply to graph", exact: true })).toBeVisible({ timeout: 120_000 });
+    const revision = () => page.evaluate(durableBrowserDocumentRevision);
+    const originalRevision = await revision();
+    const importGraphMl = async (name: string, buffer: Buffer) => {
+      await page.getByRole("menuitem", { name: "File", exact: true }).click();
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Import Graph…", exact: true }).click()]);
+      await chooser.setFiles({ name, mimeType: "application/graphml+xml", buffer });
+    };
+    const largeGraph = Buffer.from(largeBoardGraphMl());
+    await importGraphMl("large-board.graphml", largeGraph);
+    const board = page.locator('.semio-board-2d-host[data-surface-id="trinity.rewriting.before"]');
+    if (!(await board.isVisible())) await page.getByRole("tab", { name: "Before", exact: true }).click();
+    const label = page.locator('[data-ui-node-key="trinity.rewriting.before.page"]');
+    const next = page.locator('[data-ui-node-key="trinity.rewriting.before.next"]');
+    const previous = page.locator('[data-ui-node-key="trinity.rewriting.before.previous"]');
+    await expect(label).toHaveText("Page 1 of 2", { timeout: 120_000 });
+    await expect(label).toHaveAttribute("aria-live", "polite");
+    await expect(board).toHaveAttribute("data-board-nodes", String(largeBoardFixture.firstPage.nodes), { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", String(largeBoardFixture.firstPage.edges));
+    await expect.poll(revision, { timeout: 120_000 }).toBeGreaterThan(originalRevision);
+    const importedRevision = await revision();
+    await next.click();
+    await expect(label).toHaveText("Page 2 of 2", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-nodes", String(largeBoardFixture.secondPage.nodes), { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", String(largeBoardFixture.secondPage.edges));
+    await expect(next).toBeDisabled();
+    const last = largeBoardFixture.nodes - 1;
+    const lastId = "n" + String(last).padStart(3, "0");
+    const positions = JSON.parse((await board.getAttribute("data-board-positions-json"))!) as Record<string, [number, number]>;
+    expect(positions[lastId]).toEqual([
+      (last % largeBoardFixture.columns) * largeBoardFixture.xSpacing,
+      Math.floor(last / largeBoardFixture.columns) * largeBoardFixture.ySpacing,
+    ]);
+    const outline = await focusBoardOutlineOption(board, largeBoardFixture.loopId);
+    await outline.press("Enter");
+    await expect(board).toHaveAttribute("data-board-selection-json", JSON.stringify([largeBoardFixture.loopId]));
+    const source = await focusBoardOutlineOption(board, lastId);
+    await source.press("Enter");
+    await expect(board).toHaveAttribute("data-board-selection-json", JSON.stringify([lastId]));
+    const createRule = page.getByRole("button", { name: "Create rule from selection", exact: true });
+    await expect(createRule).toBeEnabled();
+    await previous.click();
+    await expect(label).toHaveText("Page 1 of 2", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", String(largeBoardFixture.firstPage.edges), { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-selection-json", "[]");
+    await expect(createRule).toBeDisabled();
+    const earlier = await focusBoardOutlineOption(board, "n001");
+    await earlier.press("Space");
+    await expect(board).toHaveAttribute("data-board-selection-json", JSON.stringify(["n001"]));
+    await expect(board).toHaveAttribute("data-board-guest-selection-json", JSON.stringify(["n001"]), { timeout: 120_000 });
+    await next.click();
+    await expect(label).toHaveText("Page 2 of 2", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-selection-json", JSON.stringify([lastId]), { timeout: 120_000 });
+    await previous.click();
+    await expect(label).toHaveText("Page 1 of 2", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-selection-json", JSON.stringify(["n001"]), { timeout: 120_000 });
+    const replacement = await focusBoardOutlineOption(board, "n002");
+    await replacement.press("Enter");
+    await expect(board).toHaveAttribute("data-board-selection-json", JSON.stringify(["n002"]));
+    await expect(board).toHaveAttribute("data-board-guest-selection-json", JSON.stringify(["n002"]), { timeout: 120_000 });
+    await next.click();
+    await expect(label).toHaveText("Page 2 of 2", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-selection-json", "[]", { timeout: 120_000 });
+    expect(await revision()).toBe(importedRevision);
+    const { bytes } = await downloadWorkingGraph(page);
+    const data = JSON.parse(bytes.toString("utf8")) as { graph: { nodes: { id: { value: string }, width: number, height: number }[], edges: { id: { value: string }, source: { value: string }, target: { value: string }, sourcePort: string, targetPort: string }[] } };
+    expect(data.graph.nodes).toHaveLength(largeBoardFixture.nodes);
+    expect(data.graph.edges).toHaveLength(largeBoardFixture.nodes + 2);
+    const closing = data.graph.edges.filter(edge => edge.source.value === lastId && edge.target.value === "n000");
+    expect(closing.map(edge => edge.id.value)).toContain(largeBoardFixture.parallelId);
+    expect(closing).toHaveLength(2);
+    expect(data.graph.edges.find(edge => edge.id.value === largeBoardFixture.loopId)).toMatchObject({
+      source: { value: lastId }, target: { value: lastId }, sourcePort: "o0", targetPort: "i0",
+    });
+    await expect(board).toHaveAttribute("data-board-edges", String(largeBoardFixture.secondPage.edges), { timeout: 120_000 });
+    const readCamera = async () => JSON.parse((await board.getAttribute("data-board-camera-json"))!) as { x: number, y: number, zoom: number };
+    const originalCamera = await readCamera();
+    const canvas = board.locator("canvas[aria-label]");
+    await canvas.hover();
+    await page.mouse.wheel(0, -180);
+    await expect.poll(async () => (await readCamera()).zoom, { timeout: 30_000 }).toBeGreaterThan(originalCamera.zoom);
+    await page.locator('[data-ui-node-key="trinity.rewriting.before.frame-page"]').click();
+    const nodeById = new Map(data.graph.nodes.map(node => [node.id.value, node]));
+    const bounds = Object.entries(positions).map(([id, [x, y]]) => {
+      const node = nodeById.get(id);
+      const width = node?.width && node.width > 0 ? node.width : 120;
+      const height = node?.height && node.height > 0 ? node.height : 48;
+      return { left: x - width / 2, right: x + width / 2, top: y - height / 2, bottom: y + height / 2 };
+    });
+    const left = Math.min(...bounds.map(node => node.left));
+    const right = Math.max(...bounds.map(node => node.right));
+    const top = Math.min(...bounds.map(node => node.top));
+    const bottom = Math.max(...bounds.map(node => node.bottom));
+    const frameZoom = Math.max(0.05, Math.min(1, 360 / (right - left), 200 / (bottom - top)));
+    await expect.poll(readCamera, { timeout: 30_000 }).toMatchObject({ x: (left + right) / 2, y: (top + bottom) / 2, zoom: frameZoom });
+    await previous.click();
+    await expect(label).toHaveText("Page 1 of 2");
+    const retainedNode = await focusBoardOutlineOption(board, "n001");
+    await retainedNode.press("Enter");
+    await expect(board).toHaveAttribute("data-board-guest-selection-json", JSON.stringify(["n001"]), { timeout: 120_000 });
+    await next.click();
+    await expect(label).toHaveText("Page 2 of 2");
+    const visibleLoop = await focusBoardOutlineOption(board, largeBoardFixture.loopId);
+    await visibleLoop.press("Space");
+    await expect(board).toHaveAttribute("data-board-guest-selection-json", JSON.stringify([largeBoardFixture.loopId]), { timeout: 120_000 });
+    await visibleLoop.press("Delete");
+    await expect(board).toHaveAttribute("data-board-edges", String(largeBoardFixture.secondPage.edges - 1), { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-nodes", String(largeBoardFixture.secondPage.nodes));
+    await expect.poll(revision, { timeout: 120_000 }).toBeGreaterThan(importedRevision);
+    await previous.click();
+    await expect(label).toHaveText("Page 1 of 2");
+    await expect(board).toHaveAttribute("data-board-selection-json", JSON.stringify(["n001"]), { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", String(largeBoardFixture.firstPage.edges));
+    await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Undo", exact: true }).click();
+    await next.click();
+    await expect(label).toHaveText("Page 2 of 2");
+    await expect(board).toHaveAttribute("data-board-edges", String(largeBoardFixture.secondPage.edges), { timeout: 120_000 });
+    await focusBoardOutlineOption(board, largeBoardFixture.loopId);
+    const smallGraph = Buffer.from(await Bun.file(new URL("./cycle.graphml", import.meta.url)).arrayBuffer());
+    await importGraphMl("cycle.graphml", smallGraph);
+    await expect(board).toHaveAttribute("data-board-nodes", "3", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", "2");
+    await expect(label).toHaveCount(0);
+    await importGraphMl("large-board.graphml", largeGraph);
+    await expect(board).toHaveAttribute("data-board-edges", String(largeBoardFixture.firstPage.edges), { timeout: 120_000 });
+    await expect(label).toHaveText("Page 1 of 2");
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}, 480_000);
+
+smoke("a large visible Board selection deletes once and restores with one Undo", async () => {
+  const browser = await launchBrowser();
+  const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto(address!, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("button", { name: "Apply to graph", exact: true })).toBeVisible({ timeout: 120_000 });
+    await page.getByRole("menuitem", { name: "File", exact: true }).click();
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Import Graph…", exact: true }).click()]);
+    await chooser.setFiles({ name: "bulk-delete.graphml", mimeType: "application/graphml+xml", buffer: Buffer.from(bulkDeleteGraphMl()) });
+    const board = page.locator('.semio-board-2d-host[data-surface-id="trinity.rewriting.before"]');
+    if (!(await board.isVisible())) await page.getByRole("tab", { name: "Before", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-nodes", "3", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", String(bulkDeleteFixture.edgeCount), { timeout: 120_000 });
+    const canvas = board.locator("canvas[tabindex='0']");
+    const rectangle = await board.evaluate(element => {
+      const canvas = element.querySelector("canvas")!;
+      const rect = canvas.getBoundingClientRect();
+      const camera = JSON.parse(element.getAttribute("data-board-camera-json")!) as { x: number; y: number; zoom: number };
+      const world = (x: number, y: number) => ({ x: rect.left + rect.width / 2 + (x - camera.x) * camera.zoom, y: rect.top + rect.height / 2 + (y - camera.y) * camera.zoom });
+      const start = world(260, -110), end = world(-260, 110);
+      if ([start, end].some(point => point.x < rect.left || point.x > rect.right || point.y < rect.top || point.y > rect.bottom)) throw new Error("Bulk marquee does not fit the visible Board");
+      return { start, end };
+    });
+    await page.mouse.move(rectangle.start.x, rectangle.start.y);
+    await page.mouse.down();
+    await page.mouse.move(rectangle.end.x, rectangle.end.y, { steps: 20 });
+    await page.mouse.up();
+    const edgeIds = bulkDeleteEdgeIds();
+    await expect.poll(async () => {
+      const ids = JSON.parse(await board.getAttribute("data-board-guest-selection-json") ?? "[]") as string[];
+      return ids.includes("a") && ids.includes("b") && !ids.includes("keep") && edgeIds.every(id => ids.includes(id));
+    }, { timeout: 120_000 }).toBe(true);
+    const oldRows = edgeIds.map(id => ({ name: "edgeDelete", payload: { id } }));
+    expect(Buffer.byteLength(JSON.stringify(oldRows))).toBe(bulkDeleteFixture.legacyEventBytes);
+    expect(bulkDeleteFixture.legacyEventBytes).toBeGreaterThan(32 * 1024);
+    await canvas.focus();
+    await canvas.press("Delete");
+    await expect(board).toHaveAttribute("data-board-nodes", "1", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", "0", { timeout: 120_000 });
+    await expect(page.locator('[data-semio-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
+    const after = JSON.parse((await downloadWorkingGraph(page)).bytes.toString("utf8")) as { graph: { nodes: { id: { value: string } }[]; edges: { id: { value: string } }[] } };
+    expect(after.graph.nodes.map(node => node.id.value)).toEqual(["keep"]);
+    expect(after.graph.edges).toEqual([]);
+    await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Undo", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-nodes", "3", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", String(bulkDeleteFixture.edgeCount), { timeout: 120_000 });
+    await expect(page.locator('[data-semio-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
+    const restored = JSON.parse((await downloadWorkingGraph(page)).bytes.toString("utf8")) as { graph: { nodes: { id: { value: string } }[]; edges: { id: { value: string }; source: { value: string }; target: { value: string } }[] } };
+    expect(restored.graph.nodes.map(node => node.id.value).sort()).toEqual([...bulkDeleteFixture.nodeIds].sort());
+    expect(restored.graph.edges.map(edge => edge.id.value).sort()).toEqual(edgeIds);
+    expect(restored.graph.edges.every(edge => edge.source.value === "a" && edge.target.value === "b")).toBe(true);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}, 480_000);
+
+smoke("an imported directed cycle can be matched and rewritten", async () => {
+  const browser = await launchBrowser();
+  const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto(address!, { waitUntil: "domcontentloaded" });
+    const apply = page.getByRole("button", { name: "Apply to graph", exact: true });
+    await expect(apply).toBeVisible({ timeout: 120_000 });
+    await page.getByRole("menuitem", { name: "File", exact: true }).click();
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Import Graph…", exact: true }).click()]);
+    await chooser.setFiles({ name: "cycle-rewrite.graphml", mimeType: "application/graphml+xml", buffer: Buffer.from(await Bun.file(new URL("./cycle-rewrite.graphml", import.meta.url)).arrayBuffer()) });
+    const board = page.locator('[data-surface-id="trinity.rewriting.before"][data-board-nodes]');
+    if (!(await board.isVisible())) await page.getByRole("tab", { name: "Before", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-nodes", "3", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", "3", { timeout: 120_000 });
+    await expect.poll(async () => JSON.parse(await board.getAttribute("data-board-positions-json") ?? "{}"), { timeout: 120_000 }).toMatchObject({ a: [-145, -65], b: [0, 110], c: [145, -65] });
+    const points = await board.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      const camera = JSON.parse(element.getAttribute("data-board-camera-json")!);
+      const positions = JSON.parse(element.getAttribute("data-board-positions-json")!) as Record<string, [number, number]>;
+      return ["a", "b", "c"].map(id => ({
+        x: box.left + (positions[id]![0] - camera.x) * camera.zoom + box.width / 2,
+        y: box.top + (positions[id]![1] - camera.y) * camera.zoom + box.height / 2,
+      }));
+    });
+    await page.mouse.click(points[0]!.x, points[0]!.y);
+    const modifier = process.platform === "darwin" ? "Meta" : "Control";
+    await page.keyboard.down(modifier);
+    try {
+      for (const point of points.slice(1)) await page.mouse.click(point.x, point.y);
+    } finally {
+      await page.keyboard.up(modifier);
+    }
+    await expect.poll(async () => (await board.getAttribute("data-board-selection-json")) ?? "", { timeout: 30_000 }).toMatch(/(?=.*"a")(?=.*"b")(?=.*"c")/u);
+    await page.getByRole("button", { name: "Create rule from selection", exact: true }).click();
+    const lhs = page.locator('[data-surface-id="trinity.rewriting.lhs"][data-board-nodes]');
+    if (!(await lhs.isVisible())) await page.getByRole("tab", { name: "Rule: find", exact: true }).click();
+    await expect(lhs).toHaveAttribute("data-board-edges", "3", { timeout: 120_000 });
+    const closing = lhs.locator(".semio-board-2d-annotations").getByText(/: Closing(?: · .+)?$/u);
+    await expect(closing).toBeVisible({ timeout: 120_000 });
+    const midpoint = await closing.boundingBox();
+    if (!midpoint) throw new Error("The closing edge has no visible midpoint");
+    await page.mouse.click(midpoint.x + midpoint.width / 2, midpoint.y + midpoint.height / 2);
+    const removeRole = page.locator('[data-ui-node-key="trinity-rewriting.lhs.role.delete"]');
+    await expect(removeRole).toBeEnabled({ timeout: 30_000 });
+    await removeRole.click();
+    await expect(closing).toHaveText(/: Closing · deleted:/iu, { timeout: 30_000 });
+    await expect(page.getByText("1 match", { exact: true })).toBeVisible({ timeout: 120_000 });
+    await expect(apply).toBeEnabled({ timeout: 120_000 });
+    await apply.click();
+    await expect(board).toHaveAttribute("data-board-edges", "2", { timeout: 120_000 });
+    await expect(page.locator('[data-semio-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
+    const { bytes } = await downloadWorkingGraph(page);
+    const { graph } = JSON.parse(bytes.toString("utf8")) as {
+      graph: {
+        nodes: { id: { value: string } }[];
+        edges: { id: { value: string }; source: { value: string }; target: { value: string }; sourcePort: string; targetPort: string; label?: string }[];
+      };
+    };
+    expect(graph.nodes.map(node => node.id.value).sort()).toEqual(["a", "b", "c"]);
+    expect(graph.edges.map(edge => [edge.id.value, edge.source.value, edge.sourcePort, edge.target.value, edge.targetPort].join("/")).sort()).toEqual(["ab/a/out/b/in", "bc/b/out/c/in"]);
+    expect(graph.edges.find(edge => edge.id.value === "ab")?.label).toBe("Feed line");
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}, 300_000);
+
+smoke("graph property matches distinguish exact long integers", async () => {
+  const browser = await launchBrowser();
+  const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto(address!, { waitUntil: "domcontentloaded" });
+    const apply = page.getByRole("button", { name: "Apply to graph", exact: true });
+    await expect(apply).toBeVisible({ timeout: 120_000 });
+    const fixture = await Bun.file(new URL("./exact-property.graphml", import.meta.url)).text();
+    const importGraph = async (xml: string) => {
+      await page.getByRole("menuitem", { name: "File", exact: true }).click();
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Import Graph…", exact: true }).click()]);
+      await chooser.setFiles({ name: "exact-property.graphml", mimeType: "application/graphml+xml", buffer: Buffer.from(xml) });
+    };
+    await importGraph(fixture);
+    const board = page.locator('[data-surface-id="trinity.rewriting.before"][data-board-nodes]');
+    if (!(await board.isVisible())) await page.getByRole("tab", { name: "Before", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-nodes", "2", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", "1", { timeout: 120_000 });
+    const condition = page.getByRole("textbox", { name: "Condition", exact: true });
+    if (!(await condition.isVisible())) await page.getByRole("tab", { name: "Parameters", exact: true }).click();
+    await condition.fill("a.serial = a.serial");
+    await condition.press("Enter");
+    await expect(page.getByText("1 match", { exact: true })).toBeVisible({ timeout: 120_000 });
+    await condition.fill("a.serial = b.serial");
+    await condition.press("Enter");
+    await expect(page.getByText("No match. Change the rule or the graph.", { exact: true })).toBeVisible({ timeout: 120_000 });
+    await expect(apply).toBeDisabled();
+    await importGraph(fixture.replace("9007199254740993", "9007199254740992"));
+    await expect(page.getByText("1 match", { exact: true })).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByText('Node a · property label = "nakagin-core"', { exact: true })).toBeVisible({ timeout: 120_000 });
+    await expect(apply).toBeEnabled({ timeout: 120_000 });
+    await apply.click();
+    await expect(page.locator('[data-semio-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
+    const { bytes } = await downloadWorkingGraph(page);
+    const { graph } = JSON.parse(bytes.toString("utf8")) as { graph: { nodes: { id: { value: string } }[] } };
+    const changed = graph.nodes.find(node => node.id.value === "a");
+    expect(changed).toBeDefined();
+    expect(JSON.stringify(changed)).toContain("nakagin-core");
+    expect(JSON.stringify(changed)).toContain("9007199254740992");
   } finally {
     await context.close();
     await browser.close();
@@ -640,6 +1137,17 @@ smoke("the preview cannot apply a scrubbed step zero", async () => {
     await expect(afterChange).toBeVisible();
     await expect(before.getByRole("button", { name: changed })).toHaveCount(0);
     await expect(apply).toBeEnabled();
+    const browsePanel = after.locator("[data-canvas-outline]");
+    const outline = browsePanel.getByRole("listbox");
+    await expect(outline).toHaveAttribute("aria-readonly", "true");
+    const selection = after.locator("[data-board-selection-json]");
+    const beforeBrowse = await selection.getAttribute("data-board-selection-json");
+    await browsePanel.getByRole("button", { name: "Board elements", exact: true }).click();
+    await expect(outline.locator('[data-outline-target="b"]')).toBeVisible();
+    await outline.press("Enter");
+    await expect(outline).toBeFocused();
+    expect(await selection.getAttribute("data-board-selection-json")).toBe(beforeBrowse);
+    await outline.press("Escape");
     const previous = page.getByRole("button", { name: "Previous step", exact: true });
     const announcement = page.locator('[data-ui-node-key="trinity-rewriting.after.step-announcement"]');
     await expect(announcement).toHaveAttribute("aria-live", "polite");

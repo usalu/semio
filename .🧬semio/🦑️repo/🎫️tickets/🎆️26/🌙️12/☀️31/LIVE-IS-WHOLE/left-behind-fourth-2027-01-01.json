@@ -1,0 +1,290 @@
+[
+{
+"path": "✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/✅️audit/🧪️tests/🔬️unit/🦀️.rs",
+"machine": "g1-m01",
+"written": "2027-01-01 10:19:36",
+"sha256": "e244338666ebfe78bf53b72cc7546cfc3270f36bf7948e38cf0084ec2ff8426c"
+},
+{
+"path": "✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/🗜️compiled/♻️stock-comparison/🦀️.rs",
+"machine": "g1-m01",
+"written": "2027-01-01 10:02:32",
+"sha256": "f9828860f03005788e9ce1e344e45deedd6578cc76f4b567c96a208c753e4db8"
+},
+{
+"path": "✏️s/🔌️plugins/🪺️nest/⚙️engine/🔷️geometry/🗜️compiled/🏗️stock-preparation/🦀️.rs",
+"machine": "g1-m01",
+"written": "2027-01-01 10:02:48",
+"sha256": "7710688b1a1a224d590da6a10f3056b9a510cd6d5869b8251a9e759623dea552"
+},
+{
+"path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🏪️document-store/🦀️.rs",
+"machine": "g1-m01",
+"written": "2027-01-01 10:47:39",
+"sha256": "73eb6cc2384ee282bddd0875a4307bce98fcc8bc7d5f1639c63ab40adf2404a4"
+},
+{
+"path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🔨️modules/🗃️document-store/🦀️.rs",
+"machine": "g1-m01",
+"written": "2027-01-01 10:47:26",
+"sha256": "87a4015f3c24dbf4fff5ab0b44224d13ea5dc7a217ab1d582359d5f1a15f6f19"
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🧪️authority/🔣️.json",
+"machine": "g1-m10",
+"written": "2027-01-01 10:51:21",
+"sha256": "352355cfab90eaf8e770429f38f80f3237819ad0b950bc703e1388061bfa1ca1"
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️gesture-operation-owner/nudge-failure.json",
+"machine": "g1-m10",
+"written": "2027-01-01 10:51:24",
+"sha256": "8c35d391dcaa0bccb18a5a6a5e14e63e910b2783ea22f171a22c4b27b2b35051"
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🫳️touch-menu.mjs",
+"machine": "g1-m10",
+"written": "2027-01-01 10:54:11",
+"sha256": "a9a156edb9a237301d5aacbc40cbe3bca9fc6b50ddb0d4dea0aa8167a482011d"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/👆️long-press/🧪️tests/🤚️swallowed-release/interruptions.json",
+"machine": "g1-m10",
+"written": "2027-01-01 10:49:01",
+"sha256": "c1c0ce9aa89486b20207c9852bb183a6f1ed8bf1857f0a99a6e8895f234d5413"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🌳️outline/focus-retirement.json",
+"machine": "g1-m10",
+"written": "2027-01-01 10:56:21",
+"sha256": "3a54839e7711cacea4fc9b7d2b9a01939b7a5f8edf49ed06a2cbdd4c681949f9"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/📐️surface-ring/🦀️.rs",
+"machine": "g1-m15",
+"written": "2026-12-31 18:11:05",
+"sha256": "43409ec856da7c88dde54fef7eddd16f3ddfdd8fea0c5803bcfef625b0ba43bb"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️weather-fixture.json",
+"machine": "g1-m15",
+"written": "2027-01-01 10:27:53",
+"sha256": "8469bdd4b1632c7ed7458e10ee10e4d221d4a2f3bbe6dd47e5f551e8283882ff"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️weather-test.rs",
+"machine": "g1-m15",
+"written": "2027-01-01 10:57:23",
+"sha256": "cf98a56ee81037170703efab515c9c1bb1cff741fb6257b6c179c4c3ac1d5e25"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️weather.rs",
+"machine": "g1-m15",
+"written": "2027-01-01 10:57:23",
+"sha256": "cee19d2c721ed6d72956bcbd42610241e598263a1995eca8c90bfa4ba351023f"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️dispatch-scrub-and-run-laws/support.rs",
+"machine": "g1-m15",
+"written": "2026-12-31 18:33:20",
+"sha256": "6705143f82bf07e845ac2b909712426d62bb6e7ca170f2a1e21452d48e16bf24"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/📐️aperture/🦀️.rs",
+"machine": "g1-m15",
+"written": "2026-12-31 18:51:20",
+"sha256": "c8cbf1be737fbef496d0f7135479a74735fd25dbdc80582a4ee04bf5e5e6fa3f"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🛎️create/🧪️native/🦀️.rs",
+"machine": "g1-m15",
+"written": "2026-12-31 19:08:34",
+"sha256": "895d4c83aea74a23be78df681e1db12e6f03f25621437a4731c89cbc01616eb9"
+},
+{
+"path": "✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️history-row.json",
+"machine": "g1-m21",
+"written": "2026-12-31 20:43:27",
+"sha256": "7d39865b845ecbad3596562f781853f2160a45bf3f2651c815082de82a64490f"
+},
+{
+"path": "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️patch-shot-camera/🧪️tests/camera-up.json",
+"machine": "g1-m21",
+"written": "2027-01-01 10:50:44",
+"sha256": "4161fc7c57a1739823e9a3cf1a619e1d36a017b73a3b2b90f39482ea51bc32f2"
+},
+{
+"path": "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️patch-shot-camera/🧪️tests/🦀️.rs",
+"machine": "g1-m21",
+"written": "2027-01-01 10:54:54",
+"sha256": "d151219cdbcf420f25f8a6706c85a52d9f6df0300ae4bce4e7ef7942bd61e9cb"
+},
+{
+"path": "✏️s/🔌️plugins/🏗️fem/🧪️tests/🎛️transport.json",
+"machine": "g1-m21",
+"written": "2026-12-31 20:30:12",
+"sha256": "89f0f55de51164337807fb25f0ddd86dbbeed5dacf054eb52855cc48275b0ef1"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-export.mjs",
+"machine": "g1-m21",
+"written": "2026-12-31 21:24:10",
+"sha256": "cf98aa2a7660f5c9d43bf17c9581b6e22e9e7abfb0b8254b2f9f5580c7762a13"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/portable-file-policy.json",
+"machine": "g1-m21",
+"written": "2027-01-01 05:57:22",
+"sha256": "412cbf00eabe7f7abfced59c65445cb3538676f8ac935e19b30cc8d81f9551f1"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-obj.mjs",
+"machine": "g1-m21",
+"written": "2027-01-01 10:46:24",
+"sha256": "4330a74271436b8c7fe277c7fb3d0ff4217a46129d9fe066b804fc7699cc9356"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-stl.mjs",
+"machine": "g1-m21",
+"written": "2027-01-01 10:45:54",
+"sha256": "5098b810ddf5e8bf93eb974314012e809e7187d6fc24e59da40dcfcea67b5456"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/workspace-dom.mjs",
+"machine": "g1-m21",
+"written": "2027-01-01 10:26:09",
+"sha256": "640fee73a3980b78d21d063de156f763eae86430c736b1b5b7349a15830fa3f4"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/csv-identifier.fixture.json",
+"machine": "g1-m21",
+"written": "2027-01-01 09:03:50",
+"sha256": "fecf022b9ddf3ade4925518818112ef3f5893cabafbc7999d3dba227eb76652f"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/coverage-csv.fixture",
+"machine": "g1-m21",
+"written": "2027-01-01 09:08:47",
+"sha256": "d048b40a179569d7400bbbacc91b512010ac06a204823420519cc522a84b33a9"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/coverage-row.fixture",
+"machine": "g1-m21",
+"written": "2027-01-01 08:29:17",
+"sha256": "4ffe9441bf8458a82a935567552f1e6ed907b26cbf78d44582cc82ed5e73b2de"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🚪️room/🧬️schema/🧪️export-files/🔣️.json",
+"machine": "g1-m21",
+"written": "2027-01-01 06:43:18",
+"sha256": "20f4f136b9ad7902b5314e8d0c8d8fe7087a10feaf8bc9d902294c919dacb022"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪟️mounted-editor/🦀️.rs",
+"machine": "g1-m21",
+"written": "2027-01-01 09:50:40",
+"sha256": "c346189bb56bfa48f23c160108e846173f50ee94cb608303bfac3b998d629fea"
+},
+{
+"path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🎨️formatting-layout.json",
+"machine": "g1-m21",
+"written": "2026-12-31 21:29:29",
+"sha256": "33153b2720867ec155cd5b95af0febed2753ee9a83e6c3bb2808dc5b9c595ecb"
+},
+{
+"path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔊️wav/🏅️standards/🔖️riff-pcm/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🎛️toolbar.json",
+"machine": "g1-m21",
+"written": "2026-12-31 20:38:20",
+"sha256": "5874d72c7930aa855e4efe27d0d8f1cb077951681a4b049f29a4af291cafabe4"
+},
+{
+"path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📌️panels/🧪️tests/🧫️sheet-strip.json",
+"machine": "g1-m21",
+"written": "2026-12-31 19:59:00",
+"sha256": "8fea6d2a87356440ffaf71b7924214b32a88cff4369577dafe1e57123c3aa867"
+},
+{
+"path": "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧫️engagement.json",
+"machine": "g1-m21",
+"written": "2026-12-31 20:12:30",
+"sha256": "03ee3b96682552d643bccb271d6fd4bb6bec2f8040fb74f2a85d909f564ef6de"
+},
+{
+"path": "✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🏊️pool/🧪️tests/🔬️unit/🧫️filter-layout.json",
+"machine": "g1-m21",
+"written": "2026-12-31 19:55:10",
+"sha256": "d9c7f696ce8a97540008a63d7a25fd20074117745787c237ac699ed8c5fcdaf7"
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/multi-bore-preview.json",
+"machine": "g1-m21",
+"written": "2027-01-01 10:30:38",
+"sha256": "3d0c56f37e02ed5c98d054cc25543380fc09f81ae62fd3afb3f6733a9d7792f3"
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/✍️text-field-editing-vector-laws/wheel-chain.tsv",
+"machine": "g1-m21",
+"written": "2026-12-31 21:06:11",
+"sha256": "a721b68aae723601d4947bbeffe87be6b302b47f11e0423e1c5d13834de1cebf"
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/🪟️overlay-drag-drop-and-scroll-laws/scroll-axes.tsv",
+"machine": "g1-m21",
+"written": "2026-12-31 20:44:01",
+"sha256": "37d1a9476eab59c109a4fa8bf420a1edf8ea56661a68d306622e29876e8be246"
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🧬️schema/📐️chrome-parity-constants/🧫️toast-widths.json",
+"machine": "g1-m21",
+"written": "2026-12-31 21:45:22",
+"sha256": "9efa390318f01988267ffa94c268a744f40f1c6d4c15b11502aee2bc2723401b"
+},
+{
+"path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🗜️row-fit/description.json",
+"machine": "g1-m21",
+"written": "2026-12-31 21:46:17",
+"sha256": "e4ddd7db8979bc7d97b747d4bf5455ac937c7972ec5208e722203c27bb1321b0"
+},
+{
+"path": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/🧪️tests/🦀️.rs",
+"machine": "g1-m21",
+"written": "2027-01-01 10:19:43",
+"sha256": "4073ff07ed92b31da08fcd7212c85292d9dcdaff1c3a76753ae38b8ab11ee5b6"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️spawned-program-session/mode-pane-lifetime.json",
+"machine": "g1-m21",
+"written": "2026-12-31 19:32:00",
+"sha256": "5e25d4e3a5ca4c22373e5575856cd1b191b21e51b0b603ff6ad6b35769acecca"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️spawned-program-session/mode-tool-transitions.json",
+"machine": "g1-m21",
+"written": "2026-12-31 17:11:18",
+"sha256": "dc960cc230d4acb083e1db1b7d4cc8010186d5d985529b10cd58549adc22fbfd"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/nudge-ownership.json",
+"machine": "g1-m21",
+"written": "2026-12-31 09:50:44",
+"sha256": "001df951ee229f7e61e1051c7faf93f558c3ff2447bc9fd34fd7dc681dbc64bb"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/nudge-ownership.schema.json",
+"machine": "g1-m21",
+"written": "2026-12-31 09:50:44",
+"sha256": "49c61dda4f26a344a95342d06c703847331120a3788ba0006d6c634e51b513f8"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🧪️tests/👀️form-reveal/🔣️.json",
+"machine": "g1-m21",
+"written": "2026-12-31 18:57:34",
+"sha256": "c4dd5de21e7818c07fe95750c13dbc68ea157eed2a5635e0db965fdba24eb41c"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/💾️kept-view/🪟️window-configs/🧪️tests/cancel-restore.json",
+"machine": "g1-m21",
+"written": "2026-12-31 20:16:55",
+"sha256": "62349bcda77f2cd439aec75409584e333b37cff009d3c8cd48f5394923a7ee72"
+}
+]

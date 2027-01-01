@@ -1,0 +1,5 @@
+# Retained ZIP availability probe
+
+`deliverRetainedZipPlan` obtains a snapshot-bound reader before opening its sink, reads each retained member in bounded byte ranges, validates GLB framing, verifies the same snapshot identity immediately before `sink.close()`, and aborts the sink on any read or identity failure. The browser source uses the verified blob store and may ask the dev route or hub for missing blobs; each route has an 8-second bound and cancellation.
+
+The ticket Bun harness `🧪️retained-export-custody.ts` uses the real plan writer, `beginCurrentByteFileReadV1`, byte-tree range reader and browser blob store over an IndexedDB double. Its query receipt and output sink are simulated. Run `20270101T134545814Z-69714-4hf7fb` passed four cases: exact export independently unpacked with Three fflate and checked with noble BLAKE3; an omitted locally stored leaf; a corrupted leaf; and a changed identity immediately before publication. Each failure aborts the sink and never closes it. This did not reveal an analogous availability bug, so no product source was changed. The test does not execute a signed actor, remote blob fetch or a real browser download sink.

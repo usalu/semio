@@ -4,7 +4,7 @@
   "type": "object",
   "properties": {
     "code": {
-      "enum": ["source-mesh-approximation", "native-bore-fallback"]
+      "enum": ["source-mesh-approximation", "native-bore-fallback", "texture-mask-approximation"]
     }
   },
   "required": [

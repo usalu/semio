@@ -1,0 +1,16 @@
+# Simulation session source-budget audit
+
+The reported library-test closure is 325,891 bytes / 4,762 lines against 262,144 / 4,000. It must shed at least 63,747 bytes and 762 lines before accounting for new root/import code. Counts below are current UTF-8 bytes and newline counts; predicted subtraction is illustrative, not a measured compiler closure.
+
+| Candidate under `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session` | Bytes | Lines |
+| --- | ---: | ---: |
+| `🧮️retained-input/🦀️.rs` | 47,884 | 799 |
+| `🎛️variation/🦀️.rs` + its unit tests | 18,598 | 394 |
+| `🚦️run-queue/🦀️.rs` + its unit tests | 18,898 | 462 |
+| All three owners and their existing local unit tests | 85,380 | 1,655 |
+
+Recommended boundary: a retained-input capture crate owning the capture census, model capture, lane limits, and construction-admission helper; plus a variation-and-queue crate owning `variation` and `run_queue` together. The queue imports `variation::Setting`, and variation imports engine model `EntityId` and `Model`, so these form a coherent lower-level dependency with no apparent session dependency. If the five measured files entirely leave this target, arithmetic gives 240,511 bytes / 3,107 lines before new glue: 21,633 bytes / 893 lines of margin. The capture owner alone removes enough lines but falls 15,863 bytes short; variation plus queue alone removes 37,496 bytes, also insufficient. A combined crate is possible but couples unrelated capture and parametric domains; two crates express the actual dependencies.
+
+Capture is not a mechanical file move: `ModelCapture` embeds `crate::Construction`, whose methods grant original construction work, while capture imports three limits from its parent and is `pub(super)`. Move or factor that owner without duplicating admission or breaking paid retirement; export a narrow capture interface, preserve the original source snapshot and its controlled closure. Root unit tests directly inspect capture internals, so move the relevant laws beside their owner or provide a deliberately narrow test interface; do not simply expose mutable production internals or drop laws. The run job depends on `CaptureCensus`, `ModelCapture`, their sizes, stepping and finish; preserve those accounting and ownership semantics. Variation and queue tests should remain registered under their new owner, preserving fixture paths and all selectors.
+
+Likely graph changes: add two normal workspace members and workspace dependency entries, crate manifests and source roots; session depends on both, the queue crate depends on engine-model, and capture depends on snapshot, engine-model, kernel, framework value/persistent and job owners. Update Cargo lock through the repo interface and project/build graph registration as required. Check external session `variation`/`run_queue` consumers and move them to the new owner or explicitly re-export where the existing public contract is desired. Re-measure every production, unit and selected-feature closure: each new crate has its own source budget, test configurations differ, and moving private tests or wrappers can change these projections. Run the existing registered tests and focused release build through repo. No build, staging or source changes were performed for this audit.

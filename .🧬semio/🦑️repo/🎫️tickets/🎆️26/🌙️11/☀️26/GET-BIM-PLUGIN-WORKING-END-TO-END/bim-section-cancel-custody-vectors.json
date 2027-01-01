@@ -1,0 +1,21 @@
+{
+  "deniedItems": 0,
+  "workUnits": 64,
+  "slots": [
+    "cold-view",
+    "cold-cursor",
+    "cold-geometry",
+    "cold-unlined",
+    "pending-hosts",
+    "bounds",
+    "outline-key",
+    "outline-map"
+  ],
+  "id": "box",
+  "bounds": [
+    0,
+    0,
+    2,
+    2
+  ]
+}

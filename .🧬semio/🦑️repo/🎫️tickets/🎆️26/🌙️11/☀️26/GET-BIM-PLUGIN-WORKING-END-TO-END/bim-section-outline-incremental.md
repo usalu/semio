@@ -1,0 +1,9 @@
+# Incremental Section outline index
+
+Review SHA-256 cd2f2ec1031a9940699fc048b2be7659d0d510d9948026e32e08a03cdb70e474; objects under `🗑️generated/section-outline-objects`. The shared outline object builds 64-entry pages and transfers their tree into the final Arc without a full-copy finish. Page access remains keyed by page number. Existing Plan `OutlineIndex::of` retains its existing synchronous source sorting and classification.
+
+The builder admits one strictly increasing ID per push, reports the required cursor and ID bytes, rejects stale build keys and leaves its cursor unchanged on insufficient budget. Its generic key can be the generation-qualified SectionPickLease. The caller limits pushes per turn, obtains each next ID with the staged logarithmic `SectionPick::element_id_after`, and supplies independently classified inclusion. Cancellation hands back at most one page per call and a separate cursor for funded retirement. Finish must be called only after the caller has established source exhaustion; rejected/cancelled builders are returned to their owner rather than drained.
+
+The independent SQLite oracle passed six fixture turns, including insufficient budget and duplicate input; tree-sitter parsed the staged Rust. No Rust compiler, product test or mounted application ran. The SectionPick postimage must be merged with the concurrent host-index work.
+
+The ID-byte quota is not a physical allocation ledger; paged BTreeMap nodes, strings and Arc still need funded retirement. The caller must guarantee the life of the source and verify the same lease at publication. Actual classification remains separate: current `kind_holding` clones authored names and may exceed the ID-byte quota. This candidate does not make Section pick construction, classification, or lifecycle retirement bounded, and it is not mounted.

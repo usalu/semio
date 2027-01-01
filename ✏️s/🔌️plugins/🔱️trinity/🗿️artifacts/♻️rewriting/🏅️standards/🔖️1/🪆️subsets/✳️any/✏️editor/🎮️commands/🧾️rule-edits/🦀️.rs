@@ -31,7 +31,7 @@ pub fn role_of(name: &str) -> Option<RuleRole> {
 /// 🎚️ A parameter value read by its declared kind; `None` for text that is no such value.
 pub fn parameter_value(kind: ParameterKind, text: &str) -> Option<PropertyValue> {
     match kind {
-        ParameterKind::Number => text.trim().parse::<f64>().ok().filter(|number| number.is_finite()).map(PropertyValue::Number),
+        ParameterKind::Number => semio_s_trinity_rewriting_expression::parse_number(text),
         ParameterKind::Boolean => match text.trim() {
             "true" => Some(PropertyValue::Bool(true)),
             "false" => Some(PropertyValue::Bool(false)),
@@ -120,7 +120,15 @@ pub fn rule_edit(state: &RewritingSnapshot, command: &Command, selection: &[Stri
         Command::SetRole { role, ids } => rule_gestures::set_role(rule, some_targets(ids, selection)?, role_of(role).ok_or(Message::Unsupported)?)?,
         Command::DeleteElements { side, ids } => {
             let side = side_of(side);
-            let (nodes, edges): (Vec<String>, Vec<String>) = some_targets(ids, selection)?.iter().cloned().partition(|id| rule.node(id).is_some());
+            let mut nodes = Vec::new();
+            let mut edges = Vec::new();
+            for id in some_targets(ids, selection)? {
+                match (rule.node(id), rule.edge(id)) {
+                    (Some(node), None) if side.draws(node.role) => nodes.push(id.clone()),
+                    (None, Some(edge)) if side.draws(edge.role) && [&edge.source.node, &edge.target.node].into_iter().all(|id| rule.node(id).is_some_and(|node| side.draws(node.role))) => edges.push(id.clone()),
+                    _ => {}
+                }
+            }
             rule_gestures::delete(rule, side, &nodes, &edges)?
         }
         Command::RenameVariable { var, name } => rule_gestures::rename(rule, &one(var)?, name)?,

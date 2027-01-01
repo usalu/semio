@@ -5,7 +5,7 @@ export type SvgStyle=Record<string,string>;
 type SvgAttributeTest=readonly [name:string,operator:string,value:string];
 interface SvgCompound {readonly tag:string|undefined;readonly ids:readonly string[];readonly classes:readonly string[];readonly attributes:readonly SvgAttributeTest[]}
 export interface SvgRule {readonly compounds:readonly SvgCompound[];readonly combinators:readonly string[];readonly weight:number;readonly declarations:readonly (readonly [string,string,boolean])[]}
-export const SVG_PRESENTATION=["fill","fill-rule","fill-opacity","stroke","stroke-width","stroke-opacity","stroke-linecap","stroke-linejoin","stroke-dasharray","stroke-dashoffset","stroke-miterlimit","visibility","font-size","font-family","font-weight","font-style","letter-spacing","word-spacing","text-decoration","text-anchor","color","opacity","display","mix-blend-mode","isolation","clip-path","mask","filter","marker","marker-start","marker-mid","marker-end","vector-effect","paint-order","stop-color","stop-opacity","color-interpolation","clip-rule","mask-type","flood-color","flood-opacity"];
+export const SVG_PRESENTATION=["fill","fill-rule","fill-opacity","stroke","stroke-width","stroke-opacity","stroke-linecap","stroke-linejoin","stroke-dasharray","stroke-dashoffset","stroke-miterlimit","visibility","overflow","font-size","font-family","font-weight","font-style","letter-spacing","word-spacing","text-decoration","text-anchor","color","opacity","display","mix-blend-mode","isolation","clip-path","mask","filter","marker","marker-start","marker-mid","marker-end","vector-effect","paint-order","stop-color","stop-opacity","color-interpolation","clip-rule","mask-type","flood-color","flood-opacity"];
 export function svgDeclarations(text:string):[string,string,boolean][] {
   return (text.match(/(?:"[^"]*"|'[^']*'|\([^)]*\)|[^;"'(])+/g)??[]).flatMap((declaration):[string,string,boolean][]=>{
     const split=declaration.indexOf(":");if(split<1)return [];
@@ -132,7 +132,7 @@ export function svgColor(source:string,alpha=1):[number,number,number,number]|un
     const channels=values.slice(0,3).map(v=>{const percent=v.endsWith("%"),value=svgNumber(percent?v.slice(0,-1):v);return value===undefined?undefined:unit(value/(percent?100:255));});
     return channels.some(v=>v===undefined)?undefined:[channels[0]!,channels[1]!,channels[2]!,alpha*opacity];
   }
-  const degrees=svgNumber(values[0]!.replace(/deg$/,"")),saturation=values[1]!.endsWith("%")?svgFraction(values[1]!):undefined,lightness=values[2]!.endsWith("%")?svgFraction(values[2]!):undefined;
+  const angle=/^(.+?)(grad|deg|rad|turn)?$/.exec(values[0]!)!,value=svgNumber(angle[1]!),period=angle[2]==="turn"?1:angle[2]==="grad"?400:angle[2]==="rad"?2*Math.PI:360,degrees=value===undefined?undefined:(value%period)*360/period,saturation=values[1]!.endsWith("%")?svgFraction(values[1]!):undefined,lightness=values[2]!.endsWith("%")?svgFraction(values[2]!):undefined;
   if(degrees===undefined||saturation===undefined||lightness===undefined)return undefined;
   const hue=((degrees%360)+360)%360,chroma=saturation*Math.min(lightness,1-lightness),channel=(n:number)=>{const k=(n+hue/30)%12;return unit(lightness-chroma*Math.max(-1,Math.min(k-3,9-k,1)));};
   return [channel(0),channel(8),channel(4),alpha*opacity];

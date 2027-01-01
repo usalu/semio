@@ -43,7 +43,7 @@ pub(crate) mod surface_contract {
 }
 pub(crate) mod tool_run_contract {
     pub use semio_plugin_decl_views::tool_run_contract::*;
-    pub use semio_plugin_decl_app::tool_run_contract::ToolRunJobRequest;
+pub use semio_plugin_decl_app::tool_run_contract::{CapturedJsonSession, CapturedPayloadJsonSource, JsonError, JsonPaidSessionDemand, JsonPaidSessionStep, JsonReadLimits, JsonMemberProjection, ToolRunJobRequest, ToolRunPayloadJsonSource};
 }
 pub(crate) mod app_emission {
     pub use semio_plugin_decl_emission::*;

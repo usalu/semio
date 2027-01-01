@@ -9,7 +9,7 @@ pub use projection_work::{
     add_projection_work_bound, leaf_projection_work_bound, maximum_projection_work_bound,
     ordinal_projection_work_bound, sequence_key_work_bound, sequence_projection_work_bound,
 };
-pub use semio_framework_value_paged_text::paged_text::TextReadView;
+pub use semio_framework_value_paged_text::paged_text::{IndexedText,IndexedTextIdentity,TextReadSource,TextReadView};
 
 /// 🔎️ One immutable authored field at an ordinal path, without constructing a source mirror.
 pub enum FieldProjectionView<'a>{Absent,Bool(bool),Int(i64),UInt(u64),Float(f64),Enum(u32),Text(&'a str),TextSource(TextReadView<'a>),Bytes(&'a [u8]),BytesSource(&'a dyn semio_framework_value::paged::ByteReadSource),Record(&'static [u16]),List(usize),Tuple(usize),Map(usize),Block,Statements(usize),Wire(Option<bool>),Expr(&'a dyn BorrowedExpressionSource),IntrinsicNull,IntrinsicBool(bool),IntrinsicNumber(semio_framework_value::Number),IntrinsicText(&'a str),IntrinsicTextSource(TextReadView<'a>),IntrinsicBytes(&'a [u8]),IntrinsicBytesSource(&'a dyn semio_framework_value::paged::ByteReadSource),IntrinsicArray(usize),IntrinsicObject(usize)}
@@ -100,7 +100,7 @@ pub fn projection_path_error()->ValueError{ValueError::literal(semio_framework_v
 #[path="🛬️receiving/🦀️.rs"]
 mod receiving;
 
-struct FieldProjectionFrame{value:FieldValue,kind:u8,length:usize,next:usize,position:usize,ids:&'static [u16],key:Option<String>,key_length:usize}
+struct FieldProjectionFrame{value:FieldValue,kind:u8,length:usize,next:usize,position:usize,ids:&'static [u16],key:Option<String>,key_length:usize,indexed_identity:Option<IndexedTextIdentity>,utf8:[u8;4],utf8_len:u8,utf8_need:u8}
 struct FrameOwned{value:FieldValue,key:Option<String>}
 semio_framework_value::artifact_retire_struct!(FrameOwned{value,key});
 impl semio_framework_value::retirement::RetireOwned for FieldProjectionFrame{
@@ -164,9 +164,9 @@ impl RetainedFieldProjection{
     fn measure_charge(&mut self,count:usize,width:usize,maximum:usize)->Result<(),ValueError>{let next=count.checked_mul(width).and_then(|bytes|self.measure_bytes.checked_add(bytes)).filter(|bytes|*bytes<=maximum).ok_or_else(||ValueError::new(semio_framework_value::ValueRefusalKind::OwnershipLimit,"retained source demand exceeds admitted operation capacity"))?;self.measure_bytes=next;Ok(())}
     fn frame(view:FieldProjectionView<'_>,control:&mut NativeEncodeControl<'_>)->Result<FieldProjectionFrame,ValueError>{
         use FieldProjectionView as V;
-        let mut frame=FieldProjectionFrame{value:FieldValue::Absent,kind:0,length:0,next:0,position:0,ids:&[],key:None,key_length:0};
+        let mut frame=FieldProjectionFrame{value:FieldValue::Absent,kind:0,length:0,next:0,position:0,ids:&[],key:None,key_length:0,indexed_identity:None,utf8:[0;4],utf8_len:0,utf8_need:0};
         frame.value=match view{
-            V::TextSource(_)|V::IntrinsicTextSource(_)|V::BytesSource(_)|V::IntrinsicBytesSource(_)|V::Expr(_)=>return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"native semantic source requires its direct retained encoding route")),
+            V::TextSource(_)|V::BytesSource(_)|V::IntrinsicBytesSource(_)|V::Expr(_)=>return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"native semantic source requires its direct retained encoding route")),
             V::Absent=>FieldValue::Absent,V::Bool(value)=>FieldValue::Bool(value),V::Int(value)=>FieldValue::Int(value),V::UInt(value)=>FieldValue::UInt(value),V::Float(value)=>FieldValue::Float(value),V::Enum(value)=>FieldValue::Enum(value),
             V::Text(text)=>{control.charge(text.len())?;let mut value=String::new();value.try_reserve_exact(text.len()).map_err(|_|ValueError::new(semio_framework_value::ValueRefusalKind::AllocationFailed,"retained field text allocation failed"))?;frame.kind=1;frame.length=text.len();FieldValue::Text(value)},
             V::Bytes(bytes)=>{frame.kind=2;frame.length=bytes.len();FieldValue::Bytes64(super::RecordBytes::default())},
@@ -178,6 +178,7 @@ impl RetainedFieldProjection{
             V::Wire(directed)=>{control.charge(size_of::<super::WireValue>())?;frame.kind=12;frame.length=9;FieldValue::Wire(super::WireValue{from:super::WireNode::default(),edge:directed.map(|directed|(directed,super::WireNode::default())),edge_label:super::WireEdgeLabel::default(),properties:super::DslValue::Null})},
             V::Block=>{control.charge(size_of::<FieldValue>())?;frame.kind=6;frame.length=1;FieldValue::Block(Box::new(FieldValue::Absent))},
             V::IntrinsicNull=>FieldValue::Value(super::DslValue::Null),V::IntrinsicBool(value)=>FieldValue::Value(super::DslValue::Bool(value)),V::IntrinsicNumber(value)=>FieldValue::Value(super::DslValue::Number(value)),
+            V::IntrinsicTextSource(text)=>{let text=text.as_indexed().ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"native semantic source requires its direct retained encoding route"))?;control.charge(text.len())?;let mut value=String::new();value.try_reserve_exact(text.len()).map_err(|_|ValueError::new(semio_framework_value::ValueRefusalKind::AllocationFailed,"retained intrinsic text allocation failed"))?;frame.kind=14;frame.length=text.len();frame.indexed_identity=Some(text.identity());FieldValue::Value(super::DslValue::String(value))},
             V::IntrinsicText(text)=>{control.charge(text.len())?;let mut value=String::new();value.try_reserve_exact(text.len()).map_err(|_|ValueError::new(semio_framework_value::ValueRefusalKind::AllocationFailed,"retained intrinsic text allocation failed"))?;frame.kind=8;frame.length=text.len();FieldValue::Value(super::DslValue::String(value))},
             V::IntrinsicBytes(bytes)=>{frame.kind=9;frame.length=bytes.len();FieldValue::Value(super::DslValue::Bytes(control.allocate_vec(bytes.len())?))},
             V::IntrinsicArray(length)=>{frame.kind=10;frame.length=length;FieldValue::Value(super::DslValue::Array(control.allocate_vec(length)?))},
@@ -197,6 +198,17 @@ impl RetainedFieldProjection{
                 let frame=self.frames.last_mut().ok_or_else(projection_path_error)?;
                 if matches!(frame.kind,1|8)&&frame.position<frame.length{
                     let text=match source.projection_view(&self.path)?{FieldProjectionView::Text(value)|FieldProjectionView::IntrinsicText(value)=>value,_=>return Err(projection_path_error())};if text.len()!=frame.length||!text.is_char_boundary(frame.position){return Err(projection_path_error())}let character=text[frame.position..].chars().next().ok_or_else(projection_path_error)?;let value=match &mut frame.value{FieldValue::Text(value)|FieldValue::Value(super::DslValue::String(value))=>value,_=>return Err(projection_path_error())};value.push(character);frame.position+=character.len_utf8();
+                }else if frame.kind==14&&frame.position<frame.length{
+                    let text=match source.projection_view(&self.path)?{FieldProjectionView::IntrinsicTextSource(value)=>value.as_indexed().ok_or_else(projection_path_error)?,_=>return Err(projection_path_error())};
+                    if text.len()!=frame.length||Some(text.identity())!=frame.indexed_identity{return Err(projection_path_error())}
+                    control.step()?;
+                    let byte=text.byte_at(frame.position)?.ok_or_else(projection_path_error)?;
+                    if frame.utf8_len==0{frame.utf8_need=match byte{0..=0x7f=>1,0xc2..=0xdf=>2,0xe0..=0xef=>3,0xf0..=0xf4=>4,_=>return Err(ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,"invalid indexed UTF-8"))};}
+                    else if !(0x80..=0xbf).contains(&byte){return Err(ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,"invalid indexed UTF-8"))}
+                    frame.utf8[frame.utf8_len as usize]=byte;frame.utf8_len+=1;frame.position+=1;
+                    if frame.utf8_len==frame.utf8_need{let text=std::str::from_utf8(&frame.utf8[..frame.utf8_len as usize]).map_err(|_|ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,"invalid indexed UTF-8"))?;let value=match &mut frame.value{FieldValue::Value(super::DslValue::String(value))=>value,_=>return Err(projection_path_error())};if value.capacity()-value.len()<text.len(){return Err(projection_path_error())}value.push_str(text);frame.utf8_len=0;frame.utf8_need=0;}
+                    if frame.position==frame.length&&frame.utf8_len!=0{return Err(ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,"incomplete indexed UTF-8"))}
+                    self.position+=1;continue;
                 }else if matches!(frame.kind,2|9)&&frame.position<frame.length{
                     let bytes=match source.projection_view(&self.path)?{FieldProjectionView::Bytes(value)|FieldProjectionView::IntrinsicBytes(value)=>value,_=>return Err(projection_path_error())};if bytes.len()!=frame.length{return Err(projection_path_error())}match &mut frame.value{FieldValue::Bytes64(value)=>{if !value.reserve_encoded_backing(control)?{value.push_reserved_byte(bytes[frame.position])?;frame.position+=1;}},FieldValue::Value(super::DslValue::Bytes(value))=>{value.push(bytes[frame.position]);frame.position+=1;},_=>return Err(projection_path_error())};
                 }else if matches!(frame.kind,7|11|13)&&frame.next<frame.length{

@@ -29,14 +29,18 @@ function corners(vertices: ArrayLike<number>): readonly number[] {
 
 /** 📦️ The box around the instances named by `ids` (all of them when `null`), from each mesh's vertices under the instance's scale, rotation and place; an instance without vertices counts as its place. */
 export function worldFitBoundsV1(instances: readonly WorldInstanceRecord[], meshes: readonly WorldMeshRecord[], ids: ReadonlySet<string> | null): WorldBoundsV1 | null {
-  const byId = new Map(meshes.map((mesh) => [mesh.id, mesh.data?.positions]));
+  const byId = new Map(meshes.map((mesh) => [mesh.id, mesh.data]));
   const minimum: [number, number, number] = [Infinity, Infinity, Infinity];
   const maximum: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   const named = instances.filter((instance) => !instance.provisional && (!ids || ids.has(instance.id) || Boolean(instance.interactionId && ids.has(instance.interactionId))));
-  const verticesOf = (instance: WorldInstanceRecord): ArrayLike<number> => (instance.meshId && byId.get(instance.meshId)) || [0, 0, 0];
-  const boxed = named.reduce((total, instance) => total + verticesOf(instance).length / 3, 0) > WORLD_FIT_VERTEX_BUDGET;
-  for (const instance of named) {
-    const vertices = boxed ? corners(verticesOf(instance)) : verticesOf(instance);
+  const verticesOf = (instance: WorldInstanceRecord): readonly ArrayLike<number>[] => {
+    const data = instance.meshId && byId.get(instance.meshId);
+    return data ? [data.positions, ...(data.edgePositions ? [data.edgePositions] : [])] : [[0, 0, 0]];
+  };
+  const boxed = named.reduce((total, instance) => total + verticesOf(instance).reduce((count, vertices) => count + vertices.length / 3, 0), 0) > WORLD_FIT_VERTEX_BUDGET;
+  for (const instance of named) for (const source of verticesOf(instance)) {
+    if (source.length < 3) continue;
+    const vertices = boxed ? corners(source) : source;
     for (let at = 0; at + 2 < vertices.length; at += 3) {
       const point = worldInstancePoint(instance, vertices[at]!, vertices[at + 1]!, vertices[at + 2]!);
       for (let axis = 0; axis < 3; axis++) {

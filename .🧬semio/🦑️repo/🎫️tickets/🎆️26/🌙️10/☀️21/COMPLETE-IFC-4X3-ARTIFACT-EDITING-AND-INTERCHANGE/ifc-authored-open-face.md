@@ -1,0 +1,21 @@
+# Neutral authored open face: complete boundary and diagnostic sampling
+
+The independently authored IFC4X3_ADD2 neutral graph ifc-authored-cubic-edge.ifc, SHA-256 de38731ccf9c32e58e7ce3286a9743966b2ed199462129d7e7627c26da72cc19, now has a ticket-only complete **face-boundary** witness and sampled face diagnostic. It contains one open face; it does not contain a closed shell, an AdvancedBrep item, a product, or an exportable solid.
+
+The schema-first case ifc-authored-open-face-case.json and schema ifc-authored-open-face.schema.json identify face #72, surface #73, outer bound #71, and loop #70. verifyDiagnosticFaceBoundary in ifc-authored-open-face.ts checks all four distinct oriented edges and source vertices in loop order: #60/#50 from #20 to #21, #61/#51 from #21 to #23, #62/#52 from #23 to #22, and reversed #63/#53 from #22 to #20. It checks end-to-start connectivity, closure, four unique vertex identities and coordinates, one true outer bound, false face SameSense and no repeated edge. The two curved edges invoke the earlier general 3D cubic edge-to-surface verifier. The transverse 3D polylines #40 and #41 use the actual vertex point identities and the first and last surface-net rows; for a clamped cubic-linear patch those rows describe the exact degree-one v boundaries. No straight boundary is inferred from coordinates alone.
+
+The pinned source makes the complete surface in local source coordinates exactly
+
+S(u,v) = (0.6u(1−u), v, 0.9u + 0.3u² − 0.2u³),  0 ≤ u,v ≤ 1.
+
+The z derivative is 0.9 + 0.6u(1−u), at least 0.9. Thus u is uniquely recoverable from z, v from y, and the surface is injective and regular throughout this rectangle. Together with the four explicit boundary identities and their connected oriented loop, this establishes the intended bounded open face for this exact neutral graph. The loop is clockwise in (u,v), and face SameSense=.F. reverses the surface normal consistently. This analytic proof is specific to the pinned source; verifyDiagnosticFaceBoundary by itself is only a boundary check and must not be used as a general regularity certificate.
+
+readDiagnosticAuthoredFace refuses every other source digest, including the authentic cube and basin. After source validation, it samples the declared surface with the existing cubic-linear evaluator and computes derivative normals with face orientation. A bounded 1–32 subdivision count yields at most 1,089 vertices and 2,048 triangles. Output is frozen and explicitly tagged diagnostic-open-face; it carries no mesh registration, source edit, native export, model unit, placement, transform, selection, solid or manifold authority. The source is not tied to an IfcProject or declared units. Source input is capped at 250,000 UTF-8 bytes; parsing receives the cancellation signal, sampling yields every 128 bounded work units with progress and checks cancellation before publishing. There is no certified floating-point or tessellation-error bound.
+
+## Evidence
+
+- 20261231T182625053Z-20167-ddz5ns: 3 tests / 448 assertions. Ajv validates the neutral case. For an 8×8 sample, independent Three.js NURBSSurface agrees with all 81 sampled vertices; Three.js cubic tangents agree with all 81 analytic oriented normals; Three.js Triangle checks all 128 triangles have positive area and consistent orientation. The 32-subdivision case exercises the maximum and multiple progress checkpoints. Tests independently mutate graph topology before calling the boundary checker, including disconnected orientation, exchanged vertices, wrong transverse curve and changed cubic control; all refuse. Source mutation, resource limits, cancellation and original cube/basin source inputs also refuse.
+- The previous independent WebIFC 0.0.81 parse of this neutral source and the actual ordinary extractor refusals for authentic cube and basin are documented in ifc-authored-cubic-edge.md. WebIFC parsing is not a full external EXPRESS validation.
+- Isolated strict TypeScript passed 20261231T182624869Z-20166-x3lsvb.
+
+The owner is a neutral-fixture diagnostic experiment, not a general AdvancedBrep face renderer. Original cube lower 2D embedding and shared straight-edge discrepancies, as well as basin multispan/self-intersection declarations, remain unresolved. No ordinary application source, registered test, release or registry was changed.

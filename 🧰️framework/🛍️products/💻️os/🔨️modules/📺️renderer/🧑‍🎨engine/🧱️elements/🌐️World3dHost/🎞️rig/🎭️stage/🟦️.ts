@@ -206,6 +206,7 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
   const scratch = new Float64Array(16);
   const offsetScratch = new Float64Array(16);
   const matrix = new kit.Matrix4();
+  const nodeWorld = new kit.Matrix4();
   let held: { camera: Camera; controls: Controls | null; enabled: boolean; position: number[]; quaternion: number[]; scale: number[]; near: number; far: number; perspective: boolean; orthographic: boolean } | null = null;
   let movingClip: string | null = null;
   let movingNodes: ReadonlySet<number> = new Set();
@@ -400,7 +401,7 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
     return record;
   };
 
-  const deform = (mesh: Skinnable, node: number, skin: number | null) => {
+  const deform = (mesh: Skinnable, node: number, skin: number | null, instanceOffset: readonly number[] | undefined) => {
     const record = prepare(mesh, skin);
     if (!record) return;
     record.extendedDraw?.sync(view().gl?.shadowMap?.enabled === true);
@@ -449,9 +450,13 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
         if (vertices[0]! <= vertices[3]!) rigGrowBox(bounds, grown(vertices), pose.joints[record.skin!]!, slot * 16);
       });
       if (bonesChanged) record.bonesChanged?.();
-      mesh.bindMatrixInverse!.copy(mesh.matrixWorld).invert().multiply(matrix.fromArray(lane.frame as number[]));
+      const inverseBind = mesh.bindMatrixInverse!.copy(mesh.matrixWorld).invert().multiply(matrix.fromArray(lane.frame));
+      if (instanceOffset) {
+        nodeWorld.fromArray(pose.world, node * 16);
+        if (nodeWorld.determinant() !== 0) inverseBind.multiply(nodeWorld).multiply(matrix.fromArray(instanceOffset)).multiply(nodeWorld.invert());
+      }
       const local = rigEmptyBox();
-      rigGrowBox(local, bounds, mesh.bindMatrixInverse!.elements, 0);
+      rigGrowBox(local, bounds, inverseBind.elements, 0);
       bounds.set(local);
     } else bounds.set(grown(record.rest));
     if (bounds[0]! > bounds[3]!) return;
@@ -499,11 +504,11 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
     for (const [instance, id, node] of relevant()) {
       roots.add(instance);
       const binding = bindings.get(id);
+      const offset = lane.instanceOffsets.get(id)?.matrix;
       const rest = instance.userData.world3dMatrix as readonly number[] | undefined;
       if (rest && nodes.has(node)) {
         const world = sceneMatrix(node);
-        const offset = lane.instanceOffsets.get(id);
-        if (offset) rigMultiply(offsetScratch, 0, world, 0, offset.matrix, 0);
+        if (offset) rigMultiply(offsetScratch, 0, world, 0, offset, 0);
         place(instance, offset ? offsetScratch : world, moved.has(instance));
         moved.add(instance);
       } else if (rest && moved.delete(instance)) place(instance, rest);
@@ -517,7 +522,7 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
         const authoredStroke = (mesh.isLine || mesh.isPoints) && mesh.geometry.userData.world3dAuthoredStroke === true;
         if (mesh.isMesh || authoredStroke) {
           meshes.add(mesh);
-          deform(mesh, node, binding?.skin ?? null);
+          deform(mesh, node, binding?.skin ?? null, offset);
           if (deformed.has(mesh)) {
             instance.userData.world3dPosed = "deformed";
             posedRoots.add(instance);

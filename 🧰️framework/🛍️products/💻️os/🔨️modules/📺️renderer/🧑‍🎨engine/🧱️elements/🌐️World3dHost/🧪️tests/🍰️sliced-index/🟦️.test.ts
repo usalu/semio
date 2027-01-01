@@ -1,8 +1,9 @@
 /** 🍰️ The sliced surface index against a walk over every triangle and against three.js's raycaster. */
 import { expect, test } from "bun:test";
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
-import { buildWorldSurfaceIndexV1, raycastWorldSurfaceIndexV1, worldSurfaceIndexV1, worldTriangleCountV1, worldTriangleDistanceV1, WORLD_SURFACE_INDEX_STRIDE, type WorldTrianglesV1 } from "../../🎨️mesh-render/🌲️surface-raycast/🍰️sliced-index/🟦️.ts";
+import { BufferAttribute, BufferGeometry, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
+import { buildWorldSurfaceIndexV1, raycastWorldSurfaceIndexV1, raycastWorldTrianglesV1, worldAffineLocalRayV1, worldSurfaceIndexV1, worldTriangleCountV1, worldTriangleDistanceV1, WORLD_SURFACE_INDEX_STRIDE, type WorldTrianglesV1 } from "../../🎨️mesh-render/🌲️surface-raycast/🍰️sliced-index/🟦️.ts";
 import fixture from "../../🧫️fixtures/🍰️sliced-index.json";
+import affine from "./affine-rays.json";
 
 function random(seed: number): () => number {
   let state = seed;
@@ -79,4 +80,100 @@ test("one index per geometry and revision is built in the background", async () 
   const index = await first.ready();
   expect(worldSurfaceIndexV1(key, 0, () => triangles).index).toBe(index);
   expect(worldSurfaceIndexV1(key, 1, () => triangles).index).toBeNull();
+});
+
+test("replacing a surface revision retires its build before it reads old triangles", async () => {
+  const key = {};
+  const before = sheet(fixture.surfaces[0]!);
+  const after = sheet(fixture.surfaces[2]!);
+  let oldReads = 0;
+  const oldPositions = new Proxy(Array.from(before.positions), {
+    get(target, property, receiver) {
+      if (typeof property === "string" && /^\d+$/.test(property)) oldReads++;
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  const old = worldSurfaceIndexV1(key, 0, () => ({ ...before, positions: oldPositions }));
+  const oldReady = old.ready();
+  const current = worldSurfaceIndexV1(key, 1, () => after);
+  const index = await current.ready();
+  expect(await oldReady).toBeNull();
+  expect(await old.ready()).toBeNull();
+  expect(oldReads).toBe(0);
+  expect(index!.triangles).toBe(after);
+
+  const mesh = new Mesh(new BufferGeometry().setAttribute("position", new BufferAttribute(after.positions, 3)).setIndex(new BufferAttribute(after.indices, 1)), new MeshBasicMaterial({ side: DoubleSide }));
+  const origin = new Vector3(1, 1, 3), direction = new Vector3(0, 0, -1);
+  const independent = new Raycaster(origin, direction).intersectObject(mesh)[0];
+  const hit = raycastWorldSurfaceIndexV1(index!, { origin: [1, 1, 3], direction: [0, 0, -1] });
+  expect(hit!.distance).toBeCloseTo(independent!.distance, 8);
+  mesh.geometry.dispose();
+  mesh.material.dispose();
+});
+
+test("cancelled consumers detach without withdrawing shared index work", async () => {
+  const key = {};
+  const triangles = sheet(fixture.surfaces[0]!);
+  const firstOwner = new AbortController(), secondOwner = new AbortController();
+  const first = worldSurfaceIndexV1(key, 0, () => triangles, firstOwner.signal);
+  const second = worldSurfaceIndexV1(key, 0, () => triangles, secondOwner.signal);
+  const firstReady = first.ready();
+  const secondReady = second.ready();
+  firstOwner.abort();
+  expect(await firstReady).toBeNull();
+  expect(await first.ready()).toBeNull();
+  const index = await secondReady;
+  expect(index!.triangles).toBe(triangles);
+  expect(worldSurfaceIndexV1(key, 0, () => triangles).index).toBe(index);
+});
+
+test("the last cancellation releases incomplete work and the same revision can retry", async () => {
+  const key = {};
+  const triangles = sheet(fixture.surfaces[0]!);
+  let starts = 0;
+  const source = () => { starts++; return triangles; };
+  const owner = new AbortController();
+  const old = worldSurfaceIndexV1(key, 0, source, owner.signal);
+  const retired = old.ready();
+  owner.abort();
+  expect(await retired).toBeNull();
+  const fresh = new AbortController();
+  expect((await worldSurfaceIndexV1(key, 0, source, fresh.signal).ready())!.triangles).toBe(triangles);
+  expect(starts).toBe(2);
+});
+
+test("a passive index reader can complete after a gesture retires", async () => {
+  const key = {};
+  const triangles = sheet(fixture.surfaces[0]!);
+  const owner = new AbortController();
+  const pending = worldSurfaceIndexV1(key, 0, () => triangles, owner.signal).ready();
+  const passive = worldSurfaceIndexV1(key, 0, () => triangles);
+  owner.abort();
+  expect(await pending).toBeNull();
+  expect((await passive.ready())!.triangles).toBe(triangles);
+});
+
+for (const row of affine.cases) test(`affine cold and indexed rays match Three: ${row.name}`, () => {
+  const triangles = { positions: affine.positions, indices: null };
+  const matrix = new Matrix4().fromArray(row.matrix);
+  const geometry = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(triangles.positions), 3));
+  const mesh = new Mesh(geometry, new MeshBasicMaterial({ side: DoubleSide }));
+  mesh.matrixAutoUpdate = false; mesh.matrix.copy(matrix); mesh.updateMatrixWorld(true);
+  const ray = { origin: row.origin as [number, number, number], direction: row.direction as [number, number, number] };
+  const local = worldAffineLocalRayV1(row.matrix, ray);
+  expect(local).not.toBeNull();
+  const oracle = new Raycaster(new Vector3(...ray.origin), new Vector3(...ray.direction)).intersectObject(mesh).sort((a,b) => a.distance - b.distance);
+  const accept = (distance: number) => distance >= row.sectionAfter;
+  const expected = oracle.find(hit => accept(hit.distance));
+  const cold = raycastWorldTrianglesV1(triangles, local!, accept);
+  const indexed = raycastWorldSurfaceIndexV1(built(triangles).index, local!, accept);
+  expect(cold?.triangle).toBe(expected?.faceIndex);
+  expect(cold?.distance).toBeCloseTo(expected!.distance, 9);
+  expect(indexed).toEqual(cold);
+  geometry.dispose(); (mesh.material as MeshBasicMaterial).dispose();
+});
+
+test("singular affine transforms refuse local inversion", () => {
+  const matrix = new Matrix4().makeScale(1, 0, 1);
+  expect(worldAffineLocalRayV1(matrix.elements, { origin: [0,0,5], direction: [0,0,-1] })).toBeNull();
 });

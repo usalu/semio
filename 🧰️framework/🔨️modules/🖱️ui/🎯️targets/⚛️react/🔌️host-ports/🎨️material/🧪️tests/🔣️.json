@@ -3,5 +3,12 @@
   "parts": [
     { "alphaMode": "OPAQUE", "alpha": 1, "doubleSided": false },
     { "alphaMode": "BLEND", "alpha": 0.35, "doubleSided": true }
-  ]
+  ],
+  "sourceOpacity": {
+    "opacity": 0.5,
+    "parts": [
+      { "mode": "OPAQUE", "storedAlpha": 0.25, "expectedAlpha": 0.5 },
+      { "mode": "BLEND", "storedAlpha": 0.25, "expectedAlpha": 0.125 }
+    ]
+  }
 }

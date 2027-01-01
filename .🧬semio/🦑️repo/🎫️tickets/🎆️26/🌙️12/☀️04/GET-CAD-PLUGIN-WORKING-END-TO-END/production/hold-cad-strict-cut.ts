@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { inspectCadAppChannelRoot } from "./preflight-cad-app-channel.mjs";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
@@ -15,6 +17,8 @@ process.once("SIGINT", stop);
 process.once("SIGTERM", stop);
 
 try {
+  const liveChannel = await inspectCadAppChannelRoot(workspace, workspace);
+  assert.deepEqual(liveChannel.diagnostics, [], "Live app-channel must agree before CAD source capture");
   await withCheckoutSnapshotV1({
     workspace,
     entries: selection.entries,
@@ -29,6 +33,8 @@ try {
       scope: { manifests, workspaceManifest: (_stage, manifest) => manifest, unresolved: "refuse" },
     }),
   }, async snapshot => {
+    const frozenChannel = await inspectCadAppChannelRoot(workspace, snapshot.root, snapshot.digest);
+    assert.deepEqual(frozenChannel.diagnostics, [], "Frozen app-channel must agree before CAD source admission");
     console.log("CAD strict workspace source cut", snapshot.root, snapshot.digest);
     await new Promise(resolve => {
       if (lifetime.signal.aborted) resolve();

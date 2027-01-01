@@ -33,8 +33,6 @@ pub struct GltfSnapshot {
     #[value(default)]
     pub source_form: GltfSourceForm,
     #[state(artifact)]
-    #[cfg_attr(any(test, feature = "testing"), serde(default))]
-    #[value(default)]
     pub omitted_opaque_glb_chunks: bool,
 }
 
@@ -50,3 +48,24 @@ pub mod retained_uri;
 
 #[path = "root-catalogue.rs"]
 pub mod root_catalogue;
+
+#[cfg(test)]
+mod provenance_tests {
+    use super::GltfSnapshot;
+    use semio_framework_value::{DslValue, FromValue, ToValue};
+
+    #[test]
+    fn omitted_chunks_must_be_explicit_in_snapshot_readers() {
+        let fixture = include_str!("../🧪️tests/opaque-provenance.json");
+        let mut json: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        assert!(serde_json::from_value::<GltfSnapshot>(json.clone()).unwrap().omitted_opaque_glb_chunks);
+        json.as_object_mut().unwrap().remove("omittedOpaqueGlbChunks");
+        assert!(serde_json::from_value::<GltfSnapshot>(json).is_err());
+        let snapshot = GltfSnapshot::default();
+        assert!(!snapshot.omitted_opaque_glb_chunks);
+        let mut value = snapshot.to_value();
+        let DslValue::Object(fields) = &mut value else { panic!("snapshot must be an object") };
+        fields.retain(|(name, _)| name != "omittedOpaqueGlbChunks");
+        assert!(GltfSnapshot::from_value(value).is_err());
+    }
+}

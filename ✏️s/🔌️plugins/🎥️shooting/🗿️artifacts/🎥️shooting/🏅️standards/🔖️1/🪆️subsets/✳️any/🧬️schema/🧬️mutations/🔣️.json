@@ -116,6 +116,12 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/shooting/shooting/mutation/set-asset-transform-axis/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/shooting/shooting/mutation/change-scene-shadow-opacity/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/shooting/shooting/mutation/change-scene-shadow-softness/schema.json"
     }
   ]
 }

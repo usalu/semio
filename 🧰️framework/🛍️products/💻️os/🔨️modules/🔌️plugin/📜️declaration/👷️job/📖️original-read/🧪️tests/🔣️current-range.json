@@ -1,0 +1,102 @@
+{
+  "fileLength": 131072,
+  "maximumPageBytes": 65536,
+  "cases": [
+    {
+      "name": "full first page",
+      "offset": 0,
+      "length": 65536,
+      "accepted": true
+    },
+    {
+      "name": "interior range",
+      "offset": 351,
+      "length": 20,
+      "accepted": true
+    },
+    {
+      "name": "exact last byte",
+      "offset": 131071,
+      "length": 1,
+      "accepted": true
+    },
+    {
+      "name": "empty range",
+      "offset": 4,
+      "length": 0,
+      "accepted": false
+    },
+    {
+      "name": "larger than a page",
+      "offset": 0,
+      "length": 65537,
+      "accepted": false
+    },
+    {
+      "name": "crosses end of file",
+      "offset": 131071,
+      "length": 2,
+      "accepted": false
+    },
+    {
+      "name": "starts at end of file",
+      "offset": 131072,
+      "length": 1,
+      "accepted": false
+    },
+    {
+      "name": "large foreign offset",
+      "offset": 4294967295,
+      "length": 2,
+      "accepted": false
+    }
+  ],
+  "replies": [
+    {
+      "sent": 4,
+      "received": 4,
+      "accepted": true
+    },
+    {
+      "sent": 4,
+      "received": 3,
+      "accepted": false
+    },
+    {
+      "sent": 4,
+      "received": 5,
+      "accepted": false
+    }
+  ],
+  "lifecycle": {
+    "operation": 17,
+    "generation": 21,
+    "revisionByte": 51,
+    "document": "signed/layout-1",
+    "workOperation": 90,
+    "workGeneration": 3,
+    "hostInstance": 4,
+    "url": "semio-blob:2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a:131072b",
+    "fulfilled": {
+      "offset": 3,
+      "bytes": [
+        106,
+        239,
+        18,
+        0
+      ]
+    },
+    "cancelled": {
+      "offset": 131070,
+      "lateBytes": [
+        11,
+        12
+      ]
+    },
+    "refused": {
+      "offset": 37,
+      "length": 5,
+      "message": "source proof no longer current"
+    }
+  }
+}

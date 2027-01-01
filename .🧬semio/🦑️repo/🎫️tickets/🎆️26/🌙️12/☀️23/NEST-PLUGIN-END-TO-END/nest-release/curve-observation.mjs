@@ -6,6 +6,21 @@ export function parseCurve(text) {
   return points;
 }
 
+export async function inspectCurveReady(page, { startupTimeout = 90000, startNest }) {
+  await page.getByRole("tab", { name: "Layout", exact: true }).first().click();
+  const run = await startNest(page);
+  const completed = await page.waitForFunction(({ run }) => {
+    const status = document.querySelector(`[data-ui-node-key="${run}.status"]`)?.textContent?.trim() ?? "";
+    const progress = document.querySelector(`[data-ui-node-key="${run}.progress"]`);
+    const value = progress?.getAttribute("aria-valuetext") ?? progress?.getAttribute("aria-label") ?? "";
+    if (!/\bCurve ready\b/.test(status) && !/\bCurve ready\b/.test(value)) return null;
+    return { status, value };
+  }, { run }, { timeout: startupTimeout });
+  const result = await completed.jsonValue();
+  assert.doesNotMatch(`${result.status} ${result.value}`, /\bCompressing\b/);
+  return { run, ...result };
+}
+
 export async function inspectCurve(page, { startupTimeout = 90000, awaitReady } = {}) {
   const expected = [[0, 0], [600, 0], [600, 400], [1000, 400]];
   const copies = ["linear:copy:long-rail#0", "linear:copy:long-rail#1", "linear:copy:short-rail#0", "linear:copy:short-rail#1", "linear:copy:short-rail#2"];

@@ -32,6 +32,7 @@ semio-framework-value-derive = { workspace = true }
 semio-s-plugin-energy-engine-calendar = { workspace = true }
 semio-s-plugin-energy-engine-error = { workspace = true }
 semio-s-plugin-energy-engine-kernel = { workspace = true }
+semio-s-plugin-energy-engine-geometry = { workspace = true }
 semio-s-plugin-energy-engine-meters = { workspace = true }
 semio-s-plugin-energy-engine-metrics = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }

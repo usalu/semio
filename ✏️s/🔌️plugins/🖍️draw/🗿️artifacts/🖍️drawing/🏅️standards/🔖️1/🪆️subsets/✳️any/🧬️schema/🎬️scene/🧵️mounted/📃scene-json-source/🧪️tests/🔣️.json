@@ -83,7 +83,8 @@
         ],
         "width": 1,
         "cap": "round",
-        "join": "round"
+        "join": "round",
+        "miterLimit": 4
       },
       "opacity": 1,
       "blendMode": "normal",

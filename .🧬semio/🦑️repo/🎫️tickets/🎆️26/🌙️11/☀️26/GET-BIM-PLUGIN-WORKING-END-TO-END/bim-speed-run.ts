@@ -57,12 +57,12 @@ async function main(args: string[]) {
       const receipt = JSON.parse((await view.readFile(module + "🧾️receipt.json")).toString("utf8"));
       if (receipt.wasmSha256 !== identity.componentSha256) throw Error("Component differs from browser proof");
     };
-    await verifyPagesSuiteEvidenceV1(dirname(options.browser), browser.suiteSha256, signal);
+    const profile = await verifyPagesSuiteEvidenceV1(dirname(options.browser), browser.suiteSha256, signal);
     await verifyCandidate();
     const build=await readGuardedBimBuildV1(options.build,options.buildPin,signal);
     if(build.candidateDigest!==browser.sourceCut||build.compiler.componentSha256!==browser.componentSha256||build.compiler.provenanceSha256!==browser.provenanceSha256)throw Error("Guarded build differs from browser proof");
     await withVerifiedCheckoutSnapshotV1({ workspace: sourceOrigin, digest: browser.sourceCut, signal, immutableFiles: true }, async held => withBimBrowserRuntimeV1({sourceRoot:held.root,sourceCut:browser.sourceCut,buildPath:options.build,buildPin:options.buildPin,signal},async runtime=>{
-      const suite = await captureBrowserSuiteV1({ folder: join(ticket, "🗑️generated"), sourceRoot: held.root, runtime, signal });
+      const suite = await captureBrowserSuiteV1({ folder: join(ticket, "🗑️generated"), sourceRoot: held.root, runtime, signal, profile });
       try {
         if (suite.digest !== browser.suiteSha256) throw Error("Captured speed suite differs from browser acceptance");
         const { serveCompactCandidateV1 } = await import(pathToFileURL(join(suite.root, "site", "compact-host.mjs")).href);

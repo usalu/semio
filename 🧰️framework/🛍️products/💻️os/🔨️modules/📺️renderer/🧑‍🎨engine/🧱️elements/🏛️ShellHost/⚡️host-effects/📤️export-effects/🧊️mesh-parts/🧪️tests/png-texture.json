@@ -1,0 +1,16 @@
+{
+  "width": 2,
+  "height": 2,
+  "pixels": [
+    255, 0, 0, 255, 0, 255, 0, 255,
+    0, 0, 255, 255, 255, 255, 0, 255
+  ],
+  "vertices": [0, 0, 0, 2, 0, 0, 2, 2, 0, 0, 2, 0],
+  "uvs": [0, 1, 1, 1, 1, 0, 0, 0],
+  "indices": [0, 1, 2, 0, 2, 3],
+  "dominance": [
+    { "maximumChannel": 0, "minimumPixels": 1000 },
+    { "maximumChannel": 1, "minimumPixels": 1000 },
+    { "maximumChannel": 2, "minimumPixels": 1000 }
+  ]
+}

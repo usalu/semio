@@ -107,8 +107,8 @@ impl ArtifactViewer for TrinityRewritingViewer {
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
             rule::BODY_KEY => rule::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
-            rule_canvas::BODY_LEFT => rule_canvas::render(doc.snapshot, RuleSide::Left, view_state.locale).map(semio_plugin::built_to_component_tree),
-            rule_canvas::BODY_RIGHT => rule_canvas::render(doc.snapshot, RuleSide::Right, view_state.locale).map(semio_plugin::built_to_component_tree),
+            rule_canvas::BODY_LEFT => rule_canvas::render(doc.snapshot, RuleSide::Left, view_state).map(semio_plugin::built_to_component_tree),
+            rule_canvas::BODY_RIGHT => rule_canvas::render(doc.snapshot, RuleSide::Right, view_state).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }

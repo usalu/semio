@@ -1,0 +1,10 @@
+{
+  "textPath": "🧶️bundles/startup-wire.js",
+  "binaryPath": "🧶️bundles/startup-wire.bin",
+  "textUnit": "console.log('startup');\n",
+  "repetitions": 12345,
+  "binaryText": "already-packed-fixture",
+  "textBytes": 296280,
+  "binaryBytes": 22,
+  "textSha256": "680af5a33a3dd18cb1f463bfe5eec6aaef4878afe55786401229a05844e4dcaf"
+}

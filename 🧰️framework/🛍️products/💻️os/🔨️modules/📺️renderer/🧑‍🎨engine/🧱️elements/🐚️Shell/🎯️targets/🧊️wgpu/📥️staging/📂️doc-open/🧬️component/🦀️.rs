@@ -23,6 +23,8 @@ pub struct OpeningState {
     pub import_transfers: VecDeque<ImportTransfer>,
     pub import_transfer_next: u64,
     #[cfg(not(target_arch = "wasm32"))]
+    pub native_catalog_reads: Vec<crate::NativeCatalogReadTask>,
+    #[cfg(not(target_arch = "wasm32"))]
     pub pending_guarded_file_opens: Vec<(PendingFileOpen, String)>,
     #[cfg(not(target_arch = "wasm32"))]
     pub pending_guarded_drops: Vec<(std::path::PathBuf, (String, u32), String, semio_framework::FileDropPort, String)>,

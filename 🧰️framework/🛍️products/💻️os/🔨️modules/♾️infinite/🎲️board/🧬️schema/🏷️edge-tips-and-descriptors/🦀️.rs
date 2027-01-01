@@ -125,3 +125,28 @@ pub struct NodeDescriptor {
 
 /// 🔗️ Requires both semantic endpoint identities without serialized object lookup.
 pub fn board_edge_handle_ids<'a>(source:Option<&'a str>,target:Option<&'a str>)->Option<(&'a str,&'a str)>{Some((source?,target?))}
+
+/// 🧮 Maximum entities admitted to one board descriptor.
+pub const BOARD_DESCRIPTOR_MAX_ITEMS: usize = 8_192;
+
+/// 📏 Maximum entity identifier bytes admitted to one board descriptor.
+pub const BOARD_DESCRIPTOR_MAX_ENTITY_ID_BYTES: usize = 384 * 1024;
+
+/// 🧾 Composable entity and identifier byte counts for a board descriptor.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BoardDescriptorCensus {
+    pub items: usize,
+    pub entity_id_bytes: usize,
+}
+
+impl BoardDescriptorCensus {
+    /// ➕ Combine counts, refusing arithmetic overflow.
+    pub fn checked_add(self, other: Self) -> Option<Self> {
+        Some(Self { items: self.items.checked_add(other.items)?, entity_id_bytes: self.entity_id_bytes.checked_add(other.entity_id_bytes)? })
+    }
+
+    /// 🛂 Check both shared descriptor limits.
+    pub fn admits(self) -> bool {
+        self.items <= BOARD_DESCRIPTOR_MAX_ITEMS && self.entity_id_bytes <= BOARD_DESCRIPTOR_MAX_ENTITY_ID_BYTES
+    }
+}

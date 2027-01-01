@@ -72,7 +72,7 @@ describe("⏯️ framework ToolRun panel", () => {
     const body = hostNode(panelFixture);
     const [task, ...rest] = toolRunPanelTasksV1(body);
     expect(rest).toEqual([]);
-    expect({ run: task!.run, label: task!.label, status: task!.status, completed: task!.completed, total: task!.total, valueText: task!.valueText }).toEqual({ run: 1n, label: "Toy fill", status: "Running · Filling (1/1)", completed: 0, total: null, valueText: "Filling (1/1): 0 units" });
+    expect({ run: task!.run, label: task!.label, status: task!.status, completed: task!.completed, total: task!.total, valueText: task!.valueText }).toEqual({ run: 1n, label: "Toy fill", status: "Running · Filling (1/1)", completed: 0, total: null, valueText: "Filling (1/1) · Units: 0" });
     expect([task!.pause?.binding.action.name, task!.pause?.disabled, task!.resume, task!.abort?.binding.action.name, task!.abort?.disabled]).toEqual(["toolRunPause", false, null, "toolRunAbort", false]);
     expect(actionBindingToActionDescriptor(task!.pause!.binding)).toEqual({ controllerId: task!.pause!.binding.action.scope, action: "toolRunPause", args: { generation: 0, runId: "1" } });
     const retarget = (node: any, from: string, to: string): any => ({ ...node, key: node.key.replace(from, to), bindings: node.bindings.map((binding: any) => ({ ...binding, action: { ...binding.action, name: binding.action.name === from ? to : binding.action.name } })), children: node.children.map((child: any) => retarget(child, from, to)) });

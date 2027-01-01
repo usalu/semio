@@ -58,19 +58,20 @@ export function ownerPoolOrphanRecordsV1(kept:string,registry:string):readonly O
  return[...rows.values()];
 }
 
-/** 🪦️ Ends the children of pools that are gone before the new pool measures what the machine has: a record whose process lives, whose start time is the recorded one (a reused pid never matches) and whose pool is neither this process nor a living process of the recorded start time is an orphan and is ended (`end`, forcibly: its claims run out by themselves); the answer is the pids ended once they are gone (waits at most `waitMilliseconds`). A tool that cannot read a start time ends nobody. */
+/** 🪦️ Ends the children of pools that are gone before the new pool measures what the machine has: a record whose process lives, whose start time is the recorded one (a reused pid never matches) and whose pool is neither this process nor a living process of the recorded start time is an orphan and is ended (`end`, forcibly: its claims run out by themselves); the answer is the pids ended once they are gone (waits at most `waitMilliseconds`). A tool that cannot read a start time ends nobody. A registry row whose process is gone, or whose pid another process has by its start time, leaves the registry: a child that was killed never removed its own, and every look would read it again and ask for its pid. The row is read once more right before, so the row of a new child under the same pid stays. */
 export async function reapOwnerPoolOrphansV1(input:Readonly<{kept:string;registry:string;own:ReadonlySet<number>;self:number;alive?:(pid:number)=>boolean;startOf?:(pid:number)=>string|undefined;end?:(pid:number)=>void;waitMilliseconds?:number;pause?:(milliseconds:number)=>Promise<void>}>):Promise<readonly number[]>{
  const alive=input.alive??ownerPoolAliveV1,startOf=input.startOf??(pid=>ownerPoolProcessStartV1(pid)),end=input.end??(pid=>{try{process.kill(pid,"SIGKILL");}catch{}}),pause=input.pause??(milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds)));
- const ended:number[]=[];
+ const ended:number[]=[],starts=new Map<number,string>(),forget=({pid,startTime}:Readonly<{pid:number;startTime:string}>)=>{const file=join(input.registry,pid+".json");try{if((JSON.parse(readFileSync(file,"utf8")) as Partial<OwnerPoolOrphanV1>).startTime===startTime)rmSync(file,{force:true});}catch{}};
  for(const row of ownerPoolOrphanRecordsV1(input.kept,input.registry)){
-  if(input.own.has(row.pid)||row.pid===input.self||!alive(row.pid))continue;
-  if(startOf(row.pid)!==row.startTime)continue;
+  if(input.own.has(row.pid)||row.pid===input.self)continue;
+  const seen=alive(row.pid)?startOf(row.pid):"gone";
+  if(seen!==row.startTime){if(seen!==undefined)forget(row);continue;}
   if(row.parentPid!==undefined&&row.parentPid!==input.self&&alive(row.parentPid)&&(row.parentStart===undefined||startOf(row.parentPid)===row.parentStart))continue;
-  end(row.pid);ended.push(row.pid);
+  end(row.pid);ended.push(row.pid);starts.set(row.pid,row.startTime);
  }
  const until=Date.now()+(input.waitMilliseconds??P.reapWaitMilliseconds);
  while(ended.some(alive)&&Date.now()<until)await pause(50);
- for(const pid of ended)if(!alive(pid))try{rmSync(join(input.registry,pid+".json"),{force:true});}catch{}
+ for(const pid of ended)if(!alive(pid))forget({pid,startTime:starts.get(pid)!});
  return ended.filter(pid=>!alive(pid));
 }
 

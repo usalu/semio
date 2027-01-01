@@ -88,6 +88,13 @@ test.each(["missing","damaged"])("with the kept manifest %s the whole snapshot i
  expect([after.tree,after.digest]).toEqual([sources(root),oracle(root,sources(root))]);
 }),120000);
 
+test("a cold rebuild fills every file digest and reports all copies",()=>world(async({directory,root,next})=>{
+ rmSync(join(directory,"base"),{recursive:true,force:true});mkdirSync(join(directory,"base"));
+ const expected=sources(root),after=await next();
+ expect([after.copied,after.tree,after.digest]).toEqual([expected.length,expected,oracle(root,expected)]);
+ expect([after.rebuilt[0]!.count,after.rebuilt.at(-1)!.count,after.rebuilt.at(-1)!.total]).toEqual([0,expected.length,expected.length]);
+}),120000);
+
 test("a rebuild killed twice keeps its progress: the third command takes only what is left and what changed, and counts the whole",()=>world(async({directory,root,paths,next})=>{
  const total=sources(root).length,taken=cases.killedAfterCopies*5;
  rmSync(join(directory,"base"),{recursive:true,force:true});

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import fixture from "./📋️clipboard-source.json" with { type: "json" };
+import { openCommandForm } from "./🎛️commands.mjs";
 
 export function clipboardFixturePngV1(indices) {
   const { width, height, palette } = fixture;
@@ -42,12 +43,25 @@ export async function assertClipboardSourceImageV1(saved, hrefs, expected) {
 
 /** 🚫 Installs a test-only Clipboard API that denies writes and detects asynchronous reads. */
 export function denyClipboardAccessProbeV1() {
-  const probe = { writes: 0, reads: 0 };
+  const probe = { writes: 0, reads: 0, holdText: false, pendingText: null };
   Object.defineProperty(globalThis, "__drawClipboardAccess", { value: probe });
-  const denied = () => Promise.reject(new DOMException("Test clipboard access refused", "NotAllowedError"));
-  const write = () => { probe.writes++; return denied(); };
-  const read = () => { probe.reads++; return denied(); };
-  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { write, writeText: write, read, readText: read } });
+  const refusal = () => new DOMException("Test clipboard access refused", "NotAllowedError");
+  const write = () => { probe.writes++; return Promise.reject(refusal()); };
+  const writeText = text => {
+    if (!probe.holdText) return write();
+    probe.writes++;
+    return new Promise((resolve, reject) => {
+      probe.pendingText = {
+        text,
+        settle: accepted => {
+          probe.pendingText = null;
+          if (accepted) resolve(); else reject(refusal());
+        },
+      };
+    });
+  };
+  const read = () => { probe.reads++; return Promise.reject(refusal()); };
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { write, writeText, read, readText: read } });
 }
 
 async function offerNativeClipboardSource(draw, png, meta) {
@@ -66,8 +80,51 @@ async function offerNativeClipboardSource(draw, png, meta) {
   assert(carried, "The shell must capture the native clipboard event");
 }
 
-export async function clipboardSourceJourneyV1(draw, { locale, mod, anchor }) {
-  const { title, retained, system, submit, cancel } = fixture.locales[locale];
+async function svgImageHrefs(page, svg) {
+  return page.evaluate(svg => {
+    const document = new DOMParser().parseFromString(svg, "image/svg+xml");
+    if (document.querySelector("parsererror") || document.documentElement.localName !== "svg") throw Error("Draw returned invalid SVG");
+    return Array.from(document.getElementsByTagNameNS("http://www.w3.org/2000/svg", "image"), image =>
+      image.getAttribute("href") ?? image.getAttributeNS("http://www.w3.org/1999/xlink", "href"));
+  }, svg);
+}
+
+async function verifySvgClipboardExport(page, exportCommand, { svgCopied, svgCopyRefused }) {
+  const notices = page.locator("[data-semio-transient-notice]");
+  const success = notices.getByText(svgCopied, { exact: true }).first();
+  const failure = notices.getByText(svgCopyRefused, { exact: true }).first();
+  await page.evaluate(() => { globalThis.__drawClipboardAccess.holdText = true; });
+  let copiedSvg;
+  for (const accepted of [false, true]) {
+    const form = await openCommandForm(page, exportCommand);
+    await form.arg("format").click({ timeout: 15000 });
+    await page.getByRole("option", { name: "SVG", exact: true }).click({ timeout: 15000 });
+    const toggle = form.arg("clipboard");
+    const isOn = '[aria-pressed="true"], [aria-checked="true"], input:checked';
+    if (!await toggle.evaluate((element, selector) => element.matches(selector), isOn)) await toggle.click({ timeout: 15000 });
+    await toggle.and(page.locator(isOn)).waitFor({ state: "visible", timeout: 15000 });
+    await form.execute.click({ timeout: 15000 });
+    await page.waitForFunction(() => globalThis.__drawClipboardAccess.pendingText !== null, undefined, { timeout: 60000 });
+    assert(!await success.isVisible(), "SVG copy must wait for the clipboard write to finish before reporting success");
+    const exported = await page.evaluate(accepted => {
+      const transfer = globalThis.__drawClipboardAccess.pendingText;
+      const text = transfer.text;
+      transfer.settle(accepted);
+      return text;
+    }, accepted);
+    if (accepted) {
+      await success.waitFor({ state: "visible", timeout: 15000 });
+      copiedSvg = exported;
+    } else {
+      await failure.waitFor({ state: "visible", timeout: 15000 });
+      assert(!await success.isVisible(), "A refused SVG clipboard write must not report success");
+    }
+  }
+  return copiedSvg;
+}
+
+export async function clipboardSourceJourneyV1(draw, { locale, mod, anchor, exportCommand }) {
+  const { title, retained, system, submit, cancel, ...exportNotices } = fixture.locales[locale];
   const chooser = draw.page.getByRole("dialog", { name: title, exact: true });
   const counters = () => draw.page.evaluate(() => ({ ...globalThis.__drawClipboardAccess }));
   const accepted = clipboardFixturePngV1(fixture.accept), discarded = clipboardFixturePngV1(fixture.discard);
@@ -110,14 +167,10 @@ export async function clipboardSourceJourneyV1(draw, { locale, mod, anchor }) {
   await draw.counts(1);
   const image = await saved();
   const svg = await draw.exportSvg();
-  const hrefs = await draw.page.evaluate(svg => {
-    const document = new DOMParser().parseFromString(svg,"image/svg+xml");
-    if (document.querySelector("parsererror") || document.documentElement.localName !== "svg") throw Error("Draw returned invalid SVG");
-    return Array.from(document.getElementsByTagNameNS("http://www.w3.org/2000/svg","image"), image =>
-      image.getAttribute("href") ?? image.getAttributeNS("http://www.w3.org/1999/xlink","href"));
-  }, svg);
-  const source = await assertClipboardSourceImageV1(image,hrefs,accepted);
+  const source = await assertClipboardSourceImageV1(image, await svgImageHrefs(draw.page, svg), accepted);
+  const copiedSvg = await verifySvgClipboardExport(draw.page, exportCommand, exportNotices);
+  await assertClipboardSourceImageV1(image, await svgImageHrefs(draw.page, copiedSvg), accepted);
   const access = await counters();
   assert.equal(access.reads,reads,"The browser event must supply the clipboard data without a permission read");
-  return { restored:restored.rect, source, writesDenied:access.writes, clipboardInput:"injected-browser-event" };
+  return { restored: restored.rect, source, clipboardWrites: access.writes, copiedSvgBytes: Buffer.byteLength(copiedSvg), clipboardInput: "injected-browser-event" };
 }

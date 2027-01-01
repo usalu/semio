@@ -59,6 +59,7 @@ const ROOT: &str = "puzzle5d-play-inspector";
 /// 🪟️ The windowed section the selected ids are listed in — the node key the host reports its
 /// open/scroll window for.
 pub const IDS_SECTION: &str = "puzzle5d-play-inspector.ids";
+pub const REPRESENTATIONS_SECTION: &str = "puzzle5d-play-inspector.representations";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -112,7 +113,7 @@ fn id_list_value(ids: &[String]) -> UiAssemblyResult<UiValue> {
     Ok(UiValue::List(builder.finish()))
 }
 
-fn action_map(entries: [(&'static str, UiValue); 3]) -> UiAssemblyResult<UiValue> {
+fn action_map<const N: usize>(entries: [(&'static str, UiValue); N]) -> UiAssemblyResult<UiValue> {
     let mut builder = semio_plugin::UiMapBuilder::try_new().ok_or_else(|| error("puzzle5d inspector action map admission failed"))?;
     for (key, value) in entries {
         builder.push(key.to_owned(), value).map_err(|_| error("puzzle5d inspector action map entry admission failed"))?;
@@ -222,13 +223,65 @@ fn target_volume_fields(volume: &Puzzle5dTargetVolume, labels: &Puzzle5dLabels) 
 
 /// 🪟️ One entity's inspector body: the windowed selected-id section (only when the selection names
 /// ids at all) followed by that entity's own field group.
-fn entity_tree(id: &str, label: &str, ids: &[String], fields: UiAssemblyResult<UiFixedList<BuiltNode>>, windows: &TreeWindows<'_>, labels: &Puzzle5dLabels) -> UiAssemblyResult<BuiltNode> {
+fn entity_sections(id: &str, label: &str, ids: &[String], fields: UiAssemblyResult<UiFixedList<BuiltNode>>, windows: &TreeWindows<'_>, labels: &Puzzle5dLabels) -> UiAssemblyResult<PanelTreeBuilder> {
     let fields = fields?;
     let mut builder = PanelTreeBuilder::new(ROOT)?;
     if !ids.is_empty() {
         builder = builder.window_section(windows, IDS_SECTION, Some(ui_label(labels.id.as_str())?), true, ids, |id: &String| tree_item_desc(format!("{IDS_SECTION}.{id}"), ui_label(labels.id.as_str())?, Some(id.clone())))?;
     }
-    builder.section(format!("{ROOT}.{id}"), Some(ui_label(label)?), true, fields)?.build()
+    builder.section(format!("{ROOT}.{id}"), Some(ui_label(label)?), true, fields)
+}
+
+fn entity_tree(id: &str, label: &str, ids: &[String], fields: UiAssemblyResult<UiFixedList<BuiltNode>>, windows: &TreeWindows<'_>, labels: &Puzzle5dLabels) -> UiAssemblyResult<BuiltNode> {
+    entity_sections(id, label, ids, fields, windows, labels)?.build()
+}
+
+fn representation_action(part: &Puzzle5dPart, kind: &str, representation: &str) -> UiAssemblyResult<(semio_plugin::ActionId, Option<UiValue>)> {
+    let args = action_map([
+        ("field", text_value("representationId")?),
+        ("partId", text_value(&part.id)?),
+        ("partKind", text_value(kind)?),
+        ("value", text_value(representation)?),
+    ])?;
+    ActionFactory::new(PUZZLE5D_PLAY_CONTROLLER_ID).action("patchPart", Some(args))
+}
+
+fn part_tree(part: &Puzzle5dPart, document: &Puzzle5dDocument, ids: &[String], windows: &TreeWindows<'_>, labels: &Puzzle5dLabels) -> UiAssemblyResult<BuiltNode> {
+    let tree = entity_sections("part", labels.part.as_str(), ids, part_fields(part, document, ids, labels), windows, labels)?;
+    let Some(kind) = part.part_kind.as_deref().filter(|_| ids.len() == 1) else { return tree.build() };
+    let rows = document.kind_catalogs.as_ref().and_then(|catalogs| catalogs.get("parts")).and_then(|value| value.as_array())
+        .and_then(|entries| entries.iter().find(|row| row.get("id").and_then(|value| value.as_str()) == Some(kind)))
+        .and_then(|entry| entry.get("representations")).and_then(|value| value.as_array());
+    let Some(rows) = rows.filter(|rows| !rows.is_empty()) else { return tree.build() };
+    let selected = part.part_3d.representation_id.as_deref();
+    let overridden = part.part_3d.mesh_url.as_deref().is_some_and(|url| !url.trim().is_empty());
+    let has_catalog_mesh = rows.iter().any(|row| row.get("url").and_then(|value| value.as_str()).is_some_and(|url| !url.trim().is_empty()));
+    tree.window_indexed_section(windows, REPRESENTATIONS_SECTION, Some(ui_label(labels.representations.as_str())?), true, rows.len() + 1, |index| {
+        if index == 0 {
+            let key = format!("{REPRESENTATIONS_SECTION}.default");
+            let label = ui_label(labels.catalog_default.as_str())?;
+            if !has_catalog_mesh {
+                return tree_item_desc(key, label, Some(labels.representation_unavailable.as_str().to_owned()));
+            }
+            if !overridden && selected.is_none() {
+                return tree_item_desc(key, label, Some(labels.representation_selected.as_str().to_owned()));
+            }
+            return tree_item_with_action(key, label, None, representation_action(part, kind, "")?);
+        }
+        let row = &rows[index - 1];
+        let id = row.get("id").and_then(|value| value.as_str()).unwrap_or_default();
+        let name = row.get("name").and_then(|value| value.as_str()).filter(|name| !name.trim().is_empty()).unwrap_or(id);
+        let key = format!("{REPRESENTATIONS_SECTION}.{index}.{id}");
+        let url = row.get("url").and_then(|value| value.as_str()).unwrap_or_default();
+        let label = ui_label(if name.is_empty() { labels.representation_unavailable.as_str() } else { name })?;
+        if id.is_empty() || url.trim().is_empty() {
+            return tree_item_desc(key, label, Some(labels.representation_unavailable.as_str().to_owned()));
+        }
+        if !overridden && selected == Some(id) {
+            return tree_item_desc(key, label, Some(labels.representation_selected.as_str().to_owned()));
+        }
+        tree_item_with_action(key, label, None, representation_action(part, kind, id)?)
+    })?.build()
 }
 
 /// 🈳️ The document summary — what an empty (or unresolvable) selection shows.
@@ -259,7 +312,7 @@ fn selected_section(document: &Puzzle5dDocument, interaction: &Puzzle5dInteracti
         }
         PUZZLE5D_GRANULARITY_PART => {
             let ids = interaction.selected_part_ids();
-            document.parts.iter().find(|part| Some(&part.id) == ids.first()).map(|part| entity_tree("part", labels.part.as_str(), ids, part_fields(part, document, ids, labels), windows, labels))
+            document.parts.iter().find(|part| Some(&part.id) == ids.first()).map(|part| part_tree(part, document, ids, windows, labels))
         }
         PUZZLE5D_GRANULARITY_FASTENER => {
             let ids = interaction.selected_fastener_ids();
@@ -285,7 +338,7 @@ fn selected_section(document: &Puzzle5dDocument, interaction: &Puzzle5dInteracti
     })
     .or_else(|| {
         let ids = &interaction.selected;
-        document.parts.iter().find(|part| ids.iter().any(|id| id == &part.id)).map(|part| entity_tree("part", labels.part.as_str(), ids, part_fields(part, document, ids, labels), windows, labels))
+        document.parts.iter().find(|part| ids.iter().any(|id| id == &part.id)).map(|part| part_tree(part, document, ids, windows, labels))
     })
     .or_else(|| {
         let ids = &interaction.selected;
@@ -297,7 +350,7 @@ fn selected_section(document: &Puzzle5dDocument, interaction: &Puzzle5dInteracti
             .parts
             .iter()
             .find(|part| part.grips.iter().any(|grip| ids.iter().any(|id| id == &grip.id || id == &puzzle5d_grip_full_id(&part.id, &grip.id))))
-            .map(|part| entity_tree("part", labels.part.as_str(), std::slice::from_ref(&part.id), part_fields(part, document, std::slice::from_ref(&part.id), labels), windows, labels))
+            .map(|part| part_tree(part, document, std::slice::from_ref(&part.id), windows, labels))
     })
 }
 //#endregion 🔖️Sections

@@ -608,3 +608,5 @@ async fn occupied_terminal_overflow_rejects_plus_one_and_plus_two_before_mutatio
     assert_eq!(executor.epoch.load(Ordering::Acquire), 0, "overflow rejection accepts no epoch");
     assert!(executor.kernel_side.try_recv_now().is_none(), "overflow rejection mutates no transport owner");
 }
+
+include!("📏️range.rs");

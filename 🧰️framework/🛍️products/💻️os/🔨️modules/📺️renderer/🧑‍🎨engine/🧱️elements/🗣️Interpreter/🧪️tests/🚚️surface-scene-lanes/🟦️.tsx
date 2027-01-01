@@ -1,3 +1,7 @@
+import type { UiNodeRecord } from "@semio-tech/framework";
+import { inspectScenePage } from "../../🚚️surface-scene-lanes/🟦️.ts";
+import sealedPages from "./🔣️sealed-page.json" with { type: "json" };
+import { createShellI18nInstance, disposeShellI18nInstance, UiI18nProvider } from "@semio-tech/ui-react/source";
 import { surfaceKindSceneFromLanes } from "../../🔌️surface-bridge/🟦️.tsx";
 import { loadWorld3dSceneLanesFixture, loadCanvas2dSceneLanesFixture, loadBoard2dSceneLanesFixture, loadPaint2dSceneLanesFixture, loadSceneTableLanesFixture, loadTextEditorLanesFixture, loadGraphSceneLanesFixture } from "@semio-tech/ui/testing/fixtures";
 import { findSceneLaneResources, SceneLaneResourceReader } from "../../🚚️surface-scene-lanes/📥️resources/🟦️.ts";
@@ -14,7 +18,11 @@ import { sceneContentFrames, SceneContentStore } from "../../🚚️surface-scen
 import { WINDOW_RESOURCE, windowResourceOwner } from "@semio-tech/ui-contract/window-resource";
 import { createElement, useEffect, type ReactNode } from "../../../⚛️react-port/🟦️.ts";
 import resourceFixture from "./🔣️resources.json" with { type: "json" };
+import segmentRouting from "./🔣️segment-routing.json" with { type: "json" };
+import stalledAttempt from "./🔣️stalled-attempt.json" with { type: "json" };
 type TestSource = { readonly url: string };
+type HeldStep = { readonly shows: string | null; readonly busy: boolean; readonly advanceMilliseconds?: number; readonly cancel?: boolean; readonly restart?: boolean; readonly retry?: boolean; readonly cancelled?: boolean; readonly almost?: boolean; readonly failed?: boolean; readonly stalled?: boolean; readonly received?: number };
+const heldCases: readonly { readonly name: string; readonly steps: readonly HeldStep[] }[] = heldFixture.cases;
 
 /** 🚚️ The React half of the world-3d paged scene carrier's laws, read from the SAME language-neutral
  * declaration the Rust producer is pinned against
@@ -86,6 +94,13 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     return { records, rootId };
   }
 
+  function scenePageCarrier(nextId: { value: number }, rootKey: string, payload: string) {
+    const built = carrier(nextId, rootKey, payload);
+    const leaves = built.records.filter(record => record.component.type === "text");
+    leaves.at(-1)!.key = `framework.resource.complete.${leaves.length}`;
+    return built;
+  }
+
   /** 🗺️ One world-3d surface node with a carrier per lane, loaded into a real `UiDocumentStore`. */
   function surfaceWithLanes(laneTexts: Readonly<Record<string, string>>, kind = "world-3d", docSchema: string = contract.schema): { readonly store: any; readonly record: AnyRecord } {
     const nextId = { value: 1 };
@@ -146,6 +161,31 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(verify({ ...ref, hash: "0000000000000000" })).toBeUndefined();
     });
 
+    it("routes reverse-arriving scene segments with linear key lookups", () => {
+      const row = segmentRouting;
+      const texts = Array.from({ length: row.count }, (_, index) => row.token + index + ",");
+      let keyReads = 0;
+      const segments = texts.map(text => {
+        const parsed = parseWindowResourcePage(`framework.resource.v1.${"0".repeat(16)}.${windowResourceTextDigest([text])}.${Buffer.byteLength(text)}.1`)!;
+        const resource = { ...parsed.resource, get key() { keyReads += 1; return parsed.resource.key; } };
+        return { carrier: {} as never, page: { resource, index: 1 }, generation: 0 };
+      });
+      const expected = texts.join("");
+      const bytes = Buffer.byteLength(expected);
+      const reader = new SceneLaneResourceReader({ bodyKey: "lane", ref: { lane: "instances", bytes, hash: windowResourceTextDigest(texts) }, segments });
+      const indexes = Array.from(segments.keys());
+      if (row.order === "reverse") indexes.reverse();
+      let received = 0;
+      for (const index of indexes) {
+        expect(reader.accept(segments[index]!.page, texts[index]!)).toBe(true);
+        received += Buffer.byteLength(texts[index]!);
+        expect(reader.completedBytes).toBe(received);
+      }
+      expect(reader.text).toBe(expected);
+      expect(reader.request).toBeUndefined();
+      expect(keyReads).toBeLessThanOrEqual(row.count * row.maxKeyReadsPerSegment);
+    });
+
     it("asks only for the segments whose text it does not hold yet", () => {
       const resource = (text: string) => parseWindowResourcePage(`framework.resource.v1.${"0".repeat(16)}.${windowResourceTextDigest([text])}.${Buffer.byteLength(text)}.1`)!.resource;
       const lane = (texts: readonly string[]) => ({ bodyKey: "lane", ref: { lane: "instances", bytes: 0, hash: windowResourceTextDigest(texts) }, segments: texts.map((text) => ({ carrier: {} as any, page: { resource: resource(text), index: 1 } })) });
@@ -191,7 +231,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
             records.push(container(id, `${resourceKey(segment)}.1`, []));
             return id;
           }
-          const built = carrier(nextId, `${resourceKey(segment)}.${page}`, text);
+          const built = scenePageCarrier(nextId, `${resourceKey(segment)}.${page}`, text);
           records.push(...built.records);
           return built.rootId;
         });
@@ -276,7 +316,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
             records.push(container(id, `${resourceKey(segment)}.1`, []));
             return id;
           }
-          const built = carrier(nextId, `${resourceKey(segment)}.${pages[index]}`, texts[index]!);
+          const built = scenePageCarrier(nextId, `${resourceKey(segment)}.${pages[index]}`, texts[index]!);
           records.push(...built.records);
           return built.rootId;
         });
@@ -616,7 +656,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
         const layerBody = carrier(ids, layers.bodyKey, layerText);
         const rasterBody = next === baselineRef ? carrier(ids, raster.bodyKey, baseline) : (() => {
           const child = page
-            ? carrier(ids, `${page.key}.${page.number}`, page.text)
+            ? scenePageCarrier(ids, `${page.key}.${page.number}`, page.text)
             : { rootId: 2, records: [container(2, `${address(next)}.1`, [])] };
           return { rootId: 1, records: [container(1, raster.bodyKey, [child.rootId]), ...child.records] };
         })();
@@ -684,6 +724,106 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   });
 
   describe("board-2d paged scene carrier", () => {
+
+    it("publishes a complete directed board lane only after both authenticated pages arrive", () => {
+      const windowId = "rewriting-before";
+      const surfaceId = "trinity.rewriting.before";
+      const lane = BOARD2D_SCENE_LANES.find((entry: { lane: string }) => entry.lane === "snapshot")!;
+      const { spine } = board2dContract.roundTrip;
+      const snapshot = {
+        linkPolicy: "multigraph",
+        nodes: [{ id: "a" }, { id: "b" }],
+        edges: [{ id: "ab", source: "a", target: "b", label: "x".repeat(WINDOW_RESOURCE.pageBytes) }, { id: "ba", source: "b", target: "a" }, { id: "ab2", source: "a", target: "b" }],
+      };
+      const payload = JSON.stringify(snapshot);
+      const ref = { lane: lane.lane, bytes: utf8ByteLength(payload), hash: windowResourceTextDigest([payload]) };
+      const owner = windowResourceOwner(windowId, `${surfaceId}/${lane.bodyKey}/0`);
+      const marker = `${WINDOW_RESOURCE.prefix}${owner}.${ref.hash}.${ref.bytes}.1`;
+      const record = node(0, surfaceId, { type: "surface", kind: "board-2d", docSchema: board2dContract.schema, doc: { bytes: [] } }, [1]);
+      const store = new UiDocumentStore(surfaceId);
+      store.loadSnapshot({ surface: surfaceId, revision: 0, root: 0, nodes: [record, container(1, lane.bodyKey, [2]), container(2, marker, [])], layoutEpoch: 0n });
+      expect(findSceneLaneResources(record as any, store.getState(), [ref], [lane], "other-window")).toEqual([]);
+      const [plan] = findSceneLaneResources(record as any, store.getState(), [ref], [lane], windowId);
+      expect(plan?.segments[0]?.page.resource.pages).toBe(2);
+
+      const reader = new SceneLaneResourceReader(plan!);
+      const first = reader.request!;
+      const boundary = WINDOW_RESOURCE.pageBytes;
+      expect(reader.accept({ resource: first.resource, index: 2 }, payload.slice(boundary))).toBe(false);
+      expect(reader.accept(first, payload.slice(0, boundary))).toBe(true);
+      expect(reader.text).toBeUndefined();
+      expect(reader.accept(reader.request!, payload.slice(boundary))).toBe(true);
+
+      const scene = board2dSceneFromLanes({ ...spine, lanes: [ref] }, new Map([[lane.bodyKey, reader.text!]]));
+      expect(JSON.parse(scene.snapshotJson)).toEqual(snapshot);
+    });
+    it("restores a large Board selection from its matching carrier without replacing inline selections", () => {
+      const { selectionCases, selectionInlineByteLimit, roundTrip } = board2dContract;
+      const selection = BOARD2D_SCENE_LANES.find((entry: { lane: string }) => entry.lane === "selection")!;
+      expect(selection?.field).toBe("selectionJson");
+      for (const { stem, count, paged } of selectionCases) {
+        const ids = Array.from({ length: count }, (_, index) => `${stem}:${index}`);
+        const text = JSON.stringify(ids);
+        const bytes = utf8ByteLength(text);
+        expect(bytes > selectionInlineByteLimit).toBe(paged);
+        if (!paged) {
+          expect(board2dSceneFromLanes({ ...roundTrip.spine, selectionJson: text }, new Map()).selectionJson).toBe(text);
+          continue;
+        }
+        expect(text.length).toBeLessThan(selectionInlineByteLimit);
+        const ref = { lane: selection.lane, bytes, hash: windowResourceTextDigest([text]) };
+        const spine = { ...roundTrip.spine, selectionJson: "[]", lanes: [ref] };
+        const stale = JSON.stringify([...ids.slice(0, -1), ids.at(-1)!.replace(/.$/, "x")]);
+        expect(utf8ByteLength(stale)).toBe(bytes);
+        for (const payload of [stale, text]) {
+          surfaceSceneLaneCache.clear();
+          const { store, record } = surfaceWithLanes({ [selection.bodyKey]: payload }, "board-2d", board2dContract.schema);
+          const collected = board2dSurfaceLaneTexts(record, store.getState(), spine.lanes);
+          const restored = board2dSceneFromLanes(spine, collected);
+          expect(restored.selectionJson).toBe(payload === text ? text : "[]");
+        }
+      }
+    });
+
+    it("keeps the accepted Board selection while its successor carrier is incomplete", () => {
+      const fixture = board2dContract.selectionCases.find(entry => entry.paged)!;
+      const selection = BOARD2D_SCENE_LANES.find((entry: { lane: string }) => entry.lane === "selection")!;
+      const payload = JSON.stringify(Array.from({ length: fixture.count }, (_, index) => `${fixture.stem}:${index}`));
+      const ref = { lane: selection.lane, bytes: utf8ByteLength(payload), hash: windowResourceTextDigest([payload]) };
+      const baseline = '["previous"]';
+      const surface = "before-selection-handoff";
+      const store = new UiDocumentStore(surface);
+      let shown: string | undefined;
+      let revision = 0;
+      const Host = ({ node: scene }: any) => { shown = scene.board2d?.selectionJson; return null; };
+      const retire = registerComponentSceneHostV1("board-2d", () => Host);
+      const publish = (next: boolean, text?: string, inline = baseline) => {
+        const body = text === undefined ? undefined : carrier({ value: 1 }, selection.bodyKey, text);
+        const { toolRunTrace: _trace, ...assembled } = board2dContract.roundTrip.assembled;
+        const bytes = scenePack({ ...assembled, selectionJson: next ? "[]" : inline, lanes: next ? [ref] : [] });
+        const mounted = node(0, surface, { type: "surface", kind: "board-2d", docSchema: board2dContract.schema, doc: { bytes }, bindings: [] }, body ? [body.rootId] : []);
+        act(() => store.loadSnapshot({ surface, revision: revision++, root: 0, nodes: [mounted, ...(body?.records ?? [])], layoutEpoch: 0n }));
+      };
+      try {
+        surfaceSceneLaneCache.clear();
+        publish(false);
+        render(createElement(UiNodeView, { store, id: 0, context: { store, onAction: () => {}, onIntent: () => {} } }));
+        expect(shown).toBe(baseline);
+        publish(true);
+        expect(shown).toBe(baseline);
+        publish(true, payload.slice(0, -1));
+        expect(shown).toBe(baseline);
+        publish(true, payload);
+        expect(shown === payload).toBe(true);
+        publish(false, undefined, "[]");
+        expect(shown).toBe("[]");
+      } finally {
+        cleanup();
+        retire();
+        surfaceSceneLaneCache.clear();
+      }
+    });
+
     it("mirrors the language-neutral board-2d lane declaration and walks the tool run trace lane back", () => {
       expect(BOARD2D_SCENE_LANES).toEqual(board2dContract.lanes);
       const { spine, laneTexts, assembled } = board2dContract.roundTrip;
@@ -733,13 +873,122 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     return [13, ...varint(entries.length), ...entries.flatMap(([key, item]) => [...scenePack(key), ...scenePack(item)])];
   }
 
+  describe("scene cancellation owner", () => {
+    it("resumes a stalled scene attempt without discarding accepted pages", () => {
+      const { window, surface, bodyKey, ref, segments, firstPage } = resourceFixture;
+      const lane = WORLD3D_SCENE_LANES.find((entry: any) => entry.bodyKey === bodyKey)!;
+      const record = node(0, surface, { type: "surface", kind: "world-3d", docSchema: contract.schema, doc: { bytes: [] }, bindings: [] }, [1]);
+      const store = new UiDocumentStore("s");
+      const asked = new Map<string, number>();
+      const keys = segments.map(segment => `framework.resource.v1.${segment.owner}.${segment.digest}.${segment.bytes}`);
+      const firstText = firstPage.scalar.repeat(firstPage.repeat);
+      let attempt = "";
+      let revision = 0;
+      const publish = (page?: { segment: number; index: number; attempt?: string }) => {
+        const ids = { value: 2 };
+        const records = [record];
+        const children = keys.map((base, index) => {
+          if (page?.segment === index) {
+            const key = base + (page.attempt === "original" ? "" : attempt) + "." + page.index;
+            const text = index === 0 && page.index === 1 ? firstText : segments[index]!.pages[page.index - 1]!;
+            const built = scenePageCarrier(ids, key, text);
+            records.push(...built.records);
+            return built.rootId;
+          }
+          const id = ids.value++;
+          records.push(container(id, base + attempt + ".1", []));
+          return id;
+        });
+        store.loadSnapshot({ surface: "s", revision: revision++, root: 0, nodes: [...records, container(1, bodyKey, children)], layoutEpoch: 0n });
+      };
+      const wrapper = ({ children }: { children: ReactNode }) => createElement(GuestDocumentWindowContext.Provider, { value: window }, createElement(TreeWindowContext.Provider, { value: { bodyKey, openStates: {}, setOpen: () => undefined, reportWindows: () => undefined, setFormPage: (key: string, page: number) => page ? asked.set(key, page) : asked.delete(key) } }, children));
+      vitest.vi.useFakeTimers();
+      publish();
+      const hook = renderHook(() => useSceneResourceTexts(record as any, store, [ref], [lane]), { wrapper });
+      let oldRetry: (() => void) | undefined;
+      let at = 0;
+      try {
+        for (const step of stalledAttempt) {
+          act(() => vitest.vi.advanceTimersByTime(step.at - at));
+          at = step.at;
+          if ("page" in step && step.page) {
+            act(() => publish(step.page));
+            hook.rerender();
+          }
+          if ("retry" in step) {
+            oldRetry = hook.result.current.retry;
+            act(oldRetry);
+            const first = [...asked.keys()][0]!;
+            attempt = first.slice(keys[0]!.length);
+            expect(attempt).toMatch(/^\.g[1-9][0-9]*$/u);
+          }
+          if ("staleRetry" in step && oldRetry) act(oldRetry);
+          expect(hook.result.current.stalled, `at ${at}`).toBe(step.stalled);
+          expect(hook.result.current.canRetry).toBe(step.stalled);
+          expect(hook.result.current.failed).toBe(false);
+          expect(hook.result.current.progress?.received ?? null).toBe(step.received);
+          expect([...asked].sort()).toEqual(step.waiting.map(([segment, page]) => [keys[segment!] + attempt, page]).sort());
+        }
+        expect(hook.result.current.texts.get(bodyKey)).toBe(firstText + "ä🧱x");
+      } finally {
+        hook.unmount();
+        vitest.vi.useRealTimers();
+      }
+    });
+
+    it("does not cancel the replacement store with a stale callback", () => {
+      const { window, surface, bodyKey, ref, segments } = resourceFixture;
+      const lane = WORLD3D_SCENE_LANES.find((entry: any) => entry.bodyKey === bodyKey)!;
+      const record = node(0, surface, { type: "surface", kind: "world-3d", docSchema: contract.schema, doc: { bytes: [] }, bindings: [] }, [1]);
+      const markers = segments.map((segment, index) => container(index + 2, `framework.resource.v1.${segment.owner}.${segment.digest}.${segment.bytes}.1`, []));
+      const makeStore = () => {
+        const store = new UiDocumentStore("s");
+        store.loadSnapshot({ surface: "s", revision: 0, root: 0, nodes: [record, container(1, bodyKey, markers.map(marker => marker.id)), ...markers], layoutEpoch: 0n });
+        return store;
+      };
+      const asked = new Map<string, number>();
+      const wrapper = ({ children }: { children: ReactNode }) => createElement(GuestDocumentWindowContext.Provider, { value: window }, createElement(TreeWindowContext.Provider, { value: { bodyKey, openStates: {}, setOpen: () => undefined, reportWindows: () => undefined, setFormPage: (key: string, page: number) => page ? asked.set(key, page) : asked.delete(key) } }, children));
+      const first = makeStore();
+      const second = makeStore();
+      const hook = renderHook(({ store }) => useSceneResourceTexts(record as any, store, [ref], [lane]), { wrapper, initialProps: { store: first } });
+      const staleCancel = hook.result.current.cancel;
+      expect(asked.size).toBe(2);
+      hook.rerender({ store: second });
+      expect(asked.size).toBe(2);
+      act(() => staleCancel());
+      expect(asked.size).toBe(2);
+      expect(hook.result.current.cancelledBodyKeys.size).toBe(0);
+      act(() => hook.result.current.cancel());
+      expect(asked.size).toBe(0);
+      act(() => hook.result.current.restart());
+      expect([...asked.keys()].every(key => /\.g[1-9][0-9]*$/.test(key))).toBe(true);
+      expect(asked.size).toBe(2);
+      hook.unmount();
+      expect(asked.size).toBe(0);
+    });
+  });
+
+  describe("sealed page arrival", () => {
+    it.each(sealedPages.cases)("$name", (entry) => {
+      const records = new Map<number, AnyRecord>(entry.leaves.map(leaf => [leaf.id, textLeaf(leaf.id, leaf.key, leaf.text)]));
+      const root = container(0, "page", entry.children);
+      const result = inspectScenePage({ nodes: records } as any, root as UiNodeRecord);
+      expect(result.text).toBe(entry.text);
+      expect(result.sealed).toBe(entry.sealed);
+    });
+  });
+
   describe("paged surface replacement", () => {
+    let locale: ReturnType<typeof createShellI18nInstance>;
+    vitest.beforeEach(() => { locale = createShellI18nInstance("en"); });
+    vitest.afterEach(() => { cleanup(); disposeShellI18nInstance(locale); vitest.vi.useRealTimers(); });
     const lane = WORLD3D_SCENE_LANES.find((entry: any) => entry.bodyKey === resourceFixture.bodyKey)!;
     const paged = resourceFixture.firstPage.scalar.repeat(resourceFixture.firstPage.repeat) + "ä🧱x";
     const texts: Record<string, string> = { first: "[1]", second: "[2,2]", paged };
     const ref = (scene: string) => (scene === "paged" ? resourceFixture.ref : { lane: lane.lane, bytes: utf8ByteLength(texts[scene]!), hash: windowResourceTextDigest([texts[scene]!]) });
 
-    it.each(heldFixture.cases)("$name", ({ steps }) => {
+    it.each(heldCases)("$name", async ({ steps }) => {
+      if (steps.some(step => step.advanceMilliseconds !== undefined)) vitest.vi.useFakeTimers();
       let mounts = 0;
       let unmounts = 0;
       let shown: string | null = null;
@@ -755,7 +1004,15 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       surfaceSceneLaneCache.clear();
       const store = new UiDocumentStore("s");
       const requests: number[] = [];
-      const setFormPage = (_key: string, page: number) => requests.push(page);
+      const activeRequests = new Map<string, number>();
+      let retryGeneration = 0;
+      let previousGeneration = 0;
+      const setFormPage = (key: string, page: number) => {
+        requests.push(page);
+        if (page) activeRequests.set(key, page); else activeRequests.delete(key);
+        const generation = /\.g([1-9][0-9]*)$/.exec(key);
+        if (page && generation && retryGeneration !== Number(generation[1])) { previousGeneration = retryGeneration; retryGeneration = Number(generation[1]); }
+      };
       const snapshot = (step: any, revision: number) => {
         const nextId = { value: 2 };
         const records: AnyRecord[] = [];
@@ -773,8 +1030,12 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
               return id;
             }
             const text = index === 0 && step.page === 1 ? resourceFixture.firstPage.scalar.repeat(resourceFixture.firstPage.repeat) : segment.pages[step.page - 1]!;
-            const built = carrier(nextId, `${key}.${step.page}`, text);
-            records.push(...built.records);
+            const attempt = step.old ? `${key}.g${previousGeneration}` : step.fresh ? `${key}.g${retryGeneration}` : key;
+            const built = carrier(nextId, `${attempt}.${step.page}`, step.almost ? text.slice(0, -1) : step.short ? "x" : step.corrupt ? text.replace("ä", "ö") : text);
+            const leaves = built.records.filter(record => record.component.type === "text");
+            if (!step.almost) leaves.at(-1)!.key = `framework.resource.complete.${leaves.length}`;
+            if (step.missing && leaves.length < 2) throw new Error("The partial page fixture needs multiple leaves");
+            records.push(...built.records.filter(record => !step.missing || record.id !== leaves[0]!.id));
             return built.rootId;
           });
           records.push(container(1, lane.bodyKey, markers));
@@ -785,24 +1046,88 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
         const surface = node(0, resourceFixture.surface, { type: "surface", kind: "world-3d", docSchema: contract.schema, doc: { bytes }, bindings: [] }, children);
         store.loadSnapshot({ surface: "s", revision, root: 0, nodes: [surface, ...records], layoutEpoch: 0n });
       };
-      const tree = () => createElement(
+      const tree = () => createElement(UiI18nProvider, { instance: locale }, createElement(
         GuestDocumentWindowContext.Provider,
         { value: resourceFixture.window },
         createElement(TreeWindowContext.Provider, { value: { bodyKey: lane.bodyKey, openStates: {}, setOpen: () => undefined, reportWindows: () => undefined, setFormPage } }, createElement(UiNodeView, { store, id: 0, context: { store, onAction: () => {}, onIntent: () => {} } })),
-      );
+      ));
       let view: ReturnType<typeof render> | undefined;
       let seen = false;
-      steps.forEach((step: any, revision: number) => {
-        act(() => snapshot(step, revision));
+      for (const [revision, step] of steps.entries()) {
+        if (step.advanceMilliseconds !== undefined) {
+          act(() => vitest.vi.advanceTimersByTime(step.advanceMilliseconds!));
+        } else if (step.cancel) {
+          act(() => (view!.container.querySelector("[data-scene-transfer-cancel]") as HTMLButtonElement).click());
+          expect(activeRequests.size).toBe(0);
+        } else if (step.restart) {
+          act(() => (view!.container.querySelector("[data-scene-transfer-restart]") as HTMLButtonElement).click());
+          expect(retryGeneration).toBeGreaterThan(0);
+        } else if (step.retry) {
+          act(() => { const button = view!.container.querySelector("[data-scene-transfer-retry]") as HTMLButtonElement; button.click(); button.click(); });
+          expect(retryGeneration).toBeGreaterThan(0);
+        } else act(() => snapshot(step, revision));
         view ??= render(tree());
+        expect(Boolean(view.container.querySelector("[data-scene-transfer-cancelled]")), `step ${revision}`).toBe(Boolean(step.cancelled));
+        if (step.cancelled) {
+          expect(activeRequests.size).toBe(0);
+          const box = view.container.querySelector("[data-scene-transfer-cancelled]")!;
+          const previous = locale.language ?? "en";
+          await act(async () => { await locale.changeLanguage("en"); });
+          expect(box.querySelector("[role=status]")?.textContent).toBe("Surface loading cancelled.");
+          expect(box.querySelector("button")?.textContent).toBe("Restart loading");
+          await act(async () => { await locale.changeLanguage("de"); });
+          expect(box.querySelector("[role=status]")?.textContent).toBe("Laden der Oberfläche abgebrochen.");
+          expect(box.querySelector("button")?.textContent).toBe("Laden neu starten");
+          await act(async () => { await locale.changeLanguage(previous); });
+        }
+        if (step.almost) {
+          const segment = resourceFixture.segments[0]!;
+          expect(activeRequests.get(`framework.resource.v1.${segment.owner}.${segment.digest}.${segment.bytes}`)).toBe(1);
+        }
         const expected = step.shows === null ? null : texts[step.shows]!;
         seen ||= expected !== null;
         expect(shown, `step ${revision}`).toBe(expected);
         expect(view.container.querySelector("progress") !== null, `step ${revision}`).toBe(step.busy);
+        expect(Boolean(view.container.querySelector("[role=alert]")), `step ${revision}`).toBe(Boolean(step.failed));
+        if (step.failed) {
+          const alert = view.container.querySelector("[role=alert]")!;
+          expect(alert.textContent).toBeTruthy();
+          expect(alert.parentElement?.classList.contains("bg-background")).toBe(true);
+          expect(alert.parentElement?.classList.contains("text-foreground")).toBe(true);
+          const previous = locale.language ?? "en";
+          await act(async () => { await locale.changeLanguage("en"); });
+          expect(alert.textContent).toBe("Could not load surface.");
+          expect(alert.parentElement?.querySelector("button")?.textContent).toBe("Retry");
+          await act(async () => { await locale.changeLanguage("de"); });
+          expect(alert.textContent).toBe("Oberfläche konnte nicht geladen werden.");
+          expect(alert.parentElement?.querySelector("button")?.textContent).toBe("Erneut versuchen");
+          await act(async () => { await locale.changeLanguage(previous); });
+        }
+        const actions = [...view.container.querySelectorAll("[data-scene-transfer-retry], [data-scene-transfer-cancel], [data-scene-transfer-restart]")];
+        for (const action of actions) {
+          expect(action.hasAttribute("data-shared-border-cell")).toBe(true);
+          expect(action.parentElement?.hasAttribute("data-shared-border-cells")).toBe(true);
+          expect(action.parentElement?.getAttribute("data-shared-border-edges")).toBe("top");
+        }
+        if (step.busy) {
+          const progress = view.container.querySelector("progress")!;
+          const status = view.container.querySelector("[role=status]");
+          expect(progress.getAttribute("aria-label")).toBeTruthy();
+          if (step.stalled) {
+            expect(status?.textContent).toBeTruthy();
+            expect(status?.textContent).not.toBe(progress.getAttribute("aria-label"));
+            expect(view.container.querySelector("[data-scene-transfer-retry]")).not.toBeNull();
+          } else expect(status?.textContent).toBe(progress.getAttribute("aria-label"));
+          if (step.received !== undefined) expect(Number(progress.getAttribute("value"))).toBe(step.received);
+        }
         expect([mounts, unmounts], `step ${revision}`).toEqual([seen ? 1 : 0, 0]);
-      });
-      if (!steps.at(-1)!.busy) expect(requests.at(-1) ?? 0).toBe(0);
+      }
+      if (!steps.at(-1)!.busy) {
+        expect(requests.at(-1) ?? 0).toBe(0);
+        expect(activeRequests.size).toBe(0);
+      }
       cleanup();
+      expect(activeRequests.size).toBe(0);
       retire();
     });
   });
@@ -906,9 +1231,9 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       const asked = new Map<string, number>();
       const setFormPage = (resource: string, page: number) => (page === 0 ? asked.delete(resource) : asked.set(resource, page));
       let revision = 0;
-      const publish = (frames: string) => {
+      const publish = (frames: string, traceValue = traceText) => {
         const nextId = { value: 1 };
-        const texts = [laneText([]).replace("[]", JSON.stringify([{ id: "result", content: key }])), traceText];
+        const texts = [laneText([]).replace("[]", JSON.stringify([{ id: "result", content: key }])), traceValue];
         const lanes = [meshes, trace].map((entry: any, index) => carrier(nextId, entry.bodyKey, texts[index]!));
         const content = carrier(nextId, WINDOW_RESOURCE.contentBodyKey, frames);
         const declared = [meshes, trace].map((entry: any, index) => ({ lane: entry.lane, bytes: utf8ByteLength(texts[index]!), hash: windowResourceTextDigest([texts[index]!]) }));
@@ -930,6 +1255,11 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       publish(frame(address, mesh.slice(WINDOW_RESOURCE.pageBytes), 2));
       expect(shown.meshContent.get(key)).toEqual(JSON.parse(mesh));
       expect(shown.toolRunTraceJson ?? shown.toolRunTrace).toBe(traceText);
+      const renderedContents = shown.meshContent;
+      const updatedTrace = "B" + traceText.slice(1);
+      publish("", updatedTrace);
+      expect(shown.toolRunTraceJson ?? shown.toolRunTrace).toBe(updatedTrace);
+      expect(shown.meshContent).toBe(renderedContents);
       expect(view.container.querySelector("progress")).toBeNull();
       cleanup();
       expect(asked.size).toBe(0);

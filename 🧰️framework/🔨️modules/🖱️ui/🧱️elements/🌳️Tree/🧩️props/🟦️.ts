@@ -186,6 +186,8 @@ export const EMPTY_TREE_SECTIONS: TreeDataSection[] = [];
 
 export interface TreeRootProps {
   className?: string;
+  /** 📜️ Give the rows their own scroll region in a bounded flex column, keeping the search field visible. */
+  scrollRows?: boolean;
   /** 🏷️ Accessible name of the tree (`aria-label`): what the sole or joined section headers call it, so a screen reader announces "Sheets" on entering the tree instead of an unnamed tree. */
   label?: string;
   presentation?: TreePresentation;

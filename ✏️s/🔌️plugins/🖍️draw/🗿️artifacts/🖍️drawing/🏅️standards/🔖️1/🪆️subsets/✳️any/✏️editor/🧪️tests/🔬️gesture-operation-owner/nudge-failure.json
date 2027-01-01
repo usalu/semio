@@ -1,0 +1,1 @@
+[{"entries":[[1,"canvas","doc",2,4],[1,"other","doc",3,7]],"ended":[1,"canvas","doc",2],"remaining":[[1,"other","doc",3,7]]},{"entries":[[1,"canvas","doc",3,7]],"ended":[1,"canvas","doc",2],"remaining":[[1,"canvas","doc",3,7]]},{"entries":[[1,"canvas","new-doc",2,7]],"ended":[1,"canvas","old-doc",2],"remaining":[[1,"canvas","new-doc",2,7]]}]

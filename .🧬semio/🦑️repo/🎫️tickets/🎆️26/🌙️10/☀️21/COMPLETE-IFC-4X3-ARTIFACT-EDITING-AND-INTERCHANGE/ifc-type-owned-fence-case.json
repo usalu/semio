@@ -1,0 +1,6 @@
+{
+  "maxValues": 4096,
+  "maxTextUnits": 65536,
+  "maxDepth": 32,
+  "maxMilliseconds": 12
+}

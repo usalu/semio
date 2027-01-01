@@ -2,6 +2,28 @@
 
 use super::*;
 
+/// 🪟️ The requested and actually rendered page for one Board scene.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BoardPageResolution { pub requested: u32, pub resolved: u32, pub generation: u32 }
+
+impl ToValue for BoardPageResolution {
+    fn to_value(&self) -> DslValue {
+        let mut entries = Vec::new();
+        value_push(&mut entries, "requested", &self.requested);
+        value_push(&mut entries, "resolved", &self.resolved);
+        value_push(&mut entries, "generation", &self.generation);
+        DslValue::Object(entries)
+    }
+}
+
+impl FromValue for BoardPageResolution {
+    fn from_value(value: DslValue) -> Result<Self, ValueError> {
+        let entries = value.into_object()?;
+        Ok(Self { requested: value_decode(&entries, "requested")?, resolved: value_decode(&entries, "resolved")?, generation: value_decode(&entries, "generation")? })
+    }
+}
+
 //#region 🔖️Board2dScene
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,6 +40,12 @@ pub struct Board2dScene {
     pub highlighted_ids_json: String,
     #[serde(default)]
     pub interactive: bool,
+    /// 🧭️ Enables local read-only navigation and inspection.
+    #[serde(default)]
+    pub browse: bool,
+    /// 📑️ A page request and its resolved rendered page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page_resolution: Option<BoardPageResolution>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hovered_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -87,6 +115,8 @@ scene_pack_wire!(Board2dScenePack, Board2dScene {
     glyph_catalogs_json: String,
     selection_json: String,
     interactive: bool,
+    #[serde(default)]
+    browse: bool,
     hovered_id: Option<String>,
     active_utility: Option<String>,
     selection_method: String,
@@ -109,6 +139,8 @@ scene_pack_wire!(Board2dScenePack, Board2dScene {
     highlighted_ids_json: String,
     #[serde(default)]
     lanes: Vec<SceneLaneRef>,
+    #[serde(default)]
+    page_resolution: Option<BoardPageResolution>,
 });
 
 impl SceneDoc for Board2dScene {
@@ -150,25 +182,26 @@ pub enum Board2dSceneLane {
     /// 180-node puzzle 2d board is ~100 KiB of JSON), so it always rides as its own paged carrier.
     Snapshot,
     ToolRunTrace,
+    Selection,
 }
 
 /// 🔑️ Reserved carrier-key namespace of the board-2d lanes.
 pub const BOARD2D_SCENE_LANE_KEY_PREFIX: &str = "framework.scene.board2d.";
 
 /// 📛️ Wire name of each [`Board2dSceneLane`], in `Board2dSceneLane::ALL` order.
-pub const BOARD2D_SCENE_LANE_NAMES: [&str; 2] = ["snapshot", "toolRunTrace"];
+pub const BOARD2D_SCENE_LANE_NAMES: [&str; 3] = ["snapshot", "toolRunTrace", "selection"];
 
 /// 📋️ [`Board2dScene`] field each lane carries, spelled as its serialized (camelCase) name.
-pub const BOARD2D_SCENE_LANE_FIELDS: [&str; 2] = ["snapshotJson", "toolRunTrace"];
+pub const BOARD2D_SCENE_LANE_FIELDS: [&str; 3] = ["snapshotJson", "toolRunTrace", "selectionJson"];
 
 /// 🗝️ Reserved carrier key of each lane.
-pub const BOARD2D_SCENE_LANE_BODY_KEYS: [&str; 2] = ["framework.scene.board2d.snapshot", "framework.scene.board2d.toolRunTrace"];
+pub const BOARD2D_SCENE_LANE_BODY_KEYS: [&str; 3] = ["framework.scene.board2d.snapshot", "framework.scene.board2d.toolRunTrace", "framework.scene.board2d.selection"];
 
-/// ❓️ Whether each lane's [`Board2dScene`] field is an `Option<String>`.
-pub const BOARD2D_SCENE_LANE_OPTIONAL: [bool; 2] = [false, true];
+/// ❓️ Whether each lane may be absent from a scene.
+pub const BOARD2D_SCENE_LANE_OPTIONAL: [bool; 3] = [false, true, false];
 
 impl Board2dSceneLane {
-    pub const ALL: [Self; 2] = [Self::Snapshot, Self::ToolRunTrace];
+    pub const ALL: [Self; 3] = [Self::Snapshot, Self::ToolRunTrace, Self::Selection];
 
     /// 🔤️ See [`BOARD2D_SCENE_LANE_NAMES`].
     pub fn name(self) -> &'static str {
@@ -205,6 +238,7 @@ impl Board2dSceneLane {
         match self {
             Self::Snapshot => Some(std::mem::take(&mut scene.snapshot_json)),
             Self::ToolRunTrace => scene.tool_run_trace.take(),
+            Self::Selection => (scene.selection_json.len() > 8192).then(|| std::mem::replace(&mut scene.selection_json, board2d_default_selection_json())),
         }
     }
 
@@ -213,6 +247,7 @@ impl Board2dSceneLane {
         match self {
             Self::Snapshot => scene.snapshot_json = payload,
             Self::ToolRunTrace => scene.tool_run_trace = Some(payload),
+            Self::Selection => scene.selection_json = payload,
         }
     }
 }
@@ -279,6 +314,8 @@ impl Board2dScene {
             selection_json: board2d_default_selection_json(),
             highlighted_ids_json: board2d_default_highlighted_ids_json(),
             interactive,
+            browse: false,
+            page_resolution: None,
             hovered_id: None,
             active_utility: None,
             selection_method: board2d_default_selection_method(),
@@ -314,6 +351,8 @@ impl ToValue for Board2dScene {
             value_push(&mut entries, "highlightedIdsJson", &self.highlighted_ids_json);
         }
         value_push(&mut entries, "interactive", &self.interactive);
+        value_push(&mut entries, "browse", &self.browse);
+        value_push_option(&mut entries, "pageResolution", &self.page_resolution);
         value_push_option(&mut entries, "hoveredId", &self.hovered_id);
         value_push_option(&mut entries, "activeUtility", &self.active_utility);
         value_push(&mut entries, "selectionMethod", &self.selection_method);
@@ -348,6 +387,8 @@ impl FromValue for Board2dScene {
             selection_json: value_decode_default(&entries, "selectionJson", board2d_default_selection_json)?,
             highlighted_ids_json: value_decode_default(&entries, "highlightedIdsJson", board2d_default_highlighted_ids_json)?,
             interactive: value_decode_default(&entries, "interactive", Default::default)?,
+            browse: value_decode_default(&entries, "browse", Default::default)?,
+            page_resolution: value_decode_option(&entries, "pageResolution")?,
             hovered_id: value_decode_option(&entries, "hoveredId")?,
             active_utility: value_decode_option(&entries, "activeUtility")?,
             selection_method: value_decode_default(&entries, "selectionMethod", board2d_default_selection_method)?,

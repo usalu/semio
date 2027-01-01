@@ -3,7 +3,7 @@ scalar ObjSourceUInt64
 
 # 🧬️ ObjArtifact schema facet — mirrors 🦀️.rs field-for-field.
 
-type ObjVertex { x: Float! y: Float! z: Float! w: Float }
+type ObjVertex { x: Float! y: Float! z: Float! w: Float color: [Float!] }
 type ObjTexCoord { u: Float! v: Float! w: Float }
 type ObjNormal { x: Float! y: Float! z: Float! }
 type ObjFaceVertex { vertex: ObjIndexUInt32! texcoord: ObjIndexUInt32 normal: ObjIndexUInt32 }

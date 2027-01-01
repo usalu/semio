@@ -1,0 +1,1 @@
+{"cases":[{"sameSource":true,"open":true,"sealed":true,"adopt":true},{"sameSource":false,"open":true,"sealed":true,"adopt":false},{"sameSource":true,"open":false,"sealed":true,"adopt":false},{"sameSource":true,"open":true,"sealed":false,"adopt":false}]}

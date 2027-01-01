@@ -16,6 +16,7 @@
       "locale": "de"
     }
   ],
+  "dock": { "height": 44, "inlineSize": 240, "hudInlineSize": 288 },
   "readout": {
     "point": [
       5.51,

@@ -2,10 +2,11 @@ import * as React from "react";
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { UiI18nProvider, createShellI18nInstance, disposeShellI18nInstance } from "@semio-tech/ui-react/source";
 import { afterEach, expect, test, vi } from "vitest";
-import { retryWorldCancelledTextures, useWorldMeshVisuals } from "../../🧱️instance-layers/🟦️.tsx";
+import { holdWorldComponentVisualsV1, retryWorldTextures, useWorldMeshVisuals } from "../../🧱️instance-layers/🟦️.tsx";
 import { createComponentVisualBarrierV1 } from "../../🧱️instance-layers/🤝️component-preview-group/🧱️visual-barrier.ts";
 import { worldTextureRetryMatchesV1 } from "../../🧱️instance-layers/🧶️texture-retry/🟦️.ts";
 import { WorldSurfaceStatusPane } from "../../🎯️marquee-and-bridges/🟦️.tsx";
+import barrierFixture from "./visual-revision.json";
 import fixture from "./retry-texture.json";
 import { createWorldImageStore } from "../../🎨️mesh-render/🖼️image-store/🟦️.ts";
 
@@ -21,7 +22,7 @@ for (const moveFocus of [false, true]) test(`${fixture.name} (focus moved: ${mov
   function Probe({ name }: { name: string }) {
     const visuals = useWorldMeshVisuals(meshes, 0);
     latest.set(name, visuals);
-    return <section aria-label={name}><WorldSurfaceStatusPane visuals={visuals} locale="en" onRetry={() => retryWorldCancelledTextures(visuals)} /></section>;
+    return <section aria-label={name}><WorldSurfaceStatusPane visuals={visuals} locale="en" onRetry={() => retryWorldTextures(visuals)} /></section>;
   }
   const locale = createShellI18nInstance("en");
   try {
@@ -43,7 +44,7 @@ for (const moveFocus of [false, true]) test(`${fixture.name} (focus moved: ${mov
     act(() => { fireEvent.click(one.querySelector("button")!); });
     const current = latest.get("one")!;
     expect(current).not.toBe(stale);
-    act(() => retryWorldCancelledTextures(stale));
+    act(() => retryWorldTextures(stale));
     expect(latest.get("one")).toBe(current);
     expect(latest.get("one")!.get("mesh")!.geometry).toBe(geometry);
     expect(document.activeElement).toBe(cancel);
@@ -64,7 +65,7 @@ test("a retry after retirement ignores the late old decode", async () => {
   vi.stubGlobal("createImageBitmap", vi.fn(() => new Promise<ImageBitmap>(resolve => replies.push(resolve))));
   const meshes = [{ id: "second-image", image: { mime: "image/png", base64: "AQAA" } }, { id: "mesh", data: { positions: [0,0,0,1,0,0,0,1,0], normals: [], indices: [0,1,2], uvs: [0,0,1,0,0,1] }, material: { baseColorTexture: "second-image" } }];
   let latest!: ReturnType<typeof useWorldMeshVisuals>;
-  function Probe() { const visuals = useWorldMeshVisuals(meshes, 0); latest = visuals; return <WorldSurfaceStatusPane visuals={visuals} locale="de" onRetry={() => retryWorldCancelledTextures(visuals)} />; }
+  function Probe() { const visuals = useWorldMeshVisuals(meshes, 0); latest = visuals; return <WorldSurfaceStatusPane visuals={visuals} locale="de" onRetry={() => retryWorldTextures(visuals)} />; }
   const locale = createShellI18nInstance("de");
   try {
     const view = render(<UiI18nProvider instance={locale}><Probe /></UiI18nProvider>);
@@ -120,4 +121,73 @@ test("mesh visuals retain textures in their own viewport", async () => {
   expect(disposedFirst).toHaveBeenCalledOnce();
   expect(disposedSecond).not.toHaveBeenCalled();
   view.unmount();
+});
+
+
+test.each(fixture.transient)("a transient image decoder failure can be retried in $locale", async ({ locale: language, failure, retry }) => {
+  vi.useFakeTimers();
+  const bitmap = { width: 1, height: 1, close: vi.fn() } as unknown as ImageBitmap;
+  vi.stubGlobal("createImageBitmap", vi.fn().mockRejectedValueOnce(new Error("decoder temporarily unavailable")).mockResolvedValueOnce(bitmap));
+  const meshes = [{ id: "retry-failed-image", image: { mime: fixture.mime, base64: "AgAA" } }, { id: "mesh", data: { positions: [0,0,0,1,0,0,0,1,0], normals: [], indices: [0,1,2], uvs: [0,0,1,0,0,1] }, material: { baseColorTexture: "retry-failed-image" } }];
+  let latest!: ReturnType<typeof useWorldMeshVisuals>;
+  function Probe() { const visuals = useWorldMeshVisuals(meshes, 0); latest = visuals; return <WorldSurfaceStatusPane visuals={visuals} locale={language} onRetry={() => retryWorldTextures(visuals)} />; }
+  const locale = createShellI18nInstance(language);
+  try {
+    const view = render(<UiI18nProvider instance={locale}><Probe /></UiI18nProvider>);
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(view.getByRole("status").textContent).toContain(failure);
+    act(() => { fireEvent.click(view.getByRole("button", { name: retry })); });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(createImageBitmap).toHaveBeenCalledTimes(2);
+    expect((latest.get("mesh")!.appearance!.materials[0] as unknown as { map: { image: unknown } }).map.image).toBe(bitmap);
+  } finally { disposeShellI18nInstance(locale); }
+});
+
+test.each([false, true])("retry preserves focus while another texture is loading (moved: %s)", async moved => {
+  vi.useFakeTimers();
+  const held = new Promise<ImageBitmap>(() => {});
+  vi.stubGlobal("createImageBitmap", vi.fn().mockRejectedValueOnce(new Error("temporary")).mockReturnValue(held));
+  const geometry = { positions: [0,0,0,1,0,0,0,1,0], normals: [], indices: [0,1,2], uvs: [0,0,1,0,0,1] };
+  const meshes = [{id:"focus-image-a",image:{mime:fixture.mime,base64:"AwAA"}},{id:"focus-image-b",image:{mime:fixture.mime,base64:"BAAA"}},{id:"focus-a",data:geometry,material:{baseColorTexture:"focus-image-a"}},{id:"focus-b",data:geometry,material:{baseColorTexture:"focus-image-b"}}];
+  function Probe() { const visuals = useWorldMeshVisuals(meshes, 0); return <WorldSurfaceStatusPane visuals={visuals} locale="en" onRetry={() => retryWorldTextures(visuals)} />; }
+  const locale = createShellI18nInstance("en");
+  try {
+    const view = render(<UiI18nProvider instance={locale}><div data-shell-id="focus"><button>Before</button><Probe /></div></UiI18nProvider>);
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const retry = view.getByRole("button", { name: "Retry" });
+    const before = view.getByRole("button", { name: "Before" });
+    before.focus(); retry.focus(); if (moved) before.focus();
+    act(() => { fireEvent.click(retry); });
+    expect(document.activeElement).toBe(moved ? before : view.getByRole("button", { name: "Cancel" }));
+  } finally { disposeShellI18nInstance(locale); }
+});
+
+test("deferred replacement cannot publish a superseded component visual", () => {
+  vi.useFakeTimers();
+  let tick = 0, advance = false;
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => advance ? (tick += 20) : 0);
+  const make = (id: string, z: number) => ({ id, data: { positions: [0, 0, z, 1, 0, z, 0, 1, z], normals: [], indices: [0, 1, 2] } });
+  const b = make(barrierFixture.b, 0), a = make(barrierFixture.a, 0);
+  const fillers = Array.from({ length: barrierFixture.fillers }, (_, i) => make("filler-" + i, 0));
+  let latest!: ReturnType<typeof useWorldMeshVisuals>;
+  function Probe({ meshes }: { meshes: ReturnType<typeof make>[] }) { latest = useWorldMeshVisuals(meshes, 1); return null; }
+  const view = render(<Probe meshes={[b, a, ...fillers]} />);
+  try {
+    const originalA = latest.get(a.id)!, originalB = latest.get(b.id)!;
+    const release = holdWorldComponentVisualsV1(latest, [a.id, b.id]);
+    expect(release).toBeTypeOf("function");
+    const aFirst = make(a.id, 1);
+    view.rerender(<Probe meshes={[b, aFirst, ...fillers]} />);
+    expect(latest.get(a.id)).toBe(originalA);
+    const aLatest = make(a.id, 2), bLatest = make(b.id, 2);
+    advance = true;
+    view.rerender(<Probe meshes={[bLatest, aLatest, ...fillers]} />);
+    expect(latest.get(a.id)).toBe(originalA);
+    expect(latest.get(b.id)).toBe(originalB);
+    advance = false;
+    act(() => { vi.runOnlyPendingTimers(); });
+    expect(latest.get(a.id)?.record).toBe(aLatest);
+    expect(latest.get(b.id)?.record).toBe(bLatest);
+    release?.();
+  } finally { view.unmount(); clock.mockRestore(); }
 });

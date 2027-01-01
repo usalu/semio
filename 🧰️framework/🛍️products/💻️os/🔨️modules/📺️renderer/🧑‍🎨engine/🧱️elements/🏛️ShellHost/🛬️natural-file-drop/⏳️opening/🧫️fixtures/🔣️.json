@@ -8,7 +8,9 @@
           "shown": "saved",
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         }
       ],
       "outcome": "now",
@@ -22,28 +24,36 @@
           "shown": "opening",
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": null,
           "shown": "opening",
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": null,
           "shown": "opening",
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": null,
           "shown": "saved",
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         }
       ],
       "outcome": "after-wait",
@@ -57,21 +67,27 @@
           "shown": null,
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": "loading",
           "shown": null,
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": null,
           "shown": null,
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         }
       ],
       "outcome": "after-wait",
@@ -85,21 +101,27 @@
           "shown": null,
           "loading": true,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": null,
           "shown": null,
           "loading": true,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": null,
           "shown": null,
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         }
       ],
       "outcome": "after-wait",
@@ -113,7 +135,9 @@
           "shown": null,
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         }
       ],
       "outcome": "not-opened",
@@ -127,21 +151,27 @@
           "shown": null,
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": "loading",
           "shown": null,
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": "failed",
           "shown": null,
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         }
       ],
       "outcome": "not-opened",
@@ -155,21 +185,27 @@
           "shown": "opening",
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": null,
           "shown": "opening",
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": null,
           "shown": "fresh",
           "loading": false,
           "starting": false,
-          "cancellations": 1
+          "cancellations": 1,
+          "choice": 0,
+          "openingId": null
         }
       ],
       "outcome": "not-opened",
@@ -183,21 +219,27 @@
           "shown": "opening",
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": null,
           "shown": "opening",
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": null,
           "shown": "unopened",
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         }
       ],
       "outcome": "not-opened",
@@ -211,24 +253,132 @@
           "shown": null,
           "loading": false,
           "starting": true,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": null,
           "shown": "unsaved",
           "loading": false,
           "starting": true,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         },
         {
           "opening": null,
           "shown": "unsaved",
           "loading": false,
           "starting": false,
-          "cancellations": 0
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
         }
       ],
       "outcome": "after-wait",
+      "waited": true
+    },
+    {
+      "name": "a different saved document replaces the opening",
+      "signals": [
+        {
+          "opening": "loading",
+          "shown": null,
+          "loading": false,
+          "starting": false,
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": "saved-a"
+        },
+        {
+          "opening": "loading",
+          "shown": null,
+          "loading": false,
+          "starting": false,
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": "saved-b"
+        },
+        {
+          "opening": null,
+          "shown": null,
+          "loading": false,
+          "starting": false,
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
+        }
+      ],
+      "outcome": "not-opened",
+      "waited": true
+    },
+    {
+      "name": "a newer explicit document choice wins even between polls",
+      "signals": [
+        {
+          "opening": "loading",
+          "shown": null,
+          "loading": false,
+          "starting": false,
+          "cancellations": 0,
+          "choice": 2,
+          "openingId": null
+        },
+        {
+          "opening": null,
+          "shown": null,
+          "loading": false,
+          "starting": false,
+          "cancellations": 0,
+          "choice": 4,
+          "openingId": null
+        }
+      ],
+      "outcome": "not-opened",
+      "waited": true
+    },
+    {
+      "name": "the first document observed during startup stays the drop owner",
+      "signals": [
+        {
+          "opening": null,
+          "shown": null,
+          "loading": false,
+          "starting": true,
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
+        },
+        {
+          "opening": "loading",
+          "shown": null,
+          "loading": false,
+          "starting": false,
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": "saved-a"
+        },
+        {
+          "opening": "loading",
+          "shown": null,
+          "loading": false,
+          "starting": false,
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": "saved-b"
+        },
+        {
+          "opening": null,
+          "shown": "saved",
+          "loading": false,
+          "starting": false,
+          "cancellations": 0,
+          "choice": 0,
+          "openingId": null
+        }
+      ],
+      "outcome": "not-opened",
       "waited": true
     }
   ],

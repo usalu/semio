@@ -1,0 +1,11 @@
+valid|1|1|1|1|1|1|1|ready
+foreign-snapshot|0|1|1|1|1|1|1|refused
+foreign-row|1|0|1|1|1|1|1|refused
+stale-generation|1|1|0|1|1|1|1|refused
+stale-revision|1|1|1|0|1|1|1|refused
+stale-incarnation|1|1|1|1|0|1|1|refused
+missing-asset|1|1|1|1|1|0|1|refused
+missing-local-image|1|1|1|1|1|1|0|refused
+cancel-after-ready|1|1|1|1|1|1|1|ready
+superseded-after-ready|1|1|1|1|1|1|1|ready
+valid-nested|1|1|1|1|1|1|1|ready

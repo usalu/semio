@@ -1,0 +1,11 @@
+{
+  "wrap": true,
+  "en": {
+    "previous": "Undo",
+    "next": "Redo"
+  },
+  "de": {
+    "previous": "Rückgängig",
+    "next": "Wiederholen"
+  }
+}

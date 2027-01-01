@@ -1,11 +1,11 @@
 import {copyFileSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {example, panel, shows, text, until, type Context, type Scenario} from "../lib.ts";
-import {command, download, energyModel, fresh, language, openFile} from "../files.ts";
-import {control, host, pick} from "../model.ts";
+import {example, INSPECTOR, panel, shows, text, until, type Context, type Scenario} from "../lib.ts";
+import {choose, command, download, energyModel, fresh, language, openFile} from "../files.ts";
+import {control, counts, deselect, families, host, pick, redo, reveal, undo} from "../model.ts";
 import fixture from "../gbxml-opening-observation.json" with {type: "json"};
 import {withOmittedEpjsonDoor, withOmittedIdfDoor, type EnergyPlusOpening} from "../energyplus-opening-fixture.ts";
-import {openingReceipt, observedDoorPreview, retainsImportedDoor, sameImportedDoor, withOmittedGbxmlOpening} from "../gbxml-opening-observation.ts";
+import {openingReceipt, observedDoorPreview, retainsImportedDoor, sameImportedDoor, withConvertedGbxmlDoor, withOmittedGbxmlOpening, type ConvertedGbxmlDoor} from "../gbxml-opening-observation.ts";
 
 const openingAlert = (context: Context) => context.page.locator(`[data-semio-transient-notice][data-notice-code="${fixture.noticeCode}"]`).last();
 const doorInWorld = async (context: Context, selected = false): Promise<string | null> => {
@@ -23,22 +23,107 @@ async function clearOpeningAlert(context: Context): Promise<void> {
   await alert.waitFor({state: "hidden", timeout: 5000});
 }
 
-const receivedOpenings = (context: Context, locale: "en" | "de", omitted?: string) => until(async () => {
+const receivedOpenings = (context: Context, locale: "en" | "de", omitted?: string, converted?: string) => until(async () => {
   const alert = openingAlert(context);
   if (!await alert.isVisible()) return false;
   const message = await alert.innerText({timeout: 1000});
-  return openingReceipt(message, locale, Number(omitted !== undefined)) && (!omitted || message.includes(omitted));
+  return openingReceipt(message, locale, Number(omitted !== undefined), Number(converted !== undefined)) &&
+    (!omitted || message.includes(omitted)) && (!converted || message.includes(converted));
 }, 20_000, 100);
 const tree = async (context: Context) => (await panel(context, "artifact")).map(row => row.text).join(" | ");
 const holds = async (context: Context, names: string[]) => Boolean(await until(async () => {const rows = await tree(context); return names.every(name => rows.includes(name));}, 60_000, 500));
 
+type Infiltration = {id: number; method: string; flow_per_exterior_area_m3_s_m2: number};
+
+const savedInfiltrations = async (context: Context): Promise<Infiltration[] | null> => {
+  const file = await download(context, () => command(context, "export-model", [{id: "format", label: /^(File format|Dateiformat)$/u, value: "JSON", option: true}]));
+  const flows = file && JSON.parse(file.text)?.model?.infiltrations;
+  return Array.isArray(flows) ? flows : null;
+};
+
+/** 🧱 Changes the basis and rate of the all-exterior row using its real inspector and history. */
+async function editWallInfiltration(context: Context, locale: "en" | "de", flow: Infiltration): Promise<void> {
+  const labels = locale === "en"
+    ? {units: /^SI \(metric\)$/u, area: "Per exterior area", wall: "Per exterior wall area", rate: "Flow per exterior wall area"}
+    : {units: /^SI \(metrisch\)$/u, area: "Je Außenfläche", wall: "Je Außenwandfläche", rate: "Volumenstrom je Außenwandfläche"};
+  const method = '[id$="/'+INSPECTOR+'.load.method.select"]';
+  const units = '[id$="/'+INSPECTOR+'.results.units.select"]';
+  const rate = "load.flowPerExteriorAreaM3SM2";
+  const family = families().find(row => row.family === "infiltrations");
+  if (!context.check(`${locale}: infiltration editor is available`, family)) return;
+  await deselect(context);
+  if (!context.check(`${locale}: infiltration authoring uses metric units`,
+    await reveal(context, units, INSPECTOR) && await choose(context, units, labels.units))) return;
+  const item = (await counts(context, family!, 2))?.value.find(row => row.key === String(flow.id));
+  if (!context.check(`${locale}: all-exterior infiltration is selectable`, item && await pick(context, item.key, "load.method"))) return;
+
+  const showsMethod = (label: string) => until(async () =>
+    (await control(context, "load.method.select"))?.innerText().then((text: string) => text.trim() === label, () => false), 12_000, 150);
+  const showsPreview = (area: number, storedRate: number) => until(async () => {
+    const expected = [[area, "area"], [area * storedRate * 3600, "flow"]] as const;
+    for (const [value, field] of expected) {
+      const row = await control(context, `infiltration.design.${field}`);
+      const number = String(Number(value.toFixed(9))).replace(".", "[.,]");
+      if (!row || !new RegExp(`(?:^|[^\\d])${number}(?![\\d.,])`, "u").test(await row.innerText())) return false;
+    }
+    return true;
+  }, 12_000, 150);
+  const walls = 2 * (8 + 6) * 2.7;
+  const allExterior = walls + 2 * 8 * 6;
+  if (!context.check(`${locale}: inspector reads the imported all-exterior basis`,
+    await showsMethod(labels.area) && await showsPreview(allExterior, flow.flow_per_exterior_area_m3_s_m2))) return;
+  if (!context.check(`${locale}: inspector authors the wall-only basis`,
+    await choose(context, method, new RegExp(`^${labels.wall}$`, "u")) && await showsMethod(labels.wall) &&
+    await showsPreview(walls, flow.flow_per_exterior_area_m3_s_m2))) return;
+  await undo(context);
+  if (!context.check(`${locale}: undo restores the all-exterior airflow basis`, await showsMethod(labels.area))) return;
+  await redo(context);
+  if (!context.check(`${locale}: redo restores the wall-only airflow basis`, await showsMethod(labels.wall))) return;
+
+  const rateRow = await control(context, rate);
+  const input = await control(context, `${rate}.input`);
+  if (!context.check(`${locale}: wall airflow field retains the rate with its localized units`,
+    rateRow && input && (await rateRow.innerText()).includes(`${labels.rate} (m³/(s·m²))`)
+      && Number(await input.inputValue()) === flow.flow_per_exterior_area_m3_s_m2)) return;
+  const step = Number(await input.getAttribute("step"));
+  if (!context.check(`${locale}: wall airflow field supports small adjustments`, step > 0 && step <= 0.0001, String(step))) return;
+  const authoredRate = 0.00024;
+  await input.fill(String(authoredRate));
+  await input.press("Tab");
+  const showsRate = (expected: number) => until(async () => {
+    const current = await control(context, `${rate}.input`);
+    return current && Number(await current.inputValue()) === expected;
+  }, 12_000, 150);
+  await undo(context);
+  if (!context.check(`${locale}: undo restores the prior wall airflow rate`, await showsRate(flow.flow_per_exterior_area_m3_s_m2))) return;
+  await redo(context);
+  if (!context.check(`${locale}: redo restores the precise wall airflow rate`,
+    await showsRate(authoredRate) && await showsPreview(walls, authoredRate))) return;
+
+  const flows = await savedInfiltrations(context);
+  context.check(`${locale}: native JSON saves the authored wall-only airflow and precise rate`, flows?.length === 2 &&
+    flows.some(row => row.id === flow.id && row.method === "PerExteriorWallArea" && row.flow_per_exterior_area_m3_s_m2 === authoredRate) &&
+    flows.some(row => row.id !== flow.id && row.method === "PerExteriorWallArea" && row.flow_per_exterior_area_m3_s_m2 === flow.flow_per_exterior_area_m3_s_m2));
+}
+
 /** 🔂️ Opens one fixture and checks the content it must bring. */
-async function opens(context: Context, label: string, path: string, names: string[], notice: boolean): Promise<void> {
+async function opens(context: Context, label: string, path: string, names: string[], notice: boolean, measure?: string): Promise<void> {
   if (notice) await clearOpeningAlert(context);
+  const before = measure ? await tree(context) : "";
+  const start = performance.now();
   const refused = await openFile(context, path);
   context.check(`${label} accepted by the file dialog`, !refused, refused ?? "");
-  if (notice) context.check(`${label} notice`, await receivedOpenings(context, "en"));
-  context.check(`${label} opens`, await holds(context, names), (await tree(context)).slice(0, 250));
+  const [opened, received] = await Promise.all([
+    holds(context, names).then(visible => {
+      if (measure && !refused && visible && names.some(name => !before.includes(name))) {
+        context.measure(measure, performance.now() - start, "ms");
+      }
+      return visible;
+    }),
+    notice ? receivedOpenings(context, "en") : null,
+  ]);
+  if (notice) context.check(`${label} notice`, received);
+  context.check(`${label} opens`, opened, (await tree(context)).slice(0, 250));
   await context.shot(label);
 }
 
@@ -51,7 +136,7 @@ export const scenario: Scenario = {id: "import", title: "Open Energy JSON, epJSO
   writeFileSync(foreign, '<?xml version="1.0" encoding="UTF-8"?>\n<catalog><book id="1"><title>Not a building</title></book></catalog>\n');
 
   await opens(context, "epJSON", epjson, ["South Wall", "Roof", "South Window West"], false);
-  await opens(context, "IDF", idf, ["ZONE ONE", "Zn001:Wall001"], false);
+  await opens(context, "IDF", idf, ["ZONE ONE", "Zn001:Wall001"], false, "IDF import to visible");
   const nativeModel = JSON.parse(readFileSync(energyModel("tests", "fixtures", "bestest-600", "model.json"), "utf8"));
   for (const [label, file, prefix, zone] of [
     ["native Energy JSON", "native-energy-model.json", "", "Native JSON import zone"],
@@ -62,9 +147,10 @@ export const scenario: Scenario = {id: "import", title: "Open Energy JSON, epJSO
     writeFileSync(path, prefix + JSON.stringify({
       schema: "energy.model", model: nativeModel, referencedModel: null, weatherLink: null, portableWeather: null,
     }));
-    await opens(context, label, path, [zone, "South Wall", "South Window West"], false);
+    await opens(context, label, path, [zone, "South Wall", "South Window West"], false,
+      prefix === "" ? "native Energy JSON import to visible" : undefined);
   }
-  await opens(context, "gbXML", gbxml, ["a-south", "South window"], true);
+  await opens(context, "gbXML", gbxml, ["a-south", "South window"], true, "gbXML import to visible");
   await opens(context, "gbXML saved as xml", imperial, ["a-south", "South window"], true);
   const qualified = join(context.out, "qualified-two-rooms.gbxml");
   const originalXml = readFileSync(imperial, "utf8");
@@ -138,7 +224,7 @@ export const scenario: Scenario = {id: "import", title: "Open Energy JSON, epJSO
     labels: Record<string, Record<"en" | "de", string>>;
     cases: {id: string; text: string; code: string}[];
   };
-  const jsonRefusals = ["duplicate fields", "incomplete model", "foreign array"].map(id => {
+  const jsonRefusals = ["duplicate fields", "incomplete model", "foreign array", "foreign object"].map(id => {
     const row = jsonLaw.cases.find(item => item.id === id);
     if (!row) throw Error("Missing JSON refusal fixture " + id);
     const path = join(context.out, "json-" + id.replaceAll(" ", "-") + ".json");
@@ -151,12 +237,45 @@ export const scenario: Scenario = {id: "import", title: "Open Energy JSON, epJSO
   writeFileSync(malformedPath, malformed.xml);
   const malformedAlert = context.page.locator(`[data-semio-transient-notice][data-notice-code="${malformedCode}"]`);
   const omittedOpening = join(context.out, "gbxml-omitted-opening.gbxml");
-  writeFileSync(omittedOpening, withOmittedGbxmlOpening(originalXml));
-  const energyPlus = JSON.parse(readFileSync(energyModel("editor", "tests", "natural-file-law", "opening-receipt.json"), "utf8")).energyPlus as EnergyPlusOpening;
+  const {energyPlus, convertedDoor} = JSON.parse(readFileSync(energyModel("editor", "tests", "natural-file-law", "opening-receipt.json"), "utf8")) as {
+    energyPlus: EnergyPlusOpening; convertedDoor: ConvertedGbxmlDoor;
+  };
+  writeFileSync(omittedOpening, withOmittedGbxmlOpening(withConvertedGbxmlDoor(originalXml, convertedDoor)));
   const omittedEpjson = join(context.out, "epjson-omitted-opening.epjson");
   const omittedIdf = join(context.out, "idf-omitted-opening.idf");
   writeFileSync(omittedEpjson, withOmittedEpjsonDoor(readFileSync(epjson, "utf8"), energyPlus));
   writeFileSync(omittedIdf, withOmittedIdfDoor(readFileSync(idf, "utf8"), energyPlus));
+  const airflowLaw = JSON.parse(readFileSync(energyModel("editor", "tests", "natural-file-law", "airflow-receipt.json"), "utf8")) as {
+    infiltrationKind: string;
+    baselineName: string;
+    wallName: string;
+    wallAcceptedName: string;
+    wallSpace: string;
+    allName: string;
+    invalidName: string;
+    invalidRate: number;
+    wallMethod: string;
+    allMethod: string;
+    rate: number;
+    reason: Record<"en" | "de", string>;
+    invalidReason: Record<"en" | "de", string>;
+  };
+  const airflowPath = join(context.out, "airflow-bases.epjson");
+  const airflowInput = JSON.parse(readFileSync(epjson, "utf8"));
+  const baselineAirflow = airflowInput[airflowLaw.infiltrationKind][airflowLaw.baselineName];
+  const airflowObject = (method: string) => ({
+    ...baselineAirflow, design_flow_rate_calculation_method: method,
+    flow_rate_per_exterior_surface_area: airflowLaw.rate,
+  });
+  airflowInput[airflowLaw.infiltrationKind] = {
+    [airflowLaw.wallName]: {...airflowObject(airflowLaw.wallMethod), zone_or_zonelist_or_space_or_spacelist_name: airflowLaw.wallSpace},
+    [airflowLaw.wallAcceptedName]: airflowObject(airflowLaw.wallMethod),
+    [airflowLaw.allName]: airflowObject(airflowLaw.allMethod),
+    [airflowLaw.invalidName]: {...airflowObject(airflowLaw.allMethod), flow_rate_per_exterior_surface_area: airflowLaw.invalidRate},
+  };
+  airflowInput.Space = {...airflowInput.Space, [airflowLaw.wallSpace]: {zone_name: baselineAirflow.zone_or_zonelist_or_space_or_spacelist_name}};
+  writeFileSync(airflowPath, JSON.stringify(airflowInput));
+  const airflowAlert = context.page.locator('[data-semio-transient-notice][data-notice-code="energy.import.report"], [data-semio-transient-notice][data-notice-code="energy.import.openings"]').filter({hasText: airflowLaw.wallName}).last();
   for (const locale of ["en", "de"] as const) {
     if (!await language(context, locale) ||
         !await until(async () => await context.page.locator("html").getAttribute("lang") === locale, 10_000, 250)) {
@@ -173,16 +292,35 @@ export const scenario: Scenario = {id: "import", title: "Open Energy JSON, epJSO
       context.check(`${locale}: ${format} keeps supported geometry after skipping a door`,
         await holds(context, [...retained]) && !(await tree(context)).includes(energyPlus.omittedName));
     }
+    if (await airflowAlert.isVisible()) await airflowAlert.getByRole("button").last().click({timeout: 5000});
+    await airflowAlert.waitFor({state: "hidden", timeout: 5000});
+    const airflowRefusal = await openFile(context, airflowPath);
+    const airflowWarning = airflowAlert.filter({hasText: airflowLaw.reason[locale]}).filter({hasText: airflowLaw.wallMethod});
+    const airflowReceived = !airflowRefusal && await airflowWarning.waitFor({state: "visible", timeout: 20_000}).then(() => true, () => false);
+    const wallOmitted = context.check(`${locale}: space-targeted wall-only infiltration warns that it was skipped`, airflowReceived);
+    const invalidWarning = airflowAlert.filter({hasText: airflowLaw.invalidName}).filter({hasText: airflowLaw.invalidReason[locale]});
+    const invalidOmitted = context.check(`${locale}: negative infiltration warns that it was skipped`,
+      !airflowRefusal && await invalidWarning.waitFor({state: "visible", timeout: 20_000}).then(() => true, () => false));
+    if (wallOmitted && invalidOmitted &&
+        context.check(`${locale}: supported geometry still opens with the airflow warning`, await holds(context, ["South Wall", "South Window West"]))) {
+      const flows = await savedInfiltrations(context);
+      const all = flows?.find(flow => flow.method === "PerExteriorArea");
+      if (context.check(`${locale}: model keeps exactly the supported wall and exterior-area airflows`,
+        flows?.length === 2 && all?.flow_per_exterior_area_m3_s_m2 === airflowLaw.rate &&
+          flows.some(flow => flow.method === "PerExteriorWallArea" && flow.flow_per_exterior_area_m3_s_m2 === airflowLaw.rate)) && all) {
+        await editWallInfiltration(context, locale, all);
+      }
+    }
     await clearOpeningAlert(context);
     const omissionRefusal = await openFile(context, omittedOpening);
-    context.check(`${locale}: gbXML names and counts the skipped opening`,
-      !omissionRefusal && await receivedOpenings(context, locale, fixture.omittedOpening.name));
+    context.check(`${locale}: gbXML names and counts the skipped opening and converted glazed door`,
+      !omissionRefusal && await receivedOpenings(context, locale, fixture.omittedOpening.name, convertedDoor.name));
     context.check(`${locale}: gbXML keeps supported openings after skipping an opening`,
-      await holds(context, ["a-south", "South window"]) &&
+      await holds(context, ["a-south", convertedDoor.name]) &&
       !!await until(() => doorInWorld(context), 30_000, 250) && !(await tree(context)).includes(fixture.omittedOpening.name));
     if (await malformedAlert.isVisible()) await malformedAlert.getByRole("button").last().click({timeout: 5000});
     await malformedAlert.waitFor({state: "hidden", timeout: 5000});
-    if (!await holds(context, ["a-south", "South window"])) throw Error("The authored gbXML model is missing before the refusal check");
+    if (!await holds(context, ["a-south", convertedDoor.name])) throw Error("The authored gbXML model is missing before the refusal check");
     const model = await tree(context);
     const refusal = await openFile(context, malformedPath);
     context.check(`${locale}: malformed gbXML accepted by the file dialog`, !refusal, refusal ?? "");

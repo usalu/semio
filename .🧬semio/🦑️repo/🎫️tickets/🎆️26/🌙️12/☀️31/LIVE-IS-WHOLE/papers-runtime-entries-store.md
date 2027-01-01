@@ -852,3 +852,15 @@ Test to write first, the record being plain data in `SEMIO_SCRIPT_CAPABILITIES`,
 2. New caller, old reader: `new-record` against `old-schema`. Expected by the closed schema: refused.
 3. Process level for 1: spawn `🛠️preparation/📜️script.ts` with `old-record` in the environment; exit not 0, the message on stderr, the store directory unchanged.
 4. What it has to settle: whether any issuer outlives a landing (held `repo exec`, the Nx daemon, resident services, the promoted `repo` beside the source). If one does, the field cannot become required in one step.
+
+
+## Does a private repository accept a store below its own root, also when retired? Yes (by reading, not run)
+
+Paths below `📚️library/` unless they start with `🔨️modules/`.
+
+- Making and checking: `🧪️testing/🧫️private-repository/📥️invocation/🟦️.ts:36-43` asks for a root below a scratch parent, its own short root, and partitions, control and lease directories inside it. No list of allowed names, no owner or link check below the root.
+- Root capability: `🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/🟦️.ts:35-45` judges the root's place only.
+- Retirement: `🧪️testing/🧫️private-repository/🪦️retirement/🟦️.ts:29-31` retires the budget partitions (`.cache/b/*`, which do not hold `.🧬semio/🦑️repo/⚡️cache/implementation`), `:34` removes the root recursively with `force`. A held store lease is a plain file and goes with it; `release()` afterwards is `rmSync(..,{force:true})` (`🏗️build/🏛️sealed/🌳️state/🟦️.ts`, `leaseContentsV1`), so a missing file is no error. `contents/.tmp` is emptied by the rename in `put` and goes with the root; read-only contents need only a writable parent on POSIX. Windows not judged by a run.
+- The retiring invocation now publishes into the root it removes; the removal is the last step of its body, so no later load reads from that store.
+- No suite closes an owned workspace itself, and a second `close()` (the helper's `afterAll`) would fail on the missing root. The new case therefore checks in a file-level `afterAll` registered after the helper's; that order holds when the file runs alone.
+- New sum: `53fddd7b383295da4e53311f6f6af67d02bd33632dd56ce3475899dc832be57a` (only `🗄️store-root/🟦️.ts` changed).

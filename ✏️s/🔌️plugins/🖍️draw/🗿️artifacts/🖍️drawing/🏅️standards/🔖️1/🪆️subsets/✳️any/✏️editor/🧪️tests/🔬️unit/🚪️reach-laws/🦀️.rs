@@ -651,7 +651,7 @@ fn inspector_json(document: &DrawingSnapshot, ids: &[String], settings: &[String
             };
             let windows = semio_plugin::TreeWindows::for_body(&view, body);
             let tree = match body {
-                DRAWING_PLAY_BODY_PROPERTIES => properties::render_with_preview(document, ids, &[], settings, None, &Default::default(), labels, &windows),
+                DRAWING_PLAY_BODY_PROPERTIES => properties::render_with_preview(document, ids, &[], settings, None, &Default::default(), None, labels, &windows),
                 DRAWING_PLAY_BODY_LAYERS => layers::render(document, labels, &windows, settings.iter().find_map(|setting| setting.strip_prefix(layers::FIND)).unwrap_or_default()),
                 _ => catalogue::render(document, labels, &windows),
             };

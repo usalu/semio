@@ -1,0 +1,7 @@
+# Fleet readiness refresh — 2026-12-31
+
+At approximately 19:59 UTC, `repo fleet why-not-ready m22` reports g1-m22 ready but degraded. Native background retry still fails frozen release Cargo preflight with `process.source.unresolved-module` for module `peaks` in `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🦀️.rs`; reference 766da556. Thus the current retry has not demonstrated recovery. Worker detail reports 12 attempts, ready, sealed serving and an empty capabilities-withheld list. Host telemetry reports idle execution with headroom, about 7,038 MB available at that sample; this is not proof the requested optimized Raster workload fits or that its exact operation is eligible.
+
+As one other candidate, g1-m12 appeared free in host telemetry (approximately 7,821 MB available), but `repo fleet why-not-ready m12` reports current setup readiness unverified because its readiness loop is not running and the readiness record is approximately 13,743 minutes old. Worker detail lists native degradation and withheld tools, cargo and run. It is not a verified eligible Raster worker.
+
+`repo fleet --help` documents signed declared operations with `fleet run --on` and filters for platform, capability, headroom and memory. It does not by itself establish that the exact held Raster release build is a declared operation or that its required source and artifact custody are transferable. The observed empty withheld list is not proof of those prerequisites. No fleet action or remote build was launched.

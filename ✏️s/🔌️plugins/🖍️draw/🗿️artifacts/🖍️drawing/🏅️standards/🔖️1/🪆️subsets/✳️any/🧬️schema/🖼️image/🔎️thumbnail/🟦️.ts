@@ -31,14 +31,16 @@ export function thumbnail(width: number, height: number, edge: number, sample: S
   if (!size || !Number.isSafeInteger(width * height)) return null;
   const [columns, rows] = size;
   const pixels = new Uint8Array(columns * rows * 4);
+  const columnSamples = Array.from({ length: columns }, (_, column) => span(column, width, columns));
   let at = 0;
   for (let row = 0; row < rows; row += 1) {
-    for (let column = 0; column < columns; column += 1) {
+    const rowSamples = span(row, height, rows);
+    for (const samples of columnSamples) {
       const sums = [0, 0, 0];
       let alpha = 0;
       let count = 0;
-      for (const y of span(row, height, rows)) {
-        for (const x of span(column, width, columns)) {
+      for (const y of rowSamples) {
+        for (const x of samples) {
           const pixel = sample(y * width + x);
           for (let channel = 0; channel < 3; channel += 1) sums[channel]! += pixel[channel]! * pixel[3];
           alpha += pixel[3];

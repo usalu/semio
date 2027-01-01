@@ -42,9 +42,6 @@ head_path, head, model, receipt = models[0]
 module = browser / "modules" / "🖨️raster"
 require(receipt["profile"] == "release" and receipt["target"] == "wasm32-wasip2", "Raster component is not a browser release")
 
-authored = held / "🌎️hub/🧩️compositions/🖨️raster/🧩️component"
-for name in ("🔣️.json", "🛂️.descriptor.semio"):
-    require((authored / name).read_bytes() == (model / name).read_bytes(), f"Canonical descriptor differs: {name}")
 require(receipt["semanticDescriptorSha256"] == sha(model / "🛂️.descriptor.semio"), "Raster model descriptor digest differs")
 require((model / "📦️component.wasm").stat().st_size == receipt["wasmBytes"], "Raster component Wasm length differs")
 require(sha(model / "📦️component.wasm") == receipt["wasmSha256"], "Raster component Wasm digest differs")
@@ -53,6 +50,11 @@ roster = load(model / "🧾️sources.json")
 require(roster["sourceTreeDigest"] == receipt["sourceTreeDigest"], "Raster source roster and receipt differ")
 recorded = dict(roster["rows"])
 require(recorded and len(recorded) == len(roster["rows"]), "Raster source roster is empty or has duplicate paths")
+
+published = Path("🌎️hub/🧩️compositions/🖨️raster/🧩️component")
+descriptor_names = ("🔣️.json", "🛂️.descriptor.semio")
+for name in descriptor_names:
+    require((published / name).as_posix() not in recorded, f"A generated Raster descriptor is a compiler input: {name}")
 with (held / ".snapshot.rows").open(encoding="utf-8") as entries:
     matching = {}
     for entry in entries:
@@ -64,6 +66,8 @@ mismatch = [
     if (path in matching if digest is None else matching.get(path) != ("f", digest))
 ]
 require(not mismatch, f"{len(mismatch)} source rows differ: {mismatch[:10]}")
+for name in descriptor_names:
+    require((published / name).read_bytes() == (model / name).read_bytes(), f"Published Raster descriptor differs: {name}")
 require(load(head_path) == head, "Raster model changed during verification")
 if not model_only:
     require(receipt == load(module / "🧾️receipt.json"), "Raster module and model receipts differ")

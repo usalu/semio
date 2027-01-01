@@ -173,6 +173,18 @@ impl BoardPropertyAudit {
                     self.add_bytes(value.len());
                     self.completed = Some(semio_framework_graph_manifest::PropertyValue::String(value));
                 }
+                semio_framework_graph_manifest::PropertyValue::Integer(value) => {
+                    self.add_bytes(value.len());
+                    self.completed = Some(semio_framework_graph_manifest::PropertyValue::Integer(value));
+                }
+                semio_framework_graph_manifest::PropertyValue::Ref(value) => {
+                    self.add_bytes(value.len());
+                    self.completed = Some(semio_framework_graph_manifest::PropertyValue::Ref(value));
+                }
+                semio_framework_graph_manifest::PropertyValue::Bytes(value) => {
+                    self.add_bytes(value.len());
+                    self.completed = Some(semio_framework_graph_manifest::PropertyValue::Bytes(value));
+                }
                 scalar => self.completed = Some(scalar),
             }
             return false;

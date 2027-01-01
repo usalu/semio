@@ -1,0 +1,42 @@
+{
+  "size": 511,
+  "maximumFragment": 256,
+  "events": [
+    {
+      "action": "deny_prepare",
+      "offset": 0
+    },
+    {
+      "action": "prepare",
+      "offset": 0
+    },
+    {
+      "action": "cancel",
+      "offset": 0
+    },
+    {
+      "action": "prepare",
+      "offset": 0
+    },
+    {
+      "action": "deny_commit",
+      "offset": 0
+    },
+    {
+      "action": "foreign_commit",
+      "offset": 0
+    },
+    {
+      "action": "commit",
+      "offset": 256
+    },
+    {
+      "action": "prepare",
+      "offset": 256
+    },
+    {
+      "action": "commit",
+      "offset": 511
+    }
+  ]
+}

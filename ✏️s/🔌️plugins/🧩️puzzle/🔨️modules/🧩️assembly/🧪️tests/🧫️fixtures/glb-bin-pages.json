@@ -1,0 +1,62 @@
+{
+  "binOffset": 104,
+  "binLength": 20,
+  "cases": [
+    {
+      "start": 104,
+      "length": 4,
+      "width": 8,
+      "pageStart": 104,
+      "pageEnd": 112,
+      "prefix": 4
+    },
+    {
+      "start": 111,
+      "length": 4,
+      "width": 8,
+      "pageStart": 104,
+      "pageEnd": 112,
+      "prefix": 1
+    },
+    {
+      "start": 112,
+      "length": 3,
+      "width": 8,
+      "pageStart": 112,
+      "pageEnd": 120,
+      "prefix": 3
+    },
+    {
+      "start": 121,
+      "length": 3,
+      "width": 8,
+      "pageStart": 120,
+      "pageEnd": 124,
+      "prefix": 3
+    },
+    {
+      "start": 103,
+      "length": 2,
+      "width": 8,
+      "pageStart": null
+    },
+    {
+      "start": 123,
+      "length": 2,
+      "width": 8,
+      "pageStart": null
+    },
+    {
+      "start": 112,
+      "length": 0,
+      "width": 8,
+      "pageStart": null
+    },
+    {
+      "start": 112,
+      "length": 1,
+      "width": 0,
+      "pageStart": null
+    }
+  ]
+}

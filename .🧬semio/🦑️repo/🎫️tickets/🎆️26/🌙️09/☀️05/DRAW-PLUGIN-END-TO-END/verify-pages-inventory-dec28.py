@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 import json
 import os
 import re
+import stat
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 
@@ -30,7 +31,15 @@ def selected_draw_cores(receipt: dict, base: str) -> dict:
     selected = {}
     for item in optimized:
         name, result = item["core"], item["observation"]
-        inputs, files = result["key"]["inputs"], result["files"]
+        key = result["key"]
+        tools = key.get("tools")
+        if (
+            not isinstance(tools, dict) or tools.keys() != {"wasm-opt", "binary", "args"}
+            or any(not isinstance(tools[field], str) or not tools[field] for field in ("wasm-opt", "args"))
+            or not isinstance(tools["binary"], str) or not re.fullmatch(r"[a-f0-9]{64}", tools["binary"])
+        ):
+            raise ValueError(f"Invalid Draw optimization tool identity: {name}")
+        inputs, files = key["inputs"], result["files"]
         if name in selected or name not in original or inputs.get("core") != original[name]["sha256"]:
             raise ValueError(f"Invalid Draw optimization input: {name}")
         if len(files) != 1 or files[0]["path"] != "core.wasm":
@@ -66,28 +75,31 @@ def verify_draw_sources(sources: dict, workspace: Path | None, required: tuple[s
     checked = 0
     if workspace is not None:
         workspace = workspace.resolve()
-        prefix = "✏️s/🔌️plugins/🖍️draw/"
-        selected = {name for name in recorded if name.startswith(prefix)} | set(required)
         for name in required:
             if recorded.get(name) is None:
                 raise ValueError(f"Required source is absent from the issued Draw source roster: {name}")
-        if not selected:
-            raise ValueError("No Draw source files were recorded for the workspace check")
         mismatched = []
-        for name in sorted(selected):
+        for name, digest in recorded.items():
             source = workspace / name
-            if not source.resolve().is_relative_to(workspace) or source.is_symlink() or source.is_dir():
-                raise ValueError(f"Unprovable workspace input for the issued Draw source: {name}")
-            actual = None
-            if source.is_file():
+            try:
+                if not source.resolve().is_relative_to(workspace):
+                    raise ValueError(f"Issued Draw source resolves outside the workspace: {name}")
+                mode = source.lstat().st_mode
+            except FileNotFoundError:
+                actual = None
+            except (OSError, RuntimeError) as error:
+                raise ValueError(f"Unprovable workspace input for the issued Draw source: {name}") from error
+            else:
+                if not stat.S_ISREG(mode):
+                    raise ValueError(f"Unprovable workspace input for the issued Draw source: {name}")
                 with source.open("rb") as stream:
                     actual = hashlib.file_digest(stream, "sha256").hexdigest()
-            if actual != recorded[name]:
+            if actual != digest:
                 mismatched.append(name)
         if mismatched:
             detail = "\n".join(mismatched[:12])
             raise ValueError(f"Issued Draw source does not match the current workspace ({len(mismatched)} paths):\n{detail}")
-        checked = len(selected)
+        checked = len(recorded)
     return {"sourceTreeDigest": tree, "recorded": len(recorded), "checked": checked}
 
 
@@ -215,8 +227,14 @@ class LaunchPage(HTMLParser):
         self.startup_styles = []
         self.bases = []
         self.robots = []
+        self.template_depth = 0
 
     def handle_starttag(self, tag, attrs):
+        if tag == "template":
+            self.template_depth += 1
+            return
+        if self.template_depth:
+            return
         attributes = dict(attrs)
         if tag == "base":
             self.bases.append(attributes.get("href"))
@@ -233,6 +251,10 @@ class LaunchPage(HTMLParser):
                 self.startup_styles.append(href)
         if tag == "meta" and (property_name := attributes.get("property")):
             self.previews.setdefault(property_name, []).append(attributes.get("content"))
+
+    def handle_endtag(self, tag):
+        if tag == "template" and self.template_depth:
+            self.template_depth -= 1
 
 
 def read_launch_page(path: Path) -> LaunchPage:
@@ -328,8 +350,9 @@ def verify_vite_runtime(root: Path, vite_dist: Path, paths: dict, entry: str) ->
     return {"entry": entry, "assets": len(issued_assets), "receiptSha256": hashlib.sha256(raw).hexdigest()}
 
 
-def witness_rows(rows: object, description: str) -> dict:
-    maximum = 4096 if description == "inputs" else 2048
+def witness_rows(rows: object, description: str, *, maximum: int | None = None, ordered: bool = True) -> dict:
+    if maximum is None:
+        maximum = 4096 if description == "inputs" else 2048
     if not isinstance(rows, list) or not 1 <= len(rows) <= maximum:
         raise ValueError(f"Missing Vite source witness {description}")
     admitted = {}
@@ -345,7 +368,7 @@ def witness_rows(rows: object, description: str) -> dict:
         ):
             raise ValueError(f"Invalid Vite source witness {description}: {name}")
         admitted[name] = row
-    if list(admitted) != sorted(admitted, key=str.encode):
+    if ordered and list(admitted) != sorted(admitted, key=str.encode):
         raise ValueError(f"Unordered Vite source witness {description}")
     return admitted
 
@@ -358,6 +381,104 @@ def matches_witness(root: Path, name: str, row: dict) -> bool:
         return False
     with file.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest() == row["sha256"]
+
+
+def verify_producer(workspace: Path, vite_dist: Path, producer: dict, owner: str, required: set[str]) -> dict:
+    run_id = producer.get("id")
+    if not isinstance(run_id, str) or not re.fullmatch(r"[0-9]{8}T[0-9]{9}Z-[0-9]+-[a-z0-9]+", run_id):
+        raise ValueError("Invalid pinned Vite producer run ID")
+    workspace = workspace.resolve()
+    run = workspace / ".cache" / "f" / "runs" / run_id
+    receipt, log = run / "run.json", run / "output.log"
+    if not run.resolve().is_relative_to(workspace) or any(file.is_symlink() or not file.is_file() for file in (receipt, log)):
+        raise ValueError("The pinned Vite producer run receipt is unavailable")
+    outcome = json.loads(receipt.read_bytes())
+    if not isinstance(outcome, dict) or type(outcome.get("version")) is not int or type(outcome.get("exitCode")) is not int or (
+        outcome.get("version"), outcome.get("id"), outcome.get("command"), outcome.get("state"), outcome.get("exitCode"),
+    ) != (1, run_id, producer.get("command"), "finished", 0):
+        raise ValueError("The pinned Vite producer did not finish its expected command successfully")
+
+    record = None
+    with log.open("rb") as stream:
+        limit = 8_388_608
+        while raw := stream.readline(limit + 1):
+            if len(raw) > limit:
+                raise ValueError("The pinned Vite producer output contains an oversized record")
+            if not raw.lstrip().startswith(b'{"browserArtifact":'):
+                continue
+            if record is not None:
+                raise ValueError("The pinned Vite producer published more than one artifact record")
+            record = json.loads(raw)
+    artifact = record.get("browserArtifact") if isinstance(record, dict) and set(record) == {"browserArtifact"} else None
+    if not isinstance(artifact, dict) or set(artifact) != {"version", "path", "owner", "files"} or type(artifact["version"]) is not int or (
+        artifact["version"], artifact["owner"],
+    ) != (1, owner):
+        raise ValueError("The pinned producer did not publish its Draw artifact record")
+    path = artifact["path"]
+    if not isinstance(path, str) or not Path(path).is_absolute() or Path(path).resolve() != vite_dist.resolve():
+        raise ValueError("The pinned Vite producer published a different output directory")
+    if vite_dist.is_symlink() or not vite_dist.is_dir():
+        raise ValueError("The pinned Vite output is not a regular directory")
+    directory = vite_dist.resolve()
+    rows = witness_rows(artifact["files"], "producer files", maximum=8192, ordered=False)
+    if not required.issubset(rows):
+        raise ValueError("The pinned Vite artifact record omits required distribution files")
+    remaining = set(rows)
+    for base, directories, files in os.walk(directory, followlinks=False):
+        root = Path(base)
+        if any((root / name).is_symlink() for name in directories):
+            raise ValueError("The pinned Vite distribution contains a symlink directory")
+        for file in files:
+            name = (root / file).relative_to(directory).as_posix()
+            if name not in remaining or not matches_witness(directory, name, rows[name]):
+                raise ValueError(f"Vite file differs from the pinned producer generation: {name}")
+            remaining.remove(name)
+    if remaining:
+        raise ValueError(f"The pinned Vite producer generation is missing a file: {min(remaining)}")
+    return rows
+
+
+NATIVE_OWNER = "🌎️hub/🧩️compositions/🖍️draw/🧩️component/📦️packages/🦀️rust/Cargo.toml:browser"
+NATIVE_COMMAND = "repo capacity run --memory=1280 -- repo ./📜️script.ts dev browser-describe draw"
+
+
+def verify_vite_producer(workspace: Path, vite_dist: Path, producer: dict) -> dict:
+    return verify_producer(workspace, vite_dist, producer, "os-dev:draw:react", {".semio-artifact.json", ".semio-vite-sources.json", "index.html"})
+
+
+def verify_native_producer(workspace: Path, module: Path, producer: dict) -> dict:
+    if producer.get("command") != NATIVE_COMMAND:
+        raise ValueError("The pinned native producer command is not the official Draw producer")
+    return verify_producer(workspace, module, producer, NATIVE_OWNER, {".semio-artifact.json", "🔣️.json", "🛂️.descriptor.semio", "🧾️receipt.json", "🧾️sources.json", "🧾️transpile.json"})
+
+
+def verify_native_packaged_files(paths: dict, producer: dict, base: str) -> None:
+    prefix = "🔌️plugin-modules/🖍️draw/"
+    binding = base + ".js"
+    for path, row in paths.items():
+        if not path.startswith(prefix):
+            continue
+        name = path.removeprefix(prefix)
+        if name == binding or re.fullmatch(re.escape(base) + r"[.]core[0-9]*(?:-[0-9a-f]{16})?[.]wasm[.]gz[.]bin", name):
+            continue
+        if name not in producer or any(row[key] != producer[name][key] for key in ("bytes", "sha256")):
+            raise ValueError(f"Packaged Draw module differs from the pinned native generation: {name}")
+
+
+def verify_public_assets(workspace: Path, producer: dict, published: dict) -> int:
+    prefix = "🖼️assets/"
+    issued = {name for name in producer if name.startswith(prefix) and not development_file(name)}
+    delivered = {name for name in published if name.startswith(prefix)}
+    if issued != delivered:
+        raise ValueError(f"Packaged public asset inventory differs from the Vite generation: {min(issued ^ delivered)}")
+    modules = workspace.resolve() / "🧰️framework/🔨️modules"
+    for name in sorted(issued):
+        row = producer[name]
+        if any(published[name][key] != row[key] for key in ("bytes", "sha256")):
+            raise ValueError(f"Packaged public asset differs from the Vite generation: {name}")
+        if not matches_witness(modules, name, row):
+            raise ValueError(f"Issued public asset differs from the workspace source: {name}")
+    return len(issued)
 
 
 def verify_startup_styles(root: Path, vite_root: Path, startup: list[str]) -> list[str]:
@@ -395,7 +516,7 @@ def verify_vite_sources(vite_dist: Path, paths: dict, workspace: Path | None, re
         raise ValueError("Invalid Draw Vite source witness")
     inputs = witness_rows(record.get("inputs"), "inputs")
     for name in inputs:
-        if not re.search(r"\.(?:[cm]?[jt]sx?|css|json)$", name) or re.search(r"[:?#]", name) or any(
+        if re.search(r"[:?#]", name) or any(
             part.startswith(".") or part == "node_modules" for part in name.split("/")
         ):
             raise ValueError(f"Invalid authored Vite module: {name}")
@@ -441,13 +562,25 @@ def inspect(
     workspace: Path | None = None,
     required_sources: tuple[str, ...] = (),
     required_vite_sources: tuple[str, ...] = (),
+    vite_producer: dict | None = None,
+    native_producer: dict | None = None,
+    require_producers: bool = False,
 ) -> dict:
+    """🔎 Check release structure; official release entry points require both producer runs."""
     if required_sources and (workspace is None or draw_core is None):
         raise ValueError("Native source verification requires the issued core and a workspace")
     if workspace is not None and draw_core is None and vite_dist is None:
         raise ValueError("Workspace verification requires the issued Draw core or Vite distribution")
     if required_vite_sources and (workspace is None or vite_dist is None):
         raise ValueError("Vite source verification requires the issued frontend and a workspace")
+    if vite_producer is not None and (workspace is None or vite_dist is None):
+        raise ValueError("Vite producer verification requires the issued frontend and a workspace")
+    if native_producer is not None and (workspace is None or draw_core is None):
+        raise ValueError("Native producer verification requires the issued core and a workspace")
+    if require_producers and (not require_release or vite_producer is None or native_producer is None):
+        raise ValueError("A production release requires both pinned producer runs")
+    producer_files = verify_vite_producer(workspace, vite_dist, vite_producer) if vite_producer is not None else None
+    native_files = verify_native_producer(workspace, draw_core.parent, native_producer) if native_producer is not None else None
     manifest_text = (root / "semio-release.json").read_bytes()
     manifest = json.loads(manifest_text)
     assert manifest["schema"] == "semio.release/v1"
@@ -518,8 +651,25 @@ def inspect(
     draw, native_sources, runtime_startup = verify_draw_runtime(
         root, draw_core, paths, wasm, vite_dist=vite_dist, workspace=workspace, required_sources=required_sources, require_start=require_release,
     ) if draw_core is not None else (None, None, None)
+    if native_files is not None:
+        verify_native_packaged_files(paths, native_files, draw_core.name.removesuffix(".core.wasm"))
+        if verify_native_producer(workspace, draw_core.parent, native_producer) != native_files:
+            raise ValueError("The pinned native generation changed during verification")
+        native_sources["producerRun"] = native_producer["id"]
     vite = verify_vite_runtime(root, vite_dist, paths, manifest["entry"]) if vite_dist is not None else None
     vite_sources = verify_vite_sources(vite_dist.resolve(), paths, workspace, required_vite_sources, manifest["entry"]) if vite_dist is not None else None
+    if producer_files is not None:
+        if vite["receiptSha256"] != producer_files[".semio-artifact.json"]["sha256"] or (
+            vite_sources is None or vite_sources["sha256"] != producer_files[".semio-vite-sources.json"]["sha256"]
+        ):
+            raise ValueError("The Vite custody or source witness differs from the pinned producer generation")
+        for name, row in paths.items():
+            if name.startswith("assets/") and (
+                name not in producer_files or any(row[key] != producer_files[name][key] for key in ("bytes", "sha256"))
+            ):
+                raise ValueError(f"Packaged asset differs from the pinned Vite producer generation: {name}")
+        vite["producerRun"] = vite_producer["id"]
+        vite["publicAssetsChecked"] = verify_public_assets(workspace, producer_files, paths)
     if require_release and vite_sources is not None:
         vite_sources["deferredStyles"] = verify_startup_styles(root, vite_dist.resolve(), vite_sources["startup"])
     promotion = root / ".semio-site.json"
@@ -575,17 +725,21 @@ if __name__ == "__main__":
     args = parser.parse_args()
     native_inputs = tuple(args.source_input)
     vite_inputs = tuple(args.vite_source_input)
+    producer = None
+    native_producer = None
     if args.release:
         if args.workspace is None:
             parser.error("A production release preflight requires its workspace")
         policy = json.loads(Path(__file__).with_name("draw-release-required-sources.json").read_bytes())
+        producer = policy["viteProducer"]
+        native_producer = policy["nativeProducer"]
         native_inputs = tuple(dict.fromkeys([*policy["native"], *native_inputs]))
         vite_inputs = tuple(dict.fromkeys([*policy["vite"], *vite_inputs]))
     try:
         report = inspect(
             args.site.resolve(), args.draw_core, require_release=args.release, installed=args.installed,
             vite_dist=args.vite_dist, workspace=args.workspace, required_sources=native_inputs,
-            required_vite_sources=vite_inputs,
+            required_vite_sources=vite_inputs, vite_producer=producer, native_producer=native_producer, require_producers=args.release,
         )
     except ValueError as error:
         parser.error(str(error))

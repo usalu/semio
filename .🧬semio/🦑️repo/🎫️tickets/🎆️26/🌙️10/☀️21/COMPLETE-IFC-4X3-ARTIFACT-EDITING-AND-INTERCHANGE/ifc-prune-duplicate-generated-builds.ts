@@ -22,7 +22,7 @@ for(const entry of candidates){
   const manifestPath=join(auth,".ifc-poc.json");
   if(!(await lstat(manifestPath).catch(()=>undefined))?.isFile())continue;
   const manifest=JSON.parse(await readFile(manifestPath,"utf8"));
-  if(!Array.isArray(manifest.files)||![8,9].includes(manifest.files.length)||
+  if(!Array.isArray(manifest.files)||manifest.files.length<8||manifest.files.length>64||
     !manifest.files.every(row=>typeof row.path==="string"&&/^[a-zA-Z0-9._-]+$/u.test(row.path)&&row.path!=="."&&row.path!==".."&&
       /^[a-f0-9]{64}$/u.test(row.sha256)&&Number.isSafeInteger(row.bytes)&&row.bytes>=0))continue;
   const names=manifest.files.map(row=>row.path).sort();

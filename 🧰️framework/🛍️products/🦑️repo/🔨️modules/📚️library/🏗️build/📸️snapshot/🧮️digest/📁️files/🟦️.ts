@@ -83,24 +83,32 @@ export async function recordedSnapshotHashesV1(snapshot:string,live:string,paths
  return result;
 }
 
+/** 🔌️ Reads owned capture rows and records a completed hash. */
+export type SnapshotHashEntriesV1=Readonly<{get:(path:string)=>readonly [fingerprint:string,hash:string|null]|undefined;setHash:(path:string,hash:string)=>void}>;
+
+/** 🗂️ Adapts the owned in-memory capture entries without copying them. */
+export function snapshotHashEntriesPortV1(entries:Record<string,[string,string|null]>):SnapshotHashEntriesV1{
+ return {get:path=>entries[path],setHash:(path,hash)=>{entries[path]![1]=hash;}};
+}
+
 /** 📁️ Hashes copied regular files in bounded batches and records links without dereferencing their targets. */
-export async function snapshotFillHashesV1(directory:string,liveRoot:string,entries:Record<string,[string,string|null]>,paths:Iterable<string>,signal:AbortSignal=new AbortController().signal,progress?:(settled:number)=>void,environment:NodeJS.ProcessEnv=process.env){
+export async function snapshotFillHashesV1(directory:string,liveRoot:string,entries:SnapshotHashEntriesV1,paths:Iterable<string>,signal:AbortSignal=new AbortController().signal,progress?:(settled:number)=>void,environment:NodeJS.ProcessEnv=process.env){
  signal.throwIfAborted();
  function* regular(){
   for(const path of paths){
    signal.throwIfAborted();
-   const row=entries[path]!;
+   const row=entries.get(path)!;
    if(row[1]!==null)continue;
    const target=snapshotFingerprintLinkV1(row[0]);
    if(!target){yield path;continue;}
-   row[1]=snapshotLinkFingerprintV1(liveRoot,target);
+   entries.setHash(path,snapshotLinkFingerprintV1(liveRoot,target));
    progress?.(1);
   }
  }
  await withSnapshotSourceFileReaderV1(environment,"snapshot:copied-files",reader=>readFiles(directory,regular(),signal,"snapshot:copied-files",reader,(path,file)=>{
   if(file===null)throw refuseBuildV1("failed","snapshot.missing-copied-source",{path:String(path)});
-  const row=entries[path]!;
+  const row=entries.get(path)!;
   if(file.executable!==snapshotFingerprintExecutableV1(row[0]))throw refuseBuildV1("invalid","snapshot.copied-source-execute-permission-differs",{path:String(path)});
-  row[1]=file.sha256;
+  entries.setHash(path,file.sha256);
  },progress));
 }

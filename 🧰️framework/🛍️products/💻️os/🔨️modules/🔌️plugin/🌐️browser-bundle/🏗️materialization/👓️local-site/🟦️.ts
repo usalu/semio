@@ -8,7 +8,7 @@ import {verifySemanticDescriptorPairBytesV1} from "../../../📇️registry/✅�
 import type {StageFileV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
 type Evidence=Readonly<{receipt:Uint8Array;sources:Uint8Array;descriptor:Uint8Array;pack:Uint8Array}>;
 /** 🔐️ Requires the browser evidence to name the same held release model and exact transpiled cores. */
-export function verifyOrdinaryBrowserBindingV1(model:Evidence&Readonly<{pluginId:string;rawComponentSha256:string;base:string}>,browser:Evidence&Readonly<{root:string}>,transpile:unknown,cores:readonly StageFileV1[]):readonly LocalSiteBrowserCoreV1[]{
+export function verifyOrdinaryBrowserBindingV1(model:Evidence&Readonly<{pluginId:string;rawComponentSha256:string;base:string}>,browser:Evidence&Readonly<{root:string}>,transpile:unknown,cores:readonly StageFileV1[]):readonly LocalSiteVerifiedCoreV1[]{
  if(!isAbsolute(browser.root))throw Error("Absolute browser artifact root required");
  for(const name of ["receipt","sources","pack"] as const)if(model[name].length!==browser[name].length||!timingSafeEqual(model[name],browser[name]))throw Error("Browser model evidence differs: "+name);
  const pair=verifySemanticDescriptorPairBytesV1(model.descriptor,model.pack);if(pair.pluginId!==model.pluginId)throw Error("Browser model identity differs");
@@ -32,11 +32,14 @@ import type {DeployedRegistryEntryV1} from "../../../📇️registry/🔎️disc
 import {PREVIEW2_VENDOR_RELATIVE} from "../../🕸️imports/🟦️.ts";
 import {readArtifactBytesV1} from "../../📦️distribution/📋️inventory/🟦️.ts";
 import {verifyInspectedBrowserReceiptV1} from "../🧾️browser-receipt/🟦️.ts";
+import {productionBrowserSources} from "../../../../🧑‍💻dev/🚚️distribution/🔌️components/🟦️.ts";
+import {projectLocalSiteStartupV1, type LocalSiteStartupRowV1} from "./🚀️startup/🟦️.ts";
 
 const maximumEvidenceBytes=16*1024*1024,decode=(bytes:Uint8Array)=>new TextDecoder("utf-8",{fatal:true}).decode(bytes);
 type HeldBrowserGroupV1=Parameters<Parameters<typeof withRepositoryArtifactGroupTaskV1>[2]>[0];
 export type LocalSiteSupportMemberV1=HeldBrowserGroupV1["artifacts"][number];
-export type LocalSiteBrowserCoreV1=Readonly<{pluginId:string;file:string;path:string;bytes:number;sha256:string}>;
+type LocalSiteVerifiedCoreV1=Readonly<{pluginId:string;file:string;path:string;bytes:number;sha256:string}>;
+export type LocalSiteBrowserCoreV1=LocalSiteVerifiedCoreV1&Readonly<{directory:string;role:DeployedRegistryEntryV1["role"]}>;
 export type LocalSiteSupportScopeV1<T>=(group:Parameters<Parameters<typeof withRepositoryArtifactGroupV1>[1]>[0],body:()=>Promise<T>)=>Promise<T>;
 /** 🧷️ Narrows an already-held browser group to the exact two support requests; the caller retains authority for the group. */
 export async function withLocalSiteSupportGroupV1<T>(held:HeldBrowserGroupV1,requests:readonly RepositoryArtifactRequestV1[],body:(members:readonly LocalSiteSupportMemberV1[],control:ResourceLeaseControl,recheck:()=>Promise<void>)=>Promise<T>):Promise<T>{
@@ -50,7 +53,7 @@ export function localSiteBrowserSupportRequestsV1(workspace:string):readonly Rep
  return Object.freeze([{path:join(modules,PREVIEW2_VENDOR_RELATIVE),owner:"browser-support:preview2"},{path:join(modules,MODULE_SHARD_DIRECTORY),owner:"browser-support:shard"}].map(row=>Object.freeze({version:1 as const,...row,maximumBytes:policy.maximumOutputBytes,maximumFiles:policy.maximumFiles})));
 }
 /** 🔐️ Holds the exact selected ordinary release models and browser artifacts through a site publication. */
-export async function withLocalSiteBrowserGroupV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,entries:readonly DeployedRegistryEntryV1[],selected:readonly string[],body:(recheck:()=>Promise<void>,control:ResourceLeaseControl,requests:readonly RepositoryArtifactRequestV1[],cores:readonly LocalSiteBrowserCoreV1[])=>Promise<T>,withSupport?:LocalSiteSupportScopeV1<T>,pinned?:PinnedLocalSiteSourceV1):Promise<T>{
+export async function withLocalSiteBrowserGroupV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,entries:readonly DeployedRegistryEntryV1[],selected:readonly string[],body:(recheck:()=>Promise<void>,control:ResourceLeaseControl,requests:readonly RepositoryArtifactRequestV1[],cores:readonly LocalSiteBrowserCoreV1[],startup:readonly LocalSiteStartupRowV1[])=>Promise<T>,withSupport?:LocalSiteSupportScopeV1<T>,pinned?:PinnedLocalSiteSourceV1,pages=false):Promise<T>{
  requirePinnedLocalSiteSelectionV1(invocation,pinned);if(pinned)requireIssuedResourceControlDescendantV1(pinned.control,control);
  if(!selected.length||new Set(selected).size!==selected.length||typeof body!=="function")throw Error("Exact local-site browser selection required");
  const owners=selected.map(id=>{const found=entries.filter(row=>row.pluginId===id);if(found.length!==1)throw Error("Unique selected browser owner required");return found[0]!;});
@@ -73,13 +76,20 @@ export async function withLocalSiteBrowserGroupV1<T>(workspace:string,invocation
     const base=row.owner.packageName.replaceAll("-","_"),transpile=JSON.parse(decode(await read("🧾️transpile.json"))),cores=artifact.files.filter(name=>name.startsWith(base+".core")&&name.endsWith(".wasm"));
     if(!artifact.files.includes(base+".js"))throw Error("Local-site browser binding is absent");
     const coreFiles=cores.map(path=>({path,bytes:artifact.fileBytes![path]!,sha256:artifact.fileDigests![path]!}));
-    verifiedCores.push(...verifyOrdinaryBrowserBindingV1({pluginId:row.owner.pluginId,receipt:Buffer.from(encodeComponentReceiptV1(model.receipt)),sources:await readArtifactBytesV1(join(model.root,COMPONENT_SOURCES_FILE),maximumEvidenceBytes,held.control.signal),descriptor:await readArtifactBytesV1(model.descriptor,maximumEvidenceBytes,held.control.signal),pack:await readArtifactBytesV1(model.descriptorPack,maximumEvidenceBytes,held.control.signal),rawComponentSha256:model.receipt.wasmSha256,base},{root:artifact.path,receipt:await read(COMPONENT_RECEIPT_FILE),sources:await read(COMPONENT_SOURCES_FILE),descriptor:await read("🔣️.json"),pack:await read("🛂️.descriptor.semio")},transpile,coreFiles));
+    const verified=verifyOrdinaryBrowserBindingV1({pluginId:row.owner.pluginId,receipt:Buffer.from(encodeComponentReceiptV1(model.receipt)),sources:await readArtifactBytesV1(join(model.root,COMPONENT_SOURCES_FILE),maximumEvidenceBytes,held.control.signal),descriptor:await readArtifactBytesV1(model.descriptor,maximumEvidenceBytes,held.control.signal),pack:await readArtifactBytesV1(model.descriptorPack,maximumEvidenceBytes,held.control.signal),rawComponentSha256:model.receipt.wasmSha256,base},{root:artifact.path,receipt:await read(COMPONENT_RECEIPT_FILE),sources:await read(COMPONENT_SOURCES_FILE),descriptor:await read("🔣️.json"),pack:await read("🛂️.descriptor.semio")},transpile,coreFiles);
+    for(const core of verified) verifiedCores.push(Object.freeze({...core,directory:row.directory,role:row.owner.role}));
    }
    for(const owner of ["browser-support:preview2","browser-support:shard"])if(!held.artifacts.some(item=>item.owner===owner&&item.files.length>0))throw Error("Complete local-site browser support required");
+   let startup:readonly LocalSiteStartupRowV1[]=[];
+   if(pages){
+    const sources=productionBrowserSources(workspace,{version:1,profile:"release",components:owners.map(owner=>({pluginId:owner.pluginId,role:owner.role,cratePath:owner.cratePath,directoryName:owner.directoryName}))}).filter(source=>requests.some(request=>request.path===source.root&&request.owner===source.owner));
+    if(sources.length!==rows.length+2)throw Error("Exact held startup source roster required");
+    startup=await projectLocalSiteStartupV1(sources,held.artifacts,(root,name)=>readArtifactBytesV1(join(root,name),policy.maximumOutputBytes,held.control.signal));
+   }
    const withProof=pinned?(body:(recheck:()=>Promise<void>)=>Promise<T>)=>withFrozenLocalSiteHeldModelsV1(invocation,held.control,pinned.lane,models,body):(body:(recheck:()=>Promise<void>)=>Promise<T>)=>withLocalSiteSourceProofV1(workspace,models,process.env.SEMIO_LOCAL_SITE_SOURCE_SNAPSHOT,held.control.signal,body);
    return withProof(async sourceRecheck=>{
     const recheck=async()=>{await held.recheck();await sourceRecheck();};
-    await recheck();const result=await body(recheck,held.control,requests,Object.freeze(verifiedCores));await recheck();return result;
+    await recheck();const result=await body(recheck,held.control,requests,Object.freeze(verifiedCores),startup);await recheck();return result;
    });
   });return withSupport?withSupport(group,run):run();}));
  };

@@ -1,0 +1,92 @@
+[
+  {
+    "status": "Admitting",
+    "stopping": false,
+    "action": "more"
+  },
+  {
+    "status": "Admitting",
+    "stopping": true,
+    "action": "more"
+  },
+  {
+    "status": "Binding",
+    "stopping": false,
+    "action": "idle"
+  },
+  {
+    "status": "Binding",
+    "stopping": true,
+    "action": "more"
+  },
+  {
+    "status": "Reading",
+    "stopping": false,
+    "action": "more"
+  },
+  {
+    "status": "Reading",
+    "stopping": true,
+    "action": "more"
+  },
+  {
+    "status": "Ready",
+    "stopping": false,
+    "action": "idle"
+  },
+  {
+    "status": "Ready",
+    "stopping": true,
+    "action": "more"
+  },
+  {
+    "status": "Revalidating",
+    "stopping": false,
+    "action": "idle"
+  },
+  {
+    "status": "Revalidating",
+    "stopping": true,
+    "action": "more"
+  },
+  {
+    "status": "ResponseResident",
+    "stopping": false,
+    "action": "idle"
+  },
+  {
+    "status": "ResponseResident",
+    "stopping": true,
+    "action": "more"
+  },
+  {
+    "status": "Closing",
+    "stopping": false,
+    "action": "more"
+  },
+  {
+    "status": "Closing",
+    "stopping": true,
+    "action": "more"
+  },
+  {
+    "status": "CleanupBlocked",
+    "stopping": false,
+    "action": "idle"
+  },
+  {
+    "status": "CleanupBlocked",
+    "stopping": true,
+    "action": "idle"
+  },
+  {
+    "status": "Closed",
+    "stopping": false,
+    "action": "retire"
+  },
+  {
+    "status": "Closed",
+    "stopping": true,
+    "action": "retire"
+  }
+]

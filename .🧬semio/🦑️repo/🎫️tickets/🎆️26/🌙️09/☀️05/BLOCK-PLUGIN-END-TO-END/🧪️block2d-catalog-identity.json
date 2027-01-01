@@ -1,0 +1,48 @@
+{
+  "section": "puzzle2d-play-kinds.handles",
+  "sharedHandle": "mounted-shared-joint",
+  "first": {
+    "owner": "mounted-catalog-witness",
+    "label": "Mounted Catalog Witness",
+    "handleLabel": "Mounted Joint First",
+    "color": "#f04444"
+  },
+  "second": {
+    "owner": "mounted-catalog-second",
+    "label": "Mounted Catalog Second",
+    "handleLabel": "Mounted Joint Second",
+    "color": "#3d80ee"
+  },
+  "revision": {
+    "handleLabel": "Mounted Joint Revised",
+    "color": "#599e50"
+  },
+  "extra": [
+    {
+      "owner": null,
+      "kind": "mounted-shared-joint"
+    },
+    {
+      "owner": "",
+      "kind": "mounted-shared-joint"
+    },
+    {
+      "owner": "a:b",
+      "kind": "c"
+    },
+    {
+      "owner": "a",
+      "kind": "b:c"
+    },
+    {
+      "owner": "Bau 🧩",
+      "kind": "Knoten α"
+    },
+    {
+      "owner": "x",
+      "repeat": 490,
+      "kind": "z",
+      "kindRepeat": 490
+    }
+  ]
+}

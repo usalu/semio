@@ -14,7 +14,7 @@ from threading import Thread
 import time
 
 TICKET = Path(__file__).resolve().parent
-STAGE = "20261230T152658052Z-23011-9jqxfg"
+STAGE = "20270101T105400628Z-14209-0d3qnd"
 CANDIDATE = TICKET / "🗑️generated" / "r0548"
 BASELINE = Path.home() / "Documents" / "draw.semio-tech.com"
 BASELINE_PIN = (
@@ -115,13 +115,23 @@ def serve_pages(baseline: Path, candidate: Path):
             listener.join()
 
 
-def verified_candidate(candidate: Path, workspace: Path) -> None:
+def verified_candidate(candidate: Path, workspace: Path, *, installed: bool = False) -> None:
     producer = ticket_script("watch-draw-release-candidate-dec30")
     subprocess.run(
         ["repo", "tools", "exec", "--light", "python", "--", "-B", str(TICKET / "verify-pages-inventory-dec28.py"),
          str(candidate), "--release", "--workspace", str(workspace), "--draw-core", str(workspace / producer.DRAW_CORE),
-         "--vite-dist", str(workspace / producer.VITE_OUTPUT)], cwd=workspace, check=True,
+         "--vite-dist", str(workspace / producer.VITE_OUTPUT), *(["--installed"] if installed else [])], cwd=workspace, check=True,
     )
+
+
+def browser_env(workspace: Path) -> dict[str, str]:
+    tools = workspace / ".🧬semio" / "🦑️repo" / "⚡️cache" / "tools" / "ms-playwright"
+    return {**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(tools)}
+
+
+def forced_recovery_command(origin: str, pin: tuple[str, str]) -> list[str]:
+    return ["repo", "tools", "exec", "--light", "node", "--",
+            str(TICKET / "draw-force-copy-pages-dec30.mjs"), origin, "release", *pin]
 
 
 def accept(workspace: Path) -> None:
@@ -129,8 +139,7 @@ def accept(workspace: Path) -> None:
     pin = candidate_pin(CANDIDATE)
     output = CANDIDATE.parent / "r0548-smoke"
     output.mkdir(exist_ok=True)
-    tools = workspace / ".🧬semio" / "🦑️repo" / "⚡️cache" / "tools" / "ms-playwright"
-    env = {**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(tools)}
+    env = browser_env(workspace)
     with serve_pages(CANDIDATE, CANDIDATE) as origin:
         for command in [
             *smoke_commands(origin, output, pin),
@@ -139,13 +148,18 @@ def accept(workspace: Path) -> None:
             visible_pane_command(origin, CANDIDATE, output / "visible-pane", pin),
             raster_handoff_command(origin, CANDIDATE, output / "raster-handoff", pin),
             journey_command(origin, output / "handover", pin, "tabHandover"),
+            journey_command(origin, output / "canvas-retirement", pin, "canvasRetirement"),
             journey_command(origin, output / "touch", pin, "mobileTouch"),
+            journey_command(origin, output / "brush-pressure", pin, "brushPressure"),
             *(journey_command(origin, output / ("gradient-" + locale), pin, "gradientHandles", locale=locale)
               for locale in ("en", "de")),
             *(journey_command(origin, output / ("keyboard-" + locale), pin, "keyboardShapeModifiers", locale=locale)
               for locale in ("en", "de")),
             *(journey_command(origin, output / ("clipboard-" + locale), pin, "clipboardSource", locale=locale)
               for locale in ("en", "de")),
+            *(journey_command(origin, output / ("pattern-" + locale), pin, "patternPreview", locale=locale)
+              for locale in ("en", "de")),
+            forced_recovery_command(origin, pin),
         ]:
             subprocess.run(command, cwd=workspace, env=env, check=True)
     baseline_pin = preview_pin(BASELINE, BASELINE_PIN)
@@ -155,12 +169,39 @@ def accept(workspace: Path) -> None:
     )
     with serve_pages(BASELINE, CANDIDATE) as origin:
         subprocess.run(upgrade_command(origin, output / "upgrade.png", baseline_pin, pin), cwd=workspace, env=env, check=True)
+    verified_candidate(CANDIDATE, workspace)
+    if candidate_pin(CANDIDATE) != pin:
+        raise ValueError("The Draw candidate changed during browser acceptance")
+    preview_pin(BASELINE, baseline_pin)
     print(f"Draw Pages browser acceptance passed for {pin[0]} ({pin[1]})", flush=True)
+
+
+def probe_forced_recovery(workspace: Path) -> None:
+    verified_candidate(CANDIDATE, workspace)
+    pin = candidate_pin(CANDIDATE)
+    with serve_pages(CANDIDATE, CANDIDATE) as origin:
+        subprocess.run(forced_recovery_command(origin, pin), cwd=workspace, check=True)
+
+
+def probe_pattern_preview(workspace: Path) -> None:
+    verified_candidate(CANDIDATE, workspace)
+    pin = candidate_pin(CANDIDATE)
+    output = CANDIDATE.parent / "r0548-pattern"
+    env = browser_env(workspace)
+    with serve_pages(CANDIDATE, CANDIDATE) as origin:
+        for locale in ("en", "de"):
+            subprocess.run(journey_command(origin, output / locale, pin, "patternPreview", locale=locale),
+                           cwd=workspace, env=env, check=True)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--watch-stage", action="store_true")
+    probes = parser.add_mutually_exclusive_group()
+    probes.add_argument("--forced-recovery", dest="probe", action="store_const", const=probe_forced_recovery,
+                        help="Run the forced-recovery journey on the verified candidate")
+    probes.add_argument("--pattern-preview", dest="probe", action="store_const", const=probe_pattern_preview,
+                        help="Check pattern preview and application on the verified candidate")
     args = parser.parse_args()
     workspace = Path.cwd()
     if not TICKET.is_relative_to(workspace):
@@ -180,7 +221,7 @@ def main() -> None:
         if receipt.get("id") != STAGE or "watch-draw-release-candidate-dec30.py" not in receipt.get("command", ""):
             raise ValueError("Unexpected Draw stage receipt")
         if receipt.get("state") == "finished" and receipt.get("exitCode") == 0:
-            accept(workspace)
+            (args.probe or accept)(workspace)
             return
         if receipt.get("state") != "running" or not args.watch_stage:
             raise ValueError("Canonical Draw stage has not succeeded")

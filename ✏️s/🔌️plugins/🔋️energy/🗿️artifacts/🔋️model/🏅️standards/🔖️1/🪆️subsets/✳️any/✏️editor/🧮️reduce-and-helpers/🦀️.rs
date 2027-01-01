@@ -234,9 +234,9 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
         EnergyModelEditorCommand::SelectWeatherFile { value } => {
             let link = semio_s_artifact_energy_model_import::epw::weather_link(value).map_err(|error| refusal("energy.weather.link", error.en, error.de))?;
             if let Some(capture) = doc.snapshot.selected_portable_weather().filter(|capture| capture.link.target == link.target && capture.link.role == link.role) {
-                return simulation::epw_binding::reading_emit(&capture.link, view_state);
+                return doc.operation().ok().map_or_else(|| Ok(Emit::default()), |operation| simulation::epw_binding::reading_emit(&capture.link, view_state, Some(operation.canonical_base_revision)));
             }
-            let mut emit = simulation::epw_binding::reading_emit(&link, view_state)?;
+            let mut emit = simulation::epw_binding::reading_emit(&link, view_state, None)?;
             let mutation = if doc.snapshot.portable_weather.get().is_some() {
                 crate::mutations::SetPortableWeather { weather_link: Some(link), portable_weather: None }.into()
             } else {
@@ -245,8 +245,17 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
             emit.artifact_mutations = vec![mutation];
             return Ok(emit);
         }
-        EnergyModelEditorCommand::ReadWeatherStation => return doc.snapshot.weather_link.get().as_ref().map_or_else(|| Ok(Emit::default()), |link| simulation::epw_binding::reading_emit(link, view_state)),
-        EnergyModelEditorCommand::StoreWeatherStation { windows, station } => return Ok(Emit { ephemeral_writes: simulation::epw_binding::current_station_writes(windows, station, doc.snapshot.weather_link.get().as_ref()), ..Default::default() }),
+        EnergyModelEditorCommand::ReadWeatherStation => {
+            let capture_revision = doc.snapshot.selected_portable_weather().and_then(|_| doc.operation().ok().map(|operation| operation.canonical_base_revision));
+            if doc.snapshot.selected_portable_weather().is_some() && capture_revision.is_none() { return Ok(Emit::default()); }
+            return doc.snapshot.weather_link.get().as_ref().map_or_else(|| Ok(Emit::default()), |link| simulation::epw_binding::reading_emit(link, view_state, capture_revision));
+        }
+        EnergyModelEditorCommand::StoreWeatherStation { windows, station } => {
+            let capture_revision = doc.snapshot.selected_portable_weather().and_then(|_| doc.operation().ok().map(|operation| operation.canonical_base_revision));
+            if doc.snapshot.selected_portable_weather().is_some() && capture_revision.is_none() { return Ok(Emit::default()); }
+            let ephemeral_writes = simulation::epw_binding::current_station_writes(windows, station, doc.snapshot.weather_link.get().as_ref(), capture_revision);
+            return Ok(Emit { ephemeral_writes, ..Default::default() });
+        }
         EnergyModelEditorCommand::OpenWeatherFile => return Ok(doc.snapshot.weather_link.get().as_ref().map_or_else(Emit::default, simulation::epw_binding::open_emit)),
         EnergyModelEditorCommand::ExportModel { format } => return Ok(effects_emit(crate::file_transfer::export_model(doc.snapshot, &model.name, format, locale)?)),
         EnergyModelEditorCommand::ExportSurfaceResults { format } => {

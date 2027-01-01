@@ -39,7 +39,7 @@ fn trees_and_operator_pairs_match_the_oracle() {
             tree => {
                 let parsed = parse(&source).unwrap_or_else(|error| panic!("{source}: {error:?}"));
                 assert_eq!(parsed, read::<Expression>(tree), "{source}");
-                assert_eq!(parse(&print(&parsed)), Ok(parsed), "{source}");
+                assert_eq!(parse(&print(&parsed).unwrap()), Ok(parsed), "{source}");
             }
         }
     }
@@ -67,8 +67,40 @@ fn printing_is_canonical() {
     for case in cases(&vectors()["print"]) {
         let source = text(&case["text"]);
         let parsed = parse(&source).unwrap_or_else(|error| panic!("{source}: {error:?}"));
-        assert_eq!(print(&parsed), case["canonical"].as_str().unwrap(), "{source}");
-        assert_eq!(parse(&print(&parsed)), Ok(parsed), "{source}");
+        assert_eq!(print(&parsed).unwrap(), case["canonical"].as_str().unwrap(), "{source}");
+        assert_eq!(parse(&print(&parsed).unwrap()), Ok(parsed), "{source}");
+    }
+}
+
+#[test]
+fn exact_integer_literals_and_print_diagnostics() {
+    let vectors: Json = serde_json::from_str(include_str!("../🧫️vectors/integer.json")).unwrap();
+    for case in cases(&vectors) {
+        let source = text(&case["text"]);
+        let parsed = parse(&source).unwrap();
+        match (&parsed, case["kind"].as_str().unwrap()) {
+            (Expression::Literal(PropertyValue::Number(_)), "number") | (Expression::Literal(PropertyValue::Integer(_)), "integer") => {},
+            _ => panic!("{source}: {parsed:?}"),
+        }
+        let canonical = print(&parsed).unwrap();
+        assert_eq!(canonical, text(&case["canonical"]));
+        assert_eq!(parse(&canonical), Ok(parsed));
+    }
+    for (value, error) in [
+        (PropertyValue::Bytes(vec![1]), PrintError::Bytes),
+        (PropertyValue::Ref("ref".into()), PrintError::Reference),
+        (PropertyValue::Integer("1".into()), PrintError::Integer),
+        (PropertyValue::Number(f64::INFINITY), PrintError::NonFiniteNumber),
+    ] {
+        assert_eq!(print(&Expression::Literal(value)), Err(error));
+    }
+    let positive = Expression::Literal(PropertyValue::integer("9007199254740993").unwrap());
+    let unary = Expression::Unary { operator: UnaryOperator::Negate, operand: Box::new(positive) };
+    assert_eq!(parse(&print(&unary).unwrap()), Ok(unary));
+    assert_eq!(parse_number(" +9007199254740993 "), PropertyValue::integer("9007199254740993"));
+    assert_eq!(parse_number("-9007199254740993"), PropertyValue::integer("-9007199254740993"));
+    for invalid in ["", "+ 1", "1 + 2", "1e309", "true", "--1"] {
+        assert_eq!(parse_number(invalid), None, "{invalid}");
     }
 }
 
@@ -163,7 +195,7 @@ fn conformance_values_hold() {
         let source = case["text"].as_str().unwrap();
         assert!(holds(&graph, &equals(&rule, source, &case["value"]), &read(&suite["bindings"]), &wanted), "{case}");
         let parsed = parse(source).unwrap();
-        assert_eq!(parse(&print(&parsed)), Ok(parsed), "{source}");
+        assert_eq!(parse(&print(&parsed).unwrap()), Ok(parsed), "{source}");
     }
 }
 
@@ -269,7 +301,7 @@ fn printed_random_expressions_parse_back() {
     for _ in 0..20_000 {
         let depth = 1 + random.below(5);
         let expression = random.expression(depth);
-        let printed = print(&expression);
+        let printed = print(&expression).unwrap();
         match parse(&printed) {
             Err(SyntaxError { code: Code::TooLong | Code::TooManyTokens, .. }) => continue,
             parsed => assert_eq!(parsed, Ok(expression), "{printed}"),

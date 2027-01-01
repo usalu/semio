@@ -46,6 +46,18 @@ pub mod scale_layers {
     pub mod mutation;
 }
 #[path = "."]
+pub mod replace_boolean_operands {
+    #[path = "🧬️schema/🧬️mutations/🔀replace-boolean-operands/🔺️diff/🦀️.rs"]
+    pub mod diff;
+    #[path = "🧬️schema/🧬️mutations/🔀replace-boolean-operands/↩️inverse/🦀️.rs"]
+    pub mod inverse;
+    #[path = "🧬️schema/🧬️mutations/🔀replace-boolean-operands/🦠️mutation/🦀️.rs"]
+    pub mod mutation;
+    #[cfg(test)]
+    #[path = "🧬️schema/🧬️mutations/🔀replace-boolean-operands/🧪️tests/🦀️.rs"]
+    mod tests;
+}
+#[path = "."]
 pub mod set_layer_boolean_operation {
     #[path = "🧬️schema/🧬️mutations/🔀set-layer-boolean/🔺️diff/🦀️.rs"]
     pub mod diff;

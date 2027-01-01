@@ -18,6 +18,16 @@ pub fn criterion(operation: &str) -> Option<Criterion> {
     OPERATIONS.iter().find(|(name, _)| *name == operation).map(|(_, criterion)| *criterion)
 }
 
+fn paint(fill: &FillStyle) -> Paint {
+    match fill {
+        FillStyle::Solid { color } => Paint::Solid(*color),
+        FillStyle::LinearGradient { stops, .. } => Paint::Gradient { kind: "linearGradient", stops: stops.iter().map(|stop| (stop.offset, stop.color)).collect() },
+        FillStyle::RadialGradient { stops, .. } => Paint::Gradient { kind: "radialGradient", stops: stops.iter().map(|stop| (stop.offset, stop.color)).collect() },
+        FillStyle::ConicGradient { stops, .. } => Paint::Gradient { kind: "conicGradient", stops: stops.iter().map(|stop| (stop.offset, stop.color)).collect() },
+        FillStyle::Pattern { asset, opacity, .. } => Paint::Pattern { key: asset.to_string_owner(), opacity: opacity.unwrap_or(1.0) },
+    }
+}
+
 /// 🧾️ Every shown, unlocked layer that is not a group, in paint order.
 fn items(document: &DrawingSnapshot) -> Vec<Item> {
     let mut stack = document.layers.iter().collect::<Vec<_>>();
@@ -32,13 +42,7 @@ fn items(document: &DrawingSnapshot) -> Vec<Item> {
             stack.extend(children);
             continue;
         }
-        let fill = base.attributes.fill.as_ref().map(|fill| match fill {
-            FillStyle::Solid { color } => Paint::Solid(*color),
-            FillStyle::LinearGradient { stops, .. } => Paint::Gradient { kind: "linearGradient", stops: stops.iter().map(|stop| (stop.offset, stop.color)).collect() },
-            FillStyle::RadialGradient { stops, .. } => Paint::Gradient { kind: "radialGradient", stops: stops.iter().map(|stop| (stop.offset, stop.color)).collect() },
-            FillStyle::ConicGradient { stops, .. } => Paint::Gradient { kind: "conicGradient", stops: stops.iter().map(|stop| (stop.offset, stop.color)).collect() },
-            FillStyle::Pattern { asset, .. } => Paint::Pattern(asset.to_string_owner()),
-        });
+        let fill = base.attributes.fill.as_ref().map(paint);
         let font = match layer {
             DrawingLayerNode::Text(text) => {
                 let typography = text.typography.as_ref();
@@ -46,7 +50,7 @@ fn items(document: &DrawingSnapshot) -> Vec<Item> {
             }
             _ => None,
         };
-        items.push(Item { id: base.id.to_string_owner(), kind: layer_kind_label(layer), fill, stroke: base.attributes.stroke.as_ref().map(|stroke| (stroke.color, stroke.width)), opacity: base.opacity, font });
+        items.push(Item { id: base.id.to_string_owner(), kind: layer_kind_label(layer), fill, stroke: base.attributes.stroke.as_ref().map(|stroke| (stroke.paint.as_ref().map(paint).unwrap_or(Paint::Solid(stroke.color)), stroke.width)), opacity: base.opacity, font });
     }
     items
 }

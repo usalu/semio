@@ -60,13 +60,13 @@ const run = (file: NaturalSourceFileV1, guest: ReturnType<typeof fakeGuest>, sig
   streamNaturalSourceV1({ instanceId: 7, seq: 3n, declaration, file, signal, progress }, { cross: guest.cross, yieldTurn, now: () => 0 });
 
 /** 🧪️ A file of `size` bytes made on demand, so only the slice being read exists. */
-function syntheticFile(size: number, onSlice: (length: number) => void): NaturalSourceFileV1 {
+function syntheticFile(size: number, onSlice: (length: number, contents: ArrayBuffer) => void): NaturalSourceFileV1 {
   return {
     size,
     slice: (start = 0, end = size) => ({
       arrayBuffer: async () => {
-        onSlice(end - start);
         const chunk = new Uint8Array(end - start);
+        onSlice(chunk.length, chunk.buffer);
         for (let at = 0; at < chunk.length; at += 512) chunk[at] = (start + at) / 512;
         return chunk.buffer;
       },
@@ -168,7 +168,8 @@ describe("natural source transfer", () => {
     const collect = bun ? () => bun.gc(true) : (runInNewContext("gc") as () => void);
     const size = 200 * 1024 * 1024;
     let largestRead = 0;
-    const held: { heap: number; buffers: number }[] = [];
+    let chunks: WeakRef<ArrayBuffer>[] = [];
+    const retained: number[] = [];
     const guest = fakeGuest();
     let sampled = 0;
     const yieldAndSample = async () => {
@@ -178,18 +179,21 @@ describe("natural source transfer", () => {
       sampled = Math.floor(pages / 400);
       await new Promise(resolve => setTimeout(resolve, 0));
       collect();
-      const usage = process.memoryUsage();
-      held.push({ heap: usage.heapUsed, buffers: usage.arrayBuffers });
+      chunks = chunks.filter((chunk) => chunk.deref() !== undefined);
+      retained.push(chunks.length);
     };
     const reports: [number, number | null][] = [];
-    expect(await run(syntheticFile(size, (length) => (largestRead = Math.max(largestRead, length))), guest, undefined, (done, total) => reports.push([done, total]), yieldAndSample)).toBe("completed");
+    const source = syntheticFile(size, (length, contents) => {
+      largestRead = Math.max(largestRead, length);
+      chunks.push(new WeakRef(contents));
+    });
+    expect(await run(source, guest, undefined, (done, total) => reports.push([done, total]), yieldAndSample)).toBe("completed");
     expect(guest.received()).toEqual({ pages: 3200, bytes: size });
     expect(largestRead).toBe(NATURAL_SOURCE_READ_CHUNK_BYTES);
-    expect(held.length).toBe(8);
-    const totals = held.slice(1).map(({ heap, buffers }) => heap + buffers);
-    expect(Math.max(...totals) - Math.min(...totals), JSON.stringify(held)).toBeLessThan(24 * 1024 * 1024);
+    expect(retained).toHaveLength(8);
+    expect(Math.max(...retained)).toBeLessThanOrEqual(2);
     expect(reports.length).toBe(200 + 2);
-    expect(reports.at(-1)).toEqual([size, null]);
+    expect(reports.slice(-2)).toEqual([[size, size], [0, null]]);
   }, 300_000);
 
   it("cancels in the middle: the guest's loan is cancelled and no further byte is read", async () => {

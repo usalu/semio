@@ -1,13 +1,20 @@
 {
-  "stage": 2,
   "curve": {
     "id": "curve-ready",
     "en": "Curve ready",
-    "de": "Kurve bereit"
+    "de": "Kurve bereit",
+    "index": 5,
+    "states": {
+      "preparing": 3,
+      "warming": 4,
+      "constructing": 0,
+      "done": 5
+    }
   },
   "sheet": {
     "id": "compress",
     "en": "Compressing",
-    "de": "Verdichten"
+    "de": "Verdichten",
+    "index": 2
   }
 }

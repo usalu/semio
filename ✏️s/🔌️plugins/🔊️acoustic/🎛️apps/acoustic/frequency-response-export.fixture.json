@@ -1,0 +1,19 @@
+{
+  "result": {
+    "sampleRate": 8000,
+    "resolutionHz": 1000,
+    "bands": [
+      {
+        "frequencyHz": 1000,
+        "leftDb": -3.125,
+        "rightDb": null
+      },
+      {
+        "frequencyHz": 2000,
+        "leftDb": null,
+        "rightDb": 0
+      }
+    ]
+  },
+  "csv": "frequency_hz,left_db_re_unity,right_db_re_unity,sample_rate_hz,fft_resolution_hz\r\n1000,-3.125,,8000,1000\r\n2000,,0,8000,1000\r\n"
+}

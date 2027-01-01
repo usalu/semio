@@ -607,10 +607,93 @@ impl<'ctx> FramePumpsCtx<'ctx> {
             && self.opening.import_transfers.is_empty()
             && self.opening.pending_guarded_file_opens.is_empty()
             && self.opening.pending_guarded_drops.is_empty()
+            && self.opening.native_catalog_reads.is_empty()
             && self.plugins.pending_extension_invocations.is_empty()
             && self.plugins.draining_native_extension_invocations.is_empty();
         if settled {
             for checkout in core::mem::take(&mut self.settle.background_checkouts) { checkout.finish(); }
+        }
+    }
+
+    /// 📥️ Takes a returned actor's packet while the Shell still controls its background publication.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn stage_native_range_membership(&mut self, current: &[semio_renderer_wgpu_program_bridge::NativeBackgroundCheckout]) -> bool {
+        if self.sync.native_range_membership.is_some() || self.sync.native_range_transfer.is_some() { return false; }
+        let Some(channel) = self.sync.sync_channel.as_ref() else { return false; };
+        let Some(owner) = channel.native_range_owner() else { return false; };
+        if !self.plugins.plugins.iter().any(|program| program.plugin_id == owner.plugin_id) { return false; }
+        let Some(checkout) = self.settle.background_checkouts.iter().chain(current)
+            .find(|checkout| checkout.owns_instance(owner.instance_id)) else { return false; };
+        let Some(lease) = semio_renderer_wgpu_program_bridge::prepare_native_range(owner.instance_id, checkout) else { return false; };
+        self.sync.native_range_membership = semio_renderer_wgpu_shell_sync::ShellNativeRangeMembership::stage(lease, channel);
+        self.sync.native_range_membership.is_some()
+    }
+
+    /// 👣️ Advances one detached membership task after progress from older publications.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn pump_native_range_membership(&mut self) -> bool {
+        use semio_renderer_wgpu_shell_sync::NativeRangeMembershipProgress;
+        let Some(member) = self.sync.native_range_membership.as_mut() else { return false; };
+        let instance = member.owner().instance_id;
+        let program = self.plugins.plugins.iter().find(|program| program.plugin_id == member.owner().plugin_id).cloned();
+        let held = self.settle.background_checkouts.iter().any(|checkout| checkout.owns_instance(instance));
+        let progress = match (self.sync.sync_channel.as_ref(), program) {
+            (Some(channel), Some(program)) => member.advance(channel, held, program),
+            _ => NativeRangeMembershipProgress::Discard,
+        };
+        match progress {
+            NativeRangeMembershipProgress::Pending | NativeRangeMembershipProgress::Advanced => {
+                let advanced = matches!(progress, NativeRangeMembershipProgress::Advanced);
+                let Some(channel) = self.sync.sync_channel.as_ref() else { return advanced; };
+                if self.sync.native_range_transfer.is_some() { return advanced; }
+                let Some(member) = self.sync.native_range_membership.take() else { return advanced; };
+                match member.into_authorized(channel) {
+                    Ok(authorization) => {
+                        self.sync.native_range_transfer = Some(semio_renderer_wgpu_shell_sync::ShellNativeRangeTransfer::new(authorization));
+                        true
+                    }
+                    Err(member) => {
+                        self.sync.native_range_membership = Some(member);
+                        advanced
+                    }
+                }
+            }
+            NativeRangeMembershipProgress::Discard => {
+                self.sync.native_range_membership = None;
+                true
+            }
+            NativeRangeMembershipProgress::Refused(error) => {
+                self.sync.native_range_membership = None;
+                self.prefs.note_dispatch_fault(&error.to_string(), &mut self.chrome);
+                true
+            }
+        }
+    }
+
+    /// 👣️ Advances the authorized worker and its second query on the mounted Shell channel.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn pump_native_range_transfer(&mut self) -> bool {
+        use semio_renderer_wgpu_shell_sync::NativeRangeMembershipProgress;
+        let Some(transfer) = self.sync.native_range_transfer.as_mut() else { return false; };
+        let owner = transfer.owner();
+        let program = self.plugins.plugins.iter().find(|program| program.plugin_id == owner.plugin_id).cloned();
+        let held = self.settle.background_checkouts.iter().any(|checkout| checkout.owns_instance(owner.instance_id));
+        let progress = match (self.sync.sync_channel.as_ref(), program) {
+            (Some(channel), Some(program)) => transfer.advance(channel, held, program),
+            _ => NativeRangeMembershipProgress::Discard,
+        };
+        match progress {
+            NativeRangeMembershipProgress::Pending => false,
+            NativeRangeMembershipProgress::Advanced => true,
+            NativeRangeMembershipProgress::Discard => {
+                self.sync.native_range_transfer = None;
+                true
+            }
+            NativeRangeMembershipProgress::Refused(error) => {
+                self.sync.native_range_transfer = None;
+                self.prefs.note_dispatch_fault(&error.to_string(), &mut self.chrome);
+                true
+            }
         }
     }
 
@@ -619,9 +702,9 @@ impl<'ctx> FramePumpsCtx<'ctx> {
     fn drain_native_query_publications(&mut self) -> bool {
         use semio_framework::kernel::CommandIngressStatus;
         use semio_renderer_wgpu_program_bridge::native_query_replies;
-        let sessions: Vec<_> = [self.docs.session.as_ref(), self.docs.spawned_session.as_ref().filter(|_| self.plugins.space_mode)].into_iter().flatten().map(|session| (session.plugin_id.clone(), session.instance_id)).collect();
+        let sessions: Vec<_> = [self.docs.session.as_ref(), self.docs.spawned_session.as_ref().filter(|_| self.plugins.space_mode)].into_iter().flatten().map(|session| (session.plugin_id.clone(), session.app.id.clone(), session.instance_id)).collect();
         let mut applied = false;
-        for (plugin_id, instance) in sessions {
+        for (plugin_id, app_id, instance) in sessions {
             let Some(program) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == plugin_id).cloned() else { continue };
             let Some(mut lease) = program.take_native_query_publication(instance) else { continue };
             if let Some(before) = lease.before_mut() {
@@ -646,7 +729,8 @@ impl<'ctx> FramePumpsCtx<'ctx> {
                 }
             };
             let retained = native_query_replies::exact_retained_response(&plugin_id, instance, &outcome.effects, &program);
-            if !outcome.frames.is_empty() || !outcome.surfaces.is_empty() || !matches!(outcome.command_ingress, CommandIngressStatus::Idle) || !(retained || native_query_replies::exact_response(&plugin_id, instance, &outcome.effects)) || !program.accepts_native_query_typed(instance, outcome) {
+            let operation = native_query_replies::exact_operation_response(&plugin_id, instance, &outcome.effects, &program);
+            if !outcome.frames.is_empty() || !outcome.surfaces.is_empty() || !matches!(outcome.command_ingress, CommandIngressStatus::Idle) || !(retained || operation || native_query_replies::exact_response(&plugin_id, instance, &outcome.effects)) || !program.accepts_native_query_typed(instance, outcome) {
                 lease.suspend();
                 native_query_replies::fail_owner(&plugin_id, instance);
                 continue;
@@ -661,6 +745,19 @@ impl<'ctx> FramePumpsCtx<'ctx> {
             program.observe_native_query_typed(instance, &typed_results);
             if retained {
                 if !native_query_replies::route_retained(&plugin_id, instance, &mut effects, &program) { native_query_replies::fail_owner(&plugin_id, instance); }
+            } else if operation {
+                let binding = self.sync.sync_channel.as_ref().and_then(|channel| channel.native_range_owner()).filter(|owner| {
+                    owner.plugin_id == plugin_id && owner.app_id == app_id && owner.instance_id == instance
+                });
+                let document = binding.as_ref().map(|owner| native_query_replies::NativeQueryDocument {
+                    app_id: &owner.app_id,
+                    generation: owner.binding_generation,
+                    actor_uri: &owner.actor_uri,
+                    document_key: &owner.document_key,
+                });
+                if !native_query_replies::route_operation(&plugin_id, instance, &mut effects, &program, document) {
+                    native_query_replies::fail_owner(&plugin_id, instance);
+                }
             } else {
                 native_query_replies::route(&plugin_id, instance, &mut effects);
             }
@@ -682,7 +779,7 @@ impl<'ctx> FramePumpsCtx<'ctx> {
         #[cfg(not(target_arch = "wasm32"))]
         self.finish_native_background_checkouts();
         #[cfg(not(target_arch = "wasm32"))]
-        let query_applied = self.drain_native_query_publications();
+        let query_applied = self.drain_native_query_publications() | self.pump_native_range_membership() | self.pump_native_range_transfer();
         #[cfg(target_arch = "wasm32")]
         let query_applied = false;
         let primary = self.docs.session.as_ref();
@@ -703,11 +800,14 @@ impl<'ctx> FramePumpsCtx<'ctx> {
                 let controller_id = session.app.controller_id.clone();
                 let owner = (session.plugin_id.clone(), session.instance_id);
                 #[cfg(not(target_arch = "wasm32"))]
-                if let Some(checkout) = self.settle.background_checkouts.iter().find(|checkout| checkout.owns_instance(session.instance_id)) {
-                    publications.extend(plugin.take_native_operation_publications(session.instance_id, checkout).into_iter().map(|publication| (spawned, controller_id.clone(), owner.clone(), publication)));
-                } else if let Some(checkout) = plugin.begin_native_background_checkout(session.instance_id) {
-                    publications.extend(plugin.take_native_operation_publications(session.instance_id, &checkout).into_iter().map(|publication| (spawned, controller_id.clone(), owner.clone(), publication)));
-                    background_checkouts.push(checkout);
+                if !self.sync.native_range_membership.as_ref().is_some_and(|member| member.querying_instance(session.instance_id))
+                    && !self.sync.native_range_transfer.as_ref().is_some_and(|transfer| transfer.querying_instance(session.instance_id)) {
+                    if let Some(checkout) = self.settle.background_checkouts.iter().find(|checkout| checkout.owns_instance(session.instance_id)) {
+                        publications.extend(plugin.take_native_operation_publications(session.instance_id, checkout).into_iter().map(|publication| (spawned, controller_id.clone(), owner.clone(), publication)));
+                    } else if let Some(checkout) = plugin.begin_native_background_checkout(session.instance_id) {
+                        publications.extend(plugin.take_native_operation_publications(session.instance_id, &checkout).into_iter().map(|publication| (spawned, controller_id.clone(), owner.clone(), publication)));
+                        background_checkouts.push(checkout);
+                    }
                 }
                 #[cfg(target_arch = "wasm32")]
                 publications.extend(plugin.take_operation_publications(session.instance_id).into_iter().map(|publication| (spawned, controller_id.clone(), owner.clone(), publication)));
@@ -719,6 +819,8 @@ impl<'ctx> FramePumpsCtx<'ctx> {
                 }
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        let query_applied = self.stage_native_range_membership(&background_checkouts) | query_applied;
         if publications.is_empty() && landed.is_empty() {
             #[cfg(not(target_arch = "wasm32"))]
             { self.settle.background_checkouts.extend(background_checkouts); self.finish_native_background_checkouts(); }

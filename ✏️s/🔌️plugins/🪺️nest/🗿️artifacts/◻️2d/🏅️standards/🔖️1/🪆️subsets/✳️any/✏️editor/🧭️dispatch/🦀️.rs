@@ -183,8 +183,12 @@ fn changed_rules(mut rules: Nest2dRules, field: &str, value: &str) -> Result<Nes
         "workLimit" => rules.work_limit = optional_text(value).as_deref().map(number).transpose()?,
         "searchLanes" => rules.search_lanes = optional_text(value).as_deref().map(number).transpose()?,
         "curveTolerance" => rules.curve_tolerance = optional_number(value)?,
-        "linearEnabled" => rules.linear = if flag(value)? { Some(rules.linear.unwrap_or(Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [1000.0, 0.0]], elements: Vec::new(), gap: 0.0 })) } else { None },
+        "linearEnabled" => rules.linear = if flag(value)? { Some(rules.linear.unwrap_or(Nest2dLinearSnapshot { priority: Default::default(), curve: vec![[0.0, 0.0], [1000.0, 0.0]], elements: Vec::new(), gap: 0.0 })) } else { None },
         "linearGap" => rules.linear.as_mut().ok_or_else(|| refusal("nest2d.value.invalid", "linear mode is disabled"))?.gap = finite(value)?,
+        "linearPriority" => {
+            let priority = Nest2dLinearPriority::from_token(value).ok_or_else(|| refusal("nest2d.value.invalid", "unknown Curve processing order / Unbekannte Sortierreihenfolge für die Kurve"))?;
+            rules.linear.as_mut().ok_or_else(|| refusal("nest2d.value.invalid", "Curve mode is disabled / Kurvenmodus ist deaktiviert"))?.priority = priority;
+        }
         "linearVertex" => {
             let mut fields = value.split(',');
             let index: usize = number(fields.next().unwrap_or(""))?;
@@ -402,6 +406,14 @@ fn created(session: &Session<'_>, sheets: &[scene::Sheet], from: [f64; 2], to: [
 
 pub(super) use crate::scene::linear_preview as linear_frame;
 
+pub(super) fn linear_command_preview<'a>(run: &'a tools::nest::Nest2dRunView, command: &Nest2dEditorCommand) -> Option<&'a Nest2dLinearResult> {
+    match command {
+        Nest2dEditorCommand::CanvasPointerDown { .. } | Nest2dEditorCommand::CanvasPointerMove { .. }
+        | Nest2dEditorCommand::CanvasPointerUp { cancelled: false, .. } => run.linear_for_display(),
+        _ => run.linear.as_ref(),
+    }
+}
+
 fn linear_distance_index(result: &Nest2dLinearResult) -> BTreeMap<(&str, u32), f64> {
     result.placements.iter().map(|row| ((row.instance.part_id.as_str(), row.instance.copy), row.distance)).collect()
 }
@@ -411,6 +423,7 @@ fn linear_key(id: &str) -> Option<(&str, u32)> {
 }
 
 fn linear_pin(session: &Session<'_>, ids: &[String], pinned: bool) -> Vec<Nest2dMutation> {
+    if pinned && session.linear_provisional { return Vec::new(); }
     let document = session.document;
     let mut rules = document.rules.clone();
     let Some(plan) = rules.linear.as_mut() else { return Vec::new() };
@@ -522,14 +535,16 @@ fn pressed(session: &Session<'_>, projection: &scene::Projection, at: [f64; 2], 
         }
         let ids: Vec<_> = target.into_iter().collect();
         let held = ids.first().is_some_and(|id| session.selection.contains(id));
-        let drag = !command && session.config.active_tool != tools::pin::TOOL_ID && ids.first().is_some_and(|id| id != "linear:target");
+        let pointer_anchor = session.linear_provisional || staged_hit.is_some();
+        let drag = !command
+            && session.config.active_tool != tools::pin::TOOL_ID && ids.first().is_some_and(|id| id != "linear:target");
         let mut keys = ids.clone();
-        if drag && held && staged_hit.is_none() {
+        if drag && held && !pointer_anchor {
             keys.extend(session.selection.iter().filter(|id| scene::interaction::parse_linear(id).is_some() && !ids.contains(id)).cloned());
         }
         let emit = if held && !shift && !command { Emit::default() } else { Emit::effect(select_effect(&ids, merge)) };
-        let mut distances = if drag && staged_hit.is_some() { operations::linear::staged_distances(8.0 / projection.fit.scale) } else { Vec::new() };
-        if let (true, None, Some(frame)) = (drag, staged_hit, frame.as_deref()) {
+        let mut distances = if drag && pointer_anchor { operations::linear::staged_distances(8.0 / projection.fit.scale) } else { Vec::new() };
+        if let (true, false, Some(frame)) = (drag, pointer_anchor, frame.as_deref()) {
             let index = linear_distance_index(frame);
             keys.retain(|id| {
                 let Some(distance) = linear_key(id).and_then(|key| index.get(&key)) else { return false };
@@ -725,7 +740,11 @@ fn fill_remaining(session: &Session<'_>) -> Result<Outcome, Fault> {
         let window = session.window_id.ok_or_else(|| refusal("nest2d.window.missing", "a run starts from a window"))?;
         return Ok(Outcome::effect(tools::nest::start_curve_fill(window)));
     }
-    if session.nest_run == Some(tools::nest::RunKind::SheetFill) { return Ok(Outcome::default()); }
+    if session.nest_run == Some(tools::nest::RunKind::SheetFill) {
+        let (en, de) = ("Sheet fill is already running.", "Das Füllen des Materials läuft bereits.");
+        let message = session.locale.map_or_else(|| format!("{en} / {de}"), |locale| semio_plugin::surface_name(locale, en, de).to_string());
+        return Err(refusal("nest2d.fill.sheet-already-running", message));
+    }
     if let Some(window) = session.window_id.filter(|_| session.nest_run.is_none()) {
         return Ok(Outcome::effect(tools::nest::start_sheet_fill(window)));
     }
@@ -764,6 +783,29 @@ pub fn armed(config: &Nest2dConfig, tool: Option<&str>) -> Nest2dConfig {
     Nest2dConfig { active_tool: active_tool.into(), ..config.clone() }
 }
 
+fn guard_solver_rule_draft(rules: &Nest2dRules, field: &str, expected: Option<&str>, locale: Option<Locale>) -> Result<(), Fault> {
+    match field {
+        "seed" => guard_input_baseline(Some(rules.seed), expected, locale),
+        "workLimit" => guard_input_baseline(rules.work_limit, expected, locale),
+        "searchLanes" => guard_input_baseline(rules.search_lanes, expected, locale),
+        "curveTolerance" => guard_input_baseline(rules.curve_tolerance, expected, locale),
+        _ => Ok(()),
+    }
+}
+
+fn guard_input_baseline<T: std::str::FromStr + PartialEq>(current: Option<T>, expected: Option<&str>, locale: Option<Locale>) -> Result<(), Fault> {
+    let Some(expected) = expected else { return Ok(()) };
+    let expected = (!expected.is_empty()).then(|| number::<T>(expected)).transpose()?;
+    if expected != current { return Err(draft_conflict(locale)); }
+    Ok(())
+}
+
+fn draft_conflict(locale: Option<Locale>) -> Fault {
+    let message = locale.map_or("This field changed during the edit. / Dieses Feld wurde während der Bearbeitung geändert.", |locale|
+        semio_plugin::surface_name(locale, "This field changed during the edit.", "Dieses Feld wurde während der Bearbeitung geändert."));
+    refusal("nest2d.document.invalid", message)
+}
+
 /// ✏️ Runs one command.
 pub fn dispatch(command: &Nest2dEditorCommand, session: &Session<'_>) -> Result<Outcome, Fault> {
     use Nest2dEditorCommand as C;
@@ -777,12 +819,16 @@ pub fn dispatch(command: &Nest2dEditorCommand, session: &Session<'_>) -> Result<
             Outcome::document(vec![new_part(id, label.clone(), *width, *height, *quantity)?])
         }
         C::DeletePart { id } => Outcome::document(vec![Nest2dMutation::DeletePart(DeletePart::from_snapshot(document, part_id(document, id, selection)?).map_err(refused)?)]),
-        C::ChangePart { id, field, value } if field == "quantity" => {
+        C::ChangePart { id, field, value, expected_value } if field == "quantity" => {
             let id = part_id(document, id, selection)?;
+            if let Some(expected) = expected_value.as_deref() {
+                let current = crate::schema::snapshot::part(document, &id).ok_or_else(|| refusal("nest2d.part.unknown", "no such part"))?;
+                guard_input_baseline(Some(current.quantity), Some(expected), session.locale)?;
+            }
             let edit = crate::schema::mutations::set_part_quantity::SetPartQuantity::from_snapshot(document, id, number(value)?).map_err(refused)?;
             Outcome::document(edit.map(Nest2dMutation::SetPartQuantity).into_iter().collect())
         }
-        C::ChangePart { id, field, value } => {
+        C::ChangePart { id, field, value, .. } => {
             let id = part_id(document, id, selection)?;
             let Some(before) = document.parts.iter().find(|part| part.id == id) else { return Ok(Outcome::default()) };
             let part = changed_part(before.clone(), field, value)?;
@@ -802,12 +848,21 @@ pub fn dispatch(command: &Nest2dEditorCommand, session: &Session<'_>) -> Result<
             Outcome::document(vec![new_stock(id, label.clone(), *width, *height, *quantity, *cost)?])
         }
         C::DeleteStock { id } => Outcome::document(vec![Nest2dMutation::DeleteStock(DeleteStock::from_snapshot(document, stock_id(document, id, selection)?).map_err(refused)?)]),
-        C::ChangeStock { id, field, value } if field == "quantity" => {
+        C::ChangeStock { id, field, value, expected_value } if field == "quantity" => {
             let id = stock_id(document, id, selection)?;
+            if let Some(expected) = expected_value.as_deref() {
+                let current = crate::schema::snapshot::stock(document, &id).ok_or_else(|| refusal("nest2d.stock.unknown", "no such stock"))?;
+                guard_input_baseline(Some(current.quantity), Some(expected), session.locale)?;
+            }
             let edit = crate::schema::mutations::set_stock_quantity::SetStockQuantity::from_snapshot(document, id, number(value)?).map_err(refused)?;
+            if edit.as_ref().and_then(|edit| edit.expected_pruned.as_ref()).is_some_and(|rows| rows.iter().any(|row| row.pinned)) {
+                let message = session.locale.map_or("Unpin placements on removed sheets before reducing the stock quantity. / Lösen Sie die Fixierung der Platzierungen auf den entfernten Materialbögen, bevor Sie die Materialanzahl verringern.", |locale|
+                    semio_plugin::surface_name(locale, "Unpin placements on removed sheets before reducing the stock quantity.", "Lösen Sie die Fixierung der Platzierungen auf den entfernten Materialbögen, bevor Sie die Materialanzahl verringern."));
+                return Err(refusal("nest2d.stock.pinned", message));
+            }
             Outcome::document(edit.map(Nest2dMutation::SetStockQuantity).into_iter().collect())
         }
-        C::ChangeStock { id, field, value } => {
+        C::ChangeStock { id, field, value, expected_value } => {
             use panels::inspection::OutlinePointCommand;
             if let Some(command) = OutlinePointCommand::parse(document, id, field, value) {
                 return command.map(|command| match command {
@@ -817,6 +872,13 @@ pub fn dispatch(command: &Nest2dEditorCommand, session: &Session<'_>) -> Result<
             }
             let id = stock_id(document, id, selection)?;
             let Some(before) = document.stock.iter().find(|stock| stock.id == id) else { return Ok(Outcome::default()) };
+            if let (Some(expected), Nest2dStockOutline::Rectangle(size)) = (expected_value.as_deref(), &before.outline) {
+                match field.as_str() {
+                    "width" => guard_input_baseline(Some(size.width), Some(expected), session.locale)?,
+                    "height" => guard_input_baseline(Some(size.height), Some(expected), session.locale)?,
+                    _ => {}
+                }
+            }
             let stock = changed_stock(before.clone(), field, value)?;
             let mutations = if stock == *before {
                 Vec::new()
@@ -828,16 +890,33 @@ pub fn dispatch(command: &Nest2dEditorCommand, session: &Session<'_>) -> Result<
             };
             Outcome::document(mutations)
         }
-        C::ChangeRules { field, value } => {
-            let rules = if field == "linearDistance" {
-                let mut rules = document.rules.clone();
-                let plan = rules.linear.as_mut().ok_or_else(|| refusal("nest2d.value.invalid", "linear mode is disabled"))?;
-                let row = plan.elements.iter_mut().find(|row| selection.contains(&scene::interaction::linear_id(&row.part_id, row.copy))).ok_or_else(|| refusal("nest2d.value.invalid", "no linear copy selected"))?;
-                row.pinned_distance = Some(finite(value)?);
-                validate_rules(&rules).map_err(refused)?;
-                rules
-            } else { changed_rules(document.rules.clone(), field, value)? };
-            Outcome::document(if field != "linearEnabled" && field.starts_with("linear") { operations::change_linear(document, rules.linear) } else { operations::change_rules(document, rules, field) })
+        C::ChangeRules { field, value, expected_value } => {
+            guard_solver_rule_draft(&document.rules, field, expected_value.as_deref(), session.locale)?;
+            if let Some(id) = field.strip_prefix("linearGroupQuantity:") {
+                let plan = document.rules.linear.as_ref().ok_or_else(|| refusal("nest2d.value.invalid", "linear mode is disabled"))?;
+                if let Some(expected) = expected_value.as_deref() {
+                    let count = plan.elements.iter().filter(|row| row.part_id == id).count();
+                    guard_input_baseline(Some(count), Some(expected), session.locale)?;
+                }
+                let edit = crate::schema::mutations::set_linear_group_quantity::SetLinearGroupQuantity::from_snapshot(document, id.into(), number(value)?).map_err(refused)?;
+                Outcome::document(edit.map(Nest2dMutation::SetLinearGroupQuantity).into_iter().collect())
+            } else {
+                if let Some(expected) = expected_value.as_deref().filter(|_| field == "linearCurve") {
+                    let plan = document.rules.linear.as_ref().ok_or_else(|| refusal("nest2d.value.invalid", "linear mode is disabled"))?;
+                    if operations::linear::curve_points_text(&plan.curve) != expected { return Err(draft_conflict(session.locale)); }
+                }
+                let rules = if let Some(id) = field.strip_prefix("linearDistance:") {
+                    let (part, copy) = scene::interaction::parse_linear(id).ok_or_else(|| refusal("nest2d.value.invalid", "invalid linear copy"))?;
+                    let mut rules = document.rules.clone();
+                    let plan = rules.linear.as_mut().ok_or_else(|| refusal("nest2d.value.invalid", "linear mode is disabled"))?;
+                    let row = plan.elements.iter_mut().find(|row| row.part_id == part && row.copy == copy).ok_or_else(|| refusal("nest2d.value.invalid", "no such linear copy"))?;
+                    guard_input_baseline(row.pinned_distance, expected_value.as_deref(), session.locale)?;
+                    row.pinned_distance = Some(finite(value)?);
+                    validate_rules(&rules).map_err(refused)?;
+                    rules
+                } else { changed_rules(document.rules.clone(), field, value)? };
+                Outcome::document(if field != "linearEnabled" && field.starts_with("linear") { operations::change_linear(document, rules.linear) } else { operations::change_rules(document, rules, field) })
+            }
         },
         C::PlacePart { id, stock, sheet, copy, x, y } => {
             if document.rules.linear.is_some() {

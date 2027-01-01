@@ -1,0 +1,45 @@
+{
+  "cases": [
+    {
+      "id": "omitted-target",
+      "selection": {
+        "ids": [
+          "a"
+        ],
+        "granularity": "object"
+      },
+      "expectedTargets": null,
+      "expectedStep": null
+    },
+    {
+      "id": "explicit-empty",
+      "selection": {
+        "ids": [
+          "a"
+        ],
+        "gumballSelectionIds": [],
+        "nudgeStep": 0.25,
+        "selectionMode": "object"
+      },
+      "expectedTargets": [],
+      "expectedStep": 0.25
+    },
+    {
+      "id": "authored-target",
+      "selection": {
+        "ids": [
+          "render"
+        ],
+        "gumballSelectionIds": [
+          "owner"
+        ],
+        "nudgeStep": 2,
+        "selectionMode": "mesh"
+      },
+      "expectedTargets": [
+        "owner"
+      ],
+      "expectedStep": 2
+    }
+  ]
+}

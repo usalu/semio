@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "deniedItems",
+    "workUnits",
+    "shape",
+    "bounds",
+    "expectDenialRetains"
+  ],
+  "properties": {
+    "deniedItems": {
+      "type": "integer",
+      "const": 0
+    },
+    "workUnits": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "shape": {
+      "type": "string",
+      "minLength": 1
+    },
+    "bounds": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number"
+      }
+    },
+    "expectDenialRetains": {
+      "type": "boolean",
+      "const": true
+    }
+  }
+}

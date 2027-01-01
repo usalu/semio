@@ -74,7 +74,7 @@
       ],
       "properties": {
         "scene": {
-          "$ref": "scene.schema.json"
+          "$ref": "https://acoustic.semio-tech.com/scene.schema.json"
         },
         "sourceId": {
           "type": "string",

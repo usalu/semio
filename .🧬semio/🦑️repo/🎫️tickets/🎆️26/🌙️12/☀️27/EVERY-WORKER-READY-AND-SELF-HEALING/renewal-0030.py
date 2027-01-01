@@ -1,6 +1,7 @@
 """🔧️ After a landing: waits until its last file is on live, then watches for an hour how each worker promotes the tools, and names failures and ended workspace runs. Reads published records only. Usage: renewal-0030.py <stage>..."""
 import json,os,sys,time,hashlib
-S='/Users/Shared/semio-store/v1/origins/';X=os.path.expanduser('~/.local/share/semio/');R='/Users/ueli/Documents/semio/';W=['m02','m03','m06','m07','m08','m10','m11','m14','m15','m16','m17','m18','m20','m21','m22'];say=lambda *a:print(time.strftime('%H:%M:%S'),*a,flush=True)
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../FAST-LANDINGS-AND-TESTS'));import macs
+S='/Users/Shared/semio-store/v1/origins/';X=os.path.expanduser('~/.local/share/semio/');R='/Users/ueli/Documents/semio/';W=macs.asked();say=lambda *a:print(time.strftime('%H:%M:%S'),*a,flush=True)
 sha=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest() if os.path.isfile(p) else None
 def landed(s):
     b=json.load(open(X+s+'/stage.json'))['bases'];return all(sha(R+p)==sha(X+s+'/tree/'+p) for p in b)

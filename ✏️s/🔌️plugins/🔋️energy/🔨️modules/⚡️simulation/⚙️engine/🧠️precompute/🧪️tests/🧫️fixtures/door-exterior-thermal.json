@@ -1,0 +1,37 @@
+{
+  "wallWidthM": 15.24,
+  "wallHeightM": 4.572,
+  "doorRingM": [
+    [
+      1,
+      0,
+      2
+    ],
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      2
+    ]
+  ],
+  "wallResistanceM2KW": 2.290965,
+  "doorResistanceM2KW": 0.4,
+  "zoneSetpointC": 20,
+  "referenceHostAreaM2": 67.67728,
+  "referenceDoorAreaM2": 2.0,
+  "referenceHostConductionW": -931.8607436295542,
+  "referenceDoorConductionW": -115.65326571632102,
+  "referenceHostInsideC": 16.769080313357403,
+  "referenceHostOutsideC": -14.775632307026898,
+  "referenceDoorInsideC": 11.198691759909005,
+  "referenceDoorOutsideC": -11.9319613833552
+}

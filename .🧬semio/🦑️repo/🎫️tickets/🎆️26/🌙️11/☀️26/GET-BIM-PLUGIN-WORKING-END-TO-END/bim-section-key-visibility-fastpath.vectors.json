@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "keyChunks": 0,
+      "passes": 1,
+      "expectedVisibilityBuilds": 1
+    },
+    {
+      "keyChunks": 1,
+      "passes": 1,
+      "expectedVisibilityBuilds": 1
+    },
+    {
+      "keyChunks": 17,
+      "passes": 1,
+      "expectedVisibilityBuilds": 1
+    },
+    {
+      "keyChunks": 17,
+      "passes": 0,
+      "expectedVisibilityBuilds": 0
+    }
+  ]
+}

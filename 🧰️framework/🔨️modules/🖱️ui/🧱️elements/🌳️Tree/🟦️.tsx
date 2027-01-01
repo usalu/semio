@@ -57,6 +57,7 @@ export const Tree = (({
   className = "",
   label,
   presentation = "standard",
+  scrollRows = false,
   showLines = true,
   sections,
   selectionMode = "single",
@@ -592,7 +593,7 @@ export const Tree = (({
             data-tree-direction={direction}
             {...(resolvedSections.length === 0 && emptyState ? undefined : { role: "tree", "aria-label": label, "aria-multiselectable": selectionMode === "multiple" ? true : undefined })}
             dir="auto"
-            className={cn("w-full min-w-0 overflow-hidden", className)}
+            className={cn("w-full min-w-0", scrollRows ? "min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain" : "overflow-hidden", className)}
             style={{
               "--tree-row-height": presentation === "compact" ? "auto" : presentation === "touch" ? TREE_TOUCH_ROW_LENGTH : "var(--size-workbench)",
               "--tree-row-min-height": presentation === "compact" ? "calc(var(--size-tiny) * 1.5)" : presentation === "touch" ? TREE_TOUCH_ROW_LENGTH : "var(--size-workbench)",

@@ -3,10 +3,11 @@ import { assertDrawKeyboardPlacement } from "./pages-draw-keyboard-placement-dec
 import { assertDrawWheelRoundtripV1 } from "./pages-draw-wheel-dec30.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { chromium, firefox, webkit } from "playwright";
 import { holdDrawUpdate } from "./pages-upgrade-guard-dec29.mjs";
-import { assertDrawCacheRecoveryV1 } from "./pages-cache-recovery-dec30.mjs";
-import { navigatePagesReleaseV1, preflightPagesPinV1, verifyPagesBootPinV1, verifyPagesEntryV1 } from "./pages-smoke-pin-dec30.mjs";
+import { assertDrawCacheRecoveryV1, drawCacheKeysV1 } from "./pages-cache-recovery-dec30.mjs";
+import { navigatePagesReleaseV1, observePagesUpgradeV1, preflightPagesPinV1, reloadPagesReleaseV1 } from "./pages-smoke-pin-dec30.mjs";
 import { openCommandForm } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🎛️commands.mjs";
 import { assertPdfPainting } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🔮️oracle.mjs";
 
@@ -88,16 +89,19 @@ try {
     if (response.status() >= 400) failures.add(`[${phase}] ${response.status()} ${response.url()}`);
   });
 
+  const reloadDraw = () => releasePin
+    ? reloadPagesReleaseV1(page, origin, releasePin, phase)
+    : page.reload({ waitUntil: "domcontentloaded", timeout: 90000 }).then(navigation => ({ navigation }));
   let admittedManifest;
   for (const navigation of ["cold", "reload"]) {
     phase = navigation;
     const start = performance.now();
     let response;
     if (releasePin) {
-      const boot = await navigatePagesReleaseV1(page, origin, releasePin, phase);
+      const boot = navigation === "cold" ? await navigatePagesReleaseV1(page, origin, releasePin, phase) : await reloadDraw();
       response = boot.navigation;
       admittedManifest = boot.manifest;
-    } else response = await page.goto(origin, { waitUntil: "domcontentloaded", timeout: 90000 });
+    } else response = navigation === "cold" ? await page.goto(origin, { waitUntil: "domcontentloaded", timeout: 90000 }) : (await reloadDraw()).navigation;
     assert.equal(response?.status(), 200);
     await page.waitForFunction(() => document.documentElement.dataset.semioOsReady || document.documentElement.dataset.semioOsError, undefined, { timeout: 90000 });
     const state = await page.evaluate(() => ({
@@ -146,6 +150,17 @@ try {
     await page.locator('[data-surface-role="editor"] [data-drawing-surface]:visible').first().focus();
     await page.keyboard.press("ControlOrMeta+z");
     await waitLayers(count => count === 0);
+  }
+  if (releasePin && !previewUpgradeBaseline) {
+    phase = "raster-orientation";
+    const { assertDrawRasterOrientationV1 } = await import("../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/📥️raster-orientation.mjs");
+    const measured = await assertDrawRasterOrientationV1(page, {
+      exportCommand: fixture.exportCommand, locale, waitForImport: () => waitLayers(count => count === 1),
+      waitForRestore: () => waitLayers(count => count === 0),
+      output: failureScreenshot ? join(dirname(failureScreenshot), `orientation-${channel}.png`) : undefined,
+    });
+    steps.push({ name: "raster-orientation", ...measured });
+    phase = "edit";
   }
   let initialLayers = 0;
   if (!blankOnly) {
@@ -207,7 +222,7 @@ try {
 
   await page.getByText(/saved in this browser|in diesem browser gespeichert/i).first().waitFor({ state: "visible" });
   phase = "restore";
-  await page.reload({ waitUntil: "domcontentloaded" });
+  await reloadDraw();
   await page.locator('[data-surface-role="editor"] canvas').first().waitFor({ state: "visible", timeout: 90000 });
   note("restored", await waitLayers(count => count === initialLayers + 1));
 
@@ -215,7 +230,7 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.semioOffline === "ready", undefined, { timeout: 60000 });
     phase = "offline";
     await page.context().setOffline(true);
-    await page.reload({ waitUntil: "domcontentloaded" });
+    await reloadDraw();
     await page.locator('[data-surface-role="editor"] canvas').first().waitFor({ state: "visible", timeout: 90000 });
     note("offline-restored", await waitLayers(count => count === initialLayers + 1));
   }
@@ -227,14 +242,14 @@ try {
     } else await page.context().setOffline(false);
     const candidates = release.files.filter(file => /(?:^|\/)semio_hub_draw_component\.core(?:-[a-f0-9]{16})?\.wasm\.gz\.bin$/u.test(file.path));
     assert.equal(candidates.length, 1, "The package must include one compressed main Draw core");
-    const cacheKey = await page.evaluate(digest => new URL("__semio/" + digest, navigator.serviceWorker.controller.scriptURL).href, candidates[0].sha256);
-    const eviction = await page.evaluate(async key => {
+    const workerUrl = await page.evaluate(() => navigator.serviceWorker.controller.scriptURL);
+    const cacheKeys = drawCacheKeysV1(candidates[0], workerUrl);
+    const eviction = await page.evaluate(async keys => {
       const storage = await caches.open("semio-content-v2");
-      const present = !!await storage.match(key);
-      const deleted = await storage.delete(key);
-      return { present, deleted, missing: !await storage.match(key) };
-    }, cacheKey);
-    assert.deepEqual(eviction, { present: true, deleted: true, missing: true });
+      const deletions = await Promise.all(keys.map(key => storage.delete(key)));
+      return { deleted: deletions.some(Boolean), missing: !(await Promise.all(keys.map(key => storage.match(key)))).some(Boolean) };
+    }, cacheKeys);
+    assert.deepEqual(eviction, { deleted: true, missing: true });
     if (checkOfflineEviction) {
       phase = "foreground-cache-miss";
       const navigationEpoch = await page.evaluate(() => performance.timeOrigin);
@@ -248,16 +263,19 @@ try {
       steps.push({ name: "foreground-cache-miss-invalidated" });
       phase = "cache-reconnect";
       await page.context().setOffline(false);
-      const recovered = await assertDrawCacheRecoveryV1(page, cacheKey, candidates[0], navigationEpoch);
+      const recovered = await assertDrawCacheRecoveryV1(page, cacheKeys, candidates[0], navigationEpoch);
       steps.push({ name: "rehydrated-core-in-place", ...recovered });
     } else {
-      await page.reload({ waitUntil: "domcontentloaded" });
+      await reloadDraw();
       await page.locator('[data-surface-role="editor"] canvas').first().waitFor({ state: "visible", timeout: 90000 });
-      assert.equal(await page.evaluate(async key => !!await (await caches.open("semio-content-v2")).match(key), cacheKey), true);
+      assert.equal(await page.evaluate(async keys => {
+        const cache = await caches.open("semio-content-v2");
+        return (await Promise.all(keys.map(key => cache.match(key)))).some(Boolean);
+      }, cacheKeys), true);
     }
     note("rehydrated-core", await waitLayers(count => count === initialLayers + 1));
     await page.context().setOffline(true);
-    await page.reload({ waitUntil: "domcontentloaded" });
+    await reloadDraw();
     await page.locator('[data-surface-role="editor"] canvas').first().waitFor({ state: "visible", timeout: 90000 });
     note("offline-after-eviction", await waitLayers(count => count === initialLayers + 1));
   }
@@ -277,17 +295,7 @@ try {
     const reload = offer.getByRole("button", { name: /reload to update|zum aktualisieren neu laden/i });
     await reload.waitFor({ timeout: 120000 });
     let updatedLayers = initialLayers + 1;
-    const finishUpgrade = async action => {
-      const entryUrl = new URL(upgradePin.entry, origin).href;
-      const [manifestResponse, entryResponse] = await Promise.all([
-        page.waitForResponse(response => response.url() === manifestUrl, { timeout: 90000 }),
-        page.waitForResponse(response => response.url() === entryUrl, { timeout: 90000 }),
-        page.waitForEvent("framenavigated", { predicate: frame => frame === page.mainFrame(), timeout: 90000 }),
-        action(),
-      ]);
-      const manifest = await verifyPagesBootPinV1(manifestResponse, origin, upgradePin, "upgrade");
-      await verifyPagesEntryV1(entryResponse, origin, manifest);
-    };
+    const finishUpgrade = action => observePagesUpgradeV1(page, origin, upgradePin, action);
     if (dirtyUpgrade) {
       const storage = JSON.parse(await readFile(new URL("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🧬️schema/🔣️.json", import.meta.url), "utf8")).definitions;
       const policy = storage.Policy.const;

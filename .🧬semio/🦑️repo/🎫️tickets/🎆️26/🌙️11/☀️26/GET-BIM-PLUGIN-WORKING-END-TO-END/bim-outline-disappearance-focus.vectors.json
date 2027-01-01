@@ -1,0 +1,104 @@
+{
+  "locales": [
+    "en",
+    "de"
+  ],
+  "cases": [
+    {
+      "id": "empty",
+      "change": "empty",
+      "prior": "outline",
+      "expected": "viewport",
+      "leaves": 1
+    },
+    {
+      "id": "missing",
+      "change": "missing",
+      "prior": "outline",
+      "expected": "viewport",
+      "leaves": 1
+    },
+    {
+      "id": "trigger",
+      "change": "missing",
+      "prior": "trigger",
+      "expected": "viewport",
+      "leaves": 1
+    },
+    {
+      "id": "toolbar",
+      "change": "missing",
+      "prior": "toolbar",
+      "expected": "viewport",
+      "leaves": 1
+    },
+    {
+      "id": "external",
+      "change": "missing",
+      "prior": "external",
+      "expected": "external",
+      "leaves": 0
+    },
+    {
+      "id": "blurred",
+      "change": "missing",
+      "prior": "blur",
+      "expected": "body",
+      "leaves": 0
+    },
+    {
+      "id": "external-teardown",
+      "change": "teardown",
+      "prior": "external",
+      "expected": "external",
+      "leaves": 0
+    },
+    {
+      "id": "teardown",
+      "change": "teardown",
+      "prior": "outline",
+      "expected": "body",
+      "leaves": 0
+    },
+    {
+      "id": "strict",
+      "change": "missing",
+      "prior": "outline",
+      "expected": "viewport",
+      "leaves": 1,
+      "strict": true
+    },
+    {
+      "id": "callback-refresh",
+      "change": "missing",
+      "prior": "outline",
+      "expected": "viewport",
+      "leaves": 1,
+      "refresh": true
+    },
+    {
+      "id": "strict-teardown",
+      "change": "teardown",
+      "prior": "external",
+      "expected": "external",
+      "leaves": 0,
+      "strict": true
+    },
+    {
+      "id": "strict-external",
+      "change": "missing",
+      "prior": "external",
+      "expected": "external",
+      "leaves": 0,
+      "strict": true
+    },
+    {
+      "id": "strict-blurred",
+      "change": "missing",
+      "prior": "blur",
+      "expected": "body",
+      "leaves": 0,
+      "strict": true
+    }
+  ]
+}

@@ -43,9 +43,13 @@ export async function verifyPagesSuiteEvidenceV1(evidenceDir, suiteSha256, signa
   assert.equal(await realpath(root), root, "Evidence root contains a symlink");
   const bytes = await readEvidence(root, resolve(root, "pages-browser-suite.json"), 256 * 1024, signal);
   assert.equal(hash(bytes), suiteSha256, "Browser acceptance suite digest differs");
+  const manifest = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  assert.ok(Array.isArray(manifest?.files), "Invalid browser acceptance suite inventory");
+  const profile = manifest.files.some(row => row?.path === "bim-schedule-place-mounted.ts") ? "schedule-outline" : "standard";
   const { browserSuiteIdentityV1 } = await import("./bim-browser-suite.mjs");
-  const current = await browserSuiteIdentityV1({ signal });
+  const current = await browserSuiteIdentityV1({ signal, profile });
   assert.equal(current.digest, suiteSha256, "Browser acceptance suite differs from the current authored suite");
+  return profile;
 }
 
 /** 📋 Verifies the pinned browser proof and pending visual inventory without creating review decisions. */
@@ -57,7 +61,7 @@ export async function verifyPagesPendingVisualV1({ evidenceDir, candidateSha256,
     && proof.schema === "semio.bim.pages-browser-proof/v1", "Invalid browser proof");
   pagesBrowserProofV1(proof);
   assert.equal(proof.candidateSha256, candidateSha256, "Candidate mismatch");
-  await verifyPagesSuiteEvidenceV1(evidenceDir, proof.suiteSha256, signal);
+  const profile = await verifyPagesSuiteEvidenceV1(evidenceDir, proof.suiteSha256, signal);
   const root = resolve(evidenceDir);
   assert.equal(await realpath(root), root, "Evidence root contains a symlink");
   const manifestBytes = await readEvidence(root, resolve(root, "visual-review.json"), 4 * 1024 * 1024, signal);
@@ -79,7 +83,7 @@ export async function verifyPagesPendingVisualV1({ evidenceDir, candidateSha256,
     const report = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(reportBytes));
     assert.ok(typeof report.url === "string" && new URL(report.url).origin === report.url && ["http:", "https:"].includes(new URL(report.url).protocol), "Invalid gap report origin");
     origin ??= report.url;
-    validateGapReportV1(report, scenario.group, origin, await expectedGapChecksV1(scenario.group, scenario.checks));
+    validateGapReportV1(report, scenario.group, origin, await expectedGapChecksV1(scenario.group, scenario.checks, profile));
     for (const check of report.checks.filter(check => check.status === "look")) {
       assert.ok(typeof check.look === "string" && check.look.trim() && typeof check.screenshot === "string" && /^\d+-[a-z0-9-]+\.png$/u.test(check.screenshot), "Invalid gap visual reference");
       const key = check.group + "/" + check.check;

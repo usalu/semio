@@ -153,6 +153,22 @@
         "✏️s/🔌️plugins/🗄️stdio/🧪️tests/🎯️artifact-acceptance/🧫️fixtures/✂️truncated-idml.idml"
       ]
     },
+    "ifc2x3": {
+      "valid": [
+        "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/placed-extrusion.ifc"
+      ],
+      "invalid": [
+        "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🧪️tests/🧫️fixtures/✂️truncated/complex-item-truncated.ifc"
+      ]
+    },
+    "ifc4x3": {
+      "valid": [
+        "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/📚️examples/🎬️demo/🏗️.ifc"
+      ],
+      "invalid": [
+        "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🧪️tests/🧫️fixtures/✂️truncated/complex-item-truncated.ifc"
+      ]
+    },
     "ifc": {
       "valid": [
         "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/complex-item.ifc",

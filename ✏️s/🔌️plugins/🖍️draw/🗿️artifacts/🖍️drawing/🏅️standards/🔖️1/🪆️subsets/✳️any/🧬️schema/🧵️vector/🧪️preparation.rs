@@ -56,3 +56,14 @@ impl EmbeddedChildVectorSourceV1 for MalformedVector{fn read_demand(&self)->Reti
 static PREMATURE_VECTOR:MalformedVector=MalformedVector{present:true};static MISSING_VECTOR:MalformedVector=MalformedVector{present:false};
 #[test]
 fn graph_publication_requires_complete_original_read_custody(){for vector in [&PREMATURE_VECTOR,&MISSING_VECTOR]{let document:DrawingSnapshot=serde_json::from_value(corpus()["base"].clone()).unwrap();let source=FixtureSource::from_owner(document);let(mut owner,_)=OriginalChildVectorPreparation::admit(g(OriginalChildVectorPreparation::birth_demand())).unwrap();let mut failed=false;for _ in 0..100000{let read=ChildAdmissionRead{source:erase_child_admission_source(source.borrow(),1),admitter:&DRAWING_ADMITTER,vector};let d=owner.next_demand(&read,16*1024*1024).unwrap();match advance(&mut owner,&read,g(d)){Ok(step)=>{assert!(step.graph.is_none());},Err(error)=>{let progress=error.retained_progress();assert_eq!(progress.copied_bytes,d.copy_bytes);assert_eq!((progress.retained_capacity_bytes,progress.released_bytes),(0,0));failed=true;break}}}assert!(failed);owner.begin_close();while !owner.terminal_is_empty(){let d=owner.close_demand(8192).unwrap();close(&mut owner,g(d));}}}
+
+#[test]
+fn embedded_drawing_asset_identity_matches_original_bytes() {
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../✅️validation/🧪️asset-hash.json")).unwrap();
+ for case in fixture["cases"].as_array().unwrap(){
+  let mut document=corpus()["base"].clone();
+  document["assets"]["pixel"]["source"]["hash"]=case["hash"].clone();
+  document["assets"]["pixel"]["source"]["data"]=case["data"].clone();
+  run(document,case["valid"].as_bool().unwrap(),None);
+ }
+}

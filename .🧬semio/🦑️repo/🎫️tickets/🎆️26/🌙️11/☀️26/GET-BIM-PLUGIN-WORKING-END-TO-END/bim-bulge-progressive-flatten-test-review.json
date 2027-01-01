@@ -1,0 +1,19 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/📐️geometry/🧪️tests/🧫️fixtures/🌙️bulge/flatten-progress.json",
+      "before": null,
+      "after": "567ebde3afca2306cab95b1a67c572966e3ebbbf51c6fde35b5eb39ccb14c73d",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/📐️geometry/🌙️bulge/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "aaa206bd3359048ee1705c247bab8dfbe223fb13bf50b32a76cf3b6a53217206",
+      "after": "5e169f273ee121905d01903af963e8bae02cbcffa3f24e2dea5ee2a6a1672490",
+      "source": "object"
+    }
+  ]
+}

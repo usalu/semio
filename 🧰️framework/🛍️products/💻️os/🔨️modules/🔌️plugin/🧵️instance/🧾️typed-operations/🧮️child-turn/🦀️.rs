@@ -45,6 +45,52 @@ pub fn retire_poll(cx:&mut StepContext<'_>,polled:Option<(semio_framework_value:
     let result=semio_plugin_ownership::bounded_ownership::plugin_settle_value(poll);let p=result.as_ref().map(|step|step.progress()).unwrap_or_else(|e|e.retained_progress());
     cx.consume_retained(p)?;result?;Ok(())
 }
+use semio_plugin_retained_command_operation::typed_operation::{ArtifactApp, ArtifactInstanceOperationOwnerHandle, ChildPublicationFence, MountedChildPublishedReceipt, MountedTypedCommandFullOperation};
+
+/// 📬️ Acknowledges published child receipts under the held operation's original turn.
+pub trait ChildReceiptAcknowledgement {
+    fn acknowledge_live_child(&mut self, owner: &ArtifactInstanceOperationOwnerHandle, generation: u64, revision: [u8;32], cx: &mut StepContext<'_>) -> Result<bool,OriginalTurnFailure>;
+    fn acknowledge_published_artifact(&mut self, owner: &ArtifactInstanceOperationOwnerHandle, generation: u64, revision: [u8;32], current_generation: u64, current_revision: [u8;32], current_incarnation: u64, cx: &mut StepContext<'_>) -> Result<bool,OriginalTurnFailure>;
+}
+impl<A: ArtifactApp> ChildReceiptAcknowledgement for MountedTypedCommandFullOperation<A> {
+    /// 📬️ Delivers an accepted live-parent receipt before its result page; acknowledgement survives retries.
+    fn acknowledge_live_child(&mut self, owner: &ArtifactInstanceOperationOwnerHandle, generation: u64, revision: [u8; 32], cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if !A::mounted_child_receipt_enabled() { return Ok(true); }
+        let Some(ChildPublicationFence::Live(parent)) = self.parent_run_authority else { return Ok(true); };
+        if self.page_publication.child_receipt_acknowledged { return Ok(true); }
+        let receipt = MountedChildPublishedReceipt { instance_id: self.meta.instance_id, operation: self.operation.operation.0, parent, generation, revision, incarnation: self.document_incarnation.map(|value| value.value()) };
+        cx.with_original_retirement(|cx| {
+            let grant = cx.retained_grant();
+            if grant.maximum_items == 0 || grant.maximum_copy_bytes < std::mem::size_of::<bool>() || grant.maximum_depth == 0 || cx.fuel_remaining() == 0 { return Ok(false); }
+            let child = RetainedCloneGrant { maximum_items: grant.maximum_items - 1, maximum_copy_bytes: grant.maximum_copy_bytes - std::mem::size_of::<bool>(), ..grant };
+            let fuel = cx.fuel_remaining() - 1;
+            let deadline = cx.original_absolute_deadline_us();
+            let accepted = cx.with_original_work_loan(fuel, deadline, |cx| cx.with_retained_loan(child, |cx| A::mounted_child_receipt(owner, &receipt, cx)))?;
+            if !accepted { return Ok(false); }
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<bool>(), ..Default::default() })?;
+            cx.consume_fuel(1);
+            self.page_publication.child_receipt_acknowledged = true;
+            Ok(true)
+        })
+    }
+    /// 📬️ Delivers both child and legacy artifact receipts before advancing the result page.
+    fn acknowledge_published_artifact(&mut self, owner: &ArtifactInstanceOperationOwnerHandle, generation: u64, revision: [u8; 32], current_generation: u64, current_revision: [u8; 32], current_incarnation: u64, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if !self.acknowledge_live_child(owner, generation, revision, cx)? { return Ok(false); }
+        if !A::mounted_artifact_commit_enabled() { return Ok(true); }
+        let incarnation = self.document_incarnation.map(|value| value.value());
+        let cancelled = incarnation.is_none() || cx.is_cancelled() || self.user_cancel_requested || self.cancellation_lease.as_ref().is_some_and(|lease| lease.publication_is_cancelled());
+        let stale = cancelled || generation != current_generation || revision != current_revision || incarnation.unwrap_or(current_incarnation) != current_incarnation;
+        A::mounted_artifact_commit(owner, self.meta.instance_id, self.operation.operation.0, generation, &revision, incarnation, stale, cx)
+    }
+
+}
+
+/// ♻️ Returns a paid wake as its own original retirement turn.
+pub fn wake_retirement(cx:&mut StepContext<'_>,wake:impl FnOnce(&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>)->Result<Option<semio_plugin_ownership::bounded_ownership::PluginLifecycleStep>,OriginalTurnFailure>{
+    let before=cx.retained_progress();let settled=wake(cx)?;
+    let progress=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?;
+    Ok((!settled||progress!=RetainedCloneProgress::default()).then_some(semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Progress(progress)))
+}
 /// 🎟️ Whether a child receiving unit still fits into the turn: a fresh turn always tries, a partly spent one keeps the receiving scope and one step in reserve.
 pub fn child_receiving_unit_fits(spent:RetainedCloneProgress,remaining:RetainedCloneGrant,scope_items:usize)->bool{
     spent==RetainedCloneProgress::default()||remaining.maximum_items>scope_items.saturating_add(4)

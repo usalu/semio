@@ -61,6 +61,20 @@ impl OperationCustody {
         Some(OperationWitness { instance, epoch: activation.epoch, owner: Arc::downgrade(owner), operation, generation, window })
     }
 
+    fn has_window_alias_anchor(&self, instance: u32, epoch: u64, operation: u64, generation: u64) -> bool {
+        self.active.get(&instance).is_some_and(|activation| activation.epoch == epoch && activation.windows.contains_key(&(operation, generation)))
+    }
+
+    fn activation_live(&self, instance: u32, epoch: u64) -> bool {
+        self.active.get(&instance).is_some_and(|activation| activation.epoch == epoch && activation.owner.strong_count() != 0)
+    }
+
+    fn capture_mounted(&self, instance: u32, operation: u64, generation: u64) -> Option<OperationWitness> {
+        let activation = self.active.get(&instance)?;
+        let owner = activation.owner.upgrade()?;
+        self.capture(instance, &owner, &activation.app, operation, generation)
+    }
+
     fn witness_live(&self, witness: &OperationWitness) -> bool {
         self.active.get(&witness.instance).is_some_and(|activation| {
             let key = (witness.operation, witness.generation);
@@ -126,6 +140,7 @@ pub fn terminal_lane(lane: u8) -> bool { matches!(lane, 9 | 10 | 11) }
 pub struct OperationWitness { instance: u32, epoch: u64, owner: Weak<()>, operation: u64, generation: u64, window: WindowWitness }
 
 impl OperationWitness {
+    pub(crate) fn activation_epoch(&self) -> u64 { self.epoch }
     fn has_identity(&self, instance: u32, owner: &Arc<()>, operation: u64, generation: u64) -> bool {
         self.instance == instance && self.operation == operation && self.generation == generation && Weak::ptr_eq(&self.owner, &Arc::downgrade(owner))
     }
@@ -133,6 +148,11 @@ impl OperationWitness {
     /// 🎯️ Checks the exact issuing owner and operation, including current liveness.
     pub fn matches(&self, instance: u32, owner: &Arc<()>, operation: u64, generation: u64) -> bool {
         self.has_identity(instance, owner, operation, generation) && self.is_live()
+    }
+
+    /// 📎️ Requires the actual command's original document binding.
+    pub fn matches_document(&self, generation: u64, actor: &str, key: &str) -> bool {
+        self.window.matches_document(generation, actor, key) && self.is_live()
     }
 
     /// 🔎️ Rechecks its original activation, operation and terminal state.
@@ -165,6 +185,13 @@ pub fn activate(instance: u32, owner: &Arc<()>, app: &str) -> bool { registry().
 pub fn owns(instance: u32, owner: &Arc<()>) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).owns(instance, owner) }
 pub fn bind_window(plugin: &str, instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64, window: WindowWitness) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).bind_window(plugin, instance, owner, app, operation, generation, window) }
 pub fn capture(instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64) -> Option<OperationWitness> { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).capture(instance, owner, app, operation, generation) }
+pub(crate) fn with_window_alias_anchor<R>(instance: u32, epoch: u64, operation: u64, generation: u64, run: impl FnOnce() -> R) -> Option<R> {
+    let held = registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !held.has_window_alias_anchor(instance, epoch, operation, generation) { return None; }
+    Some(run())
+}
+pub(crate) fn activation_live(instance: u32, epoch: u64) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).activation_live(instance, epoch) }
+pub(crate) fn capture_mounted(instance: u32, operation: u64, generation: u64) -> Option<OperationWitness> { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).capture_mounted(instance, operation, generation) }
 pub fn retire(instance: u32, owner: &Arc<()>) { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).retire(instance, owner); }
 pub fn birth(instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).birth(instance, owner, app, operation, generation) }
 pub fn cancel(instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64) { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel(instance, owner, app, operation, generation); }

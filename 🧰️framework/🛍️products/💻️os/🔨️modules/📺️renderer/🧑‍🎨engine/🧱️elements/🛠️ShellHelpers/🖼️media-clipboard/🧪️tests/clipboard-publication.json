@@ -1,0 +1,6 @@
+[
+  {"locale":"en","succeeds":true,"expected":"Copied as SVG."},
+  {"locale":"en","succeeds":false,"expected":"Could not copy as SVG to the system clipboard."},
+  {"locale":"de-CH","succeeds":true,"expected":"Als SVG kopiert."},
+  {"locale":"de-CH","succeeds":false,"expected":"SVG konnte nicht in die Systemzwischenablage kopiert werden."}
+]

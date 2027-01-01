@@ -1,6 +1,6 @@
 //! 🖼️ The pictures of a scene: the original file behind a decoded raster.
 use semio_framework_pixels::Orientation;
-use semio_s_artifact_draw_drawing_model::{picture_pixels::{self,PictureFault},DrawingImageAsset};
+use semio_s_artifact_draw_drawing_model::picture_pixels::{self,PictureFault,VerifiedPicture};
 use std::sync::Arc;
 use semio_framework_value::retirement::{RetireOwned, arc_custody::ArcLease};
 
@@ -9,7 +9,7 @@ pub const SCREEN_PICTURE_SIDE:u32=2048;
 
 /// 🗂️ What a writer needs besides the decoded pixels: the upright authored size and the file as imported.
 #[derive(Debug)]
-pub struct ScenePicture{pub width:u32,pub height:u32,pub media_type:&'static str,pub orientation:Orientation,pub file:Option<ScenePictureFile>}
+pub struct ScenePicture{pub width:u32,pub height:u32,pub media_type:&'static str,pub orientation:Orientation,pub file:Option<ScenePictureFile>,content_key:Option<[u8;32]>}
 /// 📎️ The imported file and optional metadata for passing its compressed stream to a page writer.
 #[derive(Debug)]
 pub struct ScenePictureFile{pub bytes:Arc<Vec<u8>>,pub page:Option<PageImage>}
@@ -86,22 +86,25 @@ impl PageImage{
 }
 impl ScenePicture{
  /// 🧱️ One picture from its header facts and its file.
- pub fn new(width:u32,height:u32,media_type:&'static str,orientation:Orientation,bytes:Arc<Vec<u8>>)->Self{let page=PageImage::of(media_type,&bytes);Self{width,height,media_type,orientation,file:Some(ScenePictureFile{bytes,page})}}
+ pub fn new(width:u32,height:u32,media_type:&'static str,orientation:Orientation,bytes:Arc<Vec<u8>>)->Self{let page=PageImage::of(media_type,&bytes);Self{width,height,media_type,orientation,file:Some(ScenePictureFile{bytes,page}),content_key:None}}
  /// 🔎️ Reads the header of the asset's original, which must state the authored size, and shares its bytes.
- pub fn of(asset:&DrawingImageAsset,pictures:PicturePixels)->Result<Arc<Self>,PictureFault>{
+ pub fn of(original:&VerifiedPicture<'_>,pictures:PicturePixels)->Result<Arc<Self>,PictureFault>{
+  let asset=original.asset();
   let info=picture_pixels::probe_asset(asset)?;
   if[info.width,info.height]!=[asset.width,asset.height]{return Err(PictureFault::Unreadable);}
   let file=match pictures{
    PicturePixels::Screen|PicturePixels::ScreenSide(_)=>None,
-   PicturePixels::SvgFiles=>Some(ScenePictureFile{bytes:picture_pixels::original(asset),page:None}),
+   PicturePixels::SvgFiles=>Some(ScenePictureFile{bytes:picture_pixels::original(original),page:None}),
    PicturePixels::Whole|PicturePixels::PageFiles=>{
-    let bytes=picture_pixels::original(asset);
+    let bytes=picture_pixels::original(original);
     let page=PageImage::of(info.media_type,&bytes);
     Some(ScenePictureFile{bytes,page})
    }
   };
-  Ok(Arc::new(Self{width:info.width,height:info.height,media_type:info.media_type,orientation:info.orientation,file}))
+  Ok(Arc::new(Self{width:info.width,height:info.height,media_type:info.media_type,orientation:info.orientation,file,content_key:Some(original.digest())}))
  }
+ /// 🔑️ Whether this scene picture was prepared from the same verified file content.
+ pub fn matches_original(&self, original:&VerifiedPicture<'_>)->bool{self.content_key==Some(original.digest())}
  /// 📐️ The matrix that shows the stored file upright inside the unit square, y down.
  pub fn upright(&self)->Option<[f64;6]>{(self.orientation!=Orientation::NoTransforms).then(||self.orientation.unit_square())}
  /// 📏️ The size of the file's own rows and columns, before the orientation turns it.

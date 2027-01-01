@@ -1,0 +1,695 @@
+[
+ {
+  "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚧️retained-commands/🧬️export-options.json",
+  "sender": "g1-m01",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚧️retained-commands/🦀️.rs",
+  "line": 708
+ },
+ {
+  "path": "✏️s/🔌️plugins/🪺️nest/⚙️engine/🧊️spatial/🧪️tests/🔬️unit/live-rules.rs",
+  "sender": "g1-m01",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🪺️nest/⚙️engine/🧊️spatial/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 9
+ },
+ {
+  "path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👆️hover-geometry/🦀️.rs",
+  "sender": "g1-m01",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "line": 9
+ },
+ {
+  "path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔗️linked-member.rs",
+  "sender": "g1-m01",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 1061
+ },
+ {
+  "path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️linked-mesh/🦀️.rs",
+  "sender": "g1-m01",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs",
+  "line": 4
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🧪️tests/action-follow-up.json",
+  "sender": "g1-m01",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🧪️tests/🟦️.ts",
+  "line": 4
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖱️gesture-sample-lane/hover-geometry.json",
+  "sender": "g1-m01",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖱️gesture-sample-lane/🟦️.ts",
+  "line": 16
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🧪️tests/interaction-order.json",
+  "sender": "g1-m01",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🧪️tests/🟦️.test.ts",
+  "line": 5
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/edge-retention.json",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 98
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/exact-property-values.json",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 173
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/port-replacement.json",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏁️apply/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 66
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧱️canvases/🧪️tests/🔬️unit/parallel-edges.json",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧱️canvases/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 205
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/payload-limit.json",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/board.rs",
+  "line": 215
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/transport.json",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🖼️rule-canvas/🦀️.rs",
+  "line": 69
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🔤️expression-language/🧫️vectors/integer.json",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🔤️expression-language/🧪️tests/🦀️.rs",
+  "line": 77
+ },
+ {
+  "path": "🌎️hub/🧩️compositions/🔱️trinity/♻️rewriting/📦️packages/🦀️rust/Cargo.toml",
+  "sender": "g1-m07",
+  "kind": "member",
+  "namedBy": "🌎️hub/Cargo.toml",
+  "line": 6
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🕸️graph/🗣️dsl/🧪️tests/🔬️wire-unit/typed-values.json",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🕸️graph/🗣️dsl/🧪️tests/🔬️wire-unit/🦀️.rs",
+  "line": 28
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/📤️projection.rs",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🦀️.rs",
+  "line": 5
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🔢️integer/🦀️.rs",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🦀️.rs",
+  "line": 8
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🛬️receive/🎟️work/🧪️tests/typed-receive.rs",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🛬️receive/🦀️.rs",
+  "line": 86
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/🧪️tests/🔣️board-transport.json",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/🧪️tests/🦀️.rs",
+  "line": 239
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🧬️schema/🧪️tests/🔣️descriptor-census.json",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🧬️schema/🦀️.rs",
+  "line": 95
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🧪️tests/cancellation.json",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🧪️tests/🟦️.test.ts",
+  "line": 6
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧊️frozen/🟦️.tsx",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+  "line": 2
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🧪️tests/full-changelog.vectors.json",
+  "sender": "g1-m07",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🧪️tests/🟦️.ts",
+  "line": 23
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/♻️window-cache/🦀️.rs",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+  "line": 25
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🧪️authority/🦀️.rs",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🦀️.rs",
+  "line": 242
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️canvas-tool/🧪️common.rs",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️canvas-tool/🦀️.rs",
+  "line": 8
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/🧪️tests/🔬️unit/🔣️projection-authority.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 30
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🧪️asset-hash.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🧪️tests/🦀️.rs",
+  "line": 28
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️canvas-output/🔎️picker-previews/🦀️.rs",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️canvas-output/🦀️.rs",
+  "line": 3
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️canvas-output/🚧️excess/🦀️.rs",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️canvas-output/🦀️.rs",
+  "line": 3
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🔎️picker-jobs/🦀️.rs",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+  "line": 24
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔣️preparation-notice.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 179
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔣️properties-refresh.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 887
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️image/🔎️thumbnail/🎟️funded/🦀️.rs",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️image/🔎️thumbnail/🦀️.rs",
+  "line": 69
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧱️pattern-preview.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧭️journeys.mjs",
+  "line": 23
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧱️pattern-preview.mjs",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧭️journeys.mjs",
+  "line": 22
+ },
+ {
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🎬️scene-assembly/🧪️tests/🔬️unit/external-ktx2.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🎬️scene-assembly/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 820
+ },
+ {
+  "path": "🧰️framework/🔨️modules/♾️infinite/🌍️world/🎨️r3f/🎬️canvas/🛑️events/🟦️.ts",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/♾️infinite/🌍️world/🎨️r3f/🎬️canvas/🟦️.tsx",
+  "line": 1
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🛑️pick-gate/🟦️.ts",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx",
+  "line": 13
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🛑️pick-gate/🟦️.tsx",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx",
+  "line": 15
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/deformed-sides.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/🟦️.test.ts",
+  "line": 6
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🍰️sliced-index/affine-rays.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🍰️sliced-index/🟦️.test.ts",
+  "line": 6
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧊️instance-node/👷️surface-pick-binding.ts",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧊️instance-node/🟦️.tsx",
+  "line": 13
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🧱️pattern-paint/🧪️tests/opacity.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🧱️pattern-paint/🧪️tests/🦀️.rs",
+  "line": 38
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/👯️twin-documents/normal-open-cancel.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/👯️twin-documents/🟦️.tsx",
+  "line": 24
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧹️flow-tidy/🟦️.ts",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪟️view-tools/🧪️tests/🟦️.test.ts",
+  "line": 6
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/canvas-outline.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs",
+  "line": 399
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/image-paged.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs",
+  "line": 437
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/shared-content.json",
+  "sender": "g1-m10",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs",
+  "line": 313
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/⚡️simulation/🧪️tests/🔬️unit/captured-station.json",
+  "sender": "g1-m15",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/⚡️simulation/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 295
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/⚡️simulation/🧪️tests/🔬️unit/getting-started.json",
+  "sender": "g1-m15",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/⚡️simulation/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 278
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/💱️cost-basis/🦀️.rs",
+  "sender": "g1-m15",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📑️report/🦀️.rs",
+  "line": 4
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/energyplus-notices.json",
+  "sender": "g1-m15",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 141
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/preview-doors.json",
+  "sender": "g1-m15",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 218
+ },
+ {
+  "path": "🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🧪️tests/export-destination.fixture.json",
+  "sender": "g1-m15",
+  "kind": "module",
+  "namedBy": "🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🧪️tests/static-site.test.ts",
+  "line": 21
+ },
+ {
+  "path": "🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🧪️tests/startup-wire.fixture.json",
+  "sender": "g1-m15",
+  "kind": "module",
+  "namedBy": "🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🧪️tests/static-site.test.ts",
+  "line": 22
+ },
+ {
+  "path": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/export.rs",
+  "sender": "g1-m16",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/🦀️.rs",
+  "line": 217
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🛰️background-settle/native-range-watermark.json",
+  "sender": "g1-m16",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🛰️background-settle/native-range-slots-tests.rs",
+  "line": 37
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/analysis-export.mjs",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/app.mjs",
+  "line": 5
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/csv-identifier.fixture.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/analysis_report.rs",
+  "line": 99
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/portable-file-policy.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/project.mjs",
+  "line": 3
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/room-stl.mjs",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/app.mjs",
+  "line": 14
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/coverage_csv.rs",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/lib.rs",
+  "line": 14
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/coverage_mesh.rs",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/lib.rs",
+  "line": 11
+ },
+ {
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/🧪️testkit/🦀️.rs",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📦️packages/🦀️rust/🦀️.rs",
+  "line": 11
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌳️context/👥️staffage/📍️anchors/🔣️.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌳️context/🟦️.ts",
+  "line": 8
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌳️context/👥️staffage/🟦️.ts",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌳️context/🟦️.ts",
+  "line": 2
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌳️context/🧍️visitor/🟦️.ts",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌳️context/🟦️.ts",
+  "line": 2
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/ordered-sources.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.test.ts",
+  "line": 6
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/paired-source-cases.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.test.ts",
+  "line": 9
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/preview-identity.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.test.ts",
+  "line": 5
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/sphere-preview.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.test.ts",
+  "line": 8
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🧪️tests/worker-liveness.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.test.ts",
+  "line": 7
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/✂️section-cut/🧪️tests/precision.cases.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/✂️section-cut/🧪️tests/🟦️.test.ts",
+  "line": 9
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/assembly-scale.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/🟦️.test.ts",
+  "line": 17
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/compound-cutter.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/🟦️.test.ts",
+  "line": 18
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧪️tests/bore-fallback.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧪️tests/placed.test.ts",
+  "line": 5
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🗂️layers/🧪️tests/assembly.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🗂️layers/🧪️tests/🟦️.test.ts",
+  "line": 74
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🗂️layers/🧪️tests/large-fit.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🗂️layers/🧪️tests/🟦️.test.ts",
+  "line": 125
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🗂️layers/🧪️tests/manual-depth.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🗂️layers/🧪️tests/🟦️.test.ts",
+  "line": 149
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🧵️textures/alpha-range",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🧵️textures/🟦️.ts",
+  "line": 7
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🧵️textures/surface-coverage.ts",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts",
+  "line": 12
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🛡️source-custody/🟦️.ts",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx",
+  "line": 1
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🧪️tests/🔭️view/small-face.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🧪️tests/🔭️view/🟦️.ts",
+  "line": 29
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachment-cases.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/📦️solid-exchange/tests.rs",
+  "line": 167
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪪️window-action-panel/🔣️.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪪️window-action-panel/🟦️.ts",
+  "line": 3
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/static-binding.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🪟️surface-look/🟦️.tsx",
+  "line": 17
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/📎️natural-picker.rs",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs",
+  "line": 10
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-chrome-overlays-tour/dialog-origin.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-chrome-overlays-tour/🦀️.rs",
+  "line": 170
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-tutorial/interaction-selection-owners.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-tutorial/🦀️.rs",
+  "line": 206
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📬️delivery/🔣️clipboard-owner.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📬️delivery/notice.test.ts",
+  "line": 5
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📬️delivery/🔣️portable-names.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📬️delivery/notice.test.ts",
+  "line": 6
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🧪️tests/pane-viewports.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🧪️tests/🟦️.tsx",
+  "line": 12
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/clipboard-owner.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/🟦️.ts",
+  "line": 13
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/clipboard-publication.json",
+  "sender": "g1-m21",
+  "kind": "module",
+  "namedBy": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/🟦️.ts",
+  "line": 12
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/coverage-row.fixture",
+  "sender": "g1-server",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/coverage_record.rs",
+  "line": 131
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️canvas-public/🦀️.rs",
+  "sender": "g1-server",
+  "kind": "module",
+  "namedBy": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧪️tests/🥣️companion/🦀️.rs",
+  "line": 14
+ }
+]

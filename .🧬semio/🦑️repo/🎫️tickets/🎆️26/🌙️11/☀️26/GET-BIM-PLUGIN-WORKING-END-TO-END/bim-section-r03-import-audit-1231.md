@@ -1,0 +1,9 @@
+# Section r03 retained route import audit
+
+The read-only audit used generated r03 SHA-256 `2bfd6fff0b6b485024993edb5a1852519491d943eac53edb9e9bd676bd41aa25` (94 rows). No additional definite unresolved import or native compilation error was established in the inspected Section retained route. This is not a compiler result.
+
+The r03 command object `e742a746b85851598e8c5cb5f507c0fbdad28a484d9185d2dbe844ac9449989b` contains the corrected alias of `begin_section_outline_close`; the pinned gesture object `5083da2f23f4f08e210b569b2f9816b96dbafd8a40971bead967d0ba86ee5c9b` publicly defines the target, and the sealed gesture mirror reexports its component. Other grouped imports on the command route (advance, attachment, render, claim and work-demand functions and their result enums) were checked against this gesture object. The separate cursor module and shadow-budget constant are provided by the mirror and reexport respectively.
+
+The editor command table registers `PrepareSectionOutline`; the argument bridge constructs that variant with string window and generation, and `BimCommand` implements the retained work's `SectionOutlineCommand` projection. The staged interaction object declares its outline module, which provides the builder, index and push types used by the gesture custody modules. The Section pick's erased retirement admission type matches the grid work and driver's frame, as detailed in [the earlier successor audit](bim-section-successor-type-audit-1231.md). `Analysis::read_rendered` takes the mounted access, revision, context and callback shapes used by the command. These checks cover named routes and visible signatures only; they do not prove trait bounds, macro expansion, borrow checking, Cargo resolution, linking or runtime behavior.
+
+No staged code or active selection was changed, and no native job was started. Compiler checking and actual mounted cancellation remain necessary.

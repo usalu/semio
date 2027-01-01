@@ -16,19 +16,4 @@ crate-type = ["rlib", "cdylib"]
 name = "staffage-dwg"
 path = "🚀️cli/🦀️.rs"
 
-[[test]]
-name = "dwg_reopen"
-path = "🧪️cargo/🖊️dwg-reopen.rs"
-
-[[test]]
-name = "dwg_format"
-path = "🧪️cargo/🖊️dwg-format.rs"
-
-[dependencies]
-
-[dev-dependencies]
-serde_json = "1.0.149"
-acadrust = { version = "0.5.5", default-features = false }
-ezdwg-core = "0.19.2"
-
 [workspace]

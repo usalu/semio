@@ -1872,6 +1872,7 @@ dependencies = [
  "semio-framework-pack-json-canonical",
  "semio-framework-pack-json-float",
  "semio-framework-pack-json-member-index",
+ "semio-framework-pack-json-paid-source",
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-owned",
@@ -1916,6 +1917,15 @@ dependencies = [
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
+]
+
+[[package]]
+name = "semio-framework-pack-json-paid-source"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]
@@ -2174,12 +2184,26 @@ name = "semio-framework-replication-causal"
 version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
+ "semio-framework-replication-causal-core",
  "semio-framework-replication-codec",
  "semio-framework-replication-edit",
  "semio-framework-replication-error",
  "semio-framework-replication-ids",
  "semio-framework-replication-mutation",
  "semio-framework-replication-wire-core",
+ "semio-framework-value",
+ "serde",
+]
+
+[[package]]
+name = "semio-framework-replication-causal-core"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-replication-codec",
+ "semio-framework-replication-edit",
+ "semio-framework-replication-error",
+ "semio-framework-replication-ids",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "serde",
 ]
@@ -6103,6 +6127,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-job",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "semio-plugin-actor-host",
  "semio-plugin-decl-media",
@@ -6663,6 +6688,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-worker",
  "semio-framework-job-worker-authority",
+ "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
@@ -8787,6 +8813,7 @@ dependencies = [
  "semio-s-artifact-draw-drawing-notices",
  "semio-s-artifact-draw-drawing-paint",
  "semio-s-artifact-draw-drawing-shapes",
+ "semio-s-artifact-draw-drawing-thumbnail",
  "semio-ui-locale",
 ]
 
@@ -8955,6 +8982,14 @@ dependencies = [
  "semio-s-artifact-draw-drawing-diff",
  "semio-s-artifact-draw-drawing-model",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-draw-drawing-thumbnail"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels",
+ "semio-framework-value",
 ]
 
 [[package]]

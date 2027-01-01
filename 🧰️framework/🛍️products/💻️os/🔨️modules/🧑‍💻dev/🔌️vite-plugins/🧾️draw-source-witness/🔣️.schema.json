@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Draw Vite authored module and asset witness",
+  "title": "Pages Vite authored module and asset witness",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,11 +15,16 @@
       "const": 2
     },
     "owner": {
-      "const": "os-dev:draw:react"
+      "enum": [
+        "os-dev:draw:react",
+        "os-dev:stdio-gltf:react",
+        "os-dev:stdio-ifc-4x3:react",
+        "os-dev:block2d:react"
+      ]
     },
     "inputs": {
       "type": "array",
-      "minItems": 12,
+      "minItems": 1,
       "maxItems": 4096,
       "items": {
         "type": "object",
@@ -83,5 +88,47 @@
         "minLength": 1
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "owner": {
+            "const": "os-dev:draw:react"
+          }
+        },
+        "required": [
+          "owner"
+        ]
+      },
+      "then": {
+        "properties": {
+          "inputs": {
+            "minItems": 13,
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "owner": {
+            "const": "os-dev:block2d:react"
+          }
+        },
+        "required": [
+          "owner"
+        ]
+      },
+      "then": {
+        "properties": {
+          "inputs": {
+            "minItems": 10,
+            "type": "array"
+          }
+        }
+      }
+    }
+  ]
 }

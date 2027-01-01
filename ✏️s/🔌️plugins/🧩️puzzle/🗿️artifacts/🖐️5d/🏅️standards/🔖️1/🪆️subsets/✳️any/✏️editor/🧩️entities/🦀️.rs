@@ -282,6 +282,8 @@ pub struct Puzzle5dPart3d {
     #[value(default, rename = "meshUrl", skip_serializing_if = "Option::is_none")]
     pub mesh_url: Option<String>,
     #[value(default, skip_serializing_if = "Option::is_none")]
+    pub representation_id: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
     pub orientation: Option<[f64; 4]>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub scale: Option<Value>,
@@ -526,10 +528,9 @@ pub fn puzzle5d_axis_index(field: &str, base: &str) -> Option<usize> {
 
 
 pub fn resolve_part_mesh_url(part: &Puzzle5dPart, kind_catalogs: Option<&Value>) -> Option<String> {
-    if let Some(url) = part.part_3d.mesh_url.as_ref().filter(|url| !url.is_empty()) {
-        return Some(url.clone());
-    }
-    resolve_part_kind_mesh_url(part.part_kind.as_deref().unwrap_or_default(), kind_catalogs)
+    let entry = part_catalog_row(part.part_kind.as_deref().unwrap_or_default(), kind_catalogs);
+    let representations = entry.and_then(|entry| entry.get("representations")).and_then(Value::as_array).into_iter().flatten().map(|row| (row.get("id").and_then(Value::as_str).unwrap_or_default(), row.get("url").and_then(Value::as_str).unwrap_or_default()));
+    crate::standards::v1::subsets::any::schema::snapshot::resolve_representation_url(part.part_3d.mesh_url.as_deref(), part.part_3d.representation_id.as_deref(), representations).map(str::to_owned)
 }
 
 /// 📚️ Borrows the stable order of authored part kinds used by board previews.
@@ -679,3 +680,28 @@ pub fn target_volume_flat_rect(volume: &Puzzle5dTargetVolume) -> [f64; 4] {
 pub use crate::standards::v1::subsets::any::schema::mutations::PUZZLE5D_FLAT_TO_WORLD;
 
 //#endregion 🔖️Document
+
+#[cfg(test)]
+mod representation_tests {
+    use super::*;
+
+    #[test]
+    fn editor_projection_resolves_the_neutral_representation_fixture() {
+        let fixture: Value = semio_framework_pack_json::from_json_str(include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️3d/🧪️tests/🔬️unit/catalog-meshes.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let catalog = fixture.get("catalog").unwrap();
+        let parts = fixture.get("parts").unwrap().as_array().unwrap();
+        let expected = fixture.get("resolved").unwrap().as_array().unwrap();
+        for (row, expected) in parts.iter().zip(expected) {
+            let part: Puzzle5dPart = semio_framework_pack_json::from_json_str(&row.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+            assert_eq!(resolve_part_mesh_url(&part, Some(catalog)).as_deref(), expected.as_str());
+        }
+        let mut snapshot = Puzzle5dSnapshot::default();
+        let mut part = crate::standards::v1::subsets::any::schema::document_records::Puzzle5dPart::default();
+        part.id = "p".into();
+        part.part_3d.representation_id = Some("secondary".into());
+        snapshot.parts.push(part);
+        let document = puzzle5d_document_from_snapshot(&snapshot).unwrap();
+        assert_eq!(document.parts[0].part_3d.representation_id.as_deref(), Some("secondary"));
+        assert_eq!(puzzle5d_snapshot_from_document(&document).unwrap().parts[0].part_3d.representation_id.as_deref(), Some("secondary"));
+    }
+}

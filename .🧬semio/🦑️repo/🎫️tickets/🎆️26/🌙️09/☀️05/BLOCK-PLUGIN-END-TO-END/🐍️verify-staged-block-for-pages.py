@@ -23,16 +23,21 @@ def main():
     verify = ticket / "🐍️verify-next-block-release.py"
     release = runpy.run_path(str(verify))
     handoff = runpy.run_path(str(ticket / "🐍️verify-release-puzzle-handoffs.py"))
+    workspace = Path.cwd()
+    protocol = release["verify_signed_protocol"](workspace)
+    installed = args.destination / ".semio-site.json"
+    baseline = sha256(installed.read_bytes()).hexdigest() if installed.is_file() else "absent"
     runs = [handoff["run_receipt"](identifier) for identifier in (args.block_run, args.puzzle_run, args.carrier_run)]
     print(f"Waiting for Block, Puzzle and BRep carrier runs: {[run.parent.name for run in runs]}", flush=True)
     release["wait_for_builds"](runs, 10800)
+    release["verify_signed_protocol"](workspace, protocol)
 
     puzzle_receipt = release["PUZZLE_RELEASE_RECEIPT"].read_bytes()
     consumers = {
         variant: handoff["consumer"](variant, puzzle_receipt, {}, build=False)
-        for variant in ("puzzle3d", "puzzle5d")
+        for variant in ("puzzle2d", "puzzle3d", "puzzle5d")
     }
-    block_receipt = Path(".cache/b/p/m/browser/release/modules/🧱️block/🧾️receipt.json")
+    block_receipt = args.staged / release["BLOCK_MODULE"] / "🧾️receipt.json"
     root = ticket / "🗑️generated"
     log = runs[-1].with_name("output.log").read_text(errors="replace")
     carriers = {}
@@ -46,6 +51,11 @@ def main():
         if len(generated) != 1:
             raise RuntimeError(f"Expected one {prefix} carrier from {args.carrier_run}")
         carriers[option] = (root / generated.pop()).resolve(strict=True)
+    option, name, digest = next(row for row in handoff["CARRIERS"] if row[0] == "--brep-open-face-carrier")
+    open_face = root / (name + ".sbrep")
+    if sha256(open_face.read_bytes()).hexdigest() != digest:
+        raise ValueError(f"The pinned release carrier changed: {name}")
+    carriers[option] = open_face
     print(f"Staged site receipt {sha256((args.staged / '.semio-site.json').read_bytes()).hexdigest()}", flush=True)
     command = [
         sys.executable, "-B", str(verify),
@@ -53,6 +63,8 @@ def main():
         "--previous-guest-sha", args.previous_guest_sha,
         "--staged", str(args.staged),
         "--promote-to", str(args.destination),
+        "--expected-destination-receipt", baseline,
+        "--puzzle2d-candidate", str(consumers["puzzle2d"]),
         "--puzzle3d-candidate", str(consumers["puzzle3d"]),
         "--puzzle-candidate", str(consumers["puzzle5d"]),
     ]

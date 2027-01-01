@@ -254,7 +254,9 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         self.dock.dock_axis_separator = 0.0;
         self.dock.dock.mobile = self.chrome.mobile_panel_active();
         self.dock.dock.coarse_pointer = self.dock.shell_hooks.last_input_was_touch();
-        self.dock.shell_hooks.note_selection(self.input.interaction_selection.values().any(|selection| !selection.ids.is_empty()));
+        let owner = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), self.plugins);
+        let has_selection = self.docs.interaction_selection_for(owner).values().any(|selection| !selection.ids.is_empty());
+        self.dock.shell_hooks.note_selection(has_selection);
         if let Some(session) = self.docs.session.as_ref() {
             if let Some(key) = self.dock.shell_hooks.prefs_to_load(&session.plugin_id, &session.app.id) {
                 self.dock.shell_hooks.supply_prefs(stored_field_get(&key));

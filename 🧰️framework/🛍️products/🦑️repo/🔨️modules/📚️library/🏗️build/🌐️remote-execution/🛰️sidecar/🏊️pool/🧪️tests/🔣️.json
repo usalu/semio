@@ -1,9 +1,122 @@
 {
- "version": 1,
- "host": "semio-g1-server.fritz.box",
- "cases": [
-  {"name": "a coordinator hands the runner its host name", "origin": "g1-server", "ownHost": "semio-g1-server.fritz.box"},
-  {"name": "any other machine hands the runner none", "origin": "g1-m05", "ownHost": null},
-  {"name": "an origin that only begins like a coordinator's is another machine", "origin": "g1-serverx", "ownHost": null}
- ]
+  "version": 1,
+  "host": "semio-g1-server.fritz.box",
+  "cases": [
+    {
+      "name": "a coordinator hands the runner its host name",
+      "origin": "g1-server",
+      "ownHost": "semio-g1-server.fritz.box"
+    },
+    {
+      "name": "any other machine hands the runner none",
+      "origin": "g1-m05",
+      "ownHost": null
+    },
+    {
+      "name": "an origin that only begins like a coordinator's is another machine",
+      "origin": "g1-serverx",
+      "ownHost": null
+    }
+  ],
+  "starters": [
+    {
+      "name": "the server starts no whole read for the pool while the switch is off",
+      "origin": "g1-server",
+      "refreshesItself": false,
+      "starts": false
+    },
+    {
+      "name": "the server starts a whole read for the pool while the switch is on",
+      "origin": "g1-server",
+      "refreshesItself": true,
+      "starts": true
+    },
+    {
+      "name": "a worker never starts a whole read for the pool",
+      "origin": "g1-m05",
+      "refreshesItself": true,
+      "starts": false
+    },
+    {
+      "name": "the server follows the declared switch",
+      "origin": "g1-server",
+      "refreshesItself": null,
+      "starts": null
+    }
+  ],
+  "resting": [
+    {
+      "name": "a listed machine rests",
+      "origin": "g1-m06",
+      "policy": {
+        "restingOrigins": [
+          "g1-m06",
+          "g1-m17"
+        ]
+      },
+      "rests": true
+    },
+    {
+      "name": "a machine that is not listed pulls",
+      "origin": "g1-m07",
+      "policy": {
+        "restingOrigins": [
+          "g1-m06",
+          "g1-m17"
+        ]
+      },
+      "rests": false
+    },
+    {
+      "name": "a name that only begins like a listed one is another machine",
+      "origin": "g1-m060",
+      "policy": {
+        "restingOrigins": [
+          "g1-m06"
+        ]
+      },
+      "rests": false
+    },
+    {
+      "name": "with an empty list nobody rests",
+      "origin": "g1-m06",
+      "policy": {
+        "restingOrigins": []
+      },
+      "rests": false
+    },
+    {
+      "name": "with a policy from before the list nobody rests",
+      "origin": "g1-m06",
+      "policy": {},
+      "rests": false
+    }
+  ],
+  "crowded": [
+    {
+      "name": "a calm machine pulls",
+      "load": 19.9,
+      "cores": 10,
+      "policy": {
+        "crowdedLoadPerCore": 2
+      },
+      "crowded": false
+    },
+    {
+      "name": "a crowded machine drops its children",
+      "load": 20.1,
+      "cores": 10,
+      "policy": {
+        "crowdedLoadPerCore": 2
+      },
+      "crowded": true
+    },
+    {
+      "name": "a policy without the figure crowds nobody",
+      "load": 500,
+      "cores": 10,
+      "policy": {},
+      "crowded": false
+    }
+  ]
 }

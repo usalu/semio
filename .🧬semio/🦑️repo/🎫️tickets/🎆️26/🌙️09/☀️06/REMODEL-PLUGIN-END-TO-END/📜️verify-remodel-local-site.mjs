@@ -152,9 +152,9 @@ const focusedSteps = {
   fresh: ["Keyboard frame slider reached the first and last imported photos and their adjacent photos", "Reconstructed, saved and downloaded the current sample archive"],
   estimate: ["Reopened saved reconstruction", "Started, cancelled, retried and cancelled camera estimation while retaining the existing reconstruction"],
   walk: ["Reopened saved reconstruction", "Arrow keys moved focus between adjacent photos and Space opened the focused photo", "Hovered without changing selection, then selected and reopened all 24 shots", "Every selected shot exposes a camera position edit control"],
-  pagination: ["Both gallery pages loaded their own distinct image previews", "Initialized, edited and cleared an unplaced camera directly in Frames, then verified Undo", "Imported 26 shots and retained the selected photo on the second gallery page"],
+  pagination: ["Both gallery pages loaded their own distinct image previews", "Initialized, edited and cleared an unplaced camera directly in Frames, then verified Undo", "Imported 26 shots and retained the selected photo on the second gallery page", "Excluded and included a gallery photo without changing the selected shot"],
   editor: ["Reopened saved reconstruction", "Keyboard selection and return to the same photo", "Four camera and photo visibility combinations", "Multiple independently identified photo planes with camera outlines hidden"],
-  cold: ["Reopened saved reconstruction", "Four independent camera and photo visibility combinations in Viewer", "Several distinct 3D images in a fresh Viewer", "Selected Viewer camera images match labelled figure originals"],
+  cold: ["Reopened saved reconstruction", "Four independent camera and photo visibility combinations in Viewer", "Several distinct 3D images in a fresh Viewer", "Selected Viewer camera images match labelled figure originals", "Viewer camera navigation uses momentary buttons with keyboard support"],
   assembly: ["Editor shares four definitions across thirteen occurrences and switches geometry independently", "Editor exported current assembly as GLB with four definitions and thirteen occurrences", "A portable backup reopened the same shared assembly in a fresh Editor and Viewer"],
 };
 

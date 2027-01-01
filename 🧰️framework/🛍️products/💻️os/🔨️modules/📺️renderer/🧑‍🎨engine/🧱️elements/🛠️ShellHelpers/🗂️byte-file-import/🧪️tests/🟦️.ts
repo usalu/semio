@@ -1,3 +1,4 @@
+import catalogReadyLaw from "./🔣️catalog-ready.json";
 /** 🧪️ A model above the inline size is kept in the browser store and named by URL, survives a new page and is released when
  * cancelled; a smaller one stays a data URL. Over an in-repo IndexedDB double, with `@noble/hashes` as the address oracle. */
 import assert from "node:assert/strict";
@@ -12,6 +13,7 @@ import { readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloa
 import { BYTE_FILE_ABOVE_ARG, appDeclaresByteFilesV1, byteFileAboveV1, createByteFileStagingV1, fileCatalogSchemaV1, retireSavedByteFilesV1, trackSubmittedByteFileV1 } from "../🟦️.ts";
 import handoff from "./handoff.json" with { type: "json" };
 
+const acceptedCustody = async (_hashes: readonly string[], release: () => Promise<boolean>) => release();
 const ABOVE = 193_512;
 const SIZE = 40_000_000;
 
@@ -149,15 +151,15 @@ test("an acknowledged document retires its pick only when the persisted roster c
   }
   expected.add(Buffer.from(blake3(Buffer.concat(leaves))).toString("hex"));
   assert.deepEqual(new Set(hashes), expected);
-  await retireSavedByteFilesV1(replacement, async () => hashes, () => true);
-  await retireSavedByteFilesV1(owner, async () => hashes.slice(1), () => true);
+  await retireSavedByteFilesV1(replacement, async () => hashes, () => true, acceptedCustody);
+  await retireSavedByteFilesV1(owner, async () => hashes.slice(1), () => true, acceptedCustody);
   let live = true;
-  await retireSavedByteFilesV1(owner, async () => { live = false; return hashes; }, () => live);
+  await retireSavedByteFilesV1(owner, async () => { live = false; return hashes; }, () => live, acceptedCustody);
   assert.equal((await store.holders()).length, 1);
   assert.deepEqual(await store.hold("browser:doc", hashes), []);
   await Promise.all([
-    retireSavedByteFilesV1(owner, async () => hashes, () => true),
-    retireSavedByteFilesV1(owner, async () => hashes, () => true),
+    retireSavedByteFilesV1(owner, async () => hashes, () => true, acceptedCustody),
+    retireSavedByteFilesV1(owner, async () => hashes, () => true, acceptedCustody),
   ]);
   assert.deepEqual(await store.holders(), ["browser:doc"]);
   for (const hash of hashes) assert.ok((await store.get(hash))?.pinned);
@@ -171,6 +173,23 @@ test("a portable catalog declaration registers durable byte trees for its action
   assert.equal(fileCatalogSchemaV1(app, "unbound"), undefined);
   assert.equal(appDeclaresByteFilesV1(app), true);
   assert.equal(byteFileAboveV1(app, "importSnapshot"), undefined);
+});
+
+test("an earlier archive receipt cannot retire a catalog that becomes ready during its roster read", async () => {
+  const owner = {}, calls: string[] = [];
+  let ready = false, finish!: (hashes: string[]) => void;
+  const roster = new Promise<string[]>(resolve => { finish = resolve; });
+  const first = { url: "first", hashes: new Set([catalogReadyLaw.first]), release: async () => { calls.push("first"); } };
+  const second = { url: "second", hashes: new Set([catalogReadyLaw.second]), release: async () => { calls.push("second"); } };
+  trackSubmittedByteFileV1(owner, first);
+  trackSubmittedByteFileV1(owner, second, () => ready);
+  const ongoing = retireSavedByteFilesV1(owner, () => roster, () => true, acceptedCustody);
+  ready = true;
+  finish([catalogReadyLaw.first, catalogReadyLaw.second]);
+  await ongoing;
+  assert.deepEqual(calls, ["first"]);
+  await retireSavedByteFilesV1(owner, async () => [catalogReadyLaw.second], () => true, acceptedCustody);
+  assert.deepEqual(calls, ["first", "second"]);
 });
 
 test("a catalog hands off all its selected meshes and only the attached save can retire their trees", async () => {
@@ -187,10 +206,10 @@ test("a catalog hands off all its selected meshes and only the attached save can
   const owner = {};
   for (const file of files) trackSubmittedByteFileV1(owner, file);
   const hashes = [...new Set(files.flatMap(file => [...file.hashes]))];
-  await retireSavedByteFilesV1({}, async () => hashes, () => true);
+  await retireSavedByteFilesV1({}, async () => hashes, () => true, acceptedCustody);
   assert.equal((await store.holders()).length, 2);
   assert.deepEqual(await store.hold("browser:catalog", hashes), []);
-  await retireSavedByteFilesV1(owner, async () => hashes, () => true);
+  await retireSavedByteFilesV1(owner, async () => hashes, () => true, acceptedCustody);
   assert.deepEqual(await store.holders(), ["browser:catalog"]);
   for (const hash of hashes) assert.ok((await store.get(hash))?.pinned);
 });

@@ -83,6 +83,10 @@
   "en": "You have no open change.",
   "de": "Du hast keine offene Änderung."
  },
+ "changeWithoutGate": {
+  "en": "The switch of the change sets is on, but this `repo land` hands the compile gate no journal, so nothing would be checked. Nothing was held and nothing left. Land the land command that belongs to the gate, or switch off again.",
+  "de": "Der Schalter der Änderungssätze ist an, aber dieses `repo land` übergibt der Übersetzungsprüfung kein Journal, also würde nichts geprüft. Nichts wurde gehalten, nichts ging hinaus. Lande den Landebefehl, der zur Prüfung gehört, oder schalte wieder aus."
+ },
  "changeUsage": {
   "en": "repo land change begin <file>... | add <file>... | publish | release [<set>...] --reason <text> | status | revert. In ten lines: 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📓️change-sets.md",
   "de": "repo land change begin <Datei>... | add <Datei>... | publish | release [<Satz>...] --reason <Text> | status | revert. In zehn Zeilen: 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📓️change-sets.md"

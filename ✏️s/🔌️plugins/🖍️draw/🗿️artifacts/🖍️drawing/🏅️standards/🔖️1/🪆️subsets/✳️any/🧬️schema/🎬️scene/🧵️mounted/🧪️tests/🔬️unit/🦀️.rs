@@ -19,6 +19,10 @@ struct MountedFixture {
 }
 
 fn factory(job: u64, bytes: &[u8], checkpoint: Option<&[u8]>) -> Result<MountedFixture, OriginalTurnFailure> {
+    factory_for(job, bytes, checkpoint, geometry_admit)
+}
+
+fn factory_for(job: u64, bytes: &[u8], checkpoint: Option<&[u8]>, admit: fn(u64, &mut Option<Vec<u8>>, &mut Option<Vec<u8>>, &mut StepContext<'_>) -> Result<Option<Box<dyn BoundedJob>>, ValueError>) -> Result<MountedFixture, OriginalTurnFailure> {
     let stock = RetainedCloneGrant {
         maximum_items: 1 << 24,
         maximum_copy_bytes: 1 << 30,
@@ -32,7 +36,7 @@ fn factory(job: u64, bytes: &[u8], checkpoint: Option<&[u8]>) -> Result<MountedF
     let mut input = Some(bytes.to_vec());
     let mut restored = checkpoint.map(<[u8]>::to_vec);
     let result = caller.turn(TEST_GRANT, |cx| {
-        geometry_admit(job, &mut input, &mut restored, cx)?
+        admit(job, &mut input, &mut restored, cx)?
             .ok_or_else(|| ValueError::invariant("mounted geometry fixture admission refused").into())
     });
     match result {
@@ -154,14 +158,58 @@ async fn mounted_vector_query_borrows_only_exact_complete_geometry_and_refuses_s
 async fn mounted_vector_query_preserves_real_failure_after_candidate_retirement_and_recovers_on_new_source(){
  let row=rows().remove(0);let mut source=source(&row).await;let mut failed=render(&source,710012,11);failed.generation.0+=1;let read=source.snapshot_read().unwrap();assert!(prepare(failed,read.get()));let(slot,job)=install(failed,read);let mut worker=factory(job,&input(slot,identity(failed),job),None).unwrap();assert!(!drive(&mut worker));worker.finish();
  assert_eq!(with_query(identity(failed),|status,plan|{assert!(plan.is_none());status}),SceneAdmissionStatus::Failed);
+ assert!(take_properties_refresh(failed.app_instance_id));
+ assert!(!take_properties_refresh(failed.app_instance_id));
+ with_picker_preview(Some(failed),0,|id| id == "shared",|preview|assert!(matches!(preview,PickerPreview::Unavailable)));
  for _ in 0..100000{maintenance_exact(failed.app_instance_id);return_reads(&mut source);if MOUNTED.with(|r|r.borrow().shells[slot].borrow().is_none()){break;}}
  assert!(MOUNTED.with(|r|r.borrow().shells[slot].borrow().is_none()));assert_eq!(with_query(identity(failed),|status,plan|{assert!(plan.is_none());status}),SceneAdmissionStatus::Failed,"cleanup must not turn a failed source into an endless pending query");
  let live=render(&source,failed.app_instance_id,12);let read=source.snapshot_read().unwrap();assert!(prepare(live,read.get()));assert_eq!(with_query(identity(live),|status,plan|{assert!(plan.is_none());status}),SceneAdmissionStatus::Pending);let(slot,job)=install(live,read);let mut worker=factory(job,&input(slot,identity(live),job),None).unwrap();assert!(drive(&mut worker));worker.finish();with_query(identity(live),|status,plan|{assert_eq!(status,SceneAdmissionStatus::Ready);assert!(plan.is_some());});finish(live.app_instance_id,&mut source);
 }
 #[semio_framework_async_macros::async_test]
+async fn preparation_notice_follows_only_the_exact_mount() {
+    fn label(notice: Option<excess::SceneExcess>) -> Value {
+        match notice {
+            Some(excess::SceneExcess::Points) => "points".into(),
+            Some(excess::SceneExcess::Segments) => "segments".into(),
+            Some(other) => panic!("unexpected notice {other:?}"),
+            None => Value::Null,
+        }
+    }
+
+    let cases: Vec<Value> = serde_json::from_str(include_str!("../🔣️preparation-notice.json")).unwrap();
+    let row = rows().remove(0);
+    let mut store = source(&row).await;
+    let other = render(&store, 710278, 11);
+    publish(&mut store, other);
+    for (index, case) in cases.iter().enumerate() {
+        let first = render(&store, 710279, 2 * index as u64 + 11);
+        let read = store.snapshot_read().unwrap();
+        assert!(prepare(first, read.get()));
+        let (slot, _) = install(first, read);
+        fail_current(identity(first), slot, None, case["reason"].as_str());
+        assert_eq!(label(preparation_excess(Some(first))), case["current"]);
+        assert_eq!(label(preparation_excess(Some(other))), case["other"]);
+        let same = store.snapshot_read().unwrap();
+        assert!(!prepare(first, same.get()));
+        drop(same);
+        assert_eq!(label(preparation_excess(Some(first))), case["current"]);
+
+        let newer = render(&store, first.app_instance_id, 2 * index as u64 + 12);
+        let read = store.snapshot_read().unwrap();
+        assert!(prepare(newer, read.get()));
+        assert_eq!(label(preparation_excess(Some(newer))), case["replacement"]);
+        assert_eq!(preparation_excess(Some(first)), None);
+        drop(read);
+        finish(first.app_instance_id, &mut store);
+        assert_eq!(preparation_excess(Some(first)), None);
+    }
+    finish(other.app_instance_id, &mut store);
+}
+
+#[semio_framework_async_macros::async_test]
 async fn mounted_vector_geometry_drives_real_source_and_exact_complete_canvas(){
  for row in rows(){let mut source=source(&row).await;let render=render(&source,700007,11);let read=source.snapshot_read().unwrap();assert!(prepare(render,read.get()));let(slot,job)=install(render,read);assert!(with_visual(Some(render),|plan,_,_|plan.is_none()));let mut worker=factory(job,&input(slot,identity(render),job),None).unwrap();assert!(drive(&mut worker));
- with_visual_raster(Some(render),|plan,revision,fresh,raster,frame|{let plan=plan.unwrap();assert!(fresh);assert_eq!(u64::from(revision),job&COUNTER_MAX);assert!(plan.plan.nodes.iter().all(|n|!matches!(n.content,DocumentSceneContent::Boolean{..}|DocumentSceneContent::Trace{..})));let views=semio_s_artifact_draw_drawing_scene::view::nodes(&plan.plan,None).unwrap();for view in &views{if let Some(node)=plan.plan.nodes.iter().find(|node|node.id==view.id){if let DocumentSceneContent::Path{segments,..}=&node.content{assert_eq!(view.segments.as_ptr(),segments.as_ptr(),"canvas borrows the actual completed geometry");}}}let mut view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);view.window_id=Some("editor".into());view.tree_windows.push(semio_framework::TreeWindowRequest{body_key:semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::DRAWING_PLAY_BODY_COMPOSITE.into(),node_key:semio_ui_contract::window_resource::WINDOW_RESOURCE_SCENE_SUPPORT_KEY.into(),open:None,offset:0,rows:0});let has_raster=raster.is_some();if plan.plan.nodes.iter().any(|node|matches!(&node.content,DocumentSceneContent::Image{..})){assert!(semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::render::<LaneSegment>(Some(plan),revision,&serde_json::from_value(row["document"].clone()).unwrap(),&Default::default(),&Default::default(),"selectDirect",&[],&[],&[],None,None,&view).is_err());}let tree=semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::render(Some(plan),revision,&serde_json::from_value(row["document"].clone()).unwrap(),&Default::default(),&Default::default(),"selectDirect",&[],&[],&[],raster.map(|lane|(lane.lane,lane.digest,lane.segments)),frame.map(|frame|(frame.dimensions,frame.bounds)),&view).unwrap();let projection=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();let scene=semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::Canvas2dScene>(&projection).unwrap();if has_raster{let sources:Value=serde_json::from_str(scene.raster_sources_json.as_deref().expect("mounted editor publishes raster sources")).unwrap();let expected:Vec<_>=plan.plan.assets.iter().enumerate().filter(|(index,asset)|!plan.plan.assets[..*index].iter().any(|prior|prior.id==asset.id)&&plan.plan.nodes.iter().any(|node|node.visible&&matches!(&node.content,DocumentSceneContent::Image{asset:reference,..} if reference==&asset.id))).map(|(_,asset)|asset).collect();assert_eq!(sources.as_array().unwrap().len(),expected.len());for(index,asset)in expected.iter().enumerate(){assert_eq!(sources[index][0],asset.id);assert!(sources[index][1].as_str().unwrap().starts_with("data:image/png;base64,"));}}});worker.finish();finish(render.app_instance_id,&mut source);
+ with_visual_raster(Some(render),|plan,revision,fresh,raster,frame|{let plan=plan.unwrap();assert!(fresh);assert_eq!(u64::from(revision),job&COUNTER_MAX);assert!(plan.plan.nodes.iter().all(|n|!matches!(n.content,DocumentSceneContent::Boolean{..}|DocumentSceneContent::Trace{..})));let views=semio_s_artifact_draw_drawing_scene::view::nodes(&plan.plan,None).unwrap();for view in &views{if let Some(node)=plan.plan.nodes.iter().find(|node|node.id==view.id){if let DocumentSceneContent::Path{segments,..}=&node.content{assert_eq!(view.segments.as_ptr(),segments.as_ptr(),"canvas borrows the actual completed geometry");}}}let mut view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);view.window_id=Some("editor".into());view.tree_windows.push(semio_framework::TreeWindowRequest{body_key:semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::DRAWING_PLAY_BODY_COMPOSITE.into(),node_key:semio_ui_contract::window_resource::WINDOW_RESOURCE_SCENE_SUPPORT_KEY.into(),open:None,offset:0,rows:0});let has_raster=raster.is_some();if plan.plan.nodes.iter().any(|node|matches!(&node.content,DocumentSceneContent::Image{..})){assert!(semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::render::<LaneSegment>(Some(plan),revision,&serde_json::from_value(row["document"].clone()).unwrap(),&Default::default(),&Default::default(),"selectDirect",&[],&[],&[],None,None,&view,Some((identity(render),fresh))).is_err());}let tree=semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::render(Some(plan),revision,&serde_json::from_value(row["document"].clone()).unwrap(),&Default::default(),&Default::default(),"selectDirect",&[],&[],&[],raster.map(|lane|(lane.lane,lane.digest,lane.segments)),frame.map(|frame|(frame.dimensions,frame.bounds)),&view,Some((identity(render),fresh))).unwrap();let projection=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();let scene=semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::Canvas2dScene>(&projection).unwrap();if has_raster{let sources:Value=serde_json::from_str(scene.raster_sources_json.as_deref().expect("mounted editor publishes raster sources")).unwrap();let expected:Vec<_>=plan.plan.assets.iter().enumerate().filter(|(index,asset)|!plan.plan.assets[..*index].iter().any(|prior|prior.id==asset.id)&&plan.plan.nodes.iter().any(|node|node.visible&&matches!(&node.content,DocumentSceneContent::Image{asset:reference,..} if reference==&asset.id))).map(|(_,asset)|asset).collect();assert_eq!(sources.as_array().unwrap().len(),expected.len());for(index,asset)in expected.iter().enumerate(){assert_eq!(sources[index][0],asset.id);assert!(sources[index][1].as_str().unwrap().starts_with("data:image/png;base64,"));}}});worker.finish();finish(render.app_instance_id,&mut source);
  }
 }
 #[semio_framework_async_macros::async_test]
@@ -414,6 +462,94 @@ async fn mounted_detail_reversal_keeps_semantic_visual_and_retries_after_cancell
  drop(query_read);finish(render.app_instance_id,&mut source);
 }
 
+
+#[semio_framework_async_macros::async_test]
+async fn mounted_picker_renders_a_paid_thumbnail_without_another_snapshot_read() {
+    use semio_framework_value::paged::Utf8Text;
+    let mut row = rows().into_iter().find(|row| row["name"] == "affine image selection").unwrap();
+    let unused = rows().into_iter().find(|row| row["name"] == "native pixel cell hole").unwrap();
+    row["document"]["assets"]["unused"] = unused["document"]["assets"]["source"].clone();
+    let mut store = source(&row).await;
+    let first = render(&store, 710173, 12);
+    publish(&mut store, first);
+    assert!(take_properties_refresh(first.app_instance_id));
+    with_picker_preview(Some(first), 0, |id| id == "unused", |preview| assert!(matches!(preview, PickerPreview::Unavailable)));
+    assert!(!take_picker_retry(first.app_instance_id));
+    with_picker_preview(Some(first), 0, |id| id == "shared", |preview| assert!(matches!(preview, PickerPreview::Pending)));
+    with_picker_preview(Some(first), 1, |id| id == "unused", |preview| assert!(matches!(preview, PickerPreview::Pending)));
+    let interest = PickerInterest::default();
+    interest.insert(0);
+    interest.insert(1);
+    set_picker_interest(first, interest);
+    assert!(take_picker_retry(first.app_instance_id));
+    assert!(!take_picker_retry(first.app_instance_id));
+    let effects = reconcile(Some(first), || panic!("a thumbnail uses the already mounted visual"));
+    let [Effect::SpawnJob { job, input, .. }] = effects.as_slice() else { panic!("exactly one preview job is required") };
+    assert!(reconcile(Some(first), || panic!("duplicate request must not read")).is_empty());
+    let mut preview = factory_for(*job, input, None, picker_jobs::admit).unwrap();
+    for _ in 0..10_000 {
+        assert!(matches!(step_bounded(&mut preview), JobStep::Running(_)));
+        if take_properties_refresh(first.app_instance_id) { break; }
+    }
+    let png = |render, ordinal, key: &str| with_picker_preview(Some(render), ordinal, |id| id == key, |preview| {
+        let PickerPreview::Ready { build, source } = preview else { panic!("the completed thumbnail is visible") };
+        (build, (0..source.text_chunk_count()).filter_map(|index| source.text_chunk(index)).collect::<String>())
+    });
+    let (build, shared) = png(first, 0, "shared");
+    assert!(shared.starts_with("data:image/png;base64,"));
+    with_picker_preview(Some(first), 1, |id| id == "unused", |preview| assert!(matches!(preview, PickerPreview::Pending)));
+    assert!(drive(&mut preview));
+    preview.finish();
+    assert!(take_properties_refresh(first.app_instance_id));
+    let (_, unused) = png(first, 1, "unused");
+    assert!(unused.starts_with("data:image/png;base64,"));
+    assert_ne!(unused, shared);
+    assert!(!take_picker_retry(first.app_instance_id));
+    let replacement = render(&store, first.app_instance_id, 13);
+    publish(&mut store, replacement);
+    assert!(take_properties_refresh(replacement.app_instance_id));
+    let (replacement_build, reused) = png(replacement, 0, "shared");
+    assert_ne!(replacement_build, build);
+    assert_eq!(reused, shared);
+    assert_eq!(png(replacement, 1, "unused"), (replacement_build, unused));
+    assert!(reconcile(Some(replacement), || panic!("ready previews must not open another read")).is_empty());
+    finish(first.app_instance_id, &mut store);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn baseline_indexing_finishes_while_detail_is_the_candidate() {
+    let row = detail_source_row("affine image selection", "shared");
+    let mut store = source(&row).await;
+    let render = render(&store, 710172, 12);
+    let slot = publish(&mut store, render);
+    let job = MOUNTED.with(|registry| {
+        let registry = registry.borrow();
+        let mut shell = registry.shells[slot].borrow_mut();
+        let state = shell.as_mut().unwrap();
+        state.candidates = SceneCandidates::default();
+        state.indexing = true;
+        state.job_id
+    });
+    let bytes = input(slot, identity(render), job);
+    let mut baseline = factory(job, &bytes, Some(&bytes)).unwrap();
+    let read = store.snapshot_read().unwrap();
+    assert!(prepare_quality(render, read.get(), DETAIL_RASTER_SIDE));
+    let (detail_slot, detail_job) = install(render, read);
+    assert_ne!(detail_slot, slot);
+    assert!(drive(&mut baseline));
+    baseline.finish();
+    MOUNTED.with(|registry| {
+        let registry = registry.borrow();
+        let current = registry.instance(render.app_instance_id).unwrap();
+        assert_eq!(current.visual, Some(slot));
+        assert_eq!(current.candidate, Some(detail_slot));
+        assert!(!registry.shells[slot].borrow().as_ref().unwrap().indexing);
+    });
+    let mut detail = factory(detail_job, &input(detail_slot, identity(render), detail_job), None).unwrap();
+    detail.cancel();
+    detail.finish();
+    finish(render.app_instance_id, &mut store);
+}
 
 #[semio_framework_async_macros::async_test]
 async fn mounted_detail_budget_refusal_preserves_baseline_and_does_not_retry_until_demand_changes(){
@@ -737,10 +873,63 @@ async fn mounted_full_registry_refuses_without_disturbing_owners_and_reuses_vaca
 #[test]
 fn mounted_slot_table_matches_independent_json_map_through_collisions(){
  let law:Value=serde_json::from_str(include_str!("../🔣️instance-collisions.json")).unwrap();let full=&law["full"];let(start,stride,count)=(full["start"].as_u64().unwrap() as u32,full["stride"].as_u64().unwrap() as u32,full["count"].as_u64().unwrap() as u32);let mut registry=Registry::new();let mut oracle=serde_json::Map::new();
- let entry=|instance|Instance{identity:SceneIdentity{instance,base:0,generation:0,revision:[0;32]},candidate:None,visual:None,detail:None,pending:None,pending_side:BASE_RASTER_SIDE,pending_budget:None,wanted:None,blocked_demand:None,raster_retry:false,cancel_job:None,failed:false};
+ let entry=|instance|Instance{identity:SceneIdentity{instance,base:0,generation:0,revision:[0;32]},candidate:None,visual:None,detail:None,pending:None,pending_side:BASE_RASTER_SIDE,pending_budget:None,wanted:None,blocked_demand:None,raster_retry:false,cancel_job:None,failure:None,properties_refresh:false};
  for at in 0..count{let id=start+at*stride;let slot=registry.instance_slot(id).unwrap();registry.instances[slot]=Some(entry(id));oracle.insert(id.to_string(),Value::from(id));}
  let extra=start+count*stride;assert!(registry.instance_slot(extra).is_none());let removed=start;let removed_slot=registry.instance_index(removed).unwrap();registry.instances[removed_slot]=None;oracle.remove(&removed.to_string());
  for at in 0..=count{let id=start+at*stride;assert_eq!(registry.instance(id).map(|instance|instance.identity.instance),oracle.get(&id.to_string()).and_then(Value::as_u64).map(|id|id as u32));}
  let slot=registry.instance_slot(extra).unwrap();registry.instances[slot]=Some(entry(extra));oracle.insert(extra.to_string(),Value::from(extra));assert!(registry.instance_slot(extra+stride).is_none());
  for at in 0..=count{let id=start+at*stride;assert_eq!(registry.instance(id).map(|instance|instance.identity.instance),oracle.get(&id.to_string()).and_then(Value::as_u64).map(|id|id as u32));}
+}
+
+/// 🖼️ A relevant scene wakes its own properties panel once, and stale generations and close discard the wake.
+#[semio_framework_async_macros::async_test]
+async fn properties_refresh_follows_relevant_scene_publication() {
+ let fixture:Value=serde_json::from_str(include_str!("../🔣️properties-refresh.json")).unwrap();
+ let row=detail_source_row("affine image selection","shared");
+ let mut source=source(&row).await;
+ let first=render(&source,710245,11);
+ let other=710246;
+ assert_eq!(properties_refresh_pending(first.app_instance_id),fixture["before"].as_bool().unwrap());
+ publish(&mut source,first);settle(first.app_instance_id,&mut source);
+ assert_eq!(properties_refresh_pending(other),fixture["other"].as_bool().unwrap());
+ assert_eq!(properties_refresh_pending(first.app_instance_id),fixture["published"].as_bool().unwrap());
+ assert!(take_properties_refresh(first.app_instance_id));
+ assert_eq!(take_properties_refresh(first.app_instance_id),fixture["consumed"].as_bool().unwrap());
+ let read=source.snapshot_read().unwrap();assert!(prepare_quality(first,read.get(),DETAIL_RASTER_SIDE));
+ let(slot,job)=install(first,read);let mut detail=factory(job,&input(slot,identity(first),job),None).unwrap();
+ assert!(drive(&mut detail));detail.finish();settle(first.app_instance_id,&mut source);
+ assert_eq!(properties_refresh_pending(first.app_instance_id),fixture["refined"].as_bool().unwrap());
+ let mut next=first;next.base_revision=semio_framework_job::RevisionId(12);
+ let read=source.snapshot_read().unwrap();assert!(prepare(next,read.get()));
+ assert_eq!(properties_refresh_pending(first.app_instance_id),fixture["superseded"].as_bool().unwrap());
+ let(slot,job)=install(next,read);let mut replacement=factory(job,&input(slot,identity(next),job),None).unwrap();
+ assert!(drive(&mut replacement));replacement.finish();
+ assert!(properties_refresh_pending(first.app_instance_id));
+ let mut newest=next;newest.base_revision=semio_framework_job::RevisionId(13);
+ let read=source.snapshot_read().unwrap();assert!(prepare(newest,read.get()));
+ assert!(!properties_refresh_pending(first.app_instance_id));
+ let(slot,job)=install(newest,read);let mut latest=factory(job,&input(slot,identity(newest),job),None).unwrap();
+ assert!(drive(&mut latest));latest.finish();
+ assert!(properties_refresh_pending(first.app_instance_id));
+ let mut generation=newest;generation.generation=semio_framework_job::Generation(newest.generation.0+1);
+ let read=source.snapshot_read().unwrap();assert!(prepare(generation,read.get()));drop(read);
+ assert!(!properties_refresh_pending(first.app_instance_id));
+ MOUNTED.with(|registry|registry.borrow_mut().instance_mut(first.app_instance_id).unwrap().properties_refresh=true);
+ GeometryOwner::new(first.app_instance_id).begin_close().unwrap();
+ assert_eq!(properties_refresh_pending(first.app_instance_id),fixture["closed"].as_bool().unwrap());
+ finish(first.app_instance_id,&mut source);
+}
+
+/// 🗂️ Assets without image layers still become preview-ready through scene preparation.
+#[semio_framework_async_macros::async_test]
+async fn properties_refresh_after_asset_only_scene() {
+ let mut row=rows().into_iter().find(|row|row["name"]=="affine image selection").unwrap();
+ row["document"]["layers"]=serde_json::json!([]);
+ let mut source=source(&row).await;let render=render(&source,710247,11);
+ assert!(!properties_refresh_pending(render.app_instance_id));
+ publish(&mut source,render);
+ with_visual(Some(render),|scene,_,fresh|{assert!(fresh);assert_eq!(scene.unwrap().plan.assets.len(),1);});
+ assert!(take_properties_refresh(render.app_instance_id));
+ assert!(!take_properties_refresh(render.app_instance_id));
+ finish(render.app_instance_id,&mut source);
 }

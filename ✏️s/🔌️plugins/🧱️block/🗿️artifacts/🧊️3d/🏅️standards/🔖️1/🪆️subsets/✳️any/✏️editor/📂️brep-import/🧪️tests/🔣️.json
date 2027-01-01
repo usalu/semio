@@ -13,6 +13,12 @@
       "preview": true
     },
     {
+      "end": "ready",
+      "previewTriangles": 4,
+      "preview": true,
+      "decline": true
+    },
+    {
       "end": "cancel",
       "turn": 4,
       "preview": false

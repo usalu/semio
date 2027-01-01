@@ -55,3 +55,27 @@ fn waiting_projection_matches_lazy_copy_order_and_bounds_large_catalogues() {
     let projection = WaitingProjection::new(&small);
     assert_eq!((0..projection.len()).map(|index| projection.get(index).unwrap()).collect::<Vec<_>>(), expected);
 }
+
+
+#[test]
+fn linear_copy_rows_show_current_placement_and_authored_pin_in_both_languages() {
+    use crate::inferences::linear::Nest2dLinearPlacement;
+    let case: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/linear-tree-status.json")).unwrap();
+    let key = |row: &serde_json::Value| Nest2dInstanceKey { part_id: row[0].as_str().unwrap().into(), copy: u32::try_from(row[1].as_u64().unwrap()).unwrap() };
+    let result = Nest2dLinearResult {
+        placements: case["placements"].as_array().unwrap().iter().map(|row| Nest2dLinearPlacement {
+            instance: key(row), distance: row[2].as_f64().unwrap(), translation: [0.0, 0.0], angle: 0.0,
+        }).collect(),
+        unplaced: case["unplaced"].as_array().unwrap().iter().map(key).collect(),
+    };
+    let states = linear_states(Some(&result));
+    for row in case["copies"].as_array().unwrap() {
+        let Nest2dInstanceKey { part_id, copy } = key(row);
+        let element = Nest2dLinearElement { part_id, copy, start: [0.0, 0.0], end: [2.0, 0.0], pinned_distance: row[2].as_bool().unwrap().then_some(1.0) };
+        for (locale, index) in [(Locale::En, 3), (Locale::De, 4)] {
+            let (description, icon) = linear_copy_details(&element, &states, locale);
+            assert_eq!(description, row[index].as_str().unwrap());
+            assert_eq!(icon, row[5].as_str().unwrap());
+        }
+    }
+}

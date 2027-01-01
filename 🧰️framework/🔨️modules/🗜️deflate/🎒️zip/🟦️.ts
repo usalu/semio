@@ -105,6 +105,39 @@ export function writeZip(entries: readonly ZipEntry[], comment = ""): Uint8Array
   return out;
 }
 
+/** 🤝️ Packs stored ZIP members in bounded steps, allowing cancellation between steps. */
+export async function writeZipCooperatively(
+  entries: readonly ZipEntry[], control: { signal: AbortSignal; yieldToHost: () => Promise<void> }, comment = "",
+): Promise<Uint8Array> {
+  const pause = async () => { control.signal.throwIfAborted(); await control.yieldToHost(); control.signal.throwIfAborted(); };
+  const parts: Uint8Array[] = [], central: Uint8Array[] = [];
+  let offset = 0;
+  for (const entry of entries) {
+    let crc = 0;
+    for (let at = 0; at < entry.bytes.length; at += 65536) {
+      crc = crc32(entry.bytes.subarray(at, at + 65536), crc);
+      await pause();
+    }
+    const { local, directory } = zipRecordFromMetadata({ name: entry.name, method: 0, crc, payloadSize: entry.bytes.length, originalSize: entry.bytes.length }, offset);
+    parts.push(local, entry.bytes);
+    central.push(directory);
+    offset += local.length + entry.bytes.length;
+    await pause();
+  }
+  const size = central.reduce((sum, part) => sum + part.length, 0);
+  const all = [...parts, ...central, zipEnding(entries.length, size, offset, comment)];
+  const out = new Uint8Array(all.reduce((sum, part) => sum + part.length, 0));
+  let at = 0;
+  for (const part of all) for (let start = 0; start < part.length; start += 65536) {
+    const chunk = part.subarray(start, start + 65536);
+    out.set(chunk, at);
+    at += chunk.length;
+    await pause();
+  }
+  control.signal.throwIfAborted();
+  return out;
+}
+
 const zipText = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 type StoredZipMember = Readonly<{ name: string; start: number; length: number; crc: number }>;

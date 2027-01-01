@@ -1,0 +1,26 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🦀️.rs",
+      "before": "9ec2e9f6f017b42056ff12f7ba0aaaa69d6fc24136addc71fd88f94663e2c81e",
+      "after": "7d6d4a4ca2fe1aee894cc50dabe91b7a709804870390739c1bd7cf6f08a4017e",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "e3fafd41a450ab28b50fb1cbe55e6bea3ed144fbed97425e84116be5f8ecd01d",
+      "after": "df1991603808f7210bbfdc64a8658e4312b7f8e823d4aa376e072de387a37887",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/outline-pointer.json",
+      "before": null,
+      "after": "0fcc22ceb94dab3c70a53ea91d8e9271076d5618c3e24ee0eae2aeedf6fdaf19",
+      "source": "object"
+    }
+  ]
+}

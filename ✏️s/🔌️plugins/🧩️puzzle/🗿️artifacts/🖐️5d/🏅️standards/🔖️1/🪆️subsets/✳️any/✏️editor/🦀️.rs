@@ -178,7 +178,7 @@ use crate::editor::puzzle5d::modes::edit::windows::world3d::utilities::transform
 
 #[path = "🔧️play-app-retained-commands-and-tool-proofs/🦀️.rs"]
 mod play_app_retained_commands_and_tool_proofs;
-pub use play_app_retained_commands_and_tool_proofs::Puzzle5dRetainedCommandJobFactory;
+pub use play_app_retained_commands_and_tool_proofs::{Puzzle5dExportCommandJobFactory, Puzzle5dRetainedCommandJobFactory};
 use play_app_retained_commands_and_tool_proofs::{
     Puzzle5dHostConfigurationProofs, Puzzle5dRetainedCommandProofs,
 };

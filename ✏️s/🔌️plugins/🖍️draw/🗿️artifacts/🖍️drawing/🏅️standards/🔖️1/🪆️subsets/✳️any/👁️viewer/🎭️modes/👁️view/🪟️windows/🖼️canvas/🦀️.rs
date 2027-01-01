@@ -6,6 +6,7 @@
 //! mutations by construction (`ViewEmit`).
 
 use semio_s_artifact_draw_drawing_scene::preparation::DocumentScenePlan;
+use semio_s_artifact_draw_drawing_scene::identity::SceneIdentity;
 use semio_s_artifact_draw_drawing_scene_mounted::{LaneView, MountedFrame};
 use semio_s_artifact_draw_drawing_geometry::resolve_drawing_artboard_measured;
 use semio_s_artifact_draw_drawing_model::{DrawingArtboard, PathSegment};
@@ -105,10 +106,9 @@ pub fn definition() -> WindowKindDefinition {
 /// 🗃️ One prepared picture's record list as the scene surface carries it: identity of the plan build and artboard it was projected from, the serialized records and the world bounds framing reads.
 #[derive(PartialEq, Eq, Clone, Copy)]
 struct LayersKey {
-    revision: u32,
-    plan: usize,
-    artboard: [u64; 2],
-    mounted_bounds: Option<[u64; 4]>,
+    source: SceneIdentity,
+    build: u32,
+    frame: Option<([u64; 2], [u64; 4])>,
 }
 
 struct Layers {
@@ -130,9 +130,13 @@ fn layer_builds() -> u32 {
 }
 
 /// 🧱️ Projects the artboard frame and every completed node into the serialized record list; independent of the camera, which only the surface fields carry.
-fn build_layers(plan: Option<&DocumentScenePlan>, document: &DrawingSnapshot, artboard: &DrawingArtboard, frame: Option<MountedFrame>) -> UiAssemblyResult<Layers> {
+fn build_layers(plan: Option<&DocumentScenePlan>, document: &DrawingSnapshot, frame: Option<MountedFrame>) -> UiAssemblyResult<Layers> {
     LAYER_BUILDS.with(|builds| builds.set(builds.get().wrapping_add(1)));
-    let artboard_records = artboard_scene_records(artboard);
+    let artboard = frame.map_or_else(
+        || resolve_drawing_artboard_measured(document, &plan.map(semio_s_artifact_draw_drawing_scene::view::text_rectangles).unwrap_or_default()).unwrap_or(DrawingArtboard { width: 1024.0, height: 1024.0 }),
+        |frame| DrawingArtboard { width: frame.dimensions[0], height: frame.dimensions[1] },
+    );
+    let artboard_records = artboard_scene_records(&artboard);
     let scene_nodes = match plan { Some(plan) => semio_s_artifact_draw_drawing_scene::view::nodes(plan, None).map_err(|error| semio_plugin::PluginAssemblyError::new("drawing.viewer.canvas", error.to_string()))?, None => Vec::new() };
     let mut records: Vec<DslValue> = Vec::with_capacity(scene_nodes.len() + artboard_records.len());
     records.extend(artboard_records);
@@ -143,18 +147,19 @@ fn build_layers(plan: Option<&DocumentScenePlan>, document: &DrawingSnapshot, ar
     Ok(Layers { json: semio_framework_pack_json::to_json_string(&records), bounds })
 }
 
-/// 🗃️ The record list of the plan built at `revision`, projected once per (build, plan, artboard) and shared by every render that only moves the camera; a render without a build identity projects fresh.
-fn layers(plan: Option<&DocumentScenePlan>, revision: Option<u32>, document: &DrawingSnapshot, frame: Option<MountedFrame>) -> UiAssemblyResult<std::rc::Rc<Layers>> {
-    let artboard = frame.map_or_else(
-        || resolve_drawing_artboard_measured(document, &plan.map(semio_s_artifact_draw_drawing_scene::view::text_rectangles).unwrap_or_default()).unwrap_or(DrawingArtboard { width: 1024.0, height: 1024.0 }),
-        |frame| DrawingArtboard { width: frame.dimensions[0], height: frame.dimensions[1] },
-    );
-    let (Some(plan_ref), Some(revision)) = (plan, revision) else { return build_layers(plan, document, &artboard, frame).map(std::rc::Rc::new) };
-    let key = LayersKey { revision, plan: std::ptr::from_ref(plan_ref) as usize, artboard: [artboard.width.to_bits(), artboard.height.to_bits()], mounted_bounds: frame.map(|frame| frame.bounds.map(f64::to_bits)) };
+/// 🗃️ Projects once per mounted source and visual build. Camera moves avoid measuring the artboard again.
+fn layers(plan: Option<&DocumentScenePlan>, mounted: Option<(SceneIdentity,u32)>, document: &DrawingSnapshot, frame: Option<MountedFrame>) -> UiAssemblyResult<std::rc::Rc<Layers>> {
+    let Some((source, build)) = mounted.filter(|(source,_)| source.instance != 0 && plan.is_some()) else {
+        return build_layers(plan, document, frame).map(std::rc::Rc::new);
+    };
+    let key = LayersKey {
+        source, build,
+        frame: frame.map(|frame| (frame.dimensions.map(f64::to_bits), frame.bounds.map(f64::to_bits))),
+    };
     if let Some(hit) = LAYERS.with(|cache| cache.borrow().iter().find(|(held, _)| *held == key).map(|(_, layers)| layers.clone())) {
         return Ok(hit);
     }
-    let built = std::rc::Rc::new(build_layers(plan, document, &artboard, frame)?);
+    let built = std::rc::Rc::new(build_layers(plan, document, frame)?);
     LAYERS.with(|cache| {
         let mut cache = cache.borrow_mut();
         if cache.len() >= LAYERS_CACHE_CAPACITY {
@@ -165,30 +170,34 @@ fn layers(plan: Option<&DocumentScenePlan>, revision: Option<u32>, document: &Dr
     Ok(built)
 }
 
-/// 👁️ Read-only scene with measured initial fitting to the artifact world bounds.
-pub fn render(plan: Option<&DocumentScenePlan>, document: &DrawingSnapshot, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
-    render_with_camera(plan,None,document,&config::DrawingViewerCanvasWindowConfig::default(),locale)
+/// 🚪️ Removes this viewer instance's bounded set of projected records after close.
+pub(crate) fn forget_instance(instance: u32) {
+    LAYERS.with(|cache| cache.borrow_mut().retain(|(key, _)| key.source.instance != instance));
 }
 
-/// 🧭️ Restored local navigation suppresses the initial artwork fit; `revision` is the build identity of `plan` that keys the record cache.
-pub fn render_with_camera(plan: Option<&DocumentScenePlan>, revision: Option<u32>, document: &DrawingSnapshot,config: &config::DrawingViewerCanvasWindowConfig, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
-    let scene = camera_scene(plan, revision, document, config, None)?;
-    scene_surface(SURFACE_ID, semio_plugin::app::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Drawing canvas", "Zeichenfläche"), None)
+/// 👁️ Read-only scene with measured initial fitting to the artifact world bounds.
+pub fn render(plan: Option<&DocumentScenePlan>, document: &DrawingSnapshot, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+    let scene = camera_scene(plan, None, document, &config::DrawingViewerCanvasWindowConfig::default(), None)?;
+    inline_surface(&scene, locale)
+}
+
+fn inline_surface(scene: &Canvas2dScene, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+    scene_surface(SURFACE_ID, SurfaceKind::Canvas2d, scene, semio_plugin::surface_name(locale, "Drawing canvas", "Zeichenfläche"), None)
 }
 
 /// 🖼️ Serves a completed raster lane from the same mounted visual as its inline drawing layers.
-pub(crate) fn render_mounted(plan: Option<&DocumentScenePlan>, revision: u32, document: &DrawingSnapshot, config: &config::DrawingViewerCanvasWindowConfig, view: &semio_plugin::ViewModel, raster: Option<LaneView<'_>>, frame: Option<MountedFrame>) -> UiAssemblyResult<BuiltNode> {
-    if let Some(excess) = semio_s_artifact_draw_drawing_scene_mounted::excess::scene_excess(document) {
+pub(crate) fn render_mounted(plan: Option<&DocumentScenePlan>, mounted: Option<(SceneIdentity,u32)>, document: &DrawingSnapshot, config: &config::DrawingViewerCanvasWindowConfig, view: &semio_plugin::ViewModel, raster: Option<LaneView<'_>>, frame: Option<MountedFrame>, notice: Option<semio_s_artifact_draw_drawing_scene_mounted::excess::SceneExcess>) -> UiAssemblyResult<BuiltNode> {
+    if let Some(excess) = notice {
         let [en, de] = excess.messages();
         let scene = semio_s_artifact_draw_drawing_scene_mounted::excess::excess_scene(semio_plugin::surface_name(view.locale, &en, &de), [config.viewport.x, config.viewport.y, config.viewport.zoom]);
-        return scene_surface(SURFACE_ID, semio_plugin::app::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(view.locale, "Drawing canvas", "Zeichenfläche"), None);
+        return inline_surface(&scene, view.locale);
     }
     let (raster, frame) = match (raster, frame) {
-        (None, None) => return render_with_camera(plan, Some(revision), document, config, view.locale),
+        (None, None) => return camera_scene(plan, mounted, document, config, None).and_then(|scene| inline_surface(&scene, view.locale)),
         (Some(raster), Some(frame)) => (raster, frame),
         _ => return Err(semio_plugin::PluginAssemblyError::new("drawing.viewer.canvas", "Raster scene publication required")),
     };
-    let scene = camera_scene(plan, Some(revision), document, config, Some(frame))?;
+    let scene = camera_scene(plan, mounted, document, config, Some(frame))?;
     raster_surface(scene, raster.lane, raster.digest, raster.segments, view)
 }
 
@@ -203,9 +212,9 @@ fn raster_surface<S: semio_plugin::ScenePageSegment, P: semio_plugin::ScenePageS
     )
 }
 
-fn camera_scene(plan: Option<&DocumentScenePlan>, revision: Option<u32>, document: &DrawingSnapshot, config: &config::DrawingViewerCanvasWindowConfig, frame: Option<MountedFrame>) -> UiAssemblyResult<Canvas2dScene> {
+fn camera_scene(plan: Option<&DocumentScenePlan>, mounted: Option<(SceneIdentity,u32)>, document: &DrawingSnapshot, config: &config::DrawingViewerCanvasWindowConfig, frame: Option<MountedFrame>) -> UiAssemblyResult<Canvas2dScene> {
     let camera = config.viewport;
-    let layers = layers(plan, revision, document, frame)?;
+    let layers = layers(plan, mounted, document, frame)?;
     let mut scene = Canvas2dScene::base(camera.x, camera.y, camera.zoom, layers.json.clone());
     if !config.framed { scene.framing = Some(semio_plugin::Canvas2dFraming { revision: 0, bounds: layers.bounds, padding: 48.0 }); }
     Ok(scene)

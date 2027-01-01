@@ -12,7 +12,7 @@ export const BROWSER_SUITE_FILES_V1 = Object.freeze([
   "bim-document-list.ts", "bim-documents.ts", "bim-editor-driver.ts", "bim-editor-speed.ts",
   "bim-evidence.ts", "bim-example-selection-probe.mjs", "bim-export-navigation.mjs",
   "bim-folder-write-trial.mjs", "bim-gaps-ifc.py", "bim-gbxml-guard.mjs", "bim-hold-camera.ts",
-  "bim-house-exports-oracle.py", "bim-house-pair-evidence.mjs", "bim-house-paired-oracle.py",
+  "bim-house-exports-oracle.py", "bim-house-pair-evidence.mjs", "bim-house-paired-oracle.py", "bim-import-active-workbench.ts",
   "bim-house-single-format-oracle.py", "bim-ifc-oracle.py", "bim-large-ifc.ts", "bim-library-two-tab.ts",
   "bim-model-from-scratch-ifc.py", "bim-model-from-scratch-plan.ts", "bim-model-from-scratch.ts",
   "bim-narrow-accessibility.ts", "bim-narrow-accessibility.vectors.json", "bim-plan-outline-acceptance.ts", "bim-plan-outline-acceptance.vectors.json", "bim-section-outline-acceptance.ts", "bim-pages-acceptance-bundle.mjs",
@@ -30,10 +30,18 @@ export const BROWSER_SUITE_FILES_V1 = Object.freeze([
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 const serial = manifest => Buffer.from(JSON.stringify(manifest, null, 2) + "\n");
 const target = (root, path) => join(root, ...path.split("/"));
+const scheduleDraft = join(here, "🗑️generated", "bim-schedule-acceptance-viewport-persistence-stage");
+const scheduleOverrides = new Map([
+  ["bim-acceptance-gaps.ts", {
+    before: "6c3c527dc11c22fd39ad0c5e3926d211b82dae2303c8beaaa5cdb98db7e2e2d2",
+    after: "6b41105868c0a411ed6a9679b50e5115d0b239cc27b4be4a360c8187a02852bd",
+  }],
+  ["bim-schedule-place-mounted.ts", { after: "d8da0303ed9e2ffa522d5e6f9de1f49d3588b5d327badf2042a7f72e13a65ca1" }],
+]);
 
 
-export function assertBrowserSuiteDependenciesV1(files) {
-  const known = new Set(BROWSER_SUITE_FILES_V1);
+export function assertBrowserSuiteDependenciesV1(files, paths = BROWSER_SUITE_FILES_V1) {
+  const known = new Set(paths);
   for (const { path, bytes } of files) {
     const source = bytes.toString("utf8");
     if (/\.(?:mjs|js|ts|tsx)$/.test(path)) {
@@ -51,36 +59,50 @@ export function assertBrowserSuiteDependenciesV1(files) {
   }
 }
 
-async function authored(signal) {
+async function authored(signal, profile) {
+  if (profile !== "standard" && profile !== "schedule-outline") throw Error("Unknown browser suite profile");
+  const schedule = profile === "schedule-outline";
+  const paths = schedule ? [...BROWSER_SUITE_FILES_V1, "bim-schedule-place-mounted.ts"] : BROWSER_SUITE_FILES_V1;
+  let overrideRoot = here;
+  if (schedule) {
+    const gapPath = "bim-acceptance-gaps.ts";
+    const gap = scheduleOverrides.get(gapPath);
+    const current = digest(await readFile(target(here, gapPath), { signal }));
+    if (current === gap.before) overrideRoot = scheduleDraft;
+    else if (current !== gap.after) throw Error("Reviewed browser suite preimage changed: " + gapPath);
+  }
   const files = [];
-  for (const path of BROWSER_SUITE_FILES_V1) {
+  for (const path of paths) {
     signal?.throwIfAborted();
-    const file = target(here, path);
+    const change = schedule ? scheduleOverrides.get(path) : undefined;
+    const file = target(change ? overrideRoot : here, path);
     if (!(await lstat(file)).isFile()) throw Error("Suite input is not a regular file: " + path);
     const bytes = await readFile(file, { signal });
-    files.push({ path, size: bytes.length, sha256: digest(bytes), bytes });
+    const sha256 = digest(bytes);
+    if (change && sha256 !== change.after) throw Error("Reviewed browser suite draft changed: " + path);
+    files.push({ path, size: bytes.length, sha256, bytes });
   }
-  assertBrowserSuiteDependenciesV1(files);
+  assertBrowserSuiteDependenciesV1(files, paths);
   return files;
 }
 
 /** 🔒️ Returns the stable authored suite identity, independent of capsule and candidate paths. */
-export async function browserSuiteIdentityV1({ signal } = {}) {
-  const first = await authored(signal), second = await authored(signal);
+export async function browserSuiteIdentityV1({ signal, profile = "standard" } = {}) {
+  const first = await authored(signal, profile), second = await authored(signal, profile);
   const manifest = { version: 1, files: first.map(({ path, size, sha256 }) => ({ path, size, sha256 })) };
   if (first.some((row, i) => row.sha256 !== second[i].sha256 || row.size !== second[i].size)) throw Error("Suite changed during capture");
   return { digest: digest(serial(manifest)), manifest };
 }
 
 /** 🔒️ Captures read-only suite bytes beneath a seven-level root with candidate-source links. */
-export async function captureBrowserSuiteV1({ folder, sourceRoot, runtime, signal }) {
+export async function captureBrowserSuiteV1({ folder, sourceRoot, runtime, signal, profile = "standard" }) {
   signal?.throwIfAborted();
   const candidate = await realpath(sourceRoot);
   if (runtime && (typeof runtime.verify !== "function" || await realpath(runtime.sourceRoot) !== candidate)) throw Error("Suite runtime source differs from candidate");
   const execution = runtime ? await realpath(runtime.root) : candidate;
   await runtime?.verify();
   const links = new Map();
-  const inputs = await authored(signal), identity = await browserSuiteIdentityV1({ signal });
+  const inputs = await authored(signal, profile), identity = await browserSuiteIdentityV1({ signal, profile });
   for (const [i, row] of inputs.entries()) if (row.sha256 !== identity.manifest.files[i].sha256 || row.size !== identity.manifest.files[i].size) throw Error("Suite changed during capture");
   const capsule = await mkdtemp(join(resolve(folder), "s-"));
   const root = join(capsule, "a", "b", "c", "d", "e", "f", "g");

@@ -1,5 +1,5 @@
 import { decodePackValue } from "@semio-tech/framework/packs";
-import { faultDisplayMessage, type AppChannelClient } from "@semio-tech/framework/app-channel";
+import { faultDisplayMessage, parseMediaExportPort, qualifyMediaExportPort, type AppChannelClient } from "@semio-tech/framework/app-channel";
 import type { AppFrameValue, MediaExportHandle } from "@semio-tech/framework/wire-contracts";
 import { assertMediaExportAuthority, type MediaTransportPort } from "../🚚️lifecycle/🟦️.ts";
 
@@ -14,8 +14,10 @@ function reply<T>(frames: readonly AppFrameValue[], select: (frame: AppFrameValu
 /** 📡️ Adapts the canonical channel replies for every renderer's media runner. */
 export function mediaTransportPort(requireChannel: (instanceId: number) => Pick<AppChannelClient, "submitMediaExport" | "pollMediaExport" | "cancelMediaExport" | "takeMediaExportChunk">): MediaTransportPort {
   return {
-    submitMediaExport: async (instanceId, port, parentDocumentId, revision, variant = 0) => {
-      const result = reply(await requireChannel(instanceId).submitMediaExport(port, parentDocumentId, revision, null, variant), (frame) => "MediaExportSubmitted" in frame ? frame.MediaExportSubmitted : undefined);
+    submitMediaExport: async (instanceId, port, parentDocumentId, revision, variant = 0, windowId, windowConfigGeneration) => {
+      if ((windowId === undefined) !== (windowConfigGeneration === undefined) || parseMediaExportPort(port).windowId !== null) throw new Error("media-export.window-scope");
+      const scopedPort = windowId === undefined ? port : qualifyMediaExportPort(port, windowId, windowConfigGeneration!);
+      const result = reply(await requireChannel(instanceId).submitMediaExport(scopedPort, parentDocumentId, revision, null, variant), (frame) => "MediaExportSubmitted" in frame ? frame.MediaExportSubmitted : undefined);
       assertMediaExportAuthority(result.handle, { app_instance_id: instanceId, parent_document_id: parentDocumentId, base_revision: revision });
       return result.handle;
     },

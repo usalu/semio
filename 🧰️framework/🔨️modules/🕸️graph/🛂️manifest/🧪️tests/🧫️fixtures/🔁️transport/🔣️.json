@@ -1,14 +1,120 @@
 {
   "schemaVersion": 1,
   "cases": [
-    { "name": "tagged text", "value": { "kind": "string", "value": "past" }, "exact": true, "transport": true },
-    { "name": "tagged number", "value": { "kind": "number", "value": { "bits": "4014000000000000" } }, "exact": true, "transport": true },
-    { "name": "tagged null", "value": { "kind": "null" }, "exact": true, "transport": true },
-    { "name": "plain text", "value": "past", "exact": false, "transport": true },
-    { "name": "plain number", "value": 5, "exact": false, "transport": true },
-    { "name": "plain switch", "value": false, "exact": false, "transport": true },
-    { "name": "plain null", "value": null, "exact": false, "transport": true },
-    { "name": "plain list", "value": ["a", 1, [true]], "exact": false, "transport": true },
-    { "name": "plain record", "value": { "a": { "b": 1.5 } }, "exact": false, "transport": true }
+    {
+      "name": "tagged text",
+      "value": {
+        "kind": "string",
+        "value": "past"
+      },
+      "exact": true,
+      "transport": true
+    },
+    {
+      "name": "tagged number",
+      "value": {
+        "kind": "number",
+        "value": {
+          "bits": "4014000000000000"
+        }
+      },
+      "exact": true,
+      "transport": true
+    },
+    {
+      "name": "tagged null",
+      "value": {
+        "kind": "null"
+      },
+      "exact": true,
+      "transport": true
+    },
+    {
+      "name": "plain text",
+      "value": "past",
+      "exact": false,
+      "transport": true
+    },
+    {
+      "name": "plain number",
+      "value": 5,
+      "exact": false,
+      "transport": true
+    },
+    {
+      "name": "plain switch",
+      "value": false,
+      "exact": false,
+      "transport": true
+    },
+    {
+      "name": "plain null",
+      "value": null,
+      "exact": false,
+      "transport": true
+    },
+    {
+      "name": "plain list",
+      "value": [
+        "a",
+        1,
+        [
+          true
+        ]
+      ],
+      "exact": false,
+      "transport": true
+    },
+    {
+      "name": "plain record",
+      "value": {
+        "a": {
+          "b": 1.5
+        }
+      },
+      "exact": false,
+      "transport": true
+    },
+    {
+      "name": "exact integer lexeme",
+      "value": {
+        "kind": "integer",
+        "value": "+000123456789012345678901234567890"
+      },
+      "exact": true,
+      "transport": true
+    },
+    {
+      "name": "exact bytes",
+      "value": {
+        "kind": "bytes",
+        "value": [
+          0,
+          127,
+          128,
+          255
+        ]
+      },
+      "exact": true,
+      "transport": true
+    },
+    {
+      "name": "exact reference",
+      "value": {
+        "kind": "ref",
+        "value": "asset:/雪\u0000end"
+      },
+      "exact": true,
+      "transport": true
+    },
+    {
+      "name": "prefix-looking ordinary string",
+      "value": {
+        "kind": "string",
+        "value": "~semio.property/v1~i:1"
+      },
+      "exact": true,
+      "transport": true
+    }
   ]
 }

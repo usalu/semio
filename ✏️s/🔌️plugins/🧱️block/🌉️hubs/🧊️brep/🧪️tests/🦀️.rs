@@ -1123,6 +1123,64 @@ fn native_planar_producer_preserves_inline_pack_and_carrier() {
 }
 
 #[test]
+fn canonical_source_pack_matches_complete_box_topology_only() {
+    use crate::pack::snapshot::ArtifactPack;
+    let snapshot = semio_s_artifact_stdio_semio_brep_schema::testkit::canonical_box_snapshot();
+    let exchange = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json"));
+    let encode = |snapshot: &SemioBrepSnapshot, unit, frame| encode_source_carrier("claimed", unit, frame, &snapshot.encode_pack()).unwrap();
+    let source = semio_s_artifact_stdio_semio_brep_schema::testkit::canonical_box_carrier();
+    assert!(canonical_box_source_matches_topology(&source, exchange));
+    assert!(!canonical_box_source_matches_topology(&encode(&snapshot, Unit::Millimetre, Frame::YUp), exchange));
+    assert!(!canonical_box_source_matches_topology(&encode(&snapshot, Unit::Metre, Frame::ZUp), exchange));
+    let mut wrong = snapshot.clone();
+    if let BrepCurve::Line { direction, .. } = &mut wrong.edges[0].curve { direction.x += 1.0; }
+    assert!(!canonical_box_source_matches_topology(&encode(&wrong, Unit::Metre, Frame::YUp), exchange));
+    let mut wrong = snapshot.clone();
+    wrong.faces[0].orientation = false;
+    assert!(!canonical_box_source_matches_topology(&encode(&wrong, Unit::Metre, Frame::YUp), exchange));
+    let mut wrong = snapshot.clone();
+    wrong.shells[0].faces[0].orientation = false;
+    assert!(!canonical_box_source_matches_topology(&encode(&wrong, Unit::Metre, Frame::YUp), exchange));
+    let mut wrong = snapshot.clone();
+    wrong.schema = "incorrect.schema".into();
+    assert!(!canonical_box_source_matches_topology(&encode(&wrong, Unit::Metre, Frame::YUp), exchange));
+    let mut wrong = snapshot.clone();
+    wrong.loops[0].edges[0].orientation = !wrong.loops[0].edges[0].orientation;
+    assert!(!canonical_box_source_matches_topology(&encode(&wrong, Unit::Metre, Frame::YUp), exchange));
+    let mut wrong = snapshot.clone();
+    wrong.loops[0].edges.swap(0, 1);
+    assert!(!canonical_box_source_matches_topology(&encode(&wrong, Unit::Metre, Frame::YUp), exchange));
+    let mut wrong = snapshot.clone();
+    wrong.loops[0].edges.reverse();
+    for link in &mut wrong.loops[0].edges { link.orientation = !link.orientation; }
+    assert!(!canonical_box_source_matches_topology(&encode(&wrong, Unit::Metre, Frame::YUp), exchange));
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let mut wrong = snapshot.clone();
+        if let BrepSurface::Plane { origin, .. } = &mut wrong.faces[0].surface { origin.x = value; }
+        assert!(!canonical_box_source_matches_topology(&encode(&wrong, Unit::Metre, Frame::YUp), exchange));
+    }
+    let mut signed_zero = snapshot.clone();
+    signed_zero.vertices[0].point.x = -0.0;
+    if let BrepSurface::Plane { normal, .. } = &mut signed_zero.faces[0].surface { normal.x = -0.0; }
+    assert!(canonical_box_source_matches_topology(&encode(&signed_zero, Unit::Metre, Frame::YUp), exchange));
+    for domain in 0..6 {
+        let mut wrong = snapshot.clone();
+        match domain {
+            0 => wrong.vertices[0].id.clear(), 1 => wrong.edges[0].id.clear(),
+            2 => { let id = wrong.loops[0].id.clone(); wrong.loops[0].id.clear(); wrong.faces.iter_mut().find(|face| face.outer_loop == id).unwrap().outer_loop.clear(); },
+            3 => wrong.faces[0].id.clear(), 4 => wrong.shells[0].id.clear(), _ => wrong.solids[0].id.clear(),
+        }
+        assert!(!canonical_box_source_matches_topology(&encode(&wrong, Unit::Metre, Frame::YUp), exchange));
+    }
+    let mut wrong = source.clone(); *wrong.last_mut().unwrap() ^= 0xff;
+    assert!(!canonical_box_source_matches_topology(&wrong, exchange));
+    let mut wrong_exchange: serde_json::Value = serde_json::from_slice(exchange).unwrap();
+    wrong_exchange["curves2"][0]["origin"][0] = serde_json::json!(0.25);
+    assert!(!canonical_box_source_matches_topology(&source, &serde_json::to_vec(&wrong_exchange).unwrap()));
+    assert!(!canonical_box_source_matches_topology(&source, b"{}"));
+}
+
+#[test]
 fn planar_solid_preserves_native_topology_and_previews_its_frame() {
     let (fixture, source) = planar_solid_fixture("vertices");
     let source_id = fixture["sourceId"].as_str().unwrap();

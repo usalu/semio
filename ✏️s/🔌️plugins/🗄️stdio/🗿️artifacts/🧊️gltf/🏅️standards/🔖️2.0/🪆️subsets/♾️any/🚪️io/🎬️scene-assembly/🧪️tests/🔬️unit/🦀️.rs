@@ -814,3 +814,33 @@ fn skin_influences_preserve_all_vertex_major_sets() {
     snapshot.document.meshes[0].primitives[0].attributes.retain(|(name, _)| name != "WEIGHTS_1");
     assert!(mesh_body_json(&snapshot, 0, 0).is_none());
 }
+
+#[test]
+fn external_ktx2_direct_and_zip_survive_self_contained_exports() {
+    let law: Value = serde_json::from_str(include_str!("external-ktx2.json")).unwrap();
+    let fixture: Value = serde_json::from_str(include_str!("../../../🧱️ktx2/🧪️tests/🧫️fixtures/ktx2.json")).unwrap();
+    let image = b64_decode(fixture["textures"][0]["ktx2"].as_str().unwrap()).unwrap();
+    let document = serde_json::to_vec(&law["document"]).unwrap();
+    let files = vec![(law["documentPath"].as_str().unwrap().to_string(), document), (law["imagePath"].as_str().unwrap().to_string(), image.clone())];
+    let direct = import_package(files.clone()).expect("direct package");
+    let mut writer = semio_framework_deflate::zip_archive::ZipWriter::new();
+    for (name, bytes) in &files { writer.add(name, bytes).unwrap(); }
+    let archive = import_package([("model.zip".to_string(), writer.finish().unwrap())]).expect("archive package");
+    assert_eq!(direct, archive);
+    let uri = direct.document.images[0].uri.as_deref().unwrap();
+    assert!(uri.starts_with("data:image/ktx2;base64,"));
+    assert_eq!(decode_data_uri(uri).unwrap(), image);
+    for format in [GltfSourceForm::Json, GltfSourceForm::Glb] {
+        let bytes = model::standards::v2_0::subsets::any::io::export::export_self_contained(&direct, format.clone()).expect("export");
+        let text = if matches!(format, GltfSourceForm::Glb) {
+            let length = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+            &bytes[20..20 + length]
+        } else { bytes.as_slice() };
+        let json: Value = serde_json::from_slice(text).expect("independent JSON reader");
+        let uri = json["images"][0]["uri"].as_str().unwrap();
+        assert!(uri.starts_with("data:image/ktx2;base64,"));
+        assert_eq!(b64_decode(uri.split_once(',').unwrap().1).unwrap(), image);
+        assert_eq!(json["textures"][0]["extensions"]["KHR_texture_basisu"]["source"], 0);
+        assert_eq!(json["extensionsRequired"][0], "KHR_texture_basisu");
+    }
+}

@@ -249,7 +249,14 @@ export function decodeAppCommand(bytes: Uint8Array): AppCommandValue {
       return { ReadDocumentIdentity: { seq } };
     }
     case APP_COMMAND_TAGS.SubmitMediaExport:
-      return exactMediaExportFrame(bytes, pos, { SubmitMediaExport: { seq: readVarintU64Exact(bytes, pos), port: readStr(bytes, pos), expected_parent_document_id: readStr(bytes, pos), expected_base_revision: readVarintU64Exact(bytes, pos), checkpoint_id:readCheckpointSelection(bytes,pos), variant:readMediaVariant(bytes,pos) } });
+      return exactMediaExportFrame(bytes, pos, { SubmitMediaExport: {
+        seq: readVarintU64Exact(bytes, pos),
+        port: readStr(bytes, pos),
+        expected_parent_document_id: readStr(bytes, pos),
+        expected_base_revision: readVarintU64Exact(bytes, pos),
+        checkpoint_id: readCheckpointSelection(bytes, pos),
+        variant: readMediaVariant(bytes, pos),
+      } });
     case APP_COMMAND_TAGS.PollMediaExport:
       return exactMediaExportFrame(bytes, pos, { PollMediaExport: { seq: readVarintU64Exact(bytes, pos), handle: readMediaExportHandle(bytes, pos) } });
     case APP_COMMAND_TAGS.CancelMediaExport:

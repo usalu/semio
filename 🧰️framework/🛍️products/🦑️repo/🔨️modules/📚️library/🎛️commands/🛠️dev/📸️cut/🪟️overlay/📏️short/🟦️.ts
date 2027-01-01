@@ -5,7 +5,7 @@ import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃
 import {join} from "node:path";
 import {landOverlayBaseV1} from "../../../../../🏗️build/🚉️land/🏠️overlay-base/🟦️.ts";
 import {landRemoveOverlayV1} from "../../../../../🏗️build/🚉️land/🪟️overlay/🟦️.ts";
-import {readSnapshotPolicyV1} from "../../../../../🏗️build/📸️snapshot/🟦️.ts";
+import snapshotPolicy from "../../../../../🏗️build/📸️snapshot/🔣️.json" with {type:"json"};
 import {snapshotLeaseTakeV1} from "../../../../../🏗️build/📸️snapshot/🔒️lease/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -59,9 +59,9 @@ const overlayRoot=(base:string,name:string):string=>join(base,name,"w");
 export function shortLandOverlayProjectedRootV1(workspace:string):string{return overlayRoot(landOverlayBaseV1(workspace),"o-"+"0".repeat(overlayRandomBytes*2));}
 
 /** 🪟️ Holds a short land source workspace (`extent` is the logical size of the cut; its admission charge follows `sourceOverlayAllocationV1`) and its orphan-sweep lease through cleanup. */
-export async function withShortLandSourceOverlayV1<T>(workspace:string,source:string,extent:Readonly<{bytes:number;files:number;additionalBytes?:number;additionalFiles?:number;additionalUniqueSizes?:readonly number[];additionalSourceRoots?:readonly string[]}>,control:ResourceLeaseControl,body:(root:string,placement:Readonly<{mode:"source"|"dedupe"|"full"}>)=>Promise<T>):Promise<T>{
+export async function withShortLandSourceOverlayV1<T>(workspace:string,source:string,extent:Readonly<{bytes:number;files:number;additionalBytes?:number;additionalFiles?:number;additionalUniqueSizes?:readonly number[];additionalSourceRoots?:readonly string[]}>,control:ResourceLeaseControl,body:(root:string,placement:Readonly<{mode:"source"|"dedupe"|"full"}>)=>Promise<T>,environment:NodeJS.ProcessEnv=process.env):Promise<T>{
  checkResourceLeaseControl(control);
- const base=landOverlayBaseV1(workspace),policy=readSnapshotPolicyV1(),name="o-"+randomBytes(overlayRandomBytes).toString("hex"),leaseBase=join(base,policy.storage.directory),release=await snapshotLeaseTakeV1(leaseBase,name,policy.storage.lockSuffix,process.pid,false);
+ const base=landOverlayBaseV1(workspace,environment),policy=snapshotPolicy,name="o-"+randomBytes(overlayRandomBytes).toString("hex"),leaseBase=join(base,policy.storage.directory),release=await snapshotLeaseTakeV1(leaseBase,name,policy.storage.lockSuffix,process.pid,false);
  if(!release)throw refuseDevV1("failed","cut.source-overlay-lease-unavailable");
  let directory="",identity:ReturnType<typeof lstatSync>|undefined,result:T|undefined;const failures:unknown[]=[];
  try{

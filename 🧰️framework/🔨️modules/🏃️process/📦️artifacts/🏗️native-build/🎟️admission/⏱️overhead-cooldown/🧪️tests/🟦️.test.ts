@@ -4,8 +4,8 @@ import cases from "./🔣️.json";
 import room from "./room.json";
 import {overheadGrowthMayReuseTimeoutV1,overheadGrowthRoomV1,skipOverheadGrowthV1} from "../🟦️.ts";
 
-test("timed-out growth retries after expiry, grant change or smaller ask",()=>{
- const db=new Database(":memory:");try{for(const row of cases){const expected=db.query("SELECT ?1 >= 100 AND ?1 < 100 + ?2 AND ?3 = 1024 AND ?4 >= 50 AS skip").get(row.now,row.wait,row.allowance,row.extra) as {skip:number};expect(Boolean(expected.skip),row.name).toBe(row.skip);expect(skipOverheadGrowthV1({at:100,allowance:1024,extra:50},row.now,row.allowance,row.extra,row.wait),row.name).toBe(row.skip);}expect(skipOverheadGrowthV1(undefined,100,1024,50,100)).toBe(false);}finally{db.close();}
+test("timed-out overhead growth reuses constrained smaller asks and retries when room improves",()=>{
+ const db=new Database(":memory:");try{for(const row of cases){const expected=db.query("SELECT ?1 >= 100 AND ?1 < 100 + ?2 AND ?3 = 1024 AND (?4 >= 50 OR (?5 IS NOT NULL AND ?5 < ?4)) AS skip").get(row.now,row.wait,row.allowance,row.extra,row.room??null) as {skip:number};expect(Boolean(expected.skip),row.name).toBe(row.skip);expect(skipOverheadGrowthV1({at:100,allowance:1024,extra:50},row.now,row.allowance,row.extra,row.wait,row.room??undefined),row.name).toBe(row.skip);}expect(skipOverheadGrowthV1(undefined,100,1024,50,100)).toBe(false);}finally{db.close();}
 });
 
 test("unknown host availability remains unknown for growth cooldown",()=>{

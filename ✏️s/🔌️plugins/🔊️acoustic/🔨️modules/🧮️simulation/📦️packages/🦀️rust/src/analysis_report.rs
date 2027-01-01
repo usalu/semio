@@ -6,7 +6,7 @@ fn identifier(value: &str) -> String {
     let first = value.chars().next();
     let leading_control = matches!(first, Some('\t' | '\r' | '\n'));
     let formula = matches!(value.trim_start_matches(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}').chars().next(), Some('=' | '+' | '@' | '-'));
-    if leading_control || formula { format!("'{value}") } else { value.to_owned() }
+    if value.starts_with('\'') || leading_control || formula { format!("'{value}") } else { value.to_owned() }
 }
 
 /// 🔢 A bounded numeric projection of one broadband or octave-band row.
@@ -93,6 +93,19 @@ pub fn pair_rows(room: &RoomAcoustics, pair: &Pair) -> [[String; 17]; 7] {
 mod tests {
     use super::*;
     use crate::{default_scene, room_acoustics, simulate};
+
+    #[test]
+    fn shared_identifier_cases_are_reversible_and_distinct() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../🎛️apps/acoustic/csv-identifier.fixture.json")).unwrap();
+        let mut encoded = std::collections::HashSet::new();
+        for case in cases.as_array().unwrap() {
+            let value = case["value"].as_str().unwrap();
+            let actual = identifier(value);
+            assert_eq!(actual, case["encoded"].as_str().unwrap());
+            assert_eq!(actual.strip_prefix('\'').unwrap_or(&actual), value);
+            assert!(encoded.insert(actual));
+        }
+    }
 
     #[test]
     fn projects_units_nulls_and_identifiers() {

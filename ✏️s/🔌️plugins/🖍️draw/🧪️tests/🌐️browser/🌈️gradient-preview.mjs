@@ -3,18 +3,28 @@ import assert from "node:assert/strict";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import fixture from "./🌈️gradient-preview.json" with { type: "json" };
 
+function patch(image, [[x0, y0], [x1, y1]]) {
+  const x = Math.ceil(x0), y = Math.ceil(y0);
+  const width = Math.floor(x1) - x, height = Math.floor(y1) - y;
+  assert(width >= 4 && height >= 4, "The gradient preview needs a visible sample");
+  const context = createCanvas(width, height).getContext("2d");
+  context.drawImage(image, -x, -y);
+  return { width, height, rgba: context.getImageData(0, 0, width, height).data };
+}
+
 export async function gradientInteriorV1(png, [[left, top], [right, bottom]]) {
   const image = await loadImage(png);
-  return fixture.patches.map(([[x0, y0], [x1, y1]]) => {
-    const x = Math.ceil((left + (right - left) * x0) * image.width);
-    const y = Math.ceil((top + (bottom - top) * y0) * image.height);
-    const width = Math.floor((left + (right - left) * x1) * image.width) - x;
-    const height = Math.floor((top + (bottom - top) * y1) * image.height) - y;
-    assert(width >= 4 && height >= 4, "The gradient preview needs a visible interior");
-    const context = createCanvas(width, height).getContext("2d");
-    context.drawImage(image, -x, -y);
-    return { width, height, rgba: context.getImageData(0, 0, width, height).data };
-  });
+  const position = ([x, y]) => [(left + (right - left) * x) * image.width, (top + (bottom - top) * y) * image.height];
+  return fixture.patches.map(corners => patch(image, corners.map(position)));
+}
+
+export async function gradientStrokeBandV1(png, [[left, top], [right]], cssHeight) {
+  assert(Number.isFinite(cssHeight) && cssHeight > 0, "The gradient preview needs a visible canvas");
+  const image = await loadImage(png);
+  const { along: [start, end], outsideCss: [near, far] } = fixture.strokeBand;
+  const span = (right - left) * image.width, origin = left * image.width;
+  const edge = top * image.height, scale = image.height / cssHeight;
+  return [patch(image, [[origin + span * start, edge - far * scale], [origin + span * end, edge - near * scale]])];
 }
 
 function changedFraction(before, after, tolerance) {

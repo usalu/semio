@@ -34,7 +34,7 @@ export type WorldTextureLease = {
 };
 
 export type WorldImageTextures = {
-  readonly acquire: (image: WorldImageSource, variant: WorldTextureVariant) => WorldTextureLease;
+  readonly acquire: (image: WorldImageSource, variant: WorldTextureVariant, retryFailed?: boolean) => WorldTextureLease;
   readonly trackGpu?: (texture: Texture) => void;
   readonly untrackGpu?: (texture: Texture) => void;
 };
@@ -108,10 +108,10 @@ export function createWorldImageStore(
   yieldToHost: () => Promise<void> = () => hostContinuations.yieldContinuation(),
 ) {
   const entries = new Map<string, Entry>();
+  const retired = new Map<Entry, string>();
   let scheduled = false;
   let viewportId = 0;
   const sweepEntry = (key: string, entry: Entry) => {
-    if (entries.get(key) !== entry) return;
     const unused: Texture[] = [];
     for (const [variant, held] of entry.textures) {
       if (held.refs > 0) continue;
@@ -119,14 +119,16 @@ export function createWorldImageStore(
       held.viewport?.textures.delete(held.texture);
       unused.push(held.texture);
     }
-    const retired = entry.textures.size === 0;
-    if (retired) entries.delete(key);
+    const empty = entry.textures.size === 0;
+    if (empty && entries.get(key) === entry) entries.delete(key);
+    if (empty) retired.delete(entry);
     for (const texture of unused) texture.dispose();
-    if (retired) entry.bitmap?.close?.();
+    if (empty) entry.bitmap?.close?.();
   };
   const sweep = () => {
     scheduled = false;
     for (const [key, entry] of [...entries]) sweepEntry(key, entry);
+    for (const [entry, key] of [...retired]) sweepEntry(key, entry);
   };
   const open = (image: WorldImageSource): Entry => {
     const entry: Entry = { source: new Source(null), textures: new Map(), waiting: new Set(), state: "pending" };
@@ -160,8 +162,10 @@ export function createWorldImageStore(
     run().catch((error: unknown) => settle(error instanceof Error ? error.message : String(error)));
     return entry;
   };
-  const acquire = (image: WorldImageSource, variant: WorldTextureVariant, viewport?: ImageViewport): WorldTextureLease => {
-    const entry = entries.get(image.key) ?? open(image);
+  const acquire = (image: WorldImageSource, variant: WorldTextureVariant, viewport?: ImageViewport, retryFailed = false): WorldTextureLease => {
+    const previous = entries.get(image.key);
+    if (previous?.state === "fault" && retryFailed) retired.set(previous, image.key);
+    const entry = previous?.state === "fault" && retryFailed ? open(image) : previous ?? open(image);
     const { srgb, channel, wrapS = 10497, wrapT = 10497, magFilter = 9729, minFilter = 9987, offset = [0, 0], rotation = 0, scale = [1, 1] } = variant;
     const id = [viewport?.id ?? 0, srgb, channel, wrapS, wrapT, magFilter, minFilter, ...offset, rotation, ...scale].join(":");
     let held = entry.textures.get(id);
@@ -208,14 +212,14 @@ export function createWorldImageStore(
     };
   };
   return {
-    acquire(image: WorldImageSource, variant: WorldTextureVariant): WorldTextureLease {
-      return acquire(image, variant);
+    acquire(image: WorldImageSource, variant: WorldTextureVariant, retryFailed = false): WorldTextureLease {
+      return acquire(image, variant, undefined, retryFailed);
     },
     /** 🎮️ Shares decoded pixels while keeping each WebGL viewport's texture uploads independently disposable. */
     forViewport() {
       const viewport: ImageViewport = { id: ++viewportId, textures: new Set() };
       return {
-        acquire: (image: WorldImageSource, variant: WorldTextureVariant) => acquire(image, variant, viewport),
+        acquire: (image: WorldImageSource, variant: WorldTextureVariant, retryFailed = false) => acquire(image, variant, viewport, retryFailed),
         trackGpu: (texture: Texture) => { viewport.textures.add(texture); },
         untrackGpu: (texture: Texture) => { viewport.textures.delete(texture); },
         retireGpu: () => { for (const texture of viewport.textures) texture.dispose(); },

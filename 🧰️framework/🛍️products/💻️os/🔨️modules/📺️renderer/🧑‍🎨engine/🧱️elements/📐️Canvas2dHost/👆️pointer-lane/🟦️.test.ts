@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import vectors from "./📋️path-vectors.json";
 import queueVector from "./📋️queue-vectors.json";
+import releaseOutcomes from "./📋️release-outcomes.json";
+import { DatabaseSync } from "node:sqlite";
 import { RELEASE_MARK_V1 } from "../../🏛️ShellHost/🧰️tool-choice/🟦️.ts";
 import { GESTURE_WATCH_V1 } from "../🫥️lost-gesture/🟦️.ts";
 import { GESTURE_LANE_MAX_BATCH_V1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
@@ -96,6 +98,29 @@ test("release metadata stays in the host action and off the guest wire", () => {
   expect(args[RELEASE_MARK_V1]).toBe(7);
   expect(args[GESTURE_WATCH_V1]).toBe(watch);
   expect(JSON.stringify(args)).not.toContain("gesture-watch");
+});
+
+test("an undelivered drawing release reports its own outcome without waiting for silence", async () => {
+  using sqlite = new DatabaseSync(":memory:");
+  const oracle = sqlite.prepare("select case when json_extract(?1,'$.kind')='superseded' or (json_extract(?1,'$.kind')='refused' and json_extract(?1,'$.reason') <> 'completion-unconfirmed') then 1 else 0 end as notices");
+  const extra = { shift: false, ctrl: false, meta: false, alt: false, width: 10, height: 10 };
+  const sample = pointerSample(1, 2, undefined, { x: 1, y: 2 });
+  for (const {outcome, notices} of releaseOutcomes) {
+    const expected = oracle.get(JSON.stringify(outcome)) as {notices:number};
+    const release = Promise.withResolvers<unknown>();
+    const retired: string[] = [];
+    const watch = { kept() {}, answered() {}, lost() { retired.push("lost"); } };
+    const lane = createCanvasPointerGestureLane(name => name === "canvasPointerUp" ? release.promise : undefined, () => extra);
+    lane.begin(1, sample, extra);
+    lane.end(sample, { ...extra, watch });
+    expect(retired).toHaveLength(0);
+    if (outcome === "rejected-promise") release.reject(new Error("release transport closed"));
+    else release.resolve(outcome);
+    for (let turn = 0; turn < 10 && lane.pending(); turn++) await Promise.resolve();
+    expect(lane.pending()).toBe(false);
+    expect(expected.notices).toBe(notices);
+    expect(retired).toHaveLength(notices);
+  }
 });
 
 test("a long stalled path drains ordered batches before one release", async () => {

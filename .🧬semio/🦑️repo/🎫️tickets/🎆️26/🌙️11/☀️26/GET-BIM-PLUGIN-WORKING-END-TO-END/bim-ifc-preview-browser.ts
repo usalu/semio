@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { lstat,readFile } from "node:fs/promises";
 import { join,resolve } from "node:path";
 import tailwind from "@tailwindcss/vite";
 import { build,normalizePath,type Plugin } from "vite";
 import { bimIfcPreviewReviewPinV1 } from "./bim-candidate-source-run.ts";
+import { bimCombinedScheduleReviewNameV1,bimCombinedScheduleReviewPinV1 } from "./bim-final-source.ts";
 import { repoPlaywrightBrowsersPath } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts";
 import { browserLaunchOptionsV1,launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 
 const [mode,...extra]=process.argv.slice(2);
-assert.ok(!extra.length&&(mode==="--bundle-only"||mode==="--browser"),"Choose --bundle-only or --browser");
+assert.ok(!extra.length&&(mode==="--check-source"||mode==="--bundle-only"||mode==="--browser"),"Choose --check-source, --bundle-only or --browser");
 const root=process.cwd();
 const ui=join(root,"🧰️framework/🔨️modules/🖱️ui/🧱️elements");
 const entry=join(import.meta.dirname,"bim-ifc-preview-browser-page.tsx");
@@ -25,21 +26,57 @@ const partialUi:Plugin={
   },
 };
 
-const reviewedBytes=await readFile(join(import.meta.dirname,"bim-ifc-header-preview-shared-layer-review.json"));
-assert.equal(Bun.SHA256.hash(reviewedBytes,"hex"),bimIfcPreviewReviewPinV1);
-const reviewed=JSON.parse(reviewedBytes.toString()).changes as {path:string;after:string}[];
-const verifyInputs=async()=>{
-  const inputs=reviewed.filter(row=>row.path.includes("📰️header-preview")||row.path.includes("🧭️open-with")||row.path.includes("📂️picked-file-opening"));
-  assert.equal(inputs.length,5,"Expected exact reviewed dialog and header provider inputs");
-  for(const row of inputs)assert.equal(Bun.SHA256.hash(await readFile(join(root,row.path)),"hex"),row.after,"Fixture source differs from review: "+row.path);
+const archive=join(import.meta.dirname,"🗑️generated");
+const digest=(bytes:Uint8Array)=>Bun.SHA256.hash(bytes,"hex");
+async function exact(path:string, pin:string){
+  assert.ok((await lstat(path)).isFile(),"Expected a physical fixture input: "+path);
+  const bytes=await readFile(path);
+  assert.equal(digest(bytes),pin,path);
+  return bytes;
+}
+type ReviewedRow={path:string;after:string};
+const sharedPath=join(import.meta.dirname,"bim-ifc-header-preview-shared-layer-review.json");
+const combinedPath=join(archive,bimCombinedScheduleReviewNameV1);
+const [sharedBytes,combinedBytes]=await Promise.all([
+  exact(sharedPath,bimIfcPreviewReviewPinV1),exact(combinedPath,bimCombinedScheduleReviewPinV1),
+]);
+const shared=JSON.parse(sharedBytes.toString()).changes as ReviewedRow[];
+const combined=JSON.parse(combinedBytes.toString()).changes as ReviewedRow[];
+const preview=shared.filter(row=>row.path.includes("📰️header-preview")||row.path.includes("🧭️open-with")||row.path.includes("📂️picked-file-opening"));
+assert.equal(preview.length,5,"Expected exact reviewed dialog and header provider inputs");
+const inputs=preview.map(row=>combined.find(candidate=>candidate.path===row.path)??row);
+assert.equal(inputs.filter((row,index)=>row.path.includes("📰️header-preview")&&row.after!==preview[index]!.after).length,2,"Expected selected IFC model-view parser and schema");
+const frozenPath=join(archive,"bim-candidate-source-1625.json");
+const frozenPin="94fd55203bb1c7acbb3e9765b14ca96e283ca29e80ecb6a8e376003f504ecf01";
+const frozen=JSON.parse((await exact(frozenPath,frozenPin)).toString()) as {root:string};
+const registry="✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/📐️part21/🟦️.ts";
+assert.ok(![...shared,...combined].some(row=>row.path===registry),"Selected Part 21 dependency has changed");
+const registryPin="247ad3ea1c23566c9f5b9c540b6687d7593e3770e601d0f6997f08980c64fd1c";
+const authored=await Promise.all([
+  ...inputs.map(async row=>({path:row.path,pin:row.after,bytes:await exact(join(archive,"sheet-objects",row.after),row.after)})),
+  exact(join(frozen.root,registry),registryPin).then(bytes=>({path:registry,pin:registryPin,bytes})),
+]);
+const assets=new Map(authored.map(row=>[normalizePath(join(root,row.path)),row.bytes.toString("utf8")]));
+const reviewedPreview:Plugin={
+  name:"reviewed-ifc-preview",
+  enforce:"pre",
+  load(id){return assets.get(normalizePath(id));},
 };
-await verifyInputs();
+const verifyInputs=async()=>Promise.all([
+  exact(sharedPath,bimIfcPreviewReviewPinV1),exact(combinedPath,bimCombinedScheduleReviewPinV1),
+  exact(frozenPath,frozenPin),exact(join(frozen.root,registry),registryPin),
+  ...inputs.map(row=>exact(join(archive,"sheet-objects",row.after),row.after)),
+]);
+if(mode==="--check-source"){
+  console.log(JSON.stringify({profile:"isolated IFC file preview",sourceReview:bimCombinedScheduleReviewPinV1,inputs:authored.map(({path,pin})=>({path,pin}))}));
+  process.exit(0);
+}
 const output=await build({
   configFile:false,
   root:join(root,"🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev"),
   publicDir:false,
   logLevel:"warn",
-  plugins:[partialUi,tailwind()],
+  plugins:[reviewedPreview,partialUi,tailwind()],
   resolve:{dedupe:["react","react-dom"]},
   esbuild:{jsx:"automatic"},
   build:{write:false,cssCodeSplit:false,rollupOptions:{input:entry,output:{inlineDynamicImports:true}}},
@@ -53,7 +90,7 @@ assert.ok(main&&css,"Expected real dialog JavaScript and renderer stylesheet");
 const assetPins=chunks.map(row=>({name:row.fileName,sha256:Bun.SHA256.hash(row.type==="chunk"?row.code:row.source,"hex")}))
   .sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
 const bundlePin=Bun.SHA256.hash(JSON.stringify(assetPins),"hex");
-console.log(JSON.stringify({bundlePin,script:main.fileName,stylesheet:css.fileName,outputs:chunks.length,sourceReview:bimIfcPreviewReviewPinV1}));
+console.log(JSON.stringify({bundlePin,script:main.fileName,stylesheet:css.fileName,outputs:chunks.length,sourceReview:bimCombinedScheduleReviewPinV1}));
 if(mode==="--bundle-only")process.exit(0);
 
 const files=new Map(chunks.map(row=>["/"+row.fileName,row]));
@@ -77,8 +114,8 @@ try{
   const browser=await launchBrowserV1(browserLaunchOptionsV1());
   try{
     for(const text of [
-      {lang:"en",preview:"File preview",schema:"IFC schema",name:"Model name",software:"Originating software",cancel:"Cancel"},
-      {lang:"de",preview:"Dateivorschau",schema:"IFC-Schema",name:"Modellname",software:"Erstellungssoftware",cancel:"Abbrechen"},
+      {lang:"en",preview:"File preview",schema:"IFC schema",name:"Model name",software:"Originating software",views:"Model views",cancel:"Cancel"},
+      {lang:"de",preview:"Dateivorschau",schema:"IFC-Schema",name:"Modellname",software:"Erstellungssoftware",views:"Modellansichten",cancel:"Abbrechen"},
     ]){
       const page=await browser.newPage({viewport:{width:390,height:844},locale:text.lang});
       try{
@@ -108,10 +145,11 @@ try{
         await dialog.waitFor({state:"hidden"});
         assert.equal(await page.getByLabel("Outcome",{exact:true}).textContent(),"cancelled");
         const longName="Model_"+ "W".repeat(220);
-        const longHeader="ISO-10303-21;HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('"+longName+"','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;ENDSEC;END-ISO-10303-21;";
+        const longHeader="ISO-10303-21;HEADER;FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');FILE_NAME('"+longName+"','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;DATA;ENDSEC;END-ISO-10303-21;";
         await picker.setInputFiles({name:"Long.ifc",mimeType:"application/x-ifc",buffer:Buffer.from(longHeader)});
         const longValue=preview.locator("dd").filter({hasText:longName});
         await longValue.waitFor();
+        assert.deepEqual(await preview.locator("dt,dd").allTextContents(),[text.schema,"IFC4",text.name,longName,text.views,"ReferenceView_V1.2"]);
         const wrapping=await longValue.evaluate(node=>{
           const element=node as HTMLElement,range=document.createRange();range.selectNodeContents(element);
           return {lines:range.getClientRects().length,contained:element.scrollWidth<=element.clientWidth+1};

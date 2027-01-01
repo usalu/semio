@@ -248,12 +248,15 @@ it("keeps panel search visible and editor content reachable in fixed and auto-si
         }
         expect(await field.evaluate(input => document.getElementById(input.getAttribute("aria-describedby") ?? "")?.textContent)).toBe(fixture.interaction.step);
         await page.setViewportSize({ width: 1280, height: 900 });
+        for (const slot of fixture.interaction.panes) {
+          const pane = page.locator('[data-slot="'+slot+'"]');
+          if (await pane.getAttribute("data-folded") === null) await pane.locator("[data-slot=window-pane-chrome-toggle]").click({ timeout: 3000 });
+        }
         for (const [width, height] of fixture.interaction.embedded) {
           await page.locator("main").evaluate((root, [w, h]) => {
             Object.assign(root.style, { margin: "48px", width: w+"px", height: h+"px" });
           }, [width, height]);
-          const state = await field.evaluate(async input => {
-            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          await expect.poll(() => field.evaluate(input => {
             const body = input.closest('[data-slot="window-body"]')!;
             const limits = body.getBoundingClientRect();
             const top = body.querySelector('[data-slot="window-engagement-overlay"] [data-slot="window-pane-chrome-toggle"]')!.getBoundingClientRect();
@@ -271,9 +274,10 @@ it("keeps panel search visible and editor content reachable in fixed and auto-si
               fixed: input.getBoundingClientRect().top === field.top,
               overflow: scroll.scrollHeight > scroll.clientHeight + 1,
             };
+          }), { message: width+" × "+height }).toMatchObject({
+            clear: true, visible: true, reachable: true, fixed: true,
+            ...(width === 164 ? { overflow: height === 120 } : {}),
           });
-          expect.soft(state, width+" × "+height).toMatchObject({ clear: true, visible: true, reachable: true, fixed: true });
-          if (width === 164) expect.soft(state.overflow).toBe(height === 120);
         }
         for (const slot of fixture.interaction.panes) {
           const pane = page.locator('[data-slot="'+slot+'"]');
@@ -284,10 +288,25 @@ it("keeps panel search visible and editor content reachable in fixed and auto-si
             await page.locator("main").evaluate((root, [w, h]) => {
               Object.assign(root.style, { width: w+"px", height: h+"px" });
             }, [width, height]);
-            const before = await field.evaluate(async input => {
-              await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-              return input.getBoundingClientRect().top;
-            });
+            let before = 0;
+            await expect.poll(() => pane.evaluate(root => {
+              const body = root.closest('[data-slot="window-body"]')!;
+              const frame = body.getBoundingClientRect();
+              const line = body.querySelector('[data-slot="window-interaction-line"]')!;
+              const field = line.querySelector("input")!.getBoundingClientRect();
+              const band = line.parentElement!.getBoundingClientRect();
+              const bounds = root.getBoundingClientRect();
+              const top = root.getAttribute("data-anchor")!.startsWith("top");
+              return {
+                field: field.top,
+                separation: Math.round(top ? band.top - bounds.bottom : bounds.top - band.bottom),
+                inside: band.top >= frame.top - 1 && band.bottom <= frame.bottom + 1,
+                fits: top || Math.abs(bounds.height - frame.height / 2) <= 1,
+              };
+            }).then(({ field, ...state }) => {
+              before = field;
+              return state;
+            }), { message: slot+" "+width+" before keyboard focus" }).toEqual({ separation: 0, inside: true, fits: true });
             const buttons = pane.getByRole("button", { name: /^Action [0-9]+$/ });
             await buttons.nth(fixture.rows - 2).focus({ timeout: 3000 });
             await page.keyboard.press("Tab");
@@ -298,7 +317,9 @@ it("keeps panel search visible and editor content reachable in fixed and auto-si
               const body = root.closest("[data-slot=window-body]")!.getBoundingClientRect();
               const focus = document.activeElement!;
               const row = focus.getBoundingClientRect();
-              const clip = root.querySelector('[data-slot=window-engagement-body],[data-slot=utility-bar-body]')!.getBoundingClientRect();
+              const rail = root.querySelector('[data-slot=window-engagement-body],[data-slot=utility-bar-body]')!;
+              const clip = rail.getBoundingClientRect();
+              const chip = root.querySelector('[data-slot=window-pane-chrome-toggle]')!.getBoundingClientRect();
               return {
                 separation: Math.round(root.getAttribute("data-anchor")!.startsWith("top") ? tools.top - bounds.bottom : bounds.top - tools.bottom),
                 inside: tools.top >= body.top - 1 && tools.bottom <= body.bottom + 1,
@@ -306,9 +327,10 @@ it("keeps panel search visible and editor content reachable in fixed and auto-si
                 focused: focus.textContent,
                 clipped: Math.max(0, row.bottom - clip.bottom, clip.top - row.top),
                 fixed: document.querySelector("[data-slot=window-interaction-line] input")!.getBoundingClientRect().top,
+                geometry: { body: [body.top, body.bottom], band: [tools.top, tools.bottom], bounds: [bounds.top, bounds.bottom], clip: [clip.top, clip.bottom], chip: [chip.top, chip.bottom], rail: [rail.clientHeight, rail.scrollHeight], scroll: root.closest("[data-slot=window-body]")!.scrollTop },
               };
             });
-            expect.soft(space, slot+" "+width).toMatchObject({ inside:true, open:true, separation:0, focused:"Action "+(fixture.rows-1), clipped:expect.closeTo(0, 0), fixed:before });
+            expect.soft(space, slot+" "+width+" "+JSON.stringify(space.geometry)).toMatchObject({ inside:true, open:true, separation:0, focused:"Action "+(fixture.rows-1), clipped:expect.closeTo(0, 0), fixed:before });
           }
           await toggle.click({ timeout: 3000 });
         }

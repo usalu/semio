@@ -38,14 +38,24 @@ pub struct OriginalGuestMediaInput<T, const N: usize> {
 }
 
 /// 🖼️ One source-owned page shared only between the picker and its donated input.
+#[derive(semio_framework_value::RetireOwned)]
+pub(crate) struct PreviewState {
+    declined: std::sync::atomic::AtomicU64,
+    pub(crate) page: std::sync::Mutex<Option<PreviewPage>>,
+}
+impl PreviewState {
+    pub(crate) fn new() -> Self { Self { declined: std::sync::atomic::AtomicU64::new(0), page: std::sync::Mutex::new(None) } }
+    pub(crate) fn is_declined(&self) -> bool { self.declined.load(std::sync::atomic::Ordering::Acquire) != 0 }
+    pub(crate) fn decline(&self) { self.declined.store(1, std::sync::atomic::Ordering::Release); }
+}
 #[derive(Clone)]
-pub(crate) struct PreviewSlot(pub(crate) std::sync::Arc<std::sync::Mutex<Option<PreviewPage>>>);
+pub(crate) struct PreviewSlot(pub(crate) std::sync::Arc<PreviewState>);
 #[derive(semio_framework_value::RetireOwned)]
 pub(crate) struct PreviewPage { pub(crate) extent: u32, pub(crate) offset: u32, pub(crate) source: usize, pub(crate) bytes: Vec<u8>, pub(crate) complete: bool }
 impl semio_framework_value::retirement::RetireOwned for PreviewSlot {
-    type RetirementCursor = semio_framework_value::retirement::arc_custody::ArcLeaseRetirement<std::sync::Mutex<Option<PreviewPage>>>;
+    type RetirementCursor = semio_framework_value::retirement::arc_custody::ArcLeaseRetirement<PreviewState>;
     fn retirement_seed(self) -> Self::RetirementCursor { Self::RetirementCursor::lease(self.0) }
-    fn controlled_retirement_supported() -> bool { <std::sync::Mutex<Option<PreviewPage>> as semio_framework_value::retirement::RetireOwned>::controlled_retirement_supported() }
+    fn controlled_retirement_supported() -> bool { <PreviewState as semio_framework_value::retirement::RetireOwned>::controlled_retirement_supported() }
 }
 
 fn reserve_preview_page(
@@ -125,13 +135,14 @@ impl<T: Copy> OriginalMediaPickerIntent<T> {
 
 impl<T, const N: usize> OriginalGuestMediaInput<T, N> {
     /// 🖼️ Whether the exact picker requested transient preview pages.
-    pub fn preview_requested(&self) -> bool { self.preview.original().is_some() && !self.cancelled }
+    pub fn preview_requested(&self) -> bool { self.preview.original().is_some_and(|slot| !slot.0.is_declined()) && !self.cancelled }
 
     /// 📄️ Whether the previously published page is still owned by the picker.
     pub fn preview_page_pending(&mut self, current: OriginalMediaLoan<'_>, cx: &StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if self.current_input(current, cx)?.is_none() { return Ok(true); }
         let Some(slot) = self.preview.original() else { return Ok(false); };
-        match slot.0.try_lock() {
+        if slot.0.is_declined() { return Ok(false); }
+        match slot.0.page.try_lock() {
             Ok(page) => Ok(page.as_ref().is_some_and(|page| page.complete)),
             Err(std::sync::TryLockError::WouldBlock) => Ok(true),
             Err(std::sync::TryLockError::Poisoned(_)) => Err(ValueError::invariant("Original preview slot poisoned").into()),
@@ -143,12 +154,13 @@ impl<T, const N: usize> OriginalGuestMediaInput<T, N> {
     pub fn publish_preview_page(&mut self, current: OriginalMediaLoan<'_>, extent: u32, offset: u32, bytes: &[u8], cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if self.current_input(current, cx)?.is_none() { return Ok(false); }
         let Some(slot) = self.preview.original() else { return Ok(false); };
+        if slot.0.is_declined() { return Ok(false); }
         let length = usize::try_from(extent).unwrap_or(usize::MAX);
         let start = usize::try_from(offset).unwrap_or(usize::MAX);
         if length == 0 || length > 4 * 1024 * 1024 || start >= length || start % 4096 != 0 || bytes.len() != (length - start).min(4096) {
             return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Original preview page has an invalid extent").into());
         }
-        let mut page = match slot.0.try_lock() {
+        let mut page = match slot.0.page.try_lock() {
             Ok(page) => page,
             Err(std::sync::TryLockError::WouldBlock) => return Ok(false),
             Err(std::sync::TryLockError::Poisoned(_)) => return Err(ValueError::invariant("Original preview slot poisoned").into()),

@@ -1,5 +1,6 @@
 import { GUEST_HOST_ANSWER_CEILING_BYTES } from "@semio-tech/framework";
 import { type TypedOperationToken, typedOperationDiagnosticFragment } from "@semio-tech/framework/actor/wire-turn";
+import { typedOperationArtifactReceipt } from "@semio-tech/framework-actor/wire-turn/turn-result";
 import { OperationDiagnosticObservers } from "@semio-tech/framework/actor/wire-turn/diagnostic/delivery";
 import { OperationDiagnosticInbox } from "@semio-tech/framework/actor/wire-turn/diagnostic";
 import { NativeDecodeControl } from "@semio-tech/framework/value/decode";
@@ -269,6 +270,7 @@ export function noteStartedOperationV1(receiver: number, operation: bigint): voi
 export class TypedOperationRouter {
   private readonly owners = new Map<string, TypedOperationCall>();
   private readonly downloads = new Map<string, RetainedDownload>();
+  private readonly publishedArtifacts = new Set<string>();
   private readonly claimedDownloadOwners = new Map<number, (effect: WireVariant) => void>();
   private closed = false;
   private readonly diagnosticInbox = new OperationDiagnosticInbox(32, token => {
@@ -337,8 +339,13 @@ export class TypedOperationRouter {
       const page = typedOperationResult(effect);
       if (!page) continue;
       if (page.lane === 9) this.retainDownload(page.token, page.payload);
+      if (typedOperationArtifactReceipt(page) !== null) {
+        this.publishedArtifacts.add(`${page.token.receiver}/${page.token.operation}`);
+        if (this.publishedArtifacts.size > STARTED_OPERATION_CAPACITY) this.publishedArtifacts.delete(this.publishedArtifacts.values().next().value!);
+      }
       if (page.lane === TYPED_OPERATION_LANE_FAULT) {
         const key = `${page.token.receiver}/${page.token.operation}`, pending = this.downloads.get(key);
+        this.publishedArtifacts.delete(key);
         if (pending?.token.generation === page.token.generation) this.downloads.delete(key);
       }
       this.observe(call, page.token);
@@ -388,6 +395,10 @@ export class TypedOperationRouter {
     }
     return () => { if (this.claimedDownloadOwners.get(receiver) === owner) this.claimedDownloadOwners.delete(receiver); };
   }
+  /** 🧾️ Consumed by the same actor's successful native operation-completed frame. */
+  takeArtifactPublication(receiver: number, operation: bigint): boolean {
+    return this.publishedArtifacts.delete(`${receiver}/${operation}`);
+  }
   takeDownload(receiver: number, operation: bigint): WireVariant | undefined {
     const entry = this.downloads.get(receiver + "/" + operation);
     if (!entry || entry.delivered || entry.claimed) return undefined;
@@ -405,7 +416,7 @@ export class TypedOperationRouter {
     const index = this.parked.findIndex((entry) => entry.call === call);
     return index === -1 ? null : this.parked.splice(index, 1)[0]!.message;
   }
-  closeAll(): void { this.closed = true; this.claimedDownloadOwners.clear(); this.downloads.clear(); this.diagnosticInbox.cancelAll(); for (const call of this.live) this.close(call); }
+  closeAll(): void { this.closed = true; this.claimedDownloadOwners.clear(); this.downloads.clear(); this.publishedArtifacts.clear(); this.diagnosticInbox.cancelAll(); for (const call of this.live) this.close(call); }
   close(call: TypedOperationCall): void {
     this.live.delete(call);
     for (const [key, owner] of [...this.owners]) if (owner === call) this.owners.delete(key);

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "fuel",
+      "items",
+      "copied",
+      "work",
+      "remaining",
+      "accepted"
+    ],
+    "properties": {
+      "fuel": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "copied": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "work": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "remaining": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    },
+    "additionalProperties": false
+  }
+}

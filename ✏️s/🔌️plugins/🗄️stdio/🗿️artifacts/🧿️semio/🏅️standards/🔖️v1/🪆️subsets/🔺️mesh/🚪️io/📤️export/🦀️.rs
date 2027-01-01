@@ -146,7 +146,7 @@ pub fn encode_mesh(mesh: &semio_s_artifact_stdio_semio_mesh::schema::snapshot::S
     use semio_plugin::{ ArtifactSerializer};
     match format {
         SemioMeshFormat::Stl => Ok(semio_s_artifact_stdio_stl::standards::v_ascii::subsets::any::io::encode_stl_ascii(&::semio_framework_async::poll::resolve_ready(SemioMeshToStl::serialize(mesh)).map_err(|e| e.to_string())?).into_bytes()),
-        SemioMeshFormat::Obj => Ok(semio_s_artifact_stdio_obj::standards::v3_0::subsets::any::io::encode_obj(&::semio_framework_async::poll::resolve_ready(SemioMeshToObj::serialize(mesh)).map_err(|e| e.to_string())?).into_bytes()),
+        SemioMeshFormat::Obj => Ok(semio_s_artifact_stdio_obj::standards::v3_0::subsets::any::io::encode_obj(&::semio_framework_async::poll::resolve_ready(SemioMeshToObj::serialize(mesh)).map_err(|e| e.to_string())?)?.into_bytes()),
         SemioMeshFormat::Ply => semio_s_artifact_stdio_ply::standards::v1_0::subsets::any::io::encode_ply(&::semio_framework_async::poll::resolve_ready(SemioMeshToPly::serialize(mesh)).map_err(|e| e.to_string())?),
         SemioMeshFormat::Gltf => Ok(semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::serialize_gltf_document(&::semio_framework_async::poll::resolve_ready(SemioMeshToGltf::serialize(mesh)).map_err(|e| e.to_string())?)),
         SemioMeshFormat::Las => semio_s_artifact_stdio_las::standards::v1_0::subsets::any::io::encode_las(&::semio_framework_async::poll::resolve_ready(SemioMeshToLas::serialize(mesh)).map_err(|e| e.to_string())?),

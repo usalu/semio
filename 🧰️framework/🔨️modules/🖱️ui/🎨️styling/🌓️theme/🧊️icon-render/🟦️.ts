@@ -130,6 +130,8 @@ export type IconRenderRequest = (
   readonly shape?: IconRenderShape;
   readonly background?: string;
   readonly shadowEnabled?: boolean;
+  readonly shadowOpacity?: number;
+  readonly shadowSoftness?: number;
   readonly drawing?: IconRenderDrawing;
   readonly section?: IconRenderSection;
   readonly material?: IconRenderMaterial;
@@ -138,7 +140,7 @@ export type IconRenderRequest = (
 export interface IconRenderResult {
   readonly dataUrl: string;
   readonly svgMarkup?: string;
-  readonly diagnostics?: readonly { readonly code: "source-mesh-approximation" | "native-bore-fallback" }[];
+  readonly diagnostics?: readonly { readonly code: "source-mesh-approximation" | "native-bore-fallback" | "texture-mask-approximation" }[];
 }
 
 export interface IconRenderPort {

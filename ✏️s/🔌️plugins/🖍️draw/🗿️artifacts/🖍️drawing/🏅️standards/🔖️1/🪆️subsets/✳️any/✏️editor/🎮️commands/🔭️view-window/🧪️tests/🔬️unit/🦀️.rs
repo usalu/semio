@@ -1,5 +1,6 @@
 //! 🔬️ View command laws over the neutral step fixture.
-use super::*;
+use semio_s_artifact_draw_drawing_editor_commands::view_window::apply;
+use semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::config::DrawingCanvasWindowConfig;
 
 #[test]
 fn view_commands_follow_the_neutral_steps() {

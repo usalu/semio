@@ -214,6 +214,8 @@ export type WorldSelectionRecord = {
   readonly gumballLiveDispatch?: boolean;
   /** 🎯️ With {@link gumballLiveDispatch}: every `stream` tick and the `commit` carry the WHOLE offset from the grab pose instead of the delta since the previous tick, so each tick is idempotent and one the app dropped as stale costs the gesture nothing (the guest REPLACES its open leaf). Guests that compose deltas leave it off. */
   readonly gumballCumulative?: boolean;
+  /** 🤏️ Opens the live cumulative transaction at the grab, with an identity stream sample. */
+  readonly gumballGrab?: boolean;
   readonly hoveredComponent?: WorldHoverComponent;
   readonly showEdges?: boolean;
   /** 🌗️ How surfaces are painted; absent is shaded. */

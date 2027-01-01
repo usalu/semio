@@ -707,6 +707,23 @@
         1,
         0
       ]
+    },
+    "clamp": {
+      "obj": "mtllib surface.mtl\no sample\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 1 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\nusemtl default\nf 1/1 2/2 3/3\n",
+      "mtl": "newmtl painted\nmap_Kd -clamp on textures/checker.png\nnewmtl plain\nmap_Kd -clamp off textures/checker.png\nnewmtl default\nmap_Kd textures/checker.png\n",
+      "wraps": {
+        "painted": 33071,
+        "plain": 10497,
+        "default": 10497
+      },
+      "invalid": [
+        "-clamp",
+        "-clamp on",
+        "-clamp maybe textures/checker.png",
+        "-clamp on -clamp off textures/checker.png",
+        "-clamp on -s 1 textures/checker.png",
+        "-clamp on ../checker.png"
+      ]
     }
   },
   "semanticCases": [

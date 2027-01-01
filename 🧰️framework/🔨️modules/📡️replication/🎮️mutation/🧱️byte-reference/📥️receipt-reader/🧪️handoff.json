@@ -1,0 +1,43 @@
+{
+  "size": 513,
+  "from": 1,
+  "to": 512,
+  "outputHash": "7e4ecd3a568f6137e05e3a398820ee61cc57553061b94605e35ae2a875e48496",
+  "events": [
+    {
+      "action": "deny_prepare",
+      "cursor": 0,
+      "staged": false
+    },
+    {
+      "action": "prepare",
+      "cursor": 0,
+      "staged": true
+    },
+    {
+      "action": "cancel",
+      "cursor": 0,
+      "staged": false
+    },
+    {
+      "action": "prepare",
+      "cursor": 0,
+      "staged": true
+    },
+    {
+      "action": "deny_commit",
+      "cursor": 0,
+      "staged": true
+    },
+    {
+      "action": "foreign_commit",
+      "cursor": 0,
+      "staged": true
+    },
+    {
+      "action": "commit",
+      "cursor": 1,
+      "staged": false
+    }
+  ]
+}

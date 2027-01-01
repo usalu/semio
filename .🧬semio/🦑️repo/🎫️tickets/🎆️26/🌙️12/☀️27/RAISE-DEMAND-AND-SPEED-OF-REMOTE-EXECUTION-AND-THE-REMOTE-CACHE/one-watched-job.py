@@ -42,26 +42,30 @@ while good<2:
     if dry:say("dry run:","would wait: "+"; ".join(why) if why else "free");sys.exit(0)
     if good<2:
         if time.time()>end:say("not started within",minutes,"minutes");sys.exit(3)
-        time.sleep(20)
+        time.sleep(4 if "--quick" in sys.argv[7:c] else 20)
 known=ours();child=subprocess.Popen(command,start_new_session=True,close_fds=True);began=time.time();say("started, disk",round(disk,1),"available",free,"grantable",grant);job=None;bad=0;halted=None;low=free
 def stop(why):
     global halted
     if halted:return
-    halted=why;say("LIMIT:",why,"| the command is asked to stop");os.killpg(child.pid,signal.SIGINT)
+    halted=why;say("LIMIT:",why,"| the command is asked to stop")
+    try:os.killpg(child.pid,signal.SIGINT)
+    except (PermissionError,ProcessLookupError):say("the command was already over")
     for i in {job} if job else ours()-known:
         r=subprocess.run(["repo","--language=en","remote-execution","cancel",i],capture_output=True,text=True,timeout=90);t=time.time()+180
         while i in ours() and time.time()<t:time.sleep(3)
         say("job",i,"cancel exit",r.returncode,"| gone" if i not in ours() else "| STILL THERE after 3 minutes")
 def leave(n,_):stop(f"signal {n}")
 for n in(signal.SIGTERM,signal.SIGHUP,signal.SIGINT):signal.signal(n,leave)
+queued=None
 while child.poll() is None:
     time.sleep(5)
     try:
         if job is None and ours()-known:job=sorted(ours()-known)[0];say("job",job,"after",round(time.time()-began),"s")
         disk,level,hold,free,_,_,old=look();low=min(low,free);bad=bad+1 if disk<last or (old<=300 and level!="calm") or (old>300 and silent()) else 0
     except (OSError,ValueError,KeyError):bad+=1
-    try:waits=own()
-    except (OSError,ValueError,KeyError):waits=0
+    try:asked_for=own()
+    except (OSError,ValueError,KeyError):asked_for=0
+    queued=(queued or time.time()) if asked_for else None;waits=round(min(asked_for,time.time()-queued)) if queued else 0
     if waits>=120:stop(f"a request of the machine's own has waited for {waits} s")
     if bad>=3:stop(f"disk {disk:.1f} GiB, memory {level}, records {old:.0f} s old")
     if halted and time.time()-began>0 and child.poll() is None:

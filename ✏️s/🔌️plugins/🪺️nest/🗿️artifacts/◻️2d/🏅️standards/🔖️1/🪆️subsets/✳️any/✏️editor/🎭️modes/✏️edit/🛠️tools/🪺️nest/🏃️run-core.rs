@@ -6,7 +6,7 @@ pub mod session;
 use crate::inferences::Nest2dViolation;
 use crate::schema::snapshot::Nest2dInstanceKey;
 use crate::Nest2dPlacement;
-use semio_framework_tool_run::ToolRunState;
+use semio_framework_tool_run::{ToolRunIdentity, ToolRunState};
 
 /// 🛠️ The nest tool id.
 pub const TOOL_ID: &str = "nest";
@@ -18,6 +18,8 @@ pub const SHEET_FILL_PREPARE_STAGE: u16 = 3;
 pub const NEST_PREPARE_STAGE: u16 = 3;
 /// 📌️ The linear warm-placement admission stage.
 pub const LINEAR_WARM_STAGE: u16 = 4;
+/// 📐️ A completed curve layout awaiting review.
+pub const LINEAR_READY_STAGE: u16 = 5;
 /// 📐️ The sheet fill tool id.
 pub const SHEET_FILL_TOOL_ID: &str = "fill-sheet";
 /// 🚫️ An oversized layout operation.
@@ -28,6 +30,8 @@ pub const REASON_LAYOUT_TOO_LARGE: u16 = 0;
 #[value(rename_all = "camelCase", default)]
 pub struct Nest2dRunView {
     pub linear: Option<crate::inferences::linear::Nest2dLinearResult>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub retained_linear: Option<crate::inferences::linear::Nest2dLinearResult>,
     pub source_revision: Option<[u8; 32]>,
     pub linear_provisional: bool,
     pub phase: String,
@@ -49,6 +53,15 @@ pub struct Nest2dRunView {
 }
 
 impl Nest2dRunView {
+    /// 🖥️ The Curve layout available for painting and pointer identification during setup.
+    pub fn linear_for_display(&self) -> Option<&crate::inferences::linear::Nest2dLinearResult> {
+        if self.linear_provisional && matches!(self.phase.as_str(), "preparing" | "warming") {
+            self.retained_linear.as_ref().or(self.linear.as_ref())
+        } else {
+            self.linear.as_ref()
+        }
+    }
+
     /// 📋️ The current visible candidate, including an empty layout.
     pub fn displayed_rows(&self) -> &[Nest2dPlacement] {
         &self.live
@@ -86,6 +99,53 @@ pub fn run_view_for_revision(run: Option<semio_plugin::OriginalToolRunView<'_>>,
     if revision.is_none() { view.held_reservations_in_targets.clear(); }
     if run.state == ToolRunState::Finalized && view.linear_provisional { return None; }
     Some(view)
+}
+
+fn curve_capture_allowed(tool_id: &str, state: ToolRunState, identity: ToolRunIdentity, payload: Option<(ToolRunIdentity, bool)>, revision: [u8; 32]) -> bool {
+    tool_id == TOOL_ID && matches!(state, ToolRunState::Running | ToolRunState::Paused | ToolRunState::Complete)
+        && identity.base_revision == revision && payload.is_some_and(|(source, complete)| complete && source == identity)
+}
+
+fn curve_frame_allowed(source_matches: bool, provisional: Option<bool>, phase: Option<&str>, has_result: bool) -> bool {
+    source_matches && provisional == Some(false) && matches!(phase, Some("constructing" | "done")) && has_result
+}
+
+/// 🪪️ Returns the exact complete solver payload publication using only captured run metadata.
+pub fn captured_curve_publication(run: &semio_plugin::OriginalToolRunView<'_>, revision: [u8; 32]) -> Option<u64> {
+    let payload = run.payload?;
+    curve_capture_allowed(run.tool_id, run.state, run.identity, Some((payload.source_identity(), payload.complete())), revision)
+        .then(|| payload.publication())
+}
+
+/// 🔎️ Admits exact top-level members from a paid capture, with a fixed 32-byte revision comparison.
+pub fn curve_frame_members_allowed(revision: [u8; 32], source: Option<&semio_framework_value::DslValue>, provisional: Option<&semio_framework_value::DslValue>, phase: Option<&semio_framework_value::DslValue>, result: Option<&semio_framework_value::DslValue>) -> bool {
+    use semio_framework_value::DslValue;
+    let source_matches = source.and_then(DslValue::as_array).is_some_and(|bytes| {
+        bytes.len() == revision.len() && bytes.iter().zip(revision).all(|(byte, expected)| byte.as_u64() == Some(u64::from(expected)))
+    });
+    curve_frame_allowed(source_matches, provisional.and_then(DslValue::as_bool), phase.and_then(DslValue::as_str), matches!(result, Some(DslValue::Object(_))))
+}
+
+#[cfg(test)]
+fn curve_seed_allowed(tool_id: &str, state: ToolRunState, identity: ToolRunIdentity, payload: Option<(ToolRunIdentity, bool)>, revision: [u8; 32], view: &Nest2dRunView) -> bool {
+    curve_capture_allowed(tool_id, state, identity, payload, revision)
+        && curve_frame_allowed(view.source_revision == Some(revision), Some(view.linear_provisional), Some(view.phase.as_str()), view.linear.is_some())
+}
+
+/// 📏️ One decoded published Curve frame, bound to its producing run and payload publication.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct CapturedCurveSeed {
+    pub identity: ToolRunIdentity,
+    pub publication: u64,
+    pub result: crate::inferences::linear::Nest2dLinearResult,
+}
+
+/// 📸️ Reads a complete exact-source Curve frame; decoding is synchronous and is not an Original-funded receiver.
+pub fn captured_curve_seed(run: semio_plugin::OriginalToolRunView<'_>, revision: [u8; 32]) -> Option<CapturedCurveSeed> {
+    let publication = captured_curve_publication(&run, revision)?;
+    let view = run_view_for_revision(Some(run), Some(revision))?;
+    if !curve_frame_allowed(view.source_revision == Some(revision), Some(view.linear_provisional), Some(view.phase.as_str()), view.linear.is_some()) { return None; }
+    Some(CapturedCurveSeed { identity: run.identity, publication, result: view.linear? })
 }
 
 #[cfg(test)]

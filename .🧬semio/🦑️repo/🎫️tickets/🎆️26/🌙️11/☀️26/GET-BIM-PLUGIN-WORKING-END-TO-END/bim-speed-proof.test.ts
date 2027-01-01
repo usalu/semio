@@ -10,9 +10,9 @@ import { fileURLToPath } from "node:url";
 import { navigationWitnessV1, bimSpeedModelFingerprintV1, bimSpeedModelsV1, bimSpeedFixtureIdsV1, bimSpeedProofV1, checkBimSpeedReportV1, measured, speedCanMissV1, verifyBimSpeedProofV1 } from "./bim-speed-proof.ts";
 import vectors from "./bim-speed-proof-vectors.json";
 const cases: Record<string, [number, number]> = { "hover.plan": [24,16], "hover.world": [24,16], "wallPreview.plan": [8,16], "drag.plan": [8,16], "commitWall.plan": [10,100], "commitWall.world": [10,100], "commitDrag.plan": [8,100], "commitDrag.world": [8,100], "changeProperty.plan": [8,100], "changeProperty.world": [8,100], "undo.plan": [4,100], "undo.world": [4,100], "switchStorey.plan": [8,100], "switchStorey.world": [8,100], "switchStorey.section": [8,100] };
-const witnesses = (name: string) => { const kind = name.endsWith("Plan") ? "canvas" : "camera"; const before = kind === "canvas" ? 1 : { position:[1,2,3], target:[0,0,0], zoom:1 }; const after = kind === "canvas" ? 2 : { position:[1,2,4], target:[0,0,0], zoom:1 }; return Array.from({length:name.startsWith("zoom") ? 2 : 1}, () => ({kind,before,after})); };
+const witnesses = (name: string) => { const kind = name.endsWith("Plan") ? "canvas" : "camera"; const before = kind === "canvas" ? 1 : { position:[1,2,3], target:[0,0,0], zoom:1 }; const after = kind === "canvas" ? 2 : { position:[1,2,4], target:[0,0,0], zoom:1 }; return Array.from({length:name.startsWith("zoom") ? 2 : 1}, () => ({kind,before,after,observationsMs:[16.7]})); };
 const row = (n: number, target: number) => ({ count: n, withoutVisibleChange: 0, blankFrames: 0, targetMs: target, p95Ms: target, met: true, observationsMs: Array(n).fill(target) });
-const report = (model: string) => ({ model, renderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)", fixture: { id: bimSpeedFixtureIdsV1[model], before: 2, after: 3, fingerprint: bimSpeedModelsV1[model].fingerprint }, samples: 8, failures: [] as string[], skipped: [] as string[], open: { plan: 1, world: 1 }, actions: { ...Object.fromEntries(Object.entries(cases).map(([k,[n,t]]) => [k,row(n,t)])), "openSchedule.schedule": { count: 1, p95Ms: 1, observationsMs: [1], withoutVisibleChange: 0, blankFrames: 0, targetMs: null, met: null } }, frames: Object.fromEntries(["panPlan", "zoomPlan", "zoomWorld", "orbitWorld"].map(k => [k,{...row(3,16.7),witnesses:witnesses(k)}])) });
+const report = (model: string) => ({ model, renderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)", fixture: { id: bimSpeedFixtureIdsV1[model], before: 2, after: 3, fingerprint: bimSpeedModelsV1[model].fingerprint }, samples: 8, failures: [] as string[], skipped: [] as string[], open: { plan: 1, world: 1 }, actions: { ...Object.fromEntries(Object.entries(cases).map(([k,[n,t]]) => [k,row(n,t)])), "openSchedule.schedule": { count: 1, p95Ms: 1, observationsMs: [1], withoutVisibleChange: 0, blankFrames: 0, targetMs: null, met: null } }, frames: Object.fromEntries(["panPlan", "zoomPlan", "zoomWorld", "orbitWorld"].map(k => [k,{...row(witnesses(k).length,16.7),witnesses:witnesses(k)}])) });
 const identity = { candidateSha256: "a".repeat(64), releaseSha256: "b".repeat(64), componentSha256: "c".repeat(64), sourceCut: "d".repeat(64), provenanceSha256: "e".repeat(64), suiteSha256: "1".repeat(64) };
 const hash = (x: string) => createHash("sha256").update(x).digest("hex");
 test("complete profiles reject gaps, misleading verdicts and precise threshold misses", () => {
@@ -22,6 +22,28 @@ test("complete profiles reject gaps, misleading verdicts and precise threshold m
   empty.actions["hover.plan"].observationsMs.fill(60);
   expect(() => checkBimSpeedReportV1(empty, "empty")).toThrow("Missed action hover.plan");
   for (const vector of vectors.cases) { const sorted=[...vector.samples].sort((a,b)=>a-b); const p=sorted[Math.ceil(sorted.length*.95)-1]!; expect(measured({ count: sorted.length, observationsMs: vector.samples, p95Ms: Math.round(p*10)/10, met: p<=vector.target }, vector.target)).toBe(vector.pass); }
+});
+test("each navigation direction needs its own matching frame evidence", () => {
+  using db = new Database(":memory:");
+  const verify = db.query(`WITH samples AS (
+    SELECT r.key AS run, s.value, row_number() OVER (PARTITION BY r.key ORDER BY s.value) AS rank,
+      count(*) OVER (PARTITION BY r.key) AS count
+    FROM json_each(?1) r JOIN json_each(r.value) s
+  ), verdicts AS (
+    SELECT value <= 16.7 AS passed FROM samples WHERE rank = (count * 95 + 99) / 100
+  ) SELECT (SELECT count(*) FROM verdicts WHERE passed) = json_array_length(?1)
+    AND (SELECT json_group_array(s.value) FROM json_each(?1) r JOIN json_each(r.value) s) = json(?2) AS accepted`);
+  for (const vector of vectors.gestures) {
+    const evidence = report("house"), zoom = evidence.frames.zoomPlan;
+    const aggregate = vector.aggregate ?? vector.runs.flat();
+    Object.assign(zoom, {count: aggregate.length, observationsMs: aggregate, witnesses: zoom.witnesses.map((w, index) => ({...w, observationsMs: vector.runs[index]}))});
+    const sorted = [...aggregate].sort((a,b) => a-b);
+    zoom.p95Ms = sorted[Math.ceil(sorted.length * .95) - 1];
+    expect(Boolean((verify.get(JSON.stringify(vector.runs), JSON.stringify(aggregate)) as { accepted: number }).accepted), vector.name).toBe(vector.accepted);
+    const check = () => checkBimSpeedReportV1(evidence, "house");
+    if (vector.accepted) expect(check, vector.name).not.toThrow();
+    else expect(check, vector.name).toThrow("navigation");
+  }
 });
 test("schedule evidence needs an independently checkable displayed sample", () => {
   using db=new Database(":memory:");

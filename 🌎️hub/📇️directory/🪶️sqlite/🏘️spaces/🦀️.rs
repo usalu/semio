@@ -168,6 +168,19 @@ impl SpaceDirectory for SqliteDirectory {
         Ok(role.and_then(|r| SpaceRole::parse(&r)))
     }
 
+    async fn membership_generation(&self, space_id: &str, user_id: &str) -> DirectoryResult<Option<u64>> {
+        let seq: Option<i64> = self.lock()?.query_row(
+            "SELECT MAX(seq) AS generation FROM (
+            SELECT MAX(seq) AS seq FROM hub_directory_event WHERE space_id = $1 AND user_id = $2 AND kind IN ('member.upserted', 'member.removed', 'invite.redeemed')
+            UNION ALL
+            SELECT MAX(seq) AS seq FROM hub_directory_event WHERE space_id = $1 AND kind IN ('space.archived', 'space.deleted')
+        ) AS authority_events",
+            rusqlite::params![space_id, user_id],
+            |row| row.get(0),
+        ).map_err(backend)?;
+        seq.map(u64::try_from).transpose().map_err(backend)
+    }
+
     async fn list_space_administration_members_page(&self, space_id: &str, after_user_id: Option<&str>, limit: usize) -> DirectoryResult<Vec<SpaceAdministrationMemberRow>> {
         if limit == 0 || limit > semio_hub_directory_contract::SPACE_ADMINISTRATION_PAGE_FETCH_MAX {
             return Err(DirectoryError::Conflict(format!("space administration member page limit must be 1..={}", semio_hub_directory_contract::SPACE_ADMINISTRATION_PAGE_FETCH_MAX)));

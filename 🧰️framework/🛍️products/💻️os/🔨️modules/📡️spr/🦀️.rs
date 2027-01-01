@@ -29,6 +29,7 @@ pub use protocol::wire;
 
 pub use semio_os_channel as channel;
 pub use semio_os_channel::portable;
+pub use semio_os_channel::{parse_media_export_port, qualify_media_export_port};
 
 // 🎞️ The os authoring half of the command layer (inference, semantics, diff kit, descriptor registry, composite planner).
 // It re-exports `protocol::mutation`'s contract from its own file, so `os_spr::command::Mutation` and friends still resolve here.

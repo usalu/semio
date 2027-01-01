@@ -9,12 +9,12 @@ impl UncertifiedExchangeBody {
     pub fn recognized_origin_sphere(&self)->Option<f64> {
         let b=&self.body;
         if b.vertices.iter().count()!=2 || b.edges.iter().count()!=3 || b.faces.iter().count()!=1 || b.shells.iter().count()!=1 || b.solids.iter().count()!=1 {return None}
-        if b.vertices.iter().any(|(_,x)|x.tol.0>1e-9) || b.edges.iter().any(|(_,x)|x.tol.0>1e-9) || b.faces.iter().any(|(_,x)|x.tol.0>1e-9) {return None}
+        if b.vertices.iter().any(|(_,x)|x.tol.0>Tol::DEFAULT.value()) || b.edges.iter().any(|(_,x)|x.tol.0>Tol::DEFAULT.value()) || b.faces.iter().any(|(_,x)|x.tol.0>Tol::DEFAULT.value()) {return None}
         let f=b.faces.iter().next()?.1;
         if f.flipped || !f.inners.is_empty() {return None}
         let Surface::Sphere{frame,radius} = b.surfaces.get(f.surface)? else {return None};
         let r=*radius;
-        if !r.is_finite() || r<=Tol::DEFAULT.value() || p(frame.origin)!=[0.0,0.0,0.0] || v(frame.x)!=[1.0,0.0,0.0] || v(frame.y)!=[0.0,1.0,0.0] || v(frame.z)!=[0.0,0.0,1.0] {return None}
+        if !r.is_finite() || r<=Tol::DEFAULT.value() || !(4.0*std::f64::consts::PI*r.powi(2)).is_finite() || !(4.0/3.0*std::f64::consts::PI*r.powi(3)).is_finite() || p(frame.origin)!=[0.0,0.0,0.0] || v(frame.x)!=[1.0,0.0,0.0] || v(frame.y)!=[0.0,1.0,0.0] || v(frame.z)!=[0.0,0.0,1.0] {return None}
         let ring=b.loop_coedges(f.outer?); if ring.len()!=4 {return None}
         let co:Vec<_>=ring.iter().map(|id|b.coedges.get(*id)).collect::<Option<_>>()?;
         let start=co.iter().position(|c|c.forward && b.edges.get(c.edge).is_some_and(|e|e.v0==e.v1))?;

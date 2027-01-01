@@ -9,6 +9,7 @@ pub mod retained_turn_fixtures {
             turn: std::sync::Mutex::new(owner),
             terminal_turn: std::sync::Mutex::new(None),
             mailbox,
+            private_custody: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             scheduled: std::sync::atomic::AtomicBool::new(false),
             wake_requested: std::sync::atomic::AtomicBool::new(false),
             turn_generation: std::sync::atomic::AtomicU64::new(1),
@@ -34,6 +35,68 @@ pub mod retained_turn_fixtures {
         let runner = Arc::new(ActorRunner { generation, ..Arc::try_unwrap(runner).ok().expect("fixture runner has one owner") });
         *runner.self_retained.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(runner.clone());
         ArtifactActorRunnerHandle { generation, runner }
+    }
+
+    #[test]
+    fn terminal_future_close_is_blocked_only_for_private_custody() {
+        use std::sync::atomic::{AtomicUsize,Ordering};
+        struct Sentinel(Arc<AtomicUsize>);
+        impl Drop for Sentinel { fn drop(&mut self) { self.0.fetch_add(1,Ordering::SeqCst); } }
+        let law=include_str!("future-close.txt");
+        assert!(law.lines().any(|line|line=="ordinary=closed"));
+        assert!(law.lines().any(|line|line=="private=retained"));
+        for protected in [false,true] {
+            let pool=Arc::new(semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::HeadlessBatch,1)));
+            pool.shutdown().unwrap();
+            let drops=Arc::new(AtomicUsize::new(0));
+            let sentinel=Sentinel(drops.clone());
+            let future:ActorTurnFuture=Box::pin(async move { let _owner=sentinel; std::future::pending::<(Box<ArtifactActor>,ArtifactDrive)>().await });
+            let (_,receiver)=artifact_mailbox_pair();
+            let runner=runner_with(pool,Some(ActorTurnOwner::Future(future)),receiver.close_handle());
+            runner.private_custody.store(protected,Ordering::Release);
+            runner.cancel();
+            if let Some(job)=runner.take_terminal_job(){runner.close_terminal_job(job);}
+            assert_eq!(runner.close_one_terminal_owner(),!protected);
+            assert_eq!(drops.load(Ordering::SeqCst),usize::from(!protected));
+            if protected {
+                runner.private_custody.store(false,Ordering::Release);
+                assert!(runner.close_one_terminal_owner());
+                assert_eq!(drops.load(Ordering::SeqCst),1);
+            }
+        }
+    }
+
+    #[test]
+    fn cancelled_private_turn_recovery_polls_only_the_retained_future() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let pool = Arc::new(semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::HeadlessBatch, 1)));
+        pool.shutdown().unwrap();
+        let polls = Arc::new(AtomicUsize::new(0));
+        let observed = polls.clone();
+        let future: ActorTurnFuture = Box::pin(std::future::poll_fn(move |_| {
+            observed.fetch_add(1, Ordering::SeqCst);
+            std::task::Poll::Pending
+        }));
+        let (_, receiver) = artifact_mailbox_pair();
+        let runner = runner_with(pool, Some(ActorTurnOwner::Future(future)), receiver.close_handle());
+        runner.private_custody.store(true, Ordering::Release);
+        runner.begin_terminal(ArtifactActorTerminalReason::Cancelled);
+        assert!(include_str!("future-close.txt").lines().any(|line| line == "cancelled-private=poll"));
+        assert!(runner.poll_terminal_private_turn());
+        assert_eq!(polls.load(Ordering::SeqCst), 1);
+        assert!(matches!(*runner.terminal_turn.lock().unwrap(), Some(ActorTurnOwner::Future(_))));
+        runner.scheduled.store(true, Ordering::Release);
+        let generation = runner.turn_generation.load(Ordering::Acquire);
+        runner.request_wake(generation.wrapping_sub(1));
+        assert!(!runner.wake_requested.load(Ordering::Acquire));
+        runner.request_wake(generation);
+        assert!(runner.wake_requested.swap(false, Ordering::AcqRel));
+        runner.scheduled.store(false, Ordering::Release);
+        *runner.terminal_reason.lock().unwrap() = Some(ArtifactActorTerminalReason::TurnFault);
+        assert!(!runner.poll_terminal_private_turn());
+        assert_eq!(polls.load(Ordering::SeqCst), 1);
+        runner.private_custody.store(false, Ordering::Release);
+        assert!(runner.close_one_terminal_owner());
     }
 
     #[test]
@@ -110,9 +173,9 @@ pub mod retained_turn_fixtures {
         runner.clone().run_job();
         assert_eq!(*runner.terminal_reason.lock().unwrap_or_else(std::sync::PoisonError::into_inner), Some(ArtifactActorTerminalReason::TurnFault));
         assert!(runner.close_one_terminal_owner());
-        assert_eq!(runner.mailbox.authority.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).len, 1);
+        assert!(runner.mailbox.has_pending());
         assert!(runner.close_one_terminal_owner());
-        assert_eq!(runner.mailbox.authority.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).len, 0);
+        assert!(!runner.mailbox.has_pending());
         assert!(runner.close_one_terminal_owner(), "retained fault future is a distinct terminal owner");
 
         let (_, receiver) = artifact_mailbox_pair();
@@ -234,7 +297,7 @@ pub mod retained_turn_fixtures {
         let (_, receiver) = artifact_mailbox_pair();
         let handle = fixture_runner_handle(pool, 73, receiver.close_handle());
         let host = Arc::new(std::sync::Mutex::new(ArtifactHostState::new()));
-        let ticket = handle.issue_ticket(host);
+        let ticket = handle.issue_ticket(host, None);
         handle.cancel();
         while handle.close_step() {}
         assert!(!handle.terminal_is_empty(), "external ticket is a retained close authority");
@@ -251,7 +314,7 @@ pub mod retained_turn_fixtures {
         let (_, old_receiver) = artifact_mailbox_pair();
         let old = fixture_runner_handle(pool.clone(), 91, old_receiver.close_handle());
         let host = Arc::new(std::sync::Mutex::new(ArtifactHostState::new()));
-        let old_ticket = old.issue_ticket(host.clone());
+        let old_ticket = old.issue_ticket(host.clone(), None);
         assert_eq!(old_ticket.generation(), 91);
         drop(old_ticket);
         old.cancel();
@@ -260,7 +323,7 @@ pub mod retained_turn_fixtures {
 
         let (_, current_receiver) = artifact_mailbox_pair();
         let current = fixture_runner_handle(pool, 92, current_receiver.close_handle());
-        let current_ticket = current.issue_ticket(host);
+        let current_ticket = current.issue_ticket(host, None);
         assert_eq!(current.runner.external_tickets.load(std::sync::atomic::Ordering::Acquire), 1);
         assert_eq!(old.runner.external_tickets.load(std::sync::atomic::Ordering::Acquire), 0, "old ticket return cannot decrement the reused generation");
         drop(current_ticket);

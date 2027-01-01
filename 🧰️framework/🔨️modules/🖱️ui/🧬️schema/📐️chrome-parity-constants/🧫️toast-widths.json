@@ -1,0 +1,6 @@
+[
+  { "workbench": 160, "maximum": 144 },
+  { "workbench": 320, "maximum": 288 },
+  { "workbench": 800, "maximum": 640 },
+  { "workbench": 1600, "maximum": 640 }
+]

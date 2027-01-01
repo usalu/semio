@@ -1,5 +1,85 @@
 {
   "html": "<div id=\"energy-simulation-live-region\"><span id=\"energy-run\">Run: 1 · Generation: 1</span><span id=\"energy-meter-heating\">Heating: 123.456 kWh</span><span id=\"energy-meter-cooling\">Cooling: 0.000 kWh</span><span id=\"energy-meter-facility\">Facility electricity: 7.008 kWh</span></div>",
-  "meters": [123456, 0, 7008],
-  "invalid": ["Heating: Pending", "Heating: 1.2 kWh", "Heating: Infinity kWh", "Heating: 9007199254741.000 kWh", "Heating: 1.234 MWh"]
+  "meters": [
+    123456,
+    0,
+    7008
+  ],
+  "invalid": [
+    "Heating: Pending",
+    "Heating: 1.2 kWh",
+    "Heating: Infinity kWh",
+    "Heating: 9007199254741.000 kWh",
+    "Heating: 1.234 MWh"
+  ],
+  "climate": {
+    "expectedCelsius": [
+      -5,
+      0,
+      4,
+      8,
+      11,
+      16,
+      19,
+      17,
+      13,
+      7,
+      3,
+      -2
+    ],
+    "cases": [
+      {
+        "name": "English Celsius",
+        "text": "Monthly mean dry bulb (°C): 01: -5.0 · 02: 0.0 · 03: 4.0 · 04: 8.0 · 05: 11.0 · 06: 16.0 · 07: 19.0 · 08: 17.0 · 09: 13.0 · 10: 7.0 · 11: 3.0 · 12: -2.0",
+        "matches": true
+      },
+      {
+        "name": "German Fahrenheit",
+        "text": "Monatsmittel Trockentemperatur (°F): 01: 23.0 · 02: 32.0 · 03: 39.2 · 04: 46.4 · 05: 51.8 · 06: 60.8 · 07: 66.2 · 08: 62.6 · 09: 55.4 · 10: 44.6 · 11: 37.4 · 12: 28.4",
+        "matches": true
+      },
+      {
+        "name": "one month unavailable",
+        "text": "Monthly mean dry bulb (°C): 01: -5.0 · 02: 0.0 · 03: 4.0 · 04: 8.0 · 05: 11.0 · 06: 16.0 · 07: 19.0 · 08: 17.0 · 09: 13.0 · 10: 7.0 · 11: 3.0",
+        "matches": false
+      },
+      {
+        "name": "duplicate month",
+        "text": "Monthly mean dry bulb (°C): 01: -5.0 · 02: 0.0 · 03: 4.0 · 04: 8.0 · 05: 11.0 · 06: 16.0 · 07: 19.0 · 08: 17.0 · 09: 13.0 · 10: 7.0 · 11: 3.0 · 11: -2.0",
+        "matches": false
+      },
+      {
+        "name": "wrong temperature in an otherwise valid row",
+        "text": "Monthly mean dry bulb (°C): 01: -5.2 · 02: 0.0 · 03: 4.0 · 04: 8.0 · 05: 11.0 · 06: 16.0 · 07: 19.0 · 08: 17.0 · 09: 13.0 · 10: 7.0 · 11: 3.0 · 12: -2.0",
+        "matches": false
+      }
+    ]
+  },
+  "annualTemperature": [
+    {
+      "text": "Dry bulb mean / minimum / maximum: 10.0 / -19.0 / 31.0 °C",
+      "visible": 10.0,
+      "unit": "C"
+    },
+    {
+      "text": "Trockentemperatur Mittel / Minimum / Maximum: 50.0 / -2.2 / 87.8 °F",
+      "visible": 50.0,
+      "unit": "F"
+    },
+    {
+      "text": "Dry bulb mean / minimum / maximum: -4.0 / -12.0 / -2.0 °F",
+      "visible": -4.0,
+      "unit": "F"
+    },
+    {
+      "text": "Dry bulb mean / minimum / maximum: 10.0 / -19.0 / 31.0 K",
+      "visible": null,
+      "unit": null
+    },
+    {
+      "text": "Dry bulb mean / minimum / maximum: 10.0 / -19.0 broken °C",
+      "visible": null,
+      "unit": null
+    }
+  ]
 }

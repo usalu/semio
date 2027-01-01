@@ -81,6 +81,13 @@ impl ChromeState {
         self.chrome_build.show_transient_notice(message, severity, code, now);
     }
 
+    /// 🪟️ Publishes the result of a window focus request after its outcome is known.
+    pub fn show_window_focus_notice(&mut self, message: impl Into<String>, accepted: bool) {
+        use semio_framework::Severity;
+        let (severity, code) = if accepted { (Severity::Info, "shell.window-focus.announced") } else { (Severity::Warning, "shell.window-focus.refused") };
+        self.show_transient_notice(message, severity, Some(code));
+    }
+
     /// 🧯️ Read side for probes and tests — the live notice, if any.
     pub fn transient_notice(&self) -> Option<&ShellTransientNotice> {
         self.chrome_build.transient_notice.as_ref()
@@ -123,6 +130,8 @@ impl ChromeState {
 #[derive(Clone, Debug)]
 pub struct ChromeDialogRequest {
     pub id: String,
+    pub origin: Option<ChromeDialogOrigin>,
+    pub generation: u64,
     pub controller_id: String,
     pub title: String,
     pub body: String,
@@ -137,6 +146,21 @@ pub struct ChromeDialogRequest {
     pub staged: Vec<(String, DslValue)>,
     pub focus: usize,
     pub labels: ChromeDialogLabels,
+}
+
+/// 🎯 The issuing program and, for a window action, the exact mount that opened a dialog.
+#[derive(Clone, Debug)]
+pub struct ChromeDialogOrigin {
+    pub owner: (String, u32),
+    pub app_id: String,
+    pub window: Option<ChromeDialogWindowOrigin>,
+}
+
+/// 🪟 The logical window and mount present when an action issued the dialog.
+#[derive(Clone, Debug)]
+pub struct ChromeDialogWindowOrigin {
+    pub id: String,
+    pub mount: Option<String>,
 }
 
 /// 🏷️ The dialog chrome's own copy, resolved once per opening from exhaustive `LocalizedLabel`s.
@@ -186,7 +210,19 @@ pub struct ChromeDialogChoice {
     pub description: Option<String>,
 }
 
+/// 🖱 Shell hit marker for a pointer release on an exact dialog presentation.
+pub const SHELL_DIALOG_ACTIVATE_ID: &str = "shellDialogActivate";
+
 impl ChromeDialogRequest {
+    /// 🎫 Carries the presentation identity while keeping authored action arguments private to the live dialog.
+    pub fn pointer_activation(&self) -> ActionDescriptor {
+        ActionDescriptor {
+            controller_id: "framework".into(),
+            action: SHELL_DIALOG_ACTIVATE_ID.into(),
+            args: Some(DslValue::Object(vec![("generation".into(), DslValue::String(self.generation.to_string()))])),
+        }
+    }
+
     /// 🗨️ Resolves `dialog` against `terminology`/`locale`; `seed` is the `Effect::OpenDialog` args.
     pub fn from_definition(controller_id: &str, dialog: &semio_framework::DialogDefinition, seed: Option<DslValue>, terminology: Terminology, locale: Locale) -> Self {
         use semio_framework::ActionArgControl as Control;
@@ -243,6 +279,8 @@ impl ChromeDialogRequest {
         let native = |en: &str, de: &str| LocalizedLabel::native(en, de).resolve(terminology, locale).to_string();
         Self {
             id: dialog.id.clone(),
+            origin: None,
+            generation: 0,
             controller_id: controller_id.to_string(),
             title: resolve(&dialog.title),
             body: dialog.body.as_ref().map(resolve).unwrap_or_default(),
@@ -717,7 +755,9 @@ impl ShellChromeBuildState {
         self.tour_state.is_some()
     }
 
-    pub fn open_dialog(&mut self, request: ChromeDialogRequest) {
+    pub fn open_dialog(&mut self, mut request: ChromeDialogRequest) {
+        self.dialog_generation = self.dialog_generation.checked_add(1).expect("dialog generation exhausted");
+        request.generation = self.dialog_generation;
         self.dialog_stack.push(request);
     }
 

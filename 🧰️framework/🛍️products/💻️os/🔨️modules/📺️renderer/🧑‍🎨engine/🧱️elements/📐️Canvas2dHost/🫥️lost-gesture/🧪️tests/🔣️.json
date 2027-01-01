@@ -23,18 +23,20 @@
     "missing": 1
   },
   {
-    "id": "answered-entered",
+    "id": "refused-more-than-once",
     "steps": [
-      "answered-present",
-      "advance:3000"
+      "lost",
+      "lost",
+      "kept",
+      "advance:30000"
     ],
-    "missing": 0
+    "missing": 1
   },
   {
-    "id": "answered-absent",
+    "id": "kept-after-timeout",
     "steps": [
-      "answered-absent",
-      "advance:3000"
+      "advance:30000",
+      "kept"
     ],
     "missing": 1
   }

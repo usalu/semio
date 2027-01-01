@@ -14,4 +14,4 @@ for (const patch of [{}, ...valid]) {
 for (const patch of invalid) {
   if (validate({ ...base, ...patch })) throw new Error('accepted invalid tick ' + JSON.stringify(patch));
 }
-console.log('Planar tick contract accepted the 3 valid frame variants and rejected the 4 malformed payloads.');
+console.log(`Planar tick contract accepted ${1+valid.length} valid frames and rejected ${invalid.length} malformed payloads.`);

@@ -1,6 +1,7 @@
 {
   "version": 1,
   "original": {
+    "priority": "Input",
     "curve": [
       [
         0,
@@ -43,6 +44,7 @@
         -9
       ],
       "current": {
+        "priority": "Input",
         "curve": [
           [
             0,
@@ -96,6 +98,7 @@
         1.4
       ],
       "current": {
+        "priority": "Input",
         "curve": [
           [
             0,
@@ -150,6 +153,7 @@
       ],
       "cancel": true,
       "current": {
+        "priority": "Input",
         "curve": [
           [
             0,
@@ -190,6 +194,7 @@
         -9
       ],
       "current": {
+        "priority": "Input",
         "curve": [
           [
             0,
@@ -230,6 +235,7 @@
         -9
       ],
       "current": {
+        "priority": "Input",
         "curve": [
           [
             0,
@@ -284,6 +290,7 @@
         -9
       ],
       "current": {
+        "priority": "Input",
         "curve": [
           [
             0,

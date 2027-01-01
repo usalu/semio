@@ -14,11 +14,11 @@ async function host() {
   const React = await import("../../../../⚛️react-port/🟦️.ts");
   const { act } = await import("react");
   const { useCanvasTypeAheadV1, CANVAS_TYPE_AHEAD_MILLISECONDS } = await import("../../🟦️.tsx");
-  const labels = { name: "Drawing", kept: "kept", tooLong: "too long", late: "late", retry: "retry", copy: "copy", discard: "discard" };
+  const labels = { name: "Drawing", kept: "kept", tooLong: "too long", late: "late", retry: "retry", resume: "continue editing", copy: "copy", copied: "copied", copyFailed: "copy failed", discard: "discard" };
   function Host() {
     const surface = React.useRef<HTMLDivElement>(null);
     const typeAhead = useCanvasTypeAheadV1({ surface, camera: { current: { x: 0, y: 0, zoom: 1 } } as never, ahead: { release: true, boxes: [] }, editing: false, labels });
-    return React.createElement("div", { ref: surface, tabIndex: 0 }, React.createElement("canvas"), typeAhead.element);
+    return React.createElement("div", { ref: surface, tabIndex: 0 }, React.createElement("canvas", { onPointerUp: () => typeAhead.physicalPress("release", 0, 0) }), typeAhead.element);
   }
   const container = document.body.appendChild(document.createElement("div"));
   const root = React.createRoot(container);

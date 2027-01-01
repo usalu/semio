@@ -1,0 +1,43 @@
+# Files where live holds a text that went over a later one of somebody else
+
+From 27 December to 1 January, 05:30, by `older-over-newer.py all "2026-12-27 00:00"`. Left out: landings, texts brought by hand on record, later texts that were only old copies passed on, and differences in white space alone (the last two by live-is-whole's advice, 05:28). Going back can have been meant; each line needs eyes. The cause is with change-sets, the texts with live-is-whole.
+
+- 27 Dec 00:51:13 g1-m16 sent 71e5803a over b1c9c3fb of g1-m07 129434.1 s later | LIVE HOLDS THE OLDER | ork/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/📄️decode-page-state-and-authority/🦀️.rs
+- 27 Dec 01:33:04 g1-m16 sent 375863b1 over 5568bfbe of g1-m07 131945.2 s later | LIVE HOLDS THE OLDER | 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/🦀️.rs
+- 27 Dec 04:05:01 g1-m07 sent c7c7b377 over 0719f055 of g1-m22 35430.1 s later | LIVE HOLDS THE OLDER | 🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🪀️widgets/🧰️kit/🦀️.rs
+- 27 Dec 04:29:27 g1-m10 sent d002c548 over 56a5efea of g1-m01 882550.2 s later | LIVE HOLDS THE OLDER | 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/⚖️fleet/🦀️.rs
+- 27 Dec 06:03:56 g1-m18 sent 61855dc4 over f90f46d1 of g1-m10 5723.7 s later | LIVE HOLDS THE OLDER | ork/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🖱️ui.json
+- 27 Dec 06:03:59 g1-m18 sent db8d1a77 over ad8ec6e8 of g1-m03 926.0 s later | LIVE HOLDS THE OLDER | /🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli.json
+- 27 Dec 06:04:01 g1-m18 sent 0573b599 over 3747f3d9 of g1-m03 926.6 s later | LIVE HOLDS THE OLDER | ules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard.json
+- 27 Dec 06:04:04 g1-m18 sent 463f6141 over 3c21b9ad of g1-m03 927.5 s later | LIVE HOLDS THE OLDER | ️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree.json
+- 27 Dec 06:47:38 g1-m03 sent 61855dc4 over f90f46d1 of g1-m10 1168.0 s later | LIVE HOLDS THE OLDER | ork/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🖱️ui.json
+- 27 Dec 10:30:22 g1-m10 sent b9a6df37 over 5ed1ee2c of g1-m07 10241.2 s later | LIVE HOLDS THE OLDER | 🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust/Cargo.toml
+- 27 Dec 11:01:46 g1-m10 sent b4dadec7 over bb5798b8 of g1-m07 47340.2 s later | LIVE HOLDS THE OLDER | 🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🎵️media/🦀️.rs
+- 27 Dec 11:02:28 g1-m10 sent 7628d77e over 60a022ce of g1-m07 47381.1 s later | LIVE HOLDS THE OLDER | 🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔤️text/🦀️.rs
+- 27 Dec 16:55:48 g1-m18 sent 58f148f9 over 09b60978 of g1-m10 528027.9 s later | LIVE HOLDS THE OLDER | /🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🧪️tests/🦀️.rs
+- 27 Dec 17:16:07 g1-m16 sent a14c204b over 3934ef54 of g1-m10 740.8 s later | LIVE HOLDS THE OLDER | 🧰️framework/🔨️modules/🖼️assets/README.md
+- 27 Dec 19:07:45 g1-m14 sent e51bbc4c over 250a097a of g1-m11 5476.8 s later | LIVE HOLDS THE OLDER | 🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🎠️kernel.json
+- 27 Dec 22:14:15 g1-m07 sent 9122a556 over f9c8209a of g1-m10 64201.3 s later | LIVE HOLDS THE OLDER | 🧰️framework/🔨️modules/🎠️kernel/📚️plugin-catalog/🟦️.ts
+- 28 Dec 02:43:47 g1-m10 sent e51bbc4c over 250a097a of g1-m11 1507.2 s later | LIVE HOLDS THE OLDER | 🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🎠️kernel.json
+- 28 Dec 02:58:54 g1-m21 sent b2c57bd4 over cd29798a of g1-m15 14271.2 s later | LIVE HOLDS THE OLDER | 🧰️framework/🔨️modules/🖱️ui/🧬️contract/package.json
+- 28 Dec 04:55:17 g1-m10 sent db8d1a77 over ad8ec6e8 of g1-m03 2971.1 s later | LIVE HOLDS THE OLDER | /🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli.json
+- 28 Dec 04:55:19 g1-m10 sent 0573b599 over 3747f3d9 of g1-m03 2971.4 s later | LIVE HOLDS THE OLDER | ules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard.json
+- 28 Dec 04:55:20 g1-m10 sent 463f6141 over 3c21b9ad of g1-m03 2970.3 s later | LIVE HOLDS THE OLDER | ️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree.json
+- 28 Dec 09:21:00 g1-m21 sent db8d1a77 over ad8ec6e8 of g1-m03 3717.2 s later | LIVE HOLDS THE OLDER | /🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli.json
+- 28 Dec 09:21:00 g1-m21 sent 0573b599 over 3747f3d9 of g1-m03 3717.2 s later | LIVE HOLDS THE OLDER | ules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard.json
+- 28 Dec 09:21:00 g1-m21 sent 463f6141 over 3c21b9ad of g1-m03 3717.3 s later | LIVE HOLDS THE OLDER | ️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree.json
+- 28 Dec 13:38:11 g1-m10 sent e51bbc4c over 250a097a of g1-m11 3330.0 s later | LIVE HOLDS THE OLDER | 🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🎠️kernel.json
+- 28 Dec 15:49:34 g1-m21 sent 61855dc4 over f90f46d1 of g1-m10 5054.4 s later | LIVE HOLDS THE OLDER | ork/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🖱️ui.json
+- 28 Dec 17:53:38 g1-m21 sent e51bbc4c over 250a097a of g1-m11 2448.0 s later | LIVE HOLDS THE OLDER | 🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🎠️kernel.json
+- 28 Dec 19:05:23 g1-m21 sent db8d1a77 over ad8ec6e8 of g1-m03 585.5 s later | LIVE HOLDS THE OLDER | /🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli.json
+- 28 Dec 19:05:23 g1-m21 sent 0573b599 over 3747f3d9 of g1-m03 585.6 s later | LIVE HOLDS THE OLDER | ules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard.json
+- 28 Dec 19:05:24 g1-m21 sent 463f6141 over 3c21b9ad of g1-m03 585.6 s later | LIVE HOLDS THE OLDER | ️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree.json
+- 29 Dec 01:30:01 g1-m10 sent 8a75aaf8 over 39f913ac of g1-m18 111321.7 s later | LIVE HOLDS THE OLDER | 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/🦀️.rs
+- 29 Dec 13:09:42 g1-m10 sent 267fb19b over 62bf63f8 of g1-server 921337.0 s later | LIVE HOLDS THE OLDER | 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🦀️.rs
+- 30 Dec 14:58:00 g1-m21 sent cd356e4b over 0ada1b6c of g1-m03 19157.7 s later | LIVE HOLDS THE OLDER | ️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🏃️process.json
+- 30 Dec 17:37:13 g1-m21 sent cd356e4b over 0ada1b6c of g1-m03 488.5 s later | LIVE HOLDS THE OLDER | ️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🏃️process.json
+- 30 Dec 17:38:29 g1-m07 sent 5c6b3d3b over ecf3185c of g1-m21 32527.0 s later | LIVE HOLDS THE OLDER | /🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/📦️packages/🦀️rust/🦀️.rs
+- 31 Dec 19:13:18 g1-server sent f690077e over 36bd6c61 of g1-m16 0.7 s later | LIVE HOLDS THE OLDER | ework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📦️packages/🦀️rust/Cargo.toml
+- 31 Dec 20:25:41 g1-m21 sent 7307758c over a2a1ec6e of g1-m11 382030.9 s later | LIVE HOLDS THE OLDER | ucts/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🧪️tests/🔀️extension-invoke/🦀️.rs
+- 31 Dec 21:14:16 g1-m18 sent 6edc7759 over ba0dade6 of g1-m10 1241016.8 s later | LIVE HOLDS THE OLDER | 🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🫳️borrowed/📄️string-token/🦀️.rs
+- 31 Dec 21:59:08 g1-m18 sent ac093d6a over 4f4e7f89 of g1-m21 1445.8 s later | LIVE HOLDS THE OLDER | ework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🎥️shooting.json

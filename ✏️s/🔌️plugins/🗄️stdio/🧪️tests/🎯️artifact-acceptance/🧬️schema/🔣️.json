@@ -125,6 +125,11 @@
         "oracle": {
           "$ref": "#/$defs/oracle"
         },
+        "meshWindow": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9.-]*$",
+          "description": "Owned preview window whose current scene must publish an actual mesh draw."
+        },
         "surface": {
           "enum": [
             "shipped",
@@ -164,6 +169,11 @@
               ],
               "description": "Where the edit is made: the main window, or the Details split pane of read-only main-window editors (snapshot-edit actions such as setSnapshotValue)."
             },
+            "window": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9.-]*$",
+              "description": "Window kind to activate before editing this field."
+            },
             "field": {
               "type": "string",
               "pattern": "^/(?:[^~]|~[01])+$",
@@ -195,6 +205,12 @@
                 "toggle"
               ],
               "description": "Native scalar input owner of the exact Details JSON pointer."
+            }
+          },
+          "dependentSchemas": {
+            "window": {
+              "required": ["path"],
+              "properties": {"path": {"const": "details"}}
             }
           },
           "allOf": [
@@ -291,6 +307,15 @@
           "properties": {
             "format": {
               "$ref": "#/$defs/oracle"
+            },
+            "textChange": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["before", "after"],
+              "properties": {
+                "before": {"type": "string", "minLength": 1, "maxLength": 256},
+                "after": {"type": "string", "minLength": 1, "maxLength": 256}
+              }
             }
           }
         },

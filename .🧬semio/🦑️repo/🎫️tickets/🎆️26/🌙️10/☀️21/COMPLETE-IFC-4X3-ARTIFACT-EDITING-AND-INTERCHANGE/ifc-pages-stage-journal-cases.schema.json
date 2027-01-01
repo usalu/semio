@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "recoveries",
+    "foreignBytes",
+    "partialBytes",
+    "exitAfterAsset"
+  ],
+  "properties": {
+    "recoveries": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "phase",
+          "manifestAfterStop",
+          "resume"
+        ],
+        "properties": {
+          "phase": {
+            "enum": [
+              "asset",
+              "manifest"
+            ]
+          },
+          "manifestAfterStop": {
+            "enum": [
+              "prior",
+              "next"
+            ]
+          },
+          "resume": {
+            "enum": [
+              "prior",
+              "next"
+            ]
+          }
+        }
+      }
+    },
+    "foreignBytes": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "partialBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1024
+    },
+    "exitAfterAsset": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 125
+    }
+  }
+}

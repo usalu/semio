@@ -701,3 +701,22 @@ mod occurrence_tests {
 #[cfg(test)]
 #[path = "🧪️camera-navigation.rs"]
 mod camera_navigation_tests;
+
+#[cfg(test)]
+#[test]
+fn export_choices_survive_transient_snapshots() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🧬️export-options.json")).unwrap();
+    let mut current = transient::RemodelingTransient::default();
+    for choice in law["choices"].as_array().unwrap() {
+        let option = choice["option"].as_str().unwrap();
+        let value = choice["value"].as_str().unwrap();
+        let changes = remodeling_export_option(option, value, &current).unwrap();
+        let [transient::RemodelingTransientMutation::Snapshot { transient }] = changes.as_slice() else { panic!("expected one snapshot") };
+        current = transient.clone();
+        assert!(remodeling_export_option(option, value, &current).unwrap().is_empty());
+    }
+    assert_eq!((&*current.export_unit, &*current.export_up, &*current.export_texture), ("cm", "y", "1024"));
+    for choice in law["invalid"].as_array().unwrap() {
+        assert!(remodeling_export_option(choice["option"].as_str().unwrap(), choice["value"].as_str().unwrap(), &current).is_err());
+    }
+}

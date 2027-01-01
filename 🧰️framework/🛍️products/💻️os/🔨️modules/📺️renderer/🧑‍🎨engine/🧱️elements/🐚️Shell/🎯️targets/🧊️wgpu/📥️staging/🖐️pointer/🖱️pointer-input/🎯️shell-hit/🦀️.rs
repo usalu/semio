@@ -59,6 +59,16 @@ impl<'ctx> PointerCtx<'ctx> {
         let Some(id) = hit.control_id.as_deref() else {
             return Ok(false);
         };
+        if id.starts_with("shell.dialog.") {
+            let generation = hit.event.as_ref().filter(|event| event.action == semio_renderer_wgpu_shell_chrome_state::SHELL_DIALOG_ACTIVATE_ID)
+                .and_then(|event| event.args.as_ref()?.get("generation")?.as_str()?.parse::<u64>().ok());
+            let request = self.chrome.chrome_build.dialog_stack.last().filter(|request| generation == Some(request.generation));
+            if let Some(request) = request {
+                let selection = self.docs.dialog_interaction_selection(Some(request));
+                self.input.handle_chrome_dialog_accessibility_event(id, &ui_render::AccessibilityEvent::Activate, selection, self.chrome, self.settle);
+            }
+            return Ok(true);
+        }
         if let Some((window, start)) = semio_renderer_wgpu_shell_windows::WindowState::utility_page_target(id) {
             if start == 0 {
                 self.windows.utility_page_start.remove(window);

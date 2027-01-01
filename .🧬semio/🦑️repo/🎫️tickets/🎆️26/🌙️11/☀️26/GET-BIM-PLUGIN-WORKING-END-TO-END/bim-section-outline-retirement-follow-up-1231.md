@@ -1,0 +1,7 @@
+# Section outline page retirement follow-up
+
+The additive review `bim-section-outline-published-retirement-review.json` has SHA-256 `d56dd72c1ec438da9de960b63d066c434fae4bb25cdc027a7adfb55dc629df24`. It applies after the sealed validation trial's GestureOwner object `bf4e2802f046be0e0a5453d96ee4d4d0c73ec80ecc3923bb6c8b804246f401bf`. The current native validation selection is unchanged.
+
+This follow-up takes completed outlines out of the generic revision memo. Each addressed window keeps one ready outline. Replacing, invalidating or closing it transfers the original page Arc to the framework's shared-retirement owner. Cancellation transfers the unfinished page list and cursor. The single retirement slot preserves pending original data under refusal and advances on funded maintenance. The former publish path kept the outline in a generic memo that clears its retained entries all at once.
+
+Run `20261231T174020427Z-50436-2vvx1u` passed three tests and 11 assertions for the SQLite denial/ownership fixture and the two exact staged Rust syntax checks. The staged Rust tests exercise a denied grant, retirement of 130 original rows and survival of a second Arc alias. Those Rust tests have not run. Section pick and spatial-grid memory ownership, and generation-aware ordinary close delivery, still need completion. The native validation trial remains sealed and the Pages checkout has the previous release.

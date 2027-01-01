@@ -15,6 +15,8 @@ import { parseSignedOriginalMediaLoan } from "@semio-tech/framework/browser-bund
 import { registerPickerCustody } from "../📥️original-media/custody.ts";
 import { admitNaturalSourceStepV1, crossActorNaturalSourceV1, naturalSourceReceiptV1, naturalSourceStepOpensV1 } from "../📥️natural-source/🟦️.ts";
 
+import { observeMountedDocumentCheckpointV1 } from "../../🔍️checkpoint-observation/🟦️.ts";
+
 const WINDOW_SELECTION_RECEIPT_TRANSPORT_READY = false;
 
 type CommitWitnessCustody = { readonly receivers: ReturnType<ReservationSession["witnessReceivers"]>; readonly child: NonNullable<ReservationSession["child"]>; publication?: BrowserActorActionPublication };
@@ -105,8 +107,7 @@ export class ReservationActionDispatch {
     return this.queryDocumentInTurn(owner, CURRENT_BYTE_REFERENCE_CAPABILITY, payload, this.nextRangeQuery++, signal);
   }
 
-  private async queryDocumentInTurn(owner: BrowserDocumentQueryOwner, capability: string, payload: string, req: bigint, signal: AbortSignal): Promise<string | undefined> {
-    if (signal.aborted) return undefined;
+  private captureDocumentQueryOwner(owner: BrowserDocumentQueryOwner) {
     const fields = this.session.lease.fields();
     const child = this.session.child;
     const binding = this.session.documentBinding;
@@ -124,7 +125,28 @@ export class ReservationActionDispatch {
       }
     };
     current();
-    if (child === null || documentCatchingUpV1({ bound: this.session.documentBinding !== null, backboneReady: this.session.documentBackboneReady, bootstrap: this.session.artifact.artifactBootstrap !== null, rebootstrap: this.session.artifact.artifactRebootstrapRequired, tail: this.session.artifact.requiredTailFrontier !== null, coldApplied: this.session.coldApplied !== null, coldTransfer: this.session.coldTransfer !== null })) return undefined;
+    return { child, current };
+  }
+
+  private documentQueryCatchingUp(): boolean {
+    return documentCatchingUpV1({ bound: this.session.documentBinding !== null, backboneReady: this.session.documentBackboneReady, bootstrap: this.session.artifact.artifactBootstrap !== null, rebootstrap: this.session.artifact.artifactRebootstrapRequired, tail: this.session.artifact.requiredTailFrontier !== null, coldApplied: this.session.coldApplied !== null, coldTransfer: this.session.coldTransfer !== null });
+  }
+
+  /** 🪢️ Observes the mounted host checkpoint without handing route or session ownership to the guest. */
+  async observeCheckpoint(request: BrowserDocumentQueryRequest, signal: AbortSignal) {
+    if (request.payload !== "{}" || !await this.awaitUiQuiescence(signal)) return undefined;
+    const { current } = this.captureDocumentQueryOwner(request.owner);
+    if (this.documentQueryCatchingUp()) return undefined;
+    return observeMountedDocumentCheckpointV1(this.session.artifact, request.owner, signal, () => {
+      current();
+      if (this.documentQueryCatchingUp() || this.session.pendingUiPatch !== null || this.session.viewRefresh !== null) throw new Error("checkpoint-observation.owner");
+    });
+  }
+
+  private async queryDocumentInTurn(owner: BrowserDocumentQueryOwner, capability: string, payload: string, req: bigint, signal: AbortSignal): Promise<string | undefined> {
+    if (signal.aborted) return undefined;
+    const { child, current } = this.captureDocumentQueryOwner(owner);
+    if (child === null || this.documentQueryCatchingUp()) return undefined;
     const answer = await driveInboundRequest({
       req, capability, payload: new TextEncoder().encode(payload), originInstanceId: 0, origin: { tag: "plugin-instance", val: 0 }, signal,
       submit: async events => {
@@ -327,7 +349,7 @@ export class ReservationActionDispatch {
         this.hub.retirement.close();
         requestDocumentActorRecoveryV1(this.session.artifact, "action-unconfirmed");
       }
-      const reason = explicitRefusal ? browserActorGuestRefusalReasonV1(error.detail) : error instanceof Error && /^(action-owner-mismatch|action-catching-up|action-child-unavailable|action-read-only)$/u.test(error.message) ? error.message : invoked ? "action-state-unconfirmed" : browserActorAdmissionRefusalReasonV1(error instanceof Error ? error.message : String(error));
+      const reason = explicitRefusal ? browserActorGuestRefusalReasonV1(error.detail) : invoked ? "action-state-unconfirmed" : error instanceof Error && /^(action-owner-mismatch|action-catching-up|action-child-unavailable|action-read-only)$/u.test(error.message) ? error.message : browserActorAdmissionRefusalReasonV1(error instanceof Error ? error.message : String(error));
       return browserActorActionDisposition(request, "rejected", 0, null, [], reason);
     }
   }

@@ -10,7 +10,11 @@ import {displayScaleAnchorsV1,assertDisplayScaleViewV1} from "./draw-display-sca
 import {preflightPagesPinV1,navigatePagesReleaseV1} from "./pages-smoke-pin-dec30.mjs";
 import {openCommandForm} from "./command-panel-28.mjs";
 import {assertDrawSvgImageExport} from "./pages-draw-svg-image-proof-dec30.mjs";
+import {assertDrawSvgImportRasterV1} from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/📥️svg-roundtrip.mjs";
+import svgFixture from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧭️journeys.json" with {type:"json"};
+import drawFixture from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🔣️.json" with {type:"json"};
 import {visiblePanePlanV1} from "./draw-visible-pane-plan-dec30.mjs";
+import {countFiducialsV1} from "./draw-fiducial-count-jan01.mjs";
 import planFixture from "./draw-visible-pane-plan-dec30.json" with {type:"json"};
 
 const [origin,locale,outputArg,expectedWasm,releaseVersion,manifestSha256]=process.argv.slice(2);
@@ -41,26 +45,41 @@ await context.addInitScript(()=>{
  };
 });
 const page=await context.newPage(),cdp=await context.newCDPSession(page),faults=[],report={locale,wasm:expectedWasm,releaseVersion,manifestSha256,dpr,faults,frames:[]};
-page.on("pageerror",error=>faults.push(String(error)));page.on("console",message=>{if(message.type()==="error")faults.push(message.text());});
 const state=()=>page.evaluate(()=>({preview:globalThis.__drawVisiblePaneGate.preview,detail:globalThis.__drawVisiblePaneGate.detail,input:globalThis.__drawVisiblePaneGate.input,dpr:devicePixelRatio,width:innerWidth,height:innerHeight}));
 async function fiducialCounts(png){
  const {data,info}=await sharp(png).ensureAlpha().raw().toBuffer({resolveWithObject:true});
- return fixture.fiducials.map(colour=>{let count=0;for(let i=0;i<data.length;i+=4)if(data[i+3]>240&&colour.every((value,c)=>Math.abs(data[i+c]-value)<=fixture.displayScale.colorTolerance))count++;return count;});
+ return countFiducialsV1(data,fixture.fiducials,fixture.displayScale.colorTolerance);
 }
 async function pan(step,canvas){
  assert(await canvas.evaluate((element,points)=>points.every(([x,y])=>document.elementFromPoint(x,y)===element),[step.from,step.to]),"pan endpoints must hit the visible canvas");
  await page.mouse.move(...step.from);await page.mouse.down({button:"middle"});
  try{await page.mouse.move(...step.to,{steps:12});}finally{await page.mouse.up({button:"middle"});}
 }
+async function openDrawing(target,phase){
+ target.on("pageerror",error=>faults.push(String(error)));
+ target.on("console",message=>{if(message.type()==="error")faults.push(message.text());});
+ await target.routeWebSocket(address=>address.host===url.host&&address.searchParams.has("token"),()=>undefined);
+ await navigatePagesReleaseV1(target,url.href,pin,phase);
+ await target.waitForFunction(()=>document.documentElement.dataset.semioOsReady||document.documentElement.dataset.semioOsError,undefined,{timeout:300000});
+ assert.equal(await target.locator("html").getAttribute("data-semio-os-ready"),"draw");
+ const surface=target.locator('[data-surface-role="editor"]:visible').filter({has:target.locator("canvas:visible")}).first();
+ await surface.waitFor({state:"visible",timeout:60000});
+ return surface;
+}
+async function expectLayers(target,count){
+ const status=target.locator('[id="drawing-composite"] [data-slot="engagement-status"]');
+ if(!await status.isVisible())await target.locator('[id^="framework.window."][id$=".engagement.toggle"]').first().click();
+ await target.waitForFunction(expected=>{
+  const text=document.querySelector('[id="drawing-composite"] [data-slot="engagement-status"]')?.textContent??"";
+  const layers=Number(text.match(/(?:^|\s)(\d+) (?:layers?|Ebenen?)/)?.[1]);
+  return layers===expected;
+ },count,{timeout:60000});
+}
 try{
- await page.routeWebSocket(address=>address.host===url.host&&address.searchParams.has("token"),()=>undefined);
- await navigatePagesReleaseV1(page,url.href,pin,"visible-pane-raster");
- await page.waitForFunction(()=>document.documentElement.dataset.semioOsReady||document.documentElement.dataset.semioOsError,undefined,{timeout:300000});
- assert.equal(await page.locator("html").getAttribute("data-semio-os-ready"),"draw");
- const surface=page.locator('[data-surface-role="editor"]:visible').filter({has:page.locator("canvas:visible")}).first();await surface.waitFor({state:"visible",timeout:60000});
- await page.locator('[id="playground.navbar.fixture"]').first().click();await page.getByRole("option",{name:locale==="de"?"Leere Zeichnung":"Blank Drawing",exact:true}).click();
- const status=page.locator('[id="drawing-composite"] [data-slot="engagement-status"]');if(!await status.isVisible().catch(()=>false))await page.locator('[id^="framework.window."][id$=".engagement.toggle"]').first().click();
- await page.waitForFunction(()=>/0 (?:layers?|Ebenen?)/.test(document.querySelector('[id="drawing-composite"] [data-slot="engagement-status"]')?.textContent??""),undefined,{timeout:60000});
+ const surface=await openDrawing(page,"visible-pane-raster");
+ await page.locator('[id="playground.navbar.fixture"]').first().click();
+ await page.getByRole("option",{name:drawFixture.blankExample.labels[locale],exact:true}).click();
+ await expectLayers(page,0);
  const form=await openCommandForm(page,"addLayer");await form.arg("kind").click();await page.getByRole("option",{name:locale==="de"?"Bild":"Image",exact:true}).click();
  const chooser=page.waitForEvent("filechooser",{timeout:30000});await form.execute.click();
  const png=await sharp(sourcePixels(),{raw:{width:fixture.width,height:fixture.height,channels:3}}).png().toBuffer();assert((await sharp(png).raw().toBuffer()).equals(refs.source));
@@ -104,7 +123,18 @@ try{
  const final=await state();assert.deepEqual([final.input,final.dpr,final.width,final.height],[frozen.input,frozen.dpr,frozen.width,frozen.height],"input or viewport changed while detail prepared");
  const shifts=assertDisplayScaleViewV1(anchors,await displayScaleAnchorsV1(await page.screenshot({clip,scale:"css"})));
  const svgExport=await assertDrawSvgImageExport(page,{width:fixture.width,height:fixture.height,pixels:refs.source},join(output,"visible-pane-export.svg"));
+ const importContext=await browser.newContext({locale,viewport:{width:1600,height:1000},serviceWorkers:"block"});
+ let svgImport;
+ try{
+  const importPage=await importContext.newPage();
+  await openDrawing(importPage,"svg-import");
+  await expectLayers(importPage,0);
+  svgImport=await assertDrawSvgImportRasterV1(importPage,{
+   exportCommand:drawFixture.exportCommand,svg:svgFixture.svg,colourRgb:svgFixture.colourRgb,
+   waitForImport:()=>expectLayers(importPage,1),output:join(output,"svg-import.png"),
+  });
+ }finally{await importContext.close();}
  assert.deepEqual(faults,[]);await receipt();
- Object.assign(report,{passed:true,plan,atStart,visibleCounts,beforeScale,offscreen,offscreenCounts,frozen,final,baseline,accepted,anchorShifts:shifts,svgExport});
+ Object.assign(report,{passed:true,plan,atStart,visibleCounts,beforeScale,offscreen,offscreenCounts,frozen,final,baseline,accepted,anchorShifts:shifts,svgExport,svgImport});
 }catch(error){report.passed=false;report.failure=String(error?.stack??error);throw error;}
 finally{await page.evaluate(()=>globalThis.__drawVisiblePaneGate?.release()).catch(()=>{});await writeFile(join(output,"visible-pane-report.json"),JSON.stringify(report,null,2));await context.close();await browser.close();}

@@ -1,0 +1,33 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs",
+      "before": "19087d074275bb3ba608f8364b6e2a6607d0cd4eb749ffa01b7503a59e6b1182",
+      "after": "66e23c40b59cb90d578fca4bf50c94f39543bf9ff2543eb5e6fdf383cfd9caf4",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs",
+      "before": "ce3549b5e49c117d0d033a0a3507adaa87cb423d939db1ccd906143c2eca8e57",
+      "after": "5478b2c803ab11fba3564dd73f8e67bfefe3516094f776d18c1a871a1fec61d3",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs",
+      "before": "cc19cb296cbcc704e0e7ec9040e5d5ccb5ab08a145ec95b03a409f3ff02536f3",
+      "after": "a82d396d8f09dcadc8bea13e57a6144820bd888dd81d5a17e7c6e41d9b764ae3",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/canvas-outline.json",
+      "before": null,
+      "after": "11a4d3178d12a30a22ef17798cb0771ea3017894fe3ce8dec7ea067d356ad9b8",
+      "source": "object"
+    }
+  ]
+}

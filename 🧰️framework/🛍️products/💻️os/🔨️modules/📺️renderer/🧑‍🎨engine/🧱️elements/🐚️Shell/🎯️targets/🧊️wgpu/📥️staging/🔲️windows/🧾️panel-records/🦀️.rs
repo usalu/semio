@@ -662,6 +662,11 @@ pub fn window_measure_tree_rows(measures: &[WindowMeasure]) -> Vec<UiTreeItemNod
                 })),
                 ..UiTreeItemNode::base(String::new(), Label::data(String::new()))
             },
+            WindowMeasure::Action { id, icon_id, label, on_activate } => UiTreeItemNode {
+                id: id.clone(), label: Label::data(label.clone()), icon_id: Some(icon_id.clone()), thumbnail: None,
+                control: Some(UiControlNode::Button(UiButtonNode { id: Some(id.clone()), icon_id: icon_id.clone(), label: Label::data(label.clone()), action: on_activate.clone(), style: None, presence: UiPresence::default(), menu: None })),
+                ..UiTreeItemNode::base(String::new(), Label::data(String::new()))
+            },
             WindowMeasure::Toggle { id, icon_id, label, pressed, text, on_change } => UiTreeItemNode {
                 id: id.clone(),
                 label: Label::data(label.clone().or_else(|| text.clone()).unwrap_or_default()),

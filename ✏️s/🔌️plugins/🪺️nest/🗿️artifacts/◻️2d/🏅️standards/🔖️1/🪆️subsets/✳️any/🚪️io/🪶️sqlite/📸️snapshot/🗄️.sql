@@ -17,6 +17,7 @@ CREATE TABLE nest2d_rules (
  search_lanes INTEGER CHECK(search_lanes BETWEEN 1 AND 16),
  curve_tolerance REAL,
  linear_gap REAL,
+ linear_priority TEXT CHECK(linear_priority IN ('Input','LongestFirst','ShortestFirst')),
  spacing_ieee754_bits INTEGER NOT NULL, spacing_numeric_class TEXT NOT NULL, kerf_ieee754_bits INTEGER NOT NULL, kerf_numeric_class TEXT NOT NULL,
  curve_tolerance_ieee754_bits INTEGER, curve_tolerance_numeric_class TEXT,
  linear_gap_ieee754_bits INTEGER, linear_gap_numeric_class TEXT

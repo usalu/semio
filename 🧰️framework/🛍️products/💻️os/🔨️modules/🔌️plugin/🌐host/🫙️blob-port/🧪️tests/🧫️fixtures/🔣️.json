@@ -14,5 +14,6 @@
     { "do": "arm", "revision": 2, "missing": true, "dispatch": false },
     { "do": "retry" },
     { "do": "arm", "revision": 2, "missing": true, "dispatch": true }
-  ]
+  ],
+  "linkedMediaPack": {"address": "{\"role\":\"attachment\",\"pin\":{\"kind\":\"head\"},\"target\":{\"artifactId\":\"source\",\"dialect\":{\"artifactKind\":\"raster\",\"standard\":\"raster\",\"subset\":\"any\"}}}", "bytes": [83, 80, 65, 75, 0, 1, 2]}
 }

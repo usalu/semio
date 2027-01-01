@@ -2,11 +2,12 @@
 """📡️ receivers-have.py <stage>: before a landing, asks every receiving machine whether it has what the changed files of the stage newly ask for: a file they load for the first time, or one from which they take a name (or a JSON file they load) that their text on live did not take, also when that file lies outside the stage. Types are left out, they are gone when a program runs. Asked anew each time (`who-has.py --ask`), never from an older reading. Exit 0: all have it, or nothing new is asked for; 1: a machine lacks something, it is named; 2: a machine could not be read, or a new file of the stage is asked for that is not on live yet (then the stage needs two landings). NOT seen: names through `import * as`, a changed meaning under an old name, a key asked of a table that was loaded before, Rust. | --test"""
 import hashlib,json,os,re,subprocess,sys,tempfile,time
 S=os.path.expanduser("~/.local/share/semio/");L=os.path.expanduser("~/Documents/semio/");W=os.path.dirname(os.path.abspath(__file__))+"/../EVERY-WORKER-READY-AND-SELF-HEALING/who-has.py"
-ALL="m02,m03,m06,m07,m08,m10,m11,m14,m15,m16,m17,m18,m20,m21,m22"
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import macs
+ALL=",".join(macs.asked())
 TAKES=re.compile(r"""\b(?:import|export)\b\s*(type\b(?!\s*,|\s*from)\s*)?([^;"']*?)\s*\bfrom\s*["'](\.[^"']+)["']|\bimport\s*\(?\s*["'](\.[^"']+)["']|new URL\(\s*["'](\.[^"']+)["']\s*,\s*import\.meta\.url""")
 def asks(path,text):
     got={}
-    for m in TAKES.finditer(re.sub(r"/\*.*?\*/","",text,flags=re.S)):
+    for m in TAKES.finditer(re.sub(r"\btypeof\s+import\(\s*[\"'][^\"']*[\"']\s*\)","unknown",re.sub(r"/\*.*?\*/","",text,flags=re.S))):
         if m[1]:continue
         to=os.path.normpath(os.path.join(os.path.dirname(path),m[3] or m[4] or m[5]));names={n.split(" as ")[0].strip() for g in re.findall(r"\{([^}]*)\}",m[2] or "") for n in g.split(",") if n.strip() and not n.strip().startswith("type ")}
         got.setdefault(to,set()).update(names)
@@ -17,6 +18,9 @@ def lazy(path,text):
     got={}
     for m in LAZY.finditer(text):got.setdefault(os.path.normpath(os.path.join(os.path.dirname(path),m[2] or m[3])),set()).update([n.split(":")[0].strip() for n in m[1].split(",") if n.strip()] if m[1] else [m[4]])
     return got
+def late(path,text):
+    """🕰️ Files a text loads by `require` inside a function that catches: it has an answer of its own while the file is missing (live-is-whole's deletion query, 1 January 2027, 14:10). Said, not demanded; whether the answer is a good one is for the reader."""
+    return {os.path.normpath(os.path.join(os.path.dirname(path),x)) for x in re.findall(r"""\btry\s*\{[^{}]*?\brequire\(\s*["'](\.[^"']+)["']\s*\)[^{}]*\}\s*catch""",text)}
 def gives(text):
     """🎁️ The names a file exports."""
     return set(re.findall(r"^\s*export\s+(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\*?|const|let|class|enum)\s+([\w$]+)",text,re.M))|{n.split(" as ")[-1].strip() for g in re.findall(r"^\s*export\s*\{([^}]*)\}",text,re.M) for n in g.split(",") if n.strip()}
@@ -29,6 +33,12 @@ SEEN=os.path.expanduser("~/.local/share/semio/receivers-seen.json");HAS,LACKS=18
 def due(held,now):
     """⏳️ The machines to ask now: one that had these very texts counts for half an hour, one that lacked something is asked again after five minutes, so the hub is not flooded with mesh calls while a slow machine catches up (worker-readiness, 31 December, 19:18)."""
     return [m for m in ALL.split(",") if m not in held or now-held[m][1]>=(HAS if held[m][0].startswith("ok") else LACKS)]
+def direct(m,paths,ask=None):
+    """🔦️ A machine the program below has no fresh record of (g1-m01, 1 January 2027) is read file by file; no answer stays no answer."""
+    got=(ask or reads)(m,paths)
+    if not got:return ""
+    lost=[p for p in paths if not got.get(p)];other=[p for p in paths if got.get(p) and got[p]!=hashlib.sha256(open(L+p,"rb").read()).hexdigest()]
+    return f"ok  {m} read {time.strftime('%T')} | has: all" if not lost and not other else f"NOT {m} read {time.strftime('%T')} |"+(f" MISSING: {len(lost)}" if lost else "")+(f" OTHER TEXT: {len(other)}" if other else "")
 def answers(paths,now=None,ask=None):
     """🧾️ One line per machine for exactly these files with their texts on live, from the last look where it still counts, else asked: the published records first, then the machines one after the other."""
     now=now or time.time();key=hashlib.sha256("\n".join(p+" "+hashlib.sha256(open(L+p,"rb").read()).hexdigest() for p in paths if os.path.isfile(L+p)).encode()).hexdigest()[:24]
@@ -42,6 +52,7 @@ def answers(paths,now=None,ask=None):
         for m in late:
             l=got.get(m,"")
             if not l.startswith("ok"):l=row(m,["--ask"]).get(m,"")
+            if not l:l=direct(m,paths)
             if l:held[m]=[l,now]
             else:held.pop(m,None)
         book={k:v for k,v in book.items() if any(now-t<HAS for _,t in v.values())};book[key]=held;part=f"{SEEN}.{os.getpid()}";json.dump(book,open(part,"w",encoding="utf8"),ensure_ascii=False);os.replace(part,SEEN)
@@ -64,18 +75,20 @@ def test():
     assert news("d/f.ts",old,old)=={};assert news("d/f.ts",old,old.replace("a,","a,n,"))=={"d/x.ts":["n"]};assert news("d/f.ts",old,old+';import "../y.ts";const z=await import("./z.ts")')=={"y.ts":[],"d/z.ts":[]}
     assert news("d/f.ts",old,old+';import type {U} from "./u.ts";import {type V} from "./x.ts"')=={},"types are gone at run time";assert news("d/f.ts",old,'import {a} from "./x.ts"')=={};assert news("d/f.ts","",'export {q} from "./q.ts"')=={"d/q.ts":["q"]};assert news("d/f.ts",old,old+';import{q}from"./q.ts";import z,{w as v}from"../w.ts";export*from"./e.ts"')=={"d/q.ts":["q"],"w.ts":["w"],"d/e.ts":[]},"without spaces";assert news("d/f.ts",old,old+';import type{U}from"./u.ts"')=={};assert news("d/f.ts",old,old+';import type from "./t.ts"')=={"d/t.ts":[]}
     assert news("d/f.ts",old,old+';function f(){const{q,w:v}=await import("./l.ts")};(await import("./m.ts")).run()')=={"d/l.ts":["q","w"],"d/m.ts":["run"]},"names of files loaded late";assert gives("export async function a(){}\nexport const b=1;\nexport{c as d,e};\nexport type T=1")=={"a","b","d","e"}
+    x='import {a} from "./a.ts";const f=()=>{try{return require("./k.ts") as typeof import("./k.ts");}catch(e){throw e;}};const b=await import("./b.ts");const c=require("./c.ts");';assert late("d/x.ts",x)=={"d/k.ts"} and set(asks("d/x.ts",x))=={"d/a.ts","d/b.ts"}
     global SEEN,L
     keep=SEEN,L
     with tempfile.TemporaryDirectory() as d:
         SEEN=d+"/seen.json";L=d+"/";open(d+"/a","w").write("1");calls=[];slow={"m18"}
         def ask(a):
             calls.append(a);ms=a[a.index("--only")+1].split(",");return "".join(f"{'NOT' if m in slow else 'ok '} {m} queue 0 {'read' if '--ask' in a else 'record'}\n" for m in ms)
-        assert len(answers(["a"],1000,ask))==15 and len(calls)==2 and calls[1][:3]==["--ask","--only","m18"],calls
-        calls.clear();assert answers(["a"],1200,ask)[11].startswith("NOT m18") and not calls,"not before five minutes"
+        assert len(answers(["a"],1000,ask))==len(ALL.split(",")) and len(calls)==2 and calls[1][:3]==["--ask","--only","m18"],calls
+        calls.clear();assert next(l for l in answers(["a"],1200,ask) if " m18 " in l).startswith("NOT m18") and not calls,"not before five minutes"
         slow.clear();assert all(l.startswith("ok") for l in answers(["a"],1300,ask)) and [c[c.index("--only")+1] for c in calls]==["m18"],calls
-        calls.clear();open(d+"/a","w").write("2");answers(["a"],1310,ask);assert calls[0][1].count("m")==15,"another text is asked anew"
+        calls.clear();open(d+"/a","w").write("2");answers(["a"],1310,ask);assert calls[0][1].count("m")==len(ALL.split(",")),"another text is asked anew"
     with tempfile.TemporaryDirectory() as d:
         L=d+"/";open(L+"a","wb").write(b"x\n\n");open(L+"b","wb").write(b"y\n");h=lambda b:hashlib.sha256(b).hexdigest();o="NOT m18 queue 9 read | OTHER TEXT: all"
+        assert direct("m01",["a"],lambda m,q:{"a":h(b"x\n\n")}).startswith("ok  m01 ") and "MISSING: 1" in direct("m01",["a","b"],lambda m,q:{"a":h(b"x\n\n"),"b":None}) and "OTHER TEXT: 1" in direct("m01",["a"],lambda m,q:{"a":"z"}) and direct("m01",["a"],lambda m,q:{})==""
         assert twin(o,["a","b"],lambda m,q:{"a":h(b"x\n"),"b":h(b"y\n")}).startswith("ok  m18 ");assert twin(o,["a"],lambda m,q:{"a":h(b"x")})==o,"two lines less is another text";assert twin(o,["b"],lambda m,q:{"b":h(b"y")})==o,"only an empty line, not the end of the last one";assert twin(o,["a"],lambda m,q:{})==o,"no answer is no yes";n=o+"; MISSING: 2";assert twin(n,["a"],lambda m,q:{"a":h(b"x\n")})==n
     SEEN,L=keep
     print("passes")
@@ -85,6 +98,7 @@ def main(s):
         if not re.search(r"\.[cm]?[jt]sx?$",p) or "🧪️tests/" in p or re.search(r"\.test\.",p):continue
         new=open(S+s+"/tree/"+p,encoding="utf8").read();old=open(L+p,encoding="utf8").read() if b[p] and os.path.isfile(L+p) else None
         if old is None:continue
+        for to in sorted(late(p,new)-late(p,old)):print("LATE, demanded of nobody:",to[-90:],"| asked at the first use by",p[-60:])
         for to,names in news(p,old,new).items():need.setdefault(to,set()).update(names or ["the file"])
     if not need:print("RECEIVERS: nothing new is asked for by a changed file");return 0
     for to in list(need):
@@ -101,6 +115,7 @@ def main(s):
         return 2
     if wait:print("TWO LANDINGS: the stage brings this itself and it is not on live yet:",*wait,sep="\n  ");return 2
     out=[twin(l,sorted(need)) for l in answers(sorted(need))];print("\n".join(l[:200] for l in out));seen={m for l in out for m in re.findall(r"^\S+ +(m\d\d) ",l)};bad=[l for l in out if not l.startswith("ok")];lost=sorted(set(ALL.split(","))-seen)
+    print(macs.said())
     if lost:print("RECEIVERS: not read:",", ".join(lost));return 2
-    print("RECEIVERS:","all 15 have it" if not bad else f"{len(bad)} lack something");return 1 if bad else 0
+    print("RECEIVERS:",f"all {len(out)} asked have it" if not bad else f"{len(bad)} lack something");return 1 if bad else 0
 if __name__=="__main__":sys.exit(test() if sys.argv[1:]==["--test"] else main(sys.argv[1]) if len(sys.argv)==2 else __doc__)

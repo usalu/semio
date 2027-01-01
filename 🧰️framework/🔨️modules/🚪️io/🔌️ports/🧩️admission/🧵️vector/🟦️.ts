@@ -1,9 +1,9 @@
 import type {ChildAdmissionSource,ChildAdmissionGrant,ChildAdmissionDemand,ChildAdmissionProgress} from '../🟦️.ts';
 import type {VectorSegment,VectorCanvas} from '../../🧵️lower/🟦️.ts';
-export type VectorFillHead={kind:'solid';color:readonly number[]}|{kind:'linear';x1:number;y1:number;x2:number;y2:number}|{kind:'radial';cx:number;cy:number;r:number};
+export type VectorFillHead={kind:'solid';color:readonly number[]}|{kind:'linear';x1:number;y1:number;x2:number;y2:number}|{kind:'radial';cx:number;cy:number;r:number}|{kind:'conic';cx:number;cy:number;angle:number}|{kind:'pattern';asset:string;width:number;height:number;transform:readonly number[];opacity?:number};
 export interface VectorGradientStop{offset:number;color:readonly number[]}
-export interface VectorStrokeHead{color:readonly number[];width:number;cap:string;join:string}
-export interface VectorPaintSourceV1{fillRule():string;fill():VectorFillHead|undefined;stopCount():number;stop(index:number):VectorGradientStop|undefined;stroke():VectorStrokeHead|undefined;dashCount():number;dash(index:number):number|undefined}
+export interface VectorStrokeHead{color:readonly number[];width:number;cap:string;join:string;paint?:VectorFillHead}
+export interface VectorPaintSourceV1{fillRule():string;fill():VectorFillHead|undefined;stopCount():number;stop(index:number):VectorGradientStop|undefined;stroke():VectorStrokeHead|undefined;strokeStopCount():number;strokeStop(index:number):VectorGradientStop|undefined;dashCount():number;dash(index:number):number|undefined}
 export interface VectorPathSourceV1{segmentCount():number;segment(index:number):VectorSegment|undefined}
 export interface VectorPolygonSourceV1{pointCount():number;point(index:number):readonly number[]|undefined}
 export type VectorShapeRef={kind:'rect';x:number;y:number;width:number;height:number}|{kind:'ellipse';cx:number;cy:number;rx:number;ry:number}|{kind:'circle';cx:number;cy:number;r:number}|{kind:'line';x1:number;y1:number;x2:number;y2:number}|{kind:'polygon';source:VectorPolygonSourceV1};

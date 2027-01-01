@@ -1,5 +1,21 @@
 //! 📐️ Surface geometry: area, orientation, zone volume, and coordinate transforms.
 
+#[path = "🚪️door-check/🦀️.rs"]
+mod door_check;
+pub use door_check::{ApertureBayFrame, AuthoredOpeningOverlap, DoorGeometryCheck, PolygonFanArea, PolygonNormal, authored_openings_may_overlap, door_polygon_fits};
+
+#[path = "📐️containment/🦀️.rs"]
+mod containment;
+pub use containment::ContainmentCheck;
+
+#[path = "🚪️opening-partition/🦀️.rs"]
+mod opening_partition;
+pub use opening_partition::{OpeningPartition, OpeningPartitionError, OpeningPartitionResult, OpeningRectangle, RectangularOpening};
+
+#[path = "🪟️projection/🦀️.rs"]
+mod projection;
+pub use projection::ApertureProjection;
+
 extern crate semio_s_plugin_energy_engine_units as units;
 
 use crate::units::rad_to_deg;
@@ -49,6 +65,55 @@ fn normalize(v: [f64; 3]) -> [f64; 3] {
 }
 // #endregion 🔖️VecHelpers
 
+/// 🔺️ Splits a planar outline into original vertex indices, oriented with its outward normal.
+pub fn triangulate_surface_ring(vertices: &[[f64; 3]], normal: [f64; 3]) -> Option<Vec<[usize; 3]>> {
+    let count = vertices.len();
+    let origin = *vertices.first()?;
+    if count < 3 || !vertices.iter().flatten().all(|coordinate| coordinate.is_finite()) {
+        return None;
+    }
+    let axis = (0..3).max_by(|&a, &b| normal[a].abs().total_cmp(&normal[b].abs()))?;
+    if normal[axis] == 0.0 || !normal[axis].is_finite() {
+        return None;
+    }
+    let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
+    let (u, v) = if normal[axis] > 0.0 { (u, v) } else { (v, u) };
+    let project = |point: &[f64; 3]| geometry::Point::new(point[u] - origin[u], point[v] - origin[v]);
+    let convex = (0..count).all(|i| {
+        let (a, b, c) = (project(&vertices[i]), project(&vertices[(i + 1) % count]), project(&vertices[(i + 2) % count]));
+        (b.x - a.x) * (c.y - a.y) > (b.y - a.y) * (c.x - a.x)
+    });
+    let fan = || (1..count - 1).map(|i| [0, i, i + 1]).collect();
+    if count <= 4 && convex {
+        return Some(fan());
+    }
+    let projected: Vec<_> = vertices.iter().map(project).collect();
+    let result = geometry::triangulation::triangulate(&projected, &[]);
+    if result.refusal.is_some() {
+        return None;
+    }
+    Some(if convex { fan() } else { result.triangles.into_iter().map(|triangle| triangle.map(|index| index as usize)).collect() })
+}
+
+/// 📏️ Measures the surface drawn by the scene's triangles, absent if its outline has no drawable area.
+pub fn rendered_surface_area_m2(vertices: &[[f64; 3]], normal: [f64; 3]) -> Option<f64> {
+    let area = triangulate_surface_ring(vertices, normal)?.into_iter().map(|[a, b, c]| {
+        triangle_area_m2(vertices[a], vertices[b], vertices[c])
+    }).sum::<f64>();
+    (area.is_finite() && area > 0.0).then_some(area)
+}
+
+fn triangle_area_m2(origin: [f64; 3], end_a: [f64; 3], end_b: [f64; 3]) -> f64 {
+    let cross = triangle_area_vector(origin, end_a, end_b);
+    cross[0].hypot(cross[1]).hypot(cross[2]) * 0.5
+}
+
+fn triangle_area_vector(origin: [f64; 3], end_a: [f64; 3], end_b: [f64; 3]) -> [f64; 3] {
+    let [ax, ay, az] = std::array::from_fn(|axis| end_a[axis] - origin[axis]);
+    let [bx, by, bz] = std::array::from_fn(|axis| end_b[axis] - origin[axis]);
+    [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx]
+}
+
 // #region 🔖️AreaNormal
 /// 📏️ Sum of unsigned triangle-fan areas [m²], evaluated in f64 after translating to the first vertex.
 /// For concave or nonplanar rings this can differ from the magnitude of the polygon's cross-sum.
@@ -59,25 +124,34 @@ pub fn surface_area_m2(vertices_m: &[[f64; 3]]) -> f64 {
     let origin = vertices_m[0];
     let mut area = 0.0_f64;
     for i in 1..vertices_m.len() - 1 {
-        let a = [vertices_m[i][0] - origin[0], vertices_m[i][1] - origin[1], vertices_m[i][2] - origin[2]];
-        let b = [vertices_m[i + 1][0] - origin[0], vertices_m[i + 1][1] - origin[1], vertices_m[i + 1][2] - origin[2]];
-        let cross = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-        area += cross[0].hypot(cross[1]).hypot(cross[2]) * 0.5;
+        area += triangle_area_m2(origin, vertices_m[i], vertices_m[i + 1]);
     }
     area
 }
 
-/// 🧭️ Outward unit normal from polygon winding (Newell's method).
+/// 🪚️ Area of a simple planar outline in square metres, evaluated in the original coordinates.
+pub fn planar_surface_area_m2(vertices: &[[f64; 3]]) -> f64 {
+    let [x, y, z] = polygon_area_vector(vertices);
+    x.hypot(y).hypot(z) * 0.5
+}
+
+fn polygon_area_vector(vertices: &[[f64; 3]]) -> [f64; 3] {
+    let Some((&origin, rest)) = vertices.split_first() else { return [0.0; 3] };
+    let mut sum = [0.0_f64; 3];
+    for edge in rest.windows(2) {
+        for (total, component) in sum.iter_mut().zip(triangle_area_vector(origin, edge[0], edge[1])) {
+            *total += component;
+        }
+    }
+    sum
+}
+
+/// 🧭️ Outward unit normal from the area vector of the polygon's winding.
 pub fn polygon_normal(vertices_m: &[[f64; 3]]) -> [f64; 3] {
     if vertices_m.len() < 3 {
         return [0.0, 0.0, 1.0];
     }
-    let mut n = [0.0_f64; 3];
-    let len = vertices_m.len();
-    for i in 0..len {
-        accumulate_polygon_normal(&mut n,vertices_m[i],vertices_m[(i + 1) % len]);
-    }
-    normalize_polygon_normal(n)
+    normalize_polygon_normal(polygon_area_vector(vertices_m))
 }
 /// 📐️ One original polygon edge contributes the defining Newell normal sum.
 pub fn accumulate_polygon_normal(n:&mut[f64;3],a:[f64;3],b:[f64;3]){n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1]);}

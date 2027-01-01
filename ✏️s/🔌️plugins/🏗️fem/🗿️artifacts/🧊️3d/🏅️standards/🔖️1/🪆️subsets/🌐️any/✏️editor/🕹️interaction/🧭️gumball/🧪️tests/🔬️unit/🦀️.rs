@@ -134,6 +134,51 @@ fn a_stream_tick_dropped_as_stale_costs_the_committed_net_nothing() {
     }
 }
 
+/// 🤏️ The shared grab cases acquire a window transaction and publish exactly the final geometry.
+#[test]
+fn an_identity_grab_holds_the_window_without_editing() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🛠️gumball-grab-protocol.json")).expect("grab fixture");
+    let doc = demo();
+    let node_id = "n20_l1";
+    let selection = targets(&[("node", node_id)]);
+    let starting = node(&doc, node_id);
+    for case in fixture["cases"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("case name");
+        let mut transient = FemGumballTransient::default();
+        let mut edits = 0;
+        let mut position = starting;
+        for (index, row) in case["steps"].as_array().expect("steps").iter().enumerate() {
+            let dispatch = &row["dispatch"];
+            if dispatch.is_null() { continue; }
+            let verb = dispatch["action"].as_str().expect("verb");
+            let args = &dispatch["args"];
+            let phase = match args["phase"].as_str().expect("phase") {
+                "stream" => GesturePhase::Stream,
+                "commit" => GesturePhase::Commit,
+                "abort" => GesturePhase::Abort(ToolAbortReason::CaptureLost),
+                phase => panic!("unsupported phase {phase}"),
+            };
+            let number = |name: &str| args[name].as_f64().expect("translation coordinate");
+            let motion = Fem3dGumballMotion::Translate { dx: number("dx"), dy: number("dy"), dz: number("dz") };
+            let tick = fem3d_gumball_tick(&doc, &selection, motion);
+            let result = drive(&transient, "w", verb, phase, tick, "base");
+            if let Some((_, mutations)) = result.committed {
+                let [Fem3dMutation::MoveSelection(tick)] = mutations.as_slice() else { panic!("{name}: one final edit") };
+                edits += 1;
+                position = node(&moved(&doc, tick.clone()), node_id);
+            }
+            transient = result.transient.expect("a seen gesture publishes its window state");
+            if index == 0 { assert!(transient.gesture("w").is_some(), "{name}: grab holds the window"); }
+        }
+        assert!(transient.gestures.is_empty(), "{name}: terminal event releases the hold");
+        assert_eq!(edits, case["guest"]["edits"].as_i64().expect("edit count"), "{name}");
+        for axis in 0..3 {
+            let offset = case["guest"]["offset"][axis].as_f64().expect("offset");
+            assert!((position[axis] - starting[axis] - offset).abs() < 1e-12, "{name}: axis {axis}");
+        }
+    }
+}
+
 /// 💾️ LAW: a one-shot dispatch is ONE committed transaction holding the one leaf and leaves no transient behind; a
 /// tick that moves nothing or that the leaf refuses (a rotation about the zero axis) commits nothing.
 #[test]

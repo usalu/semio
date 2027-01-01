@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import os
 import sqlite3
 import subprocess
 import tempfile
@@ -20,6 +21,8 @@ def block(source, marker):
     return source[start:end]
 job_source=block(job,"struct LinearJobSource")+"\n"+block(job,"impl LinearSolveSource for LinearJobSource")+"\n"+block(job,"fn linear_preparation(")
 job_advance=block(job,"fn advance_linear_preparation(")
+job_rebind=block(job,"fn rebind(&mut self, identity: ToolRunIdentity, base: Arc<Nest2dSnapshot>)")
+job_source=chr(10).join([block(job,"fn accepted_linear_frontier("),block(job,"fn current_linear_acceptance("),job_source])
 prepare=module[module.index("fn point("):module.index("/// ✍️ Applies one event")]
 service=module[module.index("pub struct LinearPreviewRow"):module.index("/// 🧮️ Solves one element")]
 sizes=fixture["sizes"]
@@ -31,7 +34,9 @@ with sqlite3.connect(":memory:") as db:
     end,=db.execute("select max(right_edge) from anchors").fetchone()
     assert occupancy_count==preparation["occupancyRows"]
     assert preparation["indexRows"]==len(sizes)
-    assert preparation["totalRows"]==len(sizes)+2*len(old)+len(fixture["sizes"])+2+occupancy_count
+    assert db.execute("select ? > ?",(preparation["lateInvalidPin"],fixture["newLength"])).fetchone()[0]==1
+    assert preparation["engineRows"]==3*preparation["curvePoints"]+2*len(sizes)+3+8
+    assert preparation["totalRows"]==len(sizes)+2*len(old)+len(fixture["sizes"])+2+occupancy_count+preparation["engineRows"]
     assert end+sizes[1]<=fixture["newLength"]
     assert end+sizes[1]/2==fixture["filledDistances"][1]
     db.execute("create table warm_copy(copy integer)")
@@ -48,32 +53,58 @@ use std::collections::BTreeMap;
 pub struct InstanceId{pub part:u32,pub copy:u32}
 impl InstanceId{pub fn new(part:u32,copy:u32)->Self{Self{part,copy}}}
 #[path=ENGINE] mod engine;
-use engine::{Element,Nester,NesterWarmPreparation,Pin,Point,Problem,Refusal,Step,WarmPlacement};
+use engine::{Element,Nester,NesterPreparation,NesterWarmPreparation,Pin,Point,Priority,Problem,Refusal,Step,WarmPlacement};
 type Nest2dPoint=[f64;2];
-#[derive(Clone,Debug)]
+#[derive(Clone,Debug,PartialEq)]
 struct Nest2dLinearElement{part_id:String,copy:u32,start:Nest2dPoint,end:Nest2dPoint,pinned_distance:Option<f64>}
-#[derive(Clone,Debug)]
-struct Nest2dLinearSnapshot{curve:Vec<Nest2dPoint>,elements:Vec<Nest2dLinearElement>,gap:f64}
+#[derive(Clone,Copy,Debug,Eq,PartialEq)]
+enum Nest2dLinearPriority{Input,LongestFirst,ShortestFirst}
+#[derive(Clone,Debug,PartialEq)]
+struct Nest2dLinearSnapshot{priority:Nest2dLinearPriority,curve:Vec<Nest2dPoint>,elements:Vec<Nest2dLinearElement>,gap:f64}
 #[derive(Clone,Debug,PartialEq)]
 struct Nest2dInstanceKey{part_id:String,copy:u32}
 #[derive(Clone,Debug,PartialEq)]
 struct Nest2dLinearPlacement{instance:Nest2dInstanceKey,distance:f64,angle:f64,translation:[f64;2]}
-#[derive(Clone,Debug,Default)]
+#[derive(Clone,Debug,Default,PartialEq)]
 struct Nest2dLinearResult{placements:Vec<Nest2dLinearPlacement>,unplaced:Vec<Nest2dInstanceKey>}
 PREPARE
 SERVICE
 use std::sync::Arc;
+#[derive(Clone)]
 struct Rules {linear:Option<Nest2dLinearSnapshot>}
-struct Stored {result:Nest2dLinearResult}
+#[derive(Clone,PartialEq)]
+struct Stored {run_id:String,source:String,result:Nest2dLinearResult}
+#[derive(Clone)]
 struct Nest2dSnapshot {rules:Rules,linear_result:Option<Stored>}
+fn linear_source_identity(plan:&Nest2dLinearSnapshot)->String { format!("{plan:?}") }
+type ToolRunIdentity = u32;
+#[derive(Default)]
+struct Writer(ToolRunIdentity);
+impl Writer { fn rebind(&mut self, identity:ToolRunIdentity){ self.0=identity; } }
+struct Session;
+impl Session { fn rebind(&mut self,_:Arc<Nest2dSnapshot>) {} }
+fn held_stock_preview(head:&Arc<Nest2dSnapshot>,_:&())->Arc<Nest2dSnapshot>{head.clone()}
 JOB_SOURCE
-struct Nest2dNestRunJob {linear:Option<Result<LinearSolve,Refusal>>,linear_preparation:Option<LinearSolvePreparation<LinearJobSource>>}
-impl Nest2dNestRunJob { JOB_ADVANCE }
+struct Nest2dNestRunJob {
+    writer:Writer, head:Arc<Nest2dSnapshot>,session:Session,linear:Option<Result<LinearSolve,Refusal>>,
+    linear_preparation:Option<LinearSolvePreparation<LinearJobSource>>, fill_curve:bool, linear_uses_accepted:bool,
+    held_linear:Option<Arc<Nest2dLinearSnapshot>>, linear_preview_at:usize, linear_progress_at:usize, stock_rebind:bool, held_stock:(),
+}
+impl Nest2dNestRunJob {
+    fn new(head:Arc<Nest2dSnapshot>,fill_curve:bool)->Self {
+        let (linear,linear_preparation)=linear_preparation(head.clone(),None,fill_curve,fill_curve);
+        Self {writer:Writer::default(),head,session:Session,linear,linear_preparation,fill_curve,linear_uses_accepted:fill_curve,
+            held_linear:None,linear_preview_at:0,linear_progress_at:0,stock_rebind:false,held_stock:()}
+    }
+    fn invalidate_preview(&mut self){}
+    JOB_ADVANCE
+    JOB_REBIND
+}
 struct OwnedSource {plan:std::sync::Arc<Nest2dLinearSnapshot>,warm:std::sync::Arc<Vec<Nest2dLinearPlacement>>}
 impl LinearSolveSource for OwnedSource {fn plan(&self)->&Nest2dLinearSnapshot{&self.plan} fn accepted(&self)->&[Nest2dLinearPlacement]{&self.warm}}
 fn main(){
     let mut plan=Nest2dLinearSnapshot{
-        curve:vec![[0.,0.],[OLD_LENGTH,0.]],gap:0.,
+        priority:Nest2dLinearPriority::Input,curve:vec![[0.,0.],[OLD_LENGTH,0.]],gap:0.,
         elements:SIZES.into_iter().enumerate().map(|(copy,size)|Nest2dLinearElement{part_id:"beam".into(),copy:copy as u32,start:[0.,0.],end:[size,0.],pinned_distance:None}).collect()
     };
     let mut initial=LinearSolve::new(&plan).unwrap();
@@ -150,23 +181,45 @@ fn main(){
     let pinned=vec![Pin{instance:InstanceId::new(0,1),distance:13.}];
     for cut in 0..=OCCUPANCY_COUNT+1 {let mut stopped=Nester::prepare_warm(problem.clone(),pinned.clone(),seeds.iter().copied()).unwrap();let index_total=stopped.index_total();for _ in 0..index_total+seeds.len()+1+cut {assert!(stopped.advance(1).is_none());}assert_eq!(stopped.occupancy_progress(),Some((cut,OCCUPANCY_COUNT+1)));drop(stopped);}
     let mut staged=Nester::prepare_warm(problem.clone(),pinned.clone(),seeds.iter().copied()).unwrap();let mut staged=loop{if let Some(done)=staged.advance(1){break done}};let mut batch=Nester::with_pins_and_warm(problem,pinned,&seeds).unwrap();loop{let a=staged.advance();let b=batch.advance();assert_eq!(a,b);if a==Step::Done{break}}
-    let source_plan=std::sync::Arc::new(plan.clone());let source_warm=std::sync::Arc::new(accepted.placements.clone());let total=source_plan.elements.len()+2*source_warm.len()+source_plan.elements.len()+source_plan.curve.len()+OCCUPANCY_COUNT;
+    let source_plan=std::sync::Arc::new(plan.clone());let source_warm=std::sync::Arc::new(accepted.placements.clone());let total=source_plan.elements.len()+2*source_warm.len()+source_plan.elements.len()+source_plan.curve.len()+OCCUPANCY_COUNT+3*source_plan.curve.len()+2*source_plan.elements.len()+3*(source_plan.curve.len()-1).next_power_of_two()+8;
     for cut in 0..total+5 {let mut cursor=LinearSolvePreparation::new(OwnedSource{plan:source_plan.clone(),warm:source_warm.clone()});assert!(cursor.advance(0).unwrap().is_none());for _ in 0..cut{assert!(cursor.advance(1).unwrap().is_none());}assert!(!cursor.retire(0));while !cursor.retire(1) {} drop(cursor);assert_eq!(std::sync::Arc::strong_count(&source_plan),1);}
     for budget in [1,2,7] {let mut cursor=LinearSolvePreparation::new(OwnedSource{plan:source_plan.clone(),warm:source_warm.clone()});let mut staged=loop{let before=cursor.progress().0;let next=cursor.advance(budget).unwrap();assert!(cursor.progress().0-before<=budget);if let Some(s)=next{break s;}};assert_eq!(cursor.progress(),(total,total));assert_eq!(staged.display_result().placements,*source_warm);while !staged.advance(1){}assert_eq!(staged.result().placements,restarted.result().placements);}
-    let mut invalid=plan.clone();invalid.elements[1].part_id.clear();let mut bad=LinearSolvePreparation::new(BorrowedLinearSolveSource::new(&invalid,&[]));assert!(bad.advance(1).unwrap().is_none());assert!(bad.advance(1).is_err());assert!(LinearSolve::new(&invalid).is_err());
+    let mut invalid=plan.clone();invalid.elements[1].part_id.clear();let mut bad=LinearSolvePreparation::new(BorrowedLinearSolveSource::new(&invalid,&[]));assert!(bad.advance(1).unwrap().is_none());let refusal=loop{match bad.advance(1){Err(e)=>break e,Ok(Some(_))=>panic!("invalid input accepted"),Ok(None)=>{}}};assert_eq!(refusal,Refusal::Element);assert!(LinearSolve::new(&invalid).is_err());
+    let mut invalid=plan.clone();invalid.elements[1].pinned_distance=Some(INVALID_PIN);let mut bad=LinearSolvePreparation::new(BorrowedLinearSolveSource::new(&invalid,&[]));while bad.phase!=InputPhase::RefusalRetire{assert!(bad.advance(1).unwrap().is_none());}let mut retired=0;loop{let before=bad.progress().0;let result=bad.advance(1);assert!(bad.progress().0-before<=1);retired+=1;match result{Err(error)=>{assert_eq!(error,Refusal::Pin);break},Ok(Some(_))=>panic!("invalid pin accepted"),Ok(None)=>{}}}assert!(retired>=MIN_CLEANUP_TURNS);assert!(bad.progress().0<=bad.progress().1);
     let mut invalid=plan.clone();invalid.curve.clear();let mut bad=LinearSolvePreparation::new(BorrowedLinearSolveSource::new(&invalid,&[]));let refused=loop{match bad.advance(1){Err(_)=>break true,Ok(Some(_))=>break false,Ok(None)=>{}}};assert!(refused);assert!(LinearSolve::new(&invalid).is_err());
-    let head=Arc::new(Nest2dSnapshot{rules:Rules{linear:Some(plan.clone())},linear_result:Some(Stored{result:Nest2dLinearResult{placements:accepted.placements.clone(),unplaced:vec![]}})});
-    let (linear,prep)=linear_preparation(head.clone(),None,true);let mut job=Nest2dNestRunJob{linear,linear_preparation:prep};assert!(job.linear.is_none());assert!(!job.advance_linear_preparation(8,&mut ||true));assert_eq!(job.linear_preparation.as_ref().unwrap().progress().0,0);
+    let head=Arc::new(Nest2dSnapshot{rules:Rules{linear:Some(plan.clone())},linear_result:Some(Stored{run_id:"original".into(),source:linear_source_identity(&plan),result:Nest2dLinearResult{placements:accepted.placements.clone(),unplaced:vec![]}})});
+    let mut job=Nest2dNestRunJob::new(head.clone(),true);assert!(job.linear.is_none());assert!(!job.advance_linear_preparation(8,&mut ||true));assert_eq!(job.linear_preparation.as_ref().unwrap().progress().0,0);
     assert!(!job.advance_linear_preparation(1,&mut ||false));assert_eq!(job.linear_preparation.as_ref().unwrap().progress().0,1);while !job.advance_linear_preparation(1,&mut ||false){}let solver=job.linear.as_mut().unwrap().as_mut().unwrap();assert_eq!(solver.display_result().placements,accepted.placements);while !solver.advance(1){}assert_eq!(solver.result().placements.iter().map(|p|p.distance).collect::<Vec<_>>(),FILL_DISTANCES);
-    let mut held=plan.clone();held.curve[1][0]=OLD_LENGTH;let (linear,prep)=linear_preparation(head.clone(),Some(Arc::new(held)),false);job.linear=linear;job.linear_preparation=prep;while !job.advance_linear_preparation(2,&mut ||false){}let solver=job.linear.as_mut().unwrap().as_mut().unwrap();while !solver.advance(1){}assert_eq!(solver.result().placements.iter().map(|p|p.distance).collect::<Vec<_>>(),OLD_DISTANCES);
-    let mut large=plan.clone();large.elements=(0..20000).map(|copy|Nest2dLinearElement{part_id:"beam".into(),copy,start:[0.,0.],end:[1.,0.],pinned_distance:None}).collect();let source=Arc::new(Nest2dSnapshot{rules:Rules{linear:Some(large)},linear_result:None});let (linear,prep)=linear_preparation(source,None,false);let mut staged_job=Nest2dNestRunJob{linear,linear_preparation:prep};assert!(!staged_job.advance_linear_preparation(8,&mut ||false));assert_eq!(staged_job.linear_preparation.as_ref().unwrap().progress(),(8,20002));
-    let absent=Arc::new(Nest2dSnapshot{rules:Rules{linear:None},linear_result:None});let (linear,preparation)=linear_preparation(absent,None,true);assert!(matches!(linear,Some(Err(Refusal::Curve)))&&preparation.is_none());
+    let mut held=plan.clone();held.curve[1][0]=OLD_LENGTH;let (linear,prep)=linear_preparation(head.clone(),Some(Arc::new(held)),false,false);job.linear=linear;job.linear_preparation=prep;while !job.advance_linear_preparation(2,&mut ||false){}let solver=job.linear.as_mut().unwrap().as_mut().unwrap();while !solver.advance(1){}assert_eq!(solver.result().placements.iter().map(|p|p.distance).collect::<Vec<_>>(),OLD_DISTANCES);
+    let mut large=plan.clone();large.elements=(0..20000).map(|copy|Nest2dLinearElement{part_id:"beam".into(),copy,start:[0.,0.],end:[1.,0.],pinned_distance:None}).collect();let source=Arc::new(Nest2dSnapshot{rules:Rules{linear:Some(large)},linear_result:None});let mut staged_job=Nest2dNestRunJob::new(source,false);assert!(!staged_job.advance_linear_preparation(8,&mut ||false));assert_eq!(staged_job.linear_preparation.as_ref().unwrap().progress(),(8,20002));
+    let mut invalid_large=plan.clone();invalid_large.elements=(0..20000).map(|copy|Nest2dLinearElement{part_id:"beam".into(),copy,start:[0.,0.],end:[1.,0.],pinned_distance:if copy==19999{Some(INVALID_PIN)}else{None}}).collect();let mut rejected=LinearSolvePreparation::new(BorrowedLinearSolveSource::new(&invalid_large,&[]));while rejected.phase!=InputPhase::RefusalRetire{let before=rejected.progress().0;assert!(rejected.advance(7).unwrap().is_none());assert!(rejected.progress().0.saturating_sub(before)<=7);}let mut drained=0;loop{let before=rejected.progress().0;let outcome=rejected.advance(7);let after=rejected.progress().0;assert!(after.saturating_sub(before)<=7);drained+=after-before;match outcome{Err(error)=>{assert_eq!(error,Refusal::Pin);break},Ok(Some(_))=>panic!("invalid large pin accepted"),Ok(None)=>{}}}assert!(drained>invalid_large.elements.len());
+    let absent=Arc::new(Nest2dSnapshot{rules:Rules{linear:None},linear_result:None});let (linear,preparation)=linear_preparation(absent,None,true,true);assert!(matches!(linear,Some(Err(Refusal::Curve)))&&preparation.is_none());
+    let mut latest=Nest2dSnapshot {rules:Rules{linear:Some(plan.clone())},linear_result:None};
+    let mut parent=Nest2dNestRunJob::new(Arc::new(latest.clone()),false);
+    while !parent.advance_linear_preparation(2,&mut ||false) {}
+    latest.linear_result=Some(Stored {run_id:"stale".into(),source:"older-plan".into(),result:fill.result().clone()});
+    parent.rebind(1,Arc::new(latest.clone()));
+    while !parent.advance_linear_preparation(2,&mut ||false) {}
+    assert!(parent.linear.as_ref().unwrap().as_ref().unwrap().display_result().placements.is_empty());
+    latest.linear_result=Some(Stored {run_id:"child".into(),source:linear_source_identity(&plan),result:fill.result().clone()});
+    parent.rebind(2,Arc::new(latest.clone()));
+    assert_eq!(parent.writer.0,2);
+    assert!(!parent.advance_linear_preparation(0,&mut ||true));
+    while !parent.advance_linear_preparation(2,&mut ||false) {}
+    assert_eq!(parent.linear.as_ref().unwrap().as_ref().unwrap().display_result().placements,fill.result().placements);
+    parent.rebind(3,Arc::new(latest.clone()));
+    assert!(parent.linear_preparation.is_none());
+    latest.linear_result=None;
+    parent.rebind(4,Arc::new(latest));
+    while !parent.advance_linear_preparation(2,&mut ||false) {}
+    assert!(parent.linear.as_ref().unwrap().as_ref().unwrap().display_result().placements.is_empty());
     initial.cancel();assert!(initial.restart_fill(&plan).unwrap().is_none());
 }
 '''
 for key,value in {
-    "ENGINE":json.dumps(str(engine),ensure_ascii=False),"PREPARE":prepare,"SERVICE":service,"JOB_SOURCE":job_source,"JOB_ADVANCE":job_advance,
+    "ENGINE":json.dumps(str(engine),ensure_ascii=False),"PREPARE":prepare,"SERVICE":service,"JOB_SOURCE":job_source,"JOB_ADVANCE":job_advance,"JOB_REBIND":job_rebind,
     "OCCUPANCY_COUNT":str(occupancy_count),
+    "INVALID_PIN":str(float(preparation["lateInvalidPin"])),"MIN_CLEANUP_TURNS":str(preparation["minimumCleanupTurns"]),
     "OLD_LENGTH":str(float(fixture["oldLength"])),"NEW_LENGTH":str(float(fixture["newLength"])),
     "SIZES":str(list(map(float,sizes))),"OLD_DISTANCES":str(list(map(float,old))),
     "FILL_DISTANCES":str(list(map(float,fixture["filledDistances"]))),"REGULAR_DISTANCES":str(list(map(float,fixture["regularDistances"]))),
@@ -178,7 +231,7 @@ scratch=Path(__file__).parent/"🗑️generated"
 scratch.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=scratch) as work:
     src=Path(work)/"check.rs"
-    binary=Path(work)/"check"
+    binary=Path(work)/("check.exe" if os.name=="nt" else "check")
     foundation=Path(work)/"libsemio_s_plugin_nest_foundation.rlib"
     linear=Path(work)/"libsemio_s_plugin_nest_linear.rlib"
     rustc=["rustup","run","stable","rustc","--edition=2021"]

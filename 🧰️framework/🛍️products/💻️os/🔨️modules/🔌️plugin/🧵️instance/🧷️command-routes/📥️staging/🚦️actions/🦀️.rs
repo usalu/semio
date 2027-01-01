@@ -34,7 +34,7 @@ fn retained_action_v1<'a>(requested: &str, retained: &'a Option<String>) -> Opti
 
 /// 🐚️ Whether the shell, never the program, performs `verb` — the document transfer pair, the media and snapshot downloads and the graph fit, whether the surface addressed them as an action or as a command.
 pub(crate) fn shell_owned_verb(verb: &str) -> bool {
-    matches!(verb, semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID | semio_framework::NODE_GRAPH_FIT_ACTION_ID)
+    matches!(verb, semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::EXPORT_PLAYBACK_FILE_ACTION_ID | semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID | semio_framework::NODE_GRAPH_FIT_ACTION_ID)
 }
 use semio_framework::kernel::{InvocationResult, UiDirtyScope};
 use semio_framework::manifest::{ActionInvocation as ManifestActionInvocation, CommandAddress as ManifestCommandAddress, CommandOwnerAddress as ManifestCommandOwnerAddress};

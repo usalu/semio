@@ -1,0 +1,50 @@
+[
+  {
+    "document": false,
+    "actor": false,
+    "checkout": false,
+    "read": false
+  },
+  {
+    "document": false,
+    "actor": false,
+    "checkout": true,
+    "read": false
+  },
+  {
+    "document": false,
+    "actor": true,
+    "checkout": false,
+    "read": false
+  },
+  {
+    "document": false,
+    "actor": true,
+    "checkout": true,
+    "read": false
+  },
+  {
+    "document": true,
+    "actor": false,
+    "checkout": false,
+    "read": false
+  },
+  {
+    "document": true,
+    "actor": false,
+    "checkout": true,
+    "read": false
+  },
+  {
+    "document": true,
+    "actor": true,
+    "checkout": false,
+    "read": false
+  },
+  {
+    "document": true,
+    "actor": true,
+    "checkout": true,
+    "read": true
+  }
+]

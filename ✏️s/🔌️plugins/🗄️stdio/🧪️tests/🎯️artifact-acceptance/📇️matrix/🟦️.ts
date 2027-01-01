@@ -6,11 +6,11 @@ import { fileURLToPath } from "node:url";
 
 /** 🧾️ One row of the matrix. */
 export type AcceptanceRow = Readonly<{
-  batch: string; artifact: string; directory: string; kind: string; plugin: string | null; extension: string; oracle: string; surface: "shipped" | "missing"; ownerApp: string; sample: string;
+  batch: string; artifact: string; directory: string; kind: string; plugin: string | null; extension: string; oracle: string; surface: "shipped" | "missing"; meshWindow?: string; ownerApp: string; sample: string;
   authoredExample?: Readonly<{id:string;label:Readonly<{en:string;de:string}>;field:string;baseline:string;documentSchema:string;source:string}>;
-  edit: Readonly<{ mode: "verb" | "rendered"; path?: "main" | "details"; field?: string; valueKind?: "text" | "number" | "toggle"; verb?: string; command?: true; args?: Readonly<Record<string, string>>; control?: string; value?: string }>;
+  edit: Readonly<{ mode: "verb" | "rendered"; path?: "main" | "details"; window?: string; field?: string; valueKind?: "text" | "number" | "toggle"; verb?: string; command?: true; args?: Readonly<Record<string, string>>; control?: string; value?: string }>;
   persistence: Readonly<{ comparison: "bytes" | "json" | "zip-members"; requireEditedExport: true; requireUndoRedoExport: true; requirePersistedUuid: true }>;
-  export: Readonly<{ format: string }>;
+  export: Readonly<{ format: string; textChange?: Readonly<{before:string;after:string}> }>;
   validPayloads?: readonly string[];
   invalid: Readonly<{ kind: "malformed" | "unsupported-format"; extension?: string; bytes: string; expect: "refusal-notice" }>;
 }>;

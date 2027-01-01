@@ -5,7 +5,7 @@ import { viteStorageLayoutV1 } from "@semio-tech/repo-lib/dev";
 import { withRepositoryCacheStoreV1 } from "@semio-tech/repo-lib/storage";
 import { readSitePromotionCandidateV1 } from "../../../🌐️site/📤️publication/🟦️.ts";
 import { requireIssuedResourceControlInvocationV1, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { withLocalBundleSiteCandidateV1, withNativeLocalSiteCandidateV1, type LocalBundleSiteCandidateV1 } from "../📥️candidate/🟦️.ts";
+import { withLocalBundleSiteCandidateV1, withNativeLocalSiteCandidateV1, type LocalBundleSiteCandidateV1, type NativePagesReleaseV1 } from "../📥️candidate/🟦️.ts";
 import type {ResourceLeaseControl} from "@semio-tech/process/leases";
 import {nativeBrowserSiteSelectionV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🧭️selection/🟦️.ts";
 import type {NativeSiteGenerationsV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🎫️generation/🟦️.ts";
@@ -18,12 +18,12 @@ export function stageLocalSiteCandidateV1(workspace:string,variant:string,invoca
 }
 
 /** 🎫️ Stages only the exact Vite generation published by this native site invocation. */
-export function stageNativeLocalSiteCandidateV1(workspace:string,variant:string,invocation:ScriptInvocation,control:ResourceLeaseControl,expectedVitePath:string,generations:NativeSiteGenerationsV1,source:Pick<PinnedLocalSiteSourceV1,"lane">){
+export function stageNativeLocalSiteCandidateV1(workspace:string,variant:string,invocation:ScriptInvocation,control:ResourceLeaseControl,expectedVitePath:string,generations:NativeSiteGenerationsV1,source:Pick<PinnedLocalSiteSourceV1,"lane">,pages?:NativePagesReleaseV1){
  requireIssuedResourceControlInvocationV1(control,invocation);
  const authority=readNativeCallerAuthorityV1(invocation.capabilities),args=(authority.original as {arguments?:unknown}).arguments;
  const selected=Array.isArray(args)&&args.every(value=>typeof value==="string")?nativeBrowserSiteSelectionV1(args):undefined;
- if(authority.role!=="build-orchestration"||authority.original.buildMode!=="release"||selected?.variant!==variant)throw Error("Exact native site candidate selection required");
- return stageSiteCandidateV1(workspace,variant,invocation,control,(scratch,contribution,consume)=>withNativeLocalSiteCandidateV1({workspace,variant,contribution,invocation,scratch,expectedVitePath,generations,source},consume));
+ if(authority.role!=="build-orchestration"||authority.original.buildMode!=="release"||selected?.variant!==variant||Boolean(selected.pagesRelease)!==Boolean(pages))throw Error("Exact native site candidate selection required");
+ return stageSiteCandidateV1(workspace,variant,invocation,control,(scratch,contribution,consume)=>withNativeLocalSiteCandidateV1({workspace,variant,contribution,invocation,scratch,expectedVitePath,generations,source,pages},consume));
 }
 
 type CandidateScopeV1=<T>(scratch:ArtifactDestinationV1,contribution:string,consume:(candidate:LocalBundleSiteCandidateV1,control:ResourceLeaseControl)=>Promise<T>)=>Promise<T>;

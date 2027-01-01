@@ -153,8 +153,8 @@ impl RasterCodec {
                     return Ok(false);
                 }
                 if !job.progress().done {
-                    let done = job.advance(RASTER_PIXELS_PER_TURN).done;
-                    return if done && job.output_length() > maximum { Err(RasterCodecRefusal::Output) } else { Ok(false) };
+                    job.advance(RASTER_PIXELS_PER_TURN);
+                    return if job.buffered_length() > maximum { Err(RasterCodecRefusal::Output) } else { Ok(false) };
                 }
                 self.page = job.take_page().unwrap_or_default();
                 return Ok(self.page.is_empty());

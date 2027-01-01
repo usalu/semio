@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { UiIntent } from "@semio-tech/framework";
 import law from "../../../../../🧪️tests/🧫️fixtures/⌨️input-publication-receipt.json" with { type: "json" };
-import actorFixture from "@semio-tech/framework-plugin/browser-bundle/action-handoff/testing/fixtures.json";
+import actorFixture from "../../../../🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
+import { BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, parseBrowserActorActionRequestV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { BrowserActorActionMailboxV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
 import { inputAppliedV1, inputCommitReceiptMatchesPublicationV1, inputCommitReceiptV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 
@@ -22,11 +24,14 @@ describe("causal input publication receipt", () => {
   });
 
   it("keeps a browser actor input pending across a foreign publication and returns only its exact native commit receipt", async () => {
-    const fixture = actorFixture as any;
+    const fixture = actorFixture;
+    expect(fixture.request.appChannelVersion).toBe(BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION);
+    const owner = parseBrowserActorActionRequestV1(fixture.request);
+    const intent = { ...fixture.uiIntent, seq: BigInt(fixture.uiIntent.seq) } as UiIntent;
     const mailbox = new BrowserActorActionMailboxV1(() => {});
     try {
       let settled = false;
-      const pending = mailbox.dispatchIntent(fixture.request, fixture.uiIntent.surface, { ...fixture.uiIntent, seq: BigInt(fixture.uiIntent.seq) }).then((result) => { settled = true; return result; });
+      const pending = mailbox.dispatchIntent(owner, intent.surface, intent).then((result) => { settled = true; return result; });
       await Promise.resolve();
       expect(law.foreignPublication.revision).not.toBe(fixture.acknowledged.commit.revision);
       expect(mailbox.settle({ ...fixture.hostileResults[0], actionSequence: 1 })).toBe(false);
@@ -36,7 +41,7 @@ describe("causal input publication receipt", () => {
       expect(result.commit).toEqual(fixture.acknowledged.commit);
       expect(result.commit?.revision).toBe(law.localCompletion.revision);
 
-      const refused = mailbox.dispatchIntent(fixture.request, fixture.uiIntent.surface, { ...fixture.uiIntent, seq: 1n });
+      const refused = mailbox.dispatchIntent(owner, intent.surface, { ...intent, seq: 1n });
       expect(mailbox.settle({ ...fixture.rejected, actionSequence: 2 })).toBe(true);
       await expect(refused).rejects.toThrow("action-refused");
     } finally {

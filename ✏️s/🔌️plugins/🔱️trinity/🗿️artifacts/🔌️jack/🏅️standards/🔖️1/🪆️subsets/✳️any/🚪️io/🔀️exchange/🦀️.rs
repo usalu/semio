@@ -58,7 +58,10 @@ pub fn property_to_semio(value: &PropertyValue) -> SemioValue {
         PropertyValue::Null => SemioValue::Null,
         PropertyValue::Bool(value) => SemioValue::Bool { value: *value },
         PropertyValue::Number(value) => SemioValue::Float { lexeme: binary64_lexeme(*value) },
+        PropertyValue::Integer(lexeme) => SemioValue::Int { lexeme: lexeme.clone() },
         PropertyValue::String(value) => SemioValue::Str { value: value.clone() },
+        PropertyValue::Bytes(value) => SemioValue::Bytes { value: value.clone() },
+        PropertyValue::Ref(value) => SemioValue::Ref { id: graph::ValueId::new(value.clone()) },
         PropertyValue::Array(values) => SemioValue::List { items: values.iter().map(property_to_semio).collect() },
         PropertyValue::Object(values) => SemioValue::Map { entries: properties_to_semio(values) },
     }
@@ -76,7 +79,9 @@ fn property_from_semio(value: &SemioValue) -> Result<PropertyValue, ValueError> 
         SemioValue::Str { value } => PropertyValue::String(value.clone()),
         SemioValue::List { items } => PropertyValue::Array(items.iter().map(property_from_semio).collect::<Result<_, _>>()?),
         SemioValue::Map { entries } => PropertyValue::Object(properties_from_semio(entries)?),
-        SemioValue::Int { .. } | SemioValue::Bytes { .. } | SemioValue::Ref { .. } => return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Jack query projection cannot represent this intrinsic Semio value family")),
+        SemioValue::Int { lexeme } => PropertyValue::Integer(lexeme.clone()),
+        SemioValue::Bytes { value } => PropertyValue::Bytes(value.clone()),
+        SemioValue::Ref { id } => PropertyValue::Ref(id.value.clone()),
     })
 }
 

@@ -1,0 +1,84 @@
+{
+  "bytes": [
+    0,
+    97,
+    115,
+    109,
+    1,
+    0,
+    0,
+    0
+  ],
+  "other": [
+    0,
+    97,
+    115,
+    109,
+    1,
+    0,
+    0,
+    1
+  ],
+  "cases": [
+    {
+      "id": "raw",
+      "storage": "raw",
+      "expected": "pass"
+    },
+    {
+      "id": "packed",
+      "storage": "packed",
+      "expected": "pass"
+    },
+    {
+      "id": "extension",
+      "storage": "extension",
+      "expected": "pass"
+    },
+    {
+      "id": "wrong-role",
+      "storage": "wrong-role",
+      "expected": "fail"
+    },
+    {
+      "id": "wrong-owner",
+      "storage": "foreign",
+      "expected": "fail"
+    },
+    {
+      "id": "missing",
+      "storage": "missing",
+      "expected": "fail"
+    },
+    {
+      "id": "duplicate",
+      "storage": "both",
+      "expected": "fail"
+    },
+    {
+      "id": "packed-tamper",
+      "storage": "changed-packed",
+      "expected": "fail"
+    },
+    {
+      "id": "physical-tamper",
+      "storage": "changed-physical",
+      "expected": "fail"
+    },
+    {
+      "id": "unlisted-core",
+      "storage": "extra",
+      "expected": "fail"
+    },
+    {
+      "id": "link",
+      "storage": "link",
+      "expected": "fail"
+    },
+    {
+      "id": "hardlink",
+      "storage": "hardlink",
+      "expected": "fail"
+    }
+  ]
+}

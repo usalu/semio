@@ -1,0 +1,53 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:host-capacity/outside/v1",
+ "title": "Waiting outside for host capacity",
+ "description": "A command that has to wait for host capacity ends its programs and leaves a small one in the queue at the same place. The ticket names the request and its arrival, the policy the times and the variables.",
+ "definitions": {
+  "Ticket": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "directory", "request", "arrivedAtMs"],
+   "properties": {
+    "version": {"const": 2},
+    "directory": {"type": "string", "minLength": 1},
+    "request": {"type": "object", "required": ["id", "operation"], "properties": {"id": {"type": "string"}, "operation": {"type": "string"}}},
+    "arrivedAtMs": {"type": "integer", "minimum": 0},
+    "session": {"type": "object", "additionalProperties": false, "required": ["address", "weight"], "properties": {"address": {"type": "string"}, "weight": {"type": "integer", "minimum": 1}}},
+    "warden": {"const": true, "description": "The request asks the memory warden before it is admitted."}
+   }
+  },
+  "LeaveCase": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["name", "facts", "leaves"],
+   "properties": {
+    "name": {"type": "string"},
+    "facts": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["offered", "waitedMilliseconds", "asks", "plain"],
+     "properties": {
+      "offered": {"type": "boolean", "description": "The front door of this command can start it again and can replace itself."},
+      "waitedMilliseconds": {"type": "integer", "minimum": 0},
+      "asks": {"type": "integer", "minimum": 1, "description": "How many requests of this process are under way, waiting or holding a grant, this one included."},
+      "plain": {"type": "boolean", "description": "The request holds and inherits no grant, has no second size, no exclusive key and no other way to go on."}
+     }
+    },
+    "leaves": {"type": "boolean"}
+   }
+  },
+  "CallerCase": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["name", "livedAtStart", "goneMilliseconds", "outputLost", "ends"],
+   "properties": {
+    "name": {"type": "string"},
+    "livedAtStart": {"type": "boolean"},
+    "goneMilliseconds": {"type": ["integer", "null"]},
+    "outputLost": {"type": "boolean"},
+    "ends": {"type": "boolean"}
+   }
+  }
+ }
+}

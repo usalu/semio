@@ -410,6 +410,7 @@ impl FocusState {
                 }
                 let refusal = if matches!(previous_node.spec.0, UiNode::Slider(_)) { previous_node.state.number_refusal.clone() } else { edit_refusal(previous_node) };
                 previous_node.state.number_refusal = refusal.clone();
+                if refusal.is_some() && matches!(&previous_node.spec.0, UiNode::Input(input) if input.commit.as_deref() == Some(ui_contract::UI_EXPECTED_VALUE_COMMIT)) { previous_node.state.edit = None; }
                 let submitted = std::mem::take(&mut previous_node.state.submitted_edit);
                 let buffer = if refusal.is_some() { None } else { previous_node.state.edit.take() };
                 let press = matches!(previous_node.spec.0, UiNode::Input(_) | UiNode::NumberStepper(_) | UiNode::ExternalSlot(_)).then(|| previous_node.state.scrub_gesture.take()).flatten();
@@ -428,6 +429,8 @@ impl FocusState {
                     }
                     .map(|fired| (previous, fired));
                 }
+                previous_node.state.expected_edit_value = None;
+                previous_node.state.expected_submitted_value = None;
             }
             tree.mark_dirty(previous, NodeFlags::DIRTY_PAINT);
         }
@@ -437,10 +440,12 @@ impl FocusState {
                 self.tree_roving.insert(owner, key);
             }
             if let Some(next_node) = tree.node_mut(next) {
+                next_node.state.expected_submitted_value = None;
+                semio_ui_wgpu_events_commit::capture_expected_edit_value(next_node);
                 next_node.flags.set(NodeFlags::FOCUSED, true);
                 next_node.flags.set(NodeFlags::FOCUS_VISIBLE, focus_visible);
                 if next_node.state.edit.is_none() {
-                    next_node.state.submitted_edit = matches!(&next_node.spec.0, UiNode::Input(input) if input.input_kind == "number" && commits_on_blur(&next_node.spec.0));
+                    next_node.state.submitted_edit = matches!(&next_node.spec.0, UiNode::Input(input) if (input.input_kind == "number" && commits_on_blur(&next_node.spec.0)) || input.commit.as_deref() == Some(ui_contract::UI_EXPECTED_VALUE_COMMIT));
                     if let Some(value) = editable_value(&next_node.spec.0) {
                         let value = next_node.state.date_display.clone().filter(|_| matches!(&next_node.spec.0, UiNode::Input(input) if input.input_kind == "date")).unwrap_or(value);
                         let caret = value.len();

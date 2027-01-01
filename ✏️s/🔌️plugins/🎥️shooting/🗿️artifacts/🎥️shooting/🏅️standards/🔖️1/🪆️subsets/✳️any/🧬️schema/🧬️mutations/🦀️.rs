@@ -61,6 +61,8 @@ pub enum ShootingMutation {
     SetShotSection(crate::standards::v1::subsets::any::schema::mutations::set_shot_section::SetShotSection),
     SetShotSources(crate::standards::v1::subsets::any::schema::mutations::set_shot_sources::SetShotSources),
     SetAssetTransformAxis(crate::standards::v1::subsets::any::schema::mutations::set_asset_transform_axis::SetAssetTransformAxis),
+    ChangeSceneShadowOpacity(crate::standards::v1::subsets::any::schema::mutations::change_scene_shadow_opacity::ChangeSceneShadowOpacity),
+    ChangeSceneShadowSoftness(crate::standards::v1::subsets::any::schema::mutations::change_scene_shadow_softness::ChangeSceneShadowSoftness),
 }
 dsl::artifact_persisted_tagged_field_value_operation!(ShootingMutation, include_str!("../../🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio"), "mutation");
 
@@ -109,6 +111,8 @@ pub const KINDS: &[&str] = &[
     "set-shot-section",
     "set-shot-sources",
     "set-asset-transform-axis",
+    "change-scene-shadow-opacity",
+    "change-scene-shadow-softness",
 ];
 //#endregion 🔖️Operations
 

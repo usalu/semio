@@ -35,6 +35,8 @@ pub enum ShardFrame {
     /// 🔌️ One raw envelope remains retained until its actor supplies an original issued budget.
     Envelope(Envelope),
     MeshReceived{actor:ActorId,input:semio_framework_actor::RetainedTurnInput,receiving_sequence:u64,spent:semio_framework_value::RetainedCloneProgress,work_units_spent:u64,accepted:bool},
+    /// 📩️ Receipt for one original range packet.
+    RangeReceived{actor:ActorId,input:semio_framework_actor::RetainedTurnInput,receiving_sequence:u64,spent:semio_framework_value::RetainedCloneProgress,work_units_spent:u64,accepted:bool},
 }
 
 impl ShardFrame {
@@ -45,6 +47,7 @@ impl ShardFrame {
             ShardFrame::Grant { .. } => 2,
             ShardFrame::Envelope(_) => 3,
             ShardFrame::MeshReceived{..}=>4,
+            ShardFrame::RangeReceived{..}=>5,
         }
     }
 
@@ -79,6 +82,7 @@ impl ShardFrame {
             }
             ShardFrame::Envelope(envelope) => envelope.pack_encode(out).await,
             ShardFrame::MeshReceived{actor,input,receiving_sequence,spent,work_units_spent,accepted}=>{actor.pack_encode(out).await;semio_framework_actor::OriginalActorGuestReturn{input:*input,spent:*spent,work_units_spent:*work_units_spent,claimed_remaining:None,claimed_remaining_fuel:None}.pack_encode(out).await;semio_framework_actor::pack::write_u64(out,*receiving_sequence).await;semio_framework_actor::pack::write_bool(out,*accepted).await;},
+            ShardFrame::RangeReceived{actor,input,receiving_sequence,spent,work_units_spent,accepted}=>{actor.pack_encode(out).await;semio_framework_actor::OriginalActorGuestReturn{input:*input,spent:*spent,work_units_spent:*work_units_spent,claimed_remaining:None,claimed_remaining_fuel:None}.pack_encode(out).await;semio_framework_actor::pack::write_u64(out,*receiving_sequence).await;semio_framework_actor::pack::write_bool(out,*accepted).await;},
         }
         Ok(())
     }
@@ -98,6 +102,7 @@ impl ShardFrame {
             },
             3 => Ok(ShardFrame::Envelope(Envelope::pack_decode(bytes, pos).await?)),
             4=>{let actor=ActorId::pack_decode(bytes,pos).await?;let raw=semio_framework_actor::OriginalActorGuestReturn::pack_decode(bytes,pos).await?;let receiving_sequence=semio_framework_actor::pack::read_u64(bytes,pos,"MeshReceived::sequence").await?;let accepted=semio_framework_actor::pack::read_bool(bytes,pos,"MeshReceived::accepted").await?;Ok(Self::MeshReceived{actor,input:raw.input,receiving_sequence,spent:raw.spent,work_units_spent:raw.work_units_spent,accepted})},
+            5=>{let actor=ActorId::pack_decode(bytes,pos).await?;let raw=semio_framework_actor::OriginalActorGuestReturn::pack_decode(bytes,pos).await?;let receiving_sequence=semio_framework_actor::pack::read_u64(bytes,pos,"RangeReceived::sequence").await?;let accepted=semio_framework_actor::pack::read_bool(bytes,pos,"RangeReceived::accepted").await?;Ok(Self::RangeReceived{actor,input:raw.input,receiving_sequence,spent:raw.spent,work_units_spent:raw.work_units_spent,accepted})},
             other => Err(semio_framework_actor::pack::PackError::InvalidTag { what: "ShardFrame", tag: other, offset: *pos }),
         }
     }
@@ -114,7 +119,14 @@ impl IssuedShardTurn{
  /// 🎟️ Issues the whole held source authority of `input` as the shard policy, work fuel and deadline.
  pub fn whole(budget:semio_framework_actor::Budget,input:semio_framework_actor::RetainedTurnInput,envelopes:usize)->Result<Self,semio_framework_value::ValueError>{Self::new(budget,input,input.grant,input.work.fuel,input.work.absolute_deadline_us,envelopes)}
  pub fn envelope_recipient(&mut self,index:usize)->Result<IssuedShardRetainedRecipient<'_>,semio_framework_value::ValueError>{Ok(IssuedShardRetainedRecipient{original:self.original.envelope_recipient(index)?})}
- fn resume_envelope_recipient(&mut self,index:usize)->Result<IssuedShardRetainedRecipient<'_>,semio_framework_value::ValueError>{Ok(IssuedShardRetainedRecipient{original:self.original.resume_envelope_recipient(index)?})}
+ pub(super) fn resume_envelope_recipient(&mut self,index:usize)->Result<IssuedShardRetainedRecipient<'_>,semio_framework_value::ValueError>{Ok(IssuedShardRetainedRecipient{original:self.original.resume_envelope_recipient(index)?})}
+ /// 🧾️ Settles the original event, reusing an already issued recipient checkout.
+ pub(super) fn settle_original_event(&mut self, receipt: semio_framework_actor::RetainedTurnReceipt) -> Result<(), semio_framework_value::ValueError> {
+  let issued = match self.original.issued_envelope(0) { Some(issued) => issued, None => self.original.issue_envelope(0)? };
+  receipt.validate_for(issued)?;
+  if self.original.settle_envelope(0, receipt)? != Some(receipt) { return Err(Self::refusal("one original Event requires one complete batch return")); }
+  Ok(())
+ }
  pub fn refusal(message:&'static str)->semio_framework_value::ValueError{semio_framework_actor::IssuedRetainedBatch::refusal(message)}
 }
 

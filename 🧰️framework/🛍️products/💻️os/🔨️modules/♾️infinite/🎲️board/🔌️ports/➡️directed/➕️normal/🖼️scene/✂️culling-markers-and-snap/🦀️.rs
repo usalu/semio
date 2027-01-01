@@ -15,10 +15,14 @@ pub fn indirect_handle_world_bounds_cull(scene: &BoardSceneState, style: &BoardS
 }
 
 pub fn edge_world_bounds_for_cull(scene: &BoardSceneState, style: &BoardStyleState, e: &EdgeData) -> Option<WorldBox> {
-    let c = board_edge_curve(scene, style, e)?;
-    let axis = cubic_bezier_axis_bounds(c);
+    let c = BoardEdgeRoutes::new(scene).curve(scene, style, e)?;
+    Some(edge_curve_world_bounds(scene, c))
+}
+
+pub fn edge_curve_world_bounds(scene: &BoardSceneState, curve: CubicBez) -> WorldBox {
+    let axis = cubic_bezier_axis_bounds(curve);
     let half_w_world = scene.camera.zoom.max(0.75) / scene.camera.zoom.max(1e-9);
-    Some(inflate_world_box(axis, half_w_world + scene.drawable_cull_pad_world()))
+    inflate_world_box(axis, half_w_world + scene.drawable_cull_pad_world())
 }
 
 pub fn append_handle_marker(
@@ -255,17 +259,10 @@ pub fn nearest_link_snap_handle_world(scene: &BoardSceneState, style: &BoardStyl
     if !scene.handle_selectable(source_handle_id) {
         return None;
     }
-    let source_node_id = source_handle.node_id.as_str();
     let p_scr = scene.world_to_screen(world);
     let mut best: Option<(f64, String)> = None;
     for (id, h) in &scene.handles {
-        if id == source_handle_id || !scene.handle_selectable(id.as_str()) {
-            continue;
-        }
-        if scene.handle_has_incident_edge(id.as_str()) {
-            continue;
-        }
-        if h.node_id == source_node_id {
+        if !scene.handle_selectable(id) || !scene.link_pair_available(source_handle, h) {
             continue;
         }
         if !handles_link_compatible_for_drag(scene, style, source_handle, h) {
@@ -288,10 +285,7 @@ pub fn planned_link_edge_id(scene: &BoardSceneState, style: &BoardStyleState, so
     }
     let source = scene.handles.get(source_handle_id)?;
     let target = scene.handles.get(target_handle_id)?;
-    if source.node_id == target.node_id || !handles_link_compatible_for_drag(scene, style, source, target) || scene.handle_has_incident_edge(source_handle_id) || scene.handle_has_incident_edge(target_handle_id) {
-        return None;
-    }
-    if scene.edges.values().any(|edge| edge.source == source_handle_id && edge.target == target_handle_id) {
+    if !scene.link_pair_available(source, target) || !handles_link_compatible_for_drag(scene, style, source, target) {
         return None;
     }
     let mut serial = scene.edges.len().saturating_add(1);

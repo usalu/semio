@@ -7,9 +7,10 @@ use semio_framework_pack_json::{parse, JsonMemberPolicy, Value};
 use semio_framework_replication_mutation::{address_text, parse_byte_file_url, ByteReference, ByteTreeWriter};
 use super::{native_byte_staging::{stage_validated_model, stage_validated_owned_stream, stage_validated_stream}, native_stored_zip::GlbFrame};
 
-const MAX_ARCHIVE: usize = 3 * 1024 * 1024;
-const MAX_MANIFEST: usize = 256 * 1024;
-const MAX_MEMBERS: usize = 32;
+use semio_framework_deflate::zip_archive::bundle::portable_catalog::{BUFFERED_ARCHIVE_BYTES, STREAMED_ARCHIVE_BYTES, MESH_BYTES, MESH_COUNT, manifest_limit};
+
+const MAX_ARCHIVE: usize = BUFFERED_ARCHIVE_BYTES;
+const MAX_MEMBERS: usize = MESH_COUNT;
 const CHUNK: usize = 65_536;
 
 /// 📦️ Original catalog text and the byte roots staged for its exact mesh ordinals.
@@ -62,9 +63,10 @@ fn read_at<R: Read + Seek>(reader: &mut R, source_len: usize, at: usize, bytes: 
     Ok(())
 }
 
-fn validate<R: Read + Seek>(reader: &mut R, source_len: usize, schema: &str, cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64)) -> Result<Validated, String> {
+fn validate<R: Read + Seek>(reader: &mut R, source_len: usize, schema: &str, archive_limit: usize, cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64)) -> Result<Validated, String> {
     if cancelled() { return Err("portable-catalog.cancelled".into()); }
-    if !(22..=MAX_ARCHIVE).contains(&source_len) { return Err(invalid()); }
+    if !(22..=archive_limit).contains(&source_len) { return Err(invalid()); }
+    let max_manifest = manifest_limit(schema).ok_or_else(invalid)?;
     let last = source_len - 22;
     let admits_end = |bytes: &[u8], at: usize, offset: usize| {
         let count = u16_at(bytes, at + 10)? as usize;
@@ -109,13 +111,13 @@ fn validate<R: Read + Seek>(reader: &mut R, source_len: usize, schema: &str, can
         let mut name = vec![0; name_len]; read_at(reader, source_len, at + 46, &mut name, cancelled)?;
         let name = std::str::from_utf8(&name).map_err(|_| invalid())?;
         let ordinal = if index == 0 {
-            if name != "catalog.json" || size as usize > MAX_MANIFEST { return Err(invalid()); }
+            if name != "catalog.json" || size as usize > max_manifest { return Err(invalid()); }
             None
         } else {
             let ordinal = slot(name).ok_or_else(invalid)?;
-            if previous.is_some_and(|value| ordinal <= value) || size == 0 { return Err(invalid()); }
+            if previous.is_some_and(|value| ordinal <= value) || size == 0 || size as usize > MESH_BYTES { return Err(invalid()); }
             previous = Some(ordinal);
-            asset_total = asset_total.checked_add(u64::from(size)).filter(|value| *value <= MAX_ARCHIVE as u64).ok_or_else(invalid)?;
+            asset_total = asset_total.checked_add(u64::from(size)).filter(|value| *value <= archive_limit as u64).ok_or_else(invalid)?;
             Some(ordinal)
         };
         let mut own = [0; 30]; read_at(reader, source_len, local, &mut own, cancelled)?;
@@ -229,7 +231,7 @@ pub fn inspect_native_catalog(
     stage: &mut dyn FnMut(&[u8], u64, &dyn Fn() -> bool, &mut dyn FnMut(u64, u64)) -> Result<String, String>,
 ) -> Result<NativePortableCatalog, String> {
     let length = bytes.len();
-    let validated = validate(&mut std::io::Cursor::new(bytes), length, schema, cancelled, progress)?;
+    let validated = validate(&mut std::io::Cursor::new(bytes), length, schema, MAX_ARCHIVE, cancelled, progress)?;
     let mut completed = 0u64;
     let mut assets = BTreeMap::new();
     for member in validated.members {
@@ -250,7 +252,13 @@ pub fn inspect_native_catalog_reader<R: Read + Seek>(
     reader: &mut R, length: usize, schema: &str, cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64),
     stage: &mut CatalogStage<'_>,
 ) -> Result<NativePortableCatalog, String> {
-    let validated = validate(reader, length, schema, cancelled, progress)?;
+    inspect_native_catalog_reader_with_limit(reader, length, schema, MAX_ARCHIVE, cancelled, progress, stage)
+}
+
+fn inspect_native_catalog_reader_with_limit<R: Read + Seek>(
+    reader: &mut R, length: usize, schema: &str, archive_limit: usize, cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64), stage: &mut CatalogStage<'_>,
+) -> Result<NativePortableCatalog, String> {
+    let validated = validate(reader, length, schema, archive_limit, cancelled, progress)?;
     let mut completed = 0u64;
     let mut assets = BTreeMap::new();
     for member in validated.members {
@@ -258,7 +266,7 @@ pub fn inspect_native_catalog_reader<R: Read + Seek>(
         reader.seek(SeekFrom::Start(member.range.start as u64)).map_err(|_| invalid())?;
         let size = member.range.len() as u64;
         let mut span = (&mut *reader).take(size);
-        let url = stage(&mut span, size, MAX_ARCHIVE as u64, cancelled, &mut |done, _| { let value = length as u64 + completed + done.min(size); if value < validated.total_work { progress(value, validated.total_work); } })?;
+        let url = stage(&mut span, size, MESH_BYTES as u64, cancelled, &mut |done, _| { let value = length as u64 + completed + done.min(size); if value < validated.total_work { progress(value, validated.total_work); } })?;
         if span.limit() != 0 || checked_url(&url, size)? != member.reference { return Err("portable-catalog.changed".into()); }
         completed += size;
         assets.insert(member.ordinal, url);
@@ -286,7 +294,7 @@ pub fn stage_native_catalog_path(
 pub fn stage_native_catalog_file(
     file: &mut std::fs::File, maximum: u32, schema: &str, cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64),
 ) -> Result<NativePortableCatalog, &'static str> {
-    stage_native_catalog_file_with(file, maximum, schema, cancelled, progress, &mut stage_validated_stream)
+    stage_native_catalog_file_with(file, maximum, schema, MAX_ARCHIVE, cancelled, progress, &mut stage_validated_stream)
 }
 
 /// 📦️ Stages one validated file into its own source, releasing partial bytes on any refusal.
@@ -295,7 +303,7 @@ pub fn stage_native_catalog_owned_file(
     cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64),
 ) -> Result<OwnedNativePortableCatalog, &'static str> {
     let mut source = None;
-    let catalog = stage_native_catalog_file_with(file, maximum, schema, cancelled, progress, &mut |reader, size, maximum, cancelled, progress| {
+    let catalog = stage_native_catalog_file_with(file, maximum, schema, STREAMED_ARCHIVE_BYTES, cancelled, progress, &mut |reader, size, maximum, cancelled, progress| {
         if source.is_none() {
             source = Some(OwnedBlobSource::create(staging_parent).map_err(|error| error.to_string())?);
         }
@@ -308,18 +316,18 @@ pub fn stage_native_catalog_owned_file(
 }
 
 fn stage_native_catalog_file_with(
-    file: &mut std::fs::File, maximum: u32, schema: &str, cancelled: &dyn Fn() -> bool,
+    file: &mut std::fs::File, maximum: u32, schema: &str, archive_limit: usize, cancelled: &dyn Fn() -> bool,
     progress: &mut dyn FnMut(u64, u64), stage: &mut CatalogStage<'_>,
 ) -> Result<NativePortableCatalog, &'static str> {
     if cancelled() { return Err("import-cancelled"); }
     let before = file.metadata().map_err(|_| "import-failed")?;
     if !before.is_file() { return Err("import-failed"); }
     let length = before.len();
-    if length > u64::from(maximum).min(MAX_ARCHIVE as u64) { return Err("import-size-limit"); }
+    if length > u64::from(maximum).min(archive_limit as u64) { return Err("import-size-limit"); }
     let size = usize::try_from(length).map_err(|_| "import-size-limit")?;
     let modified = before.modified().ok();
     let mut total_work = 0;
-    let result = inspect_native_catalog_reader(file, size, schema, cancelled, &mut |done, total| {
+    let result = inspect_native_catalog_reader_with_limit(file, size, schema, archive_limit, cancelled, &mut |done, total| {
         total_work = total;
         if done < total { progress(done, total); }
     }, stage).map_err(|_| if cancelled() { "import-cancelled" } else { "import-failed" })?;
@@ -379,8 +387,52 @@ mod tests {
         assert_eq!(fs::read_dir(&staging).unwrap().count(), 0);
     }
 
-    fn glb() -> Vec<u8> {
-        let size = 1_440_388u32;
+    #[test]
+    fn five_dimensional_manifest_limit_is_checked_before_staging() {
+        let prefix = r#"{"schema":"block5d.catalog.geometry.v2","representations":[null,{"url":"semio-catalog:meshes/1.glb"}],"padding":""#;
+        let suffix = r#""}"#;
+        let manifest = format!("{}{}{}", prefix, "x".repeat(manifest_limit("block5d.catalog.geometry.v2").unwrap()), suffix);
+        let bytes = archive(true, &manifest, &glb());
+        let mut reader = std::io::Cursor::new(&bytes);
+        assert!(inspect_native_catalog_reader(&mut reader, bytes.len(), "block5d.catalog.geometry.v2", &|| false, &mut |_, _| {}, &mut |_, _, _, _, _| panic!("oversized manifest staged")).is_err());
+    }
+
+    #[test]
+    fn owned_file_admits_above_buffered_cap_and_retires_its_source() {
+        use semio_framework_blob_folder::BlobRead;
+        use semio_framework_replication_mutation::ByteTreeReader;
+        use std::{fs, time::{SystemTime, UNIX_EPOCH}};
+        let law: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️catalog-cap.json")).unwrap();
+        let id = (std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos());
+        let root = std::env::temp_dir().join(format!("semio-catalog-cap-{}-{:x}", id.0, id.1));
+        fs::create_dir(&root).unwrap();
+        struct Clean(std::path::PathBuf);
+        impl Drop for Clean { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
+        let _cleanup = Clean(root.clone());
+        let staging = root.join("private");
+        let mesh = glb_sized(law["meshBytes"].as_u64().unwrap() as u32);
+        let manifest = r#"{"schema":"manifest","objectKinds":[{"representations":[{"url":""},{"url":"semio-catalog:meshes/1.glb"}]}]}"#;
+        let package = archive(true, manifest, &mesh);
+        assert!(package.len() > BUFFERED_ARCHIVE_BYTES);
+        let path = root.join("catalog.zip"); fs::write(&path, package).unwrap();
+        let mut file = fs::File::open(path).unwrap();
+        let maximum = law["streamedBytes"].as_u64().unwrap() as u32;
+        assert_eq!(stage_native_catalog_file(&mut file, maximum, "manifest", &|| false, &mut |_, _| {}).err(), Some("import-size-limit"));
+        let result = stage_native_catalog_owned_file(&mut file, &staging, maximum, "manifest", &|| false, &mut |_, _| {}).unwrap();
+        let reference = parse_byte_file_url(&result.catalog.assets[&1]).unwrap();
+        let mut read = ByteTreeReader::new(&reference).unwrap();
+        while let Some(link) = read.next() {
+            let BlobRead::Present(bytes) = result.attachments.source.read(&link.hash).unwrap() else { panic!("catalog span missing") };
+            read.accept(&bytes).unwrap();
+        }
+        assert_eq!(read.into_bytes().unwrap(), mesh);
+        drop(result);
+        assert_eq!(fs::read_dir(staging).unwrap().count(), 0);
+    }
+
+    fn glb() -> Vec<u8> { glb_sized(1_440_388) }
+
+    fn glb_sized(size: u32) -> Vec<u8> {
         let mut bytes = Vec::from(&b"glTF"[..]);
         bytes.extend_from_slice(&2u32.to_le_bytes());
         bytes.extend_from_slice(&size.to_le_bytes());

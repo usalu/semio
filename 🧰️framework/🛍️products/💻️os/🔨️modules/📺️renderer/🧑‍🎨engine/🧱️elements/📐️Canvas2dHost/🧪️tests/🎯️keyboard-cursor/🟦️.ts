@@ -27,7 +27,8 @@ import { createMemoryStoragePort } from "@semio-tech/framework";
 import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
 import metadata from "../🧫️fixtures/🎯️keyboard-cursor/meta.json" with { type: "json" };
 import windows from "../🧫️fixtures/🎯️keyboard-cursor/windows.json" with { type: "json" };
-import { canvasGestureFlagsV1, canvasFitKeyScopeV1, canvasSpaceHeldV1, trackCanvasSpaceV1 } from "../../🧭️navigation/🟦️.ts";
+import { canvasGestureFlagsV1, canvasFitKeyScopeV1, canvasFitShortcutPolicyV1, canvasSpaceHeldV1, trackCanvasSpaceV1 } from "../../🧭️navigation/🟦️.ts";
+import fitShortcuts from "../🧫️fixtures/fit-shortcuts.json" with { type: "json" };
 
 const size = fixture.size as unknown as readonly [number, number];
 
@@ -375,6 +376,20 @@ describe("the keyboard cursor bound to a surface", () => {
 });
 
 describe("canvas keyboard ownership", () => {
+  it.each(fitShortcuts)("leaves managed fit keys to the app ($name)", row => {
+    const host = document.createElement("div");
+    const canvas = document.createElement("canvas");
+    host.append(canvas);
+    document.body.append(host);
+    try {
+      const policy = canvasFitShortcutPolicyV1(new Map(Object.entries(row.declared)), new Map(Object.entries(row.effective)), "Linux");
+      for (const [code, scope] of [["Digit1", "all"], ["Digit2", "selection"]] as const) {
+        const event = new KeyboardEvent("keydown", { key: "!", code, shiftKey: true, bubbles: true });
+        canvas.dispatchEvent(event);
+        expect(canvasFitKeyScopeV1(event, host, policy)).toBe(row.expected[scope].managed ? null : scope);
+      }
+    } finally { host.remove(); }
+  });
   it.each(windows)("keeps pan and fit in the addressed canvas ($target, $active)", row => {
     const root = document.createElement("div");
     document.body.append(root);

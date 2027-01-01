@@ -37,11 +37,38 @@ pub const SUMMARY_OBJECTS: usize = 8;
 
 /// 🧾️ The notices as one line in the reader's language, the first [`SUMMARY_OBJECTS`] spelled out with their reasons and the rest counted.
 pub fn summary(notices: &[Notice], german: bool) -> String {
-    let mut line = notices.iter().take(SUMMARY_OBJECTS).map(|notice| self::line(notice, german)).collect::<Vec<_>>().join("; ");
-    if notices.len() > SUMMARY_OBJECTS {
-        line.push_str(&format!("; +{}", notices.len() - SUMMARY_OBJECTS));
+    summary_in_order(notices.iter(), notices.len(), german, usize::MAX)
+}
+
+/// 📑️ Renders the ordered prefix without allocating beyond the receipt's UTF-8 byte limit.
+pub fn summary_in_order<'a>(notices: impl Iterator<Item = &'a Notice>, total: usize, german: bool, maximum_bytes: usize) -> String {
+    let mut summary = String::with_capacity(maximum_bytes.min(256));
+    for (index, notice) in notices.take(SUMMARY_OBJECTS).enumerate() {
+        let (kind, name) = object_of(notice);
+        let reason = if german { &notice.text.de } else { &notice.text.en };
+        let separator = if index == 0 { "" } else { "; " };
+        for part in [separator, kind, " \"", name, "\": ", reason] {
+            if !push_prefix(&mut summary, part, maximum_bytes) {
+                return summary;
+            }
+        }
+        if summary.len() == maximum_bytes {
+            break;
+        }
     }
-    line
+    if total > SUMMARY_OBJECTS {
+        push_prefix(&mut summary, &format!("; +{}", total - SUMMARY_OBJECTS), maximum_bytes);
+    }
+    summary
+}
+
+fn push_prefix(output: &mut String, text: &str, maximum_bytes: usize) -> bool {
+    let mut end = text.len().min(maximum_bytes - output.len());
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    output.push_str(&text[..end]);
+    end == text.len()
 }
 
 /// ⚠️ Every notice as a warning of an exchange hop, under its own code.

@@ -1,0 +1,122 @@
+### g1-m17
+06:04:45 9279eeddd465 lines not in the file of now: 0 of 182 by g1-m10 ifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🧪️tests/🦀️.rs
+06:05:51 904be06c7141 lines not in the file of now: 3 of 485 by g1-m10 aw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs
+         entries.iter().filter(|entry|entry.0==*key).filter_map(|entry|match&entry.2{Decoded::Flat(image)=>Some(Arc::clone(image)),Decoded::Pages(_)=>None}).mi
+         ///🗃️Thesmallestpixelsdecodedforthiscontent,whateversidetheywereaskedfor.
+         pubfncached_any(key:&[u8;32])->Option<Arc<RasterImage>>{
+06:18:18 136c2f26f338 lines not in the file of now: 17 of 742 by g1-m21 🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx
+         return{model,brepAnchors,exactGlb:ICON_RENDER_EXACT_GLB.get(original),hasBrep:!!brep?.nativeSource||!!brepAnchors?.some(({payload})=>payload.version==
+         asyncfunctionreadBrepAssembly(gltf:GLTF,root:THREE.Group,parts:NonNullable<ReturnType<typeofglbBrepAssembly>>,signal:AbortSignal):Promise<IconBrep>{
+         if(bytes.byteLength<=MAX_EXACT_WORKER_GLB_BYTES&&brep?.anchors.some(({path,payload})=>path===undefined&&(payload.box||payload.cylinder))){
+06:27:13 19dabc459f07 lines not in the file of now: 1 of 503 by g1-m10 aw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs
+         let(width,height,pixels)=crate::thumbnail::thumbnail(width,height,crate::thumbnail::THUMBNAIL_EDGE,|index|shown.sample(index).unwrap_or([0;4]))?;
+06:27:08 c8e612153ff5 lines not in the file of now: 4 of 67 by g1-m16 🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts
+         if(page!==undefined&&driver.preview&&signal!==undefined&&!signal.aborted&&driver.current()&&owned()){
+         constaccepted=awaitdriver.preview(page,signal);
+         if(accepted)previewProgress?.(end,page.extent);
+06:32:05 c67ae72f298c lines not in the file of now: 23 of 530 by g1-m10 ut/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️interchange/🧪️tests/🦀️.rs
+         doc.links.push(semio_s_artifact_layout_layout_model::ImageLink{id:"photo".into(),path:"photo.jpg".into(),hash:String::new(),width:10,height:10,dpi:72,
+         page.frames.push(Frame::Image{id:"picture".into(),layer_id:page.layer_ids[0].clone(),bounds:LayoutBounds{x:0.0,y:0.0,width:10.0,height:10.0,rotation:0
+         assert_eq!(import_document("idml",&encode_zip(&archive).unwrap(),"Bounds",&mut|_|true).unwrap_err(),"layout.idml.graphic-bounds","{edge}={value}");
+06:33:20 0c1fa6612ff8 lines not in the file of now: 16 of 742 by g1-m21 🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx
+         return{model,brepAnchors,exactGlb:ICON_RENDER_EXACT_GLB.get(original),hasBrep:!!brep?.nativeSource||!!brepAnchors?.some(({payload})=>payload.version==
+         asyncfunctionreadBrepAssembly(gltf:GLTF,root:THREE.Group,parts:NonNullable<ReturnType<typeofglbBrepAssembly>>,signal:AbortSignal):Promise<IconBrep>{
+         import{reactHostPort,flowHostPort,typeReactHostPort,typeFlowHostPort,setReactHostPort,setFlowHostPort}from"@semio-tech/ui/elements/Ports";
+06:35:17 a2a05e9859bc lines not in the file of now: 1 of 314 by g1-m18 k/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
+         if(child===null||documentCatchingUpV1({bound:this.session.documentBinding!==null,backboneReady:this.session.documentBackboneReady,bootstrap:this.sessi
+06:44:02 4cb34f356949 lines not in the file of now: 1 of 133 by g1-m21 🧰️framework/📦️packages/🦀️rust/🦀️.rs
+         pubusesemio_framework_manifest_actions::{command_host_ingress_available,HostIngress,HostIngressAvailability,ActionDefinition,ActionKind,ActionSemantic
+06:44:02 2080dd15accd lines not in the file of now: 1 of 741 by g1-m21 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/🦀️.rs
+         ||matches!(action,semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID|semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID|semio_framework::EXPORT_MEDI
+06:52:56 38c58e91657d lines not in the file of now: 14 of 742 by g1-m21 🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx
+         return{model,brepAnchors,exactGlb:ICON_RENDER_EXACT_GLB.get(original),hasBrep:!!brep?.nativeSource||!!brepAnchors?.some(({payload})=>payload.version==
+         asyncfunctionreadBrepAssembly(gltf:GLTF,root:THREE.Group,parts:NonNullable<ReturnType<typeofglbBrepAssembly>>,signal:AbortSignal):Promise<IconBrep>{
+         import{reactHostPort,flowHostPort,typeReactHostPort,typeFlowHostPort,setReactHostPort,setFlowHostPort}from"@semio-tech/ui/elements/Ports";
+06:54:19 df9db663396f lines not in the file of now: 7 of 64 by g1-m15 ine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/📖️bounded-blob.ts
+         onAbort=()=>reject(signal.reason??newDOMException("Theoperationwasaborted","AbortError"));
+         exportconstreadBlobSliceV1=(blob:Blob,signal:AbortSignal):Promise<ArrayBuffer>=>{
+         if(onAbort!==undefined)signal.removeEventListener("abort",onAbort);
+06:56:37 a7b433547b7d lines not in the file of now: 0 of 84 by g1-server ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+06:57:02 717dd025bece lines not in the file of now: 5 of 753 by g1-m21 🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx
+         return{model,brepAnchors,exactGlb:ICON_RENDER_EXACT_GLB.get(original),hasBrep:!!brep?.nativeSource||!!brepAnchors?.some(({payload})=>payload.version==
+         import{reactHostPort,flowHostPort,typeReactHostPort,typeFlowHostPort,setReactHostPort,setFlowHostPort}from"@semio-tech/ui/elements/Ports";
+         consttemplates=awaitprepareCutModels(place(),newSlices(signal),progress,exactSolidWorkerFactory&&renderExactCut);
+06:58:08 TOO LARGE OR REFUSED 3016084 by g1-m01 🌎️hub/Cargo.lock
+07:02:20 d66d64869ece lines not in the file of now: 0 of 254 by g1-server ✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.toml
+07:02:20 d6eb3792272f lines not in the file of now: 0 of 80 by g1-server /🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📦️packages/🦀️rust/Cargo.toml
+07:03:16 63d552eacceb lines not in the file of now: 5 of 755 by g1-m21 🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx
+         return{model,brepAnchors,exactGlb:ICON_RENDER_EXACT_GLB.get(original),hasBrep:!!brep?.nativeSource||!!brepAnchors?.some(({payload})=>payload.version==
+         import{reactHostPort,flowHostPort,typeReactHostPort,typeFlowHostPort,setReactHostPort,setFlowHostPort}from"@semio-tech/ui/elements/Ports";
+         consttemplates=awaitprepareCutModels(place(),newSlices(signal),progress,exactSolidWorkerFactory&&renderExactCut);
+### g1-m20
+05:37:15 220022edd66b lines not in the file of now: 1 of 1505 by g1-m01 Cargo.toml
+         "🌎️hub/🧩️compositions/🀄️wfc",
+06:57:29 9944c6c46e3c lines not in the file of now: 6 of 65 by g1-server c/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml
+         semio-framework-pack-json-output-receiving={path="../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️uniqu
+         semio-framework-job-testing-caller={path="../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️ru
+         semio-framework-job-native-decode={path="../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust"}
+06:57:29 00428a531247 lines not in the file of now: 3 of 106 by g1-server ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.toml
+         "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎨️change-tile-media/📦️packages/🦀️rust",
+         "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️raster/📦️packages/🦀️rust",
+         "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️board/📦️packages/🦀️rust",
+06:57:29 690d29c81b94 lines not in the file of now: 3 of 112 by g1-server ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.toml
+         "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/📦️packages/🦀️rust",
+         "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/📦️packages/🦀️rust",
+         "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📦️packages/🦀️rust",
+06:57:17 ed67c351c38a lines not in the file of now: 4 of 107 by g1-server ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.toml
+         "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️cell-selection/📦️packages/🦀️rust",
+         "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📌️pin-cell/📦️packages/🦀️rust",
+         "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/📦️packages/🦀️rust",
+### g1-m06
+01:58:46 e18bcd05bcc6 lines not in the file of now: 9 of 132 by g1-server 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/⌨️command/🟦️.ts
+         try{if(keyword!=="rollback"&&!verify)sayNativeV1(root,[directory!],policy,shown,notice,stop.signal);result=awaitlandRunV1(root,{mode:keyword==="rollba
+         try{sayNativeV1(root,rest.map(name=>resolve(cwd,name)),policy,shown,notice,stop.signal);batch=awaitlandBatchV1(root,{directories:rest.map(name=>resolv
+         if(signal.aborted)throwrefuseLandV1("cancelled","cancelled");try{line=landNativeNoticeV1(language,landNativeBuiltV1(root,changes.entries.map(entry=>en
+05:56:40 6428fdc05fba lines not in the file of now: 2 of 244 by g1-m21 🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/📦️solid-exchange/tests.rs
+         lettotal=36+payload.len();doc["buffers"][0]["byteLength"]=serde_json::json!(total);doc["bufferViews"][1]["byteLength"]=serde_json::json!(payload.len()
+         ("surfaces",0,"frame",serde_json::json!({"origin":[0,0,0],"x":[1,0,0],"y":[0,1,0],"z":[0,0,1]})),
+06:18:18 31f337914fe2 lines not in the file of now: 1 of 503 by g1-m21 os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔬️unit/🕹️gumball-and-authority-laws/🦀️.rs
+         projection:state.camera.view_projection(&state.session,&state.camera.orbit.to_camera(),render_pick_viewport(&state.session).w,render_pick_viewport(&st
+06:18:17 0dd0d852f0dc lines not in the file of now: 3 of 504 by g1-m21 mework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/⚙️authority-core/🦀️.rs
+         let(origin,direction)=camera.view_projection(session,&camera.orbit.to_camera(),viewport.w,viewport.h).ray(&camera.orbit.to_camera(),x,y);
+         let(origin,direction)=camera.view_projection(session,&camera3d,viewport.w,viewport.h).ray(&camera3d,x,y);
+         Ok(Some(gesture))=>{
+06:25:35 6824d645bf5e lines not in the file of now: 6 of 130 by g1-m07 finite/🎲️board/🔌️ports/➡️directed/➕️normal/🖼️scene/🔗️link-compatibility-and-curves/🦀️.rs
+         returnSome(CubicBez::new(source_pos,source_pos+outward+sideways,source_pos+outward-sideways,source_pos));
+         letspan=24.0_f64.max(effective_handle_radius(scene,style,source_handle)*2.0);
+         letsideways=Vec2::new(-source_out.y,source_out.x)*span;
+06:25:34 edf0cf146103 lines not in the file of now: 1 of 129 by g1-m07 💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🧰️board-session-state/🟦️.ts
+         return{navigationOnly,snapshotRefused,setSnapshotRefused,board2dHostShellScope,boardStatusRef,bootSyncedRef,cameraInteractionActiveRef,cameraSettleTim
+06:24:16 0196d198b02f lines not in the file of now: 4 of 672 by g1-m21 amework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/🕹️gumball-and-brush/🦀️.rs
+         let(origin,direction)=camera_state.view_projection(session_state,&camera,viewport.w,viewport.h).ray(&camera,local_x,local_y);
+         ///publishesitsONEnetdelta,andagesturethatgrabbednothingornevermovedalongitshandlepublishesnothing.
+         ///🏁️Therelease:alivegesturecommitsitsowedtail(theidentitywhenthetailmovednothing),alocalgesture
+06:26:06 e458481f8ba5 lines not in the file of now: 11 of 345 by g1-m07 ted/➕️normal/🧭️host/🧪️tests/🔬️board-host/🎬️icon-clip-gestures-and-placement-naming/🦀️.rs
+         handles:vec![HandleDescriptor{id:"a:h0".into(),node_id:"a".into(),angle:0.0,radius:None,scale:None,selected:None,visible:None,locked:None,style:None,h
+         for(point,expected)in[curve.p0(),curve.p1(),curve.p2(),curve.p3()].into_iter().zip(fixture["controls"].as_array().unwrap()){
+         letcurve=board_edge_curve(&host.scene,&host.style,host.scene.edges.get("loop").unwrap()).unwrap();
+06:34:52 15bc3eb5d2d1 lines not in the file of now: 200 of 550 by g1-m10 oducts/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧩️glb-surface/🟦️.tsx
+         constcoordinates=[...newSet((Array.isArray(child.material)?child.material:[child.material]).flatMap(material=>["map","metalnessMap","roughnessMap","no
+         typeWorldRendererEntryV1={guard:ReturnType<typeofcreateWorldRendererScopeV1>;generation:number;consumers:number;loader?:GLTFLoader;assets:Map<string,S
+         if(!active||!entry.guard.current()||entry.guard.generation()!==generation||!worldGlbRoots.has(url)||!entry.owners.has(url)){discardWorldGltfV1(result)
+06:34:52 69952a93c9ce lines not in the file of now: 22 of 114 by g1-m21 🧪️tests/🧪️typednodefields-preflights-every-capture-before-transfer-under-private-r/🟦️.ts
+         {type:"object",required:["type","label","columns"],additionalProperties:false,properties:{type:{const:"table"},label:{type:"string"},columns:{type:"ar
+         constschema=newAjv().compile({type:"object",required:["type","captureDestinations"],additionalProperties:false,properties:{type:{const:"container"},ca
+         {type:"object",required:["type","cells"],additionalProperties:false,properties:{type:{const:"tableRow"},cells:{type:"array",items:{type:"string"}},cel
+06:36:03 6241fe2c6786 lines not in the file of now: 2 of 407 by g1-m21 🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🔭️view/🟦️.ts
+         consterror=16*Number.EPSILON*(Math.abs(ax)*(Math.abs(by*cw)+Math.abs(cy*bw))+Math.abs(bx)*(Math.abs(ay*cw)+Math.abs(cy*aw))+Math.abs(cx)*(Math.abs(ay*
+         constturn=Math.abs(determinant)<=error?0:determinant;
+06:41:33 d94e1b31e2b0 lines not in the file of now: 15 of 110 by g1-m18 dules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🧪️tests/draft-query.test.ts
+         expect(state.events).toEqual([[{tag:"request",val:{req:(1n<<63n)|1n,params:{origin:{tag:"plugin-instance",val:0},capability:requested.capability,paylo
+         importbyteReferencefrom"../../../../../🔌️plugin/🧵️instance/🪢️members/📥️staging/📦️archive-byte-references/🧪️current-byte-references.json";
+         expect(awaitstate.dispatch.queryDocument(requested,newAbortController().signal)).toBe(JSON.stringify(captureSelection.answer));
+### g1-m03
+05:14:01 93f936a480a5 lines not in the file of now: 0 of 53 by g1-server ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/📦️packages/🦀️rust/Cargo.toml
+05:13:54 3720229bfc41 lines not in the file of now: 0 of 52 by g1-server ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/📦️packages/🦀️rust/Cargo.toml
+05:35:05 d3410ac79a07 lines not in the file of now: 1 of 63 by g1-m01 ine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/📖️bounded-blob.ts
+         /**📖️ReadsoneBlobslicewhole,rejectingwiththesignal'sreasonassoonasitaborts.*/
+05:36:28 f77922ac76ff lines not in the file of now: 10 of 826 by g1-m21 framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+         const{engagementSession,reportShotViewport,dispatchWorldCameraDebounced,terrainPicks,holdTouchPress,activeUtility,altHeldRef,publishWorldPresenceView,
+         onPointerUp={(event)=>{if(selection.interactive!==false&&!(event.button===0&&pointerPressButtonV1(event)!==0)&&!markerDrag.releaseClaim(event.pointerI
+         <GestureBarV1owner={core.gestureOwner}windowId={windowInstanceId}running={selection.engagementGesture===true}cycle={selection.engagementCycle===true}c
+05:53:00 NO FILE THERE NOW by g1-m21 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/panel-tab.test.ts

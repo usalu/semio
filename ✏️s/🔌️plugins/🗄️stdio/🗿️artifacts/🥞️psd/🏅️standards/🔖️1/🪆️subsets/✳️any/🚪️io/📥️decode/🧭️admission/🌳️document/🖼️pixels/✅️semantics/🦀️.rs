@@ -1,5 +1,5 @@
 //! ✅️ Bounded semantic preflight for a faithful editable PSD layer subset.
-use semio_s_artifact_stdio_psd::{PsdColorMode,PsdError,PsdHeader,PsdRect,PsdSourceSpan};
+use semio_s_artifact_stdio_psd::{PsdBlend,PsdColorMode,PsdError,PsdHeader,PsdRect,PsdSourceSpan};
 use semio_s_artifact_stdio_psd_document_plan::PsdDocumentPlan;
 use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetirementDemand,ValueError};
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
@@ -10,9 +10,12 @@ static NEXT_VALIDATION_ID:AtomicUsize=AtomicUsize::new(1);
 /// 🌓️ The supported pixel and group-marker kinds in PSD source order.
 #[derive(Clone,Copy,Debug,PartialEq,Eq,semio_framework_value::RetireOwned)]
 pub enum PsdLayerKind { Pixel,GroupStart,GroupEnd }
-/// 🎨️ Supported editable pixel blend modes.
-#[derive(Clone,Copy,Debug,PartialEq,Eq,semio_framework_value::RetireOwned)]
-pub enum PsdPixelBlend { Normal,Multiply,Screen }
+fn editable_pixel_blend(blend: PsdBlend) -> bool {
+    use PsdBlend::*;
+    matches!(blend, Normal | Multiply | Screen | Overlay | Darken | Lighten | ColorDodge | ColorBurn |
+        HardLight | SoftLight | Difference | Exclusion | Hue | Saturation | Color | Luminosity)
+}
+
 /// 🗣️ The encoding of an original source-backed layer name.
 #[derive(Clone,Copy,Debug,PartialEq,Eq,semio_framework_value::RetireOwned)]
 pub enum PsdNameEncoding { Ascii,Utf16Be }
@@ -24,7 +27,7 @@ pub struct PsdSemanticName { pub span:PsdSourceSpan,pub encoding:PsdNameEncoding
 pub struct PsdSemanticMask { pub rect:PsdRect,pub default_color:u8,pub disabled:bool }
 /// 🧱️ One validated layer event bound to its original source allocation.
 #[derive(semio_framework_value::RetireOwned)]
-pub struct PsdSemanticLayer { index:usize,kind:PsdLayerKind,rect:PsdRect,name:PsdSemanticName,mask:Option<PsdSemanticMask>,visible:bool,opacity:u8,blend:PsdPixelBlend,validation_id:usize }
+pub struct PsdSemanticLayer { index:usize,kind:PsdLayerKind,rect:PsdRect,name:PsdSemanticName,mask:Option<PsdSemanticMask>,visible:bool,opacity:u8,blend:PsdBlend,validation_id:usize }
 impl PsdSemanticLayer {
     /// 🔢️ Returns the record index in PSD source order.
     pub fn index(&self)->usize { self.index }
@@ -41,7 +44,7 @@ impl PsdSemanticLayer {
     /// 🌫️ Returns the exact source opacity byte.
     pub fn opacity(&self)->u8 { self.opacity }
     /// 🎨️ Returns the validated pixel blend.
-    pub fn blend(&self)->PsdPixelBlend { self.blend }
+    pub fn blend(&self)->PsdBlend { self.blend }
     pub(super) fn belongs_to(&self,id:usize)->bool { self.validation_id==id }
 }
 /// 🔐️ A primary plan whose complete supported semantic stream passed validation.
@@ -113,7 +116,8 @@ impl PsdSemanticCursor {
             3 => { if self.ascii_at==self.name.span.end { self.phase=4; }else { let byte=self.plan.as_ref().unwrap().source_bytes()[self.ascii_at];if !byte.is_ascii()||byte==0 { return Err(PsdError::Malformed("unsupported legacy layer name")) }self.ascii_at+=1; } },
             4 => { let plan=self.plan.as_ref().unwrap();let layer=plan.layer(self.layer).ok_or(PsdError::Malformed("layer plan"))?;if self.entry<layer.channels_end { let channel=plan.channel(self.entry).ok_or(PsdError::Malformed("channel plan"))?;let slot=match channel.id { 0..=2=>channel.id as usize,-1=>3,-2=>4,_=>return Err(PsdError::Malformed("unsupported layer channel")) };if self.seen[slot] { return Err(PsdError::Malformed("duplicate layer channel")) }if self.section!=0 && (slot==4 || !plan.source_bytes().get(channel.span.start..channel.span.end).is_some_and(empty_group_channel)) { return Err(PsdError::Malformed("unsupported group channel")) }self.seen[slot]=true;self.entry+=1; }else {
                 let kind=match self.section { 0=>PsdLayerKind::Pixel,1|2=>PsdLayerKind::GroupStart,3=>PsdLayerKind::GroupEnd,_=>return Err(PsdError::Malformed("layer divider")) };
-                let blend=match (kind,layer.record.blend_key) { (_,key) if key==*b"norm"=>PsdPixelBlend::Normal,(PsdLayerKind::Pixel,key) if key==*b"mul "=>PsdPixelBlend::Multiply,(PsdLayerKind::Pixel,key) if key==*b"scrn"=>PsdPixelBlend::Screen,_=>return Err(PsdError::Malformed("unsupported layer appearance")) };
+                let blend = PsdBlend::from_key(layer.record.blend_key);
+                if blend != PsdBlend::Normal && (kind != PsdLayerKind::Pixel || !editable_pixel_blend(blend)) { return Err(PsdError::Malformed("unsupported layer appearance")); }
                 if kind==PsdLayerKind::Pixel { validate_rect(layer.record.rect,plan.header().version.maximum_dimension(),true)?;if self.seen[..3].iter().any(|seen|!*seen)||self.seen[4]!=self.mask.is_some() { return Err(PsdError::Malformed("unsupported pixel channels or mask")) } }
                 else { validate_rect(layer.record.rect,plan.header().version.maximum_dimension(),false)?;if self.mask.is_some()||layer.record.rect.width()!=0||layer.record.rect.height()!=0||kind==PsdLayerKind::GroupEnd&&layer.record.opacity!=255 { return Err(PsdError::Malformed("unsupported group payload")) }if kind==PsdLayerKind::GroupEnd { self.depth=self.depth.checked_add(1).ok_or(PsdError::Malformed("group depth"))?;if self.depth>self.maximum_depth { return Err(PsdError::Limit { what:"group depth",requested:self.depth as u64,limit:self.maximum_depth as u64 }) } }else { self.depth=self.depth.checked_sub(1).ok_or(PsdError::Malformed("unbalanced layer group"))?; } }
                 self.pending=Some(PsdSemanticLayer { index:self.layer,kind,rect:layer.record.rect,name:self.name,mask:self.mask,visible:layer.record.flags & 2 == 0,opacity:layer.record.opacity,blend,validation_id:self.validation_id });self.phase=5; } },

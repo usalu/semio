@@ -384,10 +384,12 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
           const terminalOutput = takeTypedOperationTerminalOutputV1(instanceId);
           const leftover = pendingCompletionEffects.get(instanceId) ?? [];
           pendingCompletionEffects.delete(instanceId);
-          const download = requireActorId ? typedOperationRoutersByActor.get(requireActorId(instanceId))?.takeDownload(instanceId, completion.operation) : undefined;
+          const router = requireActorId ? typedOperationRoutersByActor.get(requireActorId(instanceId)) : undefined;
+          const download = router?.takeDownload(instanceId, completion.operation);
           const published: PluginOperationCompletion = {
             instanceId,
             operation: completion.operation,
+            ...(router?.takeArtifactPublication(instanceId, completion.operation) ? { artifactPublished: true } : {}),
             revision: completion.revision,
             uiScope: completion.uiScope as InvocationResponse["uiScope"],
             historyPatch: completion.historyPatch as HistoryPatch | undefined,

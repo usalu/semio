@@ -1,0 +1,56 @@
+[
+  {
+    "name": "positive response before pool projection",
+    "disposition": "accepted",
+    "shardApplied": true,
+    "projected": false,
+    "retirementPosted": true,
+    "sourceMatches": true,
+    "release": false
+  },
+  {
+    "name": "positive response behind exact projection",
+    "disposition": "accepted",
+    "shardApplied": true,
+    "projected": true,
+    "retirementPosted": true,
+    "sourceMatches": true,
+    "release": true
+  },
+  {
+    "name": "negative response without host request publication",
+    "disposition": "refused",
+    "shardApplied": true,
+    "projected": false,
+    "retirementPosted": true,
+    "sourceMatches": true,
+    "release": true
+  },
+  {
+    "name": "negative response awaits posted retirement permit",
+    "disposition": "refused",
+    "shardApplied": true,
+    "projected": false,
+    "retirementPosted": false,
+    "sourceMatches": true,
+    "release": false
+  },
+  {
+    "name": "host Source changed",
+    "disposition": "accepted",
+    "shardApplied": true,
+    "projected": true,
+    "retirementPosted": true,
+    "sourceMatches": false,
+    "release": false
+  },
+  {
+    "name": "original shard receipt failed",
+    "disposition": "refused",
+    "shardApplied": false,
+    "projected": false,
+    "retirementPosted": true,
+    "sourceMatches": true,
+    "release": false
+  }
+]

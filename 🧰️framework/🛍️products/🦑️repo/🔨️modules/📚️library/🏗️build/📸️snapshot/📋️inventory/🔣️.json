@@ -10,7 +10,7 @@
       "type":"object","additionalProperties":false,
       "required":["version","root","roots","rustRoots","rootInputs","excludedSegments","heavyMembers"],
       "properties":{
-        "version":{"const":2},
+        "version":{"const":3,"description":"Requires the source roster that excludes traversed replica staging files."},
         "root":{"type":"string","minLength":1,"maxLength":32767},
         "roots":{"$ref":"#/definitions/Paths"},
         "rustRoots":{"$ref":"#/definitions/Paths"},

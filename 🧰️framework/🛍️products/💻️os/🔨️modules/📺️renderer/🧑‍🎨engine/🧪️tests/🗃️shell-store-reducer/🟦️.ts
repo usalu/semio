@@ -202,21 +202,22 @@ describe("shell store reducer", () => {
     expect(nextStep.overlays.introductionCompletedInteractions).toEqual([]);
   });
 
-  it("opens, replaces, and closes a dialog via SET_DIALOG without touching unrelated slices", () => {
+  it("opens and restores nested dialogs without touching unrelated slices", () => {
     const state = baseState();
-    expect(state.overlays.dialog).toBeNull();
+    expect(state.overlays.dialogs).toEqual([]);
     const first = { openingId: 1, dialogId: "addObject", origin: dialogOriginFixture.owner, seedArgs: { objectKind: "Object" } };
-    const opened = shellReducer(state, { type: "SET_DIALOG", value: first });
-    expect(opened.overlays.dialog).toEqual(first);
+    const opened = shellReducer(state, { type: "OPEN_DIALOG", value: first });
+    expect(opened.overlays.dialogs).toEqual([first]);
     expect(opened.layout).toBe(state.layout);
     expect(opened.pluginRuntime).toBe(state.pluginRuntime);
     const second = { openingId: 2, dialogId: "confirmDelete", origin: dialogOriginFixture.owner };
-    const replaced = shellReducer(opened, { type: "SET_DIALOG", value: second });
-    expect(replaced.overlays.dialog).toEqual(second);
+    const replaced = shellReducer(opened, { type: "OPEN_DIALOG", value: second });
+    expect(replaced.overlays.dialogs).toEqual([first, second]);
     const staleClose = shellReducer(replaced, { type: "CLOSE_DIALOG", openingId: first.openingId });
     expect(staleClose.overlays).toBe(replaced.overlays);
     const closed = shellReducer(staleClose, { type: "CLOSE_DIALOG", openingId: second.openingId });
-    expect(closed.overlays.dialog).toBeNull();
+    expect(closed.overlays.dialogs).toEqual([first]);
+    expect(shellReducer(closed, { type: "CLOSE_DIALOG", openingId: first.openingId }).overlays.dialogs).toEqual([]);
   });
 
   it("toggles the layout slice via an updater function", () => {
@@ -440,7 +441,7 @@ describe("shell store reducer", () => {
     expect(snapshot.layout.treeOpenStates).toEqual({ "catalogue.section": true });
     expect(snapshot.actionPane.activeUtilityByWindowId).toEqual({ "puzzle3d-main": "transform" });
     expect(snapshot.actionPane.activeToolId).toBe("fill");
-    expect(snapshot.overlays.dialog).toEqual({ openingId: 3, dialogId: "addObject", origin: dialogOriginFixture.owner });
+    expect(snapshot.overlays.dialogs).toEqual([{ openingId: 3, dialogId: "addObject", origin: dialogOriginFixture.owner }]);
     expect(snapshot.overlays.searchOpen).toBe(true);
     expect(Object.hasOwn(snapshot, "interaction")).toBe(false);
     expect(snapshot.pluginRuntime).toBe(state.pluginRuntime);

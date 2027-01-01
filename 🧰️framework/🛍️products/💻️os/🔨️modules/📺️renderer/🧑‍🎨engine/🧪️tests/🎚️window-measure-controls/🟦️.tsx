@@ -202,7 +202,7 @@ export function testWindowMeasureControls(): void {
       const dispatched: unknown[] = [];
       const onAction = (action: unknown) => dispatched.push(action);
       const view = render(createElement(WindowMeasureNumber, { measure: numberMeasure(100), onAction }));
-      const field = view.getByRole<HTMLInputElement>("spinbutton", { name: "Count" });
+      const field = view.getByRole("spinbutton", { name: "Count" }) as HTMLInputElement;
       fireEvent.change(field, { target: { value: "250" } });
       expect(field.value).toBe("250");
       fireEvent.keyDown(field, { key: "Escape" });
@@ -259,3 +259,16 @@ export function testWindowMeasureControls(): void {
 }
 
 testWindowMeasureControls();
+
+it("renders a momentary window measure as a button and dispatches each activation", () => {
+  const law = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../🧫️fixtures/📏️window-measures/🎬️action.json"), "utf8"));
+  const schema = { type: "object", required: ["kind", "id", "iconId", "label", "onActivate"], properties: { kind: { const: "action" }, id: { type: "string" }, iconId: { type: "string" }, label: { type: "string" }, onActivate: { type: "object", required: ["controllerId", "action"] } }, additionalProperties: false };
+  expect(new Ajv().validate(schema, law)).toBe(true);
+  const actions: unknown[] = [];
+  const view = render(renderWindowMeasuresTree([law], action => actions.push(action)));
+  const button = view.getByRole("button", { name: "Previous camera" });
+  expect(button.hasAttribute("aria-pressed")).toBe(false);
+  fireEvent.click(button);
+  fireEvent.click(button);
+  expect(actions).toEqual([law.onActivate, law.onActivate]);
+});

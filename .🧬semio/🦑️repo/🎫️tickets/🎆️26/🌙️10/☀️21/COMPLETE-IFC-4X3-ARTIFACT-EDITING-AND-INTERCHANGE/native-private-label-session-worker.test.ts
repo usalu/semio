@@ -1,16 +1,16 @@
-/** 🧪 Actual virtual EditionSession and an isolated real worker perform bounded source/replay checks. */
+/** 🧪 Ordinary EditionSession and an isolated real worker perform bounded source/replay checks. */
 import {afterAll,expect,test} from "bun:test";
 import {resolve} from "node:path";
+import {LabelWorkerThread} from "./native-private-label-thread-entry.ts";
 import {readFile} from "node:fs/promises";
 import {createRequire} from "node:module";
 import {assertWebIfcIntegrityV1} from "./native-source-webifc-integrity";
 import lock from "./ifc-webifc-oracle-lock.json";
-import {registerLabelSessionV1} from "./native-private-label-session-overlay";
 const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype"),fixture=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc"),target={product:44n,relation:50n,set:49n,property:47n};
 const g=globalThis as any,RealWorker=g.Worker,oldDocument=g.document,workers:any[]=[];
-class IsolatedWorker {constructor(){const worker=new RealWorker(new URL("./native-private-label-thread-entry.ts",import.meta.url),{type:"module"});workers.push(worker);return worker}}
+class IsolatedWorker {constructor(){const worker=new LabelWorkerThread(root);workers.push(worker);return worker}}
 g.Worker=IsolatedWorker;g.document={documentElement:{dataset:{ifcWorkerVersion:"0123456789abcdef"}}};
-registerLabelSessionV1();
+
 const {EditionSession}=await import(root+"/edition.ts");
 afterAll(()=>{for(const worker of workers)worker.terminate();g.Worker=RealWorker;g.document=oldDocument});
 const control=()=>({signal:AbortSignal.timeout(12000)});

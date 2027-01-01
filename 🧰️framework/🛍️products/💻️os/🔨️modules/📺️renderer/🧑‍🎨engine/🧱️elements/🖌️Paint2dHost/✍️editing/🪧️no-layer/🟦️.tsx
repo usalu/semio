@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | the pixel tools}.
  */
 import { SharedBorderRow, SharedBorderRowCell, useTranslation } from "@semio-tech/ui-react";
+import { isPlainActivationKey } from "@semio-tech/ui/modules/dom-event-binding";
 import { isStrokeTool, type Tool } from "../🖌️tools/🟦️.ts";
 
 export const PAINT2D_NO_LAYER_LABELS = {
@@ -29,7 +30,13 @@ export function Paint2dNoPixelLayer({ notice, onAdd }: { readonly notice: Exclud
   return (
     <SharedBorderRow overlay="chip" className="absolute left-1/2 top-2 z-50 -translate-x-1/2 p-2 text-sm max-sm:top-1/2 max-sm:-translate-y-1/2" data-paint2d-no-layer={notice}>
       <SharedBorderRowCell><span role="status">{text[notice]}</span></SharedBorderRowCell>
-      <SharedBorderRowCell><button type="button" onClick={onAdd}>{text.add}</button></SharedBorderRowCell>
+      <SharedBorderRowCell>
+        <button type="button" onClick={onAdd} onKeyDown={event => {
+          if (event.key !== "Enter" || event.defaultPrevented || event.nativeEvent.isComposing || !isPlainActivationKey(event)) return;
+          event.preventDefault();
+          if (!event.repeat) event.currentTarget.click();
+        }}>{text.add}</button>
+      </SharedBorderRowCell>
     </SharedBorderRow>
   );
 }

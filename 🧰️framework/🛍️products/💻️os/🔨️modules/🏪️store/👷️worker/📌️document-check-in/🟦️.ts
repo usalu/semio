@@ -3,7 +3,7 @@ import { type DocumentCheckInStatusV1, type DocumentCheckInRefusalV1, DOCUMENT_C
 import type { FetchTimeoutResponse } from "@semio-tech/framework";
 import { parseDocumentCheckInStatusV1, documentCheckInCanonicalJson } from "../../../📇️directory/🚪️io/📝️text/📌️document-check-in-v1/🟦️.ts";
 import type { WireFrontierSummary } from "@semio-tech/framework-replication";
-import { artifactState, post } from "../🧾️document-state/🟦️.ts";
+import { type ArtifactState, artifactState, post } from "../🧾️document-state/🟦️.ts";
 import { type ExecutionTargetReadControl, readBoundedExecutionTargetBody } from "../📥️execution-target-read/🟦️.ts";
 import { hubSessionFetch } from "../🔐️hub-session/🟦️.ts";
 import { SOCKET_GRANT_REQUEST_TIMEOUT_MS } from "../⚙️constants/🟦️.ts";
@@ -66,6 +66,12 @@ function waitForDocumentCheckIn(operation: DocumentCheckInOperationV1, ms: numbe
   return sleepUnlessAborted(ms, operation.abort.signal);
 }
 
+/** 🧭️ Reads the replicated head only after every local queue has settled. */
+export function readAcknowledgedDocumentHeadV1(state: Pick<ArtifactState, "closed" | "frontier" | "status" | "pendingBatches" | "outbox" | "pendingMutations">): WireFrontierSummary | null {
+  return !state.closed && state.status.remote.kind === "live" && state.pendingBatches.size === 0 &&
+    state.outbox.length === 0 && state.pendingMutations.length === 0 ? state.frontier : null;
+}
+
 /** ⏳️ The document's acknowledged head once nothing local is still unacknowledged, or `null` when the
  * document is not hub-bound, not this client's, or never quiesces in time. */
 async function acknowledgedDocumentHeadV1(owner: { readonly scope: DocumentScope; readonly clientInstanceId: string }, current: () => boolean): Promise<WireFrontierSummary | null> {
@@ -74,7 +80,8 @@ async function acknowledgedDocumentHeadV1(owner: { readonly scope: DocumentScope
   while (current()) {
     const state = artifactState(owner.scope.documentId, owner.scope.spaceId);
     if (state === undefined || state !== mounted || state.closed || state.openClientInstanceId !== owner.clientInstanceId) return null;
-    if (state.frontier !== null && state.status.remote.kind === "live" && state.pendingBatches.size === 0 && state.outbox.length === 0 && state.pendingMutations.length === 0) return state.frontier;
+    const head = readAcknowledgedDocumentHeadV1(state);
+    if (head !== null) return head;
     if (Date.now() >= quiescentBy) return null;
     await new Promise<void>(resolve => setTimeout(resolve, DOCUMENT_CHECK_IN_POLL_MS));
   }

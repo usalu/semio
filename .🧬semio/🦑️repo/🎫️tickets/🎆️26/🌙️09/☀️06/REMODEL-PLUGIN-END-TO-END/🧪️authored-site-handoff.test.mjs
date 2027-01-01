@@ -8,6 +8,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readRemodelBrowserEvidenceV1, remodelBrowserGroupsV1, remodelBrowserRunEnvironmentV1 } from "./📜️verify-remodel-local-site.mjs";
 import fixture from "./🧫️authored-site-handoff.json" with { type: "json" };
+import gallery from "./🧫️gallery-acceptance.json" with { type: "json" };
 import roots from "./🧪️remodel-live-journey/🧫️copy-native-roots.json" with { type: "json" };
 
 const directories = [];
@@ -92,9 +93,9 @@ async function caseFiles({ candidatePin, runtimePin } = {}) {
   const focused = {
     fresh: {...common,mode:"sample gallery",archive:focusedArchive,archiveSha256,steps:["Keyboard frame slider reached the first and last imported photos and their adjacent photos","Reconstructed, saved and downloaded the current sample archive"]},
     estimate: {...common,mode:"reconstructed model",inputArchiveSha256:archiveSha256,steps:["Reopened saved reconstruction","Started, cancelled, retried and cancelled camera estimation while retaining the existing reconstruction"]},
-    cold: {...common,mode:"reconstructed model",inputArchiveSha256:archiveSha256,steps:["Reopened saved reconstruction","Four independent camera and photo visibility combinations in Viewer","Several distinct 3D images in a fresh Viewer","Selected Viewer camera images match labelled figure originals"],coldViewerCapturePixels:pixels},
+    cold: {...common,mode:"reconstructed model",inputArchiveSha256:archiveSha256,steps:["Reopened saved reconstruction","Four independent camera and photo visibility combinations in Viewer","Several distinct 3D images in a fresh Viewer","Selected Viewer camera images match labelled figure originals", "Viewer camera navigation uses momentary buttons with keyboard support"],coldViewerCapturePixels:pixels},
     walk: {...common,mode:"reconstructed model",inputArchiveSha256:archiveSha256,steps:["Reopened saved reconstruction","Arrow keys moved focus between adjacent photos and Space opened the focused photo","Hovered without changing selection, then selected and reopened all 24 shots","Every selected shot exposes a camera position edit control"]},
-    pagination: {...common,mode:"sample gallery",steps:["Initialized, edited and cleared an unplaced camera directly in Frames, then verified Undo","Imported 26 shots and retained the selected photo on the second gallery page"]},
+    pagination: {...common,mode:"sample gallery",steps:[...gallery.steps]},
     editor: {...common,mode:"reconstructed model",inputArchiveSha256:archiveSha256,photoPlanes:["cam-1#picture","cam-2#picture"],steps:["Reopened saved reconstruction","Keyboard selection and return to the same photo","Four camera and photo visibility combinations","Multiple independently identified photo planes with camera outlines hidden"]},
     assembly: {...common,glbSha256:hash(glb),backup:"backup.semio",backupSha256:hash("assembly backup"),steps:["Editor picked and highlighted remodeling-instance:a","Editor shares four definitions across thirteen occurrences and switches geometry independently","Editor exported current assembly as GLB with four definitions and thirteen occurrences","Viewer picked and highlighted remodeling-instance:b","A portable backup reopened the same shared assembly in a fresh Editor and Viewer"]}
   };
@@ -347,7 +348,7 @@ test("large backup evidence binds source, copy, reopen timing and exact bytes", 
 
 test("gallery and image controls require their own completed authenticated evidence", async () => {
   const run = await caseFiles();
-  for (const [group, index] of [["walk", 1], ["walk", 2], ["walk", 3], ["pagination", 0], ["pagination", 1], ["editor", 2], ["editor", 3], ["cold", 1]]) {
+  for (const [group, index] of [["walk", 1], ["walk", 2], ["walk", 3], ["pagination", 0], ["pagination", 1], ["pagination", 2], ["pagination", 3], ["editor", 2], ["editor", 3], ["cold", 1]]) {
     const steps = run.focused[group].steps; const removed = steps.splice(index, 1)[0];
     await run.writeFocused(group); await run.writeMarker();
     await assert.rejects(run.read(), /evidence is incomplete/);

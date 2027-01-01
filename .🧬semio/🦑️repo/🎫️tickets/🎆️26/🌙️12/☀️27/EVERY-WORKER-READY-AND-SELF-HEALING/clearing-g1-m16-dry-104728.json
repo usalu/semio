@@ -1,0 +1,50 @@
+{
+ "version": 1,
+ "kind": "collect-result",
+ "id": "e1951bd0b16f",
+ "requester": "g1-server",
+ "origin": "g1-m16",
+ "dryRun": true,
+ "startedAtMs": 1798796841794,
+ "state": "done",
+ "updatedAtMs": 1798796847941,
+ "progress": {
+  "done": 1,
+  "total": 1,
+  "current": null
+ },
+ "classes": [
+  {
+   "class": "repository-partitions",
+   "state": "dry-run",
+   "bytes": 27120861184,
+   "kept": [],
+   "items": [
+    {
+     "path": "rust",
+     "bytes": 24953892864,
+     "reason": "partition-rebuildable"
+    },
+    {
+     "path": "products",
+     "bytes": 2149896192,
+     "reason": "partition-rebuildable"
+    },
+    {
+     "path": "diagnostics",
+     "bytes": 9478144,
+     "reason": "partition-rebuildable"
+    },
+    {
+     "path": "nx",
+     "bytes": 7593984,
+     "reason": "partition-rebuildable"
+    }
+   ],
+   "keptItems": []
+  }
+ ],
+ "finishedAtMs": 1798796847941,
+ "durationMs": 6147,
+ "bytes": 27120861184
+}

@@ -97,3 +97,47 @@ this attempt does not establish an internally consistent cut. Its result was
 The fleet agent directory did not identify a history-sidecar owner. A
 coordination request was sent to `g1-server/default` as message
 `98b66b2a22d7c6a8`; the partially integrated changes were left intact.
+
+On the next recheck the three previously missing history API pieces were
+present in live source. Both a new browser-site build and the Draw scene test
+still failed during compilation because the captured history Deflate source
+referenced `✏️edit-prefix/🦀️.rs`, which was absent from their source input.
+That file now exists in the live checkout as an untracked file. The test
+reported 421 used files unchanged against live, but that result does not
+establish that a missing module is still absent. Fleet blocker `g1-m10-1114`
+records the capture/provenance issue. No output was published.
+
+A second test capture, `2e04c523977c`, got past the missing history module
+but failed compiling `semio-plugin-decl-media-ingress`: the captured kernel
+lacked `OriginalMediaWirePreview`. That type and its kernel export are now
+present in live source. The tool warned this cut may mix two moments, and no
+Draw test ran.
+
+A subsequent release retry captured component source
+`41e1e74a1dfe982ec83eac9005476e874bee1869503e4b3ba50ebcad9f8fdfd1`.
+Before it finished, a read-only comparison showed that the captured Draw
+directory still matched live, but its shared history dependency differed in
+five files. The stale build was stopped without publication. At that point the
+machine was also near its disk hard floor and the build was waiting for a
+Cargo capacity increase. Another cut and full closure freshness check are
+needed; matching the Draw directory alone is insufficient.
+
+The kernel's `OriginalMediaWirePreview` existed but was omitted from the
+framework facade. Adding the re-export let consistent test snapshot
+`aaeee567a24d` compile past that error. The same run failed in window scene
+assembly because `TreeNode` does not implement `Clone`. The caller now measures
+the existing carrier by reference, and snapshot `89d927161821` compiled past
+that error. It then failed because the default mounted-snapshot preparation
+returned `Fault` where `OriginalTurnFailure` was expected. The existing
+`From<Fault>` conversion retains progress; the caller now uses it, pending the
+next regression. The Draw test has still not run, and these compiler results
+do not establish release readiness or full source-closure freshness.
+
+Snapshot `59c969e84ae6` compiled the app trait conversion and found the same
+error in the editor trait. That caller and its public test fixture now use the
+same conversion. Snapshot `00c0a1982a46` compiled past both but failed in
+document-backbone detach: `ActorBackboneChannelOwner::queues_empty` is called
+twice and does not exist. Its existing `begin_retire` clears the queues, so a
+separate check and retirement could lose messages if a producer races between
+them. Fleet blocker `g1-m10-1119` requests a correctly synchronized drain and
+retirement protocol. No Draw regression ran, and Pages remains untouched.

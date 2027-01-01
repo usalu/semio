@@ -19,6 +19,52 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("coalesces surface hover before the triangle query and retires it at a press", async () => {
+  const frames = new Map<number, FrameRequestCallback>();
+  let next = 0, reads = 0;
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { frames.set(++next, callback); return next; });
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
+  const values = [-1, -1, 0, 1, -1, 0, 0, 1, 0];
+  const positions = new Proxy(values, { get(target, key, receiver) { if (typeof key === "string" && /^\d+$/.test(key)) reads++; return Reflect.get(target, key, receiver); } });
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  camera.position.z = 2;
+  camera.updateMatrixWorld();
+  const sent: [string, number][] = [];
+  const idle = () => false, pass = () => ({ kind: "single" });
+  const core = {
+    gestureOwner: {}, activeUtility: "cut", interaction: { activeUtility: "cut" }, cameraRef: { current: camera },
+    cameraState: { position: [0, 0, 2], target: [0, 0, 0] }, hostRef: { current: { getBoundingClientRect: () => new DOMRect(0, 0, 100, 100) } },
+    node: { surfaceId: "cad/top" }, selection: { engagementSessionActive: true, engagementSurface: true },
+    marqueeStartRef: { current: null }, wasMarqueeDragRef: { current: false },
+    instancesRef: { current: [{ id: "face", meshId: "face" }] }, meshesRef: { current: [{ id: "face", data: { positions, indices: [] } }] },
+    gestureRecognizer: { down: pass, move: pass }, beginHandleDrag: idle, beginRelocateDrag: idle, updateHandleDrag: idle, updateRelocateDrag: idle, publishWorldPresenceView: idle,
+    dispatch: idle, dispatchSettled: (action: string, args: { position: number[] }) => { sent.push([action, args.position[0]!]); return Promise.resolve(); },
+  };
+  const hook = renderHook(() => useActiveUtilityState({ core: core as unknown as Parameters<typeof useActiveUtilityState>[0]["core"] }));
+  const pointer = (clientX: number) => ({ pointerId: 1, pointerType: "mouse", currentTarget: {}, clientX, clientY: 50, button: 0 }) as unknown as Parameters<typeof hook.result.current.handlePointerMove>[0];
+  await act(async () => { hook.result.current.handlePointerMove(pointer(40)); hook.result.current.handlePointerMove(pointer(45)); hook.result.current.handlePointerMove(pointer(55)); });
+  expect(reads).toBe(0);
+  expect(frames.size).toBe(1);
+  await act(async () => { const [id, run] = [...frames][0]!; frames.delete(id); run(0); });
+  expect(reads).toBeGreaterThan(0);
+  expect(sent).toEqual([["worldPointerMove", expect.closeTo(0.1)]]);
+  const beforeLeave = reads;
+  await act(async () => { hook.result.current.handlePointerMove(pointer(45)); hook.result.current.cancelPreview(); });
+  expect(frames.size).toBe(0);
+  expect(reads).toBe(beforeLeave);
+  expect(sent).toHaveLength(1);
+  await act(async () => { hook.result.current.handlePointerMove(pointer(45)); hook.result.current.handlePointerDown(pointer(60)); });
+  expect(frames.size).toBe(0);
+  expect(sent.map(([action]) => action)).toEqual(["worldPointerMove", "worldPointerDown"]);
+  await act(async () => { hook.result.current.releaseEngagement({ ...pointer(60), type: "pointerup" }); });
+  await act(async () => { hook.result.current.handlePointerMove(pointer(45)); hook.result.current.releaseEngagement({ ...pointer(45), type: "pointercancel" }); });
+  expect(frames.size).toBe(0);
+  await act(async () => { hook.result.current.handlePointerMove(pointer(45)); });
+  expect(frames.size).toBe(1);
+  hook.unmount();
+  expect(frames.size).toBe(0);
+});
+
 for (const row of fixture) it(row.id, async () => {
   const events: [string, number][] = [];
   const requests: (() => void)[] = [];

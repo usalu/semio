@@ -21,3 +21,40 @@ it("coalesces quick action resize writes and retires a pending frame",()=>{
  expect(count()).toBe(before);const queued=[...frames.values()];act(()=>{for(const run of queued)run(0);});expect(body.style.getPropertyValue("--window-quick-actions-width")).toBe(`${fixture.changedWidth}px`);expect(count()).toBe(before+1);
  act(()=>observer.callback([],{} as ResizeObserver));const after=[...frames.values()];view.unmount();const done=count();act(()=>{for(const run of after)run(1);});expect(count()).toBe(done);
 });
+
+it("measures bottom dock clearance after a burst of body resize delivery", () => {
+  const frames = new Map<number, FrameRequestCallback>();
+  const observers: { callback: ResizeObserverCallback; targets: Set<Element> }[] = [];
+  let next = 0, bodyReads = 0;
+  class Observer {
+    readonly row;
+    constructor(callback: ResizeObserverCallback) {
+      this.row = { callback, targets: new Set<Element>() };
+      observers.push(this.row);
+    }
+    observe(target: Element) { this.row.targets.add(target); }
+    unobserve(target: Element) { this.row.targets.delete(target); }
+    disconnect() { this.row.targets.clear(); }
+  }
+  vi.stubGlobal("ResizeObserver", Observer);
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { frames.set(++next, callback); return next; });
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function(this: HTMLElement) {
+    if (this.dataset.slot === "window-body") bodyReads++;
+    return new DOMRect(0, 0, 500, 400);
+  });
+  const view = render(<Window id="dock-resize"><div>Body</div></Window>);
+  const body = view.container.querySelector<HTMLElement>("[data-slot=window-body]")!;
+  const observer = observers.find(row => row.targets.size === 1 && row.targets.has(body))!;
+  expect(observer).toBeTruthy();
+  act(() => { for (const [id, callback] of [...frames]) { frames.delete(id); callback(0); } });
+  const before = bodyReads;
+  act(() => { for (let index = 0; index < fixture.burst; index++) observer.callback([], {} as ResizeObserver); });
+  expect(bodyReads).toBe(before);
+  expect(frames.size).toBe(1);
+  act(() => { for (const [id, callback] of [...frames]) { frames.delete(id); callback(1); } });
+  expect(bodyReads).toBe(before + 1);
+  act(() => observer.callback([], {} as ResizeObserver));
+  view.unmount();
+  expect(frames.size).toBe(0);
+});

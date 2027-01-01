@@ -10,21 +10,25 @@ pub const GEOMETRY_MEDIA_SCHEMA: &str = super::codec::SCHEMA;
 /// 🗂️ The opaque ZIP byte shape of a live catalog bundle.
 pub const GEOMETRY_BUNDLE_SCHEMA: &str = super::bundle::BLOCK5D_SCHEMA;
 const GEOMETRY_PORT: &str = "kit:in";
+/// 🖐️ The 5D geometry catalog input.
+pub const GEOMETRY_5D_PORT: &str = "catalog5d:in";
+/// 🎒️ The intrinsic 5D catalog bundle input.
+pub const GEOMETRY_BUNDLE_PORT: &str = "catalog-bundle:in";
 
 fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, message) }
 
-fn kit_geometry_payload(input: &ArtifactReservedToolInput) -> Result<&MediaPayload, ValueError> {
+fn kit_geometry_payload<'a>(input: &'a ArtifactReservedToolInput, typed_port: &str) -> Result<&'a MediaPayload, ValueError> {
     let ArtifactReservedToolInput::Media { port, media: Media { media_type, payload } } = input else {
         return Err(invalid("geometry admission requires kit media"));
     };
-    if port != GEOMETRY_PORT || media_type != &(MediaType { class: MediaClass::Kit, form: MediaForm::Type }) {
-        return Err(invalid("geometry admission requires kit:in and the Kit Type form"));
+    if (port != GEOMETRY_PORT && port != typed_port) || media_type != &(MediaType { class: MediaClass::Kit, form: MediaForm::Type }) {
+        return Err(invalid("geometry admission requires a catalog input and the Kit Type form"));
     }
     Ok(payload)
 }
 
 pub(crate) fn geometry_bundle_bytes(input: &ArtifactReservedToolInput) -> Result<&[u8], ValueError> {
-    let MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::Bytes(bytes) } = kit_geometry_payload(input)? else {
+    let MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::Bytes(bytes) } = kit_geometry_payload(input, GEOMETRY_BUNDLE_PORT)? else {
         return Err(invalid("geometry bundle requires its original intrinsic bytes"));
     };
     if schema != GEOMETRY_BUNDLE_SCHEMA { return Err(invalid("geometry bundle requires its exact media schema")); }
@@ -33,7 +37,7 @@ pub(crate) fn geometry_bundle_bytes(input: &ArtifactReservedToolInput) -> Result
 }
 
 pub(crate) fn geometry_media_text(input: &ArtifactReservedToolInput) -> Result<&String, ValueError> {
-    let (schema, json) = match kit_geometry_payload(input)? {
+    let (schema, json) = match kit_geometry_payload(input, GEOMETRY_5D_PORT)? {
         MediaPayload::Structured { schema, json } | MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::String(json) } => (schema, json),
         _ => return Err(invalid("geometry admission requires its original UTF-8 JSON text")),
     };

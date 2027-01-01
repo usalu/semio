@@ -17,6 +17,6 @@ pub fn raster_export_losses(kind: &str, snapshot: &RasterSnapshot, transparent: 
         return Vec::new();
     }
     let layered = snapshot.layers.len() > 1 || snapshot.layers.iter().any(|layer| !matches!(layer, RasterLayerNode::Pixel { .. }));
-    let holds = [layered, !snapshot.guides.is_empty(), transparent && matches!(kind, "stdio.bmp" | "stdio.jpg" | "stdio.gif"), kind == "stdio.jpg"];
+    let holds = [layered && kind != "stdio.psd", !snapshot.guides.is_empty(), transparent && matches!(kind, "stdio.bmp" | "stdio.jpg" | "stdio.gif"), kind == "stdio.jpg"];
     RASTER_EXPORT_LOSSES.iter().zip(holds).filter(|(_, lost)| *lost).map(|((code, en, de), _)| Diagnostic { code: FaultCode::new(*code), severity: Severity::Warning, span: TextSpan::at(1, 1), message: format!("{en} / {de}"), expected: None, scope: FaultScope::default() }).collect()
 }

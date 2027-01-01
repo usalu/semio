@@ -6,7 +6,7 @@ export const DROP_OPENING_POLL_MS_V1 = 100;
 
 /** 🚥️ What is known of the document on screen: the saved document the page is opening, the browser's own state of it, a
  * whole-document load into the focused program, whether the program itself is still starting, and how often the person cancelled an opening. */
-export type DroppedDocumentSignalsV1 = Readonly<{ opening: "loading" | "failed" | null; shown: string | null; loading: boolean; starting: boolean; cancellations: number }>;
+export type DroppedDocumentSignalsV1 = Readonly<{ opening: "loading" | "failed" | null; shown: string | null; loading: boolean; starting: boolean; cancellations: number; choice: number; openingId: string | null }>;
 
 export type DroppedDocumentOutcomeV1 = "now" | "after-wait" | "not-opened";
 
@@ -19,10 +19,14 @@ export function droppedFilesHeldV1({ opening, shown, loading, starting }: Droppe
 
 /** ⏳️ Waits until the document is open; `not-opened` when it failed or the person cancelled it. `waiting` is told once. */
 export async function holdDroppedFilesV1(read: () => DroppedDocumentSignalsV1, waiting: () => void, pause: () => Promise<void>): Promise<DroppedDocumentOutcomeV1> {
-  const { cancellations } = read();
+  let signals = read();
+  const { cancellations, choice } = signals;
+  let openingId = signals.openingId;
   let waited = false;
-  for (let signals = read(); ; signals = read()) {
-    if (signals.opening === "failed" || signals.cancellations !== cancellations || (waited && UNOPENED.has(signals.shown))) return "not-opened";
+  for (;; signals = read()) {
+    if (signals.opening === "failed" || signals.cancellations !== cancellations || signals.choice !== choice || (waited && UNOPENED.has(signals.shown))) return "not-opened";
+    if (openingId !== null && signals.openingId !== null && openingId !== signals.openingId) return "not-opened";
+    openingId ??= signals.openingId;
     if (!droppedFilesHeldV1(signals)) return waited ? "after-wait" : "now";
     if (!waited) waiting();
     waited = true;

@@ -1,0 +1,109 @@
+{
+  "base": [
+    "seq",
+    "port",
+    "expected_parent_document_id",
+    "expected_base_revision",
+    "checkpoint_id"
+  ],
+  "extra": [
+    "variant",
+    "window_id",
+    "window_config_generation"
+  ],
+  "cases": [
+    {
+      "name": "coherent 29",
+      "pin": 29,
+      "renderer": 29,
+      "guest": 29,
+      "ts": 0,
+      "rs": 0,
+      "valid": true
+    },
+    {
+      "name": "coherent 30",
+      "pin": 30,
+      "renderer": 30,
+      "guest": 30,
+      "ts": 3,
+      "rs": 3,
+      "valid": true
+    },
+    {
+      "name": "pin-only bump",
+      "pin": 30,
+      "renderer": 29,
+      "guest": 29,
+      "ts": 0,
+      "rs": 0,
+      "valid": false
+    },
+    {
+      "name": "live divergence",
+      "pin": 29,
+      "renderer": 30,
+      "guest": 29,
+      "ts": 3,
+      "rs": 1,
+      "valid": false
+    },
+    {
+      "name": "directory document-open still advertises 30 after the wire returns to 29",
+      "pin": 29,
+      "renderer": 29,
+      "guest": 29,
+      "directory": 30,
+      "ts": 1,
+      "rs": 1,
+      "valid": false
+    },
+    {
+      "name": "directory document-open repeats the pinned version instead of importing it",
+      "pin": 29,
+      "renderer": 29,
+      "guest": 29,
+      "directory": 29,
+      "ts": 1,
+      "rs": 1,
+      "valid": false
+    },
+    {
+      "name": "directory document-open takes the version from a different module",
+      "pin": 29,
+      "renderer": 29,
+      "guest": 29,
+      "directoryImport": "./unowned-channel.ts",
+      "ts": 1,
+      "rs": 1,
+      "valid": false
+    },
+    {
+      "name": "both constants changed without complete Rust",
+      "pin": 30,
+      "renderer": 30,
+      "guest": 30,
+      "ts": 3,
+      "rs": 1,
+      "valid": false
+    },
+    {
+      "name": "asymmetric wire fields under channel 29",
+      "pin": 29,
+      "renderer": 29,
+      "guest": 29,
+      "ts": 3,
+      "rs": 1,
+      "valid": false
+    },
+    {
+      "name": "coherent 29 with variant",
+      "pin": 29,
+      "renderer": 29,
+      "guest": 29,
+      "ts": 1,
+      "rs": 1,
+      "valid": true
+    }
+  ]
+}

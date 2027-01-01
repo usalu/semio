@@ -363,7 +363,15 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
                 break;
             }
             worked = worked.saturating_add(actions.len()).saturating_add(invocations.len()).saturating_add(file_opens);
-            for entry in actions {
+            for mut entry in actions {
+                if let Some(origin) = &entry.dialog_origin {
+                    let Some(owner) = self.docs.dialog_origin_session(origin) else { continue };
+                    if let Some(window) = &origin.window {
+                        let mounted = self.dock.mounted_window(self.docs, self.plugins, &window.id).is_some_and(|(session, _)| std::ptr::eq(session, owner));
+                        if !mounted || !self.windows.window_control_mounts.accepts(&window.id, window.mount.as_deref()) { continue; }
+                        semio_renderer_wgpu_shell_window_actions::scope_action_to_window(&mut entry.action, &window.id);
+                    }
+                }
                 if let Some(witness) = &entry.window_blur {
                     if !self.as_session().window_blur_witness_is_live(witness) { continue; }
                 }
@@ -450,11 +458,24 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             }
             if !self.settle.can_submit_shell_io() { self.opening.pending_guarded_file_opens.push((request, sequence)); continue; }
             let Some(witness) = self.opening.pick_schedule.capture_native_witness(&request.owner, &sequence) else { continue; };
-            count += 1;
             let schema = semio_renderer_wgpu_shell_doc_open::native_catalog_schema_for(self.docs, self.plugins, &request.owner, &request.controller_id, &request.import_action);
-            self.settle.submit_shell_io_future(async move {
-                ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema, Some(witness), None).await)
-            });
+            if schema.is_some() && !self.opening.can_start_native_catalog_read() {
+                self.opening.pending_guarded_file_opens.push((request, sequence));
+                continue;
+            }
+            count += 1;
+            let destination = schema.as_ref().and_then(|_| self.sync.sync_channel.as_ref()?.native_catalog_picker_destination(&request.owner));
+            if schema.is_some() {
+                let owner = request.owner.clone();
+                let document = self.sync.sync_channel.as_ref().and_then(|channel| channel.native_catalog_document_for(&owner));
+                self.opening.start_native_catalog_read(owner, Some(witness.clone()), document, move |progress| async move {
+                    semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema, Some(witness), destination, Some(progress)).await
+                });
+            } else {
+                self.settle.submit_shell_io_future(async move {
+                    ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema, Some(witness), destination, None).await)
+                });
+            }
         }
         let drops = std::mem::take(&mut self.opening.pending_guarded_drops);
         for (path, owner, controller_id, port, sequence) in drops {
@@ -467,7 +488,10 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
                 self.opening.pending_guarded_drops.push((path, owner, controller_id, port, sequence));
                 continue;
             }
-            if !self.settle.can_submit_shell_io() { self.opening.pending_guarded_drops.push((path, owner, controller_id, port, sequence)); continue; }
+            if !self.settle.can_submit_shell_io() || !self.opening.can_start_native_catalog_read() {
+                self.opening.pending_guarded_drops.push((path, owner, controller_id, port, sequence));
+                continue;
+            }
             let Some(witness) = self.opening.pick_schedule.capture_native_witness(&owner, &sequence) else { continue; };
             count += 1;
             self.submit_native_import_drop(path, owner, controller_id, port, Some((&sequence, witness)));
@@ -489,9 +513,19 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             owner, controller_id, accept: String::new(), read_as: Some(port.read_as.into()), import_action: port.action,
             pick_guarded: args.is_some(), args, multiple: false, max_file_bytes: Some(port.maximum_bytes), vector_picture_maximum_pixels: None,
         };
-        self.settle.submit_shell_io_future(async move {
-            ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::read_native_action_import(vec![path], None, request, schema.as_deref(), witness.as_ref(), None))
-        });
+        let destination = witness.as_ref().zip(schema.as_ref())
+            .and_then(|_| self.sync.sync_channel.as_ref()?.native_catalog_picker_destination(&request.owner));
+        if schema.is_some() && self.opening.can_start_native_catalog_read() {
+            let owner = request.owner.clone();
+            let document = self.sync.sync_channel.as_ref().and_then(|channel| channel.native_catalog_document_for(&owner));
+            self.opening.start_native_catalog_read(owner, witness.clone(), document, move |progress| async move {
+                semio_renderer_wgpu_shell_doc_open::read_native_action_import(vec![path], None, request, schema.as_deref(), witness.as_ref(), destination, Some(&progress))
+            });
+        } else {
+            self.settle.submit_shell_io_future(async move {
+                ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::read_native_action_import(vec![path], None, request, schema.as_deref(), witness.as_ref(), None, None))
+            });
+        }
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -703,6 +737,7 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
         let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.pending_file_opens.is_empty() || !self.opening.pending_pick_begins.is_empty() || !self.opening.pending_pick_selections.is_empty() || !self.opening.dropped_files.is_empty();
         #[cfg(not(target_arch = "wasm32"))]
         let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.pending_guarded_file_opens.is_empty() || !self.opening.pending_guarded_drops.is_empty()
+            || self.opening.native_catalog_read_owes_frame()
             || (!self.opening.dropped_sources.is_empty() && self.opening.native_media_save.is_none()
                 && !self.opening.document_opening.as_ref().is_some_and(semio_renderer_wgpu_shell_doc_open::ShellDocumentOpening::running));
         let armed_work = self.focused_tool_measures_owed() || !self.settle.deferred_window_closes.is_empty() || self.settle.shell_io_answered() || !self.settle.deferred_actions.is_empty() || self.settle.deferred_actions.next_due_ms().is_some_and(|due| due <= semio_renderer_wgpu_shell_async::chrome_now_ms()) || !self.settle.touch_gestures.is_empty() || !self.settle.context_holds.is_empty() || !self.settle.suggestion_holds.is_empty() || self.opening.pending_shell_uri_apply || parked || host_window_blur_pending() || semio_renderer_wgpu_shell_window_actions::host_window_lifecycle_pending() || self.sync.close_guard.is_some() || !self.opening.import_transfers.is_empty()

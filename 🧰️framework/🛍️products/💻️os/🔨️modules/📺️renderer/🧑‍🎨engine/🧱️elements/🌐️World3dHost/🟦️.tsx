@@ -10,13 +10,16 @@
 
 import { pointerPressButtonV1 } from "@semio-tech/ui/modules/keybinding-text-interpretation";
 import { editorMenuAnchor } from "../⌨️editor-input/menu.ts";
+import { isEditorControlTarget } from "../⌨️editor-input/🟦️.ts";
 import { focusDrawingSurfaceV1 } from "../🏛️ShellHost/⌨️gesture-keys/🟦️.ts";
 import { SelectionOutlineV1, selectionOutlineV1 } from "../📐️Canvas2dHost/🌳️outline/🟦️.tsx";
 import { GpuUnavailableNotice, ShellFaultBoundary } from "../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { shellLabel } from "../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { PendingWorldMeshV1, usePendingWorldMeshV1 } from "./🧊️pending-mesh/🟦️.tsx";
 import { useWorldCanvasDeviceV1 } from "./🎮️canvas-device/🟦️.ts";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useContext } from "../⚛️react-port/🟦️.ts";
+import { createWorldPickGateV1 } from "./🛑️pick-gate/🟦️.ts";
+import { WorldPickGateContext } from "./🛑️pick-gate/🟦️.tsx";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useContext, useSyncExternalStore } from "../⚛️react-port/🟦️.ts";
 import { attachTouchContextMenuV1 } from "../👆️long-press/🟦️.ts";
 import { useWorld3dToolPick } from "./🎯️tool-pick/🪝️use-tool-pick/🟦️.tsx";
 import { localizedLabelTextV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
@@ -63,7 +66,7 @@ import { world3dLeftPressOrbits, resolveWorldContextMenuTarget, world3dContextMe
 import { isWorldTransformGumballMode } from "./🧮️gumball-math/🟦️.ts";
 import { WorldBrandContext } from "./🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { WorldInstanceCelebrationsContext } from "./🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
-import { retryWorldCancelledTextures, WorldInstancesLayer } from "./🧱️instance-layers/🟦️.tsx";
+import { retryWorldTextures, WorldInstancesLayer } from "./🧱️instance-layers/🟦️.tsx";
 import { WORLD_CAMERA_KEYBOARD_HINT_V1, worldKeyboardCameraV1, type WorldKeyboardCameraV1 } from "./⌨️keyboard/🟦️.ts";
 import { createWorldGumballReadoutStore } from "./🔐️gumball-lock/🟦️.ts";
 import { WorldGumballReadoutLine } from "./🔐️gumball-lock/💬️readout-line/🟦️.tsx";
@@ -137,6 +140,9 @@ const WORLD3D_GL = { antialias: true, stencil: true, alpha: true, toneMapping: W
  * and keep their identity by lane hash (`useStableWorld3dLane`). */
 export function World3dHost(props: ComponentSceneHostProps) {
   const meshLoading = useMemo(createWorldMeshLoading, []);
+  const pickGate = useMemo(createWorldPickGateV1, []);
+  const pickProgress = useSyncExternalStore(pickGate.subscribeStatus, pickGate.progress, pickGate.progress);
+  const pickCanCancel = useSyncExternalStore(pickGate.subscribeStatus, pickGate.canCancel, pickGate.canCancel);
   const pendingMesh = usePendingWorldMeshV1();
   const core = {} as WorldCore7;
   Object.assign(core, useWorldSceneLanes(props));
@@ -277,6 +283,21 @@ export function World3dHost(props: ComponentSceneHostProps) {
   openSuggestionsAtRef.current = openSuggestionsAt;
   useWindowChromeInsetVariables(hostRef);
   const toolPick = useWorld3dToolPick({ request: selection.toolPick, instances, meshes, cameraRef, hostRef, dispatch, surfaceId: node.surfaceId, locale: editorLocale });
+  useEffect(() => {
+    pickGate.setCancelCapture((id, event, kind) => {
+      const targets = [event.target, hostRef.current];
+      const target = targets.find((value): value is Element => value instanceof Element && typeof value.hasPointerCapture === "function" && value.hasPointerCapture(id));
+      if (!target && kind === "onPointerMove" && event.buttons === 0) return false;
+      core.handlePointerCaptureLost(id);
+      toolPick.cancel();
+      surfaceBrush.cancel();
+      markerDrag.cancel();
+      if (!target) return false;
+      try { target.releasePointerCapture(id); } catch { return true; }
+      return true;
+    });
+    return () => pickGate.setCancelCapture(() => false);
+  }, [pickGate, core.handlePointerCaptureLost, toolPick.cancel, surfaceBrush.cancel, markerDrag.cancel, hostRef]);
   useWorld3dHeldInputV1(hostRef, cameraRef, shellScope?.i18n.language, inputBarrierForRootV1(shellScope?.rootRef ?? hostRef));
   const layer = useStableHandlersV1({
     onInstancePointerDown: handleInstanceClick,
@@ -425,7 +446,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
       style={scene.terrainJson ? undefined : chromePanelSafeAreaStyle("top-right", overlayRailSafeArea, { block: windowChromeClearedTopOffset, inline: "0px" })}
     >
       <WorldMeshLoadingPane loading={meshLoading} progress={worldGlbProgress} locale={editorLocale} />
-      <WorldSurfaceStatusPane visuals={meshVisuals} locale={editorLocale} onRetry={() => retryWorldCancelledTextures(meshVisuals)} />
+      <WorldSurfaceStatusPane visuals={meshVisuals} locale={editorLocale} onRetry={() => retryWorldTextures(meshVisuals)} />
       <WorldComputeStatusPane status={computeStatus} locale={editorLocale} onCancel={() => dispatch(computeStatus.cancelAction, computeStatus.cancelArgs)} />
     </WorldStatusRail>
   );
@@ -456,7 +477,9 @@ export function World3dHost(props: ComponentSceneHostProps) {
       data-drawing-surface=""
       data-engagement-viewport=""
       onPointerDownCapture={(event) => {
-        if (!(event.target instanceof Element && event.target.closest("[data-canvas-outline], [data-shell-fault-boundary], [data-surface-control]"))) focusDrawingSurfaceV1(event.currentTarget);
+        if (isEditorControlTarget(event.target, event.currentTarget) ||
+            (event.target instanceof Element && event.target.closest("[data-canvas-outline], [data-shell-fault-boundary]"))) return;
+        focusDrawingSurfaceV1(event.currentTarget);
       }}
       data-selection-json={JSON.stringify(worldSurfaceSelectionDomV1(selection, interaction))}
       data-guest-selection-json={JSON.stringify(worldSurfaceGuestSelectionDomV1(scene.selectionJson))}
@@ -484,6 +507,8 @@ export function World3dHost(props: ComponentSceneHostProps) {
       onContextMenu={(event) => {
         if (event.target instanceof Element && event.target.closest("[data-shell-fault-boundary]")) return;
         const outlineElement = event.target instanceof Element ? event.target.closest("[data-canvas-outline]") : null;
+        if (!outlineElement && isEditorControlTarget(event.target, event.currentTarget)) return;
+        if (!outlineElement && !pickGate.allow("onContextMenu", event.nativeEvent)) return;
         const alt = world3dSuggestionsAltHeld(event.altKey, altHeldRef.current);
         const brushArmed = Boolean(brushMode && hoveredVortexFullIdRef.current);
         const suggesting = suggestionMarker();
@@ -508,7 +533,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
       aria-description={[cameraHint, armedNavigationHint, menuHint].filter(Boolean).join(" ")}
       aria-keyshortcuts="ContextMenu Shift+F10 ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+Shift+ArrowLeft Alt+Shift+ArrowRight Alt+Shift+ArrowUp Alt+Shift+ArrowDown + - Escape"
       onKeyDownCapture={(event) => {
-        const onSurface = event.target === event.currentTarget || (event.target instanceof HTMLElement && event.target.querySelector("canvas") !== null);
+        const onSurface = !isEditorControlTarget(event.target, event.currentTarget) && (event.target === event.currentTarget || (event.target instanceof HTMLElement && event.target.querySelector("canvas") !== null));
         const movable = onSurface && allowKeyboardNudge && worldKeyboardEligibleV1({ bound: keyBound(event.nativeEvent), prevented: event.defaultPrevented, composing: event.nativeEvent.isComposing }) && !event.ctrlKey && !event.metaKey && !event.altKey && (selection.ids?.length ?? 0) > 0 && (selection.componentIds?.length ?? 0) === 0;
         const delta = movable ? worldNudgeDeltaV1(event.key, event.shiftKey, selection.nudgeStep) : null;
         if (!delta) {
@@ -550,6 +575,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
           openWorldMenu(event.currentTarget, editorMenuAnchor(active), active, null, event.target);
           return;
         }
+        if (isEditorControlTarget(event.target, event.currentTarget)) return;
         const centre = editorMenuAnchor(event.currentTarget);
         event.preventDefault();
         event.stopPropagation();
@@ -558,17 +584,42 @@ export function World3dHost(props: ComponentSceneHostProps) {
         } else openSuggestionsAt(centre.x, centre.y);
       }}
       onPointerDown={(event) => {
-        if (selection.interactive === false || terrainCapturesPrimary || (event.target instanceof Element && event.target.closest("[data-shell-fault-boundary]"))) return;
+        if (selection.interactive === false || terrainCapturesPrimary || isEditorControlTarget(event.target, event.currentTarget) || (event.target instanceof Element && event.target.closest("[data-shell-fault-boundary]"))) return;
+        if (!pickGate.allow("onPointerDown", event.nativeEvent)) return;
         if (event.isPrimary === false) toolPick.cancel();
         if (event.button === 0 && pointerPressButtonV1(event) !== 0) return;
         if (markerDrag.claims(event.pointerId)) return;
         surfaceBrush.down(event);
         handlePointerDown(event, () => toolPick.down(event));
       }}
-      onPointerMove={(event) => { if (selection.interactive !== false && !terrainCapturesPrimary) { toolPick.move(event); handlePointerMove(event); surfaceBrush.move(event); } }}
-      onPointerUp={(event) => { if (selection.interactive !== false && !(event.button === 0 && pointerPressButtonV1(event) !== 0) && !markerDrag.releaseClaim(event.pointerId)) { toolPick.up(event); handlePointerUp(event); surfaceBrush.up(event); } }}
-      onPointerCancel={(event) => { if (selection.interactive !== false && !markerDrag.releaseClaim(event.pointerId)) { toolPick.up(event); handlePointerUp(event); } }}
+      onPointerOver={(event) => { if (isEditorControlTarget(event.target, event.currentTarget)) releaseLocalHover(); }}
+      onPointerMove={(event) => { if (selection.interactive === false || terrainCapturesPrimary || isEditorControlTarget(event.target, event.currentTarget)) return; if (!pickGate.allow("onPointerMove", event.nativeEvent)) { releaseLocalHover(); return; } toolPick.move(event); handlePointerMove(event); surfaceBrush.move(event); }}
+      onPointerUp={(event) => {
+        if (selection.interactive === false || (event.button === 0 && pointerPressButtonV1(event) !== 0) || markerDrag.releaseClaim(event.pointerId)) return;
+        if (isEditorControlTarget(event.target, event.currentTarget)) {
+          if (core.handlePointerCaptureLost(event.pointerId)) toolPick.cancel();
+          return;
+        }
+        if (!pickGate.allow("onPointerUp", event.nativeEvent)) return;
+        toolPick.up(event);
+        handlePointerUp(event);
+        surfaceBrush.up(event);
+      }}
+      onPointerCancel={(event) => {
+        pickGate.invalidateHover();
+        if (selection.interactive === false || markerDrag.releaseClaim(event.pointerId)) return;
+        if (!pickGate.allow("onPointerUp", event.nativeEvent)) { toolPick.cancel(); surfaceBrush.cancel(); core.handlePointerCaptureLost(event.pointerId); return; }
+        toolPick.up(event);
+        if (!core.handlePointerCaptureLost(event.pointerId)) handlePointerUp(event);
+      }}
+      onLostPointerCapture={(event) => {
+        const pointerId = event.pointerId;
+        requestAnimationFrame(() => requestAnimationFrame(() => pickGate.retireCapture(pointerId)));
+        if (event.target === event.currentTarget && core.handlePointerCaptureLost(event.pointerId)) toolPick.cancel();
+      }}
       onDoubleClick={(event) => {
+        if (isEditorControlTarget(event.target, event.currentTarget)) return;
+        if (!pickGate.allow("onDoubleClick", event.nativeEvent)) return;
         if (selection.doubleClickAction && (lastPickedGranularityRef.current === "edge" || lastPickedGranularityRef.current === "face")) {
           void dispatch(selection.doubleClickAction);
           return;
@@ -576,7 +627,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
         const member = world3dMemberPickV1(hoveredInstanceInteractionTargetRef.current, world3dEngagedEverywhere(selection) || Boolean(selection.engagementSessionActive) || Boolean(selection.toolPick) || paintMode);
         if (member && interactionDomainId) void dispatch("interactionSelect", world3dSelectionTargetsActionArgs(interactionDomainId, [member], resolveWorldMergeMode(selection.selectionMergeMode, event, persistentSelectionMode)));
       }}
-      onPointerLeave={() => { hoveredVortexFullIdRef.current = null; surfaceBrush.leave(); toolPick.leave(); setTerrainFeatureName(null); releaseLocalHover(); publishWorldPresenceView(null); }}
+      onPointerLeave={() => { pickGate.invalidateHover(); hoveredVortexFullIdRef.current = null; surfaceBrush.leave(); toolPick.leave(); setTerrainFeatureName(null); releaseLocalHover(); publishWorldPresenceView(null); }}
       onDragEnter={onCatalogueDragEnter}
       onDragLeave={onCatalogueDragLeave}
       onDragOver={onCatalogueDragOver}
@@ -590,6 +641,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
       <WorldGumballReadoutLine store={gumballReadoutStore} locale={editorLocale} />
       {pictureStatus ? <HostActivity message={pictureStatus.error ? pictureErrorLabel : pictureLoadingLabel} error={pictureStatus.error} progress={pictureStatus.error ? undefined : { label: pictureLoadingLabel }} action={{ label: pictureCancelLabel, run: pictureStatus.cancel }} /> : null}
       <span role="status" aria-live="polite" data-slot="surface-brush-refusal" className={surfaceBrush.refusal ? "pointer-events-none absolute inset-x-2 top-2 z-50 bg-background/90 px-2 py-1 text-sm text-foreground" : "sr-only"}>{surfaceBrush.refusal ? [localizedLabelTextV1(WORLD_SURFACE_BRUSH_LABELS_V1[surfaceBrush.refusal.reason], editorLocale), surfaceBrush.refusal.detail].filter(Boolean).join(": ") : ""}</span>
+      {pickProgress === null ? null : <HostActivity message={`${localizedLabelTextV1(WORLD_MARKER_SURFACE_LABELS_V1.preparing, editorLocale)} ${Math.round(pickProgress * 100)} %`} progress={{ label: localizedLabelTextV1(WORLD_MARKER_SURFACE_LABELS_V1.preparing, editorLocale), value: pickProgress, max: 1 }} action={pickCanCancel ? { label: localizedLabelTextV1(WORLD_MARKER_SURFACE_LABELS_V1.cancel, editorLocale), run: pickGate.cancel } : undefined} />}
       {surfaceBrush.preparing === null ? null : <HostActivity message={`${localizedLabelTextV1(WORLD_MARKER_SURFACE_LABELS_V1.preparing, editorLocale)} ${Math.round(surfaceBrush.preparing * 100)} %`} progress={{ label: localizedLabelTextV1(WORLD_MARKER_SURFACE_LABELS_V1.preparing, editorLocale), value: surfaceBrush.preparing, max: 1 }} action={{ label: localizedLabelTextV1(WORLD_MARKER_SURFACE_LABELS_V1.cancel, editorLocale), run: surfaceBrush.cancel }} />}
       {markerDrag.preparing === null ? null : <HostActivity message={`${localizedLabelTextV1(WORLD_MARKER_SURFACE_LABELS_V1.preparing, editorLocale)} ${Math.round(markerDrag.preparing * 100)} %`} progress={{ label: localizedLabelTextV1(WORLD_MARKER_SURFACE_LABELS_V1.preparing, editorLocale), value: markerDrag.preparing, max: 1 }} action={{ label: localizedLabelTextV1(WORLD_MARKER_SURFACE_LABELS_V1.cancel, editorLocale), run: markerDrag.cancel }} />}
       {webglAvailable ? null : <WorldCanvasFaultNotice fault="unavailable" locale={editorLocale} />}
@@ -597,9 +649,10 @@ export function World3dHost(props: ComponentSceneHostProps) {
         boundaryId={canvasBoundary}
         fallbackLabel={shellLabel("ui.common.renderError")}
         retry={retryCanvas}
-      ><WorldCanvas
+      ><WorldPickGateContext.Provider value={pickGate}><WorldCanvas
         key={canvasDevice.attempt}
-        onCanvasReady={canvasDevice.canvasReady}
+        actorGate={pickGate}
+        onCanvasReady={(binding) => { pickGate.bindView(binding.camera, () => binding.domElement.getBoundingClientRect()); canvasDevice.canvasReady(binding); }}
         className="h-full w-full"
         cameraUp={(cameraState.up as [number, number, number] | undefined) ?? [0, 0, 1]}
         cameraFov={cameraState.fov}
@@ -607,7 +660,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
         gl={WORLD3D_GL}
         dpr={quality.profile.dpr}
         shadows={shadows ? "percentage" : false}
-        onPointerMissed={terrainCapturesPrimary || selection.interactive === false ? undefined : handleEmptyClick}
+        onPointerMissed={terrainCapturesPrimary || selection.interactive === false ? undefined : (event) => { if (pickGate.allow("onClick", event)) handleEmptyClick(event); }}
         overlay={
           <>
             {frame ? <IconShotFrame width={frame.width} height={frame.height} shape={frame.shape === "ellipse" ? "ellipse" : "rectangle"} badge={frame.badge !== false} background={frame.background} /> : null}
@@ -781,6 +834,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
                 <WorldInstanceCelebrationsContext.Provider value={core.celebrations}>
                   <group ref={instancesGroupRef}>
                     <WorldInstancesLayer
+                      sceneRevision={geometryRevisionRef.current.revision}
                       meshVisuals={meshVisuals}
                       instances={instances}
                       meshes={meshes}
@@ -896,7 +950,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
             />
           </WorldLodBridge>
         </WorldOrbitViewSnapGateProvider>
-      </WorldCanvas></ShellFaultBoundary> : null}
+      </WorldCanvas></WorldPickGateContext.Provider></ShellFaultBoundary> : null}
       {canvasDevice.fault ? (
         <div className="absolute inset-0 z-30 bg-background">
           <GpuUnavailableNotice fault={canvasDevice.fault} boundaryId={canvasBoundary} onRetry={retryCanvas} />

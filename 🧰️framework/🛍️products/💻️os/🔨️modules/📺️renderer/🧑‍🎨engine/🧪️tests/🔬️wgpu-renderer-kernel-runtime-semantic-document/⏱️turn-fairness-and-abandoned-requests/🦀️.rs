@@ -10,6 +10,9 @@ fn destroy_request(instance: u32) -> KernelRequest {
             pool: crate::renderer_worker_pool(),
             registry: std::sync::Weak::new(),
             phase: std::sync::atomic::AtomicU8::new(KERNEL_CLOSE_QUEUED),
+            retry_woken: std::sync::atomic::AtomicBool::new(false),
+            reservation: std::sync::Mutex::new(None),
+            completion_waker: std::sync::Mutex::new(None),
         }),
     }
 }
@@ -23,6 +26,9 @@ fn close_submission(registry: &Arc<KernelCloseSubmissionRegistry>, instance: u32
         pool: crate::renderer_worker_pool(),
         registry: Arc::downgrade(registry),
         phase: std::sync::atomic::AtomicU8::new(KERNEL_CLOSE_UNADMITTED),
+            retry_woken: std::sync::atomic::AtomicBool::new(false),
+            reservation: std::sync::Mutex::new(None),
+            completion_waker: std::sync::Mutex::new(None),
     })
 }
 

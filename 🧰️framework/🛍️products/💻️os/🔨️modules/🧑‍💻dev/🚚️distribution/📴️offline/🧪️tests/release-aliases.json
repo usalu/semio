@@ -1,10 +1,12 @@
 {
+  "httpFallback": { "paths": [408, 500, 502, 503, 504], "stop": [401, 403, 429] },
   "body": "published Draw shell",
   "paths": [
     "index.html",
     "404.html",
     "copy.html"
   ],
+  "verifiedOverlap": [{"path":"index.html","mime":"text/html; charset=utf-8"},{"path":"data/alias.txt","mime":"text/plain; charset=utf-8"}],
   "status": 404,
   "corrupt": "inaccurate payload!!",
   "alternateBodies": [

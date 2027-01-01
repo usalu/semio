@@ -231,3 +231,20 @@ The browser renderer reruns passed 324 tests across 11 suites for document openi
 - [Surface preview ownership](surface-preview-ownership-enrollment.md)
 - [Notice and activation scope](notice-activation-enrollment.md)
 - [Interpreter row captions and surface review](react-caption-review-palette.md)
+
+- [World3D focus and pointer ownership](world3d-input-ownership-current.md)
+
+- [Window ownership, model import and gumball parity](scope-model-and-gumball-current.md)
+
+- [Renderer verification after complete suite enrollment](renderer-verification-after-enrollment.md)
+- [Compact tables and window rails](compact-table-and-window-rails.md)
+- [Hosted native window focus](hosted-window-focus-current.md)
+- [Native interaction selection ownership](native-interaction-selection-ownership-current.md)
+
+- [React dialog and selection ownership](react-dialog-and-selection-owners-current.md)
+- [Native dialog ownership](native-dialog-owners-current.md)
+- [Editor and document library regression reconciliation](editor-live-regression-reconciliation.md)
+- [Clipboard and window control ownership](clipboard-and-window-controls-current.md)
+- [Renderer surface and module reconciliation](renderer-surface-and-module-reconciliation.md)
+- [Shared UI and native target reconciliation](native-target-and-shared-ui-reconciliation.md)
+- [Board outline and latest ownership checks](shared-outline-and-late-worktree.md)

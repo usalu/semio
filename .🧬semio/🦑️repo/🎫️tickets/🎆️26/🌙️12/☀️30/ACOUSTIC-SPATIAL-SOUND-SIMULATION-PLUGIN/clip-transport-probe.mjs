@@ -80,7 +80,9 @@ try {
         const errors = [];
         page.on("pageerror", (error) => errors.push(error.message));
         await page.goto("http://127.0.0.1:" + server.address().port);
-        await page.locator('[data-file="audio"]').setInputFiles({ name: "test-pulses.wav", mimeType: "audio/wav", buffer: fixture() });
+        const chooser = page.waitForEvent("filechooser");
+        await page.locator('[data-action="import-audio"]').press("Enter");
+        await (await chooser).setFiles({ name: "test-pulses.wav", mimeType: "audio/wav", buffer: fixture() });
         await page.locator('[data-select="mode"]').selectOption("dry");
         const position = page.locator("[data-clip-position]");
         const play = page.locator('[data-action="play"]');

@@ -35,6 +35,10 @@ pub trait ArtifactApp: Default + Send + 'static {
     fn snapshot_byte_references(_snapshot: &Self::Snapshot, _output: &mut [protocol::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 🗂️ Enumerates byte-file roots retained by one typed history operation; unsupported owners refuse.
     fn mutation_byte_references(_mutation: &Self::Mutation, _output: &mut [protocol::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
+    /// 🧷️ Borrows a bounded picker replacement ID from one actual typed mutation, if supported.
+    fn original_picker_replacement_id<'a>(_tool: &str, _mutation: &'a Self::Mutation) -> Option<&'a str> { None }
+    /// 🔎️ Examines one row for a picker replacement ID; outer None marks the end.
+    fn original_picker_replacement_row(_snapshot: &Self::Snapshot, _row: usize, _id: &str) -> Option<Option<bool>> { None }
     /// 🔎️ Offers an opt-in bounded query against the committed snapshot at its content revision.
     fn document_query(_snapshot: &Self::Snapshot, _revision: u64, _capability: &str, _payload: &[u8], _output: &mut [u8], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
@@ -125,6 +129,12 @@ pub trait ArtifactApp: Default + Send + 'static {
     /// 📬️ Consumes the matching panel request after the host admits its scope.
     fn take_mounted_ui_refresh_panel(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32, _panel: &'static str) -> bool { false }
 
+    /// 🎫️ Opts in to receiving exact live-parent child publication receipts.
+    fn mounted_child_receipt_enabled() -> bool { false }
+
+    /// 📮️ Acknowledges a committed child result within the operation's original retained turn.
+    fn mounted_child_receipt(_owner: &ArtifactInstanceOperationOwnerHandle, _receipt: &MountedChildPublishedReceipt, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { Ok(true) }
+
     /// 🪙️ Enables retained artifact receipt delivery and pre-commit cancellation cleanup.
     fn mounted_artifact_commit_enabled() -> bool { false }
 
@@ -167,7 +177,7 @@ pub trait ArtifactApp: Default + Send + 'static {
 
     /// 🔗️ Prepares with the pending owner under the original caller turn.
     fn mounted_job_prepare_snapshot_read_with_owner(_owner: &ArtifactInstanceOperationOwnerHandle, operation: AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &WindowConfigOwnerRegistry, window_transients: &WindowTransientOwnerRegistry, view: Option<&ViewModel>, _incarnation: u64, grant: RetainedCloneGrant, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        Self::mounted_job_prepare_snapshot_read(operation, snapshot, windows, window_transients, view, grant).record(grant, cx)
+        Ok(Self::mounted_job_prepare_snapshot_read(operation, snapshot, windows, window_transients, view, grant).record(grant, cx)?)
     }
     /// 🫙️ Registers only app-owned exact factories. The empty default contributes no execution
     /// authority; implementations must bind every factory's `Owner` associated type to `Self`.
@@ -304,6 +314,16 @@ pub trait ArtifactApp: Default + Send + 'static {
             semio_framework_value::ValueRefusalKind::UnsupportedOwner,
             "This editor has no registered Original picker format",
         ).into())
+    }
+
+    /// 🔗️ Borrows ArtifactLink JSON for a port whose producer accepts a resolved Pack.
+    fn media_export_link<'a>(_port: &str, _variant: u32, _window: &'a crate::media_contract::WindowConfigBorrow<'_>) -> Result<Option<&'a str>, semio_framework_value::ValueError> {
+        Ok(None)
+    }
+
+    /// 🔗️ Names an optional artifact snapshot read by a window-scoped media exporter.
+    fn media_export_link(_port: &str, _variant: u32, _window: &crate::media_contract::WindowConfigBorrow<'_>) -> Result<Option<String>, MediaError> {
+        Ok(None)
     }
 
     fn build_media_export_job(_request:&mut Option<ArtifactMediaExportJobRequest<Self>>,_body:&mut Option<Box<dyn crate::tool_contract::ArtifactReservedJob+Send>>,_construction:&mut crate::media_contract::MediaConstruction,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{

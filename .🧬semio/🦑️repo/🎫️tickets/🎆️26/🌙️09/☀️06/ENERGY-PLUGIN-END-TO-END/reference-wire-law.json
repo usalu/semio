@@ -1,0 +1,17 @@
+{
+  "doorId": 27,
+  "doorFields": {
+    "id": 27,
+    "name": "Courtyard door",
+    "surface_id": 41,
+    "construction_id": 16,
+    "area_m2": 2,
+    "height_m": 2,
+    "sill_height_m": 0
+  },
+  "ring": [[0.5, 0, 0], [1.5, 0, 0], [1.5, 0, 2], [0.5, 0, 2]],
+  "replacementStates": ["unchanged", "empty", "authored"],
+  "geometryFamilies": ["surfaces", "doors", "fenestrations", "shading_surfaces"],
+  "weatherCapture": {"case": "preserve portable weather"},
+  "airDesign": {"case": "preserve authored air system"}
+}

@@ -1,0 +1,7 @@
+# Recoverable Pages staging
+
+The existing staging script removes the full prior asset set before replacing it. The durable journal candidate first authenticates and saves the two exact packages and pins the recovery record. It replaces each affected file in place, writes the entry point after its assets, switches the receipt, then removes only authenticated retired assets. A resumed single writer can converge to either saved pin and verifies the entire selected package on completion. Partial writes are accepted only as known temporary prefixes. Unknown live asset bytes, changed journal metadata, and unrelated temporary bytes stop the operation. Git metadata and checkout documentation stay outside the asset plan.
+
+Five cases with 29 assertions passed in `20261231T201305730Z-43715-l50x7e` on disposable copies of the exact R369 and R370 packages, including an actual abrupt managed child exit and resume by a fresh process, rollback after receipt switch, re-run idempotence, and refusal of unowned bytes. The language-neutral recovery vectors live beside the Bun implementation. This is per-file replacement with restart recovery under one authorized publisher. It does not expose a coherent snapshot to an unrelated reader mid-publication. R370 used the earlier staging script. The R372 owner is adopting the journal with separate publisher lifecycle verification.
+
+Focused strict TypeScript passed in `20261231T201804742Z-47258-wohens`.

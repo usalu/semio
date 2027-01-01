@@ -1,10 +1,10 @@
-import Ajv from "ajv";
-import { expect, test } from "vitest";
+import Ajv2020 from "ajv/dist/2020";
+import { expect, test } from "bun:test";
 import { decodeBackboneWorkerRequest, encodeBackboneWorkerRequest } from "../🟦️.ts";
-import schema from "../🧬️archive-application.json" with { type: "json" };
+import schema from "../../📨️worker-messages/📬️archive-receipt.schema.json" with { type: "json" };
 import vectors from "./🧫️archive-application.json" with { type: "json" };
 
-const oracle = new Ajv().compile(schema);
+const oracle = new Ajv2020().compile(schema);
 
 for (const vector of vectors.cases) {
   test(vector.name, () => {

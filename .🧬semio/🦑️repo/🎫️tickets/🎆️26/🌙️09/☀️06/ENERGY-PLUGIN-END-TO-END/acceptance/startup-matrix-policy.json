@@ -1,20 +1,109 @@
 {
   "startup": [
-    {"explicit": true, "capabilities": {"wasm": true, "jspi": true}, "expected": "mount"},
-    {"explicit": true, "capabilities": {"wasm": true, "jspi": false}, "expected": "mount"},
-    {"explicit": false, "capabilities": {"wasm": true, "jspi": false}, "expected": "unsupported"},
-    {"explicit": false, "capabilities": {"wasm": true, "jspi": true}, "expected": "mount"}
+    {
+      "explicit": true,
+      "capabilities": {
+        "wasm": true,
+        "jspi": true
+      },
+      "expected": "mount"
+    },
+    {
+      "explicit": true,
+      "capabilities": {
+        "wasm": true,
+        "jspi": false
+      },
+      "expected": "mount"
+    },
+    {
+      "explicit": false,
+      "capabilities": {
+        "wasm": true,
+        "jspi": false
+      },
+      "expected": "unsupported"
+    },
+    {
+      "explicit": false,
+      "capabilities": {
+        "wasm": true,
+        "jspi": true
+      },
+      "expected": "mount"
+    }
   ],
   "launch": [
-    {"explicit": false, "message": "browserType.launch: Executable doesn't exist at /cache/firefox", "skip": true},
-    {"explicit": true, "message": "browserType.launch: Executable doesn't exist at /cache/firefox", "skip": false},
-    {"explicit": false, "message": "browserType.launch: Browser closed unexpectedly", "skip": false},
-    {"explicit": false, "message": "browserType.launch: library missing: Executable doesn't exist at /other", "skip": false}
+    {
+      "explicit": false,
+      "message": "browserType.launch: Executable doesn't exist at /cache/firefox",
+      "skip": true
+    },
+    {
+      "explicit": true,
+      "message": "browserType.launch: Executable doesn't exist at /cache/firefox",
+      "skip": false
+    },
+    {
+      "explicit": false,
+      "message": "browserType.launch: Browser closed unexpectedly",
+      "skip": false
+    },
+    {
+      "explicit": false,
+      "message": "browserType.launch: library missing: Executable doesn't exist at /other",
+      "skip": false
+    }
   ],
   "worker": [
-    {"suspending": true, "promising": true, "expected": true},
-    {"suspending": true, "promising": false, "expected": false},
-    {"suspending": false, "promising": true, "expected": false},
-    {"suspending": false, "promising": false, "expected": false}
-  ]
+    {
+      "suspending": true,
+      "promising": true,
+      "expected": true,
+      "deflate": true
+    },
+    {
+      "suspending": true,
+      "promising": false,
+      "expected": false,
+      "deflate": true
+    },
+    {
+      "suspending": false,
+      "promising": true,
+      "expected": false,
+      "deflate": true
+    },
+    {
+      "suspending": false,
+      "promising": false,
+      "expected": false,
+      "deflate": true
+    },
+    {
+      "suspending": true,
+      "promising": true,
+      "deflate": false,
+      "expected": false
+    }
+  ],
+  "deflate": {
+    "compressed": [
+      99,
+      98,
+      128,
+      0,
+      0
+    ],
+    "expected": [
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  }
 }

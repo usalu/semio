@@ -365,7 +365,13 @@ impl ArtifactViewer for DrawingViewer {
     fn mounted_job_maintenance_demands(instance: u32, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { semio_s_artifact_draw_drawing_scene_mounted::maintenance_demands(instance, body) }
     fn mounted_job_maintenance_step(instance: u32, cx: &mut semio_framework_job::StepContext<'_>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> { semio_s_artifact_draw_drawing_scene_mounted::maintenance(instance,cx,grant) }
     fn mounted_job_close_demands(instance: u32, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { semio_s_artifact_draw_drawing_scene_mounted::close_demands(instance, body) }
-    fn mounted_job_close_step(instance: u32, cx: &mut semio_framework_job::StepContext<'_>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> { semio_s_artifact_draw_drawing_scene_mounted::close(instance,cx,grant) }
+    fn mounted_job_close_step(instance: u32, cx: &mut semio_framework_job::StepContext<'_>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {
+        let step = semio_s_artifact_draw_drawing_scene_mounted::close(instance,cx,grant)?;
+        if matches!(&step, semio_plugin::PluginLifecycleStep::Complete(_)) {
+            canvas::forget_instance(instance);
+        }
+        Ok(step)
+    }
     fn mounted_jobs_terminal_is_empty(instance: u32) -> bool { semio_s_artifact_draw_drawing_scene_mounted::terminal_is_empty(instance) }
     fn pending_effects(_owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, doc: &semio_plugin::ArtifactPendingView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _view: Option<&semio_plugin::ViewModel>) -> Vec<semio_framework::kernel::Effect> {
         semio_s_artifact_draw_drawing_scene_mounted::reconcile(Some(doc.render_operation()), || doc.take_snapshot_read())
@@ -373,7 +379,18 @@ impl ArtifactViewer for DrawingViewer {
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let root = match body_key {
-            canvas::BODY_KEY => semio_s_artifact_draw_drawing_scene_mounted::with_visual_raster(doc.render_operation(), |prepared, revision, _fresh, raster, frame| canvas::render_mounted(prepared.map(|scene| &scene.plan), revision, doc.snapshot, &canvas::config::current(cfg), view_state, raster, frame)),
+            canvas::BODY_KEY => {
+                use semio_s_artifact_draw_drawing_scene_mounted::{excess::visible_excess, identity, preparation_excess, with_visual_raster};
+                let render = doc.render_operation();
+                let notice = preparation_excess(render);
+                with_visual_raster(render, |prepared, revision, fresh, raster, frame| {
+                    let limit = visible_excess(doc.snapshot, fresh && prepared.is_some(), notice);
+                    canvas::render_mounted(
+                        prepared.map(|scene| &scene.plan), render.map(|operation| (identity(operation), revision)), doc.snapshot,
+                        &canvas::config::current(cfg), view_state, raster, frame, limit,
+                    )
+                })
+            },
             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}")))
                 .map_err(|_| semio_plugin::PluginAssemblyError::new("drawing.viewer.body.label", "the fixed Drawing viewer label exceeds its UI bound")),
         }?;

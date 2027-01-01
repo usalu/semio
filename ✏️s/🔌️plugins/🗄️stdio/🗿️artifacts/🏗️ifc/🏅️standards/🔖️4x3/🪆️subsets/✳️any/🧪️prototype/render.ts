@@ -1,3 +1,6 @@
+import {textureFaceVisible,type TextureSide} from "./viewport-texture-side.ts";
+import {paintTiledRepeatPreview} from "./viewport-tiled-preview.ts";
+import {paintMixedRepeatAtlas,type MixedAtlasPattern} from "./viewport-repeat-atlas.ts";
 import type { IfcTriangleMesh } from "../🚪️io/geometry.ts";
 import type { PreviewPickIndex } from "./pick-index.ts";
 import { clipSectionTriangle, prepareSectionTriangle, type SectionPlane, type SectionTriangle, type SectionTriangleInput } from "./section.ts";
@@ -6,7 +9,7 @@ export type Point = [number, number, number];
 type Texel = [number, number];
 type FacePaint = { fill: string; opacity: number };
 type MeshColour = NonNullable<IfcTriangleMesh["rgba"]>;
-export type ViewTexture = { image: HTMLCanvasElement; corners: Texel[]; repeatBoth?: true };
+export type ViewTexture = { image: HTMLCanvasElement; corners: Texel[]; repeatBoth?: true; mixed?:MixedAtlasPattern; surfaceSide?:TextureSide };
 export type PreviewFace = { points: [Point, Point, Point]; paint: FacePaint; depth: number; target?: string; texture?: ViewTexture; cornerOffset: number; uv?: [Texel, Texel, Texel] };
 export type Camera = { yaw: number; pitch: number; zoom: number; panX: number; panY: number };
 export type MeshBounds = { min: Point; max: Point };
@@ -122,6 +125,11 @@ export function paintTexture(context: CanvasRenderingContext2D, points: [Point, 
   context.clip();
   context.setTransform(x,y,s,t,offsetX,offsetY);
   context.imageSmoothingEnabled = false;
+  if(texture.mixed){
+    try{
+      return paintMixedRepeatAtlas(context,texture.mixed,{minU:Math.min(u0,u1,u2),maxU:Math.max(u0,u1,u2),minV:Math.min(v0,v1,v2),maxV:Math.max(v0,v1,v2)});
+    }finally{context.restore();}
+  }
   if(pattern){
     const lowU=Math.min(u0,u1,u2),lowV=Math.min(v0,v1,v2);
     context.fillStyle=pattern;
@@ -282,7 +290,7 @@ export function* drawPreview(context: CanvasRenderingContext2D, frame: Frame, in
       if (++projected % batch === 0) yield projected / units / 3;
     }
     const target = identify(mesh);
-    const texture = wireframe ? undefined : textures?.get(mesh);
+    const mappedTexture = wireframe ? undefined : textures?.get(mesh);
     const paint = mesh.rgba ? paintColour(mesh.rgba, colors) : defaultPaint;
     const faceColours = mesh.faceRgba?.length === mesh.indices.length / 3 ? mesh.faceRgba : undefined;
     for (let index = 0; index < mesh.indices.length; index += 3) {
@@ -292,6 +300,7 @@ export function* drawPreview(context: CanvasRenderingContext2D, frame: Frame, in
         continue;
       }
       const a = vertices[ia]!, b = vertices[ib]!, c = vertices[ic]!;
+      const texture = textureFaceVisible(mappedTexture?.surfaceSide,a,b,c)?mappedTexture:undefined;
       const rgba = faceColours?.[index / 3];
       const facePaint = rgba ? paintColour(rgba, colors) : paint;
       if (!section) {const face:PreviewFace={ points: [a, b, c], paint: facePaint, target, depth: a[2] + b[2] + c[2], texture, cornerOffset: index };if(retainSourceVertices)rememberOriginal(face,mesh,57);faces.push(face);}
@@ -321,6 +330,7 @@ export function* paintPreviewFaces(
   { pixelRatio, selected, wireframe, surfaceEdges }: Pick<Frame, "pixelRatio" | "selected" | "wireframe" | "surfaceEdges">,
   pickIndex?: PreviewPickIndex,
 ): Generator<number, PreviewFace[]> {
+  if(yield* paintTiledRepeatPreview(context,faces,{pixelRatio,selected,wireframe,surfaceEdges},pickIndex))return faces;
   const stroke = wireframe ? "#8eaebd" : "#213b4d";
   context.strokeStyle = stroke;
   context.lineWidth = pixelRatio;

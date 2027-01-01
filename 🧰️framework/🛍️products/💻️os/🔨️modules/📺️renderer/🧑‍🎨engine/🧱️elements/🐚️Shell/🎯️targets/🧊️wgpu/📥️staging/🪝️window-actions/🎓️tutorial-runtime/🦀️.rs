@@ -57,7 +57,7 @@ pub fn tutorial_capture_ui_snapshot(state: &WindowActionsCtx<'_>) -> semio_frame
         layout: Some(state.dock.dock.to_window_layout()),
         active_panel_tab_by_group,
         panel_json: state.docs.session.as_ref().and_then(|s| s.view_state.panel_json.clone()),
-        interaction_selection: state.input.interaction_selection.clone(),
+        interaction_selection: state.docs.interaction_selection_for(state.docs.session.as_ref()).clone(),
         open_dialog_id: state.chrome.chrome_build.dialog_stack.last().map(|dialog| dialog.id.clone()),
         expanded_tree_ids: state.input.tree_open_states.iter().filter_map(|(id, open)| open.then(|| id.clone())).collect(),
         command_panel_open: state.commands.search_open,
@@ -92,7 +92,7 @@ pub fn tutorial_apply_ui_snapshot(state: &mut WindowActionsCtx<'_>, snapshot: &s
             None => state.dock.anchor_state_mut(anchor).visible = false,
         }
     }
-    state.input.set_interaction_selection_projection(snapshot.interaction_selection.clone());
+    state.docs.restore_primary_interaction_selection(snapshot.interaction_selection.clone());
     let known_tree_ids: Vec<String> = state.input.tree_open_states.keys().cloned().collect();
     for id in known_tree_ids {
         state.input.set_canonical_tree_open(&id, false);
@@ -104,7 +104,9 @@ pub fn tutorial_apply_ui_snapshot(state: &mut WindowActionsCtx<'_>, snapshot: &s
         state.input.collapsed_sections.insert(format!("section.{id}"), false);
         state.input.collapsed_sections.insert(format!("tree.{id}"), false);
     }
-    let requested_dialog = snapshot.open_dialog_id.as_deref().and_then(|id| state.docs.chrome_dialog_request(id, None, &state.prefs));
+    let requested_dialog = snapshot.open_dialog_id.as_deref().and_then(|id| {
+        state.docs.primary_dialog_origin().and_then(|origin| state.docs.chrome_dialog_request(id, None, &state.prefs, origin))
+    });
     state.chrome.chrome_build.dialog_stack.clear();
     if let Some(dialog) = requested_dialog {
         state.chrome.chrome_build.open_dialog(dialog);

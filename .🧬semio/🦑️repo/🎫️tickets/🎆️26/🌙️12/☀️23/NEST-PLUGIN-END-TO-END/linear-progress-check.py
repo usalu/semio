@@ -43,7 +43,7 @@ with sqlite3.connect(":memory:") as db:
             ) select coalesce(max(n), 0) from candidates where n > 0 and ? + n * ? <= ?
         """, (row["rows"], publication["header"], row["rowBytes"], publication["limit"])).fetchone()
         assert expected == row["first"]
-        chunks.append(f'assert_eq!(bounded_linear_chunk(&vec![(); {row["rows"]}], |rows| Ok::<_, ()>(vec![0; {publication["header"]} + rows.len() * {row["rowBytes"]}])).map_or(0, |(count, _)| count), {expected});')
+        chunks.append(f'assert_eq!(bounded_operation_chunk(&vec![(); {row["rows"]}], |rows| Ok::<_, ()>(((), vec![0; {publication["header"]} + rows.len() * {row["rowBytes"]}]))).map_or(0, |(count, _, _)| count), {expected});')
     offsets = []
     for row in publication["offsets"]:
         a, b = row["current"]
@@ -89,7 +89,7 @@ with tempfile.TemporaryDirectory(prefix="linear-", dir=generated) as directory:
         return text[start:end]
     result_guard += "\n" + item(snapshot_source, "pub fn linear_result_parts_match")
     result_guard += "\n" + item(snapshot_source, "pub fn linear_batch_matches")
-    start = source_job.index("fn bounded_linear_chunk")
+    start = source_job.index("fn bounded_operation_chunk")
     end = source_job.index("\n}\n", start) + 2
     bounded_chunk = source_job[start:end]
     start = source_job.index("fn linear_next_offsets")
@@ -110,7 +110,8 @@ pub mod schema { pub mod snapshot {
     pub type Nest2dPoint = [f64; 2];
     #[derive(Clone, Debug, PartialEq)] pub struct Nest2dInstanceKey { pub part_id: String, pub copy: u32 }
     #[derive(Clone, Debug, PartialEq)] pub struct Nest2dLinearElement { pub part_id: String, pub copy: u32, pub start: Nest2dPoint, pub end: Nest2dPoint, pub pinned_distance: Option<f64> }
-    #[derive(Clone, Debug, PartialEq)] pub struct Nest2dLinearSnapshot { pub curve: Vec<Nest2dPoint>, pub elements: Vec<Nest2dLinearElement>, pub gap: f64 }
+    #[derive(Clone, Copy, Debug, PartialEq)] pub enum Nest2dLinearPriority { Input, LongestFirst, ShortestFirst }
+    #[derive(Clone, Debug, PartialEq)] pub struct Nest2dLinearSnapshot { pub curve: Vec<Nest2dPoint>, pub elements: Vec<Nest2dLinearElement>, pub gap: f64, pub priority: Nest2dLinearPriority }
     pub static PLACEMENT_CLONES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     #[derive(Debug, PartialEq)] pub struct Nest2dLinearPlacement { pub instance: Nest2dInstanceKey, pub distance: f64, pub translation: Nest2dPoint, pub angle: f64 }
     impl Clone for Nest2dLinearPlacement { fn clone(&self) -> Self { PLACEMENT_CLONES.fetch_add(1, std::sync::atomic::Ordering::Relaxed); Self { instance: self.instance.clone(), distance: self.distance, translation: self.translation, angle: self.angle } } }
@@ -194,7 +195,7 @@ fn main() {
         if completed >= next || completed == QUANTITY { publications += 1; next = next_linear_preview(completed); }
     }
     assert_eq!(publications, PUBLICATIONS);
-    let input = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [10.0, 0.0]], elements: (0..20_000).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None }).collect(), gap: 0.0 };
+    let input = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [10.0, 0.0]], elements: (0..20_000).map(|copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None }).collect(), gap: 0.0, priority: Nest2dLinearPriority::Input };
     let mut job = inference::LinearSolve::new(&input).unwrap();
     assert!(!job.advance(8));
     assert_eq!(job.progress(), (8, 20_000));
@@ -212,9 +213,9 @@ fn main() {
     let head = Nest2dSnapshot { rules: Nest2dRules { linear: Some(small.clone()) }, linear_result: None, linear_stage: None };
     let mut emission = LinearEmission { run_id: "run".into(), source: linear_source_identity(&small), placement: 0, unplaced: 0, began: false, sealed: false };
     let mut operations = Vec::new();
-    while let Some(bytes) = emission.next(&small, &result).unwrap() {
+    while let Some((operation, bytes)) = emission.next(&small, &result).unwrap() {
         assert!(bytes.len() <= OPERATION_BYTES_MAX);
-        operations.push(ENCODED.with(|items| items.borrow().get(&bytes).unwrap().clone()));
+        operations.push({ assert_eq!(operation.encode_op().unwrap(), bytes); operation });
     }
     assert!(!linear_publication_conflicts(&head, &operations));
     assert!(linear_publication_conflicts(&head, &operations[..operations.len() - 1]));
@@ -239,25 +240,25 @@ fn main() {
     let empty_head = Nest2dSnapshot { rules: Nest2dRules { linear: Some(empty.clone()) }, linear_result: None, linear_stage: None };
     let mut emission = LinearEmission { run_id: "empty".into(), source: linear_source_identity(&empty), placement: 0, unplaced: 0, began: false, sealed: false };
     let mut operations = Vec::new();
-    while let Some(bytes) = emission.next(&empty, &empty_result).unwrap() { operations.push(ENCODED.with(|items| items.borrow().get(&bytes).unwrap().clone())); }
+    while let Some((operation, bytes)) = emission.next(&empty, &empty_result).unwrap() { operations.push({ assert_eq!(operation.encode_op().unwrap(), bytes); operation }); }
     assert_eq!(operations.len(), 2);
     assert!(!linear_publication_conflicts(&empty_head, &operations));
     let large = inference::solve(&input, &mut || false).unwrap().unwrap();
     let large_head = Nest2dSnapshot { rules: Nest2dRules { linear: Some(input.clone()) }, linear_result: None, linear_stage: None };
     let mut emission = LinearEmission { run_id: "large".into(), source: linear_source_identity(&input), placement: 0, unplaced: 0, began: false, sealed: false };
     let mut operations = Vec::new();
-    while let Some(bytes) = emission.next(&input, &large).unwrap() { assert!(bytes.len() <= OPERATION_BYTES_MAX); operations.push(ENCODED.with(|items| items.borrow().get(&bytes).unwrap().clone())); }
+    while let Some((operation, bytes)) = emission.next(&input, &large).unwrap() { assert!(bytes.len() <= OPERATION_BYTES_MAX); operations.push({ assert_eq!(operation.encode_op().unwrap(), bytes); operation }); }
     PLACEMENT_CLONES.store(0, std::sync::atomic::Ordering::Relaxed);
     assert!(!linear_publication_conflicts(&large_head, &operations));
     assert_eq!(PLACEMENT_CLONES.load(std::sync::atomic::Ordering::Relaxed), 0);
-    let mixed = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 6.0]], elements: MIXED_LENGTHS.iter().enumerate().map(|(copy, &length)| Nest2dLinearElement { part_id: "beam".into(), copy: copy as u32, start: [0.0, 0.0], end: [length as f64, 0.0], pinned_distance: None }).collect(), gap: 0.0 };
+    let mixed = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 6.0]], elements: MIXED_LENGTHS.iter().enumerate().map(|(copy, &length)| Nest2dLinearElement { part_id: "beam".into(), copy: copy as u32, start: [0.0, 0.0], end: [length as f64, 0.0], pinned_distance: None }).collect(), gap: 0.0, priority: Nest2dLinearPriority::LongestFirst };
     let result = inference::solve(&mixed, &mut || false).unwrap().unwrap();
     assert_eq!(result.placements.iter().map(|row| row.instance.copy).collect::<Vec<_>>(), MIXED_PLACED);
     assert_eq!(result.unplaced.iter().map(|row| row.copy).collect::<Vec<_>>(), MIXED_UNPLACED);
     let head = Nest2dSnapshot { rules: Nest2dRules { linear: Some(mixed.clone()) }, linear_result: None, linear_stage: None };
     let mut emission = LinearEmission { run_id: "mixed".into(), source: linear_source_identity(&mixed), placement: 0, unplaced: 0, began: false, sealed: false };
     let mut operations = Vec::new();
-    while let Some(bytes) = emission.next(&mixed, &result).unwrap() { operations.push(ENCODED.with(|items| items.borrow().get(&bytes).unwrap().clone())); }
+    while let Some((operation, bytes)) = emission.next(&mixed, &result).unwrap() { operations.push({ assert_eq!(operation.encode_op().unwrap(), bytes); operation }); }
     assert!(!linear_publication_conflicts(&head, &operations));
     for operation in &mut operations { if let Nest2dMutation::AppendLinearResult(append) = operation { append.placements.swap(0, 1); break; } }
     assert!(linear_publication_conflicts(&head, &operations));

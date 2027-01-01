@@ -28,3 +28,5 @@ include!("🔁️terminal-overflow-credit-and-lifecycle-authorities/🦀️.rs")
 include!("🧱️replay-owners-close-funnel-and-mounted-cancel/🦀️.rs");
 include!("🎯️wake-host-dispatch-refusal-and-services-recipient/🦀️.rs");
 include!("💼️child-process-job-wire/🦀️.rs");
+
+include!("📏️range.rs");

@@ -259,6 +259,7 @@ pub use semio_plugin_decl_views::CapturedDocumentIncarnation;
 #[doc(hidden)]
 pub struct PendingLatestWinsCommand<A: ArtifactApp> {
     pub mounted_origin: Option<semio_framework::kernel::MountedUiActionOrigin>,
+    pub parent_run_authority: Option<semio_plugin_decl_app::ChildPublicationFence>,
     pub commit_witness: bool,
     pub window_selection: bool,
     pub picker_custody: bool,

@@ -1,3 +1,5 @@
+**⚠️ Not without lean-builds (1 January 2027, 06:28). The warning of 05:17 was wrong: `repo cargo` failed there because the private repository had been renamed between birth and build; repeated at an unchanged path it builds before and after the birth. The six files stay live for now.**
+
 # 🌱️ The Rust partition of the hub: the step, and what happens if it breaks off
 
 30 December 2026, 19:35. Continues `rust-partition-plan.md` (section 7). For the main session, which carries the step out.
@@ -52,3 +54,43 @@ The keep folder must be back the same day: an undeclared name below `.cache` is 
 - Read: the program accepts only the word `rust`; it opens the partition `l` for its lease and `r`. It names no other partition, starts no graph and no build.
 - Not proven on the hub. The proof is the comparison of the two listings of `p` in steps 1 and 6. The cache server goes on writing in `p`, so its own new files will show; nothing may be missing, and the inode of `p` and of its existing folders must be the same.
 - Step 5 reads the graph for the first time since the image was missing. I have not checked whether that opens `p` and wants to repair it (`p` has an empty `fixed.dir` and no receipt). **This must be answered by reading before step 5**; until then the step ends with 4 and a `repo cargo check`.
+
+## Brought up to date, 1 January 2027, 05:02
+
+**Why now:** since the import cure (04:54:13) this is what stops `repo run` on the hub: "Cache partition .cache/b/r: its content stays, because retire.stamp was written 0 minutes ago" (04:59:22). The hub's graph queries (`show project`) are refused for the same missing receipt.
+
+| | 30 December | now |
+|---|---|---|
+| Content of `.cache/b/r/m` | 19 GB, ten lanes | 45 MB: `u` 32, `cargo` 13, two small ones (built anew since 31 December, 12:47:48) |
+| If the content were lost | days of building | made anew by the next builds (read from its kind, not tried) |
+| Free disk | 42 GiB | 42 GiB |
+| Who writes there | builds, uploader, cache service | seen today: only the cache service, `m/u`, last at 04:58:32 |
+| Stage A `rust-partition-birth-stage` | not landed | not landed; sum ccd01387…, 6 new files, reach clean, tests queued 05:01, types not run |
+
+**The steps stay as written above** (2 to 6). What is different:
+- **Waiting for 10 quiet minutes is not possible**, the cache service writes about every ten minutes. Not needed either: once `m` is moved aside, the birth only finds an empty shell. Begin right after a pass (time of `retire.stamp`), so that the next one is some minutes away.
+- **If a pass falls into the gap after all:** the birth removes the shell with `rmdir`, which refuses as soon as something lies in it; the program then ends with "content" and has changed nothing. Move what arrived aside, and start again after the next pass.
+- **Limit for the gap: two minutes.** Measured in scratch: birth 14.6 s, moving back 0.3 ms.
+- No `repo cargo`, `repo run` or stage test with Cargo on the hub from step 2 to step 5. Landings rest for these minutes.
+- Use today's date for the keep folder: `.cache/r-keep-20270101`.
+
+**Proof afterwards:** the same `repo run … --dry-run` as at 04:54, then `repo show project semio-hub-stdio-media`.
+
+**Not proven, as before:** which reason the Rust side gives for its own store after the birth. If `repo cargo check` ends with exit 2, go back at once (table above). On the hub only its own tools build there, no work for other Macs.
+**Still to be answered by reading before step 5:** whether the first graph read opens `p` and wants to repair it.
+
+Carried out only on the coordinating session's word.
+
+## Tried in a private repository, 05:09 to 05:16: THE STEP MUST NOT BE DONE
+`birth-trial/cargo-after-birth.test.ts`: a repository of its own with a clone of `🧰️framework`, a tiny crate, the birth program of the stage.
+
+| | `repo cargo … check` |
+|---|---|
+| before the birth | exit 0, 14.6 s, plain store, lane `pf5ffa` |
+| after the birth | **exit 2 after 120.2 s: "Compiler partition custody refused: Unavailable(LeaseTransaction)"** |
+| once more | the same, 120.4 s |
+
+`LeaseTransaction` is not among the five reasons after which `repo cargo` takes the plain store (`🛟️native-fallback/🧬️schema/🔣️.json`). So with a receipt in `r` and a folder partition in `l` every `repo cargo` ends. Earlier runs of this trial at 05:04 and 05:05 proved nothing: the command had used the hub's own store there (lane `pdcd4e`).
+Limit: the repository was renamed between birth and build, so a path kept in the lease store could play a part. Not separated; for the hub the result is enough to leave it.
+
+**By day instead:** an ordinary command takes a plain store with content as it is and marks it, without `image.json` (`plain.dir`, which one check already accepts), and never moves it. To be tried in the same way: `repo cargo` AND `repo run`.

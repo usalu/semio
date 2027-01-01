@@ -509,9 +509,10 @@ impl Application {
                 return Ok(());
             }
             let (source, target) = if swapped { (target, source) } else { (source, target) };
-            let properties = shadow.edge(&id).map_or_else(|| old.properties.clone(), |edge| edge.properties.clone());
+            let current = shadow.edge(&id).unwrap_or(old);
+            let (label, origin, properties) = (current.label.clone(), current.origin.clone(), current.properties.clone());
             self.drop_edge(shadow, &id)?;
-            return self.emit(shadow, Effect::CreateEdge(Edge { id, kind, source, target, properties }));
+            return self.emit(shadow, Effect::CreateEdge(Edge { id, label, origin, kind, source, target, properties }));
         }
         let [source, target] = [0, 1].map(|side| program.endpoint(link, side, &self.binding.nodes, &self.binding.current, None));
         let id = fresh(counter, &link.var, |id| shadow.edge(id).is_some());
@@ -524,7 +525,7 @@ impl Application {
             }
         }
         self.binding.edges.insert(link.var.clone(), id.clone());
-        self.emit(shadow, Effect::CreateEdge(Edge { id, kind: link.kind.clone().unwrap_or_default(), source, target, properties }))
+        self.emit(shadow, Effect::CreateEdge(Edge { id, kind: link.kind.clone().unwrap_or_default(), source, target, properties, ..Edge::default() }))
     }
 }
 

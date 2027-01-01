@@ -145,6 +145,18 @@ impl<'a> Puzzle2dActionCtx<'a> {
     }
 }
 
+/// 🔑️ Gives an ambient or owner-scoped handle kind a bounded, stable catalogue row identity.
+pub fn puzzle2d_catalog_handle_row_key(catalog_id: Option<&str>, kind_id: &str) -> String {
+    use semio_framework_hash::{Sha256, hex_lower};
+    let owner = catalog_id.unwrap_or_default();
+    let mut digest = Sha256::new();
+    digest.update(&[u8::from(catalog_id.is_some())]);
+    digest.update(&(owner.len() as u64).to_le_bytes());
+    digest.update(owner.as_bytes());
+    digest.update(kind_id.as_bytes());
+    hex_lower(&digest.finalize())
+}
+
 /// 🏷️ Admits dynamic puzzle labels into the semantic UI contract.
 pub fn ui_label(value: impl AsRef<str>) -> semio_plugin::UiAssemblyResult<semio_ui_contract::Label> {
     semio_ui_contract::Label::try_from(value.as_ref().to_string()).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "puzzle2d label admission failed"))

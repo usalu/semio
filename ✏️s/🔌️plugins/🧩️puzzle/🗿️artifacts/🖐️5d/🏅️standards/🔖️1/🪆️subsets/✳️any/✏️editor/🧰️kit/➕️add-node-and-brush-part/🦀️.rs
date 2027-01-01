@@ -33,10 +33,10 @@ fn catalog_board_pose(kind: Option<&Puzzle5dCatalogPartKindExtra>, position: [f6
     }
 }
 
-fn catalog_world_pose(kind: Option<&Puzzle5dCatalogPartKindExtra>, origin: [f64; 3], mesh_url: Option<String>, label: String) -> AuthoredPart3d {
+fn catalog_world_pose(kind: Option<&Puzzle5dCatalogPartKindExtra>, origin: [f64; 3], label: String) -> AuthoredPart3d {
     let presentation = kind.and_then(|kind| kind.presentation_3d.as_ref());
     AuthoredPart3d {
-        origin, mesh_url,
+        origin, mesh_url: None, representation_id: None,
         orientation: Some(presentation.and_then(|pose| pose.orientation).unwrap_or([0.0, 0.0, 0.0, 1.0])),
         scale: presentation.and_then(|pose| pose.scale).map(Puzzle5dScale::Vec3),
         label: Some(label),
@@ -80,7 +80,6 @@ mod catalog_index_tests;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Puzzle5dAddNodeStage {
     Catalog,
-    Representations,
     Grips,
     Complete,
     Closing,
@@ -91,17 +90,14 @@ enum Puzzle5dAddNodeStage {
 struct Puzzle5dAddNodeWorkOwners {
     pub mutation: Option<Puzzle5dMutation>,
     pub grips: Vec<crate::standards::v1::subsets::any::schema::document_records::Puzzle5dGrip>,
-    pub mesh_url: Option<String>,
 }
 
 pub struct Puzzle5dAddNodeWork {
     pub stage: Puzzle5dAddNodeStage,
     catalog_cursor: usize,
     catalog_match_offset: usize,
-    representation_cursor: usize,
     pub grip_cursor: usize,
     catalog_index: Option<usize>,
-    pub mesh_url: Option<String>,
     pub grips: Vec<crate::standards::v1::subsets::any::schema::document_records::Puzzle5dGrip>,
     pub mutation: Option<Puzzle5dMutation>,
     pub operation_nonce: u64,
@@ -110,7 +106,7 @@ pub struct Puzzle5dAddNodeWork {
 
 impl Default for Puzzle5dAddNodeWork {
     fn default() -> Self {
-        Self { close_owners: Default::default(), stage: Puzzle5dAddNodeStage::Catalog, catalog_cursor: 0, catalog_match_offset: 0, representation_cursor: 0, grip_cursor: 0, catalog_index: None, mesh_url: None, grips: Vec::with_capacity(crate::retained_command::PUZZLE_COMMAND_DECODED_ITEMS), mutation: None, operation_nonce: 0 }
+        Self { close_owners: Default::default(), stage: Puzzle5dAddNodeStage::Catalog, catalog_cursor: 0, catalog_match_offset: 0, grip_cursor: 0, catalog_index: None, grips: Vec::with_capacity(crate::retained_command::PUZZLE_COMMAND_DECODED_ITEMS), mutation: None, operation_nonce: 0 }
     }
 }
 
@@ -176,28 +172,13 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
             match result {
                 Puzzle5dCatalogMatch::Different => { self.catalog_cursor += 1; self.catalog_match_offset = 0; }
                 Puzzle5dCatalogMatch::Continue(next) => self.catalog_match_offset = next,
-                Puzzle5dCatalogMatch::Equal => { self.catalog_index = Some(self.catalog_cursor); self.catalog_match_offset = 0; self.stage = Puzzle5dAddNodeStage::Representations; }
+                Puzzle5dCatalogMatch::Equal => { self.catalog_index = Some(self.catalog_cursor); self.catalog_match_offset = 0; self.stage = Puzzle5dAddNodeStage::Grips; }
             }
             return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-add-node-catalog", "Reading part catalog", "Teilekatalog wird gelesen"));
         }
         let kind = self.catalog_index.and_then(|index| Self::catalog_rows(snapshot).get(index));
         match self.stage {
             Puzzle5dAddNodeStage::Catalog => unreachable!("catalog handled before projection"),
-            Puzzle5dAddNodeStage::Representations => {
-                let rows = kind.map(|entry| entry.representations.as_slice()).unwrap_or_default();
-                if rows.len() > crate::retained_command::PUZZLE_COMMAND_DECODED_ITEMS { return Err(Fault::from("puzzle5d-add-node-representation-capacity")); }
-                if let Some(row) = rows.get(self.representation_cursor) {
-                    let url = row.url.as_str();
-                    self.representation_cursor += 1;
-                    if !url.trim().is_empty() {
-                        self.mesh_url = Some(url.to_string());
-                        self.stage = Puzzle5dAddNodeStage::Grips;
-                    }
-                    return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-add-node-representation", "Reading representation", "Darstellung wird gelesen"));
-                }
-                self.stage = Puzzle5dAddNodeStage::Grips;
-                Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-add-node-grip", "Reading grip template", "Griffvorlage wird gelesen"))
-            }
             Puzzle5dAddNodeStage::Grips => {
                 let templates = kind.map(|entry| entry.grips.as_slice()).unwrap_or_default();
                 if let Some(template) = templates.get(self.grip_cursor) {
@@ -229,7 +210,7 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                     part_kind: Some(part_kind.clone()),
                     anchor: Default::default(),
                     part_2d: catalog_board_pose(kind, [x, y], part_kind.clone()),
-                    part_3d: catalog_world_pose(kind, origin, self.mesh_url.take(), puzzle5d_next_part_label_from_projection(&projection, &part_kind)),
+                    part_3d: catalog_world_pose(kind, origin, puzzle5d_next_part_label_from_projection(&projection, &part_kind)),
                     grips: std::mem::take(&mut self.grips),
                 };
                 self.mutation = Some(crate::standards::v1::subsets::any::schema::mutations::create_part(part, None));
@@ -253,7 +234,7 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
 
     fn begin_close(&mut self) {
         self.stage = Puzzle5dAddNodeStage::Closing;
-        self.close_owners.stage(Puzzle5dAddNodeWorkOwners { mutation: std::mem::take(&mut self.mutation), grips: std::mem::take(&mut self.grips), mesh_url: std::mem::take(&mut self.mesh_url) });
+        self.close_owners.stage(Puzzle5dAddNodeWorkOwners { mutation: std::mem::take(&mut self.mutation), grips: std::mem::take(&mut self.grips) });
     }
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
@@ -304,7 +285,6 @@ struct Puzzle5dAddBrushPartWorkOwners {
     pub mutations: Vec<Puzzle5dMutation>,
     pub payload: Option<Value>,
     pub grips: Vec<crate::standards::v1::subsets::any::schema::document_records::Puzzle5dGrip>,
-    pub mesh_url: Option<String>,
     target_id: Option<String>,
     target_position: Option<[f64; 3]>,
     target_direction: Option<[f64; 3]>,
@@ -322,7 +302,6 @@ pub struct Puzzle5dAddBrushPartWork {
     target_grip_cursor: usize,
     pub processed_units: usize,
     catalog_index: Option<usize>,
-    pub mesh_url: Option<String>,
     target_id: Option<String>,
     target_position: Option<[f64; 3]>,
     target_direction: Option<[f64; 3]>,
@@ -351,7 +330,6 @@ impl Puzzle5dAddBrushPartWork {
             target_grip_cursor: 0,
             processed_units: 0,
             catalog_index: None,
-            mesh_url: None,
             target_id: None,
             target_position: None,
             target_direction: None,
@@ -453,10 +431,6 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                 self.catalog_cursor += 1;
                 if entry.id == self.owned_part_kind(command) {
                     self.catalog_index = Some(index);
-                    if entry.representations.len() > crate::retained_command::PUZZLE_COMMAND_DECODED_ITEMS {
-                        return Err(Fault::from("puzzle5d-add-brush-part-representation-capacity"));
-                    }
-                    self.mesh_url = entry.representations.iter().find(|row| !row.url.trim().is_empty()).map(|row| row.url.clone());
                     self.stage = Puzzle5dAddBrushPartStage::Grips;
                 }
                 Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-brush-catalog", "Reading part catalog", "Teilekatalog wird gelesen"))
@@ -517,7 +491,7 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                     part_kind: Some(part_kind.clone()),
                     anchor: Default::default(),
                     part_2d: catalog_board_pose(kind, [x, y], part_kind.clone()),
-                    part_3d: catalog_world_pose(kind, origin, self.mesh_url.take(), puzzle5d_next_part_label_from_projection(&projection, &part_kind)),
+                    part_3d: catalog_world_pose(kind, origin, puzzle5d_next_part_label_from_projection(&projection, &part_kind)),
                     grips: std::mem::take(&mut self.grips),
                 };
                 self.created_id = Some(id);
@@ -550,7 +524,7 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
 
     fn begin_close(&mut self) {
         self.stage = Puzzle5dAddBrushPartStage::Closing;
-        self.close_owners.stage(Puzzle5dAddBrushPartWorkOwners { mutations: std::mem::take(&mut self.mutations), payload: std::mem::take(&mut self.payload), grips: std::mem::take(&mut self.grips), mesh_url: std::mem::take(&mut self.mesh_url), target_id: std::mem::take(&mut self.target_id), target_position: std::mem::take(&mut self.target_position), target_direction: std::mem::take(&mut self.target_direction), created_id: std::mem::take(&mut self.created_id), created_grip_id: std::mem::take(&mut self.created_grip_id) });
+        self.close_owners.stage(Puzzle5dAddBrushPartWorkOwners { mutations: std::mem::take(&mut self.mutations), payload: std::mem::take(&mut self.payload), grips: std::mem::take(&mut self.grips), target_id: std::mem::take(&mut self.target_id), target_position: std::mem::take(&mut self.target_position), target_direction: std::mem::take(&mut self.target_direction), created_id: std::mem::take(&mut self.created_id), created_grip_id: std::mem::take(&mut self.created_grip_id) });
     }
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{

@@ -1,0 +1,7 @@
+# Native catalog replay custody
+
+The actor now checks its known operation IDs before admitting or binding catalog custody. A supplied private source for a rejected replay is quarantined after that check, so the actor does not lose it or associate it with the already-known operation. A rejected ambiguous batch still emits the existing conflict.
+
+CatalogSourceCustody now rejects assigning a matched mutation ID already owned by a different source scope, even when the complete envelope is identical. Exact repeats in the same scope preserve the secured flag when the referenced roots do not change; adding a new root clears it. An already accepted scope accepts only exact replays of its already bound envelopes and rejects novel or unmatched entries. A new envelope referring only to already-secured roots does not invalidate their physical securing. No authority is created for a batch without a matching catalog reference.
+
+The neutral fixture and Rust test cover same-scope replay, conflicting scopes, unchanged and newly added roots, accepted exact replay, rejection of a novel accepted mutation, the actual known-ID precheck, and final exact persistence. The fixture uses independent BLAKE3 checks for both physical leaf roots. Ajv plus an independently expressed custody model and actor source-order check passed in run 20270101T130543174Z-98651-fuq0ew. Rust tests were authored but not compiled or run; the full actor mailbox, mounted Shell correlation and durable folder/GC custody remain unverified.

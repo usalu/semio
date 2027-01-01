@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { bimArtifactReceiptPathsV1 } from "./bim-candidate-artifacts.ts";
+import { bimArtifactReceiptPathsV1,bimPageStartProducerPinV1,assertBimPageStartHtmlV1 } from "./bim-candidate-artifacts.ts";
 import { publishBimCandidateReceiptV1 } from "./bim-candidate-ledger.ts";
 import { withBimCandidatePlannedRuntimeV1 } from "./bim-candidate-planned-runtime.ts";
 import { withBimPrivateBuildRuntimeV1 } from "./bim-private-build-runtime.ts";
@@ -78,11 +78,12 @@ async function command(executable:string,args:string[],cwd:string,env:NodeJS.Pro
 }
 
 async function main(){
-  const [candidateFile,candidatePin,buildFile,buildPin,output,baselinePin,...previous]=process.argv.slice(2);
-  assert.ok(candidateFile&&buildFile&&output&&[candidatePin,buildPin,baselinePin].every(value=>digest.test(value??"")),
+  const [candidateFile,candidatePin,buildFile,buildPin,output,baselinePin,producerPin,...previous]=process.argv.slice(2);
+  assert.ok(candidateFile&&buildFile&&output&&[candidatePin,buildPin,baselinePin,producerPin].every(value=>digest.test(value??"")),
     "Provide candidate receipt and hash, quarantined build receipt and hash, compact output, and reviewed previous releases");
+  assert.equal(bimPageStartProducerPinV1(),producerPin,"Page startup producer changed before packaging");
   const candidate=await readPinned(candidateFile!,candidatePin!),build=await readGuardedBimBuildV1(buildFile!,buildPin!);
-  const [{compileJsonSchemaSubset},{withVerifiedCheckoutSnapshotV1},{bootstrapRepoCommandV1},{BIM_PAGES_BUDGET_PATHS_V1,verifyBimFileInventoryV1,sealBimPagesCandidateV1},{default:rawSchema}]=await Promise.all([
+  const [{compileJsonSchemaSubset},{withVerifiedCheckoutSnapshotV1},{bootstrapRepoCommandV1},{BIM_PAGES_BUDGET_PATHS_V1,verifyBimFileInventoryV1,sealBimPagesCandidateV1,readSealedBimPagesCandidateV1},{default:rawSchema}]=await Promise.all([
     import("../../../../../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts"),
     import("../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts"),
     import("../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🚪️command/🟦️.ts"),
@@ -94,7 +95,7 @@ async function main(){
     "Quarantined build and BIM candidate source do not match");
   assert.ok(previous[0]==="--baseline"&&previous[2]===baselinePin&&previous[3]==="--checkout"&&previous[5]==="--previous",
     "Both reviewed Pages upgrade cohorts and the exact baseline pin are required");
-  const {package:reportFile}=bimArtifactReceiptPathsV1(generated,candidatePin!,baselinePin!);
+  const {package:reportFile}=bimArtifactReceiptPathsV1(generated,candidatePin!,baselinePin!,producerPin!);
   const outputRoot=resolve(output!);
   assert.notEqual(outputRoot,reportFile,"The compact output overlaps its release receipt");
   try {await lstat(reportFile);throw Error("A BIM package receipt already exists for this source");}
@@ -150,15 +151,20 @@ async function main(){
         await verifyBimFileInventoryV1(bundle,expected,signal);
         const receipt = join(bundle,"🔌️plugin-modules","🏬️bim","🧾️receipt.json");
         assertGuardedBimComponentReceiptV1(await readFile(receipt,{encoding:"utf8",signal}),build.compiler);
+        assert.equal(bimPageStartProducerPinV1(),producerPin,"Page startup producer changed before finisher");
         await command("repo",["tools","exec","--light","bun","--",finisher,held.root,bundle,outputRoot,...previous],process.cwd(),process.env,signal);
+        assert.equal(bimPageStartProducerPinV1(),producerPin,"Page startup producer changed during finisher");
         await verifyBimFileInventoryV1(bundle,expected,signal);
         const sealed = await sealBimPagesCandidateV1(outputRoot, build.compiler.componentSha256, signal, build.compiler, held.root);
+        const {view}=await readSealedBimPagesCandidateV1(outputRoot,sealed.receiptSha256,signal);
+        await assertBimPageStartHtmlV1(await view.readFile("index.html"),producerPin!);
         complete=true;
-        return {candidateReceipt:candidatePin,buildReceipt:buildPin,baselinePin,sourceCut:build.candidateDigest,rawReceiptPath,rawReceiptSha256:sha(exportBytes),compact:outputRoot,candidateSha256:sealed.receiptSha256,componentSha256:sealed.componentSha256};
+        return {pageStartSha256:producerPin,candidateReceipt:candidatePin,buildReceipt:buildPin,baselinePin,sourceCut:build.candidateDigest,rawReceiptPath,rawReceiptSha256:sha(exportBytes),compact:outputRoot,candidateSha256:sealed.receiptSha256,componentSha256:sealed.componentSha256};
       }finally{
         await finalizeBimRawScratchV1(scratch,identity,complete);
       }
     });
+    assert.equal(bimPageStartProducerPinV1(),producerPin,"Page startup producer changed before receipt publication");
     const reportPin=await publishBimCandidateReceiptV1(reportFile,packaged,signal);
     console.log(JSON.stringify({reportFile,reportPin,...packaged}));
   } finally {

@@ -1,10 +1,27 @@
 {
   "size": 131073,
   "clockStep": 0.125,
-  "events": ["prepare", "begin", "complete"],
+  "events": [
+    "prepare",
+    "begin",
+    "complete"
+  ],
   "sequenceSamples": [
-    {"nowMs": 1294.375, "attempts": 3},
-    {"nowMs": 84.625, "attempts": 2},
-    {"nowMs": 4096.25, "attempts": 2}
+    {
+      "nowMs": 1294.375,
+      "attempts": 3
+    },
+    {
+      "nowMs": 84.625,
+      "attempts": 2
+    },
+    {
+      "nowMs": 4096.25,
+      "attempts": 2
+    }
+  ],
+  "admissionReasons": [
+    "action-read-only",
+    "action-catching-up"
   ]
 }

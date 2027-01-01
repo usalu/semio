@@ -1,7 +1,7 @@
 use super::*;
 use crate::editor_config::display_units::UnitSystem;
 use crate::report::{comparison_table, Measure, COMPARED};
-use crate::session::run_queue::QueueEvent;
+use crate::session::{run_queue::QueueEvent, variation::{Parameter, Setting}};
 use serde_json::Value;
 
 fn si(locale: Locale) -> Measure {
@@ -13,23 +13,30 @@ fn law() -> Value {
 }
 
 fn figures(value: f64) -> Comparable {
-    Comparable { values: [value; COMPARED] }
+    Comparable { values: [value; COMPARED], basis: None }
 }
 
 fn texts(value: &Value) -> Vec<String> {
     value.as_array().expect("texts").iter().map(|text| text.as_str().expect("text").to_string()).collect()
 }
 
+fn fixture_plan(count: usize) -> Vec<Vec<Setting>> {
+    (0..count).map(|index| {
+        if index == 0 { Vec::new() } else { vec![Setting { parameter: Parameter::NorthAxis, target: None, value: index as f64 }] }
+    }).collect()
+}
+
 fn queue(case: &Value) -> RunQueue<Comparable> {
     let statuses = texts(&case["statuses"]);
     let mut queue = RunQueue::default();
-    queue.apply(QueueEvent::Queued { plan: vec![Vec::new(); statuses.len()], base_revision: [1; 32], queue: 1 });
+    queue.apply(QueueEvent::Queued { plan: fixture_plan(statuses.len()), base_revision: [1; 32], queue: 1 });
     for (index, status) in statuses.iter().enumerate() {
         match status.as_str() {
             "done" => queue.apply(QueueEvent::Completed { index, outcome: figures(index as f64) }),
             "faulted" => queue.apply(QueueEvent::Failed { index, reason: RunFailure::Faulted }),
             "unreadable" => queue.apply(QueueEvent::Failed { index, reason: RunFailure::Unreadable }),
             "running" => {
+                queue.apply(QueueEvent::Requested { index });
                 queue.apply(QueueEvent::Bound { index, run: 1 + index as u64 });
                 queue.apply(QueueEvent::Advanced { index, completed: 1, total: Some(2) });
             }
@@ -75,9 +82,9 @@ fn every_headline_figure_ranks_the_runs_as_the_fixture_does() {
     let law = law();
     let rows = law["figures"].as_array().expect("figures");
     let mut queue = RunQueue::default();
-    queue.apply(QueueEvent::Queued { plan: vec![Vec::new(); rows.len()], base_revision: [1; 32], queue: 1 });
+    queue.apply(QueueEvent::Queued { plan: fixture_plan(rows.len()), base_revision: [1; 32], queue: 1 });
     for (index, row) in rows.iter().enumerate() {
-        queue.apply(QueueEvent::Completed { index, outcome: Comparable { values: std::array::from_fn(|figure| row[figure].as_f64().unwrap_or(f64::NAN)) } });
+        queue.apply(QueueEvent::Completed { index, outcome: Comparable { values: std::array::from_fn(|figure| row[figure].as_f64().unwrap_or(f64::NAN)), basis: None } });
     }
     for ranked in law["rankings"].as_array().expect("rankings") {
         let sort = Sort::parse(ranked["sort"].as_str().expect("sort"));
@@ -95,7 +102,7 @@ fn every_headline_figure_ranks_the_runs_as_the_fixture_does() {
 #[test]
 fn figures_of_an_earlier_model_stay_listed_and_leave_the_comparison() {
     let mut queue = RunQueue::default();
-    queue.apply(QueueEvent::Queued { plan: vec![Vec::new(); 3], base_revision: [1; 32], queue: 1 });
+    queue.apply(QueueEvent::Queued { plan: fixture_plan(3), base_revision: [1; 32], queue: 1 });
     for index in 0..2 {
         queue.apply(QueueEvent::Completed { index, outcome: figures(index as f64) });
     }
@@ -114,7 +121,7 @@ fn figures_of_an_earlier_model_stay_listed_and_leave_the_comparison() {
 #[test]
 fn inch_pound_converts_the_ranked_energies_and_keeps_the_order() {
     let mut queue = RunQueue::default();
-    queue.apply(QueueEvent::Queued { plan: vec![Vec::new(); 2], base_revision: [1; 32], queue: 1 });
+    queue.apply(QueueEvent::Queued { plan: fixture_plan(2), base_revision: [1; 32], queue: 1 });
     for index in 0..2 {
         queue.apply(QueueEvent::Completed { index, outcome: figures(100.0 * (index + 1) as f64) });
     }
@@ -123,4 +130,16 @@ fn inch_pound_converts_the_ranked_energies_and_keeps_the_order() {
     let table = ranked_table(&queue, &labels, Sort::default(), measure);
     assert!(table.columns[1].ends_with("[kBtu]"), "{:?}", table.columns);
     assert_eq!(table.rows[0][1], format!("{:.1}", 100.0 / 0.2930710701722222));
+}
+
+
+#[test]
+fn cost_without_recorded_basis_is_not_ranked() {
+    let mut queue = RunQueue::default(); queue.apply(QueueEvent::Queued { plan: fixture_plan(2), base_revision: [1; 32], queue: 1 });
+    for (index, cost) in [(0, 10.0), (1, 1.0)] { let mut outcome = figures(0.0); outcome.values[COMPARED - 1] = cost; queue.apply(QueueEvent::Completed { index, outcome }); }
+    let labels = vec!["baseline".to_string(), "variant".to_string()];
+    let sort = Sort { figure: COMPARED - 1, descending: false };
+    assert_eq!(ranking(&queue, sort).into_iter().map(|(index, _)| index).collect::<Vec<_>>(), vec![0, 1]);
+    for locale in [Locale::En, Locale::De] { assert!(best_table(&queue, &labels, sort, 3, si(locale)).is_none()); assert!(ranked_table(&queue, &labels, sort, si(locale)).title.contains(if locale == Locale::En { "unavailable" } else { "nicht verfügbar" })); }
+    assert_eq!(Sort::parse("12").figure, 0);
 }

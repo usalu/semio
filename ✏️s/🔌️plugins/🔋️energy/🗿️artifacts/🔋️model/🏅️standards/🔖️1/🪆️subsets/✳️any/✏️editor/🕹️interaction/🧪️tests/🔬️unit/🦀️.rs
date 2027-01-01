@@ -31,3 +31,23 @@ async fn entity_kind_resolves_the_bestest_families_and_refuses_strangers() {
     assert_eq!(energy_entity_kind(&snapshot, "999999"), None);
     assert_eq!(energy_entity_kind(&snapshot, "not-an-id"), None);
 }
+
+
+#[test]
+fn door_target_is_canonical_and_family_scoped() {
+    assert_eq!(energy_door_target_id(crate::model::EntityId(30)), "d30");
+    assert_eq!(energy_door_target_entity("d30"), Some(crate::model::EntityId(30)));
+    for invalid in ["30", "d030", "d-1", "d4294967296"] { assert_eq!(energy_door_target_entity(invalid), None); }
+    assert!(energy_model_interaction_definition().granularities.iter().any(|entry| entry.id == ENERGY_GRANULARITY_DOOR));
+}
+
+
+#[semio_framework_async_macros::async_test]
+async fn typed_door_kind_does_not_alias_window_with_same_id() {
+    let mut model = crate::examples::demo::model();
+    let host = model.fenestrations[0].surface_id;
+    model.doors.push(crate::model::Door { id: crate::model::EntityId(50), name: "Door".into(), surface_id: host, construction_id: crate::model::EntityId(30), area_m2: 2.0, height_m: 2.0, sill_height_m: 0.0, vertices_m: Vec::new() });
+    let snapshot = EnergyModelSnapshot::from_model(&model).expect("admissible fixture model");
+    assert_eq!(energy_entity_kind(&snapshot, "d50"), Some(ENERGY_GRANULARITY_DOOR));
+    assert_eq!(energy_entity_kind(&snapshot, "50"), Some(ENERGY_GRANULARITY_FENESTRATION));
+}

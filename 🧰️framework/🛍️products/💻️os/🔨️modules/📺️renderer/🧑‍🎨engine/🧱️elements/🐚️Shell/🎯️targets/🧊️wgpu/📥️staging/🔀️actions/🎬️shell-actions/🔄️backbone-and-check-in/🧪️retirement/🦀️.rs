@@ -11,7 +11,7 @@ fn only_the_exact_old_owner_blocks_backbone_retirement() {
         let identity = row["plugin"].as_str().map(|plugin| (plugin.to_string(), row["instance"].as_u64().unwrap() as u32));
         let backbone = || Effect::SendMessage { target: MessageEndpoint::Backbone { uri: row["uri"].as_str().unwrap().into() }, payload: vec![1], origin: None };
         let kind = row["kind"].as_str().unwrap();
-        let batch = DeferredHostEffects { operation: None, command_receipt: None, backbone_binding: row["binding"].as_u64(), backbone_retry: (kind == "retry").then(backbone), session: identity, action_owner: None, controller_id: "controller".into(), effects: if kind == "tail" { vec![backbone()] } else { Vec::new() }.into_iter(), cause: None };
+        let batch = DeferredHostEffects { operation: None, command_receipt: None, backbone_binding: row["binding"].as_u64(), backbone_retry: (kind == "retry").then(backbone), session: identity, action_owner: None, dialog_origin: None, controller_id: "controller".into(), effects: if kind == "tail" { vec![backbone()] } else { Vec::new() }.into_iter(), cause: None };
         assert_eq!(deferred_backbone_for_owner(&batch, &owner), row["blocks"].as_bool().unwrap(), "{}", row["id"]);
     }
 }

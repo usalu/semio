@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "product",
+    "face",
+    "shell",
+    "faces",
+    "edges",
+    "vertices",
+    "area"
+  ],
+  "properties": {
+    "product": {
+      "const": 1001
+    },
+    "face": {
+      "const": 172
+    },
+    "shell": {
+      "const": 2001
+    },
+    "faces": {
+      "const": 6
+    },
+    "edges": {
+      "const": 12
+    },
+    "vertices": {
+      "const": 8
+    },
+    "area": {
+      "const": 6
+    }
+  }
+}

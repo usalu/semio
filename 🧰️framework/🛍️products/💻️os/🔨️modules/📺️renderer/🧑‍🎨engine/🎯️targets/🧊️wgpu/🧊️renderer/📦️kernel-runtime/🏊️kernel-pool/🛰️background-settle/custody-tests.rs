@@ -62,6 +62,30 @@ fn range_owner_contract_fixture() {
 }
 
 #[test]
+fn issued_range_needs_birth_and_exact_live_window_custody() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("range-handoff-order.json")).unwrap();
+    for row in rows {
+        let owner = Arc::new(());
+        let mut windows = WindowRegistry::default();
+        let mut custody = OperationCustody::default();
+        assert!(custody.activate(7, &owner, "app"));
+        let stage = row["stage"].as_str().unwrap();
+        if stage != "before" { assert!(custody.birth(7, &owner, "app", 42, 3)); }
+        if !matches!(stage, "before" | "born") { assert!(custody.bind_window("plugin", 7, &owner, "app", 42, 3, windows.issue("plugin", 7, "app", "window").unwrap())); }
+        match stage {
+            "terminal" => custody.terminal(7, 42, 3),
+            "window" => windows.revoke(),
+            "retired" => custody.retire(7, &owner),
+            _ => {}
+        }
+        assert_eq!(custody.capture(7, &owner, "app", 42, 3).is_some(), row["captured"].as_bool().unwrap(), "{}", row["name"]);
+        assert_eq!(custody.capture_mounted(7, 42, 3).is_some(), row["captured"].as_bool().unwrap(), "{}", row["name"]);
+        assert!(custody.capture_mounted(8, 42, 3).is_none());
+        assert!(custody.capture_mounted(7, 42, 4).is_none());
+    }
+}
+
+#[test]
 fn witness_cannot_survive_terminal_or_activation_replacement() {
     let owner = std::sync::Arc::new(());
     let foreign = std::sync::Arc::new(());
@@ -179,4 +203,21 @@ fn retained_terminal_handoff_obeys_neutral_cases() {
         }
         assert_eq!(witness.as_ref().is_some_and(|w| custody.retained_live(w)), row["live"].as_bool().unwrap(), "{}", row["id"]);
     }
+}
+
+#[test]
+fn window_alias_anchor_survives_revocation_but_not_activation_retirement() {
+    let owner = Arc::new(());
+    let windows = WindowRegistry::default();
+    let mut custody = OperationCustody::default();
+    assert!(custody.activate(7, &owner, "app"));
+    assert!(custody.birth(7, &owner, "app", 42, 3));
+    assert!(custody.bind_window("plugin", 7, &owner, "app", 42, 3, windows.issue("plugin", 7, "app", "window").unwrap()));
+    let epoch = custody.active.get(&7).unwrap().epoch;
+    assert!(custody.has_window_alias_anchor(7, epoch, 42, 3));
+    assert!(!custody.has_window_alias_anchor(7, epoch + 1, 42, 3));
+    windows.revoke();
+    assert!(custody.has_window_alias_anchor(7, epoch, 42, 3));
+    custody.retire(7, &owner);
+    assert!(!custody.has_window_alias_anchor(7, epoch, 42, 3));
 }

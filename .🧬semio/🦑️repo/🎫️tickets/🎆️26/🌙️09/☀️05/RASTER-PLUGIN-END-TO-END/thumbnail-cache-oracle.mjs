@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import isEqual from '../../../../../../../node_modules/lodash-es/isEqual.js';
+const image = {}, other = {};
+const base = {snapshot: 7, row: 1, generation: 4, revision: Array(32).fill(5), incarnation: 6, key: 'key', image};
+const rows = Array.from({length: 8}, (_, i) => ({...base, row: i + 1, text: String(i + 1)}));
+const lookup = probe => rows.find(row => row.image === probe.image && isEqual({...row, image: null, text: null}, {...probe, image: null, text: null}));
+assert.deepEqual(rows.map(row => lookup(row)?.text), ['1','2','3','4','5','6','7','8']);
+for (const patch of [{snapshot: 8}, {row: 9}, {generation: 5}, {revision: Array(32).fill(9)}, {incarnation: 7}, {key: 'other'}, {image: other}]) assert.equal(lookup({...base, ...patch}), undefined);
+rows.shift();
+rows.push({...base, row: 9, text: '9'});
+assert.deepEqual(rows.map(row => lookup(row)?.text), ['2','3','4','5','6','7','8','9']);
+console.log('independent lodash reference: coexistence, seven identity misses, one eviction passed');

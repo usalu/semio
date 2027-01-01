@@ -1,0 +1,19 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "host",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🌳️outline/🟦️.tsx",
+      "before": "a8376adf308a4514cdd10c4a19743d5b99e665e9eb8cf715ab56d5abde5349cc",
+      "after": "11f348431320743b21f29c3d5b81226030c5d8454de9157af8a78066e86c9d9c",
+      "source": "object"
+    },
+    {
+      "stage": "host",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx",
+      "before": "d0c34d5a7dff5fe7ee700043939e7884cc843a52e3096b6e148c11135fd48f9a",
+      "after": "b792355dcc59eff2dd304dbe56210e3b179bcb569a12a39c36fdfdea90fa5bc2",
+      "source": "object"
+    }
+  ]
+}

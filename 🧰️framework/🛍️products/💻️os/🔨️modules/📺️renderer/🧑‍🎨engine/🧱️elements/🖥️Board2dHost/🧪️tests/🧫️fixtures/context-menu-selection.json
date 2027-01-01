@@ -1,58 +1,402 @@
 [
   {
     "name": "retains both locally selected nodes when the guest still reports an older selection",
-    "guest": ["old"],
-    "painted": ["alpha", "beta"],
-    "hits": [{ "domain": "node", "id": "beta", "label": "Beta", "generality": 0 }],
-    "selection": ["alpha", "beta"],
-    "replacement": false
+    "guest": [
+      "old"
+    ],
+    "painted": [
+      "alpha",
+      "beta"
+    ],
+    "hits": [
+      {
+        "domain": "node",
+        "id": "beta",
+        "label": "Beta",
+        "generality": 0
+      }
+    ],
+    "selection": [
+      "alpha",
+      "beta"
+    ],
+    "replacement": false,
+    "groups": [
+      {
+        "domain": "node",
+        "ids": [
+          "alpha",
+          "beta"
+        ]
+      }
+    ],
+    "snapshot": {
+      "nodes": [
+        {
+          "id": "alpha"
+        },
+        {
+          "id": "beta"
+        },
+        {
+          "id": "old"
+        }
+      ],
+      "edges": []
+    }
   },
   {
     "name": "selects a clicked node after the painted selection was cleared",
-    "guest": ["old"],
+    "guest": [
+      "old"
+    ],
     "painted": [],
-    "hits": [{ "domain": "node", "id": "old", "label": "Old", "generality": 0 }],
-    "selection": ["old"],
-    "replacement": true
+    "hits": [
+      {
+        "domain": "node",
+        "id": "old",
+        "label": "Old",
+        "generality": 0
+      }
+    ],
+    "selection": [
+      "old"
+    ],
+    "replacement": true,
+    "groups": [
+      {
+        "domain": "node",
+        "ids": [
+          "old"
+        ]
+      }
+    ],
+    "snapshot": {
+      "nodes": [
+        {
+          "id": "old"
+        }
+      ],
+      "edges": []
+    }
   },
   {
     "name": "changes the painted selection and the menu target together for a new node",
     "guest": [],
-    "painted": ["alpha", "beta"],
-    "hits": [{ "domain": "node", "id": "gamma", "label": "Gamma", "generality": 0 }],
-    "selection": ["gamma"],
-    "replacement": true
+    "painted": [
+      "alpha",
+      "beta"
+    ],
+    "hits": [
+      {
+        "domain": "node",
+        "id": "gamma",
+        "label": "Gamma",
+        "generality": 0
+      }
+    ],
+    "selection": [
+      "gamma"
+    ],
+    "replacement": true,
+    "groups": [
+      {
+        "domain": "node",
+        "ids": [
+          "gamma"
+        ]
+      }
+    ],
+    "snapshot": {
+      "nodes": [
+        {
+          "id": "alpha"
+        },
+        {
+          "id": "beta"
+        },
+        {
+          "id": "gamma"
+        }
+      ],
+      "edges": []
+    }
   },
   {
     "name": "retains the selected node when an edge and backdrop are also under the pointer",
-    "guest": ["old"],
-    "painted": ["alpha", "beta"],
-    "hits": [
-      { "domain": "node", "id": "beta", "label": "Beta", "generality": 0 },
-      { "domain": "edge", "id": "edge-1", "label": "Edge", "generality": 1 },
-      { "domain": "region", "id": "backdrop", "label": "Backdrop", "generality": 3 }
+    "guest": [
+      "old"
     ],
-    "selection": ["alpha", "beta"],
-    "replacement": false
+    "painted": [
+      "alpha",
+      "beta"
+    ],
+    "hits": [
+      {
+        "domain": "node",
+        "id": "beta",
+        "label": "Beta",
+        "generality": 0
+      },
+      {
+        "domain": "edge",
+        "id": "edge-1",
+        "label": "Edge",
+        "generality": 1
+      },
+      {
+        "domain": "region",
+        "id": "backdrop",
+        "label": "Backdrop",
+        "generality": 3
+      }
+    ],
+    "selection": [
+      "alpha",
+      "beta"
+    ],
+    "replacement": false,
+    "groups": [
+      {
+        "domain": "node",
+        "ids": [
+          "alpha",
+          "beta"
+        ]
+      }
+    ],
+    "snapshot": {
+      "nodes": [
+        {
+          "id": "alpha"
+        },
+        {
+          "id": "beta"
+        },
+        {
+          "id": "old"
+        }
+      ],
+      "edges": [
+        {
+          "id": "edge-1"
+        }
+      ]
+    }
   },
   {
     "name": "selects the pointer's handle ahead of its node and backdrop",
-    "guest": ["alpha"],
-    "painted": ["alpha"],
-    "hits": [
-      { "domain": "handle", "id": "alpha:grip", "label": "Grip", "generality": 2 },
-      { "domain": "node", "id": "alpha", "label": "Alpha", "generality": 0 },
-      { "domain": "region", "id": "backdrop", "label": "Backdrop", "generality": 3 }
+    "guest": [
+      "alpha"
     ],
-    "selection": ["alpha:grip"],
-    "replacement": true
+    "painted": [
+      "alpha"
+    ],
+    "hits": [
+      {
+        "domain": "handle",
+        "id": "alpha:grip",
+        "label": "Grip",
+        "generality": 2
+      },
+      {
+        "domain": "node",
+        "id": "alpha",
+        "label": "Alpha",
+        "generality": 0
+      },
+      {
+        "domain": "region",
+        "id": "backdrop",
+        "label": "Backdrop",
+        "generality": 3
+      }
+    ],
+    "selection": [
+      "alpha:grip"
+    ],
+    "replacement": true,
+    "groups": [
+      {
+        "domain": "handle",
+        "ids": [
+          "alpha:grip"
+        ]
+      }
+    ],
+    "snapshot": {
+      "nodes": [
+        {
+          "id": "alpha",
+          "handles": [
+            {
+              "id": "alpha:grip"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    }
   },
   {
     "name": "uses the backdrop when it is the only hit",
-    "guest": ["alpha"],
-    "painted": ["alpha"],
-    "hits": [{ "domain": "region", "id": "backdrop", "label": "Backdrop", "generality": 3 }],
-    "selection": ["backdrop"],
-    "replacement": true
+    "guest": [
+      "alpha"
+    ],
+    "painted": [
+      "alpha"
+    ],
+    "hits": [
+      {
+        "domain": "region",
+        "id": "backdrop",
+        "label": "Backdrop",
+        "generality": 3
+      }
+    ],
+    "selection": [
+      "backdrop"
+    ],
+    "replacement": true,
+    "groups": [
+      {
+        "domain": "region",
+        "ids": [
+          "backdrop"
+        ]
+      }
+    ],
+    "snapshot": {
+      "nodes": [
+        {
+          "id": "alpha"
+        }
+      ],
+      "edges": []
+    }
+  },
+  {
+    "name": "keeps the domains of an edge, an off-pointer node and an off-pointer handle",
+    "guest": [
+      "old"
+    ],
+    "painted": [
+      "edge-1",
+      "alpha",
+      "alpha:grip"
+    ],
+    "hits": [
+      {
+        "domain": "edge",
+        "id": "edge-1",
+        "label": "Edge",
+        "generality": 1
+      }
+    ],
+    "selection": [
+      "edge-1",
+      "alpha",
+      "alpha:grip"
+    ],
+    "replacement": false,
+    "snapshot": {
+      "nodes": [
+        {
+          "id": "alpha",
+          "handles": [
+            {
+              "id": "alpha:grip"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "edge-1"
+        }
+      ]
+    },
+    "groups": [
+      {
+        "domain": "edge",
+        "ids": [
+          "edge-1"
+        ]
+      },
+      {
+        "domain": "node",
+        "ids": [
+          "alpha"
+        ]
+      },
+      {
+        "domain": "handle",
+        "ids": [
+          "alpha:grip"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "an ambiguous node and handle identity cannot become a node menu target",
+    "guest": [
+      "old"
+    ],
+    "painted": [],
+    "hits": [
+      {
+        "domain": "handle",
+        "id": "alpha:grip",
+        "label": "Grip",
+        "generality": 2
+      }
+    ],
+    "selection": [
+      "alpha:grip"
+    ],
+    "replacement": true,
+    "snapshot": {
+      "nodes": [
+        {
+          "id": "alpha",
+          "handles": [
+            {
+              "id": "alpha:grip"
+            }
+          ]
+        },
+        {
+          "id": "alpha:grip"
+        }
+      ],
+      "edges": []
+    },
+    "groups": [
+      {
+        "domain": "ambiguous",
+        "ids": [
+          "alpha:grip"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a cleared painted selection gives the menu no targets while guest state is stale",
+    "guest": [
+      "old"
+    ],
+    "painted": [],
+    "hits": [],
+    "selection": [],
+    "replacement": false,
+    "snapshot": {
+      "nodes": [
+        {
+          "id": "old"
+        }
+      ],
+      "edges": []
+    },
+    "groups": []
   }
 ]

@@ -19,5 +19,8 @@ pub fn handle(payload: &DuplicateLayer, doc: &ArtifactView<'_, DrawingSnapshot>,
     let admission=doc.operation()?;
     let copy_suffix=session.labels.copy_suffix.as_str();
     let mutations=session.with_identity_control(|control|crate::edit_selection::plan_named(doc.snapshot,&[payload.layer_id.clone()],"duplicate",admission,control,copy_suffix))?;
-    Ok(Emit::mutations(mutations))
+    let copies=crate::edit_selection::duplicate_selection(&mutations,std::slice::from_ref(&payload.layer_id))?;
+    let mut emit=Emit::mutations(mutations);
+    if !copies.is_empty() {emit.effects.push(semio_s_artifact_draw_drawing_editor_tool::interaction_select_effect(&copies,"replace"));}
+    Ok(emit)
 }

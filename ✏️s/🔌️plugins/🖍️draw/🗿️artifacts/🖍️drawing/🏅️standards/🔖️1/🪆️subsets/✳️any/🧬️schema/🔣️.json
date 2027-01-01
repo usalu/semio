@@ -1539,6 +1539,20 @@
                 "order": 40
               }
             },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Pattern opacity",
+                  "de": "Musterdeckkraft"
+                },
+                "group": "style",
+                "order": 25
+              }
+            },
             "transform": {
               "type": "array",
               "items": {

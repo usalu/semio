@@ -10,6 +10,7 @@ import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { ModelFault, modelGlbStepsV1 } from "../🔄️conversion/🟦️.ts";
 import { modelFilesV1 } from "../🟦️.ts";
+import { readBlobSliceV1 } from "../../🔩️plumbing/📥️downloads-and-file-requests/📖️bounded-blob.ts";
 import fixtures from "./🧫️fixtures/🔣️.json";
 import budget from "./🧫️fixtures/model-size-budget.json";
 
@@ -122,8 +123,8 @@ test("a wide PLY property yields before its unneeded values finish parsing", () 
   expect(steps.next().done).toBe(false);
   expect(() => { for (const _ of steps) {} }).toThrow("model.malformed");
   const valid = new TextEncoder().encode(text + "0\n");
-  const expected = new PLYLoader().parse(valid.buffer);
-  expect(expected.getIndex()!.count / 3).toBe(triangles);
+  const expected = new PLYLoader().parse(Uint8Array.from(valid).buffer);
+  expect((expected.getIndex()?.count ?? expected.getAttribute("position").count) / 3).toBe(triangles);
   const result = converted("wide.ply", valid.buffer);
   const length = new DataView(result.buffer, result.byteOffset).getUint32(12, true);
   const document = JSON.parse(new TextDecoder().decode(result.subarray(20, 20 + length)));
@@ -239,7 +240,7 @@ describe("the TypeScript converter", () => {
 test("OBJ external material library is required by the independent readers", () => {
   const object = new OBJLoader().parse(materialFixture.obj);
   const materials = new MTLLoader().parse(materialFixture.mtl, "");
-  expect(object.materialLibraries).toEqual(["surface.mtl"]);
+  expect(object).toHaveProperty("materialLibraries", ["surface.mtl"]);
   expect(materials.materialsInfo.painted).toMatchObject({ kd: [0.2, 0.4, 0.6], map_kd: "texture.png" });
   expect(() => converted("material.obj", new TextEncoder().encode(materialFixture.obj).buffer)).toThrow("model.external");
   const encode = (text: string) => new TextEncoder().encode(text).buffer;
@@ -256,7 +257,7 @@ test("pending model preview receives the verified GLB even when the import keeps
   expect(result).toEqual([{ name: row.name, file: original }]);
   expect(previews).toHaveLength(1);
   expect(previews[0]!.type).toBe("model/gltf-binary");
-  const loaded = await new GLTFLoader().parseAsync(await previews[0]!.arrayBuffer(), "");
+  const loaded = await new GLTFLoader().parseAsync(await readBlobSliceV1(previews[0]!, new AbortController().signal), "");
   const reference = await READERS.obj!(bytes(row));
   expect(scene(loaded.scene).objects.length).toBe(reference.objects.length);
   expect(new Box3().setFromObject(loaded.scene).min.toArray()).toEqual(new Box3().setFromObject(new OBJLoader().parse(row.text!)).min.toArray());

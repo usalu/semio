@@ -230,6 +230,34 @@ impl Host {
         }
     }
 
+    /// 🎟️ Starts an original linked read with bounded ArtifactLink JSON and a funded inert reply owner.
+    pub fn resolve_link_retained_funded(
+        &self, wire: &str, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>,
+    ) -> Result<Option<(requests::SharedRequestReceiver, semio_framework_value::RetainedCloneProgress)>, semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
+        if wire.is_empty() || wire.len() > 16 * 1024 {
+            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "linked artifact JSON is outside its byte limit").into());
+        }
+        if effect.work_source_turn().is_none() {
+            return Err(ValueError::invariant("linked artifact request requires its original Source").into());
+        }
+        let bytes = wire.len() + size_of::<Option<requests::SharedRequestReceiver>>();
+        let capacity = wire.len() + requests::SharedRequestReceiver::admission_capacity_bytes();
+        let demand = RetirementDemand { copy_bytes: bytes, capacity_bytes: capacity, release_bytes: wire.len(), depth: 1 };
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1)? {
+            return Ok(None);
+        }
+        let mut link = String::new();
+        link.try_reserve_exact(wire.len()).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "linked artifact JSON allocation refused"))?;
+        link.push_str(wire);
+        let HostBackend::Poll(registry) = &self.backend;
+        let receiver = registry.request_retained_inert(move |req| Effect::LinkResolve { req, link })?;
+        let progress = RetainedCloneProgress {
+            copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: capacity, released_bytes: wire.len(), ..Default::default()
+        };
+        Ok(Some((receiver, progress)))
+    }
+
     pub async fn resolve_link(&self, link: impl Into<String>) -> Result<Vec<u8>, Fault> {
         let link = link.into();
         match &self.backend {

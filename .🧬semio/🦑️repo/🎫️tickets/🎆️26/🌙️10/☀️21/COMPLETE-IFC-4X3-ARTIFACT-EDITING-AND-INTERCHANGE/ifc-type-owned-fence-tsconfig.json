@@ -1,0 +1,1 @@
+{"extends":"../../../../../../../tsconfig.json","include":[],"exclude":[],"files":["ifc-type-owned-fence.ts","ifc-type-owned-fence.test.ts","ifc-type-owned-reflection.test.ts"]}

@@ -1,0 +1,26 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs",
+      "before": "bb6091e8bb9085bf8493b3074821e99785cd38234ec22c212bf340a6679c92b0",
+      "after": "891cd64fefcdc75312c042c2f32d26185b7fe172e8a149e3ef5617a268757ab1",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "1f160f11d58d9bef6858fd9bf398cdc9b89f475b1c0e1475b4ffaa40369eaf05",
+      "after": "206b8b2233f86d0f34f3b544556187743d637698dfaa2f96cafef763703936e8",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🧫️samples.json",
+      "before": null,
+      "after": "8061dd27bfd27d1e8e971de1cbc2267d6080b1ac8eb97614ff9731abcf7f96bc",
+      "source": "object"
+    }
+  ]
+}

@@ -23,7 +23,7 @@ import {loadBuiltinFontSources,FONT_CATALOG_DEFAULT_FAMILY,type FontByteSource,t
 import type {WorkRetirementProgress} from "@semio-tech/framework/2d/retire";
 import {RetainedWorkRetirement,type RetainedWorkLedger,type RetainedWorkRetirementCursor,type RetainedWorkDemand,type RetainedWorkTurn} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
 import {RetainedWorkProducerRuntime,type RetainedWorkProducerStep} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📈️producer/🟦️.ts";
-import {ScenePlanOwner,type ScenePlanRead,type ScenePlanNode,type ScenePlanContent} from "../🗺️plan-model/🎟️owned/🟦️.ts";
+import {ScenePlanOwner,type ScenePlanLease,type ScenePlanRead,type ScenePlanNode,type ScenePlanContent} from "../🗺️plan-model/🎟️owned/🟦️.ts";
 import {DrawingSceneWorkController,driveDrawingSceneWork,type DrawingSceneWorkProducer} from "../🎟️work/🟦️.ts";
 import {preparedSceneNodeBounds,preparedSceneNodes,preparedSceneSelection,preparedSceneUnion,matteScope,maskExtents,maskedExtent,type PreparedSceneBounds} from "../👁️view/🟦️.ts";
 import type { Paint, DocumentSceneContent, DocumentSceneNode, Matrix } from "../🗺️plan-model/🟦️.ts";
@@ -37,18 +37,18 @@ export type DocumentSceneViewport=Omit<RasterSceneInput,"assets"|"nodes">;
 export type DocumentAlgorithmLimits={booleans:DocumentBooleanLimits;trace:DocumentTraceLimits;maxWork:number};
 export type DocumentRasterProgress={phase:"preparing"|"tracing"|"text"|"algorithms"|"decorating"|"resolving"|"raster"|"complete";preparation:DocumentSceneProgress;tracing:DocumentTraceProgress|null;resolution:DocumentBooleanProgress|null;raster:RasterSceneProgress|null;nodes:number;work:number;done:boolean};
 export type DocumentWorkControl<P>={work:DrawingSceneWorkController;operation:object;signal?:AbortSignal;quantum?:number;fontProvider?:FontByteProvider;onProgress?:(progress:P)=>void};
-export type DocumentRasterOptions=DocumentWorkControl<DocumentRasterProgress>;
+export type DocumentRasterOptions=DocumentWorkControl<DocumentRasterProgress>&{previous?:ScenePlanOwner};
 export type DocumentVectorProgress={phase:"preparing"|"tracing"|"text"|"algorithms"|"decorating"|"complete";decoration:DocumentDecorationProgress|null;preparation:DocumentSceneProgress;tracing:DocumentTraceProgress|null;resolution:DocumentBooleanProgress|null;work:number;done:boolean};
-export type DocumentVectorOptions=DocumentWorkControl<DocumentVectorProgress>;
+export type DocumentVectorOptions=DocumentWorkControl<DocumentVectorProgress>&{previous?:ScenePlanOwner};
 const initialVectorProgress=():DocumentVectorProgress=>({phase:"preparing",preparation:{phase:"assets",layers:0,assets:0,segments:0,references:0,sourceBytes:0,work:0,done:false},tracing:null,resolution:null,decoration:null,work:0,done:false});
 function drain(cursor:RetainedWorkRetirementCursor,work:RetainedWorkLedger,turn:RetainedWorkTurn):boolean{const before=turn.actualWork();let done=false;try{done=cursor.advance(1,work).done;}finally{turn.commitActualWork(cursor.lastTurnWork());}return done&&turn.actualWork()===before;}
 type VectorNext="tracing"|"text"|"algorithms"|"decorating"|"complete";
 /** 🎬️ Resolves authored algorithms into a complete vector plan while preserving semantic text. */
 export class DocumentVectorJob{
  readonly #runtime=new RetainedWorkProducerRuntime();#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};
- private preparation:DocumentSceneJob|null;private traces:DocumentTraceJob|null=null;private texts:DocumentTextJob|null=null;private algorithms:DocumentBooleanJob|null=null;private decorations:DocumentDecorationJob|null=null;private progress:DocumentVectorProgress=initialVectorProgress();
+ private previousLease:ScenePlanLease|null=null;private preparation:DocumentSceneJob|null;private traces:DocumentTraceJob|null=null;private texts:DocumentTextJob|null=null;private algorithms:DocumentBooleanJob|null=null;private decorations:DocumentDecorationJob|null=null;private progress:DocumentVectorProgress=initialVectorProgress();
  private output:ScenePlanOwner|null=null;private handoff:ScenePlanOwner|null=null;private next:VectorNext="tracing";private closing:RetainedWorkRetirementCursor|null=null;private failure:unknown=null;private aborted=false;private transferred=false;private readonly limits:DocumentAlgorithmLimits;
- constructor(document:DrawingSceneSource,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits){if(!Number.isSafeInteger(algorithms.maxWork)||algorithms.maxWork<1||algorithms.maxWork>1e9)fail("Invalid document vector work limit");this.limits={booleans:{...algorithms.booleans},trace:{...algorithms.trace},maxWork:algorithms.maxWork};DocumentBooleanJob.checkLimits(this.limits.booleans);DocumentTraceJob.checkLimits(this.limits.trace);this.preparation=new DocumentSceneJob(document,limits,algorithms.maxWork);}
+ constructor(document:DrawingSceneSource,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits,previous?:ScenePlanOwner){if(!Number.isSafeInteger(algorithms.maxWork)||algorithms.maxWork<1||algorithms.maxWork>1e9)fail("Invalid document vector work limit");this.limits={booleans:{...algorithms.booleans},trace:{...algorithms.trace},maxWork:algorithms.maxWork};DocumentBooleanJob.checkLimits(this.limits.booleans);DocumentTraceJob.checkLimits(this.limits.trace);this.preparation=new DocumentSceneJob(document,limits,algorithms.maxWork,previous);this.previousLease=previous===undefined?null:ScenePlanOwner.prototype.lease.call(previous);}
  private close(job:RetainedWorkRetirementCursor,owner:ScenePlanOwner,next:VectorNext):void{this.closing=job;this.handoff=owner;this.next=next;}
  private step(c:RetainedWorkProducerStep):void{
   if(this.closing!==null){
@@ -92,7 +92,7 @@ export class DocumentVectorJob{
   if(this.decorations){adopt(this.decorations.intoRetirement());this.decorations=null;}
   if(this.handoff)cursors.push(new ScenePlanCloseJob(this.handoff));this.handoff=null;
   if(this.output&&this.output!==output)cursors.push(new ScenePlanCloseJob(this.output));this.output=null;
-  const job=new RetainedWorkRetirement((work,turn)=>{const cursor=cursors.at(-1);if(cursor){if(!drain(cursor,work,turn))return false;cursors.pop();turn.commitActualWork();return false;}return true;});
+  const job=new RetainedWorkRetirement((work,turn)=>{const cursor=cursors.at(-1);if(cursor){if(!drain(cursor,work,turn))return false;cursors.pop();turn.commitActualWork();return false;}if(this.previousLease){if(!work.canStep())return false;this.previousLease.release();this.previousLease=null;turn.commitActualWork();return false;}return true;});
   return{job,output};
  }
 }
@@ -120,7 +120,7 @@ async function completeSceneProducer<T,P extends {done:boolean}>(job:DrawingScen
 }
 /** ⏳️ Publishes complete vector geometry after yielded work and observer cancellation checks. */
 export async function prepareDocumentVector(document:DrawingArtifact,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits,options:DocumentVectorOptions):Promise<ScenePlanOwner>{
- options.work.checkBinding(options.operation,document,"advance");if(options.signal?.aborted)cancel();const job=new DocumentVectorJob(document,limits,algorithms);return completeSceneProducer(job,document,options);
+ options.work.checkBinding(options.operation,document,"advance");if(options.signal?.aborted)cancel();const job=new DocumentVectorJob(document,limits,algorithms,options.previous);return completeSceneProducer(job,document,options);
 }
 export const list=<T,U>(source:{readonly length:number;at(index:number):T|undefined},map:(value:T)=>U):U[]=>Array.from({length:source.length},(_,at)=>{const value=source.at(at);if(value===undefined)fail("Missing scene row");return map(value);});
 type PlanPaint=Extract<ScenePlanContent,{kind:"path"}>;
@@ -142,12 +142,12 @@ export function rasterExtent(world:readonly[number,number],width:number|null|und
  return[w,h].every(n=>Number.isSafeInteger(n)&&n>0&&n<=16384)&&w*h<=67108864?{width:w,height:h,scale:[w/world[0],h/world[1]]}:null;
 }
 export class DocumentRasterJob{
- private selection:RasterSelection|null=null;private selected:ReadonlySet<string>|null=null;
+ private previousLease:ScenePlanLease|null=null;private selection:RasterSelection|null=null;private selected:ReadonlySet<string>|null=null;
  readonly #runtime=new RetainedWorkProducerRuntime();#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};
  private vector:DocumentVectorJob|null;private prepared:DocumentVectorProgress=initialVectorProgress();
  private plan:ScenePlanOwner|null=null;private view:ScenePlanRead|null=null;private assets:RasterSceneAsset[]=[];private nodes:RasterSceneNode[]=[];private at=0;private assetAt=0;private work=0;private phase:DocumentRasterProgress["phase"]="preparing";
  private raster:RasterSceneJob|null=null;private rendered:RasterSceneProgress|null=null;private output:PixelImage|null=null;private failure:unknown=null;private aborted=false;private viewport:DocumentSceneViewport;private readonly maxWork:number;private closing:RetainedWorkRetirementCursor|null=null;private afterClose:"resolving"|"complete"="resolving";private transferred=false;private handoff:ScenePlanOwner|null=null;private rasterClose:RetainedWorkRetirementCursor|null=null;
- constructor(document:DrawingSceneSource,limits:DocumentSceneLimits,viewport:DocumentSceneViewport,resolutionLimits:DocumentAlgorithmLimits){this.viewport={...viewport,origin:[...viewport.origin]};const check=new RasterSceneJob({...this.viewport,assets:[],nodes:[]});check.cancel();this.vector=new DocumentVectorJob(document,limits,resolutionLimits);this.maxWork=resolutionLimits.maxWork;}
+ constructor(document:DrawingSceneSource,limits:DocumentSceneLimits,viewport:DocumentSceneViewport,resolutionLimits:DocumentAlgorithmLimits,previous?:ScenePlanOwner){this.viewport={...viewport,origin:[...viewport.origin]};const check=new RasterSceneJob({...this.viewport,assets:[],nodes:[]});check.cancel();this.vector=new DocumentVectorJob(document,limits,resolutionLimits,previous);this.previousLease=previous===undefined?null:ScenePlanOwner.prototype.lease.call(previous);this.maxWork=resolutionLimits.maxWork;}
  private pixelScale:readonly[number,number]=[1,1];
  /** ✂️ Rasterizes only the selection; admitted before the first turn. */
  setSelection(selection:RasterSelection):void{if(this.work!==0)fail("Invalid document selection");this.selection=selection;}
@@ -191,7 +191,7 @@ export class DocumentRasterJob{
   return{output,job:new RetainedWorkRetirement((work,turn)=>{
    if(slot===0){const cursor=cursors.at(-1);if(cursor){if(!drain(cursor,work,turn))return false;cursors.pop();turn.commitActualWork();return false;}}
    if(!work.canStep())return false;turn.commitActualWork();
-   switch(slot){case 0:break;case 1:if(assets.length){assets.pop();return false;}assets=[];break;case 2:if(nodes.pop())return false;nodes=[];break;case 3:if(images.pop())return false;break;default:return true;}
+   switch(slot){case 0:break;case 1:if(assets.length){assets.pop();return false;}assets=[];break;case 2:if(nodes.pop())return false;nodes=[];break;case 3:if(images.pop())return false;break;case 4:if(this.previousLease){this.previousLease.release();this.previousLease=null;}break;default:return true;}
    slot++;return false;
   })};
  }
@@ -201,7 +201,7 @@ export class DocumentRasterJob{
 }
 /** ⏳️ Publishes document pixels only after responsive preparation, raster completion and owned close. */
 export async function rasterizeDocument(document:DrawingArtifact,limits:DocumentSceneLimits,viewport:DocumentSceneViewport,resolutionLimits:DocumentAlgorithmLimits,options:DocumentRasterOptions):Promise<PixelImage>{
- options.work.checkBinding(options.operation,document,"advance");if(options.signal?.aborted)cancel();return completeSceneProducer(new DocumentRasterJob(document,limits,viewport,resolutionLimits),document,options);
+ options.work.checkBinding(options.operation,document,"advance");if(options.signal?.aborted)cancel();return completeSceneProducer(new DocumentRasterJob(document,limits,viewport,resolutionLimits,options.previous),document,options);
 }
 export {DocumentSceneJob,prepareDocumentScene} from "./🎟️owned/🟦️.ts";
 export type {DocumentSceneLimits,DocumentSceneProgress,DocumentSceneOptions} from "./🎟️owned/🟦️.ts";

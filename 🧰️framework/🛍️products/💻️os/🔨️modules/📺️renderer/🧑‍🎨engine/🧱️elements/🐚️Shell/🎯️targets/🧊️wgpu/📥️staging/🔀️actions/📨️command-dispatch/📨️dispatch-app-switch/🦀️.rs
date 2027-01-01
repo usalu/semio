@@ -176,7 +176,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                 && (matches!(invocation.address.command_id.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID)
                     || cfg!(not(target_arch = "wasm32")) && (
                         matches!(invocation.address.command_id.as_str(), semio_framework::manifest::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::manifest::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID)
-                        || shell_command && matches!(invocation.address.command_id.as_str(), semio_framework::manifest::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::manifest::EXPORT_SNAPSHOT_FILE_ACTION_ID)
+                        || shell_command && (semio_framework::manifest::is_media_file_export_action(&invocation.address.command_id) || matches!(invocation.address.command_id.as_str(), semio_framework::manifest::EXPORT_PLAYBACK_FILE_ACTION_ID | semio_framework::manifest::KEEP_PLAYBACK_ARTIFACT_ACTION_ID | semio_framework::manifest::EXPORT_SNAPSHOT_FILE_ACTION_ID))
                     )) {
                 let args = (!invocation.arguments.is_empty()).then(|| semio_framework_value::DslValue::Object(invocation.arguments.iter().map(|(key, value)| (key.clone(), value.clone())).collect()));
                 let owner = Some((session.plugin_id.clone(), session.instance_id));
@@ -228,12 +228,23 @@ impl<'ctx> ActionsCtx<'ctx> {
                 }
                 self.docs.bind_workspace_paste(&mut invocation)?;
             }
+            let issued_window = live_view_state.window_id.as_ref().map(|id| semio_renderer_wgpu_shell_chrome_state::ChromeDialogWindowOrigin {
+                id: id.clone(), mount: self.windows.window_control_mounts.get(id).map(str::to_owned),
+            });
+            let dialog_origin = DocumentState::dialog_origin(&session, issued_window);
             #[cfg(target_arch = "wasm32")]
             let command_json = semio_framework_pack_json::to_json_string(&invocation);
             #[cfg(not(target_arch = "wasm32"))]
-            let window = if invocation.address.command_id == "exportBrepSource" || invocation.address.command_id == "openImportBrep" && session.plugin_id == "block" && session.app.id == "s.block.block3d@1/*#editor" {
+            let window = if semio_renderer_wgpu_program_bridge::native_command_needs_custody(&invocation.address.owner, &invocation.address.command_id, &session.plugin_id, &session.app.id) {
+                let binding = self.sync.sync_channel.as_ref().and_then(|channel| channel.native_range_owner()).filter(|owner| {
+                    owner.plugin_id == session.plugin_id && owner.app_id == session.app.id && owner.instance_id == session.instance_id
+                });
                 native_export_window(&invocation.arguments, self.windows.active_window_id.as_deref())
                     .and_then(|window| self.docs.capture_native_window(&session.plugin_id, session.instance_id, &session.app.id, &live_view_state, window))
+                    .and_then(|witness| match binding {
+                        Some(owner) => witness.with_document(owner.binding_generation, &owner.actor_uri, &owner.document_key),
+                        None => Some(witness),
+                    })
             } else { None };
             #[cfg(not(target_arch = "wasm32"))]
             let answer = program.handle_mounted_command(session.instance_id, &session.app.id, &invocation, &live_view_state, window).await;
@@ -250,20 +261,20 @@ impl<'ctx> ActionsCtx<'ctx> {
             let command_receipt = operation.filter(|(id, generation)| program.capture_native_operation(session.instance_id, &session.app.id, *id, *generation).is_some());
             #[cfg(target_arch = "wasm32")]
             let command_receipt = None;
-            self.apply_settled_session_command_with_receipt_provenance(&invocation.address.command_id, session, result, command_receipt).await
+            self.apply_settled_session_command_with_receipt_provenance(&invocation.address.command_id, session, result, command_receipt, Some(dialog_origin)).await
         })
     }
 
     pub async fn apply_settled_session_command(&mut self, command_id: &str, session: ActiveSession, result: semio_framework::kernel::InvocationResult) -> Result<(), String> {
-        self.apply_settled_session_command_with_receipt_provenance(command_id, session, result, None).await
+        self.apply_settled_session_command_with_receipt_provenance(command_id, session, result, None, None).await
     }
 
-    async fn apply_settled_session_command_with_receipt_provenance(&mut self, command_id: &str, session: ActiveSession, mut result: semio_framework::kernel::InvocationResult, command_receipt: Option<(u64, u64)>) -> Result<(), String> {
+    async fn apply_settled_session_command_with_receipt_provenance(&mut self, command_id: &str, session: ActiveSession, mut result: semio_framework::kernel::InvocationResult, command_receipt: Option<(u64, u64)>, dialog_origin: Option<semio_renderer_wgpu_shell_chrome_state::ChromeDialogOrigin>) -> Result<(), String> {
         debug_log(&format!("[TRACE] wgpu-shell command {} settled effects={} mutations={}", command_id, result.requested_effects.len(), result.mutations.len()));
         if self.docs.is_primary_session(&session) {
             self.observe_invocation_history(result.history_patch.as_ref()).await;
         }
-        self.input.observe_interaction_output(&result.output);
+        self.docs.observe_interaction_output(&session, &result.output);
         self.chrome.chrome_build.agent.observe_agent_run(&session.plugin_id, session.instance_id, &result.output, crate::loads_document(&result.requested_effects));
         if let Some(operation) = semio_renderer_wgpu_shell_surfaces::started_operation(&result.output) { self.chrome.chrome_build.agent.replacement_guard.note_operation(&session.plugin_id, session.instance_id, operation); }
         let mut queued = Vec::with_capacity(result.requested_effects.len());
@@ -282,7 +293,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         let scope = result.ui_scope.clone().merged_with(self.docs.host_effect_earned_scope(&queued));
         debug_log(&format!("[TRACE] wgpu-shell dispatch command={} scope={}", command_id, refresh_scope_label(&scope)));
         let operation = command_operation_receipt(result.output.get("operationId").and_then(|value| value.as_str()), result.output.get("generation").and_then(|value| value.as_str())).map(|(id, _)| id);
-        self.as_window_actions().queue_command_receipt_host_effects(&session.app.controller_id, queued, Some((session.plugin_id.clone(), session.instance_id)), operation, command_receipt);
+        self.as_window_actions().queue_command_receipt_host_effects(&session.app.controller_id, queued, Some((session.plugin_id.clone(), session.instance_id)), operation, command_receipt, dialog_origin);
         let operations: Vec<String> = result.mutations.iter().filter_map(|operation| serde_json::to_string(&operation.diff.payload).ok()).collect();
         self.apply_ops_inner(&operations, true, scope, Some(session)).await
     }

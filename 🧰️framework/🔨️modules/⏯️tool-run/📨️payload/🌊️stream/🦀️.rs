@@ -55,7 +55,7 @@ impl ToolRunPayloadStream{
 /// 🔎️ Read-only fixed spans traverse original immutable pages; no complete payload allocation is permitted.
 #[derive(Clone,Copy)]
 pub struct ToolRunPayloadView<'a>{source:&'a ToolRunPayloadStream}
-impl ToolRunPayloadView<'_>{
+impl<'a> ToolRunPayloadView<'a>{
  pub fn reader(&self)->Option<ToolRunPayloadReader<'_>>{self.complete().then_some(ToolRunPayloadReader{view:*self,offset:0,buffer:[0;TOOL_RUN_PAYLOAD_READ_BYTES],start:0,end:0})}
  /// 🪪️ Returns the identity that originally produced these immutable payload pages.
  pub fn source_identity(&self)->ToolRunIdentity{self.source.identity}
@@ -64,10 +64,12 @@ impl ToolRunPayloadView<'_>{
  pub fn received_bytes(&self)->usize{self.source.received_bytes}
  pub fn complete(&self)->bool{self.source.received_bytes==self.source.total_bytes}
  pub fn page_count(&self)->usize{self.source.pages.len()}
+ /// 📍️ Locates a received byte without traversing or borrowing a payload page.
+ pub fn page_for_offset(&self,offset:usize)->Option<(usize,usize)>{(offset<self.source.received_bytes&&self.source.chunk_bytes!=0).then(||(offset/self.source.chunk_bytes,offset%self.source.chunk_bytes))}
  /// ⛽️ Bounds a ranked original-page lookup without traversing the page directory.
  pub fn page_lookup_work_demand(&self,index:usize)->Result<u64,ValueError>{self.source.pages.rank_observation_work_demand(index)}
  /// 📄️ Borrows one original page only after the caller reserves its complete lookup work; byte consumption is separately funded.
- pub fn borrow_page(&self,index:usize,maximum_work:u64)->Result<Option<(&[u8],u64)>,ValueError>{
+ pub fn borrow_page(&self,index:usize,maximum_work:u64)->Result<Option<(&'a [u8],u64)>,ValueError>{
   let demand=self.page_lookup_work_demand(index)?;if maximum_work<demand{return Ok(None)}
   let(page,work)=self.source.pages.get_with_work(index);
   if work>demand{return Err(ValueError::invariant("payload page lookup exceeded its work quote"))}

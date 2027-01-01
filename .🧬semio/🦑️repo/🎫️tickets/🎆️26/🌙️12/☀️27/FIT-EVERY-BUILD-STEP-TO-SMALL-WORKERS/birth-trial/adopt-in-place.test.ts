@@ -1,0 +1,28 @@
+import {expect,test} from "bun:test";
+import {spawnSync} from "node:child_process";
+import {existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {join} from "node:path";
+import {createIssuedResourceControlV1} from "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {privateRepositoryWorkspaceV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧫️private-repository/🟦️.ts";
+import {repositoryPartitionBaseDirectoryV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
+import {openRepositoryCachePartitionV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts";
+import {releaseSandboxRootV1} from "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts";
+import {afterAll} from "bun:test";
+import {adoptNativeDirectoryV1} from "/private/tmp/claude-501/s/255792697882/scratchpad/birth/adopt.trial.ts";
+import {birthFolderPartitionV1} from "/private/tmp/claude-501/s/255792697882/scratchpad/birth/🟦️.ts";
+delete process.env.SEMIO_RUST_PARTITION_DIRECTORY;
+test("repo cargo builds before and after the birth",async()=>{
+ const workspace=await privateRepositoryWorkspaceV1(),root=workspace.root,directory=repositoryPartitionBaseDirectoryV1(root,"rust"),mount=join(directory,"m");console.log("private repository",root,readdirSync(root).join(" "));
+ mkdirSync(join(root,"src"),{recursive:true});writeFileSync(join(root,"Cargo.toml"),'[package]\nname = "birthtrial"\nversion = "0.1.0"\nedition = "2021"\n[workspace]\n');writeFileSync(join(root,"src/lib.rs"),"pub fn answer() -> u32 { 42 }\n");writeFileSync(join(root,"package.json"),'{"name":"private-repository","private":true,"workspaces":[]}\n');writeFileSync(join(root,"📋️project.json"),"{}\n");
+ {const live="/Users/ueli/Documents/semio",at=performance.now();console.log("held before the clone",readdirSync(join(root,"🧰️framework")).join(" "),readdirSync(join(root,".cargo")).join(" "));renameSync(join(root,"🧰️framework"),join(root,".framework-of-the-harness"));const copied=spawnSync("cp",["-cR",join(live,"🧰️framework"),join(root,"🧰️framework")],{encoding:"utf8"});writeFileSync(join(root,".cargo/config.toml"),readFileSync(join(live,".cargo/config.toml")));for(const name of ["rust-toolchain.toml","global.json","tsconfig.json","bunfig.toml","rustfmt.toml"])if(existsSync(join(live,name)))writeFileSync(join(root,name),readFileSync(join(live,name)));symlinkSync(realpathSync(join(live,"node_modules")),join(root,"node_modules"));console.log("clone",copied.status,((performance.now()-at)/1000).toFixed(0)+" s",(copied.stderr??"").slice(0,300));}
+ const env:Record<string,string|undefined>={...process.env,SEMIO_REPO_SELF_REINSTALL:"off"};for(const name of Object.keys(env))if(/^SEMIO_(WORKSPACE_ROOT|TEST|CAPABILITY|INVOCATION|NATIVE_CALLER)/u.test(name))delete env[name];
+ const short=root;const cargo=(word:string)=>{const at=performance.now();let run;try{run=spawnSync("repo",["cargo","--store=shared","--configuration=prototype","--","check","--offline"],{cwd:short,env:env as NodeJS.ProcessEnv,encoding:"utf8",timeout:170000});}finally{}const text=(run.stdout??"")+(run.stderr??"");console.log("##",word,"exit",run.status,run.signal,((performance.now()-at)/1000).toFixed(1)+" s");console.log(text.split("\n").filter(line=>line&&!line.startsWith("[script]")&&!line.startsWith("Run ")).slice(-14).map(line=>line.slice(0,420)).join("\n"));console.log("   hub lanes",readdirSync("/Users/ueli/Documents/semio/.cache/b/r/m/u/l").join(" "));console.log("   .cache/b",existsSync(join(root,".cache/b"))?readdirSync(join(root,".cache/b")).join(" "):"-","| r",existsSync(directory)?readdirSync(directory).join(" "):"-","| m",existsSync(mount)?readdirSync(mount).join(" "):"-","| lanes",existsSync(join(mount,"u/l"))?readdirSync(join(mount,"u/l")).join(" "):"-");return run.status;};
+ const before=cargo("before the adoption");
+ const facts=()=>spawnSync("python3",["-I","/Users/ueli/.local/share/semio/a-plain-compiler-store-is-never-moved-stage/tree/🧰️framework/🔨️modules/🏃️process/🔒️leases/🚚️moves/🧪️tests/🧱️plain.py","--tree",mount],{encoding:"utf8",maxBuffer:1e9}).stdout;
+ {const before=facts(),inode=lstatSync(mount).ino;adoptNativeDirectoryV1({directory,filesystemBytes:48*1073741824-1048576,maximumPhysicalBytes:48*1073741824});console.log("adopted in place; content the same:",facts()===before,"| m the same folder:",lstatSync(mount).ino===inode,"|",readdirSync(directory).join(" "),"| files",JSON.parse(before).length);}
+ await workspace.invoke(async invocation=>{const control=()=>createIssuedResourceControlV1(invocation,"cache:adopt-trial",0),before=facts();
+  for(let n=0;n<2;n++){const image=await openRepositoryCachePartitionV1(root,"rust",control());await image.recheck();console.log("opened as repo run does:",image.image,image.root===mount,"capacity",image.maximumPhysicalBytes/1073741824);await image.close();}
+  console.log("content the same after opening:",facts()===before,"| beside r:",readdirSync(join(root,".cache/b")).join(" "));},{owner:"adopt-trial",maximumElapsedMilliseconds:120000});
+ writeFileSync(join(root,"src/lib.rs"),"pub fn answer() -> u32 { 43 }\n");const inode=lstatSync(mount).ino,after=cargo("after the birth"),again=cargo("once more");console.log("m is the same folder",lstatSync(mount).ino===inode);
+ expect([before,after,again]).toEqual([0,0,0]);
+},560000);

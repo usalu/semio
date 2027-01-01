@@ -66,4 +66,4 @@ export interface BoardRegionSnapshot {
   locked?: boolean | null;
   selected?: boolean | null;
 }
-export interface BoardSnapshot {schema:"board.ports.directed.v1"|"board.normal.undirected.v1"|"trinity.graph"|"reasoning.wires.identity.snapshot";camera?:{x:number;y:number;zoom:number} | null;nodes:BoardNodeSnapshot[];edges:BoardEdgeSnapshot[];targetRegions?:BoardRegionSnapshot[];meta?:unknown}
+export interface BoardSnapshot {schema:"board.ports.directed.v1"|"board.normal.undirected.v1"|"trinity.graph"|"reasoning.wires.identity.snapshot";linkPolicy?:"exclusive"|"multigraph";camera?:{x:number;y:number;zoom:number} | null;nodes:BoardNodeSnapshot[];edges:BoardEdgeSnapshot[];targetRegions?:BoardRegionSnapshot[];meta?:unknown}

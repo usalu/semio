@@ -18,7 +18,11 @@
     "minimumReleaseBytes": 65536,
     "churnMessage": "unrelated traffic",
     "customWakeEligible": false,
-    "heldChurnTurns": 1100
+    "heldChurnTurns": 1100,
+    "linkedArtifact": {
+      "link": "{\"target\":{\"artifactId\":\"clip\",\"dialect\":{\"artifactKind\":\"s.stdio.wav\",\"standard\":\"riff-pcm\",\"subset\":\"*\"}},\"pin\":{\"kind\":\"head\"},\"role\":\"listening-input\"}",
+      "maximumBytes": 16384
+    }
   },
   "deliveryContention": {
     "instance": 83,

@@ -10,10 +10,18 @@ export async function startPage(window, texts, load, fetchFirst, trees = [], mis
   const languages = wanted ? [wanted] : ["en", "de"];
   if (wanted) document.documentElement.lang = wanted;
   else document.documentElement.removeAttribute("lang");
-  const within = promise => Promise.race([promise, new Promise(resolve => window.setTimeout(resolve, 4000))]);
-  const registration = await (store && within(store.register("/storage-worker.js", { scope: "/", type: "module" })).catch(error => {
-    if (!store.controller) console.error("[site] documents cannot be kept in this browser", error);
-  }));
+  const within = async promise => {
+    let timer;
+    try {
+      return await Promise.race([promise, new Promise(resolve => { timer = window.setTimeout(resolve, 4000); })]);
+    } finally { window.clearTimeout(timer); }
+  };
+  let registration;
+  try {
+    if (store) registration = await within(store.register("/storage-worker.js", { scope: "/", type: "module" }));
+  } catch (error) {
+    if (!store?.controller) console.error("[site] documents cannot be kept in this browser", error);
+  }
   if (registration) try {
     await within(store.ready);
     navigator.storage?.persist?.().catch(() => {});
@@ -193,6 +201,7 @@ export async function fetchFirst(window, texts, languages, kept, files, stall = 
   while (kept) {
     const queue = files.filter(file => share.get(file.path) !== 1);
     if (!queue.length) break;
+    for (const file of queue) share.delete(file.path);
     const broken = new window.AbortController();
     const downloadId = window.crypto.randomUUID();
     broken.signal.addEventListener("abort", () => window.navigator.serviceWorker.controller?.postMessage({ type: "semio.startup-cancel", downloadId }), { once: true });

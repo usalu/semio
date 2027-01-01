@@ -2,6 +2,123 @@
 
 //#region 🔖️EditStateTests
 #[test]
+fn expected_value_commit_keeps_the_focus_origin_through_a_peer_refresh() {
+    let mut tree = UiTree::new();
+    let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 200.0));
+    let UiNode::Input(mut spec) = input_ui("quantity", "10") else { unreachable!() };
+    spec.input_kind = "number".into();
+    spec.commit = Some(ui_contract::UI_EXPECTED_VALUE_COMMIT.into());
+    let id = leaf(&mut tree, Some(root), 1, UiNode::Input(spec), (0.0, 0.0, 100.0, 20.0));
+    let mut router = EventRouter::new("main");
+    router.focus.set_focus(&mut tree, Some(id), true);
+    router.dispatch(&mut tree, root, &UiEvent::KeyDown { key: "a".into(), modifiers: EventModifiers { ctrl: true, ..Default::default() } });
+    router.dispatch(&mut tree, root, &UiEvent::TextInput { text: "12".into() });
+    let node = tree.node_mut(id).unwrap();
+    let before = node.spec.clone();
+    let UiNode::Input(spec) = &mut node.spec.0 else { unreachable!() };
+    spec.value = "20".into();
+    node.follow_published_line(&before);
+    let (_, fired) = router.focus.clear_focus(&mut tree).expect("dirty field commits");
+    assert_eq!(fired.input, Some(DslValue::Object(vec![("value".into(), DslValue::float(12.0)), ("expectedValue".into(), DslValue::String("10".into()))])));
+}
+
+#[test]
+fn expected_value_enter_commits_once_and_identity_change_cancels_the_draft() {
+    let mut tree = UiTree::new();
+    let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 200.0));
+    let UiNode::Input(mut spec) = input_ui("quantity", "10") else { unreachable!() };
+    spec.input_kind = "number".into();
+    spec.commit = Some(ui_contract::UI_EXPECTED_VALUE_COMMIT.into());
+    let id = leaf(&mut tree, Some(root), 1, UiNode::Input(spec), (0.0, 0.0, 100.0, 20.0));
+    let mut router = EventRouter::new("main");
+    router.focus.set_focus(&mut tree, Some(id), true);
+    assert!(router.focus.clear_focus(&mut tree).is_none());
+    router.focus.set_focus(&mut tree, Some(id), true);
+    router.dispatch(&mut tree, root, &UiEvent::KeyDown { key: "a".into(), modifiers: EventModifiers { ctrl: true, ..Default::default() } });
+    router.dispatch(&mut tree, root, &UiEvent::TextInput { text: "12".into() });
+    let sent = router.dispatch(&mut tree, root, &key("Enter"));
+    let payload = sent.iter().find_map(|command| if let UiCommand::App { intent, .. } = command { intent.payload() } else { None }).expect("Enter commits");
+    assert_eq!(payload.get("expectedValue").and_then(DslValue::as_str), Some("10"));
+    assert!(router.focus.clear_focus(&mut tree).is_none(), "blur must not submit twice");
+    router.focus.set_focus(&mut tree, Some(id), true);
+    let node = tree.node_mut(id).unwrap();
+    let before = node.spec.clone();
+    let UiNode::Input(input) = &mut node.spec.0 else { unreachable!() };
+    input.on_change.action = "different".into();
+    node.follow_published_line(&before);
+    assert!(tree.node(id).unwrap().state.edit.is_none());
+    assert!(router.focus.clear_focus(&mut tree).is_none());
+}
+
+#[test]
+fn expected_value_follows_clean_peer_and_rearms_after_canonical_acknowledgement() {
+    for (factor, initial, refreshed, draft, acknowledged) in [(None, "1", "2", "05", "5"), (Some(100.0), "1", "2", "500", "5")] {
+        let mut tree = UiTree::new();
+        let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 200.0));
+        let UiNode::Input(mut spec) = input_ui("quantity", initial) else { unreachable!() };
+        spec.input_kind = "number".into();
+        spec.commit = Some(ui_contract::UI_EXPECTED_VALUE_COMMIT.into());
+        spec.display_factor = factor;
+        let id = leaf(&mut tree, Some(root), 1, UiNode::Input(spec), (0.0, 0.0, 100.0, 20.0));
+        let mut router = EventRouter::new("main");
+        router.focus.set_focus(&mut tree, Some(id), true);
+        let publish = |tree: &mut UiTree, value: &str| {
+            let node = tree.node_mut(id).unwrap();
+            let before = node.spec.clone();
+            let UiNode::Input(input) = &mut node.spec.0 else { unreachable!() };
+            input.value = value.into();
+            node.follow_published_line(&before);
+        };
+        publish(&mut tree, refreshed);
+        let expected_display = factor.map_or_else(|| refreshed.to_string(), |factor| ui_contract::ui_number_display_text(2.0, Some(factor), None));
+        assert_eq!(tree.node(id).unwrap().state.edit.as_ref().unwrap().text, expected_display);
+        assert_eq!(tree.node(id).unwrap().state.expected_edit_value.as_deref(), Some(refreshed));
+        router.dispatch(&mut tree, root, &UiEvent::KeyDown { key: "a".into(), modifiers: EventModifiers { ctrl: true, ..Default::default() } });
+        router.dispatch(&mut tree, root, &UiEvent::TextInput { text: draft.into() });
+        let sent = router.dispatch(&mut tree, root, &key("Enter"));
+        let payload = sent.iter().find_map(|command| if let UiCommand::App { intent, .. } = command { intent.payload() } else { None }).expect("Enter commits");
+        assert_eq!(payload.get("expectedValue").and_then(DslValue::as_str), Some(refreshed));
+        publish(&mut tree, acknowledged);
+        assert_eq!(tree.node(id).unwrap().state.expected_edit_value.as_deref(), Some(acknowledged));
+        assert!(tree.node(id).unwrap().state.expected_submitted_value.is_none());
+        assert_eq!(tree.node(id).unwrap().state.edit.as_ref().unwrap().text, factor.map_or_else(|| acknowledged.to_string(), |factor| ui_contract::ui_number_display_text(5.0, Some(factor), None)));
+    }
+}
+
+#[test]
+fn expected_text_curve_keeps_the_published_witness_across_peer_edits() {
+    let mut tree = UiTree::new();
+    let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 200.0));
+    let UiNode::Input(mut spec) = input_ui("curve", "0,0; 1,1") else { unreachable!() };
+    spec.commit = Some(ui_contract::UI_EXPECTED_VALUE_COMMIT.into());
+    let id = leaf(&mut tree, Some(root), 1, UiNode::Input(spec), (0.0, 0.0, 100.0, 20.0));
+    let mut router = EventRouter::new("main");
+    router.focus.set_focus(&mut tree, Some(id), true);
+    let publish = |tree: &mut UiTree, value: &str| {
+        let node = tree.node_mut(id).unwrap();
+        let before = node.spec.clone();
+        let UiNode::Input(input) = &mut node.spec.0 else { unreachable!() };
+        input.value = value.into();
+        node.follow_published_line(&before);
+    };
+    publish(&mut tree, "0,0; 2,2");
+    assert_eq!(tree.node(id).unwrap().state.edit.as_ref().unwrap().text, "0,0; 2,2");
+    router.dispatch(&mut tree, root, &UiEvent::KeyDown { key: "a".into(), modifiers: EventModifiers { ctrl: true, ..Default::default() } });
+    router.dispatch(&mut tree, root, &UiEvent::TextInput { text: "0,0; 3,3".into() });
+    publish(&mut tree, "0,0; 4,4");
+    let (_, fired) = router.focus.clear_focus(&mut tree).expect("dirty curve commits");
+    assert_eq!(fired.input, Some(DslValue::Object(vec![("value".into(), DslValue::String("0,0; 3,3".into())), ("expectedValue".into(), DslValue::String("0,0; 2,2".into()))])));
+    router.focus.set_focus(&mut tree, Some(id), true);
+    router.dispatch(&mut tree, root, &UiEvent::KeyDown { key: "a".into(), modifiers: EventModifiers { ctrl: true, ..Default::default() } });
+    router.dispatch(&mut tree, root, &UiEvent::TextInput { text: "0,0; 5,5".into() });
+    let sent = router.dispatch(&mut tree, root, &key("Enter"));
+    let payload = sent.iter().find_map(|command| if let UiCommand::App { intent, .. } = command { intent.payload() } else { None }).expect("Enter commits");
+    assert_eq!(payload.get("value").and_then(DslValue::as_str), Some("0,0; 5,5"));
+    assert_eq!(payload.get("expectedValue").and_then(DslValue::as_str), Some("0,0; 4,4"));
+    assert!(router.focus.clear_focus(&mut tree).is_none());
+}
+
+#[test]
 fn focusing_an_input_seeds_edit_state_from_its_value_and_blur_clears_it() {
     let mut tree = UiTree::new();
     let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 200.0));

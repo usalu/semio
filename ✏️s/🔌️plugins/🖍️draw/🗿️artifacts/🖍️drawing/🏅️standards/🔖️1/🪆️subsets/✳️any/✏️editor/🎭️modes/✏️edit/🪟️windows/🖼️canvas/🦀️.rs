@@ -3,7 +3,7 @@
 use semio_s_artifact_draw_drawing_geometry::generators::{constrain_drag, generator_segments};
 use semio_s_artifact_draw_drawing_geometry::brush::BrushStroke;
 use crate::{draft_preview_segments, pen_anchors, DrawingPenHintKind, shape_preview_segments, sketch_preview_segments, DrawingGesturePreview, DrawingGesturePreviewPhase, DrawingPeerGesture};
-use semio_s_artifact_draw_drawing_geometry::handles::gradient::gradient_handles;
+use semio_s_artifact_draw_drawing_geometry::handles::gradient::{gradient_handles, DrawingPaintSlot};
 use semio_s_artifact_draw_drawing_model::{DrawingArtboard, PathSegment};
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_framework_value::DslValue;
@@ -22,9 +22,9 @@ pub use crate::shape_options;
 pub use crate::transient;
 pub use crate::window_picture;
 
-thread_local! {
-    static PICTURES: std::cell::RefCell<std::collections::HashMap<String, window_picture::WindowPicture>> = Default::default();
-}
+#[path = "♻️window-cache/🦀️.rs"]
+mod window_cache;
+pub use window_cache::{close_picture_cache, maintain_picture_cache, mark_picture_window, picture_cache_close_demand, picture_cache_is_empty, picture_cache_maintenance_demand, picture_cache_maintenance_pending};
 
 /// 🚚️ Above this many moved ids a drag publishes one shared transform instead of the moved records.
 pub const DRAWING_SHARED_MOVE_LIMIT: usize = 16;
@@ -100,11 +100,17 @@ fn draft_nodes<'a>(nodes: &mut Vec<semio_s_artifact_draw_drawing_scene::view::Pr
 }
 
 /// 🌈️ The gradient axis, its two ends and one swatch per stop over the single selected, unlocked and visible layer.
-fn gradient_overlay_records(document: &DrawingSnapshot, nodes: &[semio_s_artifact_draw_drawing_scene::view::PreparedSceneNode<'_>], selection: &[String], zoom: f64) -> Vec<DslValue> {
+fn gradient_overlay_records(document: &DrawingSnapshot, nodes: &[semio_s_artifact_draw_drawing_scene::view::PreparedSceneNode<'_>], selection: &[String], options: &[String], preview: &DrawingGesturePreview, zoom: f64) -> Vec<DslValue> {
     let [layer_id] = selection else { return Vec::new() };
     if semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document, layer_id) { return Vec::new(); }
-    let Some((node, fill)) = nodes.iter().filter(|node| node.id == layer_id.as_str() && node.visible).find_map(|node| node.fill.map(|fill| (node, fill))) else { return Vec::new() };
-    let Some(handles) = gradient_handles(fill, node.transform, crate::DRAWING_PICK_TOLERANCE_PX / zoom) else { return Vec::new() };
+    let Some(node) = nodes.iter().find(|node| node.id == layer_id.as_str() && node.visible) else { return Vec::new() };
+    let paint = match preview.gradient.as_ref() {
+        Some((target, _, paint)) if target == layer_id => Some(paint),
+        _ => semio_s_artifact_draw_drawing_model::find_drawing_layer(document, layer_id)
+            .and_then(|layer| DrawingPaintSlot::from_options(options).paint(&semio_s_artifact_draw_drawing_model::layer_base(layer).attributes)),
+    };
+    let Some(paint) = paint else { return Vec::new() };
+    let Some(handles) = gradient_handles(paint, node.transform, crate::DRAWING_PICK_TOLERANCE_PX / zoom) else { return Vec::new() };
     let identity = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
     let square = |[x, y]: [f64; 2], radius: f64| vec![PathSegment::Move { to: [x - radius, y - radius] }, PathSegment::Line { to: [x + radius, y - radius] }, PathSegment::Line { to: [x + radius, y + radius] }, PathSegment::Line { to: [x - radius, y + radius] }, PathSegment::Close];
     let axis = vec![PathSegment::Move { to: handles.start }, PathSegment::Line { to: handles.end }];
@@ -112,10 +118,34 @@ fn gradient_overlay_records(document: &DrawingSnapshot, nodes: &[semio_s_artifac
     for (name, point) in [("start", handles.start), ("end", handles.end)] {
         records.push(overlay_record(&format!("overlay:gradient-{name}"), identity, &square(point, 5.0 / zoom), Some([1.0; 4]), DRAWING_OVERLAY_MARQUEE_STROKE, 1.5 / zoom));
     }
-    for (index, (point, stop)) in handles.stops.iter().zip(semio_s_artifact_draw_drawing_model::fill::stops(fill).iter()).enumerate() {
+    for (index, (point, stop)) in handles.stops.iter().zip(semio_s_artifact_draw_drawing_model::fill::stops(paint).iter()).enumerate() {
         records.push(overlay_record(&format!("overlay:gradient-stop:{index}"), identity, &square(*point, 4.0 / zoom), Some(stop.color), DRAWING_OVERLAY_MARQUEE_STROKE, 1.0 / zoom));
     }
     records
+}
+
+/// 🎨️ Repaints the authored node and any separate filled stroke outline without changing its geometry.
+fn apply_gradient_preview<'a>(
+    nodes: &mut [semio_s_artifact_draw_drawing_scene::view::PreparedSceneNode<'a>],
+    id: &str,
+    slot: DrawingPaintSlot,
+    paint: &'a semio_s_artifact_draw_drawing_model::FillStyle,
+    stroke: Option<&'a semio_s_artifact_draw_drawing_model::StrokeStyle>,
+) {
+    let Some(index) = nodes.iter().position(|node| node.id == id) else { return };
+    let (main, outlines) = nodes[index..].split_first_mut().unwrap();
+    match slot {
+        DrawingPaintSlot::Fill => {
+            if main.fill.is_some() { main.fill = Some(paint); }
+        }
+        DrawingPaintSlot::Stroke => {
+            let Some(stroke) = stroke else { return };
+            if main.stroke.is_some() { main.stroke = Some(stroke); }
+            for outline in outlines.iter_mut().take_while(|node| node.id == id) {
+                if outline.fill.is_some() { outline.fill = Some(paint); }
+            }
+        }
+    }
 }
 
 /// 🧵️ The sampled path and the start-offset handle of the single selected text on a path, following an in-flight drag.
@@ -319,58 +349,53 @@ pub fn keyboard_cursor_mode(utility: &str) -> Option<&'static str> {
 /// 🎯️ Projects the request-owned selection and the retained gesture preview into shared canvas paths.
 pub fn project_scene(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene>, revision: u32, document: &DrawingSnapshot, config: &config::DrawingCanvasWindowConfig, preview: &DrawingGesturePreview, active_utility: &str, selection: &[String], point_selection: &[String], options: &[String], labels: &semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels, frame: Option<semio_s_artifact_draw_drawing_scene_mounted::MountedFrame>) -> UiAssemblyResult<Canvas2dScene> {
     let mut picture=window_picture::WindowPicture::default();
-    let mut scene=project(prepared,revision,document,config,preview,active_utility,selection,point_selection,options,labels,frame,&mut picture,false)?;
+    let mut scene=project(prepared,revision,document,config,preview,active_utility,selection,point_selection,options,labels,frame,&mut picture,false,None)?;
     scene.layers_json=picture.manifest.inline();
     Ok(scene)
 }
 
-/// 🗺️ [`project_scene`] with the layers left in `picture`, which takes in only the roots changed since it was last updated.
-/// A `shared` receiver asks for content: its meta record rides the overlay and a large move is one shared transform.
+/// 🗺️ Projects the current canvas with the authored layers retained in this window's picture.
 #[allow(clippy::too_many_arguments)]
-/// 🔤️ Rough world boxes `[left, top, right, bottom]` of the texts a double press can open, so the host may hold the keyboard before the editor arrives. A box only arms that wait; the program still decides what was hit.
-fn text_boxes(document: &DrawingSnapshot) -> Vec<DslValue> {
-    let mut boxes=Vec::new();
-    let mut layers=document.layers.iter().collect::<Vec<_>>();
-    while let Some(layer)=layers.pop() {
-        if boxes.len()==TEXT_BOX_LIMIT { break; }
-        let base=semio_s_artifact_draw_drawing_model::layer_base(layer);
-        if !base.visible || base.locked { continue; }
-        match layer {
-            semio_s_artifact_draw_drawing_model::DrawingLayerNode::Group(group) => layers.extend(group.children.iter()),
-            semio_s_artifact_draw_drawing_model::DrawingLayerNode::Text(text) => {
-                let lines=text.content.to_string_owner().split('\n').map(|line|line.chars().count()).collect::<Vec<_>>();
-                let reach=lines.iter().copied().max().unwrap_or(0).max(1) as f64*text.size*0.7;
-                let matrix=crate::layer_world_matrix(document,&base.id.to_string_owner());
-                let corners=[[text.x-reach,text.y-text.size*1.2],[text.x+reach,text.y-text.size*1.2],[text.x+reach,text.y+text.size*1.2*lines.len() as f64],[text.x-reach,text.y+text.size*1.2*lines.len() as f64]].map(|corner|crate::placed_point(matrix,corner));
-                let edge=|axis:usize,pick:fn(f64,f64)->f64| corners.iter().map(|corner|corner[axis]).reduce(pick).unwrap_or_default();
-                boxes.push(DslValue::Array([edge(0,f64::min),edge(1,f64::min),edge(0,f64::max),edge(1,f64::max)].into_iter().map(DslValue::float).collect()));
-            }
-            _ => {}
-        }
-    }
-    boxes
-}
-
-const TEXT_BOX_LIMIT: usize = 256;
-
-fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene>, revision: u32, document: &DrawingSnapshot, config: &config::DrawingCanvasWindowConfig, preview: &DrawingGesturePreview, active_utility: &str, selection: &[String], point_selection: &[String], options: &[String], labels: &semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels, frame: Option<semio_s_artifact_draw_drawing_scene_mounted::MountedFrame>, picture: &mut window_picture::WindowPicture, shared: bool) -> UiAssemblyResult<Canvas2dScene> {
+fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene>, revision: u32, document: &DrawingSnapshot, config: &config::DrawingCanvasWindowConfig, preview: &DrawingGesturePreview, active_utility: &str, selection: &[String], point_selection: &[String], options: &[String], labels: &semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels, frame: Option<semio_s_artifact_draw_drawing_scene_mounted::MountedFrame>, picture: &mut window_picture::WindowPicture, shared: bool, source: Option<(semio_s_artifact_draw_drawing_scene::identity::SceneIdentity, bool)>) -> UiAssemblyResult<Canvas2dScene> {
     let plan=prepared.map(|scene|&scene.plan);
     let moved=preview.transformation.as_ref().filter(|(ids,_)|shared&&!preview.duplicate&&ids.len()>DRAWING_SHARED_MOVE_LIMIT);
     let changes=prepared.and_then(semio_s_artifact_draw_drawing_scene_mounted::changes_of);
-    let state=changes.as_ref().map(|(build,_,_)|(revision,*build));
-    picture.derive(prepared,changes.as_ref(),document);
-    let outlined_page=outline::outline_page(&picture.index,selection,options);
+    let state=source.map(|(document,fresh)|window_picture::PictureState {
+        document,
+        visual: changes.as_ref().map(|(build,_,_)|*build),
+        revision,
+        fresh,
+    });
+    picture.derive(prepared,changes.as_ref(),document,state);
+    let outline_words = [labels.outline_label.as_str(), active_utility];
+    let outlined_page = if picture.memo.kept_outline(state, outline_words, selection, point_selection, options).is_some() {
+        Vec::new()
+    } else {
+        outline::outline_page(&picture.index, selection, options)
+    };
     let dragged_layers=preview.node_translation.iter().flat_map(|movement|movement.targets.iter().map(|target|target.layer_id.to_string_owner())).collect::<Vec<_>>();
+    let entered_group = crate::entered_group(document, selection);
     let mut wanted=outlined_page.iter().map(String::as_str).collect::<std::collections::HashSet<_>>();
+    wanted.extend(entered_group.as_deref());
     if moved.is_none() {
         wanted.extend(selection.iter().map(String::as_str));
         wanted.extend(preview.transformation.iter().flat_map(|(ids,_)|ids.iter().map(String::as_str)));
     }
     wanted.extend(dragged_layers.iter().map(String::as_str));
-    wanted.extend(preview.gradient.iter().map(|(layer_id,_)|layer_id.as_str()));
+    wanted.extend(preview.gradient.iter().map(|(layer_id,_,_)|layer_id.as_str()));
     wanted.extend(preview.text_path.iter().map(|(layer_id,_)|layer_id.as_str()));
     wanted.extend(preview.text_edit.iter().filter_map(|edit|edit.layer_id.as_deref()));
-    let all=!shared||!config.framed&&config.fit_scope!="artboard";
+    let (handle_bounds, selection_bounds) = picture.memo.selection_extents(state, selection, || {
+        let Some(scene) = prepared else { return Ok((None, None)); };
+        semio_s_artifact_draw_drawing_scene_paint::scene::query::prepared_selection_extents(scene, selection)
+            .map_err(|error| semio_plugin::PluginAssemblyError::new("drawing.geometry.selection", error.to_string()))
+    })?;
+    let all = !shared || !config.framed && match config.fit_scope.as_str() {
+        "artboard" => false,
+        "drawing" => true,
+        "selection" => selection_bounds.is_none(),
+        _ => frame.is_none(),
+    };
     wanted.extend(preview.crop.iter().map(|crop|crop.layer_id.as_str()));
     let previews=preview.effect.iter().filter_map(|edit|match edit{
         semio_s_artifact_draw_drawing_mutations::DrawingMutation::ReplaceLayerCompositing(edit)=>Some(semio_s_artifact_draw_drawing_scene::view::ScopePreview{layer_id:edit.layer_id.to_string(),compositing:Some(edit.compositing.clone()),opacity:None}),
@@ -384,8 +409,14 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
     }
     let views=|transformation:Option<&(Vec<String>,[f64;6])>|match plan{Some(plan) if all=>semio_s_artifact_draw_drawing_scene::view::nodes(plan,transformation),Some(plan)=>semio_s_artifact_draw_drawing_scene::view::nodes_of(plan,transformation,&wanted),None=>Ok(Vec::new())};
     let effected=match plan{Some(plan) if !previews.is_empty()=>semio_s_artifact_draw_drawing_scene::view::preview_scopes(plan,&if all{semio_s_artifact_draw_drawing_scene::view::nodes(plan,None)}else{semio_s_artifact_draw_drawing_scene::view::nodes_of(plan,None,&wanted)}.map_err(|error|semio_plugin::PluginAssemblyError::new("drawing.geometry.canvas",error.to_string()))?,&previews),_=>Vec::new()};
+    let stroke_preview = preview.gradient.as_ref().and_then(|(id, slot, paint)| {
+        if *slot != DrawingPaintSlot::Stroke { return None; }
+        let layer = semio_s_artifact_draw_drawing_model::find_drawing_layer(document, id)?;
+        let mut stroke = semio_s_artifact_draw_drawing_model::layer_base(layer).attributes.stroke.as_ref()?.clone();
+        stroke.paint = Some(paint.clone());
+        Some(stroke)
+    });
     let mut scene_nodes=match plan{Some(_)=>views(preview.transformation.as_ref().filter(|_|!preview.duplicate&&moved.is_none())).map_err(|error|semio_plugin::PluginAssemblyError::new("drawing.geometry.canvas",error.to_string()))?,None=>Vec::new()};
-    let (handle_bounds,selection_bounds)=if let Some(scene)=prepared{semio_s_artifact_draw_drawing_scene_paint::scene::query::prepared_selection_extents(scene,selection).map_err(|error|semio_plugin::PluginAssemblyError::new("drawing.geometry.selection",error.to_string()))?}else{(None,None)};
     let selected_bounds=handle_bounds.map(|[x,y,r,b]|[x,y,r-x,b-y]);
     if let Some(movement)=&preview.node_translation {
         let outlined=scene_nodes.windows(2).filter(|pair|pair[0].id==pair[1].id&&movement.targets.iter().any(|target|target.layer_id==pair[0].id)).map(|pair|pair[0].id).collect::<std::collections::BTreeSet<_>>();
@@ -406,10 +437,8 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
             if overlay.is_empty() {scene_nodes.remove(at);} else {scene_nodes[at].segments=std::borrow::Cow::Owned(overlay);at+=1;}
         }
     }
-    if let Some((layer_id,fill))=&preview.gradient {
-        for node in &mut scene_nodes {
-            if node.id==layer_id.as_str()&&node.fill.is_some() {node.fill=Some(fill);}
-        }
+    if let Some((layer_id, slot, paint)) = &preview.gradient {
+        apply_gradient_preview(&mut scene_nodes, layer_id, *slot, paint, stroke_preview.as_ref());
     }
     if let (Some((layer_id,path)),Some(crate::DrawingGrab::TextPath { baseline, .. }))=(&preview.text_path,&preview.context.grab) {
         if let Some(semio_s_artifact_draw_drawing_model::DrawingLayerNode::Text(text))=semio_s_artifact_draw_drawing_model::find_drawing_layer(document,layer_id) {
@@ -451,11 +480,18 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
     if prepared.is_some() { meta.push(("selectionBounds".to_string(), selection_bounds.map_or(DslValue::Null, |bounds| DslValue::Array(bounds.into_iter().map(DslValue::float).collect())))); }
     if !selection.is_empty() && active_utility.starts_with("select") { meta.push(("gestureCycle".to_string(), DslValue::Bool(true))); }
     if active_utility=="text" { meta.push(("textAhead".to_string(), DslValue::Bool(true))); }
-    if preview.text_edit.is_none()&&active_utility.starts_with("select") { let boxes=text_boxes(document); if !boxes.is_empty() { meta.push(("textBoxes".to_string(), DslValue::Array(boxes))); } }
+    if preview.text_edit.is_none() && active_utility.starts_with("select") {
+        let boxes = picture.memo.text_targets(state.map(|key| key.document), document);
+        if !boxes.is_empty() {
+            meta.push(("textBoxes".into(), DslValue::Array(boxes.iter().map(|bounds| {
+                DslValue::Array(bounds.iter().copied().map(DslValue::float).collect())
+            }).collect())));
+        }
+    }
     if let Some(edit)=&preview.text_edit { meta.push(("textEdit".to_string(), edit.overlay(document, draft.as_ref()))); }
     if let Some((crop,_))=cropped { meta.push(("cursors".to_string(), crop_cursors(crop,config.viewport.zoom.max(1e-6)))); }
     if let Some(mode)=keyboard_cursor_mode(active_utility) { meta.push(("keyboardCursor".to_string(), DslValue::object([("mode".to_string(), DslValue::String(mode.to_string())), ("finish".to_string(), DslValue::String("canvasCommitDraft".to_string())), ("escape".to_string(), DslValue::String("app".to_string()))]))); }
-    let selection_outline=picture.memo.outline(state, [labels.outline_label.as_str(), active_utility], selection, &[point_selection, options].concat(), || outline::canvas_outline_indexed(document, labels, active_utility, selection, point_selection, options, &scene_nodes, &picture.index));
+    let selection_outline=picture.memo.outline(state, outline_words, selection, point_selection, options, || outline::canvas_outline_indexed(document, labels, active_utility, selection, point_selection, options, &scene_nodes, &picture.index));
     let mut head=Vec::new();
     if shared { records.push(DslValue::object(meta)); } else { head.push(DslValue::object(meta)); }
     head.extend(artboard_scene_records(&artboard));
@@ -529,13 +565,13 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
             }
         }
         if preview.transformation.is_none() {
-            records.extend(gradient_overlay_records(document,&scene_nodes,selection,config.viewport.zoom.max(1e-6)));
+            records.extend(gradient_overlay_records(document,&scene_nodes,selection,options,preview,config.viewport.zoom.max(1e-6)));
             records.extend(text_path_overlay_records(document,preview,selection,config.viewport.zoom.max(1e-6)));
         }
     }
-    if let Some(group)=crate::entered_group(document,selection) {
-        let members=crate::group_members(document,&group);
-        let world=crate::layer_world_matrix(document,&group);
+    if let Some(group) = &entered_group {
+        let members=crate::group_members(document,group);
+        let world=crate::layer_world_matrix(document,group);
         if let Some(inverse)=semio_s_artifact_draw_drawing_geometry::inverse(world) {
             let local=scene_nodes.iter().filter(|node|members.contains(&*node.id)).flat_map(|node|{
                 let segments:Vec<PathSegment>=node.segments.iter().cloned().collect();
@@ -631,7 +667,7 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
         let bounds=match config.fit_scope.as_str() {
             "artboard"=>[0.0,0.0,artboard.width,artboard.height],
             "drawing"=>drawing(),
-            "selection"=>selected_bounds.map_or_else(drawing,|[x,y,w,h]|[x,y,x+w,y+h]),
+            "selection"=>selection_bounds.unwrap_or_else(drawing),
             _=>initial(),
         };
         let revision=if config.fit_sequence==0 {revision} else {0x8000_0000|(config.fit_sequence as u32&0x7fff_ffff)};
@@ -640,31 +676,61 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
     Ok(scene)
 }
 
+/// 🚧️ Projects a localized preparation limit for this editor canvas.
+pub fn render_excess(excess:semio_s_artifact_draw_drawing_scene_mounted::excess::SceneExcess,config:&config::DrawingCanvasWindowConfig,view:&semio_plugin::ViewModel)->UiAssemblyResult<BuiltNode>{
+    let [en,de]=excess.messages();
+    let scene=semio_s_artifact_draw_drawing_scene_mounted::excess::excess_scene(semio_plugin::surface_name(view.locale,&en,&de),[config.viewport.x,config.viewport.y,config.viewport.zoom]);
+    scene_surface(DRAWING_PLAY_SURFACE_ID,semio_ui_contract::SurfaceKind::Canvas2d,&scene,semio_plugin::surface_name(view.locale,"Drawing canvas","Zeichenfläche"),None)
+}
+
 /// 🖼️ Publishes the exact mounted raster lane with the editor's interactive scene.
-pub fn render<S:semio_plugin::ScenePageSegment>(prepared:Option<&semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene>,revision:u32,document:&DrawingSnapshot,config:&config::DrawingCanvasWindowConfig,preview:&DrawingGesturePreview,active_utility:&str,selection:&[String],point_selection:&[String],options:&[String],raster:Option<(&semio_framework_value::paged::PagedBytes<{usize::MAX}>,u64,&[S])>,frame:Option<([f64;2],[f64;4])>,view:&semio_plugin::ViewModel)->UiAssemblyResult<BuiltNode>{
-    if let Some(excess)=semio_s_artifact_draw_drawing_scene_mounted::excess::scene_excess(document){
-        let [en,de]=excess.messages();
-        let scene=semio_s_artifact_draw_drawing_scene_mounted::excess::excess_scene(semio_plugin::surface_name(view.locale,&en,&de),[config.viewport.x,config.viewport.y,config.viewport.zoom]);
-        return scene_surface(DRAWING_PLAY_SURFACE_ID,semio_ui_contract::SurfaceKind::Canvas2d,&scene,semio_plugin::surface_name(view.locale,"Drawing canvas","Zeichenfläche"),None)
-    }
+pub fn render<S:semio_plugin::ScenePageSegment>(prepared:Option<&semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene>,revision:u32,document:&DrawingSnapshot,config:&config::DrawingCanvasWindowConfig,preview:&DrawingGesturePreview,active_utility:&str,selection:&[String],point_selection:&[String],options:&[String],raster:Option<(&semio_framework_value::paged::PagedBytes<{usize::MAX}>,u64,&[S])>,frame:Option<([f64;2],[f64;4])>,view:&semio_plugin::ViewModel,source:Option<(semio_s_artifact_draw_drawing_scene::identity::SceneIdentity,bool)>)->UiAssemblyResult<BuiltNode>{
     if raster.is_some()!=frame.is_some()||raster.is_some()&&prepared.is_none()||raster.is_none()&&prepared.is_some_and(|scene|scene.plan.nodes.iter().any(|node|matches!(&node.content,semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent::Image{..}))){return Err(semio_plugin::PluginAssemblyError::new("drawing.geometry.canvas","Raster scene publication required"))}
     let labels=semio_plugin::resolve_labels::<semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels>(view);
     let mounted=frame.map(|(dimensions,bounds)|semio_s_artifact_draw_drawing_scene_mounted::MountedFrame{dimensions,bounds});
     let name=semio_plugin::surface_name(view.locale,"Drawing canvas","Zeichenfläche");
     let requests=semio_plugin::WindowResourceRequests::scene(view,DRAWING_PLAY_BODY_COMPOSITE);
     let shared=requests.as_ref().is_some_and(semio_plugin::WindowResourceRequests::receives_content);
-    PICTURES.with(|pictures|{
-        let mut pictures=pictures.borrow_mut();
-        let picture=pictures.entry(view.window_id.clone().unwrap_or_default()).or_default();
-        let scene=project(prepared,revision,document,config,preview,active_utility,selection,point_selection,options,labels,mounted,picture,shared)?;
+    let project_window = |picture: &mut window_picture::WindowPicture| {
+        let scene=project(prepared,revision,document,config,preview,active_utility,selection,point_selection,options,labels,mounted,picture,shared,source)?;
         let Some((lane,digest,segments))=raster else{return semio_plugin::canvas_manifest_surface(DRAWING_PLAY_SURFACE_ID,scene,&picture.manifest,name,requests.as_ref())};
         let requests=requests.as_ref().ok_or_else(||semio_plugin::PluginAssemblyError::new("drawing.geometry.canvas","Raster scene page receiver required"))?;
         semio_plugin::canvas_manifest_raster_surface(DRAWING_PLAY_SURFACE_ID,scene,&picture.manifest,semio_plugin::Canvas2dSceneLane::RasterSources,lane,digest,segments,name,requests)
-    })
+    };
+    let (Some((source,_)), Some(window)) = (source.filter(|(identity,_)|identity.instance!=0&&prepared.is_some()), view.window_id.as_ref()) else {
+        return project_window(&mut window_picture::WindowPicture::default());
+    };
+    window_cache::project(source.instance, window, project_window)
 }
 
 #[cfg(test)]
 mod tests{
+ #[test]
+ fn gradient_preview_targets_the_authored_fill_or_stroke_even_with_a_decorated_outline() {
+    use semio_s_artifact_draw_drawing_model::{FillStyle, StrokeStyle};
+    use semio_s_artifact_draw_drawing_scene::view::PreparedSceneNode;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/stroke-gradient-preview.json")).unwrap();
+    let fill: FillStyle = serde_json::from_value(fixture["fill"].clone()).unwrap();
+    let stroke: StrokeStyle = serde_json::from_value(fixture["stroke"].clone()).unwrap();
+    let paint: FillStyle = serde_json::from_value(fixture["dragged"].clone()).unwrap();
+    let mut preview = stroke.clone();
+    preview.paint = Some(paint.clone());
+    let node = |id, fill, stroke| PreparedSceneNode {
+        id, fill, stroke, groups: &[], transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], segments: std::borrow::Cow::Borrowed(&[]),
+        opacity: 1.0, blend_mode: "normal", visible: true, fill_rule: None, image: None, crop: None,
+    };
+    let mut nodes = [node("target", Some(&fill), Some(&stroke)), node("target", stroke.paint.as_ref(), None), node("neighbor", Some(&fill), None)];
+    apply_gradient_preview(&mut nodes, "target", DrawingPaintSlot::Stroke, &paint, Some(&preview));
+    assert_eq!(nodes[0].fill, Some(&fill));
+    assert_eq!(nodes[0].stroke, Some(&preview));
+    assert_eq!(nodes[0].stroke.unwrap().width, stroke.width);
+    assert_eq!(nodes[1].fill, Some(&paint));
+    assert_eq!(nodes[2].fill, Some(&fill));
+    apply_gradient_preview(&mut nodes, "target", DrawingPaintSlot::Fill, stroke.paint.as_ref().unwrap(), None);
+    assert_eq!(nodes[0].fill, stroke.paint.as_ref());
+    assert_eq!(nodes[1].fill, Some(&paint));
+ }
+
  use super::*;
  #[test]
  fn crop_corner_cursor_tracks_transform_without_frame_aspect_bias() {
@@ -682,6 +748,44 @@ mod tests{
    let DslValue::Object(fields) = &zones[0] else { panic!("expected cursor zone") };
    assert!(fields.iter().any(|(key,value)| key == "cursor" && matches!(value, DslValue::String(cursor) if cursor == expected)));
   }
+ }
+
+
+ #[test]
+ fn fit_selection_frames_locked_artwork_without_giving_it_edit_handles() {
+     use semio_s_artifact_draw_drawing_scene::preparation::{DocumentSceneContent, DocumentSceneNode, DocumentScenePlan};
+     use semio_s_artifact_draw_drawing_scene_paint::scene::{PreparedGeometry, PreparedPaint, PreparedScene};
+     use semio_s_artifact_draw_drawing_model::{FillStyle, fill_rule::FillRule, create_layer_by_kind, identity::DrawingIdentity, layer_base_mut};
+     let law: serde_json::Value = serde_json::from_str(include_str!("🗺️window-picture/🧪️authority/🔣️.json")).unwrap();
+     let law = &law["selectionFit"];
+     let identity = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+     let mut document = DrawingSnapshot::default();
+     let mut scene = PreparedScene { plan: DocumentScenePlan::default(), geometry: Vec::new(), flatness: 0.001, counts: Default::default() };
+     for (index, row) in law["artwork"].as_array().unwrap().iter().enumerate() {
+         let id = row["id"].as_str().unwrap();
+         let locked = row["locked"].as_bool().unwrap();
+         let mut layer = create_layer_by_kind(DrawingIdentity::admit(id.to_owned().into()).unwrap(), "path");
+         layer_base_mut(&mut layer).locked = locked;
+         document.layers.push(layer);
+         let [x, y, right, bottom]: [f64; 4] = serde_json::from_value(row["bounds"].clone()).unwrap();
+         let segments = vec![PathSegment::Move { to: [x,y] }, PathSegment::Line { to: [right,y] }, PathSegment::Line { to: [right,bottom] }, PathSegment::Line { to: [x,bottom] }, PathSegment::Close];
+         scene.plan.nodes.push(DocumentSceneNode {
+             source_path: vec![index as u16], locked_ancestors: locked as u32, id: id.into(), groups: Vec::new(),
+             transform: identity, opacity: 1.0, blend_mode: "normal".into(), visible: true,
+             content: DocumentSceneContent::Path { segments, fill_rule: FillRule::Nonzero, fill: Some(FillStyle::Solid { color: [0.0,0.0,0.0,1.0] }), stroke: None },
+         });
+         let bounds = Some([x,y,right,bottom]);
+         scene.geometry.push(PreparedGeometry { geometry_bounds: bounds, bounds, paint: PreparedPaint::Empty });
+     }
+     let config = config::DrawingCanvasWindowConfig { fit_scope: "selection".into(), ..Default::default() };
+     for row in law["cases"].as_array().unwrap() {
+         let selection: Vec<String> = serde_json::from_value(row["selection"].clone()).unwrap();
+         let expected: [f64; 4] = serde_json::from_value(row["frame"].clone()).unwrap();
+         let output = project_scene(Some(&scene), 7, &document, &config, &DrawingGesturePreview::default(), "selectDirect", &selection, &[], &[], &semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels::NATIVE_EN, None).unwrap();
+         let overlay = output.overlay_layers_json.as_deref().unwrap();
+         assert_eq!(overlay.contains("overlay:selection-bounds"), !row["handles"].is_null());
+         assert_eq!(output.framing.unwrap().bounds, expected);
+     }
  }
 
  use semio_s_artifact_draw_drawing_scene_mounted::{LaneSegment,MountedFrame};
@@ -703,7 +807,7 @@ mod tests{
    for shared in [false,true]{
     let mut picture=window_picture::WindowPicture::default();
     let config=config::DrawingCanvasWindowConfig::default();let preview=DrawingGesturePreview::default();
-    let first=project(None,7,&document,&config,&preview,"selectDirect",&selection,&[],&[],labels,None,&mut picture,shared).unwrap();
+    let first=project(None,7,&document,&config,&preview,"selectDirect",&selection,&[],&[],labels,None,&mut picture,shared,None).unwrap();
     let first_manifest=picture.manifest.inline();
     let outline:serde_json::Value=serde_json::from_str(first.selection_outline_json.as_deref().unwrap()).unwrap();
     assert_eq!(outline["rows"],fixture["expected"][locale]["rows"]);assert_eq!(outline["summary"],fixture["expected"][locale]["summary"]);
@@ -711,7 +815,7 @@ mod tests{
     assert!(records.iter().all(|record|record.get("outline").is_none()));
     let manifest_records:Vec<serde_json::Value>=serde_json::from_str(&first_manifest).unwrap();
     assert!(manifest_records.iter().all(|record|record.get("outline").is_none()));
-    let second=project(None,7,&document,&config,&preview,"selectDirect",&selection,&[],&["kept-option".to_string()],labels,None,&mut picture,shared).unwrap();
+    let second=project(None,7,&document,&config,&preview,"selectDirect",&selection,&[],&["kept-option".to_string()],labels,None,&mut picture,shared,None).unwrap();
     assert_ne!(first.selection_outline_json,second.selection_outline_json);
     assert_eq!(first.folded_layers_json(),second.folded_layers_json());
     assert_eq!(first_manifest,picture.manifest.inline());
@@ -719,7 +823,7 @@ mod tests{
   }
  }
  #[test]
- fn editor_rejects_unpaired_raster_publication(){let document=DrawingSnapshot::default();let config=config::DrawingCanvasWindowConfig::default();let preview=DrawingGesturePreview::default();let view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);let empty=semio_framework_value::paged::PagedBytes::<{usize::MAX}>::default();let frame=MountedFrame{dimensions:[1.0,1.0],bounds:[0.0,0.0,1.0,1.0]};let lane=||(&empty,0,&[] as &[LaneSegment]);let node=render::<LaneSegment>(None,0,&document,&config,&preview,"selectDirect",&[],&[],&[],None,None,&view).unwrap();semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();assert!(render(None,0,&document,&config,&preview,"selectDirect",&[],&[],&[],Some(lane()),Some((frame.dimensions,frame.bounds)),&view).is_err());assert!(render::<LaneSegment>(None,0,&document,&config,&preview,"selectDirect",&[],&[],&[],None,Some((frame.dimensions,frame.bounds)),&view).is_err());}
+ fn editor_rejects_unpaired_raster_publication(){let document=DrawingSnapshot::default();let config=config::DrawingCanvasWindowConfig::default();let preview=DrawingGesturePreview::default();let view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);let empty=semio_framework_value::paged::PagedBytes::<{usize::MAX}>::default();let frame=MountedFrame{dimensions:[1.0,1.0],bounds:[0.0,0.0,1.0,1.0]};let lane=||(&empty,0,&[] as &[LaneSegment]);let node=render::<LaneSegment>(None,0,&document,&config,&preview,"selectDirect",&[],&[],&[],None,None,&view,None).unwrap();semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();assert!(render(None,0,&document,&config,&preview,"selectDirect",&[],&[],&[],Some(lane()),Some((frame.dimensions,frame.bounds)),&view,None).is_err());assert!(render::<LaneSegment>(None,0,&document,&config,&preview,"selectDirect",&[],&[],&[],None,Some((frame.dimensions,frame.bounds)),&view,None).is_err());}
 }
 
 #[cfg(test)]

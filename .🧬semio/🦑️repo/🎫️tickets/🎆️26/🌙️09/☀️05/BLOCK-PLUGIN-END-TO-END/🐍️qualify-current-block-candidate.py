@@ -51,7 +51,7 @@ def open_face_payload(output: Path, generated: Path) -> bytes:
     return content
 
 
-def check_block2d_handoff(output, site: Path, receipt: str, puzzle_run: str) -> str:
+def check_block2d_handoff(output, site: Path, receipt: str, puzzle_run: str, puzzle_receipt: str) -> None:
     """🧩 Admit the mounted Chrome receipt for this exact Block candidate and Puzzle producer."""
     expected_run = f"Waiting for Puzzle release {puzzle_run}"
     pinned_runs, reports = [], []
@@ -63,17 +63,14 @@ def check_block2d_handoff(output, site: Path, receipt: str, puzzle_run: str) -> 
     if pinned_runs != [expected_run] or len(reports) != 1:
         raise ValueError("The Block2D handoff lacks a single receipt tied to the selected Puzzle release")
     report, = reports
-    puzzle_receipt = report.get("puzzle2dReceiptSha256")
     if (report.get("candidate") != str(site)
         or report.get("receiptSha256") != receipt
         or report.get("channel") != "chrome"
         or report.get("scenarios") != ["block2d-puzzle2d"]
         or report.get("failedScenarios") != []
         or report.get("instrumented") is not False
-        or not isinstance(puzzle_receipt, str)
-        or not re.fullmatch(r"[a-f0-9]{64}", puzzle_receipt)):
+        or report.get("puzzle2dReceiptSha256") != puzzle_receipt):
         raise ValueError("The Block2D handoff receipt does not match the candidate and uninstrumented mounted scenario")
-    return puzzle_receipt
 
 
 def main():
@@ -89,6 +86,9 @@ def main():
     ticket = Path(__file__).parent
     verify_path = ticket / "🐍️verify-next-block-release.py"
     verify = runpy.run_path(str(verify_path))
+    workspace = Path.cwd()
+    protocol = verify["verify_signed_protocol"](workspace)
+    baseline = sha256((args.promote_to / ".semio-site.json").read_bytes()).hexdigest()
     puzzle = runpy.run_path(str(ticket / "🐍️verify-release-puzzle-handoffs.py"))
     stage_run = puzzle["run_receipt"](args.stage_run)
     carriers_run = puzzle["run_receipt"](args.carriers_run)
@@ -116,9 +116,19 @@ def main():
             raise ValueError("The staged Block component receipt changed")
         print(f"Waiting on mounted Block2D to Puzzle2D proof {args.puzzle2d_smoke_run}", flush=True)
         verify["wait_for_builds"]([puzzle2d_smoke], 14400)
-        with puzzle2d_smoke.with_name("output.log").open(encoding="utf-8", errors="replace") as output:
-            qualified = check_block2d_handoff(output, staged, stage["siteReceipt"], args.puzzle_run)
+        smoke_log = puzzle2d_smoke.with_name("output.log")
+        guest_receipt = verify["PUZZLE_MODULE"] / "🧾️receipt.json"
+        generation2d = verify["read_browser_builds"](smoke_log, requested=("puzzle2d",))
+        puzzle2d = verify["snapshot_browser_builds"](generation2d, Path(folder) / "p2", guest_receipt)["puzzle2d"]
+        qualified = sha256((puzzle2d / ".semio-artifact.json").read_bytes()).hexdigest()
+        with verify["open_managed_log"](smoke_log) as output:
+            check_block2d_handoff(output, staged, stage["siteReceipt"], args.puzzle_run, qualified)
         print(f"Mounted Block2D to Puzzle2D proof accepted for Puzzle2D receipt {qualified}", flush=True)
+        combined_log = Path(folder) / "puzzle-receipts.log"
+        combined_log.write_text("".join(
+            json.dumps({"browserArtifact": claim}, ensure_ascii=False) + "\n"
+            for claim in (generation | generation2d).values()
+        ), encoding="utf-8")
         if sha256((staged / ".semio-site.json").read_bytes()).hexdigest() != stage["siteReceipt"]:
             raise ValueError("The staged Pages receipt changed while awaiting the Block2D proof")
         carriers = carrier_payloads(carriers_run.with_name("output.log"), generated)
@@ -128,13 +138,16 @@ def main():
         paths = {role: Path(folder) / f"{role}.sbrep" for role in carriers}
         for role, payload in carriers.items():
             paths[role].write_bytes(payload)
+        verify["verify_signed_protocol"](workspace, protocol)
         subprocess.run(
             [sys.executable, "-B", str(verify_path), "--component-receipt", str(component), "--staged", str(staged),
              "--previous-guest-sha", previous_digest, "--promote-to", str(args.promote_to),
+             "--expected-destination-receipt", baseline,
              "--brep-through-hole-carrier", str(paths["Window"]), "--brep-periodic-carrier", str(paths["Cylinder"]),
              "--brep-sphere-carrier", str(paths["Sphere"]), "--brep-open-face-carrier", str(paths["OpenFace"]),
              "--puzzle-candidate", str(puzzle5d), "--puzzle3d-candidate", str(puzzle3d),
-             "--puzzle-run-log", str(puzzle_log)],
+             "--puzzle2d-candidate", str(puzzle2d),
+             "--puzzle-run-log", str(combined_log)],
             check=True,
         )
 

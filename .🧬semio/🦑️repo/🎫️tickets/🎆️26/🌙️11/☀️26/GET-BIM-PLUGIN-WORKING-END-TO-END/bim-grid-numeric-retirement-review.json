@@ -1,0 +1,40 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/📐️geometry/🗂️spatial-grid/🦀️.rs",
+      "before": "d171424b34e5dc9c18c96ad573dd6bc8fd039edd86942f7b2a9fce5833de1b74",
+      "after": "bc1dfbf5ae3154e484ac17c208a2019c7c84d3c3d3e6b469ef7c98f6be87ad38",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/📐️geometry/🗂️spatial-grid/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "24d71105a115be0b9d07e04ed5e279b9957f07530a6997aa3432735a7cda5b42",
+      "after": "72bb2486162fb390431eeb2c5abd8cdaff0b86a4ebaab5e54a21c00cb244c885",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/📐️geometry/🗂️spatial-grid/🧪️tests/🔬️unit/numeric-retirement.json",
+      "before": null,
+      "after": "592254b0e9b40e35b402afb19eb06afb8e76bdd3f5f8387370afb16d020e156e",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs",
+      "before": "737f0e8961723e4de3381f81acbe29d6e263f82240d6ddfbaefabfe177c4ee63",
+      "after": "f2030aea2fac266a06d3f4f76d79da7db3c926ea72d1b104fadb5fbb7280ecf4",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "7399403f261e616c04fc780eb61e82712590e0ed2ae180a56ce2a748fa24364f",
+      "after": "2b4e8eb0a655be003e7923b36a6293bf8968c0153f4c111a541a15c6eea1ed9b",
+      "source": "object"
+    }
+  ]
+}

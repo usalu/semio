@@ -130,6 +130,7 @@ pub fn graph_from_puzzle5d(snapshot: &Puzzle5dSnapshot) -> Result<PortGraph, Puz
             source: endpoint(&fastener.source)?,
             target: endpoint(&fastener.target)?,
             properties: POSE.into_iter().zip(pose(fastener)).map(|(key, value)| (key.into(), Value::Number(value))).collect(),
+            ..Edge::default()
         });
     }
     PortGraph::from_parts(nodes, edges).map_err(|problems| invalid(format!("{problems:?}")))
@@ -304,7 +305,6 @@ fn create_part(snapshot: &Puzzle5dSnapshot, basis: &Puzzle5dSnapshot, catalog: &
         return Err(duplicate(format!("part {}", node.id)));
     }
     known_part_kind(basis, catalog, &node.kind)?;
-    let kind = catalog.parts.iter().find(|kind| kind.id == node.kind);
     let prototype = basis.parts.iter().find(|part| part.part_kind.as_deref() == Some(node.kind.as_str()));
     let templates = grip_templates(basis, catalog, &node.kind);
     let ports: Vec<(String, String)> = node.ports.iter().map(|port| (port.id.clone(), port.kind.clone())).collect();
@@ -347,12 +347,10 @@ fn create_part(snapshot: &Puzzle5dSnapshot, basis: &Puzzle5dSnapshot, catalog: &
         icon_kind: prototype.and_then(|part| part.part_2d.icon_kind.clone()),
         ..Default::default()
     });
-    let mesh_url = kind.and_then(|kind| kind.representations.iter().find(|representation| !representation.url.is_empty()))
-        .map(|representation| representation.url.clone())
-        .or_else(|| prototype.and_then(|part| part.part_3d.mesh_url.clone()));
+    let mesh_url = prototype.and_then(|part| part.part_3d.mesh_url.clone());
     let origin = [node.x * mutations::PUZZLE5D_FLAT_TO_WORLD, -node.y * mutations::PUZZLE5D_FLAT_TO_WORLD, 0.0];
     let mut part_3d = field_bag(&Puzzle5dPart3d {
-        origin, mesh_url, scale: prototype.and_then(|part| part.part_3d.scale),
+        origin, mesh_url, representation_id: prototype.and_then(|part| part.part_3d.representation_id.clone()), scale: prototype.and_then(|part| part.part_3d.scale),
         ..Default::default()
     });
     let mut anchor = Puzzle5dPartAnchor::default();
@@ -365,7 +363,7 @@ fn create_part(snapshot: &Puzzle5dSnapshot, basis: &Puzzle5dSnapshot, catalog: &
                 anchor = decode(key, value)?;
                 continue;
             }
-            "origin" | "meshUrl" | "orientation" | "scale" | "label" => &mut part_3d,
+            "origin" | "meshUrl" | "representationId" | "orientation" | "scale" | "label" => &mut part_3d,
             "shape" | "radius" | "width" | "height" | "text" | "iconKind" | "hidden" | "locked" => &mut part_2d,
             _ => return Err(unsupported(key)),
         };

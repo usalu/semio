@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"name": "empty", "meshes": [], "instances": [], "valid": true},
+    {"name": "shade", "meshes": [{"id": "energy-window-shade-1-0", "data": {"positions": [0,0,0, 1,0,0, 1,1,0, 0,0,0, 1,1,0, 0,1,0]}}], "instances": [{"meshId": "energy-window-shade-1-0", "disabled": true}], "valid": true},
+    {"name": "pickable", "meshes": [{"id": "energy-window-shade-1-0", "data": {"positions": [0,0,0, 1,0,0, 1,1,0, 0,0,0, 1,1,0, 0,1,0]}}], "instances": [{"meshId": "energy-window-shade-1-0"}], "valid": false},
+    {"name": "incomplete", "meshes": [{"id": "energy-window-shade-1-0", "data": {"positions": [0,0,0]}}], "instances": [{"meshId": "energy-window-shade-1-0", "disabled": true}], "valid": false}
+  ]
+}

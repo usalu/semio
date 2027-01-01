@@ -1,0 +1,54 @@
+{
+  "entries": [
+    [
+      "z/cache",
+      "print-z",
+      null,
+      "11"
+    ],
+    [
+      "ä/cache",
+      "print-a",
+      "hash-a",
+      null
+    ],
+    [
+      "a/cache",
+      "print-a1",
+      null,
+      null
+    ],
+    [
+      "a/replaced",
+      "print-old",
+      "hash-old",
+      "13"
+    ]
+  ],
+  "unknown": [
+    "a/cache",
+    "z/cache"
+  ],
+  "replaced": [
+    "a/replaced",
+    "print-new",
+    "hash-new"
+  ],
+  "expected": [
+    [
+      "a/cache",
+      "print-a1",
+      "observed"
+    ],
+    [
+      "a/replaced",
+      "print-new",
+      "hash-new"
+    ],
+    [
+      "z/cache",
+      "print-z",
+      null
+    ]
+  ]
+}

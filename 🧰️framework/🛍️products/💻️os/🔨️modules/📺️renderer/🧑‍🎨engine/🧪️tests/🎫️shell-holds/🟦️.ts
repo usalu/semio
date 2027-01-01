@@ -293,8 +293,9 @@ describe("🎫️ the shell says what it holds", () => {
       try {
         const expectedHandleCount = driverCase.drag === "handle" ? fixture.blockList.steps.length + fixture.blockList.steps.reduce((count, step) => count + step.blocks.length, 0) + fixture.blockList.palette.length : 0;
         expect(view.container.querySelectorAll('[data-slot="drag-handle"]')).toHaveLength(expectedHandleCount);
-        const paletteRow = view.container.querySelector(".semio-palette > div") as HTMLDivElement;
-        expect(paletteRow.draggable).toBe(driverCase.drag === "surface");
+        const paletteRows = [...view.container.querySelectorAll("[data-block-palette-scroll] [data-block-kind]")].map((control) => control.parentElement as HTMLDivElement);
+        expect(paletteRows).toHaveLength(fixture.blockList.palette.length);
+        expect(paletteRows.map((row) => row.draggable)).toEqual(fixture.blockList.palette.map(() => driverCase.drag === "surface"));
       } finally {
         view.unmount();
       }

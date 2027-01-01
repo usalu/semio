@@ -161,7 +161,7 @@ impl semio_s_artifact_stdio_contract::carrier::CarrierCodec for ObjCarrier {
         semio_s_artifact_stdio_obj_inferences::natural_file::decode_obj(text).map(semio_s_artifact_stdio_contract::carrier::Carried::clean)
     }
     fn encode(snapshot: &crate::schema::snapshot::ObjSnapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
-        Ok(semio_s_artifact_stdio_contract::carrier::Carried::clean(semio_s_artifact_stdio_obj_inferences::natural_file::encode_obj(snapshot).into_bytes()))
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried::clean(semio_s_artifact_stdio_obj_inferences::natural_file::encode_obj(snapshot)?.into_bytes()))
     }
 }
 

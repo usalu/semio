@@ -12,6 +12,9 @@ use semio_plugin_decl_views::{AppOperationContext, InteractionHoverState, NoDraf
 use semio_plugin_retained_command::{ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
 use semio_plugin_retained_work::BoundedArtifactCommandWork;
 
+#[path = "🧪️source-probe.rs"]
+mod source_probe;
+
 pub const TOY_COMMIT_TOOL: &str = "setCount";
 const TOY_COMMIT_SCHEMA: &str = "semio.testkit-tool-run.set-count/v1";
 const TOY_COMMIT_RAW_BYTES: usize = 4_096;
@@ -96,5 +99,5 @@ pub fn build(request: &mut Option<ArtifactOwnedToolJobRequest<ToyRunApp>>, outpu
     if original.tool_id != TOY_COMMIT_TOOL {
         return Ok(false);
     }
-    semio_plugin_retained_command::producer::admit_retained_tool_producer(request, output, cx, toy_command_id, TOY_COMMIT_RAW_BYTES, 1, false, |_| BoundedArtifactCommandWork::new(TOY_COMMIT_TOOL, reduce, extent))
+    semio_plugin_retained_command::producer::admit_retained_tool_producer(request, output, cx, toy_command_id, TOY_COMMIT_RAW_BYTES, 1, false, |_| source_probe::ToySourceProbe::new(BoundedArtifactCommandWork::new(TOY_COMMIT_TOOL, reduce, extent)))
 }

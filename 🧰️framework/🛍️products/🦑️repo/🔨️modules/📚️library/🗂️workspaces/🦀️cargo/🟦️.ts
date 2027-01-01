@@ -833,9 +833,8 @@ export async function prepareCargoWorkspaceInvocation(storage:CargoPreparationSt
  }
  const child="bun" in process.versions?{command:request.command,arguments:request.args,environment:request.environment,tool:"bun"}:routeRegisteredCommandV1("bun",request.args,request.cwd,request.environment);
  if(!("bun" in process.versions)&&child.tool!=="bun")throw Error("Registered Bun runtime required for Cargo owner preparation");
- const result=await profilePhaseV1("cargo.prepare.child",()=>captureOwnedCommandResultV1(child.command,child.arguments,request.cwd,{control,env:child.environment,output:{maximumBytes:16777216,maximumLines:65536}}));
+ const result=await profilePhaseV1("cargo.prepare.child",()=>captureOwnedCommandResultV1(child.command,child.arguments,request.cwd,{control,env:child.environment,output:{maximumBytes:16777216,maximumLines:65536},stderrSink:process.stderr}));
  control.signal.throwIfAborted();
- if(result.status===0&&result.signal===null&&result.stderr)process.stderr.write(result.stderr);
  if(result.status!==0||result.signal!==null){
   const sourceEdit=readCargoPreparationSourceEditV1(result,root);if(sourceEdit)throw sourceEdit;
   const encoding=readOwnedCommandEncodingContextV1(result.stderr)||readOwnedCommandEncodingContextV1(result.stdout),program=readCargoPreparationProgramContextV1(result.stderr)||readCargoPreparationProgramContextV1(result.stdout);throw Error("Native Cargo owner preparation failed status="+result.status+" signal="+result.signal+(encoding?" encoding="+JSON.stringify(encoding):"")+(program?" preparation="+JSON.stringify(program):"")+": "+preparationDiagnosticV1(result.stderr||result.stdout));

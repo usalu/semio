@@ -35,8 +35,12 @@ pub enum Refusal { Curve, Element, Gap, Duplicate, Pin }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Step { Placed(Placement), Unplaced(InstanceId), Done }
 
+/// 🔢️ Stable processing order for elements.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Priority { Input, LongestFirst, ShortestFirst }
+
 /// 🪺️ An incremental, deterministic linear nester.
-pub struct Nester { problem: Problem, ends: Vec<f64>, tree: Vec<f64>, base: usize, cursor: f64, next: usize, placed: bool, pins: BTreeMap<InstanceId, (f64, usize)>, occupied: Vec<(f64, f64)>, warm: BTreeMap<InstanceId, (WarmPlacement, usize)> }
+pub struct Nester { problem: Problem, ends: Vec<f64>, tree: Vec<f64>, base: usize, cursor: f64, next: usize, placed: bool, pins: BTreeMap<InstanceId, (f64, usize)>, occupied: Vec<(f64, f64)>, warm: BTreeMap<InstanceId, (WarmPlacement, usize)>, order: Vec<usize>, order_index: BTreeMap<(u64, usize), ()>, order_next: usize, order_priority: Priority, published: usize }
 
 fn finite(p: Point) -> bool { p.x.is_finite() && p.y.is_finite() }
 fn length(a: Point, b: Point) -> f64 { (b.x - a.x).hypot(b.y - a.y) }
@@ -182,7 +186,7 @@ impl Nester {
     /// 🧹️ Retires one owned row per credit; backing allocations release when the owner is dropped.
     pub fn retire(&mut self, credits: usize) -> bool {
         for _ in 0..credits {
-            if self.problem.curve.pop().is_some() || self.problem.elements.pop().is_some() || self.ends.pop().is_some() || self.tree.pop().is_some() || self.pins.pop_first().is_some() || self.occupied.pop().is_some() || self.warm.pop_first().is_some() { continue; }
+            if self.problem.curve.pop().is_some() || self.problem.elements.pop().is_some() || self.ends.pop().is_some() || self.tree.pop().is_some() || self.pins.pop_first().is_some() || self.occupied.pop().is_some() || self.warm.pop_first().is_some() || self.order.pop().is_some() || self.order_index.pop_first().is_some() { continue; }
             return true;
         }
         false
@@ -227,7 +231,7 @@ impl Nester {
         }
         occupied.sort_by(|a, b| a.0.total_cmp(&b.0));
         if occupied.windows(2).any(|p| p[0].1 + problem.gap > p[1].0) { return Err(Refusal::Pin); }
-        Ok(Self { problem, ends, tree, base, cursor: 0.0, next: 0, placed: false, pins: fixed, occupied, warm: BTreeMap::new() })
+        Ok(Self { problem, ends, tree, base, cursor: 0.0, next: 0, placed: false, pins: fixed, occupied, warm: BTreeMap::new(), order: Vec::new(), order_index: BTreeMap::new(), order_next: 0, order_priority: Priority::Input, published: 0 })
     }
 
     /// 🌱️ Starts warm admission after synchronous pin and index setup.
@@ -249,19 +253,22 @@ impl Nester {
         self.warm.values().map(|(placement, _)| placement)
     }
 
+    /// 🔎️ Authored position of a retained warm placement.
+    pub fn warm_authored_index(&self, instance: InstanceId) -> Option<usize> { self.warm.get(&instance).map(|(_, index)| *index) }
+
     /// 🔢️ Number of retained warm placements, including processed entries.
     pub fn warm_placement_count(&self) -> usize { self.warm.len() }
 
     /// 📌️ Each accepted warm placement and whether its authored element remains unprocessed.
     pub fn warm_placement_states(&self) -> impl Iterator<Item = (&WarmPlacement, bool)> {
-        self.warm.values().map(|(placement, index)| (placement, *index >= self.next))
+        self.warm.values().map(|(placement, index)| (placement, *index >= self.published))
     }
 
     /// 🔎️ Returns the first warm row after an optional identity without scanning previous rows.
     pub fn warm_placement_after(&self, after: Option<InstanceId>) -> Option<(&WarmPlacement, bool)> {
         use std::ops::Bound::{Excluded, Unbounded};
         let entry = match after { Some(id) => self.warm.range((Excluded(id), Unbounded)).next(), None => self.warm.iter().next() }?;
-        Some((&entry.1.0, entry.1.1 >= self.next))
+        Some((&entry.1.0, entry.1.1 >= self.published))
     }
 
     fn first_fit(&self, node: usize, low: usize, high: usize, from: usize, size: f64) -> Option<usize> {
@@ -288,9 +295,42 @@ impl Nester {
         }
     }
 
+    /// 🔢️ Starts stable ordering before processing any element.
+    pub fn start_order(&mut self, priority: Priority) { assert_eq!(self.next, 0); self.order_priority = priority; }
+
+    /// ⏱️ Builds or transfers at most one ordering row per credit.
+    pub fn advance_order(&mut self, credits: usize) -> bool {
+        if self.order_priority == Priority::Input { return true; }
+        for _ in 0..credits {
+            if let Some(element) = self.problem.elements.get(self.order_next) {
+                let size = length(element.start, element.end).to_bits();
+                let key = if self.order_priority == Priority::LongestFirst { !size } else { size };
+                self.order_index.insert((key, self.order_next), ());
+                self.order_next += 1;
+            } else if let Some(((_, index), ())) = self.order_index.pop_first() { self.order.push(index); }
+            else { return true; }
+        }
+        self.order_next == self.problem.elements.len() && self.order_index.is_empty()
+    }
+
+    /// 📊️ Published authored prefix used to expose retained warm placements.
+    pub fn publish_prefix(&mut self, prefix: usize) { self.published = prefix; }
+
+    /// ⏭️ Places one element and returns its authored index.
+    pub fn advance_indexed(&mut self) -> (usize, Step) {
+        let authored = if self.order_priority == Priority::Input { self.next } else { match self.order.get(self.next) { Some(&index) => index, None => return (self.next, Step::Done) } };
+        (authored, self.advance_element(authored))
+    }
+
     /// ⏭️ Places or rejects one element; the caller can interrupt between steps.
     pub fn advance(&mut self) -> Step {
-        let Some(element) = self.problem.elements.get(self.next).copied() else { return Step::Done };
+        let (index, step) = self.advance_indexed();
+        if self.order_priority == Priority::Input && step != Step::Done { self.published = index + 1; }
+        step
+    }
+
+    fn advance_element(&mut self, authored: usize) -> Step {
+        let Some(element) = self.problem.elements.get(authored).copied() else { return Step::Done };
         self.next += 1;
         let size = length(element.start, element.end);
         let (index, distance, next_cursor) = match self.pins.get(&element.instance) {

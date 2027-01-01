@@ -3,6 +3,7 @@ cargo-features = [ "trim-paths" ]
 [workspace]
 resolver = "2"
 members = [
+    "🌉️brep/📦️packages/🦀️rust",
     "📇️registry/🧬️contract/✏️editing/🌲️artifact-tree-view/📦️packages/🦀️rust",
     "📇️registry/🧬️contract/✏️editing/📦️packages/🦀️rust",
     "📇️registry/🧬️contract/✏️editing/🩹️patch/📦️packages/🦀️rust",

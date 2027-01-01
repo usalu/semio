@@ -4,7 +4,7 @@ import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import { DRAW_VITE_WITNESS, DRAW_VITE_WITNESS_BYTE_LIMIT, DRAW_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_OWNER, isDrawViteSourcePath } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts";
+import { DRAW_VITE_WITNESS, DRAW_VITE_WITNESS_BYTE_LIMIT, DRAW_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_OWNER, IFC_VITE_WITNESS_INPUTS, IFC_VITE_WITNESS_OWNER, isDrawViteSourcePath } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts";
 import type { Release } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🏷️release/🟦️.ts";
 import schema from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🔣️.schema.json" with { type: "json" };
 
@@ -25,9 +25,9 @@ async function verifyFile(path: string, expected: Row, signal?: AbortSignal): Pr
 }
 
 /** 🔍️ Checks the recorded authored graph and exact held Vite asset bytes. */
-export async function verifyDrawViteSourcesV2(workspace: string, viteOutput: string, signal?: AbortSignal, variant: "draw" | "stdio-gltf" = "draw"): Promise<DrawViteSourceEvidenceV2> {
-  const owner = variant === "draw" ? "os-dev:draw:react" : GLTF_VITE_WITNESS_OWNER;
-  const required = variant === "draw" ? DRAW_VITE_WITNESS_INPUTS : GLTF_VITE_WITNESS_INPUTS;
+export async function verifyDrawViteSourcesV2(workspace: string, viteOutput: string, signal?: AbortSignal, variant: "draw" | "stdio-gltf" | "stdio-ifc-4x3" = "draw"): Promise<DrawViteSourceEvidenceV2> {
+  const owner = variant === "draw" ? "os-dev:draw:react" : variant === "stdio-gltf" ? GLTF_VITE_WITNESS_OWNER : IFC_VITE_WITNESS_OWNER;
+  const required = variant === "draw" ? DRAW_VITE_WITNESS_INPUTS : variant === "stdio-gltf" ? GLTF_VITE_WITNESS_INPUTS : IFC_VITE_WITNESS_INPUTS;
   signal?.throwIfAborted();
   const root = resolve(workspace), output = resolve(viteOutput), manifest = join(output, DRAW_VITE_WITNESS);
   const info = await lstat(manifest).catch(() => { throw Error("Draw Vite witness is missing or unreadable"); });

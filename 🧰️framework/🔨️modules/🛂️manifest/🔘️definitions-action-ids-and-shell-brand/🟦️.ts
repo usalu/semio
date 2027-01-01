@@ -100,6 +100,8 @@ export const SAVE_ARTIFACT_FILE_ACTION_ID = "saveArtifactFile";
 
 /** 📤️ The shell-intercepted action that downloads a declared output through the checked media broker. */
 export const EXPORT_MEDIA_FILE_ACTION_ID = "exportMediaFile";
+export const EXPORT_PLAYBACK_FILE_ACTION_ID = "exportPlaybackFile";
+export const KEEP_PLAYBACK_ARTIFACT_ACTION_ID = "keepPlaybackArtifact";
 
 /** 📸️ The shell-intercepted action that downloads the current materialized snapshot through its declared broker port. */
 export const EXPORT_SNAPSHOT_FILE_ACTION_ID = "exportSnapshotFile";

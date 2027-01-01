@@ -73,3 +73,121 @@ fn original_read_refuses_unqualified_or_unwoken_issuers() {
     for _ in 0..64{if owner.terminal_is_empty(){break}caller.retirement_turn(grant,|cx|{let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.next_demand(body)?;semio_framework_job::close_original_source_effect_step(cx,demand,|effect|owner.step(body,effect))?;Ok(())}).unwrap();}
     assert!(owner.terminal_is_empty());caller.retire(grant);
 }
+
+
+#[test]
+fn retained_current_ranges_publish_one_exact_page_or_retire_it() {
+    use crate::{DocumentCurrentByteReadSession, DocumentOriginalReadWake};
+    use semio_framework::kernel::Effect;
+    use semio_plugin_actor_host::requests::RequestRegistry;
+
+    let fixture: Value = serde_json::from_str(include_str!("../📖️original-read/🧪️tests/🔣️current-range.json")).unwrap();
+    let law = &fixture["lifecycle"];
+    let integer = |row: &Value, name: &str| row[name].as_u64().unwrap();
+    let bytes = |row: &Value, name: &str| row[name].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect::<Vec<_>>();
+    let registry = RequestRegistry::new();
+    let host = Host::new(registry.for_instance(integer(law, "hostInstance") as u32));
+    let operation = OperationId(integer(law, "operation"));
+    let generation = Generation(integer(law, "generation"));
+    let revision = [integer(law, "revisionByte") as u8; 32];
+    let work = (OperationId(integer(law, "workOperation")), Generation(integer(law, "workGeneration")));
+    let url = law["url"].as_str().unwrap();
+    let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 16, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+    let mut caller = OriginalJobFixtureCaller::admit(work.0, work.1, grant, || Some(1), u64::MAX, 1 << 20);
+    caller.retain_dispatch().unwrap();
+    let mut wake = None;
+    assert!(caller.turn(grant, |cx| DocumentOriginalReadWake::admit(&mut wake, cx)).unwrap());
+    let authority = DocumentOriginalReadAdmission {
+        host: &host, wake: wake.as_ref(), document: law["document"].as_str().unwrap(),
+        operation: Operation::new(operation, RevisionId(0), generation, 1), revision, work,
+    }.capture();
+    let mut session = caller.turn(grant, |cx| DocumentCurrentByteReadSession::begin(&authority, url, cx)).unwrap().unwrap();
+    assert_eq!(session.length() as u64, integer(&fixture, "fileLength"));
+
+    for (name, payload) in [("fulfilled", "bytes"), ("refused", "message"), ("cancelled", "lateBytes")] {
+        let row = &law[name];
+        let offset = integer(row, "offset");
+        let body = if name == "refused" { vec![0; integer(row, "length") as usize] } else { bytes(row, payload) };
+        assert!(caller.turn(grant, |cx| session.request_page(offset as usize, body.len(), cx)).unwrap());
+        caller.turn(grant, |cx| session.advance(cx)).unwrap();
+        assert!(session.waiting());
+        assert!(wake.as_ref().unwrap().is_waiting());
+        assert!(session.page().is_none());
+        let effects = registry.drain();
+        let [Effect::CurrentByteRange {req, operation: op, generation: gen, revision: seen, url: key, offset: from, length: count}] = effects.as_slice() else { panic!("one current range effect"); };
+        assert_eq!((*op, *gen, *seen, key.as_str(), *from, *count as usize), (operation.0, generation.0, revision, url, offset, body.len()));
+        if name == "fulfilled" {
+            let mut receipt = Some(Ok(body.clone()));
+            if let Some(wake) = registry.accept_document_original(*req, &mut receipt).unwrap() { wake.wake(); }
+            registry.release_document_original(*req);
+            assert!(receipt.is_none());
+            for _ in 0..64 {
+                if session.page().is_some() { break; }
+                caller.turn(grant, |cx| session.advance(cx)).unwrap();
+            }
+            assert_eq!(session.page(), Some((offset as usize, body.as_slice())));
+            let address = session.page().unwrap().1.as_ptr();
+            let moved = caller.turn(grant, |cx| session.transfer_page(cx)).unwrap().unwrap();
+            assert_eq!(moved.as_ptr(), address);
+            assert_eq!(moved, body);
+            assert!(session.page().is_none());
+            let mut owner = ControlledRetirement::retain(moved);
+            for _ in 0..64 {
+                if owner.terminal_is_empty() { break; }
+                caller.retirement_turn(grant, |cx| {
+                    let body = cx.retained_grant().maximum_copy_bytes;
+                    let demand = owner.next_demand(body)?;
+                    semio_framework_job::close_original_source_effect_step(cx, demand, |effect| owner.step(body, effect))?;
+                    Ok(())
+                }).unwrap();
+            }
+            assert!(owner.terminal_is_empty());
+            let mut retired = false;
+            for _ in 0..64 {
+                retired = caller.retirement_turn(grant, |cx| session.retire_page(cx)).unwrap();
+                if retired { break; }
+            }
+            assert!(retired);
+        } else if name == "refused" {
+            let mut receipt = Some(Err(semio_framework::Fault::from(row[payload].as_str().unwrap())));
+            if let Some(wake) = registry.accept_document_original(*req, &mut receipt).unwrap() { wake.wake(); }
+            registry.release_document_original(*req);
+            caller.turn(grant, |cx| session.advance(cx)).unwrap();
+            assert!(session.refused());
+            assert!(session.page().is_none());
+            for _ in 0..64 {
+                if caller.retirement_turn(grant, |cx| session.retire_page(cx)).unwrap() { break; }
+                caller.turn(grant, |cx| session.advance(cx)).unwrap();
+            }
+            assert!(!session.refused());
+        } else {
+            for _ in 0..64 {
+                if caller.retirement_turn(grant, |cx| session.close(cx)).unwrap() { break; }
+            }
+            let mut receipt = Some(Ok(body));
+            assert!(registry.accept_document_original(*req, &mut receipt).ok().flatten().is_none());
+            assert!(receipt.is_some());
+        }
+    }
+
+    assert!(session.terminal_is_empty());
+    let mut authority = ControlledRetirement::retain(authority);
+    let mut wake = ControlledRetirement::retain(wake.unwrap());
+    for _ in 0..64 {
+        if authority.terminal_is_empty() && wake.terminal_is_empty() { break; }
+        caller.retirement_turn(grant, |cx| {
+            let body = cx.retained_grant().maximum_copy_bytes;
+            if !authority.terminal_is_empty() {
+                let demand = authority.next_demand(body)?;
+                semio_framework_job::close_original_source_effect_step(cx, demand, |effect| authority.step(body, effect))?;
+            } else {
+                let demand = wake.next_demand(body)?;
+                semio_framework_job::close_original_source_effect_step(cx, demand, |effect| wake.step(body, effect))?;
+            }
+            Ok(())
+        }).unwrap();
+    }
+    assert!(authority.terminal_is_empty() && wake.terminal_is_empty());
+    caller.retire(grant);
+    assert!(registry.pending_ids().is_empty());
+}

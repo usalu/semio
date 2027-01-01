@@ -1,0 +1,34 @@
+[
+  {
+    "value": "plain",
+    "encoded": "plain"
+  },
+  {
+    "value": "=source",
+    "encoded": "'=source"
+  },
+  {
+    "value": "'=source",
+    "encoded": "''=source"
+  },
+  {
+    "value": "''=source",
+    "encoded": "'''=source"
+  },
+  {
+    "value": "  +formula",
+    "encoded": "'  +formula"
+  },
+  {
+    "value": "\tlistener",
+    "encoded": "'\tlistener"
+  },
+  {
+    "value": "=safe",
+    "encoded": "=safe"
+  },
+  {
+    "value": "😀,\"\n",
+    "encoded": "😀,\"\n"
+  }
+]

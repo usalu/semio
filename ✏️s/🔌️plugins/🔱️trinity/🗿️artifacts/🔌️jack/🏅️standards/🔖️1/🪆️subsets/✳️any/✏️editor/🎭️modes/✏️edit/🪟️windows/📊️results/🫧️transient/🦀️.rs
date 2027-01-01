@@ -65,7 +65,10 @@ fn property_value_retained_bytes(value: &semio_framework_graph_manifest::Propert
     let inline = size_of::<semio_framework_graph_manifest::PropertyValue>();
     match value {
         semio_framework_graph_manifest::PropertyValue::Null | semio_framework_graph_manifest::PropertyValue::Bool(_) | semio_framework_graph_manifest::PropertyValue::Number(_) => inline,
-        semio_framework_graph_manifest::PropertyValue::String(text) => inline.saturating_add(text.len()),
+        semio_framework_graph_manifest::PropertyValue::String(text)
+        | semio_framework_graph_manifest::PropertyValue::Integer(text)
+        | semio_framework_graph_manifest::PropertyValue::Ref(text) => inline.saturating_add(text.len()),
+        semio_framework_graph_manifest::PropertyValue::Bytes(bytes) => inline.saturating_add(bytes.len()),
         semio_framework_graph_manifest::PropertyValue::Array(items) => items.iter().fold(inline, |bytes, item| bytes.saturating_add(property_value_retained_bytes(item))),
         semio_framework_graph_manifest::PropertyValue::Object(entries) => entries.iter().fold(inline, |bytes, (key, item)| bytes.saturating_add(key.len()).saturating_add(property_value_retained_bytes(item))),
     }

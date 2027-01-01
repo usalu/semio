@@ -1,5 +1,7 @@
 //! 🔖️ Constants, examples and scene: the controller and granularity constants, the shipped example json, the scene and interaction snapshot and the selection writes. See [`super`].
 
+pub use semio_s_artifact_puzzle_2d_snapshot::standards::v1::subsets::any::schema::snapshot::board::{board_snapshot_nodes,board_snapshot_edges,set_member};
+
 use super::*;
 use std::collections::HashSet;
 
@@ -198,11 +200,6 @@ pub fn puzzle2d_clear_selection_write(snapshot: &Value, selected: &[String]) -> 
 }
 
 /// 🧷️ Writes `member` under `key` of a JSON object `Value`; any other `Value` is left untouched.
-pub fn set_member(target: &mut Value, key: &str, member: Value) {
-    if let Some(object) = target.as_object_mut() {
-        object.insert(key, member);
-    }
-}
 
 pub fn empty_board_snapshot() -> Value {
     json!({
@@ -269,13 +266,7 @@ pub fn runtime_camera(runtime: &Puzzle2dPlayRuntime) -> (f64, f64, f64) {
     (runtime.camera_x, runtime.camera_y, runtime.camera_zoom)
 }
 
-pub fn board_snapshot_nodes(snapshot: &Value) -> &[Value] {
-    snapshot.get("nodes").and_then(|value| value.as_array()).map_or(&[][..], |values| values.as_slice())
-}
 
-pub fn board_snapshot_edges(snapshot: &Value) -> &[Value] {
-    snapshot.get("edges").and_then(|value| value.as_array()).map_or(&[][..], |values| values.as_slice())
-}
 
 pub fn kind_catalog_entries<'a>(snapshot: &'a Value, key: &str) -> Option<&'a [Value]> {
     snapshot.get("meta").and_then(|value| value.get("kindCatalogs")).and_then(|value| value.get(key)).and_then(|value| value.as_array()).map(|values| values.as_slice())

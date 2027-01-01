@@ -27,6 +27,10 @@ pub use standard::*;
 #[path = "../../🪆️subsets/✳️any/🚪️io/🦀️.rs"]
 pub mod io;
 
+#[doc(hidden)]
+#[path = "../../🪆️subsets/✳️any/🏪️document-store/🦀️.rs"]
+pub mod document_store;
+
 pub use diff::Nest2dDiff;
 pub use mutations::{inverse_nest2d_mutation, Nest2dEnvelope, Nest2dMutation, Nest2dStore};
 pub use schema::snapshot::{Nest2dPlacement, Nest2dSnapshot, NEST_2D_DOCUMENT_SCHEMA};

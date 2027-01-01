@@ -1,0 +1,21 @@
+{
+  "fixture": "tessellation-with-pixel-texture.ifc",
+  "source": "522788afc44ba467730e2b8b521d4baa334df299598a6595ffd430c16a0f7e5e",
+  "type": 43,
+  "map": 44,
+  "item": 48,
+  "uvMap": 51,
+  "textureVertices": 53,
+  "triangles": 64,
+  "identity": [
+    0,
+    1,
+    2
+  ],
+  "reflected": [
+    0,
+    2,
+    1
+  ],
+  "witnessCornerLimit": 3072
+}

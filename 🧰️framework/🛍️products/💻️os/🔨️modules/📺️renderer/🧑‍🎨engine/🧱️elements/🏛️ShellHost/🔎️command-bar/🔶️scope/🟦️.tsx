@@ -19,6 +19,7 @@ import { isMutationKindDefinition } from "../../../🛠️ShellHelpers/🧾️tr
 import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { replayRefusalNoticeTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { type ArtifactKindChoiceDraftDefinitionV1, artifactKindChoiceDraftRetirementsV1, SURFACE_ROLE_ICON_IDS } from "../../🧾️space-artifact-creation/🟦️.ts";
+import { useCommandOwnerV1 } from "../🔸️command/🪪️owner/🟦️.ts";
 import type { ShellCoreAfterCheckInAndSync } from "../../✅️check-in-sync/🟦️.tsx";
 import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 
@@ -55,39 +56,67 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
   exampleOptionsRef.current = exampleOptions;
 
   const exampleActivationRef = useRef<AbortController | null>(null);
+  const exampleOwnerCurrent = useCommandOwnerV1(focusedProgram);
+  const { documentSwitchesV1 } = core.documents;
+  const { sessionRef } = core;
+  useLayoutEffect(() => () => exampleActivationRef.current?.abort(), [exampleOwnerCurrent, documentSwitchesV1]);
   const dispatchActiveExample = useCallback(
     (exampleId: string) => {
-      if (!session || !focusedApp || !focusedProgram) return;
+      if (!session || !focusedApp || !focusedProgram || !exampleOwnerCurrent()) return;
       const plugin = loadedPlugins.find((entry) => entry.handle.pluginId === focusedProgram.pluginId)?.handle;
       if (!plugin) return;
       exampleActivationRef.current?.abort();
       const activation = exampleActivationRef.current = new AbortController();
-      const switching = core.documents.documentSwitchesV1.begin(exampleOptionsRef.current.find((option) => option.id === exampleId)?.label ?? resolveManifestLabel(focusedApp.label, uiTerminology, uiLocale));
-      switching.signal.addEventListener("abort", () => activation.abort(switching.signal.reason), { once: true });
+      const switching = documentSwitchesV1.begin(exampleOptionsRef.current.find((option) => option.id === exampleId)?.label ?? resolveManifestLabel(focusedApp.label, uiTerminology, uiLocale));
+      const cancelActivation = () => activation.abort(switching.signal.reason);
+      const cancelSwitch = () => { switching.cancel(); switching.end(); };
+      switching.signal.addEventListener("abort", cancelActivation, { once: true });
+      activation.signal.addEventListener("abort", cancelSwitch, { once: true });
+      const current = () => exampleOwnerCurrent() && exampleActivationRef.current === activation;
       return openExampleAfterActivation({
         examples: focusedPluginManifest?.examples ?? [], exampleId, activator: { request: activateOnDemand }, locale: uiLocale, signal: activation.signal,
-        notify: (notice) => showTransientNotice(notice.text, notice.announcement.role === "alert" ? "error" : "info", `on-demand.example.${exampleId}`),
+        notify: (notice) => {
+          if (current()) showTransientNotice(notice.text, notice.announcement.role === "alert" ? "error" : "info", `on-demand.example.${exampleId}`);
+        },
         handoff: async () => {
-          if (!(await supersedeGateV1(core.sessionRef).allow())) return;
+          if (!await supersedeGateV1(sessionRef).allow(activation.signal) || activation.signal.aborted || !current()) return;
           const example = exampleOptionsRef.current.find((option) => option.id === exampleId)?.label ?? exampleId;
           const code = `example.${exampleId}`;
           const release = exampleId === "" ? undefined : holdTransientNotice(documentActivationLabel("openingExample", uiLocale, { example }), code);
           if (release !== undefined) activation.signal.addEventListener("abort", release, { once: true });
           const failed = (reason: string) => { if (!activation.signal.aborted) showTransientNotice(documentActivationLabel("exampleRefused", uiLocale, { example, reason }), "error", code); };
+          let cancelOperation: (() => void) | undefined;
           try {
-            const outcome = await onAction(buildActiveExampleAction(focusedApp.controllerId, exampleId, focusedProgram));
+            const outcome = await onActionStable(buildActiveExampleAction(focusedApp.controllerId, exampleId, focusedProgram), {
+              awaitCompletion: true,
+              isCurrent: () => !activation.signal.aborted && current(),
+              started: ({ cancel }) => {
+                cancelOperation = () => { void Promise.resolve().then(cancel).catch(() => undefined); };
+                if (activation.signal.aborted) cancelOperation();
+                else activation.signal.addEventListener("abort", cancelOperation, { once: true });
+              },
+            });
             if (outcome.kind === "refused") failed(outcome.diagnostic === undefined ? inputRefusalNoticeTextV1(outcome.reason, uiLocale) : settledFaultNoticeV1(outcome.diagnostic, focusedApp, uiTerminology).text);
             return outcome;
           } catch (error) {
             failed(inputRefusalNoticeTextV1("dispatch-failed", uiLocale));
             throw error;
           } finally {
-            release?.();
+            if (cancelOperation !== undefined) activation.signal.removeEventListener("abort", cancelOperation);
+            if (release !== undefined) {
+              activation.signal.removeEventListener("abort", release);
+              if (!activation.signal.aborted) release();
+            }
           }
         },
-      }).finally(switching.end);
+      }).finally(() => {
+        switching.signal.removeEventListener("abort", cancelActivation);
+        activation.signal.removeEventListener("abort", cancelSwitch);
+        switching.end();
+        if (exampleActivationRef.current === activation) exampleActivationRef.current = null;
+      });
     },
-    [loadedPlugins, onAction, session, focusedApp, focusedProgram, focusedPluginManifest, activateOnDemand, uiLocale, uiTerminology, showTransientNotice, holdTransientNotice, exampleOptionsRef],
+    [loadedPlugins, onActionStable, session, focusedApp, focusedProgram, focusedPluginManifest, activateOnDemand, uiLocale, uiTerminology, showTransientNotice, holdTransientNotice, exampleOptionsRef, exampleOwnerCurrent, documentSwitchesV1, sessionRef],
   );
 
   const committedExample = core.committedExamplesByProgramRef.current.get(programHistoryKeyV1(focusedProgram));

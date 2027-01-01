@@ -42,6 +42,7 @@ pub const ENERGY_GRANULARITY_ZONE: &str = "zone";
 pub const ENERGY_GRANULARITY_SPACE: &str = "space";
 pub const ENERGY_GRANULARITY_SURFACE: &str = "surface";
 pub const ENERGY_GRANULARITY_FENESTRATION: &str = "fenestration";
+pub const ENERGY_GRANULARITY_DOOR: &str = "door";
 pub const ENERGY_GRANULARITY_SHADING: &str = "shading";
 pub const ENERGY_GRANULARITY_MATERIAL: &str = "material";
 pub const ENERGY_GRANULARITY_GLAZING_MATERIAL: &str = "glazingMaterial";
@@ -74,6 +75,9 @@ pub fn energy_model_interaction_definition() -> InteractionDefinition {
             let (en, de) = shared.unwrap_or((family.label.en.as_str(), family.label.de.as_str()));
             granularities.push(GranularityDefinition { id: family.granularity.as_str().into(), label: LocalizedLabel::native(en, de), icon_id: family.icon.as_str().into() });
         }
+    }
+    if !granularities.iter().any(|entry| entry.id == ENERGY_GRANULARITY_DOOR) {
+        granularities.push(GranularityDefinition { id: ENERGY_GRANULARITY_DOOR.into(), label: LocalizedLabel::native("Door", "Tür"), icon_id: "frame".into() });
     }
     InteractionDefinition {
         id: ENERGY_MODEL_INTERACTION_DOMAIN.into(),
@@ -113,9 +117,19 @@ pub fn energy_target_id(id: crate::model::EntityId) -> String {
     id.0.to_string()
 }
 
+/// 🚪️ A door target is distinct from numeric targets of other families.
+pub fn energy_door_target_id(id: crate::model::EntityId) -> String { format!("d{}", id.0) }
+
+/// 🔎️ Parses the typed door target.
+pub fn energy_door_target_entity(target: &str) -> Option<crate::model::EntityId> {
+    let id = target.strip_prefix('d')?.parse::<u32>().ok()?;
+    (energy_door_target_id(crate::model::EntityId(id)) == target).then_some(crate::model::EntityId(id))
+}
+
 /// 🪪️ The granularity a target id belongs to, resolved over every catalogue family.
 pub fn energy_entity_kind(snapshot: &EnergyModelSnapshot, id: &str) -> Option<&'static str> {
     let view = snapshot.model.read();
+    if let Some(door) = energy_door_target_entity(id) { return view.doors.iter().any(|row| row.id == door).then_some(ENERGY_GRANULARITY_DOOR); }
     catalogue::resolve(&view, id).map(|(family, _)| family.granularity.as_str())
 }
 //#endregion 🔖️Identity

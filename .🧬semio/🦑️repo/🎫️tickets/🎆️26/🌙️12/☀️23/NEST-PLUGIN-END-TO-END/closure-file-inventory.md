@@ -202,3 +202,52 @@ The numeric parser owners, numeric fixture, document-opening and transfer owners
 - `3d-instance-limit-refusal.md` and `3d-waiting-page-verification.md` list the localized oversized solve refusal and cross-kind pagination fixtures.
 - `nest-release/cold-restore-observation.mjs`, `nest-release/planar-canvas-observation.mjs`, `nest-release/spatial-canvas-observation.mjs`, `nest-release/curve-pointer-observation.mjs`, `nest-release/curve-observation.mjs`, `nest-release/mount-observation.mjs` and `nest-release/mount-smoke.mjs` record the exact mounted diagnostic entrypoints. See `release-candidate-20261230.md` for the actual candidate and modality behind each result.
 - `curve-keyboard-focus-diagnosis.md`, `world3d-hover-selection-witness.md`, `linked-target-and-curve-mounted-route.md`, `planar-canvas-mounted-diagnostic.md`, `curve-live-workload-route.md` and `nest-release/loopback-timing-r5r4.md` record mounted coverage and its limits.
+
+## Linked mesh, Curve processing order and live scene geometry
+
+- `linked-mesh-host-implementation.md`, `linked-mesh-example.md`, and `linked-member-integration-law.md` record the new typed linked example, dispatch/assembly and editor/viewer hooks, the member-affecting test and mounted check.
+- `curve-priority-current-seam.md` and `curve-priority-engine-implementation.md` record the priority schema, persistence, solve engine, and inspector wiring. The mount runner now includes the `curve-order-live` diagnostic.
+- `mesh-late-content-refresh.md` records changes in `World3dHost/🌍️scene-lanes/🟦️.ts`, `World3dHost/🎨️mesh-render/🧱️mesh-parsing-and-residency/🟦️.ts`, and the focused fixture and test. `Interpreter/🖼️surface-views/🟦️.tsx` shares unchanged bodies with the scene host while overlay lanes update. The Interpreter’s existing `🚚️surface-scene-lanes/🟦️.tsx` test now asserts held map identity across a React publication.
+
+- `planar-stationary-hover.md` records the Canvas2dHost local-hover fix in `🗂️layers-session/🟦️.ts`, the `💤️idle-hover` test file and `hover-moving.json` fixture. Nest app-owned hover is a separate pending geometry-bound refresh.
+- `linked-member-api-audit.md` records the mechanical checks of the Rust integration law. Its native compilation and mount are pending.
+
+## Stationary application hover
+
+- `nest2d-stationary-hover-implementation.md` records the Nest2D geometry witness and window painter, the Canvas2D host metadata and gesture-lane tests, the neutral digest fixture/oracle, and the mounted Curve diagnostic. It also records the 2D, 3D, and hub lockfile changes and the passed scoped limit check.
+- `curve-sparse-quantity.md` records the new stock quantity fixture, Rust dispatch test and passing SQLite check for sparse copy identities and pins. The mounted solver test still needs verification.
+
+## Completion stage, live target checks and shared renderer repairs
+
+- curve-completion-stage.md lists the registry, run core and job changes, their Curve stage fixture and the browser diagnostic with its self-test.
+- curve-priority-current-seam.md records the standalone inference schema repair and nest-release/curve-schema-contract.mjs cross-schema Ajv probe.
+- stationary-world-hover.md lists the World3dHost pointer guard, stationary bridge files, renderer tests and the round-trip Chromium diagnostic.
+- nest-release/curve-structure-research.md, nest-release/live-stock-acceptance-research.md and nest-release/prior-stock-baseline.md record the acceptance observers, neutral fixtures, independent numeric comparisons and baseline limits.
+- nest-release/mount-observation.mjs and nest-release/mount-smoke.mjs register the Curve-ready, Curve structure, stationary 3D hover and configured live pin checks. The generated sequenced release runner composes those checks with the exact native, custody and Pages installation stages. See sequenced-release-verification.md.
+- The shared pending-picture decoder now has its required 🧬️schema/🔣️.json and 🧪️tests/source-budget.json under ShellHelpers/🫥️pending-picture. Browser link and all 45 targeted renderer tests pass. See 🔗️browser-link-preflight.md.
+
+## WGPU natural-file action completion work
+
+- wgpu-natural-action-route.md records the shared Rust scheduler, typed browser bridge, new natural-picker module, host frame drain, neutral custody/range fixtures, scoped limits and separate compiler-lane limit.
+- wgpu-range-custody.md lists the browser range adapter, fixture and focused test. wgpu-multiple-picks.md lists the browser picker command, shared custody and neutral request/response coverage.
+
+## Resident search budgets and mounted pin checks
+
+- `spatial-live-search-budget.md` records the spatial engine and editor budget change, the `live-rules.rs` integration test, the neutral fixture and the standalone native/SQLite check. It includes the expanded `subset-sum` gate and its repository browser baseline.
+- `curve-live-pin-observation.md` and `spatial-waiting-live-observer.md` record the separately exercised round-trip checks. The browser runner now requires both.
+
+## Live renderer ordering and native-preview boundary
+
+- `live-interaction-commit-order.md` tracks the shared PluginRuntime commit-order and ShellHost dispatch changes, both neutral fixtures and their tests.
+- `texture-encoding-linkage.md` tracks the restored glTF texture signature reader and focused decoder tests.
+- The placed-cut sphere preview changes are `sphere-difference.ts`, `sphere-preview-validation.ts`, and the `native-sphere.test.ts`, `sphere-preview-validation.test.ts` and `sphere-preview-validation.json` tests under that folder. The independent physical fixture and malformed worker input regression passed. The egress from the native session is distinct. [Native handoff](sphere-preview-native-handoff.md)
+- `target-2d-live-observer.md` records the canvas-raster observer, synthetic browser fixture and its integration into mandatory fresh mounted acceptance.
+
+- The Directory checkpoint-pair framing module now exports its existing bound for the Store worker HTTP observer. The document-check-in module shares its acknowledged-head contract with the observer. [Browser linkage](🔗️browser-link-preflight.md)
+
+- `nest-release/immediate-part-shrink.mjs`, its neutral fixture and evaluator self-test, and the optional mount-smoke and mount-observation wiring cover same-run visible 3D stock shrink and Undo. The opt-in mode is distinct from fresh solver-frame proof. [Stock shrink audit](live-stock-shrink-observer-audit.md)
+- The exact sphere native provider, session cursor and component acceptance are tracked by the [native acceptance record](sphere-preview-native-acceptance.md). The renderer validates the physical primitive's sentinel-identified triangle stream without claiming native vertex labels.
+
+- `drawing-workspace-member-repair.md` records the single stale workspace member removal in Draw and confirms where the canvas-pointer tests remain registered.
+
+- `planar-stock-staging-implementation.md` inventories bounded stock and mapped-reuse preparation in the geometry compiled module and both new child modules, the flatten and polygon preparation primitives, and the neutral Rust and SQLite work-order and pin-preservation witness.

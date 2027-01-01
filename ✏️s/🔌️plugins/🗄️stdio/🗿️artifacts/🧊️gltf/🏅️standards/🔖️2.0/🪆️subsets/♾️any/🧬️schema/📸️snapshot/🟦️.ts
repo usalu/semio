@@ -524,6 +524,6 @@ export const parseGltfSnapshot = gltfWireObject<GltfSnapshot>({
   document: gltfWireRequired(parseGltfDocument),
   buffers: gltfWireRequired(gltfWireArray(gltfWireArray(gltfWireByte))),
   sourceForm: gltfWireRequired(parseGltfSourceForm),
-  omittedOpaqueGlbChunks: gltfWireDefault(gltfWireBoolean, () => false),
+  omittedOpaqueGlbChunks: gltfWireRequired(gltfWireBoolean),
 });
 //#endregion 📥️Parsers

@@ -43,6 +43,11 @@ pub trait CarrierCodec: 'static {
     const MAXIMUM_BYTES: usize = DEFAULT_MAXIMUM_BYTES;
     /// 📥️ Decodes one whole file; refuses truncated or malformed content.
     fn decode(bytes: &[u8]) -> Result<Carried<Self::Snapshot>, String>;
+    /// ⏱️ Decodes under the registry's caller control when the format can report progress.
+    fn decode_checked(bytes: &[u8], _: &mut IoRunControl<'_, '_>) -> IoResult<Self::Snapshot> {
+        let carried = Self::decode(bytes).map_err(|detail| refused(Self::DIALECT, ValueRefusalKind::InvalidValue, detail))?;
+        Ok(IoOutcome { value: carried.value, diagnostics: carried.diagnostics })
+    }
     /// 📤️ Encodes one whole file.
     fn encode(snapshot: &Self::Snapshot) -> Result<Carried<Vec<u8>>, String>;
 }
@@ -73,7 +78,7 @@ fn import<C: CarrierCodec>(payload: &IoPayload, control: &mut IoRunControl<'_, '
         return Err(refused(C::DIALECT, ValueRefusalKind::OwnershipLimit, format_args!("{} bytes exceed the limit of {}", bytes.len(), C::MAXIMUM_BYTES)));
     }
     control.checkpoint().map_err(IoError::from_value_error)?;
-    let carried = C::decode(bytes).map_err(|detail| refused(C::DIALECT, ValueRefusalKind::InvalidValue, detail))?;
+    let carried = C::decode_checked(bytes, control)?;
     control.checkpoint().map_err(IoError::from_value_error)?;
     let packed = pack::snapshot::ArtifactPack::encode_pack_with(&carried.value, &Default::default()).map_err(|error| refused(C::DIALECT, ValueRefusalKind::OwnershipLimit, format_args!("{error:?}")))?;
     Ok(IoOutcome { value: IoPayload::Binary(packed), diagnostics: carried.diagnostics })

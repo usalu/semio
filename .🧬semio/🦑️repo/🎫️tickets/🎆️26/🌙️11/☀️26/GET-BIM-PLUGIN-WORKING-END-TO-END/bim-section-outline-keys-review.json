@@ -1,0 +1,26 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs",
+      "before": "3de2fc18bdef56c6c116a0a785b71c79be6b2e744051655ff7391363dfbf40d5",
+      "after": "17756c9fcbe635f2192300914c114923963c7bcce6fcc8b40f2424089636c1e8",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "2b2796638c2c17b465afc97298a3f08e1f17cbc33126372413631c047113412c",
+      "after": "c3a66b5815c777c902baee56589ac4c13ac8ebe8170b2c5d3b58c5740a1506fe",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🧫️outline-keys.json",
+      "before": null,
+      "after": "7bd50baf0e1f32e72feb2b03b951030f9bb397ed8450c47ef0b6e09ee937ec4d",
+      "source": "object"
+    }
+  ]
+}

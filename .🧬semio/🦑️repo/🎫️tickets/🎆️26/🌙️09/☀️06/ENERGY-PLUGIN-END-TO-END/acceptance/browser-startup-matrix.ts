@@ -5,8 +5,9 @@ import {serveStaticSite} from "../../../../../../../../🏢️semio-tech/🎡️
 import {loadPlaywrightV1} from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/🧰️tools/🎭️playwright/🟦️.ts";
 import {browserHome} from "./browser-home.ts";
 import {args, repo} from "./site-context.ts";
-import {missingBrowserExecutable, startupMode, workerSupportsJspi} from "./startup-matrix-policy.ts";
-import {probeWorkerJspi} from "./worker-jspi.ts";
+import {missingBrowserExecutable, startupMode, workerSupportsStartup} from "./startup-matrix-policy.ts";
+import {probeStartupWorker} from "./worker-jspi.ts";
+import workerFixture from "./startup-matrix-policy.json";
 import {readFirstVisitFrame} from "./first-visit-frame.ts";
 import {until} from "./lib.ts";
 import {observeEnergyRequests} from "./engine-request-observer.ts";
@@ -28,7 +29,7 @@ try {
       browser = await engine.launch({headless: true, ...(name === "chromium" ? {args} : {}), ...(home ? {env: home.env} : {})});
     } catch (error) {
       requests.close();
-      home?.close();
+      await home?.close();
       if (selection.length === 0 && missingBrowserExecutable(error)) {console.log(`SKIP ${name} has no installed binary`); continue;}
       throw error;
     }
@@ -41,13 +42,21 @@ try {
       await page.goto(`${url}?plugin=energy`, {waitUntil: "domcontentloaded"});
       const capabilities = await page.evaluate(() => {
         const wasm = globalThis.WebAssembly as typeof WebAssembly & {Suspending?: unknown; promising?: unknown};
-        return {wasm: typeof wasm?.instantiate === "function", suspending: typeof wasm?.Suspending === "function", promising: typeof wasm?.promising === "function", workers: typeof globalThis.Worker === "function", decompression: typeof globalThis.DecompressionStream === "function"};
+        let decompression = false;
+        try { new DecompressionStream("gzip"); decompression = true; } catch {}
+        return {wasm: typeof wasm?.instantiate === "function", suspending: typeof wasm?.Suspending === "function", promising: typeof wasm?.promising === "function", workers: typeof globalThis.Worker === "function", decompression};
       });
       if (startupMode(selection.length > 0, capabilities) === "mount") {
         assert.ok(Object.values(capabilities).every(Boolean), `${name} cannot mount Energy: ${JSON.stringify(capabilities)}`);
-        await page.locator("html[data-semio-os-ready]").waitFor({state: "attached", timeout: 45_000});
-        const worker = await page.evaluate(probeWorkerJspi, 10_000);
-        assert.ok(workerSupportsJspi(worker), `${name} module worker lacks JSPI: ${JSON.stringify(worker)}`);
+        try {
+          await page.locator("html[data-semio-os-ready]").waitFor({state: "attached", timeout: 45_000});
+        } catch (error) {
+          const status = await page.locator("body").innerText({timeout: 1000}).catch(() => "");
+          console.error(`[startup ${name}] ${status.replace(/\s+/gu, " ").slice(0, 400)}`, { requests: requests.paths.length, errors });
+          throw error;
+        }
+        const worker = await page.evaluate(probeStartupWorker, {timeoutMs: 10_000, ...workerFixture.deflate});
+        assert.ok(workerSupportsStartup(worker), `${name} module worker lacks JSPI or raw Deflate: ${JSON.stringify(worker)}`);
         const viewport = page.locator('[data-surface-id*="energy.model.3d"]').first();
         await viewport.waitFor({state: "attached", timeout: 15_000});
         const frame = await until(() => viewport.evaluate(readFirstVisitFrame, undefined, {timeout: 1000}).catch(() => null), 90_000, 200);
@@ -61,7 +70,7 @@ try {
       }
       assert.deepEqual(errors, [], `${name} page errors`);
     } finally {
-      try { await browser.close(); } finally { requests.close(); home?.close(); }
+      try { await browser.close(); } finally { requests.close(); await home?.close(); }
     }
   }
   assert.ok(tested, "No selected browser engines are installed");

@@ -134,38 +134,82 @@ pub struct WeatherSummary {
     pub diffuse_horizontal_kwh_m2: f64,
 }
 
-/// 🧮️ Summarizes hourly records in one pass; an empty file has no summary.
-pub fn summarize(weather: &WeatherData) -> Option<WeatherSummary> {
-    let (first, last) = (weather.records.first()?, weather.records.last()?);
-    let mut months = [(0.0_f64, 0_u32); 12];
-    let (mut sum, mut minimum, mut maximum, mut direct, mut diffuse) = (0.0, f64::INFINITY, f64::NEG_INFINITY, 0.0, 0.0);
-    for record in &weather.records {
-        sum += record.dry_bulb_c;
-        minimum = f64::min(minimum, record.dry_bulb_c);
-        maximum = f64::max(maximum, record.dry_bulb_c);
-        direct += record.direct_normal_irradiance_w_m2;
-        diffuse += record.diffuse_horizontal_irradiance_w_m2;
-        if let Some(month) = months.get_mut(usize::from(record.month).wrapping_sub(1)) {
-            month.0 += record.dry_bulb_c;
-            month.1 += 1;
+/// ⏳️ Folds hourly climate observations with fixed storage as records become available.
+pub struct WeatherSummaryAccumulator {
+    hours: usize,
+    first_month_day: Option<(u8, u8)>,
+    last_month_day: (u8, u8),
+    dry_bulb_sum: f64,
+    dry_bulb_minimum: f64,
+    dry_bulb_maximum: f64,
+    months: [(f64, u32); 12],
+    direct_normal: f64,
+    diffuse_horizontal: f64,
+}
+
+impl Default for WeatherSummaryAccumulator {
+    fn default() -> Self {
+        Self {
+            hours: 0,
+            first_month_day: None,
+            last_month_day: (0, 0),
+            dry_bulb_sum: 0.0,
+            dry_bulb_minimum: f64::INFINITY,
+            dry_bulb_maximum: f64::NEG_INFINITY,
+            months: [(0.0, 0); 12],
+            direct_normal: 0.0,
+            diffuse_horizontal: 0.0,
         }
     }
-    Some(WeatherSummary {
-        location: weather.location.clone(),
-        latitude_deg: weather.latitude_deg,
-        longitude_deg: weather.longitude_deg,
-        elevation_m: weather.elevation_m,
-        time_zone_hours: weather.time_zone_hours,
-        hours: weather.records.len(),
-        first_month_day: (first.month, first.day),
-        last_month_day: (last.month, last.day),
-        mean_dry_bulb_c: sum / weather.records.len() as f64,
-        minimum_dry_bulb_c: minimum,
-        maximum_dry_bulb_c: maximum,
-        monthly_mean_dry_bulb_c: months.map(|(total, count)| (count > 0).then(|| total / f64::from(count))),
-        direct_normal_kwh_m2: direct / 1000.0,
-        diffuse_horizontal_kwh_m2: diffuse / 1000.0,
-    })
+}
+
+impl WeatherSummaryAccumulator {
+    /// ➕ Adds one record in source order.
+    pub fn push(&mut self, record: &WeatherRecord) {
+        let date = (record.month, record.day);
+        self.first_month_day.get_or_insert(date);
+        self.last_month_day = date;
+        self.hours += 1;
+        self.dry_bulb_sum += record.dry_bulb_c;
+        self.dry_bulb_minimum = f64::min(self.dry_bulb_minimum, record.dry_bulb_c);
+        self.dry_bulb_maximum = f64::max(self.dry_bulb_maximum, record.dry_bulb_c);
+        self.direct_normal += record.direct_normal_irradiance_w_m2;
+        self.diffuse_horizontal += record.diffuse_horizontal_irradiance_w_m2;
+        if let Some((sum, count)) = self.months.get_mut(usize::from(record.month).wrapping_sub(1)) {
+            *sum += record.dry_bulb_c;
+            *count += 1;
+        }
+    }
+
+    /// 📍 Combines the observed climate with its site metadata after the final record.
+    pub fn finish(self, location: String, latitude_deg: f64, longitude_deg: f64, elevation_m: f64, time_zone_hours: f64) -> Option<WeatherSummary> {
+        Some(WeatherSummary {
+            location,
+            latitude_deg,
+            longitude_deg,
+            elevation_m,
+            time_zone_hours,
+            hours: self.hours,
+            first_month_day: self.first_month_day?,
+            last_month_day: self.last_month_day,
+            mean_dry_bulb_c: self.dry_bulb_sum / self.hours as f64,
+            minimum_dry_bulb_c: self.dry_bulb_minimum,
+            maximum_dry_bulb_c: self.dry_bulb_maximum,
+            monthly_mean_dry_bulb_c: self.months.map(|(total, count)| (count > 0).then(|| total / f64::from(count))),
+            direct_normal_kwh_m2: self.direct_normal / 1000.0,
+            diffuse_horizontal_kwh_m2: self.diffuse_horizontal / 1000.0,
+        })
+    }
+}
+
+/// 🧮️ Summarizes hourly records in one pass; an empty file has no summary.
+pub fn summarize(weather: &WeatherData) -> Option<WeatherSummary> {
+    weather.records.first()?;
+    let mut accumulator = WeatherSummaryAccumulator::default();
+    for record in &weather.records {
+        accumulator.push(record);
+    }
+    accumulator.finish(weather.location.clone(), weather.latitude_deg, weather.longitude_deg, weather.elevation_m, weather.time_zone_hours)
 }
 
 #[cfg(test)]

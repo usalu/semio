@@ -9,13 +9,14 @@ const descriptor = "/plugin/descriptor/🔣️.json";
 const core = "/plugin/core.wasm.gz.bin";
 const runtime = program.replace("const runtime = [];", `const runtime = ${JSON.stringify([descriptor, core])};`);
 
-function start(loading) {
+function start(loading, { saveData, loaded = [] } = {}) {
   const { window } = new JSDOM(`<!doctype html><body>${loading ? '<div id="semio-boot"></div>' : ''}</body>`, {
     url: "https://gis.semio-tech.com/map/",
     runScripts: "outside-only",
   });
   const messages = [];
-  Object.defineProperty(window.performance, "getEntriesByType", { value: () => [] });
+  Object.defineProperty(window.performance, "getEntriesByType", { value: () => loaded.map((name) => ({ name })) });
+  if (saveData !== undefined) Object.defineProperty(window.navigator, "connection", { value: { saveData } });
   Object.defineProperty(window.navigator, "serviceWorker", {
     value: {
       register: async () => {},
@@ -28,23 +29,22 @@ function start(loading) {
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-test("warms the descriptor while booting and the engine after boot, once", async () => {
+test("waits for the boot requests to settle, then warms the complete offline set once", async () => {
   const { window, messages } = start(true);
   try {
     await settle();
-    assert.equal(messages.length, 1);
-    assert.ok(messages[0].includes(descriptor));
-    assert.ok(!messages[0].includes(core));
+    assert.equal(messages.length, 0);
     window.document.body.append(window.document.createElement("main"));
     await settle();
-    assert.equal(messages.length, 1);
+    assert.equal(messages.length, 0);
     window.document.getElementById("semio-boot").remove();
     await settle();
-    assert.equal(messages.length, 2);
-    assert.ok(messages[1].includes(core));
+    assert.equal(messages.length, 1);
+    assert.ok(messages[0].includes(descriptor));
+    assert.ok(messages[0].includes(core));
     window.document.body.append(window.document.createElement("footer"));
     await settle();
-    assert.equal(messages.length, 2);
+    assert.equal(messages.length, 1);
   } finally {
     window.close();
   }
@@ -55,6 +55,17 @@ test("warms the engine when service worker registration finishes after boot", as
   try {
     await settle();
     assert.equal(messages.filter((paths) => paths.includes(core)).length, 1);
+  } finally {
+    window.close();
+  }
+});
+
+test("data saving keeps visited resources and skips speculative engine and preview requests", async () => {
+  const visited = "https://gis.semio-tech.com/assets/entry-abcd1234.js";
+  const { window, messages } = start(false, { saveData: true, loaded: [visited] });
+  try {
+    await settle();
+    assert.deepEqual(messages, [["/map/", visited]]);
   } finally {
     window.close();
   }

@@ -28,7 +28,7 @@ class ReleaseGate(unittest.TestCase):
     def check_receipt(self, *rows, run=PUZZLE_RUN):
         return VERIFY["check_block2d_handoff"](
             io.StringIO("\n".join([f"Waiting for Puzzle release {run}", "test chatter", *rows])),
-            SITE, DIGEST, PUZZLE_RUN,
+            SITE, DIGEST, PUZZLE_RUN, RESULT["puzzle2dReceiptSha256"],
         )
 
     def test_exact_mounted_receipt(self):
@@ -41,6 +41,7 @@ class ReleaseGate(unittest.TestCase):
             ([receipt(candidate=str(SITE.parent))], PUZZLE_RUN),
             ([receipt(receiptSha256="0" * 64)], PUZZLE_RUN),
             ([receipt(puzzle2dReceiptSha256=None)], PUZZLE_RUN),
+            ([receipt(puzzle2dReceiptSha256="0" * 64)], PUZZLE_RUN),
             ([receipt(instrumented=True)], PUZZLE_RUN),
             ([receipt(channel="webkit")], PUZZLE_RUN),
             ([receipt(scenarios=["website"])], PUZZLE_RUN),

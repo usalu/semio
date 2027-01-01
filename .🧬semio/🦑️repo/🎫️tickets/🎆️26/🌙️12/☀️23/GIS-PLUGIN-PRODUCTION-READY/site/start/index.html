@@ -42,15 +42,15 @@
   </fieldset>
 </header>
 <main>
-  <a class="app" href="/map/">
-    <img src="/preview/map.jpg" width="1280" height="800" data-alt-en="The map editor with towns around Bern coloured by their number of inhabitants" data-alt-de="Der Karteneditor mit Orten um Bern, gefärbt nach Einwohnerzahl" alt="">
-    <h2 data-en="Map" data-de="Karte"><span lang="en">Map</span> <span lang="de">Karte</span></h2>
-    <p data-en="Draw points, routes and regions, combine and buffer them, colour them by attribute and measure. Reads and writes GeoJSON, Shapefile, GPX, KML, KMZ, WKT and CSV, and reads TopoJSON." data-de="Orte, Routen und Gebiete zeichnen, verschneiden und puffern, nach Attributen färben und messen. Liest und schreibt GeoJSON, Shapefile, GPX, KML, KMZ, WKT und CSV und liest TopoJSON."><span lang="en">Draw points, routes and regions, combine and buffer them, colour them by attribute and measure. Reads and writes GeoJSON, Shapefile, GPX, KML, KMZ, WKT and CSV, and reads TopoJSON.</span> <span lang="de">Orte, Routen und Gebiete zeichnen, verschneiden und puffern, nach Attributen färben und messen. Liest und schreibt GeoJSON, Shapefile, GPX, KML, KMZ, WKT und CSV und liest TopoJSON.</span></p>
+  <a class="app" href="/map/" aria-labelledby="map-title" aria-describedby="map-description">
+    <img src="/preview/map.jpg" width="1280" height="800" data-alt-en="The map editor with towns around Bern coloured by their number of inhabitants" data-alt-de="Der Karteneditor mit Orten um Bern, gefärbt nach Einwohnerzahl" alt="The map editor with towns around Bern coloured by their number of inhabitants / Der Karteneditor mit Orten um Bern, gefärbt nach Einwohnerzahl">
+    <h2 id="map-title" data-en="Map" data-de="Karte"><span lang="en">Map</span> <span lang="de">Karte</span></h2>
+    <p id="map-description" data-en="Draw points, routes and regions, combine and buffer them, colour them by attribute and measure. Reads and writes GeoJSON, Shapefile, GPX, KML, KMZ, WKT and CSV, and reads TopoJSON." data-de="Orte, Routen und Gebiete zeichnen, verschneiden und puffern, nach Attributen färben und messen. Liest und schreibt GeoJSON, Shapefile, GPX, KML, KMZ, WKT und CSV und liest TopoJSON."><span lang="en">Draw points, routes and regions, combine and buffer them, colour them by attribute and measure. Reads and writes GeoJSON, Shapefile, GPX, KML, KMZ, WKT and CSV, and reads TopoJSON.</span> <span lang="de">Orte, Routen und Gebiete zeichnen, verschneiden und puffern, nach Attributen färben und messen. Liest und schreibt GeoJSON, Shapefile, GPX, KML, KMZ, WKT und CSV und liest TopoJSON.</span></p>
   </a>
-  <a class="app" href="/terrain/">
-    <img src="/preview/terrain.jpg" width="1280" height="800" data-alt-en="The terrain editor showing an alpine valley in 3D" data-alt-de="Der Geländeeditor mit einem Alpental in 3D" alt="">
-    <h2 data-en="Terrain" data-de="Gelände"><span lang="en">Terrain</span> <span lang="de">Gelände</span></h2>
-    <p data-en="Sculpt elevation grids, read slope, aspect and hillshade, raise the water level, draw contours and measure profiles. Reads GeoTIFF, SRTM, XYZ, ASCII grids and heightmaps." data-de="Höhenraster formen, Neigung, Exposition und Schummerung ablesen, den Wasserstand anheben, Höhenlinien ziehen und Profile messen. Liest GeoTIFF, SRTM, XYZ, ASCII-Raster und Höhenbilder."><span lang="en">Sculpt elevation grids, read slope, aspect and hillshade, raise the water level, draw contours and measure profiles. Reads GeoTIFF, SRTM, XYZ, ASCII grids and heightmaps.</span> <span lang="de">Höhenraster formen, Neigung, Exposition und Schummerung ablesen, den Wasserstand anheben, Höhenlinien ziehen und Profile messen. Liest GeoTIFF, SRTM, XYZ, ASCII-Raster und Höhenbilder.</span></p>
+  <a class="app" href="/terrain/" aria-labelledby="terrain-title" aria-describedby="terrain-description">
+    <img src="/preview/terrain.jpg" width="1280" height="800" data-alt-en="The terrain editor showing an alpine valley in 3D" data-alt-de="Der Geländeeditor mit einem Alpental in 3D" alt="The terrain editor showing an alpine valley in 3D / Der Geländeeditor mit einem Alpental in 3D">
+    <h2 id="terrain-title" data-en="Terrain" data-de="Gelände"><span lang="en">Terrain</span> <span lang="de">Gelände</span></h2>
+    <p id="terrain-description" data-en="Sculpt elevation grids, read slope, aspect and hillshade, raise the water level, draw contours and measure profiles. Reads GeoTIFF, SRTM, XYZ, ASCII grids and heightmaps." data-de="Höhenraster formen, Neigung, Exposition und Schummerung ablesen, den Wasserstand anheben, Höhenlinien ziehen und Profile messen. Liest GeoTIFF, SRTM, XYZ, ASCII-Raster und Höhenbilder."><span lang="en">Sculpt elevation grids, read slope, aspect and hillshade, raise the water level, draw contours and measure profiles. Reads GeoTIFF, SRTM, XYZ, ASCII grids and heightmaps.</span> <span lang="de">Höhenraster formen, Neigung, Exposition und Schummerung ablesen, den Wasserstand anheben, Höhenlinien ziehen und Profile messen. Liest GeoTIFF, SRTM, XYZ, ASCII-Raster und Höhenbilder.</span></p>
   </a>
 </main>
 <footer data-en="Your documents stay in this browser. Map tiles come from OpenStreetMap and OpenFreeMap." data-de="Deine Dokumente bleiben in diesem Browser. Die Kartenkacheln kommen von OpenStreetMap und OpenFreeMap."><span lang="en">Your documents stay in this browser. Map tiles come from OpenStreetMap and OpenFreeMap.</span> <span lang="de">Deine Dokumente bleiben in diesem Browser. Die Kartenkacheln kommen von OpenStreetMap und OpenFreeMap.</span></footer>
@@ -73,7 +73,8 @@
     const language = typeof tag === "string" && tag.toLowerCase().split("-")[0];
     return language === "en" || language === "de" ? language : undefined;
   };
-  const initial = supported(stored) ?? (navigator.languages ?? []).map(supported).find(Boolean);
+  const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+  const initial = supported(stored) ?? languages.map(supported).find(Boolean);
   if (initial) show(initial);
   for (const node of document.querySelectorAll("[data-language]")) node.addEventListener("click", () => {
     try {

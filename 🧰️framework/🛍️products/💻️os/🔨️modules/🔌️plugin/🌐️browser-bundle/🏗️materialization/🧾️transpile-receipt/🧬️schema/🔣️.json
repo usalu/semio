@@ -148,12 +148,53 @@
                 "maxLength": 160
               },
               "observation": {
-                "$ref": "#/definitions/Observation"
+                "$ref": "#/definitions/OptimizeObservation"
               }
             }
           }
         }
       }
+    },
+    "OptimizeObservation": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/Observation"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "object",
+              "properties": {
+                "tools": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "wasm-opt",
+                    "binary",
+                    "args"
+                  ],
+                  "properties": {
+                    "wasm-opt": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "binary": {
+                      "$ref": "#/definitions/Sha256"
+                    },
+                    "args": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

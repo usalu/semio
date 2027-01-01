@@ -1,5 +1,4 @@
 {
-  "key": "https://draw.example/__semio/verified",
   "initialEpoch": 24,
   "inflated": [
     0,
@@ -29,6 +28,12 @@
       "name": "a replacement page",
       "representation": "compressed",
       "reload": true
+    },
+    {
+      "name": "misaddressed inflated bytes",
+      "representation": "inflated",
+      "misaddressed": true
     }
-  ]
+  ],
+  "base": "https://draw.example/"
 }

@@ -1,8 +1,11 @@
 """🧪 Exercises the Pages assembler against temporary checkouts."""
 from pathlib import Path
 import runpy
+import hashlib
+import json
 import os
 import shutil
+import signal
 import sys
 import tempfile
 import unittest
@@ -30,6 +33,130 @@ class AssemblyTests(unittest.TestCase):
     def assemble(self, target=None):
         with patch.object(sys, "argv", ["assemble.py", str(self.map), str(self.terrain), str(target or self.pages)]):
             runpy.run_path(str(SITE / "assemble.py"), run_name="__main__")
+
+    def test_retains_immutable_assets_for_one_prior_release(self):
+        module = runpy.run_path(str(SITE / "assemble.py"))
+        root = self.pages.parent
+        releases = [root / name for name in ("previous", "next", "future")]
+        for release in releases:
+            (release / "assets").mkdir(parents=True)
+        old, next_release, future = releases
+        old_asset = Path("assets/chunk-abcd1234.js")
+        new_asset = Path("assets/chunk-efgh5678.js")
+        mutable = Path("assets/runtime.js")
+        (old / old_asset).write_bytes(b"old lazy module")
+        (old / mutable).write_bytes(b"old mutable asset")
+        (next_release / new_asset).write_bytes(b"new lazy module")
+        for release, paths in ((old, [old_asset, mutable]), (next_release, [new_asset]), (future, [])):
+            manifest = json.dumps(["/" + path.as_posix() for path in paths])
+            (release / "offline.js").write_text(f"const FILES = new Set({manifest});\n")
+        module["publish"](old, self.pages)
+        module["retain_previous_assets"](old, next_release)
+        self.assertEqual((next_release / old_asset).read_bytes(), b"old lazy module")
+        self.assertFalse((next_release / mutable).exists())
+        module["publish"](next_release, self.pages)
+        self.assertEqual((self.pages / old_asset).read_bytes(), b"old lazy module")
+        self.assertFalse((self.pages / mutable).exists())
+        module["retain_previous_assets"](next_release, future)
+        self.assertEqual((future / new_asset).read_bytes(), b"new lazy module")
+        self.assertFalse((future / old_asset).exists())
+        module["publish"](future, self.pages)
+        self.assertTrue((self.pages / new_asset).is_file())
+        self.assertFalse((self.pages / old_asset).exists())
+        self.assertEqual((self.pages / "custom.txt").read_text(), "Keep this")
+
+    def test_previous_assets_cannot_mask_missing_or_changed_current_files(self):
+        module = runpy.run_path(str(SITE / "assemble.py"))
+        root = self.pages.parent
+        old, staged = root / "previous", root / "next"
+        path = Path("assets/chunk-abcd1234.js")
+        for release in (old, staged):
+            (release / "assets").mkdir(parents=True)
+            manifest = json.dumps(["/" + path.as_posix()])
+            (release / "offline.js").write_text(f"const FILES = new Set({manifest});\n")
+        (old / path).write_bytes(b"old lazy module")
+        with self.assertRaisesRegex(SystemExit, "missing from the new release"):
+            module["retain_previous_assets"](old, staged)
+        self.assertFalse((staged / path).exists())
+        (staged / path).write_bytes(b"changed content with the same path")
+        with self.assertRaisesRegex(SystemExit, "bytes disagree"):
+            module["retain_previous_assets"](old, staged)
+        self.assertEqual((staged / path).read_bytes(), b"changed content with the same path")
+
+    def test_retention_rejects_an_older_release_replaced_during_copy(self):
+        module = runpy.run_path(str(SITE / "assemble.py"))
+        old, staged = self.pages.parent / "previous", self.pages.parent / "next"
+        first, later = Path("assets/chunk-abcd1234.js"), Path("assets/chunk-efgh5678.js")
+        for release in (old, staged):
+            (release / "assets").mkdir(parents=True)
+            files = ["/" + path.as_posix() for path in (first, later)] if release == old else []
+            (release / "offline.js").write_text(f"const FILES = new Set({json.dumps(files)});\n")
+        (old / first).write_bytes(b"first lazy module")
+        (old / later).write_bytes(b"second lazy module")
+        copy = shutil.copyfile
+
+        def replace_previous_asset(source, destination, *args, **kwargs):
+            result = copy(source, destination, *args, **kwargs)
+            if Path(source) == old / first:
+                (old / later).write_bytes(b"changed lazy module")
+            return result
+
+        with patch.object(shutil, "copyfile", replace_previous_asset):
+            with self.assertRaisesRegex(OSError, "Previous release changed"):
+                module["retain_previous_assets"](old, staged)
+        self.assertFalse((staged / first).exists())
+        self.assertFalse((staged / later).exists())
+        self.assertFalse((staged / module["PREVIOUS_ASSETS"]).exists())
+
+    def test_receipt_rejects_different_copied_bytes_before_publication(self):
+        module = runpy.run_path(str(SITE / "assemble.py"))
+        asset = self.map / "asset.js"
+        asset.write_bytes(b"publisher bytes")
+        receipts = {
+            bundle: {path.name: (len(data), hashlib.sha256(data).hexdigest())
+                     for path in bundle.iterdir() if (data := path.read_bytes())}
+            for bundle in (self.map, self.terrain)
+        }
+        copy = shutil.copyfile
+
+        def change_copied_bytes(source, destination, *args, **kwargs):
+            result = copy(source, destination, *args, **kwargs)
+            if Path(source) == asset:
+                Path(destination).write_bytes(b"unexpected copy")
+            return result
+
+        with patch.object(shutil, "copyfile", change_copied_bytes):
+            with self.assertRaisesRegex(OSError, "browser publication receipt"):
+                module["main"]([str(self.map), str(self.terrain), str(self.pages)], browser_receipts=receipts)
+        self.assertEqual((self.pages / "index.html").read_text(), "Published")
+        self.assertFalse((self.pages / asset.name).exists())
+
+    def test_bundle_change_during_copy_does_not_publish_a_mixed_release(self):
+        module = runpy.run_path(str(SITE / "assemble.py"))
+        first = self.map / "asset-a.js"
+        later = self.terrain / "asset-z.js"
+        first.write_bytes(b"first")
+        later.write_bytes(b"original")
+        copy = shutil.copyfile
+
+        def replace_bundle_file(source, destination, *args, **kwargs):
+            result = copy(source, destination, *args, **kwargs)
+            if Path(source) == first:
+                later.write_bytes(b"newly built")
+            return result
+
+        with patch.object(shutil, "copyfile", replace_bundle_file):
+            with self.assertRaisesRegex(OSError, "Bundle changed"):
+                module["main"]([str(self.map), str(self.terrain), str(self.pages)])
+        self.assertEqual((self.pages / "index.html").read_text(), "Published")
+        self.assertFalse((self.pages / later.name).exists())
+
+    def test_bundle_cannot_replace_the_previous_asset_custody_record(self):
+        module = runpy.run_path(str(SITE / "assemble.py"))
+        (self.map / module["PREVIOUS_ASSETS"]).write_text("[]")
+        with self.assertRaisesRegex(SystemExit, "reserved release path"):
+            module["main"]([str(self.map), str(self.terrain), str(self.pages)])
+        self.assertEqual((self.pages / "index.html").read_text(), "Published")
 
     def test_conflicting_bundles_preserve_previous_release(self):
         (self.map / "shared.js").write_text("map")
@@ -199,6 +326,34 @@ class AssemblyTests(unittest.TestCase):
             self.assemble(self.map)
         self.assertNotEqual(failure.exception.code, 0)
         self.assertTrue((self.map / "index.html").is_file())
+
+    def test_interruption_restores_managed_checkout_after_a_file_was_replaced(self):
+        module = runpy.run_path(str(SITE / "assemble.py"))
+        staged = self.pages.parent / "candidate"
+        staged.mkdir()
+        (staged / "index.html").write_text("New landing")
+        (staged / "new.js").write_text("New asset")
+        original = (self.pages / "index.html").read_bytes()
+        replace = Path.replace
+        interrupted = False
+
+        def interrupt_after_replace(source, target):
+            nonlocal interrupted
+            result = replace(source, target)
+            if Path(target) == self.pages / "index.html" and not interrupted:
+                interrupted = True
+                signal.raise_signal(signal.SIGINT)
+            return result
+
+        try:
+            with patch.object(Path, "replace", interrupt_after_replace):
+                with self.assertRaisesRegex(InterruptedError, "Publication cancelled"):
+                    module["publish"](staged, self.pages)
+        except KeyboardInterrupt:
+            self.fail("An interrupt escaped the publication rollback")
+        self.assertTrue(interrupted)
+        self.assertEqual((self.pages / "index.html").read_bytes(), original)
+        self.assertFalse((self.pages / "new.js").exists())
 
 
 if __name__ == "__main__":

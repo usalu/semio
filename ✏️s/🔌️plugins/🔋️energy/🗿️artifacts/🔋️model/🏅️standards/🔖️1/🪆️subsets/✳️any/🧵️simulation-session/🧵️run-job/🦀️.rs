@@ -1,5 +1,8 @@
 //! 🧵️ Run job: the interactive job that drives the numerical `EnergyJob` inline and publishes progress ticks.
 
+#[path = "🎟️variant/🦀️.rs"]
+pub mod variant;
+
 use crate::kernel::SimulationConfig;
 use crate::sim::{EnergyJobAdmission,EnergyJob};
 use crate::sim_wire::{EnergyJobCursor, EnergyJobStage, EnergyNumericalBounds, EnergyQualityTier};
@@ -306,14 +309,19 @@ impl EnergySimulationRunJob {
         self
     }
 
-    /// 🎛️ The tag and settings of a parametric run; the settings go into the job's private copy of the model.
-    pub fn with_variant(mut self, variant: Option<(crate::run_queue::VariantTag, Vec<crate::variation::Setting>)>) -> Self {
-        if let Some((tag, settings)) = variant {
-            self.variant = Some(tag);
-            for (slot, setting) in self.variation.iter_mut().zip(settings) {
-                *slot = Some(setting);
-            }
-        }
+    /// 🎛️ Creates a direct run with the queue-issued variant before any capture starts.
+    pub fn new_variant(snapshot: Arc<EnergyModelSnapshot>, template: SimulationConfig, variant: variant::VariantTicket) -> Self {
+        Self::new(variant.identity, snapshot, template).variant(variant)
+    }
+
+    /// 🌦️ Creates a document-weather run with the variant fixed before the job is returned.
+    pub fn for_document_variant(snapshot: Arc<EnergyModelSnapshot>, template: SimulationConfig, port: semio_plugin_decl_views::tool_run_contract::ToolRunJobPort, variant: variant::VariantTicket, resolve: impl FnOnce(&store::ArtifactLink, std::task::Waker) -> Result<semio_plugin_actor_host::requests::SharedRequestReceiver, semio_framework::Fault>) -> Result<Self, semio_framework::Fault> {
+        Self::for_document(variant.identity, snapshot, template, port, resolve).map(|job| job.variant(variant))
+    }
+
+    fn variant(mut self, variant: variant::VariantTicket) -> Self {
+        self.variant = Some(variant.tag);
+        self.variation = variant.settings;
         self
     }
 
@@ -582,6 +590,11 @@ impl EnergySimulationRunJob {
         Ok(None)
     }
 
+    #[cfg(test)]
+    pub(crate) fn capturing_original_input(&self) -> bool {
+        self.capture.is_some() && self.admission_model.is_none()
+    }
+
     /// 📏️ Quotes the next close frontier of this run.
     fn close_demands(&self) -> Result<RetirementDemand, ValueError> {
         if let Some(source)=self.portable_weather.as_ref(){return if source.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<super::weather::portable::PortableWeather>>(),depth:1,..Default::default()})}else{source.close_demands()};}
@@ -605,7 +618,12 @@ impl EnergySimulationRunJob {
         if let Some(admission)=self.admission.as_ref(){return if admission.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<EnergyJobAdmission>>(),depth:1,..Default::default()})}else{admission.close_demands()}}
         if self.admission_model.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<crate::model::Model>()+2*size_of::<ControlledRetirement<crate::model::Model>>(),depth:1,..Default::default()})}
         if let Some(close)=self.schedules_close.as_ref(){return if close.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<ControlledRetirement<crate::schedule::ScheduleSet>>>(),depth:1,..Default::default()})}else{close.selected_demand(4096)}}
-        if self.capture.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<ModelCapture>()+2*size_of::<ControlledRetirement<crate::model::Model>>(),depth:1,..Default::default()})}
+        if let Some(capture) = self.capture.as_ref() {
+            if !capture.construction_terminal_is_empty() {
+                return Ok(capture.construction_close_demand());
+            }
+            return Ok(RetirementDemand { copy_bytes: size_of::<ModelCapture>() + 2 * size_of::<ControlledRetirement<crate::model::Model>>(), depth: 1, ..Default::default() });
+        }
         if let Some(close) = self.capture_close.as_ref() {
             return if close.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<ControlledRetirement<crate::model::Model>>>(),depth:1,..Default::default()})}else{close.selected_demand(4096)};
         }
@@ -735,73 +753,90 @@ impl InteractiveJob for EnergySimulationRunJob {
         }
     }
 
-    fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{ semio_framework_job::close_original_nested_step(cx, |cx, _grant| {
-        self.begin_close();
-        if let Some(source)=self.portable_weather.as_mut(){
-            if !source.terminal_is_empty(){return source.close_step(cx).map(|progress|InteractiveJobCloseStep::Pending{progress});}
-            let demand=self.close_demands()?;
-            return crate::sim_retirement::energy_effect_step(cx,demand,|effect|{self.portable_weather=None;crate::effect_move(effect,RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})});
-        }
-        if let Some(source)=self.linked_weather.as_mut(){
-            if !source.terminal_is_empty(){return source.close_step(cx).map(|progress|InteractiveJobCloseStep::Pending{progress});}
-            let demand=self.close_demands()?;
-            return crate::sim_retirement::energy_effect_step(cx,demand,|effect|{self.linked_weather=None;crate::effect_move(effect,RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})});
-        }
-        if self.terminal_is_empty(){return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})}
-        if self.checkpoint.is_some() {
-            let job = self.numerical.as_mut().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "original Energy checkpoint retains its numerical owner"))?;
-            let before = cx.retained_progress();
-            acknowledge_checkpoint(job, &mut self.checkpoint, cx)?;
-            let after = cx.retained_progress();
-            return Ok(InteractiveJobCloseStep::Pending { progress: RetainedCloneProgress { copied_items: after.copied_items - before.copied_items, copied_bytes: after.copied_bytes - before.copied_bytes, retained_capacity_bytes: after.retained_capacity_bytes - before.retained_capacity_bytes, released_bytes: after.released_bytes - before.released_bytes } });
-        }
-        if self.publication.is_none()&&self.writer_close.is_none()&&self.writer.is_none(){
-            if let Some(job)=self.numerical.as_mut(){
-                if !InteractiveJob::terminal_is_empty(job){let grant = cx.retained_grant(); return cx.with_retained_loan(grant, |same| InteractiveJob::close_step(job, same))}
+    fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
+        let step = semio_framework_job::close_original_nested_step(cx, |cx, _grant| {
+            self.begin_close();
+            if let Some(source)=self.portable_weather.as_mut(){
+                if !source.terminal_is_empty(){return source.close_step(cx).map(|progress|InteractiveJobCloseStep::Pending{progress});}
+                let demand=self.close_demands()?;
+                return crate::sim_retirement::energy_effect_step(cx,demand,|effect|{self.portable_weather=None;crate::effect_move(effect,RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})});
             }
-        }
-        if self.publication.is_none()&&self.writer_close.is_none()&&self.writer.is_none()&&self.numerical.is_none()&&!self.construction.terminal_is_empty(){return self.construction.close_step(cx)}
-        if self.publication.is_none()&&self.writer_close.is_none()&&self.writer.is_none()&&self.numerical.is_none(){if let Some(admission)=self.admission.as_mut(){if !admission.terminal_is_empty(){return admission.close_step(cx)}}}
-        let demand=self.close_demands()?;
-        let step=crate::sim_retirement::energy_effect_step(cx,demand,|effect|{
-            let moved=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};
-            let progress=if let Some(publication)=self.publication.as_mut(){
-                let progress=publication.close_step(effect)?;
-                if publication.terminal_is_empty(){self.publication=None;}
-                progress
-            }else if let Some(close)=self.writer_close.as_mut(){
-                if close.terminal_is_empty(){self.writer_close=None;moved}
-                else{return crate::settled_step(close.step(usize::MAX,effect))}
-            }else if let Some(writer)=self.writer.take(){
-                match ControlledRetirement::new(writer){Ok(close)=>self.writer_close=Some(close),Err((error,writer))=>{self.writer=Some(writer);return Err(error)}}
-                moved
-            }else if self.numerical.is_some(){
-                self.numerical=None;
-                moved
-            }else if self.admission.is_some(){assert!(self.admission.as_ref().unwrap().terminal_is_empty());self.admission=None;moved
-            }else if let Some(model)=self.admission_model.take(){self.capture_close=Some(ControlledRetirement::new(model).map_err(|(error,model)|{self.admission_model=Some(model);error})?);moved
-            }else if let Some(close)=self.schedules_close.as_mut(){if close.terminal_is_empty(){self.schedules_close=None;moved}else{return crate::settled_step(close.step(4096,effect))}
-            }else if let Some(capture)=self.capture.take(){
-                self.capture_close=Some(ControlledRetirement::new(capture.finish()).map_err(|(error,model)|{self.admission_model=Some(model);error})?);moved
-            }else if let Some(close)=self.capture_close.as_mut(){
-                if close.terminal_is_empty(){self.capture_close=None;moved}else{return crate::settled_step(close.step(4096,effect))}
-            }else if let Some(close)=self.snapshot_close.as_mut(){
-                if close.terminal_is_empty(){self.snapshot_close=None;moved}
-                else{return crate::settled_step(close.step(usize::MAX,effect))}
-            }else if let Some(snapshot)=self.snapshot.take(){
-                match ControlledRetirement::new(semio_framework_value::retirement::arc_custody::ArcLease::new(snapshot)){Ok(close)=>self.snapshot_close=Some(close),Err((error,lease))=>{self.snapshot=lease.0;return Err(error)}}
-                moved
-            }else if let Some(close)=self.template_close.as_mut(){
-                if close.terminal_is_empty(){self.template_close=None;moved}
-                else{return crate::settled_step(close.step(usize::MAX,effect))}
-            }else if let Some(template)=self.template.take(){
-                match ControlledRetirement::new(template){Ok(close)=>self.template_close=Some(close),Err((error,template))=>{self.template=Some(template);return Err(error)}}
-                moved
-            }else{Default::default()};
-            crate::effect_move(effect,progress)
+            if let Some(source)=self.linked_weather.as_mut(){
+                if !source.terminal_is_empty(){return source.close_step(cx).map(|progress|InteractiveJobCloseStep::Pending{progress});}
+                let demand=self.close_demands()?;
+                return crate::sim_retirement::energy_effect_step(cx,demand,|effect|{self.linked_weather=None;crate::effect_move(effect,RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})});
+            }
+            if self.terminal_is_empty(){return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})}
+            if self.checkpoint.is_some() {
+                let job = self.numerical.as_mut().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "original Energy checkpoint retains its numerical owner"))?;
+                let before = cx.retained_progress();
+                acknowledge_checkpoint(job, &mut self.checkpoint, cx)?;
+                let after = cx.retained_progress();
+                return Ok(InteractiveJobCloseStep::Pending { progress: RetainedCloneProgress { copied_items: after.copied_items - before.copied_items, copied_bytes: after.copied_bytes - before.copied_bytes, retained_capacity_bytes: after.retained_capacity_bytes - before.retained_capacity_bytes, released_bytes: after.released_bytes - before.released_bytes } });
+            }
+            if self.publication.is_none()&&self.writer_close.is_none()&&self.writer.is_none(){
+                if let Some(job)=self.numerical.as_mut(){
+                    if !InteractiveJob::terminal_is_empty(job){let grant = cx.retained_grant(); return cx.with_retained_loan(grant, |same| InteractiveJob::close_step(job, same))}
+                }
+            }
+            if self.publication.is_none()&&self.writer_close.is_none()&&self.writer.is_none()&&self.numerical.is_none()&&!self.construction.terminal_is_empty(){return self.construction.close_step(cx)}
+            if self.publication.is_none() && self.writer_close.is_none() && self.writer.is_none() && self.numerical.is_none() {
+                if let Some(admission) = self.admission.as_mut() {
+                    if !admission.terminal_is_empty() {
+                        return admission.close_step(cx);
+                    }
+                } else if self.admission_model.is_none() && self.schedules_close.is_none() {
+                    if let Some(capture) = self.capture.as_mut().filter(|capture| !capture.construction_terminal_is_empty()) {
+                        return capture.construction_close_step(cx);
+                    }
+                }
+            }
+            let demand=self.close_demands()?;
+            let step=crate::sim_retirement::energy_effect_step(cx,demand,|effect|{
+                let moved=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};
+                let progress=if let Some(publication)=self.publication.as_mut(){
+                    let progress=publication.close_step(effect)?;
+                    if publication.terminal_is_empty(){self.publication=None;}
+                    progress
+                }else if let Some(close)=self.writer_close.as_mut(){
+                    if close.terminal_is_empty(){self.writer_close=None;moved}
+                    else{return crate::settled_step(close.step(usize::MAX,effect))}
+                }else if let Some(writer)=self.writer.take(){
+                    match ControlledRetirement::new(writer){Ok(close)=>self.writer_close=Some(close),Err((error,writer))=>{self.writer=Some(writer);return Err(error)}}
+                    moved
+                }else if self.numerical.is_some(){
+                    self.numerical=None;
+                    moved
+                }else if self.admission.is_some(){assert!(self.admission.as_ref().unwrap().terminal_is_empty());self.admission=None;moved
+                }else if let Some(model)=self.admission_model.take(){self.capture_close=Some(ControlledRetirement::new(model).map_err(|(error,model)|{self.admission_model=Some(model);error})?);moved
+                }else if let Some(close)=self.schedules_close.as_mut(){if close.terminal_is_empty(){self.schedules_close=None;moved}else{return crate::settled_step(close.step(4096,effect))}
+                }else if let Some(capture)=self.capture.take(){
+                    self.capture_close=Some(ControlledRetirement::new(capture.finish()).map_err(|(error,model)|{self.admission_model=Some(model);error})?);moved
+                }else if let Some(close)=self.capture_close.as_mut(){
+                    if close.terminal_is_empty(){self.capture_close=None;moved}else{return crate::settled_step(close.step(4096,effect))}
+                }else if let Some(close)=self.snapshot_close.as_mut(){
+                    if close.terminal_is_empty(){self.snapshot_close=None;moved}
+                    else{return crate::settled_step(close.step(usize::MAX,effect))}
+                }else if let Some(snapshot)=self.snapshot.take(){
+                    match ControlledRetirement::new(semio_framework_value::retirement::arc_custody::ArcLease::new(snapshot)){Ok(close)=>self.snapshot_close=Some(close),Err((error,lease))=>{self.snapshot=lease.0;return Err(error)}}
+                    moved
+                }else if let Some(close)=self.template_close.as_mut(){
+                    if close.terminal_is_empty(){self.template_close=None;moved}
+                    else{return crate::settled_step(close.step(usize::MAX,effect))}
+                }else if let Some(template)=self.template.take(){
+                    match ControlledRetirement::new(template){Ok(close)=>self.template_close=Some(close),Err((error,template))=>{self.template=Some(template);return Err(error)}}
+                    moved
+                }else{Default::default()};
+                    crate::effect_move(effect,progress)
+            })?;
+            Ok(step)
         })?;
-        Ok(match step{InteractiveJobCloseStep::Pending{progress}if self.terminal_is_empty()=>InteractiveJobCloseStep::Complete{progress},step=>step})
-    }) }
+        Ok(match step {
+            InteractiveJobCloseStep::Complete { progress } if !self.terminal_is_empty() => InteractiveJobCloseStep::Pending { progress },
+            InteractiveJobCloseStep::Pending { progress } if self.terminal_is_empty() => InteractiveJobCloseStep::Complete { progress },
+            step => step,
+        })
+    }
 
     fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> {
         Ok(self.close_demands()?.copy_bytes)

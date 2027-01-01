@@ -2,6 +2,8 @@
 use crate::{FillStyle, GradientStop};
 use semio_framework_value_persistent::list::PagedList;
 static EMPTY_STOPS: std::sync::LazyLock<PagedList<GradientStop, {usize::MAX}>> = std::sync::LazyLock::new(Default::default);
+#[path="🖌️stroke-paint/🦀️.rs"]
+pub mod stroke_paint;
 #[path="🎨️sampling/🦀️.rs"]
 pub mod sampling;
 
@@ -90,8 +92,11 @@ pub fn edit_fill(source: Option<&FillStyle>, edit: &FillEdit) -> Result<Option<F
     }
     if let FillEdit::Pattern { asset, width, height } = edit {
         if asset.is_empty() || ![width, height].iter().all(|value| value.is_finite() && **value > 0.0) { return Err("drawing.fill.pattern-invalid"); }
-        let transform = match source { Some(FillStyle::Pattern { transform, .. }) => *transform, _ => [1.0, 0.0, 0.0, 1.0, 0.0, 0.0] };
-        return Ok(Some(FillStyle::Pattern { asset: asset.clone(), width: *width, height: *height, transform }));
+        let (transform, opacity) = match source {
+            Some(FillStyle::Pattern { transform, opacity, .. }) => (*transform, *opacity),
+            _ => ([1.0, 0.0, 0.0, 1.0, 0.0, 0.0], None),
+        };
+        return Ok(Some(FillStyle::Pattern { asset: asset.clone(), width: *width, height: *height, transform, opacity }));
     }
     if let FillEdit::Type { value } = edit {
         let color = match source { Some(FillStyle::Solid { color }) => *color, Some(fill) => stops(fill).first().map_or([0.0,0.0,0.0,1.0], |stop| stop.color), None => [0.0,0.0,0.0,1.0] };
@@ -132,7 +137,10 @@ pub fn edit_fill(source: Option<&FillStyle>, edit: &FillEdit) -> Result<Option<F
         }
         FillEdit::Alpha { index,value } => {
             if !value.is_finite() || !(0.0..=1.0).contains(value) { return Err("drawing.input.opacity"); }
-            color_mut(&mut fill,*index)?[3] = *value;
+            match (&mut fill, index) {
+                (FillStyle::Pattern { opacity, .. }, None) => *opacity = (*value != 1.0).then_some(*value),
+                (fill, _) => color_mut(fill,*index)?[3] = *value,
+            }
         }
         FillEdit::Offset { index,value } => {
             if !value.is_finite() || !(0.0..=1.0).contains(value) { return Err("drawing.input.stop-position"); }

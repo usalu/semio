@@ -1,6 +1,143 @@
 /// 🔒️ Close registry and queue shutdown: the modulo collision and contention of the fixed close registry and the shutdown release of handles, pages, create fields, surfaces and events.
 
 #[test]
+fn admitted_close_progresses_while_worker_maintenance_queues_are_contended() {
+    let registry = Arc::new(KernelCloseSubmissionRegistry::new());
+    let mut owner = close_submission(&registry, 27, 31);
+    let pool = semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::HeadlessBatch, 1));
+    Arc::get_mut(&mut owner).unwrap().pool = pool.clone();
+    let guards: Vec<_> = pool.inner.workers.iter().map(|worker| worker.queues[semio_framework_async::Lane::Maintenance.index()].lock().unwrap()).collect();
+    let handle = KernelCloseHandle { owner: owner.clone() };
+    assert_eq!(handle.poll(), KernelCloseStatus::Pending);
+    drop(handle);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let mut admitted = false;
+    while std::time::Instant::now() < deadline {
+        if owner.queue.try_next().is_some() {
+            admitted = true;
+            break;
+        }
+        std::thread::yield_now();
+    }
+    drop(guards);
+    owner.finish(KernelCloseStatus::Fault);
+    assert!(pool.shutdown().is_ok());
+    assert!(admitted);
+}
+
+#[test]
+fn full_kernel_request_queue_shutdown_wakes_waiting_producer() {
+    struct Counter(std::sync::atomic::AtomicUsize);
+    impl std::task::Wake for Counter {
+        fn wake(self: Arc<Self>) { self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst); }
+    }
+    let queue = KernelRequestQueue::default();
+    for index in 0..KERNEL_REQUEST_QUEUE_CAPACITY {
+        assert!(queue.try_push(destroy_request(index as u32), Arc::new(ResponseSlot::default()), None).is_ok());
+    }
+    let counter = Arc::new(Counter(std::sync::atomic::AtomicUsize::new(0)));
+    let waker = std::task::Waker::from(counter.clone());
+    assert!(queue.try_push(destroy_request(100), Arc::new(ResponseSlot::default()), Some(&waker)).is_err());
+    assert_eq!(counter.0.load(std::sync::atomic::Ordering::SeqCst), 0);
+    assert!(queue.begin_shutdown());
+    assert_eq!(counter.0.load(std::sync::atomic::Ordering::SeqCst), 1);
+}
+
+#[test]
+fn admitted_close_faults_when_full_request_queue_shuts_down() {
+    let registry = Arc::new(KernelCloseSubmissionRegistry::new());
+    let mut owner = close_submission(&registry, 28, 32);
+    let pool = semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::HeadlessBatch, 1));
+    Arc::get_mut(&mut owner).unwrap().pool = pool.clone();
+    for index in 0..KERNEL_REQUEST_QUEUE_CAPACITY {
+        assert!(owner.queue.try_push(destroy_request(index as u32), Arc::new(ResponseSlot::default()), None).is_ok());
+    }
+    let handle = KernelCloseHandle { owner: owner.clone() };
+    assert_eq!(handle.poll(), KernelCloseStatus::Pending);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while owner.phase.load(std::sync::atomic::Ordering::Acquire) != KERNEL_CLOSE_READY && std::time::Instant::now() < deadline {
+        std::thread::yield_now();
+    }
+    let ready = owner.phase.load(std::sync::atomic::Ordering::Acquire) == KERNEL_CLOSE_READY;
+    assert!(owner.queue.begin_shutdown());
+    while owner.terminal_status().is_none() && std::time::Instant::now() < deadline {
+        std::thread::yield_now();
+    }
+    let status = owner.terminal_status();
+    if status.is_none() { owner.finish(KernelCloseStatus::Fault); }
+    assert!(pool.shutdown().is_ok());
+    assert!(ready);
+    assert_eq!(status, Some(KernelCloseStatus::Fault));
+}
+
+#[test]
+fn kernel_close_completion_notifies_the_latest_waiter_and_late_poll_observes_terminal() {
+    struct Counter(std::sync::atomic::AtomicUsize);
+    impl std::task::Wake for Counter {
+        fn wake(self: Arc<Self>) { self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst); }
+    }
+    let owner = match destroy_request(19) { KernelRequest::DestroyApp { owner } => owner, _ => unreachable!() };
+    let handle = KernelCloseHandle { owner: owner.clone() };
+    let first = Arc::new(Counter(std::sync::atomic::AtomicUsize::new(0)));
+    let latest = Arc::new(Counter(std::sync::atomic::AtomicUsize::new(0)));
+    let first_waker = std::task::Waker::from(first.clone());
+    let latest_waker = std::task::Waker::from(latest.clone());
+    assert_eq!(handle.poll_with_waker(&first_waker), KernelCloseStatus::Pending);
+    assert_eq!(handle.poll_with_waker(&latest_waker), KernelCloseStatus::Pending);
+    owner.finish(KernelCloseStatus::Complete);
+    assert_eq!(first.0.load(std::sync::atomic::Ordering::SeqCst), 0);
+    assert_eq!(latest.0.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert_eq!(handle.poll_with_waker(&first_waker), KernelCloseStatus::Complete);
+    owner.finish(KernelCloseStatus::Fault);
+    assert_eq!(latest.0.load(std::sync::atomic::Ordering::SeqCst), 1);
+}
+
+#[test]
+fn admitted_kernel_close_defers_completion_wake_and_releases_pool_use() {
+    struct Notify(std::sync::mpsc::Sender<()>);
+    impl std::task::Wake for Notify {
+        fn wake(self: Arc<Self>) { self.0.send(()).unwrap(); }
+    }
+    let registry = Arc::new(KernelCloseSubmissionRegistry::new());
+    let mut owner = close_submission(&registry, 29, 33);
+    let pool = semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::HeadlessBatch, 1));
+    Arc::get_mut(&mut owner).unwrap().pool = pool.clone();
+    let handle = KernelCloseHandle { owner: owner.clone() };
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let waker = std::task::Waker::from(Arc::new(Notify(sender)));
+    assert_eq!(handle.poll_with_waker(&waker), KernelCloseStatus::Pending);
+    owner.finish(KernelCloseStatus::Complete);
+    assert!(receiver.recv_timeout(std::time::Duration::from_secs(5)).is_ok());
+    assert_eq!(handle.poll_with_waker(&waker), KernelCloseStatus::Complete);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while matches!(pool.shutdown(), Err(semio_framework_async::WorkerPoolShutdownError::Busy { .. })) {
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::yield_now();
+    }
+}
+
+#[test]
+fn kernel_close_completion_racing_registration_is_observed_or_woken() {
+    struct Counter(std::sync::atomic::AtomicUsize);
+    impl std::task::Wake for Counter {
+        fn wake(self: Arc<Self>) { self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst); }
+    }
+    for _ in 0..128 {
+        let owner = match destroy_request(20) { KernelRequest::DestroyApp { owner } => owner, _ => unreachable!() };
+        let handle = KernelCloseHandle { owner: owner.clone() };
+        let counter = Arc::new(Counter(std::sync::atomic::AtomicUsize::new(0)));
+        let waker = std::task::Waker::from(counter.clone());
+        let gate = std::sync::Barrier::new(2);
+        let status = std::thread::scope(|scope| {
+            scope.spawn(|| { gate.wait(); owner.finish(KernelCloseStatus::Complete); });
+            gate.wait();
+            handle.poll_with_waker(&waker)
+        });
+        assert!(status == KernelCloseStatus::Complete || status == KernelCloseStatus::Pending && counter.0.load(std::sync::atomic::Ordering::SeqCst) == 1);
+    }
+}
+
+#[test]
 fn fixed_kernel_close_registry_returns_the_exact_modulo_collision_and_reuses_only_after_terminal_generation() {
     let registry = Arc::new(KernelCloseSubmissionRegistry::new());
     let first = close_submission(&registry, 3, 11);

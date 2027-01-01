@@ -1,0 +1,62 @@
+{
+  "chunkBytes": 4096,
+  "cases": [
+    {
+      "total": 84,
+      "sent": 0,
+      "pending": null,
+      "output": false,
+      "complete": false,
+      "action": "input"
+    },
+    {
+      "total": 84,
+      "sent": 0,
+      "pending": null,
+      "output": true,
+      "complete": false,
+      "action": "allocate"
+    },
+    {
+      "total": 84,
+      "sent": 0,
+      "pending": 84,
+      "output": false,
+      "complete": true,
+      "action": "push"
+    },
+    {
+      "total": 84,
+      "sent": 84,
+      "pending": null,
+      "output": false,
+      "complete": true,
+      "action": "seal"
+    },
+    {
+      "total": 5000,
+      "sent": 0,
+      "pending": 4096,
+      "output": true,
+      "complete": false,
+      "action": "push"
+    },
+    {
+      "total": 5000,
+      "sent": 4096,
+      "pending": 10,
+      "output": false,
+      "complete": false,
+      "action": "input"
+    }
+  ],
+  "stream": {
+    "length": 9000,
+    "modulo": 251,
+    "chunks": [
+      4096,
+      4096,
+      808
+    ]
+  }
+}

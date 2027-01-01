@@ -8,6 +8,275 @@
     "Affine shear and four canonical fonts remain explicit",
     "No source payload copies or cursor backing births",
     "Wrong native owner refuses with original paid effects",
-    "Provider returns source/admission/vector from same registration"
+    "Provider returns source/admission/vector from same registration",
+    "Borrowed pattern key and tile transform resolve to the original graph asset",
+    "Borrowed conic gradient keeps its center angle and indexed stops",
+    "Stroke paints and independently indexed stops retain every authored variant"
+  ],
+  "pattern": {
+    "kind": "pattern",
+    "asset": "pixel",
+    "opacity": 0.25,
+    "width": 12.5,
+    "height": 7.25,
+    "transform": [
+      1,
+      0.25,
+      -0.5,
+      2,
+      3,
+      -4
+    ]
+  },
+  "conic": {
+    "kind": "conicGradient",
+    "cx": 4.5,
+    "cy": -2.25,
+    "angle": 0.75,
+    "stops": [
+      {
+        "offset": 0,
+        "color": [
+          1,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "offset": 1,
+        "color": [
+          0,
+          0,
+          1,
+          0.5
+        ]
+      }
+    ]
+  },
+  "strokeCases": [
+    {
+      "id": "solid",
+      "paint": {
+        "kind": "solid",
+        "color": [
+          0.2,
+          0.3,
+          0.4,
+          0.5
+        ]
+      },
+      "head": {
+        "kind": "solid",
+        "color": [
+          0.2,
+          0.3,
+          0.4,
+          0.5
+        ]
+      },
+      "stops": []
+    },
+    {
+      "id": "linear",
+      "paint": {
+        "kind": "linearGradient",
+        "x1": 1,
+        "y1": 2,
+        "x2": 3,
+        "y2": 4,
+        "stops": [
+          {
+            "offset": 0,
+            "color": [
+              1,
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "offset": 1,
+            "color": [
+              0,
+              0,
+              1,
+              0.5
+            ]
+          }
+        ]
+      },
+      "head": {
+        "kind": "linear",
+        "x1": 1,
+        "y1": 2,
+        "x2": 3,
+        "y2": 4
+      },
+      "stops": [
+        {
+          "offset": 0,
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "offset": 1,
+          "color": [
+            0,
+            0,
+            1,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "radial",
+      "paint": {
+        "kind": "radialGradient",
+        "cx": 3,
+        "cy": 4,
+        "r": 5,
+        "stops": [
+          {
+            "offset": 0,
+            "color": [
+              1,
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "offset": 1,
+            "color": [
+              0,
+              0,
+              1,
+              0.5
+            ]
+          }
+        ]
+      },
+      "head": {
+        "kind": "radial",
+        "cx": 3,
+        "cy": 4,
+        "r": 5
+      },
+      "stops": [
+        {
+          "offset": 0,
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "offset": 1,
+          "color": [
+            0,
+            0,
+            1,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "conic",
+      "paint": {
+        "kind": "conicGradient",
+        "cx": 4.5,
+        "cy": -2.25,
+        "angle": 0.75,
+        "stops": [
+          {
+            "offset": 0,
+            "color": [
+              1,
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "offset": 1,
+            "color": [
+              0,
+              0,
+              1,
+              0.5
+            ]
+          }
+        ]
+      },
+      "head": {
+        "kind": "conic",
+        "cx": 4.5,
+        "cy": -2.25,
+        "angle": 0.75
+      },
+      "stops": [
+        {
+          "offset": 0,
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "offset": 1,
+          "color": [
+            0,
+            0,
+            1,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pattern",
+      "paint": {
+        "kind": "pattern",
+        "asset": "pixel",
+        "opacity": 0,
+        "width": 12.5,
+        "height": 7.25,
+        "transform": [
+          1,
+          0.25,
+          -0.5,
+          2,
+          3,
+          -4
+        ]
+      },
+      "head": {
+        "kind": "pattern",
+        "asset": "pixel",
+        "opacity": 0,
+        "width": 12.5,
+        "height": 7.25,
+        "transform": [
+          1,
+          0.25,
+          -0.5,
+          2,
+          3,
+          -4
+        ]
+      },
+      "stops": []
+    }
   ]
 }

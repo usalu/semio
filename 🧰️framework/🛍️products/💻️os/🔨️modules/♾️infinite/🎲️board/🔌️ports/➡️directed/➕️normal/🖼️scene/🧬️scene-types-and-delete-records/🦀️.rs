@@ -22,6 +22,7 @@ pub enum BoardFillCaptureFault {
 /// 🧩️ BoardHost scene component: entities, camera, viewport and the cached world content of one board.
 pub struct BoardSceneState {
     pub camera: Camera,
+    pub allow_multigraph_links: bool,
     pub nodes: BTreeMap<String, NodeData>,
     pub handles: BTreeMap<String, HandleData>,
     pub edges: BTreeMap<String, EdgeData>,

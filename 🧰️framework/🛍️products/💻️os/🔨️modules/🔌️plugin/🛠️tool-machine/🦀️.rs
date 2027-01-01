@@ -222,6 +222,7 @@ pub struct ToolMachineRuntime<P, M:RetireOwned+Send+'static, C = NoConfig, CM = 
     pub gesture_operations: [Option<GestureOperation<M>>;ARTIFACT_LIVE_OUTPUT_SLOTS],
     pub gesture_retirement:Option<ControlledRetirement<GestureOperation<M>>>,
     pub gesture_ended: bool,
+    pub gesture_admission_epoch: u64,
     pub typing: TypingLedger<M>,
     pub overlay: Option<Arc<P>>,
     overlay_generation: u64,
@@ -243,12 +244,12 @@ pub struct ToolMachineRuntime<P, M:RetireOwned+Send+'static, C = NoConfig, CM = 
     pub now_ms: Option<u64>,
 }
 
-impl<P,M:RetireOwned+Send+'static,C,CM> Default for ToolMachineRuntime<P,M,C,CM>{fn default()->Self{Self{presses:ScrubLedger::default(),gestures:GestureLedger::default(),gesture_operations:std::array::from_fn(|_|None),gesture_retirement:None,gesture_ended:false,typing:TypingLedger::default(),overlay:None,overlay_generation:0,provisional_generation:0,config_overlay:None,config_overlay_generation:0,pending_overlay_aliases:None,overlay_alias_retirement:None,pending_config_aliases:None,config_alias_retirement:None,refold_owed:false,refold_request:0,window_overlays:BTreeMap::new(),ingress:None,operations:Vec::new(),tick:0,admissions:ToolAdmissions::default(),#[cfg(any(test,feature="artifact-app-testing"))]now_ms:None}}}
+impl<P,M:RetireOwned+Send+'static,C,CM> Default for ToolMachineRuntime<P,M,C,CM>{fn default()->Self{Self{presses:ScrubLedger::default(),gestures:GestureLedger::default(),gesture_operations:std::array::from_fn(|_|None),gesture_retirement:None,gesture_ended:false,gesture_admission_epoch:0,typing:TypingLedger::default(),overlay:None,overlay_generation:0,provisional_generation:0,config_overlay:None,config_overlay_generation:0,pending_overlay_aliases:None,overlay_alias_retirement:None,pending_config_aliases:None,config_alias_retirement:None,refold_owed:false,refold_request:0,window_overlays:BTreeMap::new(),ingress:None,operations:Vec::new(),tick:0,admissions:ToolAdmissions::default(),#[cfg(any(test,feature="artifact-app-testing"))]now_ms:None}}}
 
 
 impl<P:'static,M:RetireOwned+Send+'static,C:'static,CM:'static> ToolMachineRuntime<P,M,C,CM>{
     /// 📋️ The final-address inventory includes enabled test-clock metadata.
-    const ADMISSION_FIELD_START: usize = 21;
+    const ADMISSION_FIELD_START: usize = 22;
     const CLOCK_FIELD: usize = Self::ADMISSION_FIELD_START + ToolAdmissions::INITIAL_FIELDS;
     pub const INITIAL_FIELDS:usize=Self::CLOCK_FIELD+(if cfg!(any(test,feature="artifact-app-testing")){1}else{0});
     /// 📏️ Quotes one full live field or a bounded piece of a static absent field or array.
@@ -274,6 +275,7 @@ impl<P:'static,M:RetireOwned+Send+'static,C:'static,CM:'static> ToolMachineRunti
   18=>{let extent=field::<Self,_>(|owner|&owner.ingress);if byte>extent{return Err(semio_framework_value::ValueError::invariant("tool machine absent cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
   19=>semio_framework_value::RetirementDemand{copy_bytes:2*field::<Self,_>(|owner|&owner.operations),depth:1,..Default::default()},
   20=>semio_framework_value::RetirementDemand{copy_bytes:2*field::<Self,_>(|owner|&owner.tick),depth:1,..Default::default()},
+  21=>semio_framework_value::RetirementDemand{copy_bytes:2*field::<Self,_>(|owner|&owner.gesture_admission_epoch),depth:1,..Default::default()},
   field if (Self::ADMISSION_FIELD_START..Self::CLOCK_FIELD).contains(&field) => semio_framework_value::RetirementDemand { copy_bytes: ToolAdmissions::INITIAL_COPY_BYTES, depth: 1, ..Default::default() },
   #[cfg(any(test,feature="artifact-app-testing"))]
   index if index == Self::CLOCK_FIELD =>{let extent=field::<Self,_>(|owner|&owner.now_ms);if byte>extent{return Err(semio_framework_value::ValueError::invariant("tool machine absent cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
@@ -304,6 +306,7 @@ impl<P:'static,M:RetireOwned+Send+'static,C:'static,CM:'static> ToolMachineRunti
   18=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).ingress),byte,count)},
   19=>{if byte!=0||count!=2*field::<Self,_>(|owner|&owner.operations){return Err(semio_framework_value::ValueError::invariant("tool machine live field requires its full copy extent"))}unsafe{std::ptr::addr_of_mut!((*target).operations).write(Vec::new());}Ok(true)},
   20=>{if byte!=0||count!=2*field::<Self,_>(|owner|&owner.tick){return Err(semio_framework_value::ValueError::invariant("tool machine live field requires its full copy extent"))}unsafe{std::ptr::addr_of_mut!((*target).tick).write(0);}Ok(true)},
+  21=>{if byte!=0||count!=2*field::<Self,_>(|owner|&owner.gesture_admission_epoch){return Err(semio_framework_value::ValueError::invariant("tool machine live field requires its full copy extent"))}unsafe{std::ptr::addr_of_mut!((*target).gesture_admission_epoch).write(0);}Ok(true)},
   field if (Self::ADMISSION_FIELD_START..Self::CLOCK_FIELD).contains(&field) => unsafe { ToolAdmissions::initialize_field_at(std::ptr::addr_of_mut!((*target).admissions), field - Self::ADMISSION_FIELD_START, byte, count) },
   #[cfg(any(test,feature="artifact-app-testing"))]
   field if field == Self::CLOCK_FIELD =>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).now_ms),byte,count)},
@@ -444,6 +447,18 @@ impl<P,M:RetireOwned+Send+Sync+'static,C,CM:Send+Sync+'static> ToolMachineRuntim
 }
 
 impl<P,M:RetireOwned+Send+'static,C,CM> ToolMachineRuntime<P,M,C,CM>{
+    /// 🖐️ Checks the gesture lane excluding the publishing command's own operation.
+    pub fn child_publication_gesture_clear(&self, own_operation: Option<u64>) -> bool {
+        self.gestures.is_empty() && self.gesture_operations.iter().flatten()
+            .all(|entry| Some(entry.operation) == own_operation || entry.settled)
+    }
+
+    /// 🔏️ Proves that only the publishing command acquired a gesture slot after capture.
+    pub fn child_publication_gesture_current(&self, epoch: u64, operation: u64) -> bool {
+        epoch.checked_add(1) == Some(self.gesture_admission_epoch)
+            && self.child_publication_gesture_clear(Some(operation))
+    }
+
     /// 🔢️ Bumped whenever the overlay is refolded or dropped (a tick, a release, a host abort, a moved base), so a derived
     /// view knows its provisional input changed even when no edit landed.
     pub fn provisional_generation(&self) -> u64 {

@@ -22,3 +22,87 @@ fn read_registration_uses_model_dialect_and_canonical_sources(){
  assert!(std::ptr::addr_eq(read.admission,&semio_s_artifact_draw_drawing_model::validation::DRAWING_ADMITTER));
  assert!(std::ptr::addr_eq(read.vector,&DRAWING_VECTOR_SOURCE));
 }
+
+#[test]
+fn absent_pattern_opacity_remains_absent() {
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../✅️validation/🧪️.json")).unwrap();
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧪️.json")).unwrap();
+ let mut document=fixture["base"].clone();
+ let mut pattern=law["pattern"].clone();
+ pattern.as_object_mut().unwrap().remove("opacity");
+ document["layers"][0]["children"][0]["attributes"]["fill"]=pattern;
+ let source=FixtureSource::from_owner(serde_json::from_value::<DrawingSnapshot>(document).unwrap());
+ let read=DRAWING_VECTOR_SOURCE.read(semio_framework_io_ports::erase_child_admission_source(source.borrow(),0x4348494c),grant()).unwrap();
+ let graph=read.graph.unwrap();let descriptor=graph.root(0).unwrap().child(0).unwrap().descriptor();
+ let Some(semio_framework_io_ports::vector::VectorFillHead::Pattern{opacity,..})=descriptor.paint.fill() else{panic!("pattern descriptor missing")};
+ assert_eq!(opacity,None);
+}
+
+#[test]
+fn pattern_fill_lends_its_key_tile_and_transform() {
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../✅️validation/🧪️.json")).unwrap();
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧪️.json")).unwrap();
+ let mut document=fixture["base"].clone();
+ document["layers"][0]["children"][0]["attributes"]["fill"]=law["pattern"].clone();
+ let document:DrawingSnapshot=serde_json::from_value(document).unwrap();
+ let source=FixtureSource::from_owner(document);
+ let read=DRAWING_VECTOR_SOURCE.read(semio_framework_io_ports::erase_child_admission_source(source.borrow(),0x4348494c),grant()).unwrap();
+ assert_eq!(read.progress.retained_capacity_bytes,0);
+ let graph=read.graph.unwrap();
+ let descriptor=graph.root(0).unwrap().child(0).unwrap().descriptor();
+ let Some(semio_framework_io_ports::vector::VectorFillHead::Pattern{asset,width,height,transform,opacity})=descriptor.paint.fill() else{panic!("pattern descriptor missing")};
+ let expected=&law["pattern"];
+ assert_eq!(opacity,expected["opacity"].as_f64());
+ assert_eq!(text(asset),expected["asset"].as_str().unwrap());
+ assert_eq!((width,height),(expected["width"].as_f64().unwrap(),expected["height"].as_f64().unwrap()));
+ assert_eq!(transform,serde_json::from_value::<[f64;6]>(expected["transform"].clone()).unwrap());
+ assert_eq!(text(graph.asset(0).unwrap().key),text(asset));
+ let owner=source.borrow();
+ let root=owner.get();
+ let semio_s_artifact_draw_drawing_model::DrawingLayerNode::Group(group)=root.layers.get(0).unwrap() else{panic!("group expected")};
+ let stored=semio_s_artifact_draw_drawing_model::layer_base(group.children.get(0).unwrap()).attributes.fill.as_ref().unwrap();
+ let semio_s_artifact_draw_drawing_model::FillStyle::Pattern{asset:authored,..}=stored else{panic!("pattern expected")};
+ assert!(std::ptr::addr_eq(asset,authored as &(dyn Utf8Text+Sync)));
+}
+
+#[test]
+fn conic_fill_lends_its_geometry_and_indexed_stops() {
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../✅️validation/🧪️.json")).unwrap();
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧪️.json")).unwrap();
+ let mut document=fixture["base"].clone();
+ document["layers"][0]["children"][0]["attributes"]["fill"]=law["conic"].clone();
+ let source=FixtureSource::from_owner(serde_json::from_value::<DrawingSnapshot>(document).unwrap());
+ let read=DRAWING_VECTOR_SOURCE.read(semio_framework_io_ports::erase_child_admission_source(source.borrow(),0x4348494c),grant()).unwrap();
+ assert_eq!(read.progress.retained_capacity_bytes,0);
+ let graph=read.graph.unwrap();let descriptor=graph.root(0).unwrap().child(0).unwrap().descriptor();
+ let Some(semio_framework_io_ports::vector::VectorFillHead::Conic{cx,cy,angle})=descriptor.paint.fill() else{panic!("conic descriptor missing")};
+ let expected=&law["conic"];assert_eq!((cx,cy,angle),(expected["cx"].as_f64().unwrap(),expected["cy"].as_f64().unwrap(),expected["angle"].as_f64().unwrap()));
+ let stops=expected["stops"].as_array().unwrap();assert_eq!(descriptor.paint.stop_count(),stops.len());
+ for(index,expected)in stops.iter().enumerate(){let actual=descriptor.paint.stop(index).unwrap();assert_eq!(actual.offset,expected["offset"].as_f64().unwrap());assert_eq!(actual.color,serde_json::from_value::<[f64;4]>(expected["color"].clone()).unwrap());}
+ assert!(descriptor.paint.stop(stops.len()).is_none());
+}
+
+#[test]
+fn stroke_paint_lends_all_variants_and_independent_indexed_stops() {
+ use semio_framework_io_ports::vector::VectorFillHead;
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../✅️validation/🧪️.json")).unwrap();
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧪️.json")).unwrap();
+ for row in law["strokeCases"].as_array().unwrap() {
+  let mut document=fixture["base"].clone();
+  document["layers"][0]["children"][0]["attributes"]["stroke"]["paint"]=row["paint"].clone();
+  let source=FixtureSource::from_owner(serde_json::from_value::<DrawingSnapshot>(document).unwrap());
+  let read=DRAWING_VECTOR_SOURCE.read(semio_framework_io_ports::erase_child_admission_source(source.borrow(),0x4348494c),grant()).unwrap();
+  assert_eq!(read.progress.retained_capacity_bytes,0);assert_eq!(read.progress.released_bytes,0);
+  let graph=read.graph.unwrap();let descriptor=graph.root(0).unwrap().child(0).unwrap().descriptor();
+  let expected=&row["head"];let n=|key:&str|expected[key].as_f64().unwrap();
+  match descriptor.paint.stroke().unwrap().paint.unwrap(){
+   VectorFillHead::Solid{color}=>{assert_eq!(row["id"],"solid");assert_eq!(color,serde_json::from_value::<[f64;4]>(expected["color"].clone()).unwrap());},
+   VectorFillHead::Linear{x1,y1,x2,y2}=>{assert_eq!(row["id"],"linear");assert_eq!((x1,y1,x2,y2),(n("x1"),n("y1"),n("x2"),n("y2")));},
+   VectorFillHead::Radial{cx,cy,r}=>{assert_eq!(row["id"],"radial");assert_eq!((cx,cy,r),(n("cx"),n("cy"),n("r")));},
+   VectorFillHead::Conic{cx,cy,angle}=>{assert_eq!(row["id"],"conic");assert_eq!((cx,cy,angle),(n("cx"),n("cy"),n("angle")));},
+   VectorFillHead::Pattern{asset,width,height,transform,opacity}=>{assert_eq!(row["id"],"pattern");assert_eq!(opacity,expected["opacity"].as_f64());assert_eq!(text(asset),expected["asset"].as_str().unwrap());assert_eq!((width,height),(n("width"),n("height")));assert_eq!(transform,serde_json::from_value::<[f64;6]>(expected["transform"].clone()).unwrap());let owner=source.borrow();let semio_s_artifact_draw_drawing_model::DrawingLayerNode::Group(group)=owner.get().layers.get(0).unwrap() else{panic!("group expected")};let stroke=semio_s_artifact_draw_drawing_model::layer_base(group.children.get(0).unwrap()).attributes.stroke.as_ref().unwrap();let Some(semio_s_artifact_draw_drawing_model::FillStyle::Pattern{asset:authored,..})=&stroke.paint else{panic!("pattern expected")};assert!(std::ptr::addr_eq(asset,authored as &(dyn Utf8Text+Sync)));},
+  }
+  let stops=row["stops"].as_array().unwrap();assert_eq!(descriptor.paint.stroke_stop_count(),stops.len());for(index,expected)in stops.iter().enumerate(){let actual=descriptor.paint.stroke_stop(index).unwrap();assert_eq!(actual.offset,expected["offset"].as_f64().unwrap());assert_eq!(actual.color,serde_json::from_value::<[f64;4]>(expected["color"].clone()).unwrap());}assert!(descriptor.paint.stroke_stop(stops.len()).is_none());assert_eq!(descriptor.paint.stop_count(),2);
+ }
+ for field in ["stroke","paint"] {let mut document=fixture["base"].clone();let attributes=document["layers"][0]["children"][0]["attributes"].as_object_mut().unwrap();if field=="stroke"{attributes.remove("stroke");}else{attributes.get_mut("stroke").unwrap().as_object_mut().unwrap().remove("paint");}let source=FixtureSource::from_owner(serde_json::from_value::<DrawingSnapshot>(document).unwrap());let read=DRAWING_VECTOR_SOURCE.read(semio_framework_io_ports::erase_child_admission_source(source.borrow(),0x4348494c),grant()).unwrap();let graph=read.graph.unwrap();let descriptor=graph.root(0).unwrap().child(0).unwrap().descriptor();assert!(descriptor.paint.stroke().and_then(|v|v.paint).is_none());assert_eq!(descriptor.paint.stroke_stop_count(),0);assert!(descriptor.paint.stroke_stop(0).is_none());assert_eq!(descriptor.paint.stop_count(),2);}
+}

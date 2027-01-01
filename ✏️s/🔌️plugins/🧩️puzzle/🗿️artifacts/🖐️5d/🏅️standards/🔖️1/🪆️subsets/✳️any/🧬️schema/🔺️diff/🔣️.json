@@ -925,6 +925,16 @@
             }
           ]
         },
+        "representationId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "orientation": {
           "anyOf": [
             {

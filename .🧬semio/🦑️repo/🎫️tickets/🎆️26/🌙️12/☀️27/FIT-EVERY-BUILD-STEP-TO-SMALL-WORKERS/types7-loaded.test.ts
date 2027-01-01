@@ -64,3 +64,10 @@ test("with the copy's own package links the file is seen once",()=>{
  const read=loadedFiles(cache,copy,live,["pkg/Value.ts"]);
  expect([read.fromLive.size,read.twice.size,noVerdict(read,1)]).toEqual([0,0,undefined]);
 });
+
+test("one side cut inside the path, the other whole: the same error; more words behind the path stay another one",()=>{
+ const whole="Property 'q' does not exist on type 'typeof import(\"/a/b/c.ts\")'.",cut="Property 'q' does not exist on type 'typeof import(\"/long/er/a/b...'.";
+ expect(sameText(cut)).toBe(sameText(whole));
+ expect(sameText(whole.replace("'q'","'r'"))).not.toBe(sameText(cut));
+ expect(sameText("Type 'import(\"/a/b/c.ts\").X' is not assignable.")).not.toBe(sameText("Type 'import(\"/a/b/c.ts\").Y' is not assignable."));
+});

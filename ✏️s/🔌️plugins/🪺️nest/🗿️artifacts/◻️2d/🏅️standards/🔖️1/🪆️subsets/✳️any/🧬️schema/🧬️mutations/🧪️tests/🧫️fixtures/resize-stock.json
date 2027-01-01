@@ -3,6 +3,11 @@
   "resize": {"width": 120, "height": 60},
   "concurrent": {"width": 90, "height": 80},
   "invalid": {"width": 0, "height": 80},
+  "widthOnly": {"width": 120, "height": 80},
+  "heightOnly": {"width": 100, "height": 90},
+  "combined": {"width": 120, "height": 90},
+  "laterHeight": {"width": 120, "height": 100},
+  "undoAfterLaterHeight": {"width": 100, "height": 100},
   "quantity": 3,
   "label": "Reclaimed panel"
 }

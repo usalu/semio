@@ -37,5 +37,5 @@ export function noVerdict(read:Loaded,changed:number):string|undefined{
  return undefined;
 }
 
-/** ✂️ The text of an error as far as two folders give the same: the compiler writes the absolute path of a module into `import("…")` and cuts long texts after a number of characters, so the same error reads differently in a copy whose path is longer. A path is taken out, and a text cut inside or after it ends there. */
-export const sameText=(message:string):string=>message.replaceAll(/import\("[^"]*"\)[^'"]*\.\.\.(?=['"]?\.?$)/gu,'import(…)...').replaceAll(/import\("[^"]*"\)/gu,"import(…)").replace(/import\("[^"]*\.\.\./u,"import(…)...");
+/** ✂️ The text of an error as far as two folders give the same: the compiler writes the absolute path of a module into `import("…")` and cuts long texts after a number of characters, so the same error reads differently in a copy whose path is longer. A path is taken out, and a text cut inside or after it ends there; where nothing but the closing quote follows, a cut text equals the whole one (1 January: one side cut, the other not, counted as one new and one gone). */
+export const sameText=(message:string):string=>message.replaceAll(/import\("[^"]*"\)[^'"]*\.\.\.(?=['"]?\.?$)/gu,'import(…)...').replaceAll(/import\("[^"]*"\)/gu,"import(…)").replace(/import\("[^"]*\.\.\./u,"import(…)...").replace(/import\(…\)\.\.\.(?=['"]?\.?$)/u,"import(…)");

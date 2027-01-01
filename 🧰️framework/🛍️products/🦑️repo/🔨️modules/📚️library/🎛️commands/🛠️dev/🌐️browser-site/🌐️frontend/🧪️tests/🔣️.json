@@ -1,0 +1,34 @@
+[
+  {
+    "default": "/d",
+    "configured": "/long/configured",
+    "device": 1,
+    "sourceDevice": 1,
+    "useDefault": true,
+    "pathUnits": 247
+  },
+  {
+    "default": "/d",
+    "configured": "/long/configured",
+    "device": 2,
+    "sourceDevice": 1,
+    "useDefault": false,
+    "pathUnits": 247
+  },
+  {
+    "default": "/long/default",
+    "configured": "/c",
+    "device": 1,
+    "sourceDevice": 1,
+    "useDefault": false,
+    "pathUnits": 247
+  },
+  {
+    "default": "/d",
+    "configured": "/long/configured",
+    "device": 1,
+    "sourceDevice": 1,
+    "pathUnits": 100,
+    "useDefault": false
+  }
+]

@@ -5,7 +5,7 @@
   "representations": [
     "Paged UTF-8 identities and text",
     "Full six-scalar affine transform including shear",
-    "Binary64 opacity, solid/linear/radial paint, gradient stops and stroke dashes",
+    "Binary64 node opacity, solid/linear/radial/conic/pattern fill and stroke paint, optional pattern opacity in [0,1], indexed gradient stops and stroke dashes",
     "Exact path commands and primitive shape intents",
     "Explicit font family and size",
     "Imported picture files with their upright dimensions and media type, shared and undecoded",

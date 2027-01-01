@@ -17,6 +17,7 @@
         "reasoning.wires.identity.snapshot"
       ]
     },
+    "linkPolicy": { "enum": ["exclusive", "multigraph"] },
     "camera": {
       "anyOf": [
         {

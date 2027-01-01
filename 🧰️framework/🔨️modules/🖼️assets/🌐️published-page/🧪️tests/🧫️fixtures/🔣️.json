@@ -11,6 +11,22 @@
     { "name": "a TileJSON template below the runtime base", "base": "/map/", "path": "/map/vt/{z}/{x}/{y}.pbf", "tile": ["{z}", "{x}", "{y}"], "url": null, "published": "/map/vt/{z}/{x}/{y}.pbf" },
     { "name": "a path of another route", "base": "/map/", "path": "/vtx/3/4/5.pbf", "tile": null, "url": null, "published": "/map/vtx/3/4/5.pbf" }
   ],
+  "immutableRelease": {
+    "base": "/r/example/",
+    "origin": "https://site.example",
+    "routes": ["/🔌️plugin-modules/", "/🧾️packed.json"],
+    "paths": [
+      {"name": "same authority with protocol omitted", "kind": "module", "input": "//site.example/🔌️plugin-modules/🌍️gis/bridge.js?build=29#entry", "expected": "https://site.example/r/example/🔌️plugin-modules/🌍️gis/bridge.js?build=29#entry"},
+      {"name": "external authority with protocol omitted", "kind": "module", "input": "//cdn.example/🔌️plugin-modules/gis/🌉️bridge.js", "expected": "//cdn.example/🔌️plugin-modules/gis/🌉️bridge.js"},
+      {"name": "absolute plugin bridge", "kind": "module", "input": "https://site.example/🔌️plugin-modules/🌍️gis/bridge.js?build=29#entry", "expected": "https://site.example/r/example/🔌️plugin-modules/🌍️gis/bridge.js?build=29#entry"},
+      {"name": "root module reference", "kind": "module", "input": "/🔌️plugin-modules/🌍️gis/bridge.js", "expected": "/r/example/🔌️plugin-modules/🌍️gis/bridge.js"},
+      {"name": "already immutable module", "kind": "module", "input": "https://site.example/r/example/🔌️plugin-modules/🌍️gis/bridge.js", "expected": "https://site.example/r/example/🔌️plugin-modules/🌍️gis/bridge.js"},
+      {"name": "external plugin bridge", "kind": "module", "input": "https://assets.example/🔌️plugin-modules/🌍️gis/bridge.js", "expected": "https://assets.example/🔌️plugin-modules/🌍️gis/bridge.js"},
+      {"name": "direct packed manifest", "kind": "asset", "input": "/🧾️packed.json", "expected": "/r/example/🧾️packed.json"},
+      {"name": "direct renderer assets outside release", "kind": "asset", "input": "/renderer-modules/package-assets/font.ttf", "expected": "/renderer-modules/package-assets/font.ttf"},
+      {"name": "direct Vite chunk outside release", "kind": "asset", "input": "/assets/chunk-abcd1234.js", "expected": "/assets/chunk-abcd1234.js"}
+    ]
+  },
   "templates": {
     "admitted": ["https://tiles.example/planet/20261220_080001_pt/{z}/{x}/{y}.pbf", "https://tiles.example/{z}/{x}/{y}.pbf?key=1"],
     "refused": ["http://tiles.example/{z}/{x}/{y}.pbf", "https://tiles.example/{z}/{x}.pbf", "https://tiles.example/planet", "https://tiles.example/a b/{z}/{x}/{y}.pbf", "/{z}/{x}/{y}.pbf"]

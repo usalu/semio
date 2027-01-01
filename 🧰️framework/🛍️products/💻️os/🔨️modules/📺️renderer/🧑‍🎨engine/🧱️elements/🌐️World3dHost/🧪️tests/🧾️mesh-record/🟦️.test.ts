@@ -26,3 +26,26 @@ test("the record's mode wins and the same buffers serve it", () => {
   expect(lines.data!.positions).toBe(triangles.data!.positions);
   expect(residency(2).data).toBe(lines.data!);
 });
+
+test("late mesh content arrives, stays stable, and is withdrawn or replaced", () => {
+  const source = JSON.stringify([fixture.arrival.record]);
+  const empty = new Map<string, unknown>();
+  const first = advanceWorldMeshResidency(null, source, empty);
+  expect(first.records[0]!.data).toBeUndefined();
+  const arrived = advanceWorldMeshResidency(first, source, new Map([[fixture.arrival.record.content, fixture.arrival.bodyA]]));
+  expect(arrived.records[0]!.data!.positions).toEqual(fixture.arrival.bodyA.positions);
+  const visual = buildMeshVisuals(arrived.records[0]!);
+  expect(Array.from(visual.geometry!.getAttribute("position").array)).toEqual(fixture.arrival.bodyA.positions);
+  expect(advanceWorldMeshResidency(arrived, source, new Map([[fixture.arrival.record.content, fixture.arrival.bodyA]]))).toBe(arrived);
+  const replacement = advanceWorldMeshResidency(arrived, source, new Map([[fixture.arrival.record.content, fixture.arrival.bodyB]]));
+  const changed = buildMeshVisuals(replacement.records[0]!, undefined, visual);
+  expect(Array.from(changed.geometry!.getAttribute("position").array)).toEqual(fixture.arrival.bodyB.positions);
+  expect(changed.geometry).not.toBe(visual.geometry);
+  const removed = advanceWorldMeshResidency(replacement, source, empty);
+  expect(removed.records[0]!.data).toBeUndefined();
+  const withdrawn = buildMeshVisuals(removed.records[0]!, undefined, changed);
+  expect(withdrawn.geometry).toBeNull();
+  disposeMeshVisuals(withdrawn);
+  disposeMeshVisuals(visual);
+  disposeMeshVisuals(changed);
+});

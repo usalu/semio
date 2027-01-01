@@ -10,6 +10,8 @@ pub use semio_s_artifact_stdio_semio_brep_schema::OriginalBrepReceiving;
 mod carrier;
 pub use carrier::{BrepSourceCarrier, SOURCE_CARRIER_HEADER_BYTES, SourceCarrierHeader, encode_source_carrier, parse_source_carrier, parse_source_header};
 
+pub use semio_s_artifact_stdio_semio_brep_schema::schema::canonical_source::canonical_box_source_matches_topology;
+
 #[path = "📥️inline-carrier/🦀️.rs"]
 mod inline_carrier;
 pub use inline_carrier::{parse_inline_carrier, parse_inline_header, CapturedClaim, ClaimCapture, InlineCarrierRefusal, INLINE_CARRIER_MAX_BYTES};

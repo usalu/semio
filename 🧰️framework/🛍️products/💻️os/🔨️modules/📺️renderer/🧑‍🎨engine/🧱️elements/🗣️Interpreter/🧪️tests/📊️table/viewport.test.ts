@@ -5,9 +5,26 @@ import { compile } from "@tailwindcss/node";
 import { build } from "esbuild";
 import { expect, it } from "vitest";
 import { launchChromium } from "../../../../../../../../../🔨️modules/🖱️ui/🧪️tests/🌐️chromium-launch/🟦️.ts";
+import { tablePinnedBandsV1 } from "../../📊️table-window/🟦️.ts";
 import fixture from "./viewport.json";
 
 const ui = resolve(import.meta.dirname, "../../../../../../../../../🔨️modules/🖱️ui");
+
+it("reserves one scrolling column beside the gutter and pinned columns", () => {
+  const cases = readFileSync(resolve(ui, "🧪️tests/🧫️fixtures/📊️table-picks/pinned-columns.tsv"), "utf8").trim().split("\n").slice(1);
+  for (const row of cases) {
+    const [width, gutter, requested, pinned] = row.split("\t").map(Number);
+    expect(tablePinnedBandsV1(width!, 0, 24, gutter!, 0, requested!).pinnedColumns, row).toBe(pinned);
+  }
+});
+
+it("reserves one scrolling row beside the heading and pinned rows", () => {
+  const cases = readFileSync(resolve(ui, "🧪️tests/🧫️fixtures/📊️table-picks/pinned-rows.tsv"), "utf8").trim().split("\n").slice(1);
+  for (const row of cases) {
+    const [height, pitch, requested, pinned] = row.split("\t").map(Number);
+    expect(tablePinnedBandsV1(0, height!, pitch!, 0, requested!, 0).pinnedRows, row).toBe(pinned);
+  }
+});
 
 it("keeps frozen headers aligned with the full table after scrolling in compact editors", async () => {
   const base = resolve(ui, "🧵️styles");
@@ -79,6 +96,7 @@ it("keeps frozen headers aligned with the full table after scrolling in compact 
           el.scrollTop = el.scrollHeight;
           await settle();
           const rect = el.getBoundingClientRect();
+          const status = el.closest("[role=grid]")!.parentElement!.querySelector("[role=status]")!;
           const rows = [...el.querySelectorAll("[role=row]")];
           const bounds = (element: Element) => element.getBoundingClientRect();
           const head = rows[0]!, last = rows.at(-1)!;
@@ -94,8 +112,8 @@ it("keeps frozen headers aligned with the full table after scrolling in compact 
             covered: coverage.every(Boolean),
             virtual: !!el.querySelector('[data-tree-window-axis="column"]'),
             extent: el.scrollHeight, width: el.scrollWidth, visible: el.clientWidth, height: el.clientHeight,
-            status: bounds(el.parentElement!.querySelector("[role=status]")!).height,
-            statusEdge: !!el.parentElement!.querySelector('[role=status][data-shared-border-frame]'),
+            status: bounds(status).height,
+            statusEdge: status.hasAttribute("data-shared-border-frame"),
             lastColumn: bounds(endCell).right-rect.left-el.clientWidth,
             headerColumn: bounds(head.querySelector("[data-table-column-index]")!).left-rect.left,
             bottomRowHeader: bounds(last.querySelector("[role=rowheader]")!).right-rect.left,

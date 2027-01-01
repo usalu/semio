@@ -5,7 +5,7 @@ use semio_framework_value::{OriginalRetirementCloseLoan,OriginalRetirementPoll,R
 use std::mem::size_of;
 
 #[derive(Clone,Copy)]
-enum Identity{Original,Unsigned,Literal((u8,usize,usize)),Text((u8,usize,usize)),Number(u64)}
+enum Identity{Original,Unsigned,Literal(semio_framework_value_paged_text::paged_text::TextReadIdentity),Text(semio_framework_value_paged_text::paged_text::TextReadIdentity),Number(u64)}
 fn invalid()->ValueError{ValueError::invariant("diagnostic slot authority changed")}
 fn fixed(bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()}}
 fn identity(target:RetainedDiagnosticTarget<'_>)->Identity{match target{RetainedDiagnosticTarget::Original(_)=>Identity::Original,RetainedDiagnosticTarget::Unsigned(_)=>Identity::Unsigned,RetainedDiagnosticTarget::Literal(text)=>Identity::Literal(semio_framework_value_paged_text::paged_text::TextReadView::from_str(text).identity()),RetainedDiagnosticTarget::Text(text)=>Identity::Text(text.identity()),RetainedDiagnosticTarget::Number(value)=>Identity::Number(value.to_bits())}}

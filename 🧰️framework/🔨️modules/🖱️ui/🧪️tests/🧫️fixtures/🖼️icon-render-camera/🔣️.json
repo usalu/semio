@@ -751,6 +751,70 @@
           0
         ]
       }
+    },
+    {
+      "id": "ortho-fit-millimetre-box",
+      "request": {
+        "assetUrl": "mesh://small-box",
+        "format": "png",
+        "width": 256,
+        "height": 128,
+        "camera": {
+          "position": [
+            0,
+            -10,
+            0
+          ],
+          "target": [
+            0,
+            0,
+            0
+          ],
+          "zoom": 42,
+          "fov": 50,
+          "projection": "orthographic"
+        },
+        "fit": {
+          "enabled": true,
+          "padding": 1.25
+        }
+      },
+      "model": {
+        "minimum": [
+          -0.001953125,
+          -0.001953125,
+          -0.001953125
+        ],
+        "maximum": [
+          0.001953125,
+          0.001953125,
+          0.001953125
+        ]
+      },
+      "preview": {
+        "width": 256,
+        "height": 128
+      },
+      "expected": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "zoom": 15134.890896644527,
+        "effectiveFov": 50,
+        "previewZoom": 15134.890896644527,
+        "targetNdc": [
+          0,
+          0
+        ],
+        "sphereNdcRadius": 0.8
+      }
     }
   ]
 }

@@ -1,6 +1,7 @@
 //! 🔌️ Declarative app plugin SDK — build fully declarative Rust apps bundled into hot-swappable WASM plugins.
 
 pub use semio_os_kernel::io;
+pub use semio_plugin_decl_app::media_contract::{ArtifactMediaExportProducerParts, ArtifactMediaExportRequestRetirement};
 
 #[cfg(any(test, feature = "artifact-app-testing"))]
 pub use semio_plugin_testing_laws::with_authoring_identity;
@@ -91,7 +92,7 @@ pub use semio_plugin_abi::__semio_export_component_guest;
 //#region 🪟️WindowFacet
 pub(crate) use semio_plugin_window_transient::window_transient;
 #[doc(hidden)]
-pub use semio_plugin_window_transient::{WindowResourceRequests, image_with_source, input_value_body_key, paged_text_carrier_nodes, window_transient_transfer};
+pub use semio_plugin_window_transient::{WindowResourceRequests, image_with_source, image_with_paged_source, input_value_body_key, paged_text_carrier_nodes, window_transient_transfer};
 //#endregion 🪟️WindowFacet
 //#region 📜️DeclarationFacet
 //#endregion 📜️DeclarationFacet
@@ -376,6 +377,7 @@ pub use app::{
     register_artifact_inference_service,
 
     canvas2d_surface_from_borrowed_pages,
+    canvas2d_surface_from_pages_with_outline,
     canvas2d_borrowed_page_segment_limit,
     ScenePageSegment,
     ScenePageSource,
@@ -485,7 +487,6 @@ pub use app::{
     ArtifactInstanceOperationOwner,
     ArtifactInstanceOperationOwnerHandle,
     ArtifactInferenceSessionAccess,
-    PublishedAccess,
     ArtifactInstanceOperationOwnerAliasRetirement,
     ArtifactKindSpec,
     ArtifactLocale,

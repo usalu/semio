@@ -156,6 +156,19 @@ fn required_meshopt_placeholder_opens_and_adds_but_missing_resources_refuse() {
 }
 
 #[test]
+fn ktx2_sidecars_are_selectable_for_document_import() {
+    for mode in ["open", "add", "image"] {
+        let args = DslValue::object([("mode".into(), DslValue::String(mode.into()))]);
+        let Effect::RequestFileOpen { accept, multiple, .. } = request(&args, None) else {
+            panic!("expected a file request for {mode}");
+        };
+        let document = mode != "image";
+        assert_eq!(multiple, document);
+        assert_eq!(accept.split(',').any(|entry| entry == ".ktx2"), document);
+    }
+}
+
+#[test]
 fn packaged_resources_survive_gltf_export() {
     let source = include_bytes!("../../../../🧪️tests/🧫️fixtures/📂️natural/io-workflow.gltf");
     let files = vec![("model.gltf".into(), source.to_vec()), ("mesh.bin".into(), b"abcd".to_vec()), ("texture.png".into(), b"image bytes".to_vec())];

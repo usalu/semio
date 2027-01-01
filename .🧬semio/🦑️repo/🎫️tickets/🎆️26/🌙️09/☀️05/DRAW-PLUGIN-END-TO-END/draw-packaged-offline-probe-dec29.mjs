@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
 import { createContext, Script } from "node:vm";
 import { JSDOM } from "jsdom";
 
@@ -8,7 +10,7 @@ const root = process.argv[2];
 assert(root, "Pass a staged Draw package");
 const { files, version } = JSON.parse(await readFile(join(root, "semio-release.json"), "utf8"));
 const workerUrl = new URL("https://draw.example/app/semio-offline.js");
-const key = file => new URL("__semio/" + file.sha256, workerUrl).href;
+const key = file => new URL("__semio/" + file.sha256 + "/" + file.bytes, workerUrl).href;
 const publicUrl = file => new URL(file.path.split("/").map(encodeURIComponent).join("/"), workerUrl).href;
 const available = new Map(files.map(file => [key(file), new Response(null)]));
 let cleanupScans = 0;
@@ -42,7 +44,10 @@ const receive = async (type, data) => {
 };
 const core = files.find(file => /(?:^|\/)semio_hub_draw_component\.core(?:-[a-f0-9]{16})?\.wasm\.gz\.bin$/u.test(file.path));
 const fallback = files.find(file => file.path === "404.html");
-assert(core && fallback);
+assert(core?.content && fallback);
+const decodedCore = gunzipSync(await readFile(join(root, core.path)));
+assert.equal(decodedCore.byteLength, core.content.bytes);
+assert.equal(createHash("sha256").update(decodedCore).digest("hex"), core.content.sha256);
 const payload = await readFile(join(root, fallback.path));
 const realm = createContext({
   URL, Blob, Response, ReadableStream, MessageChannel, AbortController, AbortSignal, Uint8Array, crypto, self,
@@ -96,13 +101,17 @@ await drain();
 assert.equal(owned.at(-1)?.type, "semio.ready");
 assert.equal(ready(), true);
 available.delete(key(core));
+available.set(key(core.content), new Response(decodedCore));
+const decoded = await get(core);
+assert.deepEqual(Buffer.from(await decoded.arrayBuffer()), decodedCore);
+available.delete(key(core.content));
 const missed = await get(core);
 assert.equal(missed.type, "error");
 assert.ok(owned.some(message => message.type === "semio.cache-miss"));
 await drain();
 assert.equal(ready(), false);
 assert.ok(!owned.some(message => message.type === "semio.stale"));
-available.set(key(core), new Response(null));
+available.set(key(core.content), new Response(decodedCore));
 window.dispatchEvent(new window.Event("online"));
 await drain();
 assert.equal(ready(), true);

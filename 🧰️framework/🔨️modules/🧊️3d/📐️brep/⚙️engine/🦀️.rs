@@ -27,7 +27,7 @@ use semio_framework_3d_brep_kernel_contract::map_err;
 
 pub use semio_framework_3d_brep_solid_boundaries::prism_boundary::PrismBoundary;
 pub use semio_framework_3d_brep_construction::primitives::{fit_helix_turns, fit_polygon_sides, flat_helix_circle, BoxSectionDraft, PointRun, PrimitiveAdjustment, SectionPolygon, SolidPrimitive};
-pub use semio_framework_3d_brep_native_registry::{ShellDraft, HullDraft, LoftDraft, LoftPlan, PlanarExtrusion};
+pub use semio_framework_3d_brep_native_registry::{SphereCutOwnership, SphereCutEdge, ShellDraft, HullDraft, LoftDraft, LoftPlan, PlanarExtrusion};
 pub use semio_framework_3d_brep_boolean::BooleanOp as BooleanOperation;
 pub use semio_framework_3d_brep_boolean::BooleanAdjustment;
 pub use semio_framework_3d_brep_boolean::certified_boundaries::OrthogonalFaceRole;

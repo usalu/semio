@@ -50,18 +50,22 @@ export function createCameraCommitV1(publish: (urgent: boolean) => void): Camera
     pending: () => due,
     watch: (surface) => {
       const down = (event: PointerEvent) => {
+        clearTimeout(release);
+        release = undefined;
         flush();
         if (!(event.target instanceof Node) || !surface()?.contains(event.target)) return;
         held.add(event.pointerId);
         stop();
       };
       const up = (event: PointerEvent) => {
-        if (held.delete(event.pointerId) && held.size === 0) release = setTimeout(flush);
+        if (held.delete(event.pointerId) && held.size === 0) release = setTimeout(() => { release = undefined; if (held.size === 0) flush(); });
       };
       const key = (event: KeyboardEvent) => {
         if (!event.repeat) flush();
       };
       const blur = () => {
+        clearTimeout(release);
+        release = undefined;
         held.clear();
         flush();
       };
@@ -76,6 +80,8 @@ export function createCameraCommitV1(publish: (urgent: boolean) => void): Camera
         window.removeEventListener("pointercancel", up, true);
         window.removeEventListener("keydown", key, true);
         window.removeEventListener("blur", blur);
+        clearTimeout(release);
+        release = undefined;
         held.clear();
       };
     },

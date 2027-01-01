@@ -60,6 +60,10 @@ def main(argv=None):
             "SEMIO_WORKER_IMPORT_TRACE_ASSET", "SEMIO_HANDOVER_TRACE_ASSET",
         }
     }
+    geometry = [*BROWSER, *PYTHON, TICKET / "run-browser-acceptance.py", *pinned, "--case", "geometry"]
+    if args.chrome:
+        geometry.extend(["--chrome", args.chrome])
+    check("geometry", geometry)
     accessibility = [*BROWSER, *PYTHON, TICKET / "run-browser-acceptance.py", *pinned, "--case", "accessibility", "--case", "contrast"]
     if args.chrome:
         accessibility.extend(["--chrome", args.chrome])

@@ -29,5 +29,43 @@
     }
   ],
   "physicalFramePrefixHex": "0e4702",
-  "physicalFrameBodyHex": "4702800047020103000000616263"
+  "physicalFrameBodyHex": "4702800047020103000000616263",
+  "semantic": {
+    "editId": "edit-1",
+    "document": "doc-1",
+    "actor": "alice",
+    "schema": "demo/v1",
+    "mutationId": "op-1",
+    "transactionId": "tx-1",
+    "tool": "block#original-media",
+    "forwardHex": "666f7277617264",
+    "inverseHex": "696e7665727365",
+    "checkpointHex": "80004702015e0000008000470006656469742d3101046f702d3105646f632d3105616c6963650000000764656d6f2f763107666f72776172640764656d6f2f763107696e7665727365010203010474782d3114626c6f636b236f726967696e616c2d6d65646961"
+  },
+  "preparedCases": [
+    {
+      "hex": "80004700016501",
+      "valid": true
+    },
+    {
+      "hex": "800047000001",
+      "valid": false
+    },
+    {
+      "hex": "8000470081006501",
+      "valid": false
+    },
+    {
+      "hex": "8000470001ff01",
+      "valid": false
+    },
+    {
+      "hex": "800047000165",
+      "valid": false
+    },
+    {
+      "hex": "80004701016501",
+      "valid": false
+    }
+  ]
 }

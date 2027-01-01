@@ -261,12 +261,12 @@ pub fn nothing_selected() -> LocalizedLabel {
     LocalizedLabel::native("Nothing selected", "Nichts ausgewählt")
 }
 
-/// 🎯️ Node and edge ids from a context-menu surface snapshot, falling back to runtime selection.
+/// 🎯️ Node and edge ids from a context-menu surface snapshot. An empty shared-board selection is authoritative.
 pub fn selection_domains_from_surface(surface: Option<&ContextMenuSurfaceTarget>, fallback_nodes: &[String], fallback_edges: &[String]) -> (Vec<String>, Vec<String>) {
     let groups = surface.map_or(&[][..], |target| target.selection.as_slice());
     let mut nodes: Vec<String> = groups.iter().filter(|group| group.domain == "node").flat_map(|group| group.ids.iter().cloned()).collect();
     let mut edges: Vec<String> = groups.iter().filter(|group| group.domain == "edge").flat_map(|group| group.ids.iter().cloned()).collect();
-    if nodes.is_empty() && edges.is_empty() {
+    if groups.is_empty() && surface.is_none_or(|target| target.kind != "board2d") {
         nodes = fallback_nodes.to_vec();
         edges = fallback_edges.to_vec();
     }

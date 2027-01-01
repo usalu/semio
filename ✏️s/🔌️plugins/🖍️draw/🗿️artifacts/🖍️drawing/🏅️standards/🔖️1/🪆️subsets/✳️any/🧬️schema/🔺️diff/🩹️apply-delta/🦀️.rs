@@ -274,6 +274,12 @@ fn apply_layer_patch(layer: &mut DrawingLayerNode, patch: &DrawingLayerPatch) ->
         };
         boolean.operation = operation.clone().into();
     }
+    if let Some(operands) = &patch.boolean_operands {
+        let DrawingLayerNode::Boolean(boolean) = layer else {
+            return Err(protocol::MutationApplyError::new("mutation.apply.invalid-target", "Boolean operand patch requires a Boolean layer").at(["booleanOperands"]));
+        };
+        boolean.children = operands.clone();
+    }
     if let Some(params_json) = &patch.trace_params {
         let DrawingLayerNode::Trace(trace) = layer else {
             return Err(protocol::MutationApplyError::new("mutation.apply.invalid-target", "trace parameters patch requires a trace layer").at(["traceParams"]));
@@ -350,7 +356,7 @@ impl DrawingLayerPatch {
         }
         match base {
             DrawingLayerNode::Group(group) if self.isolation.is_some() => inverse.isolation = Some(group.isolation),
-            DrawingLayerNode::Boolean(boolean) if self.boolean_operation.is_some() => inverse.boolean_operation = Some(boolean.operation.to_string_owner()),
+            DrawingLayerNode::Boolean(boolean) => {if self.boolean_operation.is_some(){inverse.boolean_operation=Some(boolean.operation.to_string_owner());}if self.boolean_operands.is_some(){inverse.boolean_operands=Some(boolean.children.clone());}},
             DrawingLayerNode::Trace(trace) if self.trace_params.is_some() => inverse.trace_params = Some(trace.params.clone()),
             DrawingLayerNode::Path(path) if self.path_segments.is_some() => inverse.path_segments = Some(path.segments.clone()),
             DrawingLayerNode::Shape(shape)=>{
@@ -413,6 +419,7 @@ impl DrawingLayerPatch {
         take!(stroke);
         take!(compositing);
         take!(boolean_operation);
+        take!(boolean_operands);
         take!(trace_params);
         take!(path_segments);
         take!(text_content);

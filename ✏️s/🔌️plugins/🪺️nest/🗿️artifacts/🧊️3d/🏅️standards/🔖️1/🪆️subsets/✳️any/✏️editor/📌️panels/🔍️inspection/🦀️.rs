@@ -81,16 +81,26 @@ fn fact(id: &str, caption: &str, value: String) -> UiAssemblyResult<BuiltNode> {
     tree_item_desc(format!("{ROOT}.{id}"), label(caption)?, Some(value))
 }
 
+fn commit_target_dimension(kind: ui::InputKind, action: &str, entries: &[(&str, &str)]) -> bool {
+    kind == ui::InputKind::Number && action == "change-container" && entries.iter().any(|&(key, value)| key == "field" && matches!(value, "width" | "depth" | "height" | "radius" | "scaleX" | "scaleY" | "scaleZ"))
+}
+
 fn commit_stock_quantity(kind: ui::InputKind, action: &str, entries: &[(&str, &str)]) -> bool {
     kind == ui::InputKind::Number && matches!(action, "change-part" | "change-container") && entries.iter().any(|&(key, value)| key == "field" && value == "quantity")
+}
+
+fn commit_search_budget(kind: ui::InputKind, action: &str, entries: &[(&str, &str)]) -> bool {
+    kind == ui::InputKind::Text && action == "change-rules" && entries.iter().any(|(key, value)| *key == "field" && matches!(*value, "workLimit" | "stallRounds" | "searchLanes" | "seed" | "targetVolume"))
 }
 
 fn field(id: &str, caption: &str, kind: ui::InputKind, value: &str, action: &str, entries: &[(&'static str, &str)]) -> UiAssemblyResult<BuiltNode> {
     let id = format!("{ROOT}.{id}");
     let input = ui::input(kind).value(text_value(value)?);
-    let commit = kind != ui::InputKind::Number || commit_stock_quantity(kind, action, entries) || action == "change-container" && entries.iter().any(|&(key, value)| key == "field" && matches!(value, "width" | "depth" | "height" | "radius" | "scaleX" | "scaleY" | "scaleZ"));
+    let expected = commit_stock_quantity(kind, action, entries) || commit_target_dimension(kind, action, entries) || commit_search_budget(kind, action, entries);
+    let commit = kind != ui::InputKind::Number || expected;
     let (mut control, trigger): (BuiltNode, ui::Trigger) = if commit {
-        (input.commit(text_value("blur")?).into(), ui::Trigger::Commit)
+        let mode = if expected { ui::UI_EXPECTED_VALUE_COMMIT } else { "blur" };
+        (input.commit(text_value(mode)?).into(), ui::Trigger::Commit)
     } else {
         (input.into(), ui::Trigger::Change)
     };
@@ -220,7 +230,7 @@ pub fn rows_with_placements(document: &Nest3dSnapshot, placements: &[crate::sche
                         out.push(field(name, say(en, de), Number, &value.to_string(), "change-part", &[("id", &part.id), ("field", name)])?);
                     }
                 }
-                out.push(button(say("Delete part", "Teil löschen"), "delete-part")?);
+                out.push(action_row(&format!("delete-part.{}", crate::schema::snapshot::inventory_row_source(&part.id)), say("Delete part", "Teil löschen"), "delete-part", &[("id", &part.id)])?);
             }
         }
         Inspected::Container(id) => {
@@ -261,13 +271,14 @@ pub fn rows_with_placements(document: &Nest3dSnapshot, placements: &[crate::sche
                     crate::schema::snapshot::ContainerShape3d::Cylinder { radius, height } => vec![("radius", "Radius (mm)", "Radius (mm)", *radius), ("height", "Height (mm)", "Höhe (mm)", *height)],
                     Mesh { scale: [x, y, z], .. } | MeshChild { scale: [x, y, z], .. } => vec![("scaleX", "X scale", "X-Skalierung", *x), ("scaleY", "Y scale", "Y-Skalierung", *y), ("scaleZ", "Z scale", "Z-Skalierung", *z)],
                 };
+                let shape_witness = container.shape.dimension_source_witness();
                 for (name, en, de, value) in dimensions {
-                    out.push(field(name, say(en, de), Number, &value.to_string(), "change-container", &[("id", &container.id), ("field", name)])?);
+                    out.push(field(name, say(en, de), Number, &value.to_string(), "change-container", &[("id", &container.id), ("field", name), ("expectedShape", &shape_witness)])?);
                 }
                 out.push(fact("obstacles", say("Obstacles", "Hindernisse"), container.obstacles.len().to_string())?);
                 out.push(field("addObstacle", say("Add obstacle by ID (1 mm cube at origin)", "Hindernis per ID hinzufügen (1-mm-Quader am Ursprung)"), Text, "", "add-obstacle", &[("id", &container.id)])?);
                 out.push(fact("obstacleHelp", say("Edit obstacles", "Hindernisse bearbeiten"), say("Select an obstacle in the document tree.", "Wähle ein Hindernis im Dokumentbaum.").into())?);
-                out.push(button(say("Delete container", "Behälter löschen"), "delete-container")?);
+                out.push(action_row(&format!("delete-container.{}", crate::schema::snapshot::inventory_row_source(&container.id)), say("Delete container", "Behälter löschen"), "delete-container", &[("id", &container.id)])?);
             }
         }
         Inspected::Obstacle(container_id, obstacle_id) => {
@@ -508,7 +519,7 @@ mod selection_tests {
                     seen.insert(name.to_owned());
                     let ui::Component::Input(input) = &control.component else { panic!("geometry input") };
                     let commit = case["trigger"] == "commit";
-                    assert_eq!(input.commit.as_ref().map(|value| value.as_str()), if commit { Some("blur") } else { None });
+                    assert_eq!(input.commit.as_ref().map(|value| value.as_str()), if commit { Some(ui::UI_EXPECTED_VALUE_COMMIT) } else { None });
                     assert_eq!(control.bindings.iter().next().unwrap().trigger, if commit { ui::Trigger::Commit } else { ui::Trigger::Change });
                 }
             }
@@ -534,6 +545,67 @@ mod selection_tests {
                 let control = rows.iter().flat_map(|row| row.children.iter()).find(|node| node.key.as_str() == key).unwrap();
                 assert_eq!(control.bindings.iter().next().unwrap().trigger, ui::Trigger::Change);
             }
+        }
+    }
+
+    #[test]
+    fn retained_search_budget_controls_carry_edit_start_witnesses() {
+        let _ui_arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let document = Nest3dSnapshot::default();
+        for locale in [Locale::En, Locale::De] {
+            let rows = rows_with_placements(&document, &[], &[], locale, 0).unwrap();
+            for field in ["workLimit", "stallRounds", "searchLanes"] {
+                let key = format!("nest-nest3d-inspector.{field}.control");
+                let control = rows.iter().flat_map(|row| row.children.iter()).find(|node| node.key.as_str() == key).unwrap();
+                let ui::Component::Input(input) = &control.component else { panic!("budget input") };
+                assert_eq!(input.kind, ui::InputKind::Text);
+                assert_eq!(input.commit.as_ref().map(|text| text.as_str()), Some(ui::UI_EXPECTED_VALUE_COMMIT));
+                let binding = control.bindings.iter().next().unwrap();
+                assert_eq!(binding.trigger, ui::Trigger::Commit);
+                let args = serde_json::to_value(binding.args.as_ref().unwrap()).unwrap();
+                assert_eq!(args["field"], field);
+            }
+        }
+    }
+
+    #[test]
+    fn delete_actions_bind_the_visible_kind() {
+        use crate::schema::snapshot::{Container3d, Part3d};
+        let _ui_arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/kind-delete-identity.json")).unwrap();
+        let document = Nest3dSnapshot { parts: vec![Part3d { id: "a".into(), ..Default::default() }, Part3d { id: "a#ü".into(), ..Default::default() }, Part3d { id: "b".into(), ..Default::default() }], containers: vec![Container3d { id: "a".into(), ..Default::default() }, Container3d { id: "b".into(), ..Default::default() }], ..Default::default() };
+        for case in fixture["cases"].as_array().unwrap() {
+            for id in [case["visible"].as_str().unwrap(), case["selected"].as_str().unwrap()] {
+                let selection = [format!("{}:{id}", case["kind"].as_str().unwrap())];
+                let rows = rows_with_placements(&document, &[], &selection, Locale::En, 0).unwrap();
+                let key = format!("{ROOT}.{}.{}", case["action"].as_str().unwrap(), crate::schema::snapshot::inventory_row_source(&id.to_string()));
+                let row = rows.iter().find(|row| row.key.as_str() == key).unwrap();
+                let ui::Component::TreeItem(item) = &row.component else { panic!("delete action") };
+                let target = item.target.as_ref().unwrap();
+                assert_eq!(target.activation.as_ref().unwrap().as_str(), case["action"].as_str().unwrap());
+                let args = serde_json::to_value(target.args.as_ref().unwrap()).unwrap();
+                assert_eq!(args["id"], id);
+            }
+        }
+    }
+
+    #[test]
+    fn target_dimension_binding_keeps_target_and_shape_identity() {
+        use crate::schema::snapshot::{Container3d, ContainerShape3d};
+        let _ui_arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let shape = ContainerShape3d::Box { width: 5.0, depth: 6.0, height: 7.0 };
+        let document = Nest3dSnapshot { containers: vec![Container3d { id: "a".into(), shape: shape.clone(), ..Default::default() }, Container3d { id: "b".into(), shape, ..Default::default() }], ..Default::default() };
+        for id in ["a", "b"] {
+            let rows = rows_with_placements(&document, &document.placements, &[format!("container:{id}")], Locale::En, 0).unwrap();
+            let control = rows.iter().flat_map(|row| row.children.iter()).find(|node| node.key.as_str() == "nest-nest3d-inspector.width.control").unwrap();
+            let ui::Component::Input(input) = &control.component else { panic!("dimension input") };
+            assert_eq!(input.commit.as_ref().map(|text| text.as_str()), Some(ui::UI_EXPECTED_VALUE_COMMIT));
+            let binding = control.bindings.iter().next().unwrap();
+            assert_eq!(binding.trigger, ui::Trigger::Commit);
+            let args = serde_json::to_value(binding.args.as_ref().unwrap()).unwrap();
+            assert_eq!(args["id"], id);
+            assert_eq!(args["field"], "width");
+            assert_eq!(args["expectedShape"], "box");
         }
     }
 

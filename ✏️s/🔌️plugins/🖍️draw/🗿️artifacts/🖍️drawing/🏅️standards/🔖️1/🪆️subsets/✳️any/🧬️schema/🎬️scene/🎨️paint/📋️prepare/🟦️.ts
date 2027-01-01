@@ -22,6 +22,7 @@ export class PreparedSceneCloseJob implements RetainedWorkRetirementCursor{
  constructor(scene:PreparedScene,extra:PreparedGeometry|null=null){this.geometry=scene.geometry;this.extra=extra;this.plan=new ScenePlanCloseJob(scene.owner);this.cursor=new RetainedWorkRetirement((work,turn)=>this.step(work,turn));}
  private step(work:RetainedWorkLedger,turn:RetainedWorkTurn):boolean{
   const again=():boolean=>{turn.commitActualWork();return false;};
+  if(this.plan?.pinned())return false;
   if(advanceCursor(this.regions??(this.phase===0?null:this.plan),work,turn))return false;
   if(!work.canStep())return false;
   if(this.regions){this.regions=null;return again();}
@@ -30,6 +31,7 @@ export class PreparedSceneCloseJob implements RetainedWorkRetirementCursor{
   if(this.plan){this.plan=null;return again();}
   turn.commitActualWork();return true;
  }
+ pinned():boolean{return this.plan?.pinned()??false;}
  terminalIsEmpty():boolean{return this.cursor.terminalIsEmpty();}
  advance(grant:number,work:RetainedWorkLedger){return this.cursor.advance(grant,work);}
  nextDemand():RetainedWorkDemand{return this.cursor.nextDemand();}

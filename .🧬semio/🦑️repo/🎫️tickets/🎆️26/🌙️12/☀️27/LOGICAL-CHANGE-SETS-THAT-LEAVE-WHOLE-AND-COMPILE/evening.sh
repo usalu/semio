@@ -1,0 +1,12 @@
+#!/bin/zsh
+# 🌆️ The evening of 1 January, one after the other: memory (with the silence at loading), 100 waiting files over the real journals, going back over the large state, laying with the copy beforehand. Each step begins only above 30 GB free and while no barrier of others stands. evening.sh [step to begin with, 1 to 4]
+K="${0:A:h}"; H="$HOME/.local/share/semio"; NEW="$H/second-build-program-15/repo"; OLD=/Users/Shared/semio-store/v1/native/darwin-aarch64/001797831175781-fb1d489bee6b1ff4/repo; L="$H/light-turns/another-heavy-turn"; M="$H/trial-memory-15"; from=${1:-1}
+free() { df -g / | awk 'END{print $4}' }
+ready() { (( $(free) >= $1 )) || { print "STOP before $2: $(free) GB free, needs $1"; exit 3; }; [[ -e "$L" ]] && ! grep -q "^change-sets:" "$L" && { print "STOP before $2: barrier of another: $(cat "$L")"; exit 4; }; print "change-sets: memory trial and what follows, step $2, since $(date +%T)" > "$L"; print "=== $2 begins $(date +%T), $(free) GB free, $(python3 -I "$K/../FAST-LANDINGS-AND-TESTS/hub-calm.py" store 2>&1 | tail -1 | cut -c1-90)" }
+trap '[[ -e "$L" ]] && grep -q "^change-sets:" "$L" && unlink "$L"' EXIT; trap 'exit 130' INT TERM HUP
+say() { grep --line-buffered -vE "^ *refused|^Run|^\[cap|^proof" }
+if (( from <= 1 )); then ready 33 "memory"; python3 -I "$K/memory-trial-beats.py" & repo capacity run --memory=6144 -- env TRIAL=memory-pair-trial.py zsh "$K/base-trial.sh" "$NEW" "$M" --expect=today --old="$OLD" 2>&1 | say; [[ -f "$M/result.json" && -d "$M/new" ]] || { print "STOP: memory has no result"; exit 5; }; mv "$M" "$M-kept"; fi
+if (( from <= 2 )); then ready 28 "100 waiting files over the real journals"; repo capacity run --memory=5120 -- env TRIAL=round-cost-trial.py zsh "$K/base-trial.sh" "$NEW" "$M" --expect=today --old="$OLD" --kept="$M-kept" 2>&1 | say; python3 -I -c "import shutil,sys;shutil.rmtree(sys.argv[1],ignore_errors=True)" "$M"; fi
+if (( from <= 3 )); then ready 28 "going back over the large state"; repo capacity run --memory=5120 -- env TRIAL=back-over-big-state-trial.py zsh "$K/base-trial.sh" "$NEW" "$M" --expect=today --old="$OLD" --kept="$M-kept" 2>&1 | say; python3 -I -c "import shutil,sys;shutil.rmtree(sys.argv[1],ignore_errors=True)" "$M"; fi
+if (( from <= 4 )); then ready 28 "laying with the copy beforehand"; repo capacity run --memory=2048 -- env TRIAL=hand-tool-trial.py zsh "$K/base-trial.sh" "$NEW" "$H/hand-trial-sealed" --expect=today --old="$OLD" --part=sealed 2>&1 | say; fi
+print "=== evening over $(date +%T)"

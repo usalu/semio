@@ -41,6 +41,9 @@ pub struct Model {
     pub spaces: Vec<Space>,
     pub surfaces: Vec<Surface>,
     pub fenestrations: Vec<Fenestration>,
+    #[serde(default)]
+    #[value(default)]
+    pub doors: Vec<Door>,
     pub materials: Vec<Material>,
     pub glazing_materials: Vec<GlazingMaterial>,
     pub gas_materials: Vec<GasMaterial>,
@@ -295,6 +298,10 @@ impl Model {
             if self.surfaces.iter().find(|surface| surface.id == fen.surface_id).is_some_and(|host| !fen.polygon_fits(host)) {
                 diag.push(Error::severe(format!("fenestration {} has a polygon that is not one in its host surface's plane", fen.name)));
             }
+        }
+
+        for refusal in self.door_refusals() {
+            diag.push(Error::severe(format!("{} on object {}", refusal.rule.id(), refusal.entity)));
         }
 
         for pv in &self.pv_systems {

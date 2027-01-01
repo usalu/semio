@@ -21,6 +21,8 @@ import updateTimeout from "./update-timeout.json" with { type: "json" };
 import offlineOrder from "./offline-order.json" with { type: "json" };
 import storageNotice from "./offline-storage-notice.json" with { type: "json" };
 
+const cacheAddress = (file: { sha256: string; bytes: number }, base: string) => new URL(`__semio/${file.sha256}/${file.bytes}`, base).href;
+
 type WindowClient = { url: string; postMessage: (message: { type: string }, ports?: MessagePort[]) => void };
 
 async function worker(output: string, base: string, active: boolean, entries: Map<string, Response>, clients?: WindowClient[] | (() => Promise<WindowClient[]>), refused?: string | (() => string | undefined), stalled?: string, resumeCache?: Promise<void>) {
@@ -75,7 +77,7 @@ test("a first install keeps the start files, the rest follows and only then is r
     const release = await stageReleaseV1({ source, output, start: fixture.start, site });
     await once(server.listen(0, "127.0.0.1"), "listening");
     const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
-    const stored = (entries: Map<string, Response>) => release.files.filter(file => entries.has(new URL("__semio/" + file.sha256, base).href)).map(file => file.path).sort();
+    const stored = (entries: Map<string, Response>) => release.files.filter(file => entries.has(cacheAddress(file, base))).map(file => file.path).sort();
     const needed = release.files.filter(file => file.start).map(file => file.path).sort();
     const installFiles = new Set(["manifest.webmanifest", ...site.icons!.map(icon => `icon-${icon.size}.png`)]);
     assert.deepEqual(release.files.filter(file => !file.start && !file.path.startsWith("LICENSES") && !installFiles.has(file.path)).map(file => file.path).sort(), [...fixture.later, site.social!.image].sort());
@@ -105,7 +107,7 @@ test("a first install keeps the start files, the rest follows and only then is r
     assert.ok(!first.told.some(message => message.type === "semio.ready"));
     await first.dispatch("message", { data: { type: "semio.rest" } });
     assert.equal(stored(entries).length, release.files.length);
-    for (const file of release.files) assert.equal(createHash("sha256").update(new Uint8Array(await entries.get(new URL("__semio/" + file.sha256, base).href)!.clone().arrayBuffer())).digest("hex"), file.sha256, file.path);
+    for (const file of release.files) assert.equal(createHash("sha256").update(new Uint8Array(await entries.get(cacheAddress(file, base))!.clone().arrayBuffer())).digest("hex"), file.sha256, file.path);
     assert.equal(first.told.filter(message => message.type === "semio.ready" && message.fetched).length, 1);
 
     server.close();
@@ -133,7 +135,7 @@ test("a first install keeps the start files, the rest follows and only then is r
     transient = false;
     assert.equal(await (await old.get("b/later.js")).text(), fixture.files["b/later.js"]);
     const cachedLater = release.files.find(file => file.path === "b/later.js")!;
-    interrupted.delete(new URL("__semio/" + cachedLater.sha256, base).href);
+    interrupted.delete(cacheAddress(cachedLater, base));
     transient = true;
     old.told.length = 0;
     assert.equal((await old.get("b/later.js")).type, "error");
@@ -141,7 +143,7 @@ test("a first install keeps the start files, the rest follows and only then is r
     assert.ok(old.told.some(message => message.type === "semio.cache-miss"));
     transient = false;
     old.told.length = 0;
-    interrupted.delete(new URL("__semio/" + cachedLater.sha256, base).href);
+    interrupted.delete(cacheAddress(cachedLater, base));
     await writeFile(join(output, "b/later.js"), "export const later = 2;");
     await rm(join(output, "a/engine.txt"));
     await old.dispatch("message", { data: { type: "semio.rest" } });
@@ -182,7 +184,7 @@ test("an interrupted update retains the old release and retries its verified fil
     const entries = new Map<string, Response>(), old = await worker(firstOutput, base, false, entries);
     await old.dispatch("install");
     await old.dispatch("message", { data: { type: "semio.rest" } });
-    const key = (file: { sha256: string }) => new URL("__semio/" + file.sha256, base).href;
+    const key = (file: { sha256: string; bytes: number }) => cacheAddress(file, base);
     assert.ok(firstRelease.files.every(file => entries.has(key(file))));
     output = nextOutput;
     interrupt = true;
@@ -213,7 +215,7 @@ test("activation preserves shared content for other release generations and scop
       await writeFile(join(source, path), text);
     }
     const release = await stageReleaseV1({ source, output, start: fixture.start, site: releaseSiteV1("draw") });
-    const base = "https://example.test/draw/", own = new URL("__semio/" + release.files[0]!.sha256, base).href;
+    const base = "https://example.test/draw/", own = cacheAddress(release.files[0]!, base);
     const obsolete = new URL("__semio/obsolete", base).href, foreign = "https://example.test/other/__semio/blob";
     const entries = new Map([[own, new Response("own")], [obsolete, new Response("obsolete")], [foreign, new Response("foreign")]]);
     const app = await worker(output, base, true, entries);
@@ -239,7 +241,7 @@ for (const { operation, failure } of activationCleanup) test(`activation complet
     const release = await stageReleaseV1({ source, output, site: releaseSiteV1("draw") });
     const base = "https://draw.example/";
     const content = release.files.find(file => file.path === "b/entry.js")!;
-    const current = new URL("__semio/" + content.sha256, base).href;
+    const current = cacheAddress(content, base);
     const entries = new Map([
       [current, new Response(fixture.files["b/entry.js"])],
       [new URL("__semio/obsolete", base).href, new Response("obsolete")],
@@ -274,9 +276,9 @@ test("deduplicated content uses the requested path MIME for GET, HEAD and offlin
     const release = await stageReleaseV1({ source, output, site: releaseSiteV1("draw") });
     const aliases = release.files.filter(file => file.path.startsWith("alias."));
     assert.equal(new Set(aliases.map(file => file.sha256)).size, 1);
-    const base = "http://127.0.0.1:1/", key = new URL("__semio/" + aliases[0]!.sha256, base).href;
+    const base = "http://127.0.0.1:1/", key = cacheAddress(aliases[0]!, base);
     const fallback = release.files.find(file => file.path === "404.html")!;
-    const entries = new Map([[key, new Response("same", { headers: { "content-type": "text/plain" } })], [new URL("__semio/" + fallback.sha256, base).href, new Response(await readFile(join(output, "404.html")), { headers: { "content-type": "text/plain" } })]]);
+    const entries = new Map([[key, new Response("same", { headers: { "content-type": "text/plain" } })], [cacheAddress(fallback, base), new Response(await readFile(join(output, "404.html")), { headers: { "content-type": "text/plain" } })]]);
     const app = await worker(output, base, true, entries);
     for (const [path, type] of [["alias.js", "text/javascript; charset=utf-8"], ["alias.css", "text/css; charset=utf-8"], ["alias.otf", "font/otf"], ["alias.webmanifest", "application/manifest+json"]]) {
       const response = await app.get(path), head = await app.get(path, "HEAD");
@@ -382,7 +384,7 @@ test("a foreground miss invalidates an in-flight refill confirmation", async () 
   const realm = createContext({
     RELEASE: { all: true }, BASE: "https://draw.example/", CONTENT: "cache", flights: new Map(), Response, AbortController, setTimeout, clearTimeout,
     caches: { open: async () => ({ match: async () => undefined }) },
-    key: () => "missing", windows: async () => { if (++visits === 1) { entered(); await delayed; } return clients; },
+    matchReleaseBodyV1: async () => undefined, windows: async () => { if (++visits === 1) { entered(); await delayed; } return clients; },
     fillReleaseV1: async (release: { all?: boolean }) => { if (!release.all) throw new TypeError("offline"); if (++passes === 2) repaired = true; },
     console: { warn() {} },
   });
@@ -409,7 +411,7 @@ test("concurrent foreground misses share one notification", async () => {
   let visits = 0;
   const realm = createContext({
     BASE: "https://draw.example/", CONTENT: "cache", flights: new Map(), Response, setTimeout, clearTimeout,
-    caches: { open: async () => ({ match: async () => undefined }) }, key: () => "missing",
+    caches: { open: async () => ({ match: async () => undefined }) }, matchReleaseBodyV1: async () => undefined,
     windows: async () => { visits++; entered(); await delayed; return [{ postMessage: (message: { type: string }) => sent.push(message.type) }]; },
     fillReleaseV1: async () => { throw new TypeError("offline"); }, console: { warn() {} },
   });
@@ -435,7 +437,7 @@ test("a second foreground miss stops the bounded refill retry", async () => {
   const clients = [{ postMessage: (message: { type: string }) => sent.push(message.type) }];
   const realm = createContext({
     RELEASE: { all: true }, BASE: "https://draw.example/", CONTENT: "cache", flights: new Map(), Response, AbortController, setTimeout, clearTimeout,
-    caches: { open: async () => ({ match: async () => undefined }) }, key: () => "missing",
+    caches: { open: async () => ({ match: async () => undefined }) }, matchReleaseBodyV1: async () => undefined,
     windows: async () => { const visit = ++visits; if (visit === 1 || visit === 3) { const i = (visit - 1) / 2; entered[i](); await blocked[i]; } return clients; },
     fillReleaseV1: async (release: { all?: boolean }) => { if (!release.all) throw new TypeError("offline"); passes++; },
     console: { warn() {} },
@@ -465,7 +467,7 @@ test("a failed retry stops without a third refill", async () => {
   const clients = [{ postMessage: (message: { type: string }) => sent.push(message.type) }];
   const realm = createContext({
     RELEASE: { all: true }, BASE: "https://draw.example/", CONTENT: "cache", flights: new Map(), Response, AbortController, setTimeout, clearTimeout,
-    caches: { open: async () => ({ match: async () => undefined }) }, key: () => "missing",
+    caches: { open: async () => ({ match: async () => undefined }) }, matchReleaseBodyV1: async () => undefined,
     windows: async () => { if (++visits === 1) { entered(); await delayed; } return clients; },
     fillReleaseV1: async (release: { all?: boolean }) => { if (!release.all || ++passes === 2) throw new TypeError("offline"); },
     console: { warn() {} },
@@ -505,10 +507,9 @@ test("serves verified cached video byte ranges offline", async () => {
         offset += chunk.byteLength;
       },
     });
-    const entries = new Map([
-      [new URL("__semio/" + file.sha256, base).href, new Response(stream)],
-      [new URL("__semio/" + packed.sha256, base).href, new Response(bytes)],
-    ]);
+    assert(packed.content);
+    assert.equal(cacheAddress(packed.content, base), cacheAddress(file, base));
+    const entries = new Map([[cacheAddress(file, base), new Response(stream)]]);
     const app = await worker(output, base, true, entries);
     for (const step of mediaRange.requests) {
       const headers = new Headers({ range: step.range, ...(step.ifRange ? { "if-range": step.ifRange } : {}) });
@@ -530,7 +531,7 @@ test("serves verified cached video byte ranges offline", async () => {
     assert.equal(decoded.headers.get("accept-ranges"), null);
     assert.equal(decoded.headers.get("content-range"), null);
     assert.deepEqual(Buffer.from(await decoded.arrayBuffer()), bytes);
-    assert.equal(entries.size, 2);
+    assert.equal(entries.size, 1);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
@@ -568,8 +569,16 @@ for (const { operation, problem, fetches, methods } of unavailableCache) test(`s
     assert.equal(entries.size, 0);
     assert.ok(app.told.some(message => message.type === "semio.cache-miss"));
     corrupt = true;
-    const rejected = await Promise.all(methods.map(method => app.get("draw.js", method)));
-    assert.ok(rejected.every(response => response.type === "error"));
+    const results = await Promise.all(methods.map(async method => ({ method, response: await app.get("draw.js", method) })));
+    for (const { method, response } of results) {
+      if (method === "HEAD") {
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get("content-length"), String(Buffer.byteLength(content)));
+        assert.equal(response.body, null);
+      } else {
+        assert.equal(response.type, "error");
+      }
+    }
     assert.equal(loads, fetches + 1);
     assert.equal(app.updates(), 1);
     assert.equal(entries.size, 0);
@@ -597,7 +606,7 @@ test("a controlled Draw deep link uses the pinned shell when Pages sends its new
     const fallback = release.files.find(file => file.path === "404.html")!;
     const expected = await readFile(join(output, "404.html"));
     assert.equal(createHash("sha256").update(expected).digest("hex"), fallback.sha256);
-    const entries = new Map([[base + "__semio/" + fallback.sha256, new Response(expected)]]);
+    const entries = new Map([[cacheAddress(fallback, base), new Response(expected)]]);
     const app = await worker(output, base, true, entries);
     for (const row of cases) {
       const result = await app.visit(row.path);
@@ -648,7 +657,7 @@ test("the staged worker resumes offline preparation after reconnecting during a 
     const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
     const retained = release.files.find(file => file.path === "b/entry.js");
     assert.ok(retained);
-    const keyOf = (file: { sha256: string }) => new URL("__semio/" + file.sha256, base).href;
+    const keyOf = (file: { sha256: string; bytes: number }) => cacheAddress(file, base);
     const entries = new Map([[keyOf(retained), new Response(await readFile(join(output, retained.path)))]]);
     const app = await worker(output, base, true, entries);
     const started = app.dispatch("message", { data: { type: "semio.rest" } });

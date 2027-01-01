@@ -27,6 +27,8 @@ extern crate semio_s_plugin_energy_engine_bestest as bestest;
 
 use crate::model::{EntityId, Fenestration, Surface, SurfaceClass};
 #[path="👁️read/🦀️.rs"]pub mod read;
+#[path="🚪️doors/🦀️.rs"]pub mod doors;
+pub use doors::EnergySceneDoor;
 pub use read::{EnergySceneModel,EnergySceneSurface,EnergySceneWindow,EnergySceneShading,EnergySceneZone};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -63,6 +65,7 @@ pub const ENERGY_SCENE_ZONE_COLOR: [f64; 3] = [0.686, 0.612, 0.902];
 /// payload while an instance id is the interaction vocabulary the tree and the inspector share.
 pub const ENERGY_SCENE_SURFACE_MESH_PREFIX: &str = "energy-surface-";
 pub const ENERGY_SCENE_FENESTRATION_MESH_PREFIX: &str = "energy-window-";
+pub const ENERGY_SCENE_WINDOW_SHADE_MESH_PREFIX: &str = "energy-window-shade-";
 pub const ENERGY_SCENE_SHADING_MESH_PREFIX: &str = "energy-shading-";
 pub const ENERGY_SCENE_ZONE_MESH_PREFIX: &str = "energy-zone-";
 
@@ -179,6 +182,7 @@ pub fn model_fenestration_polygon<'a>(model:&impl EnergySceneModel,window:impl I
         }
         count += 1;
     }
+    count += model.doors().filter(|door| door.surface_id == window.surface_id).count();
     scene_window_polygon(host.vertices_m, window, index, count)
 }
 
@@ -188,6 +192,15 @@ fn scene_window_polygon(host: &[[f64; 3]], window: EnergySceneWindow<'_>, index:
     }
     let polygon = crate::precompute::place_aperture(host, window.vertices_m, window.area_m2, window.height_m, window.sill_height_m, index, count.max(1));
     lift_off_host(host, polygon)
+}
+
+fn window_shades(host: &[[f64; 3]], window: EnergySceneWindow<'_>, polygon: &[[f64; 3]]) -> Vec<(u8, [[f64; 3]; 4])> {
+    if window.overhang_depth_m == 0.0 && window.fin_depth_m == 0.0 { return Vec::new(); }
+    let Some(origin) = host.first().copied() else { return Vec::new() };
+    let Some(mut projection) = geometry::ApertureProjection::new(geometry::polygon_normal(host), origin) else { return Vec::new() };
+    if !polygon.iter().all(|vertex| projection.include(*vertex)) { return Vec::new(); }
+    [(0, window.overhang_depth_m, window.overhang_offset_m), (1, window.fin_depth_m, window.fin_offset_m), (2, window.fin_depth_m, window.fin_offset_m)]
+        .into_iter().filter_map(|(index, depth, offset)| projection.caster(index, depth, offset).map(|polygon| (index, polygon))).collect()
 }
 
 /// 🪟️ Pushes a coplanar polygon off its host plane along the host's outward normal. `None` for a
@@ -472,17 +485,33 @@ pub fn energy_model_scene_parts(model: &impl EnergySceneModel, style: &EnergySce
         ranks.insert((window.surface_id.0, window.id.0), *count);
         *count += 1;
     }
+    let window_counts = counts.clone();
+    for door in model.doors() { *counts.entry(door.surface_id.0).or_insert(0) += 1; }
     for window in model.fenestrations() {
         let host_id = window.surface_id.0;
         let Some(&host) = hosts.get(&host_id) else { continue };
-        let Some(polygon) = scene_window_polygon(host, window, ranks[&(host_id, window.id.0)], counts[&host_id]) else { continue };
+        if host.len() < 3 { continue; }
+        let aperture = crate::precompute::place_aperture(host, window.vertices_m, window.area_m2, window.height_m, window.sill_height_m, ranks[&(host_id, window.id.0)], counts[&host_id]);
+        let shades = window_shades(host, window, &aperture);
+        let Some(polygon) = lift_off_host(host, aperture) else { continue };
         let target_id = energy_scene_target_id(window.id);
         let color = style.paint(window.id, &target_id, ENERGY_SCENE_FENESTRATION_COLOR);
         let mesh_id = format!("{ENERGY_SCENE_FENESTRATION_MESH_PREFIX}{}", window.id.0);
         let Some(mesh) = polygon_mesh(&mesh_id, &polygon, color) else { continue };
         meshes.push(mesh);
         instances.push(instance(&target_id, &mesh_id, &window.name, ENERGY_SCENE_OBJECT_KIND_FENESTRATION, style.is_selected(&target_id), style.is_hovered(&target_id)));
+        for (shade_index, shade) in shades {
+            let shade_id = format!("{ENERGY_SCENE_WINDOW_SHADE_MESH_PREFIX}{}-{shade_index}", window.id.0);
+            let Some(mesh) = polygon_mesh(&shade_id, &shade, ENERGY_SCENE_SHADING_COLOR) else { continue };
+            meshes.push(mesh);
+            let mut record = instance(&shade_id, &shade_id, window.name, ENERGY_SCENE_OBJECT_KIND_SHADING, false, false);
+            record["disabled"] = Value::Bool(true);
+            instances.push(record);
+        }
+
     }
+
+    doors::push_doors(model, style, &hosts, &counts, &window_counts, &mut meshes, &mut instances);
 
     for shading in model.shading_surfaces() {
         let target_id = energy_scene_target_id(shading.id);
@@ -526,6 +555,34 @@ pub fn energy_model_bounds(model: &impl EnergySceneModel) -> Option<([f64; 3], [
     for shading in model.shading_surfaces() {
         expand(&shading.vertices_m);
     }
+    let hosts: HashMap<_, _> = model.surfaces().map(|surface| (surface.id.0, surface.vertices_m)).collect();
+    let mut counts = HashMap::new();
+    let mut ranks = HashMap::new();
+    for window in model.fenestrations() {
+        let count = counts.entry(window.surface_id.0).or_insert(0);
+        ranks.insert((window.surface_id.0, window.id.0), *count);
+        *count += 1;
+    }
+    for door in model.doors() { *counts.entry(door.surface_id.0).or_insert(0) += 1; }
+    for window in model.fenestrations() {
+        if let Some(host) = hosts.get(&window.surface_id.0).filter(|host| host.len() >= 3) {
+            let aperture = crate::precompute::place_aperture(host, window.vertices_m, window.area_m2, window.height_m, window.sill_height_m, ranks[&(window.surface_id.0, window.id.0)], counts[&window.surface_id.0]);
+            for (_, shade) in window_shades(host, window, &aperture) { expand(&shade); }
+            if let Some(polygon) = lift_off_host(host, aperture) { expand(&polygon); }
+        }
+    }
+
+    let mut door_ranks: HashMap<u32, usize> = HashMap::new();
+    for window in model.fenestrations() { *door_ranks.entry(window.surface_id.0).or_insert(0) += 1; }
+    for door in model.doors() {
+        let rank = door_ranks.entry(door.surface_id.0).or_insert(0);
+        if let Some(host) = hosts.get(&door.surface_id.0).filter(|host| host.len() >= 3) {
+            let polygon = crate::precompute::place_aperture(host, door.vertices_m, door.area_m2, door.height_m, door.sill_height_m, *rank, counts[&door.surface_id.0]);
+            if let Some(polygon) = lift_off_host(host, polygon) { expand(&polygon); }
+        }
+        *rank += 1;
+    }
+
     if seen {
         Some((min, max))
     } else {
@@ -551,11 +608,12 @@ pub fn energy_model_fit_revision(model: &impl EnergySceneModel) -> u32 {
     for window in model.fenestrations() {
         window.id.0.hash(&mut hasher);
         window.surface_id.0.hash(&mut hasher);
-        for scalar in [window.area_m2, window.height_m, window.sill_height_m] {
+        for scalar in [window.area_m2, window.height_m, window.sill_height_m, window.overhang_depth_m, window.overhang_offset_m, window.fin_depth_m, window.fin_offset_m] {
             scalar.to_bits().hash(&mut hasher);
         }
         hash_vertices(&window.vertices_m, &mut hasher);
     }
+    doors::hash_doors(model, &mut hasher);
     for shading in model.shading_surfaces() {
         shading.id.0.hash(&mut hasher);
         hash_vertices(&shading.vertices_m, &mut hasher);

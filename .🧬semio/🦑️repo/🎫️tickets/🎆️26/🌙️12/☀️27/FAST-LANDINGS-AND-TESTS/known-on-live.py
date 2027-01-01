@@ -3,7 +3,10 @@
 import glob,json,os,re,sys,time
 H=os.path.dirname(os.path.abspath(__file__))+"/🗑️generated/";S=os.path.expanduser("~/.local/share/semio/")
 row=re.compile(r"^(NEW(?! SO FAR )|ALSO ON LIVE) (.+?):(\d+):(\d+) (TS\d+) (.*)$")
-def rows(text,kind):return {(m[2],m[3],m[5],m[6][:120]) for l in text.split("\n") for m in [row.match(l)] if m and m[1]==kind}
+def words(w):
+    """✂️ The message without the path of a `typeof import(…)`: the compiler cuts that path off at another place in another copy, so the same error read as two (1 January, `🚪️entry.ts:20`, TS2339)."""
+    return re.sub(r"typeof import\(.*","typeof import(…)",w)[:120]
+def rows(text,kind):return {(m[2],m[3],m[5],words(m[6])) for l in text.split("\n") for m in [row.match(l)] if m and m[1]==kind}
 def judge(new,live,mine):return sorted(r for r in new if r[0] in mine or r not in live)
 def body(p):return open(p,encoding="utf8",errors="replace").read()
 def judged(text):
@@ -22,5 +25,6 @@ def main(s):
 def test():
     t="NEW SO FAR a/x.ts:1:2 TS1 no\nNEW a/x.ts:1:2 TS1 words\nALSO ON LIVE b/y.ts:3:4 TS2 other\nNEW b/y.ts:3:4 TS2 other";assert rows(t,"NEW")=={("a/x.ts","1","TS1","words"),("b/y.ts","3","TS2","other")} and rows(t,"ALSO ON LIVE")=={("b/y.ts","3","TS2","other")}
     assert judged("x\nVERDICT no new error: 2") and not judged("[bounded] ENDED: 3075 MB in use") and not judged("")
+    u="NEW a/x.ts:1:2 TS1 Property 'q' does not exist on type 'typeof import(\"/p/one/two...'.\nALSO ON LIVE a/x.ts:1:2 TS1 Property 'q' does not exist on type 'typeof import(\"/p/one...'.";assert rows(u,"NEW")==rows(u,"ALSO ON LIVE") and rows(u.replace("'q'","'r'",1),"NEW")!=rows(u,"ALSO ON LIVE"),"only the path may differ"
     n=rows(t,"NEW");o=rows(t,"ALSO ON LIVE");assert judge(n,o,set())==[("a/x.ts","1","TS1","words")] and len(judge(n,o,{"b/y.ts"}))==2;print("passes")
 if __name__=="__main__":sys.exit(test() if sys.argv[1:]==["--test"] else main(sys.argv[1]) if len(sys.argv)==2 else __doc__)

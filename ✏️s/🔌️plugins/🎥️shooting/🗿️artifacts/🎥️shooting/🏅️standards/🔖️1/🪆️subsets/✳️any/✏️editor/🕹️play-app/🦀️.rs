@@ -196,6 +196,10 @@ impl ArtifactEditor for ShootingPlayApp {
         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, ShootingCommand::command_id, maximum_raw_bytes, SHOOTING_BOUNDED_WORK_ITEMS, false, |_request| ShootingCommandWork::new(tool_id))
     }
 
+    fn build_original_picker_job(request: &mut Option<semio_plugin::ArtifactReservedToolJobRequest<EditorApp<Self>>>, body: &mut Option<Box<dyn semio_plugin::ArtifactReservedJob + Send>>, construction: &mut semio_framework_job::OriginalConstructionAdmission, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        semio_plugin::plugin_app_close_prelude::admit_reserved_work::<EditorApp<Self>, brep_intake::ShootingPickedBrepWork>(request, body, construction, cx)
+    }
+
     fn app_schema() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
         Some(crate::editor::shooting::config::schema::app_schema_descriptor())
     }

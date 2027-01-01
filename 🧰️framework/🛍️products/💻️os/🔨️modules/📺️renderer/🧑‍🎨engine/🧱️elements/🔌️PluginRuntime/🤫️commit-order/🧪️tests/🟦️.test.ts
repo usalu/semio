@@ -1,7 +1,8 @@
 import { expect,test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { calmByPollingV1,createCommitOrderV1 } from "../🟦️.ts";
+import { COMMIT_FOLLOW_UP_POLLS_V1,calmByPollingV1,createCommitOrderV1 } from "../🟦️.ts";
 import cases from "./cases.json" with {type:"json"};
+import interactions from "./interaction-order.json" with {type:"json"};
 
 test.each(cases)("$id", async row=>{
  let clock=0,polls=0;
@@ -44,4 +45,28 @@ test("a follow-up rechecks after it quiets and a newer commit extends the wait",
  changed=Promise.withResolvers<void>();
  await pending;
  expect(settled).toBe(true);
+});
+
+test.each(interactions)("$id", async row => {
+ let polls = 0;
+ const admitted: number[] = [];
+ const pending = Promise.withResolvers<void>();
+ const order = createCommitOrderV1({busy: () => true, polls: () => polls, changed: async () => { polls++; }, turn: async () => {}});
+ const actions = row.followUp.map(async (followUp, index) => {
+  const release = await order.hold(1, true, followUp);
+  admitted.push(polls);
+  if (index === 0) await pending.promise;
+  release();
+  release();
+ });
+ await Promise.resolve();
+ expect(admitted.length).toBeLessThan(2);
+ pending.resolve();
+ await Promise.all(actions);
+ await order.turn(1);
+ using db = new Database(":memory:");
+ const predicted = db.query(`select coalesce(sum(value * ?2) over (order by key rows between unbounded preceding and 1 preceding),0) as poll from json_each(?1) order by key`).all(JSON.stringify(row.followUp), COMMIT_FOLLOW_UP_POLLS_V1) as {poll:number}[];
+ expect(predicted.map(entry => entry.poll)).toEqual(row.admittedAtPoll);
+ expect(admitted).toEqual(row.admittedAtPoll);
+ expect(polls).toBe(row.settledAtPoll);
 });

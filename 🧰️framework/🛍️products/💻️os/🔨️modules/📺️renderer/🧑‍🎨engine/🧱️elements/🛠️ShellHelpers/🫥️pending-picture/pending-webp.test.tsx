@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { Blob, File } from "node:buffer";
 import sharp from "sharp";
 import fixture from "./🧪️tests/webp.json";
+import metadataScan from "./🧪️tests/webp-metadata-io.json";
 import { decodePendingPictureV1 } from "./🟦️.ts";
 import { showPendingImportV1, PendingPictureV1, usePendingPicturesV1 } from "./🟦️.tsx";
 
@@ -57,7 +58,7 @@ test.each([[2048,1024,1024],[1024,2048,512]])("bounds WebP %i by %i during brows
  const bitmap={width:expectedWidth,height:Math.round(expectedWidth*height/width),close:vi.fn()},oriented={close:vi.fn()},canvas=vi.fn(function(this:any,w:number,h:number){this.width=w;this.height=h;this.getContext=()=>({save:vi.fn(),restore:vi.fn(),transform:vi.fn(),drawImage:vi.fn()});this.transferToImageBitmap=()=>oriented;});
  vi.stubGlobal("Blob",Blob);vi.stubGlobal("createImageBitmap",vi.fn(async()=>bitmap));vi.stubGlobal("OffscreenCanvas",canvas);
  const result=await decodePendingPictureV1(new File([source],"large.webp",{type:"image/webp"}),()=>true);
- expect(createImageBitmap).toHaveBeenCalledWith(expect.anything(),{resizeWidth:expectedWidth,resizeQuality:"medium",imageOrientation:"none"});expect(canvas).toHaveBeenCalledWith(bitmap.height,bitmap.width);expect(Math.max(bitmap.width,bitmap.height)).toBeLessThanOrEqual(1024);expect([result?.width,result?.height]).toEqual([height,width]);expect(bitmap.close).toHaveBeenCalledOnce();result!.image.close();expect(oriented.close).toHaveBeenCalledOnce();
+ expect(createImageBitmap).toHaveBeenCalledWith(expect.anything(),{resizeWidth:expectedWidth,resizeHeight:bitmap.height,resizeQuality:"medium",imageOrientation:"none"});expect(canvas).toHaveBeenCalledWith(bitmap.height,bitmap.width);expect(Math.max(bitmap.width,bitmap.height)).toBeLessThanOrEqual(1024);expect([result?.width,result?.height]).toEqual([height,width]);expect(bitmap.close).toHaveBeenCalledOnce();result!.image.close();expect(oriented.close).toHaveBeenCalledOnce();
 });
 
 test("rejects an oversized decoded WebP bitmap before allocating its orientation canvas",async()=>{
@@ -72,3 +73,73 @@ test("mounts the upright WebP thumbnail in the exact document window",async()=>{
  const view=render(React.createElement(Probe));let entry!:ReturnType<typeof showPendingImportV1>;act(()=>{entry=showPendingImportV1({shell,owner,name:"photo.webp",file:new File([source],"photo.webp",{type:"image/webp"}) as unknown as globalThis.File,current:()=>true,cancel:()=>{}})});
  await vi.waitFor(()=>expect(view.getByTestId("preview").textContent).toBe("3x7"));act(()=>entry.drop());expect(port.closes.every(close=>close.mock.calls.length===1)).toBe(true);cleanup();
 });
+
+
+async function metadataWithJunk(chunks: number) {
+  const raw = Buffer.from(await make(metadataScan.orientation));
+  let exif = 12;
+  while (exif + 8 <= raw.length && raw.toString("ascii", exif, exif + 4) !== "EXIF") {
+    const length = raw.readUInt32LE(exif + 4);
+    exif += 8 + length + (length & 1);
+  }
+  expect(raw.toString("ascii", exif, exif + 4)).toBe("EXIF");
+  const padding = Buffer.alloc(chunks * 8);
+  for (let at = 0; at < padding.length; at += 8) padding.write("JUNK", at, "ascii");
+  const combined = Buffer.concat([raw.subarray(0, exif), padding, raw.subarray(exif)]);
+  combined.writeUInt32LE(combined.length - 8, 4);
+  return new File([new Uint8Array(combined)], "metadata.webp", { type: "image/webp" });
+}
+
+test("batches WebP chunk reads and keeps the independently decoded orientation", async () => {
+  const file = await metadataWithJunk(metadataScan.shortRunChunks);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const expected = await sharp(bytes).autoOrient().metadata();
+  const slices = Blob.prototype.slice.bind(file);
+  const reads: [number, number][] = [];
+  vi.spyOn(file, "slice").mockImplementation((start, end, type) => {
+    const chunk = slices(start, end, type);
+    const buffer = chunk.arrayBuffer.bind(chunk);
+    chunk.arrayBuffer = () => { reads.push([start ?? 0, end ?? file.size]); return buffer(); };
+    return chunk;
+  });
+  install();
+  const preview = await decodePendingPictureV1(file, () => true);
+  expect([preview?.width, preview?.height]).toEqual([expected.autoOrient.width, expected.autoOrient.height]);
+  expect(reads[0]).toEqual([0, metadataScan.prefixBytes]);
+  expect(reads.length).toBeLessThan(12);
+  for (const [start, end] of reads) expect((end ?? file.size) - (start ?? 0)).toBeLessThanOrEqual(metadataScan.pageBytes);
+  preview?.image.close();
+});
+
+test("retires the WebP metadata scan after its in-flight read", async () => {
+  const file = await metadataWithJunk(metadataScan.shortRunChunks);
+  const read = Blob.prototype.slice.bind(file);
+  let current = true, reads = 0;
+  const slice = vi.spyOn(file, "slice").mockImplementation((start, end, type) => {
+    const chunk = read(start, end, type);
+    if (++reads === 2) {
+      const buffer = chunk.arrayBuffer.bind(chunk);
+      chunk.arrayBuffer = async () => {
+        const bytes = await buffer();
+        current = false;
+        return bytes;
+      };
+    }
+    return chunk;
+  });
+  const decode = vi.fn();
+  vi.stubGlobal("createImageBitmap", decode);
+  expect(await decodePendingPictureV1(file, () => current)).toBeUndefined();
+  expect(slice).toHaveBeenCalledTimes(2);
+  expect(decode).not.toHaveBeenCalled();
+});
+
+test("declines the optional WebP preview at the scan budget", async () => {
+  const file = await metadataWithJunk(metadataScan.oversizedRunChunks);
+  const slice = vi.spyOn(file, "slice");
+  const decode = vi.fn(async () => ({ width: metadataScan.ordinaryWidth, height: metadataScan.ordinaryHeight, close() {} }));
+  vi.stubGlobal("createImageBitmap", decode);
+  expect(await decodePendingPictureV1(file, () => true)).toBeUndefined();
+  expect(slice).toHaveBeenCalledTimes(metadataScan.allowedReads + 1);
+  expect(decode).not.toHaveBeenCalled();
+}, 20000);

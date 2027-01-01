@@ -59,11 +59,11 @@ type VisualBarrier = ReturnType<typeof createComponentVisualBarrierV1<MeshVisual
 type VisualOwner = { barrier: VisualBarrier | null; refresh: () => void; current: ReadonlyMap<string, MeshVisuals> | null; retry: Map<string, MeshVisuals> };
 const visualOwners = new WeakMap<ReadonlyMap<string, MeshVisuals>, VisualOwner>();
 
-/** 🔁️ Retries cancelled appearances only while the same surface still owns the visual map. */
-export function retryWorldCancelledTextures(visuals: ReadonlyMap<string, MeshVisuals>): void {
+/** 🔁️ Retries cancelled or failed texture appearances while the same surface owns the visual map. */
+export function retryWorldTextures(visuals: ReadonlyMap<string, MeshVisuals>): void {
   const owner = visualOwners.get(visuals);
   if (!owner || owner.current !== visuals) return;
-  for (const [id, visual] of visuals) if (visual.appearance?.fault === "cancelled") owner.retry.set(id, visual);
+  for (const [id, visual] of visuals) if (visual.appearance?.fault === "cancelled" || visual.appearance?.textureFault) owner.retry.set(id, visual);
   if (owner.retry.size) owner.refresh();
 }
 function releaseVisualBarrier(owner: VisualOwner, barrier: VisualBarrier): void {
@@ -72,6 +72,15 @@ function releaseVisualBarrier(owner: VisualOwner, barrier: VisualBarrier): void 
   for (const visual of barrier.take().values()) disposeMeshVisuals(visual);
   owner.refresh();
 }
+/** 🤝️ Holds component visuals until their replacements can be published together. */
+export function holdWorldComponentVisualsV1(visuals: ReadonlyMap<string, MeshVisuals>, ids: readonly string[]): (() => void) | undefined {
+  const owner = visualOwners.get(visuals);
+  if (!owner || owner.current !== visuals || owner.barrier || ids.some(id => !visuals.has(id))) return undefined;
+  const barrier = createComponentVisualBarrierV1(new Map(ids.map(id => [id, visuals.get(id)!])));
+  owner.barrier = barrier;
+  return () => releaseVisualBarrier(owner, barrier);
+}
+
 export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:number, imageTextures?:WorldImageTextures):Map<string,MeshVisuals>{
   const meshVisualsRef = useRef(new Map<string, MeshVisuals>());
   const retiredMeshVisualsRef = useRef<MeshVisuals[]>([]);
@@ -101,6 +110,7 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:
         if (existing.record === mesh && (existing.images ?? "") === signature) {
           const stale = barrier.discard(mesh.id); if (stale) retiredMeshVisualsRef.current.push(stale);
         } else if (!candidate || candidate.record !== mesh || (candidate.images ?? "") !== signature) {
+          const stale = barrier.discard(mesh.id); if (stale) retiredMeshVisualsRef.current.push(stale);
           if (built > 0 && performance.now() >= deadline) waiting += 1;
           else {
             let prepared: MeshVisuals;
@@ -125,7 +135,7 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:
       }
       if (existing) retiredMeshVisualsRef.current.push(existing);
       visualOwner.current.retry.delete(mesh.id);
-      try{next.set(mesh.id, buildMeshVisuals(mesh, images, existing, imageTextures));}catch(error){next.set(mesh.id,emptyMeshVisuals(mesh,error instanceof Error?error.message:String(error)));}
+      try{next.set(mesh.id, buildMeshVisuals(mesh, images, existing, imageTextures, retry));}catch(error){next.set(mesh.id,emptyMeshVisuals(mesh,error instanceof Error?error.message:String(error)));}
       const visual = next.get(mesh.id); if (visual) visualRevisions.set(visual, revision);
       built += 1;
     }
@@ -643,10 +653,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
           const members = entries.filter(entry => entry !== null);
           let releaseVisuals: (() => void) | undefined;
           if (owner) {
-            const originals = new Map(members.map(member => [member.meshId, meshVisuals.get(member.meshId)!]));
-            const barrier = createComponentVisualBarrierV1(originals);
-            owner.barrier = barrier;
-            releaseVisuals = () => releaseVisualBarrier(owner, barrier);
+            releaseVisuals = holdWorldComponentVisualsV1(meshVisuals, members.map(member => member.meshId));
           }
           const selectionSignature = (value: WorldSelectionRecord) => JSON.stringify([value.componentTransform, value.componentTransforms, value.ids, value.componentSelectionIds, value.gumballSelectionIds, value.selectionMode, value.transformMode, value.gumballTarget, value.gumballFrame]);
           let observed = { selection, instances, meshVisuals };

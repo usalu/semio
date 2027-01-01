@@ -28,7 +28,10 @@ try {
     path.endsWith("🌐️browser-store/🟦️.ts") || path.endsWith("📚️DocumentLibrary/🟦️.tsx"))
     .map(path => join(dirname(path), "📄️files", "🟦️.ts").replaceAll("\\", "/"));
   assert.equal(files.length, 2);
-  const proven = [localization, recoveryLabels, ...files];
+  const library = DRAW_VITE_WITNESS_INPUTS.find(path => path.endsWith("📚️DocumentLibrary/🟦️.tsx"));
+  assert(library);
+  const saveState = join(dirname(library), "💾️save-state", "🟦️.tsx").replaceAll("\\", "/");
+  const proven = [localization, recoveryLabels, saveState, ...files];
   const allowed = new Set([...names, ...proven.map(path => join(workspace, path))].map(path => resolve(path)));
   const entry = join(root, "entry.ts");
   const entryText = Object.keys(aliases).map((alias, index) => `import * as input${index} from ${JSON.stringify(alias)};`);
@@ -60,8 +63,8 @@ try {
   assert(DRAW_VITE_WITNESS_INPUTS.every(path => manifest.inputs.some(row => row.path === path)));
   const scripts = await Promise.all(manifest.outputs.filter(row => row.path.endsWith(".js"))
     .map(row => readFile(join(root, "out", row.path), "utf8")));
-  for (const label of ["System clipboard", "Systemzwischenablage"]) assert(scripts.some(script => script.includes(label)));
-  console.log("Vite recorded the exact Draw clipboard and recovery translations and both library file adapters.");
+  for (const label of ["System clipboard", "Systemzwischenablage", "Saving drawing as a file…", "Zeichnung wird als Datei gespeichert …"]) assert(scripts.some(script => script.includes(label)));
+  console.log("Vite recorded the exact Draw clipboard and recovery translations, the save state, and both library file adapters.");
 } finally {
   await rm(root, { recursive: true, force: true });
 }

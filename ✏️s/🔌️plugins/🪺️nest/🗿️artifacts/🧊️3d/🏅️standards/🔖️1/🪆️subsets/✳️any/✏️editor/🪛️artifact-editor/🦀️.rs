@@ -73,7 +73,7 @@ pub fn marks<'a>(config: &Nest3dConfig, transient: &Nest3dTransient, selection: 
         section: ["x", "y", "z"].iter().position(|axis| *axis == config.section_axis).map(|axis| (axis, config.section_fraction)),
         ..Default::default()
     };
-    if let Some((run, placements)) = run.and_then(|run| run.placement_preview().map(|placements| (run, placements))) {
+    if let Some((run, placements)) = run.and_then(|run| run.display_preview().map(|placements| (run, placements))) {
         let best = run.live.is_empty() || run.live == run.best;
         marks.preview = placements;
         for drag in &run.waiting_drag {
@@ -107,7 +107,7 @@ pub fn render_body(body_key: &str, document: &Nest3dSnapshot, config: &Nest3dCon
 fn render_body_with_hover(body_key: &str, document: &Nest3dSnapshot, config: &Nest3dConfig, transient: &Nest3dTransient, selection: &[String], peer_held: &[String], run: Option<tools::nest::Nest3dRunView>, view: &semio_plugin::ViewModel, hover: windows::layout::PointerHover<'_>, children: Option<&crate::scene::ViewerChildMeshes>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let locale = view.locale;
     let config = &armed(config, view.active_tool_id.as_deref());
-    let displayed = run.as_ref().and_then(tools::nest::Nest3dRunView::placement_preview).unwrap_or(&document.placements);
+    let displayed = run.as_ref().and_then(tools::nest::Nest3dRunView::display_preview).unwrap_or(&document.placements);
     let built = match body_key {
         windows::layout::BODY => {
             let marks = marks(config, transient, selection, peer_held, run.as_ref());
@@ -156,6 +156,10 @@ impl ArtifactEditor for Nest3dEditor {
     const DIALECT: semio_framework_artifact_reference::Dialect = NEST_3D_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = NEST3D_DOCUMENT_SCHEMA;
 
+    fn genesis_child_pack(snapshot: &Self::Snapshot, slot: &str, child_id: &str) -> Result<Option<Vec<u8>>, semio_framework_value::ValueError> {
+        crate::examples::linked_mesh::genesis_child_pack(snapshot, slot, child_id)
+    }
+
     fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
         semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| Fault::from(format!("nest 3d child projection failed: {error}")))
     }
@@ -193,6 +197,10 @@ impl ArtifactEditor for Nest3dEditor {
                 ("nest3d.id.taken", "This id is already in use.", "Diese Id ist bereits vergeben."),
                 ("nest3d.value.invalid", "This value is not valid.", "Dieser Wert ist ungültig."),
                 ("nest3d.document.invalid", "The document does not allow this change.", "Das Dokument lässt diese Änderung nicht zu."),
+                ("nest3d.rule.stale", "The search setting changed while you were editing.", "Die Sucheinstellung wurde während der Bearbeitung geändert."),
+                ("nest3d.quantity.stale", "The quantity changed while you were editing.", "Die Anzahl wurde während der Bearbeitung geändert."),
+                ("nest3d.dimension.stale", "The target dimension changed while you were editing.", "Das Behältermaß wurde während der Bearbeitung geändert."),
+                ("nest3d.pin.preview-stale", "The solver preview changed. Try pinning again.", "Die Solver-Vorschau hat sich geändert. Bitte erneut fixieren."),
                 ("nest3d.fill.refused", "The remaining copies could not be placed.", "Die übrigen Stücke konnten nicht platziert werden."),
                 ("nest3d.import.refused", "The file could not be imported.", "Die Datei konnte nicht importiert werden."),
                 ("nest3d.export.refused", "This export format is not available.", "Dieses Exportformat ist nicht verfügbar."),
@@ -209,7 +217,7 @@ impl ArtifactEditor for Nest3dEditor {
     }
 
     fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
-        semio_plugin::cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()
+        semio_s_artifact_nest_3d_run::document_store::source_demands()
     }
 
     fn build_document_store_owners(
@@ -218,10 +226,7 @@ impl ArtifactEditor for Nest3dEditor {
         (store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, semio_plugin::__value::retained_clone::RetainedCloneProgress),
         store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>,
     >> {
-        Some(semio_plugin::cold_replay_document_store_owners::<Self::Snapshot, Self::Mutation>(grant).map(|(mut owners, progress)| {
-            owners.operation_wire = store::os_store::original_edit::with_original_edit_message(owners.operation_wire.with_original_target(|operation| Some(operation)).with_original_receiving());
-            (owners, progress)
-        }))
+        semio_s_artifact_nest_3d_run::document_store::owners(grant)
     }
 
     fn build_presence_local_root_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Presence>>> {
@@ -233,7 +238,7 @@ impl ArtifactEditor for Nest3dEditor {
     }
 
     fn build_document_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ArtifactStore<Self::Snapshot, Self::Mutation>>>> {
-        Some(semio_plugin::bounded_document_store_disposer::<Self::Snapshot, Self::Mutation>())
+        semio_s_artifact_nest_3d_run::document_store::disposer()
     }
 
     fn build_config_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ConfigStore<Self::Config, Self::ConfigMutation>>>> {
@@ -334,12 +339,12 @@ impl ArtifactEditor for Nest3dEditor {
             "add-container" => C::AddContainer { id: arg_string(args, "id"), label: arg_optional(args, "label"), width: arg_f64(args, "width", 1200.0), depth: arg_f64(args, "depth", 800.0), height: arg_f64(args, "height", 1500.0), quantity: arg_u64(args, "quantity", 1), cost: arg_f64(args, "cost", 0.0) },
             "delete-part" => C::DeletePart { id: arg_string(args, "id") },
             "delete-container" => C::DeleteContainer { id: arg_string(args, "id") },
-            "change-part" => C::ChangePart { id: arg_string(args, "id"), field: arg_string(args, "field"), value: arg_string(args, "value") },
-            "change-container" => C::ChangeContainer { id: arg_string(args, "id"), field: arg_string(args, "field"), value: arg_string(args, "value") },
+            "change-part" => C::ChangePart { id: arg_string(args, "id"), field: arg_string(args, "field"), value: arg_string(args, "value"), expected_value: arg(args, "expectedValue").map(|_| arg_string(args, "expectedValue")) },
+            "change-container" => C::ChangeContainer { id: arg_string(args, "id"), field: arg_string(args, "field"), value: arg_string(args, "value"), expected_value: arg(args, "expectedValue").map(|_| arg_string(args, "expectedValue")), expected_shape: arg(args, "expectedShape").map(|_| arg_string(args, "expectedShape")) },
             "add-obstacle" => C::AddObstacle { id: arg_string(args, "id"), value: arg_string(args, "value") },
             "change-obstacle" => C::ChangeObstacle { id: arg_string(args, "id"), obstacle: arg_string(args, "obstacle"), field: arg_string(args, "field"), value: arg_string(args, "value") },
             "delete-obstacle" => C::DeleteObstacle { id: arg_string(args, "id"), value: arg_string(args, "value") },
-            "change-rules" => C::ChangeRules { field: arg_string(args, "field"), value: arg_string(args, "value") },
+            "change-rules" => C::ChangeRules { field: arg_string(args, "field"), value: arg_string(args, "value"), expected_value: arg(args, "expectedValue").map(|_| arg_string(args, "expectedValue")) },
             "place-waiting" => C::PlaceWaiting { key: arg_string(args, "key"), value: arg_string(args, "value") },
             "move-placements" => C::MovePlacements { keys: arg_list(args, "keys"), dx: arg_f64(args, "dx", 0.0), dy: arg_f64(args, "dy", 0.0), dz: arg_f64(args, "dz", 0.0) },
             "translateSelection" => C::TranslateSelection { ids: arg_list(args, "ids"), dx: arg_f64(args, "dx", 0.0), dy: arg_f64(args, "dy", 0.0), dz: arg_f64(args, "dz", 0.0), phase: arg_optional(args, "phase"), reason: arg_optional(args, "reason") },
@@ -514,5 +519,34 @@ impl ArtifactEditor for Nest3dEditor {
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let peer_held: Vec<String> = peers.iter().flat_map(|(_, presence)| presence.held.clone()).collect();
         rendered(body_key, doc, cfg, transient.snapshot, Some(interaction), &peer_held, view_state).map(Some).map_err(Into::into)
+    }
+}
+
+
+#[cfg(test)]
+mod live_notice_tests {
+    use super::*;
+
+    #[test]
+    fn search_budget_action_keeps_an_empty_edit_start_witness() {
+        let mut args = Some(DslValue::Object(vec![("field".into(), DslValue::String("workLimit".into())), ("value".into(), DslValue::String("100".into())), ("expectedValue".into(), DslValue::String(String::new()))]));
+        let command = Nest3dEditor::command_from_action("change-rules", &mut args, &mut None).unwrap();
+        let Nest3dEditorCommand::ChangeRules { field, value, expected_value } = command else { panic!("rule command") };
+        assert_eq!((field.as_str(), value.as_str(), expected_value.as_deref()), ("workLimit", "100", Some("")));
+    }
+
+    #[test]
+    fn live_stock_and_preview_refusals_have_localized_notices() {
+        let rows = [
+            ("nest3d.rule.stale", "The search setting changed while you were editing.", "Die Sucheinstellung wurde während der Bearbeitung geändert."),
+            ("nest3d.quantity.stale", "The quantity changed while you were editing.", "Die Anzahl wurde während der Bearbeitung geändert."),
+            ("nest3d.dimension.stale", "The target dimension changed while you were editing.", "Das Behältermaß wurde während der Bearbeitung geändert."),
+            ("nest3d.pin.preview-stale", "The solver preview changed. Try pinning again.", "Die Solver-Vorschau hat sich geändert. Bitte erneut fixieren."),
+        ];
+        for (code, en, de) in rows {
+            let notice = Nest3dEditor::fault_notices().iter().find(|(key, _)| *key == code).expect("declared notice");
+            assert_eq!(notice.1.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En), en);
+            assert_eq!(notice.1.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De), de);
+        }
     }
 }

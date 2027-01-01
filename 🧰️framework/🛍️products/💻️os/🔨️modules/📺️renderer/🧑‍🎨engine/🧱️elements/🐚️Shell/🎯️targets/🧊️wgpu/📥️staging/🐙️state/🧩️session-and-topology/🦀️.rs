@@ -263,6 +263,10 @@ impl ShellState {
                 sync_card_anchor: None,
                 document_host,
                 sync_channel: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_range_membership: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_range_transfer: None,
                 next_sync_binding_generation: 1,
                 sync_terminal_fault: None,
                 sync_status: None,
@@ -300,6 +304,7 @@ impl ShellState {
                 window_measures_documents: HashMap::new(),
                 app_labels_overlay: Default::default(),
                 tool_generations: Default::default(),
+                interaction_selections: Default::default(),
             },
             opening: OpeningState {
                 uri_history: vec!["/".into()],
@@ -314,6 +319,8 @@ impl ShellState {
                 pending_pick_selections: Vec::new(),
                 #[cfg(not(target_arch = "wasm32"))]
                 pending_guarded_file_opens: Vec::new(),
+                #[cfg(not(target_arch = "wasm32"))]
+                native_catalog_reads: Vec::new(),
                 #[cfg(not(target_arch = "wasm32"))]
                 pending_guarded_drops: Vec::new(),
                 pick_schedule: Default::default(),
@@ -451,7 +458,6 @@ impl ShellState {
                 pending_app_find_focus: None,
                 pending_row_menu: None,
                 context_menu_unpointed: false,
-                interaction_selection: HashMap::new(),
                 open_selects: HashMap::new(),
                 context_menu: None,
                 suggestion_search: None,

@@ -51,9 +51,11 @@ pub use controlled_and_borrowed_bridge::*;
 
 #[path = "../📥️decode/🫳️borrowed/🦀️.rs"]
 mod borrowed_read_source;
-pub use borrowed_read_source::{JsonReadSource,JsonBorrowedParseCursor,JsonBorrowedDslCursor,JsonParsedValue,JsonReadLimits,JsonSourceCursor,JsonStringTokenCursor,JsonStringTokenStep};
+pub use borrowed_read_source::{JsonBorrowedParseCursor,JsonBorrowedDslCursor,JsonParsedValue,JsonReadLimits,JsonSourceCursor,JsonStringTokenCursor,JsonStringTokenStep};
 #[path="../📥️decode/🧵️operation/🦀️.rs"]
 mod original_read_operation;
 pub use original_read_operation::{JsonReadOperation,JsonReadPolicy};
+
+pub use semio_framework_pack_json_paid_source::{JsonPaidReadWindow, JsonReadSource};
 
 use semio_framework_value::{RetirementDemand,retained_clone::{RetainedCloneGrant,RetainedCloneProgress}};

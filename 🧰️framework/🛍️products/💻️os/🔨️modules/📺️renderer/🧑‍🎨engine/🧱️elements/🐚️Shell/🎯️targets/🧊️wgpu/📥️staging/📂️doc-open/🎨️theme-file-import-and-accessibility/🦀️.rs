@@ -4,6 +4,11 @@
 
 use super::*;
 #[cfg(not(target_arch = "wasm32"))]
+#[path = "📦️native-catalog.rs"]
+mod native_catalog;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native_catalog::NativeCatalogTransfer;
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "💾️save.rs"]
 mod native_media_save;
 #[cfg(not(target_arch = "wasm32"))]
@@ -91,7 +96,7 @@ pub struct ImportTransfer {
     pub pick_sequence: Option<String>,
     pub cancel_requested: bool,
     #[cfg(not(target_arch = "wasm32"))]
-    pub native_catalog: Option<semio_renderer_wgpu_shell_surfaces::NativePickedCatalog>,
+    pub native_catalog: Option<NativeCatalogTransfer>,
 }
 
 impl ImportTransfer {
@@ -105,7 +110,7 @@ impl ImportTransfer {
 impl OpeningState {
     /// 📥️ Starts a picked-file import as an [`ImportTransfer`] the drain steps; an empty pick starts nothing. `true` when one
     /// started or a refusal was told to the person.
-    pub fn begin_import_transfer(&mut self, picked: PickedImport, chrome: &mut ChromeState, locale: Locale) -> bool {
+    pub fn begin_import_transfer(&mut self, picked: PickedImport, reserved_task: Option<u64>, chrome: &mut ChromeState, locale: Locale) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
         let native_catalog = picked.native_catalog;
         let PickedImport { owner, controller_id, import_action, opened, args, multiple, refusal, .. } = picked;
@@ -118,10 +123,10 @@ impl OpeningState {
         let file = opened.iter().map(|file| file.name.as_str()).collect::<Vec<_>>().join(", ");
         let chunks: VecDeque<ActionDescriptor> = file_open_import_actions(&controller_id, &import_action, opened, multiple, args.as_ref()).into();
         debug_log(&format!("[TRACE] wgpu-shell import {import_action} file={file} chunks={}", chunks.len()));
-        let queued = self.queue_transfer(TransferLane::DocumentImport, file, first_file, controller_id, chunks, owner);
+        let queued = self.queue_transfer(TransferLane::DocumentImport, file, first_file, controller_id, chunks, owner, reserved_task);
         #[cfg(not(target_arch = "wasm32"))]
         if queued {
-            if let Some(transfer) = self.import_transfers.back_mut() { transfer.native_catalog = native_catalog; }
+            if let Some(transfer) = self.import_transfers.back_mut() { transfer.native_catalog = native_catalog.map(NativeCatalogTransfer::new); }
         }
         queued
     }
@@ -132,14 +137,20 @@ impl OpeningState {
     /// `importAbort`, so its open import transaction (design §15) leaves zero trace. An empty answer starts nothing.
     pub fn begin_media_frames_transfer(&mut self, controller_id: String, frames: Vec<ActionDescriptor>, owner: (String, u32)) -> bool {
         let Some(file) = frames.first().map(|frame| frame.args.as_ref().and_then(|args| args.get("name")).and_then(semio_framework::DslValue::as_str).unwrap_or("video").to_string()) else { return false };
-        self.queue_transfer(TransferLane::VideoFrames, file.clone(), file, controller_id, frames.into(), owner)
+        self.queue_transfer(TransferLane::VideoFrames, file.clone(), file, controller_id, frames.into(), owner, None)
     }
 
-    fn queue_transfer(&mut self, lane: TransferLane, file: String, first_file: String, controller_id: String, mut chunks: VecDeque<ActionDescriptor>, owner: (String, u32)) -> bool {
+    fn queue_transfer(&mut self, lane: TransferLane, file: String, first_file: String, controller_id: String, mut chunks: VecDeque<ActionDescriptor>, owner: (String, u32), reserved_task: Option<u64>) -> bool {
         let pick_sequence = self.pick_schedule.has_owner(&owner).then(|| chunks.front().and_then(|action| action.args.as_ref()).and_then(|args| args.get(semio_framework::kernel::IMPORT_ARGUMENT_PICK_SEQUENCE)).and_then(semio_framework::DslValue::as_str).map(str::to_string)).flatten();
-        let id = self.import_transfer_next;
-        let Some(next) = id.checked_add(1) else { return false };
-        self.import_transfer_next = next;
+        let id = if let Some(id) = reserved_task {
+            if id == 0 || id >= self.import_transfer_next || self.import_transfers.iter().any(|transfer| transfer.id == id) { return false; }
+            id
+        } else {
+            let id = self.import_transfer_next;
+            let Some(next) = id.checked_add(1) else { return false };
+            self.import_transfer_next = next;
+            id
+        };
         if lane == TransferLane::DocumentImport {
             let Some(issuer) = next_import_staging_issuer() else { return false };
             let mut ordinal = 0usize;
@@ -166,13 +177,38 @@ impl OpeningState {
         let mut children = vec![settings_text_row(shell_chrome_string("taskManager.runningTasks", is_de))];
         let idle = self.import_transfers.is_empty() && self.natural_actions.is_empty() && self.pending_natural_actions.is_empty();
         #[cfg(not(target_arch = "wasm32"))]
-        let idle = idle && self.native_media_save.is_none() && self.active_original_media().is_none();
+        let idle = idle && self.native_media_save.is_none() && self.active_original_media().is_none() && self.native_catalog_reads.is_empty();
         if idle && self.runtime_tasks.is_empty() {
             children.push(settings_text_row(shell_chrome_string("taskManager.tasks.empty", is_de)));
         }
         let now_ms = chrome_now_ms() as u64;
         for task in &self.runtime_tasks {
             children.extend(self.runtime_task_nodes(task, now_ms, is_de));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        for task in &self.native_catalog_reads {
+            let kind = TransferLane::DocumentImport.label(is_de);
+            let name = format!("documentTransfer:{}", task.id);
+            let (completed, total) = task.progress();
+            let state = if task.is_cancelled() { pick("Cancelling", "Wird abgebrochen") } else { pick("Reading catalog", "Katalog wird gelesen") };
+            children.push(settings_text_row(&format!("{kind} · {} · {state}", task.owner.0)));
+            children.push(UiNode::Progress(semio_ui_declaration::ui::UiProgressNode {
+                id: format!("os.task-manager.progress.{name}"),
+                completed: f64::from(completed),
+                total: total.map(f64::from),
+                value_text: Label::data(total.map_or_else(|| kind.to_owned(), |total|
+                    format!("{kind} {}%", u64::from(completed) * 100 / u64::from(total)))),
+                presence: UiPresence::default(),
+                menu: None,
+            }));
+            if !task.is_cancelled() {
+                children.push(UiNode::Button(UiButtonNode {
+                    id: Some(format!("os.task-manager.cancel.{name}")), icon_id: IconName::Square,
+                    label: Label::data(shell_chrome_string("taskManager.transfer.cancelImport", is_de)),
+                    action: ActionDescriptor { controller_id: "framework".into(), action: IMPORT_TRANSFER_CANCEL_ACTION.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "transfer": task.id }) },
+                    style: None, presence: UiPresence::default(), menu: None,
+                }));
+            }
         }
         for transfer in &self.import_transfers {
             let task = format!("documentTransfer:{}", transfer.id);

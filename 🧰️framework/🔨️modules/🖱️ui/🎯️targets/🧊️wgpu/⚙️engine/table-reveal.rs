@@ -48,18 +48,23 @@ impl Ui {
         let (rows, pitch) = section.window.as_ref().map_or((section.items.len() as u32, metrics.row_height), |w| (w.total, tree_window_row_extent_px(w.row_extent)));
         let (x, y) = node.content_scroll_offset();
         let (horizontal, vertical) = node.content_scroll_axes();
-        let fixed_rows = props.frozen_rows.unwrap_or(0);
+        let pinned_rows = tree.pinned_table_row_count(id) as u32;
         let fixed = props.frozen_columns.unwrap_or(0);
         let local = props.columns.len() as u32;
         let (offset, total) = props.column_window.as_ref().map_or((fixed, local), |w| (w.offset, w.total));
         let axis = TableBandAxis::new(fixed, offset, props.columns.len(), total)?;
         if target.column >= total || frame.w <= 0. || !frame.w.is_finite() { return None; }
-        let visible = ((frame.w / TABLE_COLUMN_WIDTH_PX).floor() as u32).max(1);
+        let gutter = if props.row_headers.unwrap_or(false) { ui_contract::TABLE_ROW_HEADER_WIDTH_PX } else { 0.0 };
+        let width = (frame.w - gutter).max(0.0);
+        let pinned = ui_contract::table_pinned_columns(frame.w, gutter, fixed);
+        let scrolling_width = width - pinned as f32 * TABLE_COLUMN_WIDTH_PX;
+        let scrolling_columns = ((scrolling_width / TABLE_COLUMN_WIDTH_PX).ceil() as u32).max(1);
+        let visible = fixed.saturating_add(scrolling_columns);
         let columns = props.column_window.as_ref().and_then(|_| viewport::column_slice(target.column, total, fixed, visible, offset, local - fixed));
-        let top = viewport::reveal(target.row, rows, pitch, frame.h - metrics.header_height, fixed_rows, if reversed { -y } else { y })?;
-        let max_x = (local as f32 * TABLE_COLUMN_WIDTH_PX - frame.w).max(0.);
+        let top = viewport::reveal(target.row, rows, pitch, frame.h - metrics.header_height, pinned_rows, if reversed { -y } else { y })?;
+        let max_x = (local as f32 * TABLE_COLUMN_WIDTH_PX - width).max(0.);
         let left = match axis.logical_to_materialized(target.column) {
-            Some(column) => viewport::reveal(column, local, TABLE_COLUMN_WIDTH_PX, frame.w, fixed, if rtl { max_x - x } else { x })?,
+            Some(column) => viewport::reveal(column, local, TABLE_COLUMN_WIDTH_PX, width, pinned, if rtl { max_x - x } else { x })?,
             None if columns.is_some() => 0.,
             None => return None,
         };

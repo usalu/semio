@@ -113,6 +113,7 @@ export interface DrawingLayerPatch {
   compositing?: {value:DrawingWords<DrawingCompositing>|null};
   textPath?: {value?:DrawingWords<DrawingTextPath>};
   booleanOperation?: string;
+  booleanOperands?: string[];
   traceParams?: DrawingTraceParams;
   layer?: DrawingLayerNode;
   pathSegments?: PathGeometrySegment[];
@@ -273,6 +274,7 @@ export function parseDrawingLayerPatch(value: unknown, at = "$"): DrawingLayerPa
     compositing: row.compositing == null ? undefined : {value: drawingDrawingDiffGuardObject(row.compositing,at+".compositing").value == null ? null : admitDrawingWords(drawingDrawingDiffGuardObject(row.compositing,at+".compositing").value,parseDrawingCompositing)},
     textPath: row.textPath == null ? undefined : {value: drawingDrawingDiffGuardObject(row.textPath,at+".textPath").value == null ? undefined : admitDrawingWords(drawingDrawingDiffGuardObject(row.textPath,at+".textPath").value,parseDrawingTextPath)},
     booleanOperation: text("booleanOperation"),
+    booleanOperands: row.booleanOperands == null ? undefined : drawingDrawingDiffGuardArray(row.booleanOperands, `${at}.booleanOperands`).map((value,index)=>drawingDrawingDiffGuardString(value,`${at}.booleanOperands[${index}]`)),
     traceParams: row["traceParams"] == null ? undefined : parseDrawingTraceParams(row["traceParams"], at+".traceParams"),
     layer: row["layer"] == null ? undefined : parseDrawingLayerNode(row["layer"], at+".layer"),
     shapeCoordinates:row.shapeCoordinates==null?undefined:drawingDrawingDiffGuardArray(row.shapeCoordinates,`${at}.shapeCoordinates`).map((coordinate,index)=>{

@@ -125,7 +125,7 @@ export function iconPdfPage(svgMarkup: string): IconPdfPage {
 }
 
 /** 📚️ One PDF document of `pages`, in order. */
-export function writeIconPdf(pages: readonly IconPdfPage[]): Uint8Array {
+function* iconPdfParts(pages: readonly IconPdfPage[]): Generator<void, Uint8Array> {
   if (pages.length === 0) throw new Error("A PDF needs at least one page");
   const objects: string[] = ["<< /Type /Catalog /Pages 2 0 R >>", ""];
   const kids: number[] = [];
@@ -138,23 +138,48 @@ export function writeIconPdf(pages: readonly IconPdfPage[]): Uint8Array {
     objects[resources - 1] = `<< /ProcSet [/PDF] /ExtGState << ${states} >> /XObject << ${forms.map((id, index) => `/X${index} ${id} 0 R`).join(" ")} >> >>`;
     const content = objects.push(stream("", page.content));
     kids.push(objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${number(page.width)} ${number(page.height)}] /Resources ${resources} 0 R /Contents ${content} 0 R >>`));
+    yield;
   }
   objects[1] = `<< /Type /Pages /Count ${kids.length} /Kids [${kids.map((id) => `${id} 0 R`).join(" ")}] >>`;
   const parts: Uint8Array[] = [encoder.encode("%PDF-1.7\n%âãÏÓ\n")];
   let length = parts[0]!.length;
-  const offsets = objects.map((body, index) => {
-    const offset = length;
+  const offsets: number[] = [];
+  for (const [index, body] of objects.entries()) {
+    offsets.push(length);
     const part = encoder.encode(`${index + 1} 0 obj\n${body}\nendobj\n`);
     parts.push(part);
     length += part.length;
-    return offset;
-  });
+    yield;
+  }
   parts.push(encoder.encode(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${length}\n%%EOF\n`));
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
   let at = 0;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
+  for (const part of parts) for (let start = 0; start < part.length; start += 65536) {
+    const chunk = part.subarray(start, start + 65536);
+    out.set(chunk, at);
+    at += chunk.length;
+    yield;
   }
   return out;
+}
+
+/** 📚️ One PDF document of `pages`, in order. */
+export function writeIconPdf(pages: readonly IconPdfPage[]): Uint8Array {
+  const parts = iconPdfParts(pages);
+  let step = parts.next();
+  while (!step.done) step = parts.next();
+  return step.value;
+}
+
+/** 🤝️ Writes a PDF in cancellable steps without blocking the host between them. */
+export async function writeIconPdfCooperatively(pages: readonly IconPdfPage[], control: { signal: AbortSignal; yieldToHost: () => Promise<void> }): Promise<Uint8Array> {
+  const parts = iconPdfParts(pages);
+  control.signal.throwIfAborted();
+  let step = parts.next();
+  while (!step.done) {
+    await control.yieldToHost();
+    control.signal.throwIfAborted();
+    step = parts.next();
+  }
+  return step.value;
 }

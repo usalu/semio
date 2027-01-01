@@ -1,19 +1,22 @@
 //! 🏗️ Retained construction of an independent planar auditor.
 
-use super::{Auditor, Bounds, Contour, PlanarProblem, Region, Ring, Shape, Sheet};
-use semio_s_plugin_nest_geometry::audit::AuditFlattenCursor;
+use super::{Auditor, Bounds, Contour, PlanarProblem, ProblemSource, Ring, Shape, Sheet};
+use crate::compiled::Model;
+use semio_s_plugin_nest_geometry::audit::{AuditFlattenCursor, AuditRegionPreparation};
+use std::sync::Arc;
 use std::collections::BTreeMap;
 
 enum Stage { PartOutline, PartHoles, StockOutline, StockHoles, StockDefects, StockZones, Done }
 
 /// 🌱️ An auditor being built from an owned, already validated problem.
 pub struct AuditorPreparation {
-    problem: PlanarProblem,
+    problem: ProblemSource,
     shapes: Vec<Shape>,
     sheets: Vec<Sheet>,
     part_rings: Vec<Ring>,
     sheet: Option<Sheet>,
     cursor: Option<AuditFlattenCursor>,
+    region: Option<AuditRegionPreparation>,
     index: usize,
     stage: Stage,
 }
@@ -47,7 +50,7 @@ fn retire_sheet(sheet: &mut Sheet) -> bool {
 }
 
 impl Auditor {
-    pub(crate) fn geometry_retired(&self) -> bool { self.seats.is_empty() && self.shapes.is_empty() && self.sheets.is_empty() }
+    pub(crate) fn geometry_retired(&self) -> bool { self.seats.is_empty() && self.shapes.is_empty() && self.sheets.is_empty() && !matches!(self.problem, ProblemSource::Shared(_)) }
 
     pub(crate) fn retire_geometry_one(&mut self) -> bool {
         if let Some(mut seat) = self.seats.last_entry() {
@@ -62,18 +65,20 @@ impl Auditor {
             if !retire_sheet(sheet) { self.sheets.pop(); }
             return true;
         }
-        false
+        self.problem.release_shared()
     }
 }
 
 impl AuditorPreparationRetirement {
-    /// ⏱️ Retires up to `budget` accumulated geometry entries; the source problem remains owned.
+    /// ⏱️ Retires up to `budget` accumulated geometry entries and releases a shared model source.
     pub fn advance_geometry(&mut self, budget: usize) -> (usize, bool) {
         let mut spent = 0;
         while spent < budget {
             let prep = &mut self.preparation;
             if let Some(cursor) = &mut prep.cursor {
                 if !cursor.retire_one() { prep.cursor = None; }
+            } else if let Some(region) = &mut prep.region {
+                if !region.retire_one() { prep.region = None; }
             } else if retire_rings(&mut prep.part_rings) {
             } else if let Some(sheet) = &mut prep.sheet {
                 if !retire_sheet(sheet) { prep.sheet = None; }
@@ -81,17 +86,17 @@ impl AuditorPreparationRetirement {
                 if !retire_rings(&mut shape.rings) { prep.shapes.pop(); }
             } else if let Some(sheet) = prep.sheets.last_mut() {
                 if !retire_sheet(sheet) { prep.sheets.pop(); }
-            } else { break; }
+            } else if !prep.problem.release_shared() { break; }
             spent += 1;
         }
         let prep = &self.preparation;
-        (spent, prep.cursor.is_none() && prep.part_rings.is_empty() && prep.sheet.is_none() && prep.shapes.is_empty() && prep.sheets.is_empty())
+        (spent, prep.cursor.is_none() && prep.region.is_none() && prep.part_rings.is_empty() && prep.sheet.is_none() && prep.shapes.is_empty() && prep.sheets.is_empty() && !matches!(prep.problem, ProblemSource::Shared(_)))
     }
 }
 
-fn flatten_step(cursor: &mut Option<AuditFlattenCursor>, contour: &Contour, tolerance: f64) -> Option<Ring> {
+fn flatten_step(cursor: &mut Option<AuditFlattenCursor>, contour: &Contour, tolerance: f64) -> Option<(Ring, Bounds)> {
     if let Some(active) = cursor {
-        if active.advance(contour, 1).1 { return Some(cursor.take().unwrap().into_ring().ok().unwrap()); }
+        if active.advance(contour, 1).1 { return Some(cursor.take().unwrap().into_ring_with_bounds().ok().unwrap()); }
     } else { *cursor = Some(AuditFlattenCursor::new(contour.start, tolerance)); }
     None
 }
@@ -102,7 +107,15 @@ impl AuditorPreparation {
 
     /// 🆕️ Retains the validated problem without cloning its geometry.
     pub fn new(problem: PlanarProblem) -> Self {
-        Self { problem, shapes: Vec::new(), sheets: Vec::new(), part_rings: Vec::new(), sheet: None, cursor: None, index: 0, stage: Stage::PartOutline }
+        Self::from_source(ProblemSource::Owned(problem))
+    }
+
+    pub(crate) fn from_model(model: Arc<Model>) -> Self {
+        Self::from_source(ProblemSource::Shared(model))
+    }
+
+    fn from_source(problem: ProblemSource) -> Self {
+        Self { problem, shapes: Vec::new(), sheets: Vec::new(), part_rings: Vec::new(), sheet: None, cursor: None, region: None, index: 0, stage: Stage::PartOutline }
     }
 
     /// ⏱️ Advances at most `budget` contour samples or construction transitions.
@@ -113,13 +126,13 @@ impl AuditorPreparation {
             match self.stage {
                 Stage::PartOutline => {
                     if let Some(part) = self.problem.parts.get(self.shapes.len()) {
-                        if let Some(ring) = flatten_step(&mut self.cursor, &part.outline, tolerance) { self.part_rings.push(ring); self.index = 0; self.stage = Stage::PartHoles; }
+                        if let Some((ring, _)) = flatten_step(&mut self.cursor, &part.outline, tolerance) { self.part_rings.push(ring); self.index = 0; self.stage = Stage::PartHoles; }
                     } else { self.stage = Stage::StockOutline; }
                 }
                 Stage::PartHoles => {
                     let part = &self.problem.parts[self.shapes.len()];
                     if self.problem.rules.part_in_hole && self.index < part.holes.len() {
-                        if let Some(ring) = flatten_step(&mut self.cursor, &part.holes[self.index], tolerance) { self.part_rings.push(ring); self.index += 1; }
+                        if let Some((ring, _)) = flatten_step(&mut self.cursor, &part.holes[self.index], tolerance) { self.part_rings.push(ring); self.index += 1; }
                     } else {
                         self.shapes.push(Shape { rings: std::mem::take(&mut self.part_rings) });
                         self.stage = Stage::PartOutline;
@@ -127,8 +140,7 @@ impl AuditorPreparation {
                 }
                 Stage::StockOutline => {
                     if let Some(stock) = self.problem.stock.get(self.sheets.len()) {
-                        if let Some(outline) = flatten_step(&mut self.cursor, &stock.outline, tolerance) {
-                            let bounds = Bounds::of(std::slice::from_ref(&outline));
+                        if let Some((outline, bounds)) = flatten_step(&mut self.cursor, &stock.outline, tolerance) {
                             let boxed = outline.len() == 4 && outline.iter().all(|p| (p[0] == bounds.low[0] || p[0] == bounds.high[0]) && (p[1] == bounds.low[1] || p[1] == bounds.high[1]));
                             self.sheet = Some(Sheet { rectangle: boxed.then_some(bounds), holes: Vec::new(), defects: Vec::new(), zones: Vec::new(), outline });
                             self.index = 0;
@@ -145,8 +157,9 @@ impl AuditorPreparation {
                         _ => unreachable!(),
                     };
                     if let Some(contour) = contour {
-                        if let Some(ring) = flatten_step(&mut self.cursor, contour, tolerance) {
-                            let region = Region::new(vec![ring]);
+                        if let Some(builder) = &mut self.region {
+                            if !builder.advance(1).1 { spent += 1; continue; }
+                            let region = self.region.take().unwrap().into_region().ok().unwrap();
                             let sheet = self.sheet.as_mut().unwrap();
                             match self.stage {
                                 Stage::StockHoles => sheet.holes.push(region),
@@ -155,6 +168,8 @@ impl AuditorPreparation {
                                 _ => unreachable!(),
                             }
                             self.index += 1;
+                        } else if let Some((ring, bounds)) = flatten_step(&mut self.cursor, contour, tolerance) {
+                            self.region = Some(AuditRegionPreparation::new(vec![ring], bounds));
                         }
                     } else {
                         self.index = 0;

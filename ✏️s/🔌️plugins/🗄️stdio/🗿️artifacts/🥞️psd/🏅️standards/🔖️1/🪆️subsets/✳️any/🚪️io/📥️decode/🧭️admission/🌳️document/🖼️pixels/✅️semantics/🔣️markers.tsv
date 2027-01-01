@@ -1,0 +1,14 @@
+group|0000|accept
+group|0001|refuse
+group|000000|refuse
+group||refuse
+padding||accept
+padding|0000|accept
+padding|00|refuse
+padding|0001|refuse
+padding|00000000|refuse
+section|00000000|refuse
+section|00000001|accept
+section|00000002|accept
+section|00000003|accept
+section|00000004|refuse

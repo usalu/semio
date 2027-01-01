@@ -26,7 +26,3 @@ pub fn plan(selected: &[&DrawingLayerNode], operation: &str) -> Result<Vec<Drawi
     }
     Ok(mutations)
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

@@ -1,0 +1,152 @@
+[
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/📎️natural-action/custody-cases.json",
+"machine": "g1-m01",
+"written": "2027-01-01 08:03:38",
+"sha256": "01317b602c51571ebf2b365a115c63eddf00344f5476d428cf8815850e027ab9"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/📎️natural-action/joined-ranges.json",
+"machine": "g1-m01",
+"written": "2027-01-01 08:00:21",
+"sha256": "e7f21407f0b485bc8704fdae7d3f82b3c78e451eee225a0ee23143d0c778928c"
+},
+{
+"path": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🌲️canonical/typed.rs",
+"machine": "g1-m07",
+"written": "2027-01-01 08:28:55",
+"sha256": "431f66b8c4fe42cf37d8ff866c0c640a8dedd12dabb822bd256a4fec48fd273d"
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️edit-stroke-paint/🦀️.rs",
+"machine": "g1-m10",
+"written": "2027-01-01 06:42:42",
+"sha256": "4137345789196e246af8515da0be1bbb0c2ae6b8aa9a757cb8f44ab317ab4e16"
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️canvas-output/🖼️candidate-raster/🦀️.rs",
+"machine": "g1-m10",
+"written": "2027-01-01 08:30:11",
+"sha256": "531184bfb8d83af47cef1be18e9f62ce76780ad3788b3846a8e6266757a6f746"
+},
+{
+"path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️canvas-output/🧲️candidates/🦀️.rs",
+"machine": "g1-m10",
+"written": "2026-12-22 17:50:21",
+"sha256": "fc9563d36504624f9c6bb43b848e064b5e0107c988b57de9214c6ef1b0317f9c"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/✂️deletion/🛂️guard/🚪️bay/🦀️.rs",
+"machine": "g1-m15",
+"written": "2026-12-31 20:04:07",
+"sha256": "812c3243ba629fac39a309334fdc9cb54d1af768d1730da56bfd747e7fc5c956"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/✂️deletion/🛂️guard/🚪️construction/🦀️.rs",
+"machine": "g1-m15",
+"written": "2026-12-31 20:09:05",
+"sha256": "808c917064fa6bac01aeb06b794f821977d0b7ab5e94ba8024624dc70414f258"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/✂️deletion/🛂️guard/🪟️host/🦀️.rs",
+"machine": "g1-m15",
+"written": "2026-12-31 20:30:21",
+"sha256": "9f00bc8b5bf8193a7fe9b94d3f85f58f8ca4e24d91b9720d07aafb7c315607a8"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪟️fenestration/♻️restore/📐️pair/🦀️.rs",
+"machine": "g1-m15",
+"written": "2026-12-31 20:39:52",
+"sha256": "86097e70aac0caaacaf878139a6ff8350a36306f233c054713e54b3581526842"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪟️fenestration/♻️restore/🦀️.rs",
+"machine": "g1-m15",
+"written": "2026-12-31 20:38:00",
+"sha256": "874f609a5827dac636742adca07457c01e7bd16997bff50379190f8de9c545a8"
+},
+{
+"path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🧵️run-job/🎟️variant/🦀️.rs",
+"machine": "g1-m15",
+"written": "2027-01-01 08:04:03",
+"sha256": "116181e121ec6c39ef1c166eab53c7380e346645c83a6e1165e5f920c401d60c"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/correlation_cursor.rs",
+"machine": "g1-m21",
+"written": "2027-01-01 06:25:54",
+"sha256": "9c5cb2a1384f78f6271b90c2fc37a2bc41b87b0c1d60a2414a36c959f27ab76d"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/coverage.rs",
+"machine": "g1-m21",
+"written": "2027-01-01 08:35:38",
+"sha256": "c7111595c0ab983373bab808da0638bc40ed28bd6c220ef210c1f7308c37c5ef"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/coverage_record.rs",
+"machine": "g1-m21",
+"written": "2027-01-01 08:29:17",
+"sha256": "0969f607e89a82be048bee5239a168040167a8325bcb885da5a38bb033d0bd9f"
+},
+{
+"path": "✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust/src/room_frequency.rs",
+"machine": "g1-m21",
+"written": "2027-01-01 06:25:54",
+"sha256": "cc074f497520f262e3163bfaea9d2a302ffa334410ea20272f2c977cfea7a8b8"
+},
+{
+"path": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🔳️analytic-bounds/disjoint-bounds.csv",
+"machine": "g1-m21",
+"written": "2027-01-01 06:46:18",
+"sha256": "61d0d99d1a1a9a5a10de6e686078530ee8910b0270d9a78a2d5a1a893b30d0dc"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🔣️nudge-selection.json",
+"machine": "g1-m21",
+"written": "2026-12-31 20:06:41",
+"sha256": "56c2de1c476427cea13fe6a31639c7064ed76bed369e2738fa9cdf19c46ed3ff"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/📜️capability.ts",
+"machine": "g1-m21",
+"written": "2026-12-31 20:19:17",
+"sha256": "728f83a0581a26ce37437a930670865af7a9742fcd040b5b78319afa0da213dc"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/📤️sender.ts",
+"machine": "g1-m21",
+"written": "2026-12-31 20:17:18",
+"sha256": "1a6390394b3f9faab4f0f801cc547f7a2c497da1ff23fd64ac30fa1dde4d3bb7"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️natural-action-lane/📡️ingress.ts",
+"machine": "g1-m21",
+"written": "2026-12-31 20:10:18",
+"sha256": "666929d5471180b62597d0539e21785e8bea3e12f995bc2485bff31182a4ea42"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🔣️world-key-gate.json",
+"machine": "g1-m21",
+"written": "2026-12-31 20:05:26",
+"sha256": "e5afda75a3ab10219eba4d5df5e6fc0bef76f8b3e2de20d7fa91c3c7e7ec4499"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🔣️nudge-delivery.json",
+"machine": "g1-m21",
+"written": "2026-12-31 20:11:46",
+"sha256": "3232f4d694586cd3d75764744041fa28bebe3a1e6bea101f8914dc4773b10db1"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪢️wire-drop/🧬️contract/🟦️.ts",
+"machine": "g1-m21",
+"written": "2026-12-31 21:20:55",
+"sha256": "7f3209de44f4445e0b0a59322d8f5d055766eee74bb67d39f77b1b533f75916a"
+},
+{
+"path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/frame-request.ts",
+"machine": "g1-m21",
+"written": "2026-12-31 21:19:23",
+"sha256": "eef36612749e6235bee68bfc501fd3e909147589c82f91785d7f92afcd4487c1"
+}
+]

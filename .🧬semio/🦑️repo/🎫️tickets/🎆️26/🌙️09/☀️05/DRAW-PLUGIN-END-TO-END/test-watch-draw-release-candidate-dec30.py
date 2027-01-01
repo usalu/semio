@@ -66,6 +66,75 @@ class ProducerDecisionTest(unittest.TestCase):
                         WATCH.producer_record(run_id)
 
 
+
+    def test_ordered_build_rechecks_native_custody_before_replacing_the_frontend_pin(self):
+        rows = json.loads((TICKET / "draw-ordered-producer-fixture-jan01.json").read_text())
+        native_id, native_command = WATCH.PRODUCERS[0]
+        old_id, frontend_command = WATCH.PRODUCERS[1]
+        new_id = "20270101T120000000Z-90001-ordered"
+        original = {
+            "nativeProducer": {"id": native_id, "command": native_command},
+            "viteProducer": {"id": old_id, "command": frontend_command},
+            "preserve": ["authored catalog", "support inventory"],
+        }
+        fresh = {"id": new_id, "command": frontend_command}
+        with sqlite3.connect(":memory:") as sql:
+            for row in rows:
+                with self.subTest(row=row["name"]), TemporaryDirectory(dir=TICKET / "🗑️generated") as temporary:
+                    root = Path(temporary)
+                    policy = root / "policy.json"
+                    raw = json.dumps(original).encode()
+                    policy.write_bytes(raw)
+                    events = []
+                    external = raw + b"\n"
+
+                    def receipt(run_id):
+                        native = run_id == native_id
+                        self.assertEqual(run_id, native_id if native else new_id)
+                        events.append("native receipt" if native else "frontend receipt")
+                        ready = row["nativeReady" if native else "frontendReady"]
+                        return {"id": run_id, "command": native_command if native else frontend_command,
+                                "state": "finished" if ready or not native else "running", "exitCode": 0 if ready else 1}
+
+                    def native_files(workspace, producer):
+                        self.assertEqual((workspace, producer), (root, original["nativeProducer"]))
+                        events.append("native files")
+                        return {"core": "initial" if events.count("native files") == 1 or row["nativeBytesStable"] else "changed"}
+
+                    def launch(workspace):
+                        self.assertEqual(workspace, root)
+                        events.append("frontend launch")
+                        if not row["policyStable"]:
+                            policy.write_bytes(external)
+                        return new_id
+
+                    def frontend_files(workspace, producer):
+                        self.assertEqual((workspace, producer), (root, fresh))
+                        events.append("frontend files")
+                        if not row["frontendValid"]:
+                            raise ValueError("Invalid frontend generation")
+
+                    admitted, = sql.execute(
+                        "select ? and ? and ? and ? and ?",
+                        tuple(row[key] for key in ("nativeReady", "nativeBytesStable", "frontendReady", "frontendValid", "policyStable")),
+                    ).fetchone()
+                    with (patch.object(WATCH, "producer_record", side_effect=receipt),
+                          patch.object(WATCH, "verify_native_publication", side_effect=native_files),
+                          patch.object(WATCH, "launch_frontend", side_effect=launch),
+                          patch.object(WATCH, "verify_frontend_publication", side_effect=frontend_files)):
+                        if admitted:
+                            self.assertEqual(WATCH.ordered_frontend(root, policy), new_id)
+                        else:
+                            with self.assertRaises(ValueError):
+                                WATCH.ordered_frontend(root, policy)
+                    self.assertEqual(events, row["events"])
+                    if admitted:
+                        self.assertEqual(json.loads(policy.read_bytes()), {**original, "viteProducer": fresh})
+                    else:
+                        self.assertEqual(policy.read_bytes(), raw if row["policyStable"] else external)
+                    self.assertEqual(list(root.iterdir()), [policy])
+
+
     def test_only_a_witnessed_release_is_staged_and_verified(self):
         with TemporaryDirectory(dir=TICKET / "🗑️generated") as temporary, patch.object(WATCH.subprocess, "run") as run:
             workspace = Path(temporary)

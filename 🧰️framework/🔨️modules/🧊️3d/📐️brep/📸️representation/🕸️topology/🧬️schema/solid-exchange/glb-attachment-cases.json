@@ -1,0 +1,10 @@
+[
+  {"name":"topology-only","admitted":true},
+  {"name":"disjoint-source-carrier","admitted":true},
+  {"name":"same-view","admitted":false},
+  {"name":"overlapping-ranges","admitted":false},
+  {"name":"duplicate-declaration","admitted":false},
+  {"name":"compressed-view","admitted":false},
+  {"name":"invalid-source-signature","admitted":false},
+  {"name":"invalid-source-extent","admitted":false}
+]

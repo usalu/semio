@@ -53,7 +53,8 @@ pub fn step_paid_json_token<S: JsonReadSource + ?Sized, V: JsonParsedValue>(
     let units = usize::from(effect.remaining_work_units()? != 0);
     let previous = parser.bulk_byte_limit();
     parser.bound_bulk_bytes(1);
-    let result = parser.step_source(&view, units, control, effect, false);
+    let grant = effect.grant();
+    let result = { let mut nested = effect.nested_within(grant, 1); parser.step_source(&view, units, control, &mut nested, false) };
     parser.bound_bulk_bytes(previous);
     if view.uncovered.get() { return Err(ValueError::invariant("JSON token turn exceeded its paid source window").into()); }
     result.map(JsonPaidTokenTurn::Advanced)

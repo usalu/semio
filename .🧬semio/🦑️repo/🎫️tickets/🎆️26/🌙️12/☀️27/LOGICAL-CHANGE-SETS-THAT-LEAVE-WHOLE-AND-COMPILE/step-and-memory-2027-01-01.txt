@@ -1,0 +1,58 @@
+
+## g1-m10 samples 209 low 3020 high 4303
+   publish samples 168 median 3173 highest 4303
+   pause samples 14 median 3305 highest 3681
+   hot samples 10 median 3268 highest 3291
+   snapshot-copy samples 5 median 3211 highest 3428
+   repair-register samples 4 median 3180 highest 3180
+   apply samples 3 median 3211 highest 3212
+   follow samples 2 median 3305 highest 3305
+   refresh-read samples 2 median 3339 highest 3339
+   fleet samples 1 median 3428 highest 3428
+   above low+500 for 14 s from 06:14:39 [('publish', '+0s', 4241, 4303)]
+   above low+500 for 8 s from 06:11:02 [('pause', '+0s', 3681, 3681), ('publish', '+4s', 3681, 3681)]
+   longest turns: [(124848, {'fleet': 2934, 'follow': 5083, 'publish': 116319}), (124848, {'fleet': 2934, 'follow': 5083, 'publish': 116319}), (88202, {'fleet': 3463, 'follow': 2174, 'persist': 7230, 'publish': 72952, 'status': 1926})]
+
+## g1-m18 samples 209 low 3122 high 4995
+   publish samples 94 median 4572 highest 4995
+   pause samples 74 median 3807 highest 4830
+   fleet samples 16 median 4846 highest 4852
+   hot samples 12 median 4832 highest 4832
+   apply samples 9 median 4681 highest 4703
+   refresh-read samples 4 median 3205 highest 3205
+   above low+500 for 328 s from 06:08:59 [('pause', '+0s', 3690, 3702), ('fleet', '+14s', 3702, 3702), ('publish', '+20s', 3702, 3945), ('pause', '+40s', 3945, 4131), ('publish', '+46s', 4131, 4668), ('apply', '+105s', 4681, 4703), ('publish', '+119s', 4703, 4727), ('pause', '+123s', 4310, 4760), ('publish', '+225s', 4760, 4795), ('hot', '+255s', 4795, 4832), ('fleet', '+280s', 4832, 4851), ('publish', '+298s', 4851, 4852), ('fleet', '+310s', 4852, 4852), ('publish', '+318s', 4852, 4852)]
+   above low+500 for 20 s from 06:08:01 [('pause', '+0s', 4775, 4830), ('publish', '+14s', 4896, 4995)]
+   longest turns: [(50718, {'follow': 13270, 'hot': 514, 'persist': 5342, 'publish': 28272, 'status': 1806, 'watch': 1078}), (44217, {'fleet': 1989, 'follow': 6289, 'hot': 20111, 'publish': 14979}), (32046, {'fleet': 1696, 'follow': 5212, 'publish': 23170, 'watch': 852})]
+
+## g1-m07 samples 209 low 3168 high 4523
+   publish samples 172 median 3345 highest 4523
+   snapshot-copy samples 26 median 4080 highest 4522
+   hot samples 6 median 3376 highest 3389
+   pause samples 3 median 4408 highest 4408
+   status samples 2 median 3515 highest 3660
+   above low+500 for 68 s from 06:11:10 [('snapshot-copy', '+0s', 3710, 4522), ('publish', '+32s', 4522, 4523)]
+   above low+500 for 4 s from 06:08:45 [('snapshot-copy', '+0s', 4223, 4223)]
+   above low+500 for 4 s from 06:14:09 [('pause', '+0s', 4408, 4408)]
+   longest turns: [(97797, {'fleet': 1973, 'follow': 7151, 'publish': 86619, 'supervise': 1353}), (90708, {'fleet': 2013, 'follow': 2868, 'hot': 13105, 'persist': 6431, 'publish': 65749}), (79843, {'fleet': 3317, 'follow': 4132, 'persist': 5828, 'publish': 63520, 'status': 1787})]
+
+## g1-m21 samples 209 low 3160 high 4422
+   publish samples 160 median 3236 highest 4422
+   fleet samples 21 median 3335 highest 3335
+   refresh-read samples 19 median 4299 highest 4421
+   pause samples 9 median 3181 highest 4026
+   above low+500 for 70 s from 06:12:50 [('refresh-read', '+0s', 4239, 4421), ('publish', '+24s', 4421, 4422)]
+   above low+500 for 2 s from 06:08:01 [('pause', '+0s', 4026, 4026)]
+   longest turns: [(177255, {'fleet': 1351, 'follow': 1804, 'git': 2813, 'persist': 4993, 'publish': 163235, 'status': 2521}), (133834, {'fleet': 2761, 'follow': 1727, 'persist': 6793, 'publish': 122244}), (133834, {'fleet': 2761, 'follow': 1727, 'persist': 6793, 'publish': 122244})]
+
+## g1-m14 samples 209 low 2632 high 3937
+   pause samples 169 median 3212 highest 3937
+   apply samples 18 median 3321 highest 3375
+   fleet samples 13 median 2699 highest 2699
+   follow samples 6 median 2699 highest 2699
+   retired-read samples 3 median 3375 highest 3375
+   above low+500 for 60 s from 06:08:23 [('pause', '+0s', 3187, 3937)]
+   above low+500 for 40 s from 06:09:56 [('pause', '+0s', 3212, 3725)]
+   above low+500 for 34 s from 06:11:46 [('pause', '+0s', 3379, 3380)]
+   longest turns: [(10810, {'fleet': 1254, 'follow': 5098, 'persist': 4407}), (7621, {'fleet': 1246, 'follow': 1062, 'persist': 4744}), (3914, {'follow': 1481, 'status': 1357, 'watch': 618})]
+
+[exited with code 0]

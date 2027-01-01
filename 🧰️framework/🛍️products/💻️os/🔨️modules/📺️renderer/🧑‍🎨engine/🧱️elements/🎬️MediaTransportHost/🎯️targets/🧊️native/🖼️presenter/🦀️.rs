@@ -522,7 +522,7 @@ impl MediaSlotPresenter {
         let Some(slot) = self.slots.get(token) else { return 0 };
         let Some(player) = slot.player.as_ref() else { return slot.props.as_ref().map_or(0, |props| props.position_ms) };
         let queued = slot.audio.as_ref().zip(match &player.media { NativeMedia::Audio(audio) => Some(audio.sample_rate), _ => None }).map_or(0, |(audio, rate)| (audio.queued_frames() as u64 + (slot.carry.len() as u64 / u64::from(audio.format().channels.max(1)))) * 1000 / u64::from(rate.max(1)));
-        if player.transport.playing { player.transport.position_ms.saturating_sub(queued) } else { player.transport.position_ms }
+        player.transport.position_ms.saturating_sub(queued)
     }
 
     /// 🔎️ Whether the slot's medium is playing.
@@ -533,8 +533,11 @@ impl MediaSlotPresenter {
     fn feed_audio(slot: &mut Slot) -> Result<(), AudioOutputError> {
         let (Some(player), Some(audio)) = (slot.player.as_mut(), slot.audio.as_mut()) else { return Ok(()) };
         let NativeMedia::Audio(decoded) = &player.media else { return Ok(()) };
+        if !player.transport.playing {
+            return Ok(());
+        }
         let channels = usize::from(decoded.channels.max(1));
-        let target = (decoded.sample_rate / AUDIO_TARGET_DIVISOR) as usize;
+        let target = (decoded.sample_rate / AUDIO_TARGET_DIVISOR).max(1) as usize;
         if !slot.carry.is_empty() {
             let taken = audio.write(&slot.carry)?;
             slot.carry.drain(..taken * channels);
@@ -543,7 +546,8 @@ impl MediaSlotPresenter {
             }
         }
         let want = target.saturating_sub(audio.queued_frames());
-        if want == 0 || !player.transport.playing {
+        if slot.draining || want == 0 {
+            audio.write(&[])?;
             return Ok(());
         }
         let (block, event) = player.pull_audio(want);
@@ -553,6 +557,7 @@ impl MediaSlotPresenter {
         }
         if event == MediaTransportEvent::Ended {
             slot.draining = true;
+            player.transport.playing = true;
         }
         Ok(())
     }
@@ -579,8 +584,13 @@ impl MediaSlotPresenter {
             if let Err(error) = Self::feed_audio(slot) {
                 Self::audio_failure(slot, error);
             }
-            if slot.draining && slot.audio.as_ref().is_none_or(|audio| audio.queued_frames() == 0) {
+            if slot.draining && slot.carry.is_empty()
+                && slot.player.as_ref().is_some_and(|player| player.transport.playing)
+                && slot.audio.as_ref().is_none_or(|audio| audio.queued_frames() == 0) {
                 slot.draining = false;
+                if let Some(player) = slot.player.as_mut() {
+                    player.transport.playing = false;
+                }
                 tick.ended = true;
                 if let Some(audio) = slot.audio.as_mut() {
                     let _ = audio.pause();
@@ -602,9 +612,12 @@ impl MediaSlotPresenter {
     pub fn toggle(&mut self, token: &str) {
         let Some(slot) = self.slots.get_mut(token) else { return };
         let Some(player) = slot.player.as_mut() else { return };
-        player.transport.toggle();
+        if slot.draining {
+            player.transport.playing = !player.transport.playing;
+        } else {
+            player.apply(MediaKeyCommand::Toggle);
+        }
         let playing = player.transport.playing;
-        slot.draining = false;
         if let Err(error) = Self::feed_audio(slot) {
             Self::audio_failure(slot, error);
         }
@@ -622,10 +635,11 @@ impl MediaSlotPresenter {
         slot.carry.clear();
         slot.draining = false;
         slot.last_frame = None;
+        let playing = player.transport.playing;
         if let Some(audio) = slot.audio.as_mut() {
-            let _ = audio.flush();
-            if player.transport.playing {
-                let _ = audio.start();
+            let reset = audio.flush().and_then(|()| if playing { audio.start() } else { Ok(()) });
+            if let Err(error) = reset {
+                Self::audio_failure(slot, error);
             }
         }
     }

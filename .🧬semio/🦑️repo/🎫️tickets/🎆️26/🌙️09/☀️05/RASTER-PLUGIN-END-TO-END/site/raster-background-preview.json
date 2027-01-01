@@ -1,0 +1,315 @@
+{
+  "identity": {
+    "instance": 1,
+    "generation": 4,
+    "revision": "r5",
+    "incarnation": 7,
+    "image": "a"
+  },
+  "cases": [
+    {
+      "name": "immediate icon and paid publish",
+      "steps": [
+        {
+          "event": {
+            "kind": "attach"
+          },
+          "expect": {
+            "phase": "idle",
+            "lease": false,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "admit",
+            "grant": false
+          },
+          "expect": {
+            "phase": "idle",
+            "lease": false,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "admit",
+            "grant": true
+          },
+          "expect": {
+            "phase": "working",
+            "lease": true,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "finish",
+            "current": {
+              "instance": 1,
+              "generation": 4,
+              "revision": "r5",
+              "incarnation": 7,
+              "image": "a"
+            }
+          },
+          "expect": {
+            "phase": "ready",
+            "lease": true,
+            "refresh": true,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "retire",
+            "grant": true
+          },
+          "expect": {
+            "phase": "ready",
+            "lease": false,
+            "refresh": true,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "refresh"
+          },
+          "expect": {
+            "phase": "ready",
+            "lease": false,
+            "refresh": false,
+            "visible": "preview",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "close"
+          },
+          "expect": {
+            "phase": "closing",
+            "lease": false,
+            "refresh": false,
+            "visible": "icon",
+            "closing": true
+          }
+        },
+        {
+          "event": {
+            "kind": "retire",
+            "grant": true
+          },
+          "expect": {
+            "phase": "closed",
+            "lease": false,
+            "refresh": false,
+            "visible": "icon",
+            "closing": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel retains lease under short grant",
+      "steps": [
+        {
+          "event": {
+            "kind": "attach"
+          },
+          "expect": {
+            "phase": "idle",
+            "lease": false,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "admit",
+            "grant": true
+          },
+          "expect": {
+            "phase": "working",
+            "lease": true,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "cancel"
+          },
+          "expect": {
+            "phase": "closing",
+            "lease": true,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "retire",
+            "grant": false
+          },
+          "expect": {
+            "phase": "closing",
+            "lease": true,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "retire",
+            "grant": true
+          },
+          "expect": {
+            "phase": "idle",
+            "lease": false,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "new incarnation refuses old output",
+      "steps": [
+        {
+          "event": {
+            "kind": "attach"
+          },
+          "expect": {
+            "phase": "idle",
+            "lease": false,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "admit",
+            "grant": true
+          },
+          "expect": {
+            "phase": "working",
+            "lease": true,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "finish",
+            "current": {
+              "instance": 1,
+              "generation": 4,
+              "revision": "r5",
+              "incarnation": 8,
+              "image": "a"
+            }
+          },
+          "expect": {
+            "phase": "closing",
+            "lease": true,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "retire",
+            "grant": true
+          },
+          "expect": {
+            "phase": "idle",
+            "lease": false,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "new image alias refuses old output",
+      "steps": [
+        {
+          "event": {
+            "kind": "attach"
+          },
+          "expect": {
+            "phase": "idle",
+            "lease": false,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "admit",
+            "grant": true
+          },
+          "expect": {
+            "phase": "working",
+            "lease": true,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "finish",
+            "current": {
+              "instance": 1,
+              "generation": 4,
+              "revision": "r5",
+              "incarnation": 7,
+              "image": "b"
+            }
+          },
+          "expect": {
+            "phase": "closing",
+            "lease": true,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        },
+        {
+          "event": {
+            "kind": "retire",
+            "grant": true
+          },
+          "expect": {
+            "phase": "idle",
+            "lease": false,
+            "refresh": false,
+            "visible": "icon",
+            "closing": false
+          }
+        }
+      ]
+    }
+  ]
+}

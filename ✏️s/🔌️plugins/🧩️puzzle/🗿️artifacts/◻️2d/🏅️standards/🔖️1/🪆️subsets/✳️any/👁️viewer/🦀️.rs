@@ -116,6 +116,7 @@ impl ArtifactViewer for Puzzle2dViewer {
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let node = match body_key {
             board::BODY_KEY => board::render(doc.snapshot, view_state.locale)?,
+            board::FLAT_BODY_KEY => board::render_flat(doc.snapshot, view_state)?,
             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "puzzle2d viewer unknown-body label admission failed"))?,
         };
         Ok(semio_plugin::built_to_component_tree(node))
@@ -130,6 +131,7 @@ pub fn create_puzzle2d_viewer() -> semio_plugin::AppDefinition {
         .icon_id("puzzle")
         .mode_def(view::definition())
         .default_mode_id(view::PUZZLE2D_VIEW_MODE_VIEW)
+        .window_kind_def(board::flat_definition())
         .window_kind_def(board::definition())
         .default_layout(view::layout())
         .build_definition()

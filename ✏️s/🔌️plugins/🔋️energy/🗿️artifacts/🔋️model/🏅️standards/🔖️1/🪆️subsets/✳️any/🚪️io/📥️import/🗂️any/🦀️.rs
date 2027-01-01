@@ -77,6 +77,6 @@ pub fn deserialize_bytes(bytes: &[u8]) -> Result<Noticed<EnergyModelSnapshot>, I
             }
             deserialize_json_value(&document).map_err(ImportError::InvalidJsonModel)
         }
-        _ => crate::txt::deserialize_text(bytes, text),
+        _ => crate::txt::deserialize_text(text),
     }
 }

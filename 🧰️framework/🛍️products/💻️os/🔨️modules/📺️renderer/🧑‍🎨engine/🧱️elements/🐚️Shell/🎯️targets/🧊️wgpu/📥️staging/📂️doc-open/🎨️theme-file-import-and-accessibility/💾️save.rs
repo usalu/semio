@@ -1,6 +1,6 @@
 //! 💾 Owns one detached native Save, its progress and local cancellation.
 use super::*;
-use semio_renderer_wgpu_program_bridge::{NativeDownloadSink, NativeMediaDeclaration, NativeSaveOutcome};
+use semio_renderer_wgpu_program_bridge::{NativeDownloadSink, NativeMediaDeclaration, NativeSaveOutcome, ProgramMediaPlaybackResource};
 use semio_renderer_wgpu_shell_prefs::ActiveSession;
 use std::{future::Future, path::PathBuf, sync::{Arc, atomic::{AtomicU64, Ordering}}};
 
@@ -37,12 +37,18 @@ async fn ensure_save_history_inactive(program: &ProgramBridgeEntry, instance: u3
 impl OpeningState {
     pub fn start_media_save(
         &mut self, program: ProgramBridgeEntry, app: String, instance: u32, declaration: NativeMediaDeclaration, natural_save: bool,
+        selection: Option<ProgramMediaPlaybackResource>,
     ) -> bool {
         let filename = declaration.filename().to_owned();
         let extension = declaration.extension().unwrap_or("dat").to_owned();
         self.start_native_save(program, app, instance, (filename, extension), natural_save, move |program, owner, path, cancel, progress| async move {
-            program.save_native_media(&owner, &declaration, &path, || cancel.is_cancelled_now(),
-                |done| progress.store(done, Ordering::Release)).await
+            let cancelled = || cancel.is_cancelled_now();
+            let progress = |done| progress.store(done, Ordering::Release);
+            if let Some(selection) = selection {
+                program.save_selected_native_media(&owner, &declaration, &selection, &path, cancelled, progress).await
+            } else {
+                program.save_native_media(&owner, &declaration, &path, cancelled, progress).await
+            }
         })
     }
 

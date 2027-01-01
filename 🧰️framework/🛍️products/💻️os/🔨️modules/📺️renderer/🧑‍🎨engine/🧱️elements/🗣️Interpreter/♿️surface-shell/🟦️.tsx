@@ -16,14 +16,16 @@ import { surfaceContentLayout } from "../🖼️surface-views/content-layout";
 const SURFACE_DRAWING_KINDS: ReadonlySet<string> = new Set(["canvas-2d", "world-3d", "node-graph", "board-2d", "paint-2d", "tiled-map", "ink-canvas"]);
 const SURFACE_TAB_STOPS = '[tabindex]:not([tabindex="-1"]), button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [contenteditable]:not([contenteditable="false"])';
 const SURFACE_ACTIVATION_TARGETS = '[data-drawing-surface], canvas, [role="application"]';
+const SCENE_TRANSFER_ACTIONS = ["[data-scene-transfer-retry]", "[data-scene-transfer-cancel]", "[data-scene-transfer-restart]"];
+const SCENE_TRANSFER_TARGETS = SCENE_TRANSFER_ACTIONS.join(",");
 
 /** 🎯 Only a visible target in this editor can take its tab stop. */
 function ownsSurfaceTarget(shell: HTMLElement, target: Element): boolean {
   return target.closest("[data-ui-surface-shell]") === shell && !target.closest('[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"], :disabled');
 }
 
-function surfaceFocusTarget(shell: HTMLElement, activates: boolean) {
-  const candidates = shell.querySelectorAll<HTMLElement>(activates ? SURFACE_ACTIVATION_TARGETS : SURFACE_TAB_STOPS);
+function surfaceFocusTarget(shell: HTMLElement, selector: string) {
+  const candidates = shell.querySelectorAll<HTMLElement>(selector);
   for (const element of candidates) {
     if (element.tabIndex >= 0 && ownsSurfaceTarget(shell, element)) return element;
   }
@@ -52,8 +54,9 @@ export function SurfaceAccessibilityShell({ record, context, children }: { reado
     const previous = previousSurface.current;
     previousSurface.current = { id: record.id, key: record.key, kind };
     const active = shell.ownerDocument.activeElement;
+    if (previous.id !== record.id || previous.key !== record.key) focused.current = null;
     if (previous.id === record.id && previous.key === record.key && previous.kind !== kind && focused.current && !focused.current.isConnected && (active === shell.ownerDocument.body || active === null) && !record.disabled) {
-      const target = surfaceFocusTarget(shell, activates);
+      const target = surfaceFocusTarget(shell, activates ? SURFACE_ACTIVATION_TARGETS : SURFACE_TAB_STOPS);
       if (target) target.focus({ preventScroll: true });
       else { shell.tabIndex = 0; shell.focus({ preventScroll: true }); }
     }
@@ -63,15 +66,25 @@ export function SurfaceAccessibilityShell({ record, context, children }: { reado
     const shell = shellRef.current;
     if (shell === null) return undefined;
     const settle = () => {
-      const target = surfaceFocusTarget(shell, activates);
-      if (target && shell.ownerDocument.activeElement === shell) target.focus({ preventScroll: true });
+      const target = surfaceFocusTarget(shell, activates ? SURFACE_ACTIVATION_TARGETS : SURFACE_TAB_STOPS);
+      const active = shell.ownerDocument.activeElement;
+      const previous = focused.current;
+      const transferAction = previous && !previous.isConnected ? SCENE_TRANSFER_ACTIONS.find(selector => previous.matches(selector)) : undefined;
+      if (transferAction) {
+        focused.current = null;
+        if (!record.disabled && (active === shell.ownerDocument.body || active === null)) {
+          const successor = surfaceFocusTarget(shell, transferAction) ?? surfaceFocusTarget(shell, SCENE_TRANSFER_TARGETS) ?? surfaceFocusTarget(shell, SURFACE_ACTIVATION_TARGETS) ?? target;
+          if (successor) successor.focus({ preventScroll: true });
+          else { shell.tabIndex = 0; shell.focus({ preventScroll: true }); }
+        }
+      } else if (target && active === shell) target.focus({ preventScroll: true });
       setHostOwnsFocus(target !== null);
     };
     settle();
     const observer = new MutationObserver(settle);
     observer.observe(shell, { subtree: true, childList: true, attributes: true, attributeFilter: ["tabindex", "disabled", "contenteditable", "href", "data-drawing-surface", "hidden", "inert", "aria-disabled", "aria-hidden", "role"] });
     return () => observer.disconnect();
-  }, [activates]);
+  }, [activates, record.disabled]);
   return (
     <div
       ref={shellRef}

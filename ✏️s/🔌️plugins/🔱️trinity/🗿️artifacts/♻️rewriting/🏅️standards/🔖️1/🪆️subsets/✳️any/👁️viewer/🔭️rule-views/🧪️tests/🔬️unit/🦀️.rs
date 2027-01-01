@@ -78,3 +78,39 @@ fn undirected_and_unconstrained_ports_appear_on_both_rule_sides() {
         assert_eq!(ids(&node.outputs), ["a@", "a@any", "a@both", "a@out"].into_iter().map(str::to_owned).collect());
     }
 }
+
+#[test]
+fn rule_endpoint_projection_preserves_order_and_ports_across_sides() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("rule-endpoint-projection.json")).unwrap();
+    let role = |code: &str| match code {
+        "delete" => RuleRole::Delete,
+        "create" => RuleRole::Create,
+        "preserve" => RuleRole::Preserve,
+        _ => panic!("unknown role"),
+    };
+    let nodes = fixture["nodes"].as_array().unwrap().iter().map(|node| RuleNode {
+        var: node["id"].as_str().unwrap().into(),
+        role: role(node["role"].as_str().unwrap()),
+        ports: node["ports"].as_array().unwrap().iter().map(|port| RulePort {
+            id: port["id"].as_str().unwrap().into(),
+            role: port["role"].as_str().map(|role| match role {
+                "delete" => RulePortRole::Delete,
+                "create" => RulePortRole::Create,
+                _ => panic!("unknown port role"),
+            }),
+            ..RulePort::default()
+        }).collect(),
+        ..RuleNode::default()
+    }).collect();
+    let endpoint = |node: &str, port: &str| RuleEndpoint { node: node.into(), port: (!port.is_empty()).then(|| port.into()) };
+    let edges = fixture["edges"].as_array().unwrap().iter().map(|edge| {
+        let [id, code, source, out, target, input]: [&str; 6] = std::array::from_fn(|i| edge[i].as_str().unwrap());
+        RuleEdge { var: id.into(), role: role(code), directed: true, source: endpoint(source, out), target: endpoint(target, input), ..RuleEdge::default() }
+    }).collect();
+    let rule = Rule { nodes, edges, ..Rule::default() };
+    for (side, key) in [(RuleSide::Left, "left"), (RuleSide::Right, "right")] {
+        let view = rule_view(&rule, &RuleLayout::new(), side, Locale::En);
+        let rows: Vec<_> = view.edges.iter().map(|edge| [&edge.id, &edge.source_node_id, &edge.source_port_id, &edge.target_node_id, &edge.target_port_id]).collect();
+        assert_eq!(serde_json::to_value(rows).unwrap(), fixture[key]);
+    }
+}

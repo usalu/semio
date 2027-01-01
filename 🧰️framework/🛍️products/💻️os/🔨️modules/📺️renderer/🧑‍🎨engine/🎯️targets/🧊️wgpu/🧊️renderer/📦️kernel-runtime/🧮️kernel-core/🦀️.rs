@@ -876,6 +876,35 @@ pub struct KernelCloseSubmission {
     pub pool: semio_framework_async::WorkerPool,
     pub registry: std::sync::Weak<KernelCloseSubmissionRegistry>,
     pub phase: std::sync::atomic::AtomicU8,
+    pub retry_woken: std::sync::atomic::AtomicBool,
+    pub reservation: Mutex<Option<KernelCloseReservation>>,
+    pub completion_waker: Mutex<Option<Waker>>,
+}
+
+pub struct KernelCloseReservation {
+    ticket: semio_framework_async::WorkerDeferredWakeTicket,
+    _pool_use: Arc<semio_framework_async::WorkerPoolUse>,
+}
+
+struct KernelCloseRunner(Arc<KernelCloseSubmission>);
+
+struct KernelCloseCompletionWake {
+    owner: Arc<KernelCloseSubmission>,
+    waiter: Waker,
+}
+
+impl std::task::Wake for KernelCloseCompletionWake {
+    fn wake(self: Arc<Self>) {
+        self.owner.release_reservation_if_terminal();
+        self.waiter.wake_by_ref();
+    }
+}
+
+impl std::task::Wake for KernelCloseRunner {
+    fn wake(self: Arc<Self>) {
+        self.0.clone().run_queue_admission();
+        self.0.release_reservation_if_terminal();
+    }
 }
 
 impl KernelCloseSubmission {
@@ -895,6 +924,25 @@ impl KernelCloseSubmission {
             self.phase.store(KERNEL_CLOSE_FAULT, std::sync::atomic::Ordering::Release);
             return false;
         };
+        let pool_use = match self.pool.acquire_use() {
+            Ok(pool_use) => pool_use,
+            Err(_) => {
+                self.phase.store(KERNEL_CLOSE_FAULT, std::sync::atomic::Ordering::Release);
+                return false;
+            }
+        };
+        let ticket = match self.pool.install_deferred_wake_partition() {
+            Ok(ticket) => ticket,
+            Err(semio_framework_async::WorkerDeferredWakeError::Shutdown) => {
+                self.phase.store(KERNEL_CLOSE_FAULT, std::sync::atomic::Ordering::Release);
+                return false;
+            }
+            Err(_) => {
+                self.phase.store(KERNEL_CLOSE_UNADMITTED, std::sync::atomic::Ordering::Release);
+                return false;
+            }
+        };
+        *self.reservation.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(KernelCloseReservation { ticket, _pool_use: pool_use });
         match registry.try_insert(self.instance, self.generation, self.clone()) {
             Ok(()) => {
                 self.phase.store(KERNEL_CLOSE_READY, std::sync::atomic::Ordering::Release);
@@ -902,9 +950,25 @@ impl KernelCloseSubmission {
             }
             Err(rejected) => {
                 drop(rejected);
+                self.release_reservation();
                 self.phase.store(KERNEL_CLOSE_UNADMITTED, std::sync::atomic::Ordering::Release);
                 false
             }
+        }
+    }
+
+    fn release_reservation(&self) {
+        let mut reservation = self.reservation.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(retained) = reservation.as_ref() {
+            if self.pool.remove_deferred_wake_partition(retained.ticket).unwrap_or(false) {
+                reservation.take();
+            }
+        }
+    }
+
+    fn release_reservation_if_terminal(&self) {
+        if self.terminal_status().is_some() {
+            self.release_reservation();
         }
     }
 
@@ -912,13 +976,13 @@ impl KernelCloseSubmission {
         if self.phase.compare_exchange(KERNEL_CLOSE_READY, KERNEL_CLOSE_SCHEDULED, std::sync::atomic::Ordering::AcqRel, std::sync::atomic::Ordering::Acquire).is_err() {
             return false;
         }
-        let scheduled = self.clone();
-        let job: semio_framework_async::Job = Box::new(move || scheduled.run_queue_admission());
-        match self.pool.try_submit(semio_framework_async::Lane::Maintenance, job) {
-            Ok(()) => true,
-            Err(error) => {
-                self.phase.compare_exchange(KERNEL_CLOSE_SCHEDULED, KERNEL_CLOSE_READY, std::sync::atomic::Ordering::AcqRel, std::sync::atomic::Ordering::Acquire).ok();
-                drop(error.into_job());
+        let reservation = self.reservation.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let result = reservation.as_ref().map(|retained| self.pool.defer_wake(retained.ticket, 0, Waker::from(Arc::new(KernelCloseRunner(self.clone())))));
+        drop(reservation);
+        match result {
+            Some(Ok(())) => true,
+            _ => {
+                self.finish(KernelCloseStatus::Fault);
                 false
             }
         }
@@ -928,6 +992,7 @@ impl KernelCloseSubmission {
         if self.phase.compare_exchange(KERNEL_CLOSE_SCHEDULED, KERNEL_CLOSE_QUEUEING, std::sync::atomic::Ordering::AcqRel, std::sync::atomic::Ordering::Acquire).is_err() {
             return;
         }
+        self.retry_woken.store(false, std::sync::atomic::Ordering::Release);
         let wake = Waker::from(self.clone());
         self.phase.store(KERNEL_CLOSE_QUEUED, std::sync::atomic::Ordering::Release);
         let request = if self.realm { KernelRequest::CloseRealm { owner: self.clone() } } else { KernelRequest::DestroyApp { owner: self.clone() } };
@@ -936,32 +1001,63 @@ impl KernelCloseSubmission {
             Err((request, slot)) => {
                 drop(request);
                 drop(slot);
-                if self.phase.compare_exchange(KERNEL_CLOSE_QUEUED, KERNEL_CLOSE_READY, std::sync::atomic::Ordering::AcqRel, std::sync::atomic::Ordering::Acquire).is_ok() {
+                let closing = self.queue.state.try_lock().ok().map(|state| state.closing);
+                if closing == Some(true) {
+                    self.finish(KernelCloseStatus::Fault);
+                } else if self.phase.compare_exchange(KERNEL_CLOSE_QUEUED, KERNEL_CLOSE_READY, std::sync::atomic::Ordering::AcqRel, std::sync::atomic::Ordering::Acquire).is_ok()
+                    && (closing.is_none() || self.retry_woken.swap(false, std::sync::atomic::Ordering::AcqRel)) {
                     let _ = self.try_schedule();
                 }
             }
         }
     }
 
-    pub fn finish(&self, status: KernelCloseStatus) {
+    pub fn finish(self: &Arc<Self>, status: KernelCloseStatus) {
         let phase = match status {
             KernelCloseStatus::Complete => KERNEL_CLOSE_COMPLETE,
             KernelCloseStatus::Fault => KERNEL_CLOSE_FAULT,
             KernelCloseStatus::AdmissionBlocked | KernelCloseStatus::Pending => return,
         };
-        self.phase.store(phase, std::sync::atomic::Ordering::Release);
+        let mut current = self.phase.load(std::sync::atomic::Ordering::Acquire);
+        loop {
+            if current == KERNEL_CLOSE_COMPLETE || current == KERNEL_CLOSE_FAULT {
+                break;
+            }
+            match self.phase.compare_exchange_weak(current, phase, std::sync::atomic::Ordering::AcqRel, std::sync::atomic::Ordering::Acquire) {
+                Ok(_) => break,
+                Err(observed) => current = observed,
+            }
+        }
+        let waiter = self.completion_waker.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+        if let Some(waiter) = waiter {
+            let reservation = self.reservation.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let deferred = reservation.as_ref().map(|retained| self.pool.defer_wake(retained.ticket, 1, Waker::from(Arc::new(KernelCloseCompletionWake { owner: self.clone(), waiter: waiter.clone() }))));
+            drop(reservation);
+            if !matches!(deferred, Some(Ok(()))) {
+                waiter.wake();
+            }
+        }
+        self.release_reservation();
         if let Some(registry) = self.registry.upgrade() {
             let _ = registry.try_remove(self.instance, self.generation);
         }
     }
 }
 
+impl Drop for KernelCloseSubmission {
+    fn drop(&mut self) {
+        self.release_reservation();
+    }
+}
+
 impl std::task::Wake for KernelCloseSubmission {
     fn wake(self: Arc<Self>) {
+        self.retry_woken.store(true, std::sync::atomic::Ordering::Release);
         let _ = self.try_schedule();
     }
 
     fn wake_by_ref(self: &Arc<Self>) {
+        self.retry_woken.store(true, std::sync::atomic::Ordering::Release);
         let _ = self.try_schedule();
     }
 }
@@ -983,6 +1079,21 @@ impl KernelCloseHandle {
             return self.owner.terminal_status().unwrap_or(KernelCloseStatus::AdmissionBlocked);
         }
         let _ = self.owner.try_schedule();
+        self.owner.terminal_status().unwrap_or(KernelCloseStatus::Pending)
+    }
+
+    pub fn poll_with_waker(&self, waker: &Waker) -> KernelCloseStatus {
+        let status = self.poll();
+        if status != KernelCloseStatus::Pending {
+            return status;
+        }
+        let mut waiter = self.owner.completion_waker.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(status) = self.owner.terminal_status() {
+            return status;
+        }
+        if waiter.as_ref().is_none_or(|old| !old.will_wake(waker)) {
+            *waiter = Some(waker.clone());
+        }
         KernelCloseStatus::Pending
     }
 }

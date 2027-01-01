@@ -1,16 +1,27 @@
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { type SceneLane, type SceneLaneRef, type UiNodeRecord } from "@semio-tech/framework";
-import { WINDOW_RESOURCE, windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
+import { WINDOW_RESOURCE, windowResourceAttemptKey, windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
 import { type UiDocumentStore } from "../../../📃️UiDocumentStore/🟦️.tsx";
 import { GuestDocumentWindowContext } from "../../🧭️local-document-owner/🟦️.ts";
 import { useTreeWindowContext } from "../../🪟️tree-windows/🟦️.ts";
-import { retainedTextBody, surfaceSceneLaneText, utf8ByteLength } from "../🟦️.ts";
+import { inspectScenePage, retainedTextBody } from "../🟦️.ts";
 import { SceneContentStore, sceneContentKeys, sceneContentText } from "../🧊️content/🟦️.ts";
 import { SCENE_IMAGE_CLAIM_MILLISECONDS, SCENE_IMAGE_STALL_MILLISECONDS, sceneImageCache } from "../🗃️images/🟦️.ts";
 import { findSceneLaneResources, SceneLaneResourceReader, type SceneResourceLane } from "../📥️resources/🟦️.ts";
 
-type CollectedLane = Readonly<{ hash: string; identity: string; text?: string }>;
-type Cursor = { identity: string; bodyKey: string; ref: SceneLaneRef; reader: SceneLaneResourceReader; asked: Map<string, number> };
+type CollectedLane = Readonly<{ hash: string; identity: string; generation: number; text?: string }>;
+let nextSceneAttempt = 0;
+const SCENE_LANE_STALL_MILLISECONDS = 5000;
+type Cursor = {
+  generation: number;
+  identity: string;
+  bodyKey: string;
+  ref: SceneLaneRef;
+  reader: SceneLaneResourceReader;
+  asked: Map<string, number>;
+  stalled: boolean;
+  stallTimer?: ReturnType<typeof setTimeout>;
+};
 
 function laneIdentity(lane: SceneResourceLane): string {
   return `${lane.bodyKey}:${lane.ref.hash}:${lane.segments.map(({ page }) => page.resource.key).join(",")}`;
@@ -30,27 +41,64 @@ export function useSceneResourceTexts(record: UiNodeRecord, store: UiDocumentSto
   const setFormPage = useTreeWindowContext()?.setFormPage;
   const cursors = useRef(new Map<string, Cursor>());
   const owner = useRef({ store, windowId, key: record.key });
+  const liveOwner = useRef({ store, windowId, key: record.key });
+  liveOwner.current = { store, windowId, key: record.key };
   const segments = useRef(new Map<string, Map<string, string>>());
+  const attempts = useRef(new Map<string, { identity: string; generation: number }>());
+  const cancelled = useRef(new Map<string, { identity: string; hash: string }>());
+  const [, setCancellationRevision] = useState(0);
   const [collected, setCollected] = useState<ReadonlyMap<string, CollectedLane>>(() => new Map());
-  const [, setReceived] = useState(0);
+  const [, setProgressRevision] = useState(0);
   const plans = windowId && setFormPage ? findSceneLaneResources(record, store.getState(), declared, lanes, windowId) : [];
+  const sameOwner = owner.current.store === store && owner.current.windowId === windowId && owner.current.key === record.key;
+  const cancelledBodyKeys = new Set((sameOwner ? [...cancelled.current] : []).filter(([bodyKey, entry]) => {
+    const lane = lanes.find(lane => lane.bodyKey === bodyKey);
+    const ref = lane && declared.find(ref => ref.lane === lane.lane);
+    const plan = plans.find(plan => plan.bodyKey === bodyKey);
+    return ref?.hash === entry.hash && (!plan || laneIdentity(plan) === entry.identity);
+  }).map(([bodyKey]) => bodyKey));
   const missing = plans.filter(plan => {
+    if (cancelledBodyKeys.has(plan.bodyKey)) return false;
     const entry = collected.get(plan.bodyKey);
     return entry?.hash !== plan.ref.hash || entry.identity !== laneIdentity(plan);
   });
   const withdraw = (cursor: Cursor) => {
+    clearTimeout(cursor.stallTimer);
+    cursor.stallTimer = undefined;
+    cursor.stalled = false;
     for (const key of cursor.asked.keys()) setFormPage?.(key, 0);
     cursor.asked.clear();
+  };
+  const armStallTimer = (cursor: Cursor) => {
+    clearTimeout(cursor.stallTimer);
+    cursor.stalled = false;
+    cursor.stallTimer = setTimeout(() => {
+      cursor.stallTimer = undefined;
+      if (cursors.current.get(cursor.bodyKey) !== cursor || !cursor.asked.size) return;
+      cursor.stalled = true;
+      setProgressRevision(revision => revision + 1);
+    }, SCENE_LANE_STALL_MILLISECONDS);
   };
 
   useEffect(() => {
     if (owner.current.store !== store || owner.current.windowId !== windowId || owner.current.key !== record.key) {
       owner.current = { store, windowId, key: record.key };
       segments.current.clear();
+      attempts.current.clear();
+      cancelled.current.clear();
       setCollected(new Map());
       return;
     }
     const state = store.getState();
+    for (const [bodyKey, attempt] of attempts.current) {
+      const lane = lanes.find(lane => lane.bodyKey === bodyKey);
+      const ref = lane && declared.find(ref => ref.lane === lane.lane);
+      const plan = plans.find(plan => plan.bodyKey === bodyKey);
+      const root = record.children?.map(id => state.nodes.get(id)).find(node => node?.key === bodyKey);
+      const inline = !plan && ref && root && !root.children?.some(id => state.nodes.get(id)?.key.startsWith(WINDOW_RESOURCE.prefix)) ? retainedTextBody(id => state.nodes.get(id), record, bodyKey, ref.bytes) : undefined;
+      if (!ref || !attempt.identity.startsWith(bodyKey + ":" + ref.hash + ":") || (plan && laneIdentity(plan) !== attempt.identity) || (inline !== undefined && windowResourceTextDigest([inline]) === ref.hash)) attempts.current.delete(bodyKey);
+    }
+    for (const [bodyKey, entry] of cancelled.current) if (!cancelledBodyKeys.has(bodyKey)) cancelled.current.delete(bodyKey);
     const stale = [...collected].filter(([bodyKey, entry]) => {
       const lane = lanes.find(lane => lane.bodyKey === bodyKey);
       const ref = lane && declared.find(ref => ref.lane === lane.lane);
@@ -76,43 +124,46 @@ export function useSceneResourceTexts(record: UiNodeRecord, store: UiDocumentSto
   useEffect(() => {
     for (const [bodyKey, cursor] of [...cursors.current]) {
       const plan = missing.find(plan => plan.bodyKey === bodyKey);
-      if (plan && laneIdentity(plan) === cursor.identity) continue;
+      if (plan && laneIdentity(plan) === cursor.identity && (attempts.current.get(bodyKey)?.generation ?? 0) === cursor.generation) continue;
       const arriving = windowId && setFormPage && !plans.some(plan => plan.bodyKey === bodyKey)
         && declared.some(ref => ref.lane === cursor.ref.lane && ref.hash === cursor.ref.hash)
         && !verifiedInlineLane(record, store, cursor);
-      if (arriving) continue;
+      if (arriving && !cancelledBodyKeys.has(bodyKey)) continue;
       withdraw(cursor);
       cursors.current.delete(bodyKey);
     }
+    let received = false;
     for (const plan of missing) {
       let cursor = cursors.current.get(plan.bodyKey);
       if (!cursor) {
         const held = segments.current.get(plan.bodyKey) ?? new Map<string, string>();
         segments.current.set(plan.bodyKey, held);
-        cursor = { identity: laneIdentity(plan), bodyKey: plan.bodyKey, ref: plan.ref, reader: new SceneLaneResourceReader(plan, held), asked: new Map() };
+        const attempt = attempts.current.get(plan.bodyKey);
+        const generation = attempt?.identity === laneIdentity(plan) ? attempt.generation : 0;
+        cursor = { generation, identity: laneIdentity(plan), bodyKey: plan.bodyKey, ref: plan.ref, reader: new SceneLaneResourceReader(plan, held), asked: new Map(), stalled: false };
         cursors.current.set(plan.bodyKey, cursor);
       }
       const { reader, asked, identity } = cursor;
       let refused = false;
-      for (const wanted of reader.requests) {
-        const segment = plan.segments.find(({ page }) => page.resource.key === wanted.resource.key && page.index === wanted.index);
-        if (!segment?.carrier.children?.length) continue;
-        const text = surfaceSceneLaneText(store.getState(), segment.carrier);
-        const done = Math.max(0, wanted.index - 1) * WINDOW_RESOURCE.pageBytes;
-        const extent = Math.min(wanted.index * WINDOW_RESOURCE.pageBytes, wanted.resource.bytes) - done;
-        if (utf8ByteLength(text) < extent - (wanted.index === wanted.resource.pages ? 0 : 3)) continue;
-        if (reader.accept(segment.page, text)) setReceived(reader.completedBytes);
+      let advanced = false;
+      for (const segment of plan.segments) {
+        if (!segment.carrier.children?.length || segment.generation !== cursor.generation || !reader.wants(segment.page)) continue;
+        const { text, sealed } = inspectScenePage(store.getState(), segment.carrier);
+        if (!sealed) continue;
+        if (reader.accept(segment.page, text)) advanced = true;
         else refused = true;
       }
-      if (refused || reader.requests.length === 0) {
+      received ||= advanced;
+      const requests = reader.requests;
+      if (refused || requests.length === 0) {
         withdraw(cursor);
         cursors.current.delete(plan.bodyKey);
         const complete = refused ? undefined : reader.text;
         if (complete === undefined) console.error("Retained scene resource failed its content check", record.key, plan.ref.lane);
-        setCollected(previous => new Map(previous).set(plan.bodyKey, { hash: plan.ref.hash, identity, text: complete }));
+        setCollected(previous => new Map(previous).set(plan.bodyKey, { hash: plan.ref.hash, identity, generation: cursor.generation, text: complete }));
         continue;
       }
-      const next = new Map(reader.requests.map(page => [page.resource.key, page.index] as const));
+      const next = new Map(requests.map(page => [windowResourceAttemptKey(page.resource, cursor.generation), page.index] as const));
       for (const key of [...asked.keys()]) {
         if (next.has(key)) continue;
         asked.delete(key);
@@ -123,7 +174,9 @@ export function useSceneResourceTexts(record: UiNodeRecord, store: UiDocumentSto
         asked.set(key, index);
         setFormPage?.(key, index);
       }
+      if (advanced || (!cursor.stalled && cursor.stallTimer === undefined)) armStallTimer(cursor);
     }
+    if (received) setProgressRevision(revision => revision + 1);
   });
 
   const texts = new Map<string, string>();
@@ -145,7 +198,62 @@ export function useSceneResourceTexts(record: UiNodeRecord, store: UiDocumentSto
     return root?.children?.some(id => state.nodes.get(id)?.key.startsWith(WINDOW_RESOURCE.prefix))
       && !plans.some(plan => plan.bodyKey === root.key);
   }) ?? false;
-  return { texts, progress, failed, incompleteMarkers };
+  const stalledAttempts = sameOwner ? missing.flatMap(plan => {
+    const cursor = cursors.current.get(plan.bodyKey);
+    return cursor?.stalled && cursor.identity === laneIdentity(plan) ? [{ cursor, generation: cursor.generation }] : [];
+  }) : [];
+  const stalled = stalledAttempts.length > 0;
+  const retry = () => {
+    if (liveOwner.current.store !== store || liveOwner.current.windowId !== windowId || liveOwner.current.key !== record.key || nextSceneAttempt >= WINDOW_RESOURCE.maximumGeneration) return;
+    const failures = plans.filter(plan => {
+      const entry = collected.get(plan.bodyKey);
+      return entry?.text === undefined && entry?.identity === laneIdentity(plan) && entry.generation === (attempts.current.get(plan.bodyKey)?.generation ?? 0);
+    });
+    const resuming = stalledAttempts.filter(({ cursor, generation }) =>
+      cursor.stalled && cursor.generation === generation && cursors.current.get(cursor.bodyKey) === cursor);
+    if (!failures.length && !resuming.length) return;
+    const generation = ++nextSceneAttempt;
+    for (const { cursor } of resuming) {
+      withdraw(cursor);
+      cursor.generation = generation;
+      attempts.current.set(cursor.bodyKey, { identity: cursor.identity, generation });
+    }
+    if (resuming.length) setProgressRevision(revision => revision + 1);
+    for (const plan of failures) attempts.current.set(plan.bodyKey, { identity: laneIdentity(plan), generation });
+    if (failures.length) setCollected(previous => {
+      const next = new Map(previous);
+      for (const plan of failures) if (next.get(plan.bodyKey) === collected.get(plan.bodyKey)) next.delete(plan.bodyKey);
+      return next;
+    });
+  };
+  const missingGenerations = new Map(missing.map(plan => [plan.bodyKey, attempts.current.get(plan.bodyKey)?.generation ?? 0] as const));
+  const cancel = () => {
+    if (liveOwner.current.store !== store || liveOwner.current.windowId !== windowId || liveOwner.current.key !== record.key) return;
+    let changed = false;
+    for (const plan of missing) {
+      const identity = laneIdentity(plan);
+      if (cancelled.current.has(plan.bodyKey) || (attempts.current.get(plan.bodyKey)?.generation ?? 0) !== missingGenerations.get(plan.bodyKey)) continue;
+      changed = true;
+      const cursor = cursors.current.get(plan.bodyKey);
+      if (cursor && cursor.identity === identity) { withdraw(cursor); cursors.current.delete(plan.bodyKey); }
+      cancelled.current.set(plan.bodyKey, { identity, hash: plan.ref.hash });
+    }
+    if (changed) setCancellationRevision(value => value + 1);
+  };
+  const restart = () => {
+    if (liveOwner.current.store !== store || liveOwner.current.windowId !== windowId || liveOwner.current.key !== record.key || nextSceneAttempt >= WINDOW_RESOURCE.maximumGeneration || !cancelledBodyKeys.size) return;
+    const active = [...cancelledBodyKeys].filter(bodyKey => cancelled.current.has(bodyKey));
+    if (!active.length) return;
+    const generation = ++nextSceneAttempt;
+    for (const bodyKey of active) {
+      const entry = cancelled.current.get(bodyKey);
+      if (!entry) continue;
+      attempts.current.set(bodyKey, { identity: entry.identity, generation });
+      cancelled.current.delete(bodyKey);
+    }
+    setCancellationRevision(value => value + 1);
+  };
+  return { texts, progress, failed, stalled, incompleteMarkers, retry, canRetry: (failed || stalled) && nextSceneAttempt < WINDOW_RESOURCE.maximumGeneration, cancel, canCancel: missing.length > 0, cancelledBodyKeys, restart, canRestart: cancelledBodyKeys.size > 0 && nextSceneAttempt < WINDOW_RESOURCE.maximumGeneration };
 }
 
 /** 🧊️ Receives the content the newest scene names and this surface lacks: it asks for one batch at a time, withdraws what arrived or what a newer scene no longer names, and keeps the rest. `references` is `undefined` while the newest scene's lanes are still arriving, which leaves the open requests alone. */

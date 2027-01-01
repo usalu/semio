@@ -130,7 +130,10 @@ describe("typed-operation fault pages become SemioFaultErrors the shell tells in
     const { inspectEncodedAppCommand } = await import("../📥️invocation-frames/🟦️.ts");
     const fault = fixture.cases[0]!.page;
     for (const command of fixture.archiveObservers) {
-      const inspected = inspectEncodedAppCommand([encodeAppCommand(command as Parameters<typeof encodeAppCommand>[0])]);
+      const wire = Object.fromEntries(Object.entries(command).map(([name, value]) => [
+        name, "operation" in value ? { ...value, operation: BigInt(value.operation) } : value,
+      ]));
+      const inspected = inspectEncodedAppCommand([encodeAppCommand(wire as Parameters<typeof encodeAppCommand>[0])]);
       const received: string[] = [];
       const router = new TypedOperationRouter(() => {}, () => {}, (_instance, error) => { received.push(error.fault.code); return true; });
       const call = router.open(inspected.operation, inspected.adoptsTypedOperation);

@@ -147,7 +147,13 @@ export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, 
         }
         case "end": {
           const { sample, extra } = item;
-          return dispatch("canvasPointerUp", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, cancelled: false, ...(extra.release === undefined ? {} : { [RELEASE_MARK_V1]: extra.release }), ...(extra.watch ? { [GESTURE_WATCH_V1]: extra.watch } : {}), ...(extra.path === undefined ? {} : { path: extra.path.map(([x, y]) => [x, y]) }), ...(extra.ruler === undefined ? {} : { ruler: extra.ruler }) });
+          const delivery = dispatch("canvasPointerUp", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, cancelled: false, ...(extra.release === undefined ? {} : { [RELEASE_MARK_V1]: extra.release }), ...(extra.watch ? { [GESTURE_WATCH_V1]: extra.watch } : {}), ...(extra.path === undefined ? {} : { path: extra.path.map(([x, y]) => [x, y]) }), ...(extra.ruler === undefined ? {} : { ruler: extra.ruler }) });
+          const { watch } = extra;
+          if (watch === undefined) return delivery;
+          return Promise.resolve(delivery).then(outcome => {
+            if (outcome === null || typeof outcome !== "object" || !("kind" in outcome)) return;
+            if (outcome.kind === "superseded" || (outcome.kind === "refused" && "reason" in outcome && outcome.reason !== "completion-unconfirmed")) watch.lost();
+          });
         }
         case "cancel": {
           const viewport = size();

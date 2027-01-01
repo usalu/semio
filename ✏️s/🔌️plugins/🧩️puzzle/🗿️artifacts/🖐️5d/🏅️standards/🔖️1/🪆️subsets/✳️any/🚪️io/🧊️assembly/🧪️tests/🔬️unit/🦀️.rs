@@ -94,3 +94,29 @@ fn a_zip_archive_of_the_forest_reads_back() {
     let member: serde_json::Value = serde_json::from_reader(archive.by_name("snapshot.json").expect("json member")).expect("json");
     assert_eq!(member["parts"].as_array().expect("parts").len(), snapshot.parts.iter().count());
 }
+
+#[test]
+fn selected_catalog_mesh_is_required_and_uses_supplied_bytes() {
+    use crate::standards::v1::subsets::any::schema::document_records::Puzzle5dRepresentation;
+    use crate::standards::v1::subsets::any::schema::kind_catalogs::{Puzzle5dCatalogPartKindExtra, Puzzle5dKindCatalogsExtra};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/selection.json")).unwrap();
+    let mut snapshot = Puzzle5dSnapshot::default();
+    let mut part = Puzzle5dPart { id: "p".into(), part_kind: fixture["kind"].as_str().map(str::to_string), ..Default::default() };
+    part.part_3d.representation_id = fixture["selected"].as_str().map(str::to_string);
+    snapshot.parts.push(part);
+    let secondary = fixture["secondary"].as_str().unwrap();
+    snapshot.kind_catalogs_extra = Some(Puzzle5dKindCatalogsExtra { parts: vec![Puzzle5dCatalogPartKindExtra { id: fixture["kind"].as_str().unwrap().into(), representations: vec![Puzzle5dRepresentation { id: "first".into(), url: fixture["primary"].as_str().unwrap().into(), ..Default::default() }, Puzzle5dRepresentation { id: "second".into(), url: secondary.into(), ..Default::default() }], ..Default::default() }], ..Default::default() });
+    assert!(export_snapshot_assembly(&snapshot, AssemblyFormat::Glb).is_err());
+    let provided = [(secondary.to_string(), TRIANGLE)].into_iter().collect();
+    let exported = export_snapshot_assembly_with_bytes(&snapshot, AssemblyFormat::Glb, &provided).unwrap();
+    let (document, buffers, _) = gltf::import_slice(&exported.bytes).unwrap();
+    let primitive = document.meshes().next().unwrap().primitives().next().unwrap();
+    assert_eq!(primitive.reader(|buffer| Some(&buffers[buffer.index()])).read_positions().unwrap().count(), 3);
+    let corrupt = [(secondary.to_string(), &b"bad"[..])].into_iter().collect();
+    assert!(export_snapshot_assembly_with_bytes(&snapshot, AssemblyFormat::Glb, &corrupt).is_err());
+    snapshot.parts[0].part_3d.representation_id = None;
+    snapshot.kind_catalogs_extra.as_mut().unwrap().parts[0].representations[0].url = secondary.into();
+    assert!(export_snapshot_assembly_with_bytes(&snapshot, AssemblyFormat::Glb, &corrupt).is_err());
+    snapshot.parts[0].part_3d.representation_id = Some("missing".into());
+    assert!(export_snapshot_assembly_with_bytes(&snapshot, AssemblyFormat::Glb, &provided).is_err());
+}

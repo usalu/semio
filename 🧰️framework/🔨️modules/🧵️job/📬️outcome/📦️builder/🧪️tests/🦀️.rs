@@ -22,3 +22,15 @@ fn original_payload_builder_initializes_the_real_staged_slot_in_each_empty_carri
  let initialized=unsafe{storage.assume_init()};assert!(initialized.staged.is_none());assert!(initialized.terminal_is_empty());assert_eq!(initialized.staged_page_remaining(),0);drop(initialized);
  assert_eq!(RetainedPayloadBuilder::empty_carrier_copy_bytes(),0);assert_eq!(RetainedPayloadBuilder::boxed_birth_demands().copy_bytes,0);caller.retire(grant);
 }
+
+#[test]
+fn pristine_original_excludes_uninitialized_sealed_and_reserved_carriers() {
+ let mut builder = RetainedPayloadBuilder::new(JobPayloadStream::CommitState);
+ assert!(!builder.is_pristine_original());
+ builder.original.write(RetainedJobPayload::empty(JobPayloadStream::CommitState)); builder.ready = true;
+ assert!(builder.is_pristine_original());
+ builder.sealed = true; assert!(!builder.is_pristine_original()); builder.sealed = false;
+ builder.reservation = Some(OriginalPageReservation { ledger: None, extent: 1, held: false });
+ assert!(!builder.is_pristine_original()); builder.reservation = None;
+ unsafe { builder.original.assume_init_drop(); } builder.ready = false;
+}

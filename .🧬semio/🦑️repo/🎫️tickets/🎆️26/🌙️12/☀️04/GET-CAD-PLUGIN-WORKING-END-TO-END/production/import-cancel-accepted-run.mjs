@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, rmdir, writeFile } from "node:fs/promises
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { close, session, shape, sleep } from "./checks-lib.mjs";
+import { assertActiveCancelOrder, installActiveCancelReadProbe } from "./cad-cancel-active-order.mjs";
 
 const url = process.argv[2];
 if (!url) throw new Error("usage: import-cancel-accepted-run.mjs <url> | --fixture-only");
@@ -290,6 +291,8 @@ try {
   const targetPath = scenario === "scene" ? pickerFiles.scene : pickerFiles.larger;
   const targetBytes = scenario === "scene" ? pickerFiles.sceneBytes : large.length;
   const pickerName = scenario === "scene" ? "copy.json" : targetName;
+  const requireActiveRead = scenario === "scene" && process.env.CAD_CANCEL_WAIT_PROGRESS === "1";
+  if (requireActiveRead) await s.page.evaluate(installActiveCancelReadProbe, { name: pickerName, bytes: targetBytes });
   const largeEvents = await chooseFilePath(s, pickerName, targetPath);
   if (scenario === "verify") {
     const imported = await waitForCount(s, initial.length + objectCount, 60000);
@@ -311,7 +314,12 @@ try {
     process.exit(0);
   }
   const task = scenario === "scene" ? await waitForTransferTask(s, pickerName, before) : null;
-  const taskProgress = task && process.env.CAD_CANCEL_WAIT_PROGRESS === "1" ? await waitForTransferProgress(task) : task?.progress ?? null;
+  const taskProgress = requireActiveRead ? await waitForTransferProgress(task) : task?.progress ?? null;
+  if (requireActiveRead) {
+    assert(taskProgress < targetBytes, "The selected file reports partial byte progress");
+    await s.page.waitForFunction(() => window.__cadActiveCancel.trace.includes("held"));
+    await task.row.evaluate(row => window.__cadActiveCancel.watchTask(row));
+  }
   const active = task?.cancel ?? await waitForVisibleCancel(s, before);
   const acceptedTrace = await importDiagnostics(s.page);
   const activeControl = await active.evaluate(button => ({
@@ -322,6 +330,8 @@ try {
   await active.click();
   if (scenario === "scene") await task.row.waitFor({ state: "detached", timeout: 10000 });
   else await waitForCancelToSettle(s);
+  const activeCancelTrace = requireActiveRead ? await s.page.evaluate(() => [...window.__cadActiveCancel.trace, "detached"]) : null;
+  if (activeCancelTrace) assertActiveCancelOrder(activeCancelTrace);
   await sleep(500);
   assert.deepEqual(await s.snap(), before, "cancelling the accepted file leaves the full model snapshot unchanged");
   await sleep(1000);
@@ -338,7 +348,7 @@ try {
   await sleep(1500);
   assert.deepEqual(await s.snap(), final, "no cancelled-file result arrives after the next import");
   assert.deepEqual(s.logs, [], "the browser reports no console or page errors");
-  console.log(JSON.stringify({ result: "passed", scenario, initialObjects: initial.length, baselineObjects: before.length, finalObjects: final.length, cancelledFixtureBytes: targetBytes, controlObject, controlEvents, largeEvents, retryEvents, activeCancelControl: activeControl, transferTask: task ? { progress: taskProgress, state: task.state } : null, acceptedTrace }));
+  console.log(JSON.stringify({ result: "passed", scenario, initialObjects: initial.length, baselineObjects: before.length, finalObjects: final.length, cancelledFixtureBytes: targetBytes, controlObject, controlEvents, largeEvents, retryEvents, activeCancelControl: activeControl, transferTask: task ? { progress: taskProgress, state: task.state } : null, activeCancelTrace, acceptedTrace }));
 } finally {
   await s?.close();
   await close();

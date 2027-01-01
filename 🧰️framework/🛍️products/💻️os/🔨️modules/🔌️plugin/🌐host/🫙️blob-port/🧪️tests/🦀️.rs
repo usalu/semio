@@ -172,3 +172,33 @@ fn current_byte_range_request_uses_exact_operation_and_abandons_queued_effect() 
     }
     caller.retire(GRANT);
 }
+
+#[test]
+fn linked_snapshot_reply_stays_with_its_source_until_taken() {
+    let law = law();
+    let fixture = &law["linkedMediaPack"];
+    let address = fixture["address"].as_str().unwrap();
+    let expected: Vec<u8> = fixture["bytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    let registry = RequestRegistry::new();
+    let host = Host::new(registry.for_instance(7));
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(941), Generation(1), GRANT, semio_framework_job::logical_now_us, u64::MAX, 100_000);
+    let mut foreign = OriginalJobFixtureCaller::admit(OperationId(942), Generation(1), GRANT, semio_framework_job::logical_now_us, u64::MAX, 100_000);
+    let mut transfer = BlobTransfer::default();
+    let mut input = Some(address.to_owned());
+    assert!(caller.turn(GRANT, |cx| transfer.send(&host, BlobOrder::Link { address: &mut input }, cx)).unwrap());
+    assert!(input.is_none());
+    let effects = registry.drain();
+    let [Effect::LinkResolve { req, link }] = effects.as_slice() else { panic!("one linked read") };
+    assert_eq!(link, address);
+    registry.resolve(*req, Ok(expected.clone()));
+    assert!((0..TURNS).any(|_| caller.turn(GRANT, |cx| transfer.settle(cx)).unwrap()));
+    assert!(foreign.turn(GRANT, |cx| transfer.take_reply(cx)).is_err());
+    assert_eq!(caller.turn(GRANT, |cx| transfer.take_reply(cx)).unwrap().unwrap().unwrap(), expected);
+    assert!(transfer.is_idle());
+    let mut queued = Some(address.to_owned());
+    assert!(caller.turn(GRANT, |cx| transfer.send(&host, BlobOrder::Link { address: &mut queued }, cx)).unwrap());
+    assert!((0..TURNS).any(|_| caller.turn(GRANT, |cx| transfer.close(&host, cx)).unwrap()));
+    assert!(registry.drain().is_empty());
+    foreign.retire(GRANT);
+    caller.retire(GRANT);
+}

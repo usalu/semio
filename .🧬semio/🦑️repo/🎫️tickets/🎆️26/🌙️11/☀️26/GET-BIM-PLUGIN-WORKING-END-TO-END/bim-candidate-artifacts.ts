@@ -2,9 +2,18 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { lstat,readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { dirname,isAbsolute,join,resolve,relative,sep } from "node:path";
 
 import { bimPagesDestinationV1 } from "./bim-pages-destination.ts";
+import { selectBimFinalSourceV1, bimCombinedScheduleIntentV1, type BimCombinedScheduleIntentV1 } from "./bim-final-source.ts";
+export type BimCandidateSourceOptionsV1 = Readonly<{sourceIntent?:BimCombinedScheduleIntentV1}>;
+/** 🪪 Selects an exact artifact source under an explicit optional intent. */
+export function selectBimCandidateArtifactSourceV1<T extends Uint8Array>(root:string,pin:string,signal:AbortSignal,read:(path:string)=>Promise<T|undefined>,options?:BimCandidateSourceOptionsV1,select=selectBimFinalSourceV1<T>){
+ assert.ok(options?.sourceIntent===undefined||options.sourceIntent===bimCombinedScheduleIntentV1,"Invalid BIM source intent");
+ return select(root,pin,signal,read,options?.sourceIntent?{intent:options.sourceIntent}:undefined);
+}
 
 const digest=/^[a-f0-9]{64}$/u;
 const sha=(bytes:Uint8Array)=>Bun.SHA256.hash(bytes,"hex");
@@ -12,9 +21,9 @@ type Receipt=Readonly<{path:string;pin:string}>;
 type Build=Readonly<{candidateReceipt:string;candidateDigest:string;compiler:Readonly<{componentSha256:string}>}>;
 type Package=Readonly<{
   candidateReceipt:string;buildReceipt:string;baselinePin:string;sourceCut:string;componentSha256:string;
-  candidateSha256:string;compact:string;rawReceiptPath:string;rawReceiptSha256:string;
+  candidateSha256:string;compact:string;rawReceiptPath:string;rawReceiptSha256:string;pageStartSha256:string;
 }>;
-type Request=Readonly<{root:string;sourcePath:string;sourcePin:string;baselinePin:string;previous:readonly string[];signal:AbortSignal}>;
+type Request=Readonly<{root:string;sourcePath:string;sourcePin:string;baselinePin:string;producerPin?:string;previous:readonly string[];signal:AbortSignal}>;
 type Phase="build"|"package";
 type Ports<T extends Build>=Readonly<{
   read(path:string):Promise<Uint8Array|undefined>;
@@ -30,16 +39,40 @@ export function bimBuildReceiptPathV1(root:string,sourcePin:string){
   return join(root,"bim-build-"+sourcePin.slice(0,24)+".json");
 }
 
-/** 🧾 Identifies a package by the exact source and its reviewed Pages baseline. */
-export function bimArtifactReceiptPathsV1(root:string,sourcePin:string,baselinePin:string){
-  assert.ok(digest.test(baselinePin),"Exact Pages baseline SHA-256 required");
-  const key=sha(Buffer.from(JSON.stringify([sourcePin,baselinePin]))).slice(0,24);
+const siteProducerFiles = [
+  "compact-candidate.mjs", "finish-1228.mjs", "historical-alias.mjs", "packaging.mjs",
+  "page-start.js", "range.mjs", "release.mjs", "startup-1228.json", "storage-worker.ts",
+  "texts.json", "upgrade-custody.mjs", "upgrade-owned.mjs",
+] as const;
+
+/** 🧬 Identifies the authored Pages finisher, storage worker and their local dependencies. */
+export function bimPageStartProducerPinV1(){
+  const site=join(import.meta.dirname,"site");
+  const sources=siteProducerFiles.map(name=>[name,sha(readFileSync(join(site,name)))]);
+  return sha(Buffer.from(JSON.stringify(sources)));
+}
+
+/** 🧪 Checks the inline script against both pinned producer functions and localized text. */
+export async function assertBimPageStartHtmlV1(bytes:Uint8Array,producerPin:string){
+  assert.ok(digest.test(producerPin)&&bimPageStartProducerPinV1()===producerPin,"Page startup producer changed");
+  const url=pathToFileURL(join(import.meta.dirname,"site","page-start.js"));url.searchParams.set("producer",producerPin);
+  const {startPage,fetchFirst}=await import(url.href);
+  const texts=JSON.parse(readFileSync(join(import.meta.dirname,"site","texts.json"),"utf8"));
+  const html=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+  assert.ok(html.includes(String(startPage))&&html.includes(String(fetchFirst))&&html.includes(JSON.stringify(texts.page)),"Packaged page startup differs from its producer");
+  assert.equal(bimPageStartProducerPinV1(),producerPin,"Page startup producer changed");
+}
+
+/** 🧾 Identifies a package by source, reviewed baseline and authored startup producer. */
+export function bimArtifactReceiptPathsV1(root:string,sourcePin:string,baselinePin:string,producerPin=bimPageStartProducerPinV1()){
+  assert.ok(digest.test(baselinePin)&&digest.test(producerPin),"Exact Pages baseline and producer SHA-256 required");
+  const key=sha(Buffer.from(JSON.stringify([sourcePin,baselinePin,producerPin]))).slice(0,24);
   return {build:bimBuildReceiptPathV1(root,sourcePin),package:join(root,"bim-package-"+key+".json")};
 }
 
 /** 📦 Resumes the release build and raw pack only from independently readable native receipts. */
 export async function runBimCandidateArtifactsV1<T extends Build>(request:Request,ports:Ports<T>){
-  const {root,sourcePath,sourcePin,baselinePin,previous,signal}=request,paths=bimArtifactReceiptPathsV1(root,sourcePin,baselinePin);
+  const {root,sourcePath,sourcePin,baselinePin,previous,signal}=request,producerPin=request.producerPin??bimPageStartProducerPinV1(),paths=bimArtifactReceiptPathsV1(root,sourcePin,baselinePin,producerPin);
   assert.ok(isAbsolute(sourcePath)&&dirname(sourcePath)===root&&sourcePath!==paths.build&&sourcePath!==paths.package,"Expected the final owned source receipt");
   signal.throwIfAborted();
   const supplied=await ports.read(sourcePath);
@@ -66,13 +99,13 @@ export async function runBimCandidateArtifactsV1<T extends Build>(request:Reques
     signal.throwIfAborted();
     selected=ports.output();
     validateSite(selected);
-    await ports.execute("package",[sourcePath,sourcePin,paths.build,buildReceipt.pin,selected,baselinePin,...previous]);
+    await ports.execute("package",[sourcePath,sourcePin,paths.build,buildReceipt.pin,selected,baselinePin,producerPin,...previous]);
     packaged=await ports.read(paths.package);
   }
   signal.throwIfAborted();
   assert.ok(packaged,"The candidate packager did not publish its receipt");
   const receipt:Package=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(packaged));
-  assert.ok(receipt.candidateReceipt===sourcePin&&receipt.buildReceipt===buildReceipt.pin&&receipt.baselinePin===baselinePin&&receipt.sourceCut===source.digest&&
+  assert.ok(receipt.pageStartSha256===producerPin&&receipt.candidateReceipt===sourcePin&&receipt.buildReceipt===buildReceipt.pin&&receipt.baselinePin===baselinePin&&receipt.sourceCut===source.digest&&
     receipt.componentSha256===build.compiler.componentSha256&&digest.test(receipt.candidateSha256)&&digest.test(receipt.rawReceiptSha256)&&
     isAbsolute(receipt.rawReceiptPath)&&(selected===undefined||receipt.compact===selected),"Packaged candidate differs from the native build");
   validateSite(receipt.compact);
@@ -82,9 +115,9 @@ export async function runBimCandidateArtifactsV1<T extends Build>(request:Reques
 }
 
 /** 📤 Verifies or produces release artifacts and returns their exact acceptance inputs. */
-export async function collectBimCandidateArtifactsV1(sourcePin:string,signal:AbortSignal){
+export async function collectBimCandidateArtifactsV1(sourcePin:string,signal:AbortSignal,options?:BimCandidateSourceOptionsV1){
   assert.ok(digest.test(sourcePin),"Provide the final BIM source receipt SHA-256");
-  const root=join(import.meta.dirname,"🗑️generated"),sourcePath=join(root,"bim-candidate-source-release.json");
+  const root=join(import.meta.dirname,"🗑️generated");
   const {baseline,baselinePin,checkout}=bimPagesDestinationV1(root);
   const read=async(path:string)=>{
     try{
@@ -108,14 +141,14 @@ export async function collectBimCandidateArtifactsV1(sourcePin:string,signal:Abo
     assert.ok(bytes&&sha(bytes)===entry.oldReleaseSha256,"Historical Pages descriptor differs from the reviewed checkout");
     previous.push("--previous",path,entry.oldReleaseSha256);
   }
-  const sourceBytes=await read(sourcePath);
-  assert.ok(sourceBytes&&sha(sourceBytes)===sourcePin,"BIM source receipt differs from its pin");
+  const {path:sourcePath,bytes:sourceBytes,profile:suiteProfile}=await selectBimCandidateArtifactSourceV1(root,sourcePin,signal,read,options);
   const source=JSON.parse(sourceBytes.toString("utf8"));
   assert.ok(isAbsolute(source.root)&&isAbsolute(source.origin),"Expected exact candidate source and origin");
   const {bimBrowserAcceptanceArgsV1,bimBrowserCompilerInputV1}=await import("./bim-candidate-browser-input.ts");
   let browser:Pick<Awaited<ReturnType<typeof readGuardedBimBuildV1>>,"compiler">&{input:Awaited<ReturnType<typeof bimBrowserCompilerInputV1>>}|undefined;
   let releasePin:string|undefined;
-  const result=await runBimCandidateArtifactsV1({root,sourcePath,sourcePin,baselinePin,previous,signal},{
+  const producerPin=bimPageStartProducerPinV1();
+  const result=await runBimCandidateArtifactsV1({root,sourcePath,sourcePin,baselinePin,producerPin,previous,signal},{
     read,output:()=>join(root,"bim-site-"+randomBytes(8).toString("hex")),
     async execute(phase,args){
       signal.throwIfAborted();
@@ -139,6 +172,7 @@ export async function collectBimCandidateArtifactsV1(sourcePin:string,signal:Abo
       const raw=await read(receipt.rawReceiptPath);
       assert.ok(raw&&sha(raw)===receipt.rawReceiptSha256,"Raw BIM export receipt changed");
       const {view}=await readSealedBimPagesCandidateV1(receipt.compact,receipt.candidateSha256,signal);
+      await assertBimPageStartHtmlV1(await view.readFile("index.html"),producerPin);
       const releaseBytes=await view.readFile("release.json");
       releasePin=sha(releaseBytes);
       const release=JSON.parse(releaseBytes.toString("utf8"));
@@ -146,10 +180,11 @@ export async function collectBimCandidateArtifactsV1(sourcePin:string,signal:Abo
       assertGuardedBimComponentReceiptV1((await view.readFile(module+"🧾️receipt.json")).toString("utf8"),build.compiler);
     },
   });
+  assert.equal(bimPageStartProducerPinV1(),producerPin,"Page startup producer changed during package collection");
   assert.ok(browser&&releasePin,"Expected verified browser inputs");
   const browserArgs=bimBrowserAcceptanceArgsV1({...result,sourceRoot:source.root,sourceOrigin:source.origin,sourceCut:source.digest,
     provenance:browser.compiler.provenance,component:browser.compiler.componentSha256,compilerInput:browser.input});
-  return {...result,browserArgs,sourceOrigin:source.origin as string,sourceCut:source.digest as string,
+  return {...result,browserArgs,suiteProfile,sourceOrigin:source.origin as string,sourceCut:source.digest as string,
     componentSha256:browser.compiler.componentSha256,provenanceSha256:browser.compiler.provenanceSha256,releaseSha256:releasePin,
     historical:{baseline,baselinePin,checkout,cohorts}};
 }

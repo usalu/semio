@@ -135,6 +135,20 @@ row_patch! {
 }
 
 row_patch! {
+    /// 🚪 Sparse patch over one [`Door`] row.
+    DoorPatch for crate::model::Door {
+        key id: crate::model::EntityId;
+        Set name: String,
+        Set surface_id: crate::model::EntityId,
+        Set construction_id: crate::model::EntityId,
+        Set area_m2: f64,
+        Set height_m: f64,
+        Set sill_height_m: f64,
+        Set vertices_m: Vec<[f64; 3]>,
+    }
+}
+
+row_patch! {
     /// 🩹 Sparse patch over one [`Fenestration`] row.
     FenestrationPatch for crate::model::Fenestration {
         key id: crate::model::EntityId;
@@ -624,6 +638,7 @@ record_patch! {
         Coll spaces: SpacePatch,
         Coll surfaces: SurfacePatch,
         Coll fenestrations: FenestrationPatch,
+        Coll doors: DoorPatch,
         Coll materials: MaterialPatch,
         Coll glazing_materials: GlazingMaterialPatch,
         Coll gas_materials: GasMaterialPatch,

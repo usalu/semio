@@ -75,6 +75,8 @@ pub struct Nest3dRunView {
     pub phase: String,
     pub live: Vec<Placement3d>,
     #[value(skip_serializing_if = "Vec::is_empty")]
+    pub retained_live: Vec<Placement3d>,
+    #[value(skip_serializing_if = "Vec::is_empty")]
     pub waiting_drag: Vec<Nest3dWaitingDrag>,
     #[value(skip_serializing_if = "Vec::is_empty")]
     pub held_reservations_in_targets: Vec<PlacementKey>,
@@ -99,14 +101,71 @@ pub struct Nest3dRunView {
 }
 
 impl Nest3dRunView {
+    /// 🧤️ Retains the visible layout and current gestures while the next solver prepares.
+    pub(super) fn preparing(session: &Nest3dNestSession, head: &Nest3dSnapshot) -> Self {
+        use std::collections::BTreeMap;
+        let mut retained = Self { phase: "preparing".into(), retained_live: session.live_rows(), ..Default::default() };
+        let holds: BTreeMap<_, _> = session.preparing_held_rows().map(|row| (row.placement_key(), row)).collect();
+        retained.retained_live.retain(|row| !holds.contains_key(&row.placement_key()));
+        for (key, row) in holds {
+            if row.container_id.is_empty() {
+                retained.waiting_drag.push(Nest3dWaitingDrag { key, position: [row.pose.x, row.pose.y, row.pose.z] });
+            } else {
+                if head.is_waiting_reserved(&key) { retained.held_reservations_in_targets.push(key); }
+                retained.retained_live.push(row.clone());
+            }
+        }
+        retained.retain_current_stock(head);
+        retained
+    }
+
     /// 📦️ The placement rows drawn by the layout window.
     pub fn displayed_rows(&self) -> &[Placement3d] {
-        &self.live
+        if self.phase == "preparing" && self.live.is_empty() && self.best.is_empty() { &self.retained_live } else { &self.live }
     }
 
     /// 🧭️ A preparing run without geometry leaves the authored placements in view.
     pub fn placement_preview(&self) -> Option<&[Placement3d]> {
-        (self.phase != "preparing" || !self.live.is_empty() || !self.best.is_empty()).then_some(self.displayed_rows())
+        (self.phase != "preparing" || !self.live.is_empty() || !self.best.is_empty()).then_some(&self.live)
+    }
+
+    /// 🖥️ The placement paint and hit targets during replacement preparation.
+    pub fn display_preview(&self) -> Option<&[Placement3d]> {
+        self.placement_preview().or_else(|| (!self.displayed_rows().is_empty() || !self.waiting_drag.is_empty()).then(|| self.displayed_rows()))
+    }
+
+    /// 🧺️ Projects the preview through the present copy and reservation inventory.
+    pub fn retain_current_stock(&mut self, document: &Nest3dSnapshot) {
+        use std::collections::BTreeMap;
+        let parts: BTreeMap<_, _> = document.parts.iter().map(|part| (part.id.as_str(), part.quantity)).collect();
+        let targets: BTreeMap<_, _> = document.containers.iter().map(|target| (target.id.as_str(), target.quantity)).collect();
+        let admitted = |row: &Placement3d| {
+            parts.get(row.part_id.as_str()).is_some_and(|count| row.copy < *count)
+                && targets.get(row.container_id.as_str()).is_some_and(|count| row.container_copy < *count)
+        };
+        let before = self.live.len();
+        let reserved = |row: &Placement3d| {
+            document.waiting_reservations.binary_search_by(|key|
+                (key.part_id.as_str(), key.copy).cmp(&(row.part_id.as_str(), row.copy))
+            ).is_ok()
+        };
+        let held = &self.held_reservations_in_targets;
+        self.live.retain(|row| admitted(row) && (!reserved(row) || held.binary_search(&row.placement_key()).is_ok()));
+        if before != self.live.len() && !self.held_box_volumes.is_empty() {
+            let projected: std::collections::BTreeSet<_> = self.live.iter().map(|row| (row.part_id.as_str(), row.copy)).collect();
+            self.held_box_volumes.retain(|volume| projected.contains(&(volume.instance.part_id.as_str(), volume.instance.copy)));
+        }
+        self.best.retain(|row| admitted(row) && !reserved(row));
+        self.waiting_drag.retain(|drag| parts.get(drag.key.part_id.as_str()).is_some_and(|count| drag.key.copy < *count));
+        if self.phase == "preparing" && (!self.retained_live.is_empty() || !self.waiting_drag.is_empty()) {
+            let mut retained = BTreeMap::new();
+            for row in std::mem::take(&mut self.retained_live).into_iter().chain(document.placements.iter().cloned()) {
+                if admitted(&row) && (!reserved(&row) || held.binary_search(&row.placement_key()).is_ok()) {
+                    retained.insert(row.placement_key(), row);
+                }
+            }
+            self.retained_live = retained.into_values().collect();
+        }
     }
 }
 
@@ -161,6 +220,7 @@ impl Nest3dViewCache {
             source_revision: None,
             phase: metrics.phase.id().into(),
             live: session.live_rows(),
+            retained_live: Vec::new(),
             waiting_drag: session.held_rows().filter(|row| row.container_id.is_empty()).map(|row| Nest3dWaitingDrag {
                 key: row.placement_key(), position: [row.pose.x, row.pose.y, row.pose.z],
             }).collect(),

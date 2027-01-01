@@ -176,6 +176,8 @@ pub struct ObjVertexDiff {
     pub z: Option<f64>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub w: Option<Option<f64>>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<Option<[f64; 3]>>,
 }
 
 impl ObjIndexElem for ObjVertex {
@@ -184,10 +186,10 @@ impl ObjIndexElem for ObjVertex {
         d == &ObjVertexDiff::default()
     }
     fn field_changes(a: &ObjVertex, b: &ObjVertex) -> ObjVertexDiff {
-        ObjVertexDiff { x: (a.x != b.x).then_some(b.x), y: (a.y != b.y).then_some(b.y), z: (a.z != b.z).then_some(b.z), w: (a.w != b.w).then_some(b.w) }
+        ObjVertexDiff { x: (a.x != b.x).then_some(b.x), y: (a.y != b.y).then_some(b.y), z: (a.z != b.z).then_some(b.z), w: (a.w != b.w).then_some(b.w), color: (a.color != b.color).then_some(b.color) }
     }
     fn diff_inverse(d: &ObjVertexDiff, base: &ObjVertex) -> ObjVertexDiff {
-        ObjVertexDiff { x: d.x.map(|_| base.x), y: d.y.map(|_| base.y), z: d.z.map(|_| base.z), w: d.w.map(|_| base.w) }
+        ObjVertexDiff { x: d.x.map(|_| base.x), y: d.y.map(|_| base.y), z: d.z.map(|_| base.z), w: d.w.map(|_| base.w), color: d.color.map(|_| base.color) }
     }
     fn diff_apply(d: &ObjVertexDiff, item: &mut ObjVertex) {
         if let Some(v) = d.x {
@@ -202,6 +204,7 @@ impl ObjIndexElem for ObjVertex {
         if let Some(v) = d.w {
             item.w = v;
         }
+        if let Some(v) = d.color { item.color = v; }
     }
     fn diff_absorb(base: &mut ObjVertexDiff, other: ObjVertexDiff) {
         if other.x.is_some() {
@@ -216,6 +219,7 @@ impl ObjIndexElem for ObjVertex {
         if other.w.is_some() {
             base.w = other.w;
         }
+        if other.color.is_some() { base.color = other.color; }
     }
 }
 

@@ -282,7 +282,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
     /// 📌️ ticket §C5 item 3 — same shell-owned keyboard-routed draft-field idiom as
     /// `sync_card_kind` above, for the check-in message-prompt card.
     fn handle_keyboard(&mut self, action: semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) {
-        if self.chrome.chrome_build.dialog_open() && self.input.handle_chrome_dialog_key(&action, modifiers, &mut self.chrome, &mut self.settle) {
+        if self.chrome.chrome_build.dialog_open() && self.input.handle_chrome_dialog_key(&action, modifiers, self.docs.dialog_interaction_selection(self.chrome.chrome_build.dialog_stack.last()), &mut self.chrome, &mut self.settle) {
             return;
         }
         if action == semio_ui_wgpu_input::KeyAction::Escape {

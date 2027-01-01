@@ -1,0 +1,21 @@
+{
+  "schema": "semio.test.ifc-distinct-solid/v1",
+  "owners": [
+    1001,
+    5001
+  ],
+  "mappedInstances": [
+    2007,
+    5007
+  ],
+  "items": [
+    2600,
+    8600
+  ],
+  "triangleIndices": [
+    18,
+    18
+  ],
+  "maxSourcePasses": 5,
+  "type": 43
+}

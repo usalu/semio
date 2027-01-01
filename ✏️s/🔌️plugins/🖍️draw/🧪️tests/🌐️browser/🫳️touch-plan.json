@@ -67,6 +67,13 @@
       }
     ]
   },
+  "interruptedMenu": {
+    "point": [0.56, 0.53],
+    "oldId": 201,
+    "nextId": 202,
+    "waitMs": 650,
+    "expected": { "afterBlur": 0, "afterNext": 1 }
+  },
   "drag": {
     "from": [
       0.54,

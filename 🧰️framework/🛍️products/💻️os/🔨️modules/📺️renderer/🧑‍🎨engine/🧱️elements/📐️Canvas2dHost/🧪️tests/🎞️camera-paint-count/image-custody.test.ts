@@ -1,9 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { URL } from "node:url";
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 import fixture from "./image-custody.json";
 import baselineDecodes from "./raster-baseline-decodes.json";
+import scheduling from "./raster-decode-scheduling.json";
 
 const requestAnimationFrame = globalThis.requestAnimationFrame;
 const cancelAnimationFrame = globalThis.cancelAnimationFrame;
@@ -23,7 +25,7 @@ function recordingCanvas(painted: string[]): HTMLCanvasElement {
   }, {
     get: (target, key) => Reflect.get(target, key) ?? (() => {}),
   });
-  return { width: 100, height: 100, ownerDocument: { defaultView: null }, getContext: () => context } as unknown as HTMLCanvasElement;
+  return { width: 100, height: 100, ownerDocument: { defaultView: null }, closest: () => null, getContext: () => context } as unknown as HTMLCanvasElement;
 }
 
 test("the active scene retains one decode per source and abandons superseded images", async () => {
@@ -422,5 +424,111 @@ test("complete mixed raster tiers keep each asset while the other decodes", asyn
   } finally {
     session.detachGpu();
     globalThis.Image = nativeImage;
+  }
+});
+
+test("prioritizes newly visible decodes even while a visible decode is already running", async () => {
+  const view = scheduling.mixedViewport;
+  using sql = new Database(":memory:");
+  const visible = sql.query<{id:string},[string,number,number]>(`
+    select json_extract(value,'$[0]') as id from json_each(?1)
+    where json_extract(value,'$[1]') <= ?2 + ?3 and json_extract(value,'$[1]') + 10 >= ?2 - ?3
+    order by key
+  `).all(JSON.stringify(view.sources), view.nextCameraX, view.width / 2).map(row => row.id);
+  const added = visible.filter(id => !view.initial.includes(id));
+  const preempted = view.initial.filter(id => !visible.includes(id)).slice(0, added.length);
+  expect(added).toEqual(view.added);
+  expect(preempted).toEqual(view.preempted);
+  const started: string[] = [], cancelled: string[] = [], painted: string[] = [];
+  const originalImage = globalThis.Image;
+  const pending = new Map<string, () => void>();
+  class DeferredImage {
+    src = "";
+    complete = true;
+    naturalWidth = 1;
+    decode(): Promise<void> {
+      started.push(this.src);
+      return new Promise(resolve => pending.set(this.src, resolve));
+    }
+    removeAttribute(name: string): void {
+      if (name === "src") cancelled.push(this.src);
+    }
+  }
+  globalThis.Image = DeferredImage as unknown as typeof Image;
+  const layers = JSON.stringify(view.sources.map(([src,centre]) => ({image:{src,width:10,height:10},transform:[1,0,0,1,centre,0]})));
+  const session = new JsonLayersCanvasSession(() => layers,{x:view.initialCameraX,y:0,zoom:1},() => {});
+  try {
+    await session.attachCanvas(recordingCanvas(painted),view.width,view.width,1);
+    expect(started).toEqual(view.initial);
+    session.updateCamera({x:view.nextCameraX,y:0,zoom:1});
+    session.renderFrame();
+    expect(cancelled).toEqual(view.preempted);
+    expect(started).toEqual([...view.initial,...view.added]);
+    pending.get(view.preempted[0]!)!();
+    await Promise.resolve();
+    expect(painted).toEqual([]);
+    pending.get(view.added[0]!)!();
+    await Promise.resolve();
+    session.renderFrame();
+    expect(painted).toEqual([view.added[0]!]);
+  } finally {
+    session.detachGpu();
+    for (const finish of pending.values()) finish();
+    globalThis.Image = originalImage;
+  }
+});
+
+test("repeated picture replacements bound live and cancelled decodes together", async () => {
+  const row = scheduling.replace;
+  using sql = new Database(":memory:");
+  const schedule = [row.first, row.second, row.latest].map(batch => batch.length);
+  const loads = sql.query<{admitted:number},[string,number,number]>(`
+    with demand as (
+      select value as count, coalesce(sum(value) over (order by key rows between unbounded preceding and 1 preceding),0) as older
+      from json_each(?1)
+    )
+    select max(0,min(count,?2,?3-older)) as admitted from demand
+  `).all(JSON.stringify(schedule), row.currentLimit, row.totalLimit).map(step => step.admitted);
+  expect(loads).toEqual([row.first.length, row.second.length, 0]);
+  const started: string[] = [], cancelled: string[] = [], painted: string[] = [];
+  const originalImage = globalThis.Image;
+  const pending = new Map<string, () => void>();
+  class DeferredImage {
+    src = "";
+    complete = true;
+    naturalWidth = 1;
+    decode(): Promise<void> {
+      started.push(this.src);
+      return new Promise(resolve => pending.set(this.src, resolve));
+    }
+    removeAttribute(name: string): void {
+      if (name === "src") cancelled.push(this.src);
+    }
+  }
+  globalThis.Image = DeferredImage as unknown as typeof Image;
+  let sources = row.first;
+  const session = new JsonLayersCanvasSession(() => JSON.stringify(sources.map(src => ({image:{src}}))),{x:0,y:0,zoom:1},() => {});
+  try {
+    await session.attachCanvas(recordingCanvas(painted),row.width,row.width,1);
+    expect(started).toHaveLength(row.currentLimit);
+    sources = row.second;
+    session.syncLayersJson();
+    expect(started).toHaveLength(row.totalLimit);
+    sources = row.latest;
+    session.syncLayersJson();
+    expect(started).toEqual([...row.first,...row.second]);
+    expect(cancelled).toEqual([...row.first,...row.second]);
+    pending.get(row.first[0]!)!();
+    await Promise.resolve();
+    expect(started.at(-1)).toBe(row.latest[0]!);
+    expect(painted).toEqual([]);
+    pending.get(row.latest[0]!)!();
+    await Promise.resolve();
+    session.renderFrame();
+    expect(painted).toEqual([row.latest[0]!]);
+  } finally {
+    session.detachGpu();
+    for (const finish of pending.values()) finish();
+    globalThis.Image = originalImage;
   }
 });

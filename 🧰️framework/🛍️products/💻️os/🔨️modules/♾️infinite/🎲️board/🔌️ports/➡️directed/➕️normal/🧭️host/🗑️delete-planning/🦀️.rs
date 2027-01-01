@@ -5,12 +5,12 @@ use super::*;
 #[cfg(any(test, feature = "testkit"))]
 pub fn plan_delete_selection(scene: &BoardSceneState, focus: &BoardFocusState, style: &BoardStyleState) -> Result<BoardDeletePlan, BoardEventFault> {
     let mut plan = BoardDeletePlan::new(scene.interaction_revision);
-    for id in focus.selection.iter().filter(|id| scene.edges.contains_key(*id)) {
+    for id in focus.selection.iter().filter(|id| scene.unambiguous_delete_edge(id)) {
         let edge = scene.edges.get(id).expect("selected edge exists");
         plan.push_entity(BoardDeleteKind::Edge, id, &edge.properties)?;
     }
     if style.has_ports() {
-        for (node_id, node) in scene.nodes.iter().filter(|(node_id, _)| focus.selection.contains(*node_id) || scene.handles.values().any(|handle| handle.node_id == **node_id && focus.selection.contains(&handle.id))) {
+        for (node_id, node) in scene.nodes.iter().filter(|(node_id, _)| focus.selection.contains(*node_id) && scene.unambiguous_delete_node(node_id)) {
             for (handle_id, handle) in scene.handles.iter().filter(|(_, handle)| handle.node_id == *node_id) {
                 for (wire_id, wire) in scene.wires.iter().filter(|(_, wire)| wire.source == *handle_id || wire.target.as_ref() == Some(handle_id)) {
                     plan.push_entity(BoardDeleteKind::Wire, wire_id, &wire.properties)?;
@@ -23,7 +23,7 @@ pub fn plan_delete_selection(scene: &BoardSceneState, focus: &BoardFocusState, s
             plan.push_entity(BoardDeleteKind::Node, node_id, &node.properties)?;
         }
     } else {
-        for (node_id, node) in scene.nodes.iter().filter(|(node_id, _)| focus.selection.contains(*node_id)) {
+        for (node_id, node) in scene.nodes.iter().filter(|(node_id, _)| focus.selection.contains(*node_id) && scene.unambiguous_delete_node(node_id)) {
             for (edge_id, edge) in scene.edges.iter().filter(|(_, edge)| edge.source == *node_id || edge.target == *node_id) {
                 plan.push_entity(BoardDeleteKind::Edge, edge_id, &edge.properties)?;
             }

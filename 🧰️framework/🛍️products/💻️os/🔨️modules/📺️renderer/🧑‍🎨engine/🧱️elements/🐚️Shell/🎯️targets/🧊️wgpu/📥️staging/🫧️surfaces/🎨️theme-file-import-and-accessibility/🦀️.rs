@@ -50,12 +50,15 @@ pub struct NativeCatalogDocument {
     pub actor_generation: u64,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+pub use semio_renderer_wgpu_native_archive::native_portable_catalog::NativeCatalogAttachments;
+
 /// 📦️ A picked catalog's private attachment source and the captured actor identity.
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Clone, Debug)]
 pub struct NativePickedCatalog {
     pub destination: NativeCatalogDocument,
-    pub attachments: semio_renderer_wgpu_native_archive::native_portable_catalog::NativeCatalogAttachments,
+    pub attachments: NativeCatalogAttachments,
 }
 
 /// 🧺️ A browser selection held without reading its file bytes.

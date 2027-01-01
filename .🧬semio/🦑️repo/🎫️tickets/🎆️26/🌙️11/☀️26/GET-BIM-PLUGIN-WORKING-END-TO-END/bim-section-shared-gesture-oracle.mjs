@@ -1,0 +1,17 @@
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { strict as assert } from 'node:assert';
+import { createRequire } from 'node:module';
+const require=createRequire('/Users/ueli/Documents/semio/package.json');
+const Ajv=require('ajv');
+const v=JSON.parse(readFileSync(new URL('./bim-section-shared-gesture-vectors.json',import.meta.url)));
+const schema=JSON.parse(readFileSync(new URL('./bim-section-shared-gesture.schema.json',import.meta.url)));
+assert.equal(new Ajv().validate(schema,v),true);
+const a=Buffer.alloc(32),b=Buffer.alloc(32); b[0]=v.first_byte; b.writeBigUInt64LE(BigInt(v.second_word),8);
+const mask=(1n<<64n)-1n; const fold=x=>{let h=0n;for(let i=0;i<32;i+=8)h=(((h<<17n)|(h>>47n))&mask)^x.readBigUInt64LE(i);return h};
+assert.equal(fold(a),fold(b));
+const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE picks (revision BLOB, view TEXT, hidden TEXT, value INTEGER, PRIMARY KEY (revision,view,hidden))');
+const put=db.prepare('INSERT INTO picks VALUES (?, ?, ?, ?)'); put.run(a,v.view,'',v.first_value);put.run(b,v.view,'',v.second_value);
+const get=db.prepare('SELECT value FROM picks WHERE revision=? AND view=? AND hidden=?');
+assert.equal(get.get(a,v.view,'').value,v.first_value);assert.equal(get.get(b,v.view,'').value,v.second_value);assert.equal(get.get(a,v.other_view,''),undefined);assert.equal(get.get(a,v.view,v.hidden),undefined);
+db.close();console.log('Section gesture full-revision key: SQLite and schema passed');

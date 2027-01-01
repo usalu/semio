@@ -245,11 +245,13 @@ export const UI_RETAINED_TEXT_BODY_COMMIT = "blurRetainedBody";
 
 /** 🔢️ Opts a number input into transporting the author's decimal text. */
 export const UI_NUMBER_TEXT_COMMIT = "numberText";
+/** 🪪️ Commits a draft with its original stored value under `expectedValue`. */
+export const UI_EXPECTED_VALUE_COMMIT = "blurExpected";
 /** 📨️ Keeps the number control's usual numeric wire value unless text is requested. */
 export function uiNumberInputTransport(raw:string,number:number,commit:string|null|undefined):string|number{return commit===UI_NUMBER_TEXT_COMMIT?raw:number;}
 
 export function uiInputCommitsOnBlur(commit: string | null | undefined): boolean {
-  return commit === "blur" || commit === UI_DECIMAL_QUAD_COMMIT || commit === UI_RETAINED_TEXT_COMMIT || commit === UI_RETAINED_TEXT_BODY_COMMIT;
+  return commit === "blur" || commit === UI_EXPECTED_VALUE_COMMIT || commit === UI_DECIMAL_QUAD_COMMIT || commit === UI_RETAINED_TEXT_COMMIT || commit === UI_RETAINED_TEXT_BODY_COMMIT;
 }
 
 /** 🧮 Returns a round-trippable decimal tuple. Signed zeros denote the same coordinate. */

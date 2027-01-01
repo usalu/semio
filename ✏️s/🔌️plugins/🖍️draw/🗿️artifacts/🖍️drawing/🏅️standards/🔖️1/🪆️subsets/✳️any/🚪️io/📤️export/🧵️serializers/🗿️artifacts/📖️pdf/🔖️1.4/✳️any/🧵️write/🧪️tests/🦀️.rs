@@ -78,7 +78,7 @@ fn render(documents: &[Vec<u8>]) -> Vec<[u8; 8]> {
 }
 #[test]
 fn pdf_write_neutral_styles_match_pdfium_and_exact_physical_close(){
- let rows:Vec<Value>=serde_json::from_str(fixture_text!("../../🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let docs:Vec<Value>=serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();let mut styles:Vec<Value>=serde_json::from_str(fixture_text!("../../../../✏️editor/🎮️commands/📤️export-document/🧪️tests/🧫️fixtures/🎨️styles/🔣️.json")).unwrap();styles.extend(serde_json::from_str::<Vec<Value>>(fixture_text!("../../🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🧫️fixtures/🎨️paint/🔣️.json")).unwrap());
+ let rows:Vec<Value>=serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let docs:Vec<Value>=serde_json::from_str(fixture_text!("../../../../../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();let mut styles:Vec<Value>=serde_json::from_str(fixture_text!("../../../../../../../../../../✏️editor/🎮️commands/📤️export-document/🧪️tests/🧫️fixtures/🎨️styles/🔣️.json")).unwrap();styles.extend(serde_json::from_str::<Vec<Value>>(fixture_text!("../../🧪️tests/🧫️fixtures/🎨️paint/🔣️.json")).unwrap());
  let mut documents = Vec::new();
  for row in &rows {
   let source = docs.iter().find(|document| document["name"] == row["source"]).unwrap();
@@ -128,7 +128,7 @@ fn pdf_write_shared_image_preserves_channels_alpha_and_original_lease(){let imag
 fn pdf_write_interruptions_and_refusals_keep_original_candidate_until_funded_close(){for stop in [0,1,7,40,300]{let mut job=PdfWriteJob::new(DocumentScenePlan::default(),limits());if stop>0{job.advance(stop).unwrap();}job.cancel();assert!(job.result().is_err());let(retired,pages)=job.into_retirement();assert!(pages.is_none());close(retired);}for patch in [0,1,2]{let mut l=limits();if patch==0{l.max_output_bytes=64;}else if patch==1{l.max_work=1;}else{l.view_box[2]=0.0;}let mut job=PdfWriteJob::new(DocumentScenePlan::default(),l);while job.advance(1).is_ok(){}assert!(job.result().is_err());let(retired,pages)=job.into_retirement();assert!(pages.is_none());close(retired);}}
 
 #[test]
-fn pdf_write_shared_public_phase_cancellation_retains_original_candidate(){let law:Value=serde_json::from_str(fixture_text!("../../🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🧫️fixtures/⏹️cancellation/🔣️.json")).unwrap();let docs:Vec<Value>=serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();let styles:Vec<Value>=serde_json::from_str(fixture_text!("../../🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🧫️fixtures/🎨️paint/🔣️.json")).unwrap();let source=docs.iter().find(|row|row["name"]=="rectangle").unwrap();let mut raw=source["document"].clone();raw["layers"]=styles.iter().find(|row|row["name"]==law["styles"]).unwrap()["layers"].clone();let document:crate::DrawingSnapshot=serde_json::from_value(raw).unwrap();for phase in law["phases"].as_array().unwrap(){let l=&source["limits"];let(vector_close,plan)=original_vector::prepare(&document,DocumentSceneLimits{max_nodes:16,max_depth:l["maxDepth"].as_u64().unwrap()as usize,max_segments:l["maxSegments"].as_u64().unwrap()as usize,max_references:l["maxReferences"].as_u64().unwrap()as usize,max_source_bytes:l["maxSourceBytes"].as_u64().unwrap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole},algorithms());let mut job=PdfWriteJob::new(plan,limits());let mut reached=false;for _ in 0..100000{let p=job.advance(1).unwrap();if p.phase==phase.as_str().unwrap(){reached=true;break;}if p.done{break;}}assert!(reached,"{phase}");job.cancel();assert!(job.result().is_err());let(retired,pages)=job.into_retirement();assert!(pages.is_none());close(retired);vector_close.close();}}
+fn pdf_write_shared_public_phase_cancellation_retains_original_candidate(){let law:Value=serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/⏹️cancellation/🔣️.json")).unwrap();let docs:Vec<Value>=serde_json::from_str(fixture_text!("../../../../../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();let styles:Vec<Value>=serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/🎨️paint/🔣️.json")).unwrap();let source=docs.iter().find(|row|row["name"]=="rectangle").unwrap();let mut raw=source["document"].clone();raw["layers"]=styles.iter().find(|row|row["name"]==law["styles"]).unwrap()["layers"].clone();let document:crate::DrawingSnapshot=serde_json::from_value(raw).unwrap();for phase in law["phases"].as_array().unwrap(){let l=&source["limits"];let(vector_close,plan)=original_vector::prepare(&document,DocumentSceneLimits{max_nodes:16,max_depth:l["maxDepth"].as_u64().unwrap()as usize,max_segments:l["maxSegments"].as_u64().unwrap()as usize,max_references:l["maxReferences"].as_u64().unwrap()as usize,max_source_bytes:l["maxSourceBytes"].as_u64().unwrap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole},algorithms());let mut job=PdfWriteJob::new(plan,limits());let mut reached=false;for _ in 0..100000{let p=job.advance(1).unwrap();if p.phase==phase.as_str().unwrap(){reached=true;break;}if p.done{break;}}assert!(reached,"{phase}");job.cancel();assert!(job.result().is_err());let(retired,pages)=job.into_retirement();assert!(pages.is_none());close(retired);vector_close.close();}}
 
 #[test]
 fn pdf_write_reuses_default_state_and_preserves_layer_opacity() {
@@ -269,7 +269,7 @@ fn pdf_paged_image_spans_preserve_wire() {
 
 #[test]
 fn pdf_write_stroke_operators_follow_the_shared_vectors() {
- let rows: Vec<Value> = serde_json::from_str(fixture_text!("../../🧵️serializers/🧪️tests/🧫️fixtures/✒️stroke-operators/🔣️.json")).unwrap();
+ let rows: Vec<Value> = serde_json::from_str(fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/✒️stroke-operators/🔣️.json")).unwrap();
  for row in rows {
   let stroke: semio_s_artifact_draw_drawing_model::StrokeStyle = serde_json::from_value(row["stroke"].clone()).unwrap();
   let segments = vec![semio_s_artifact_draw_drawing_model::PathSegment::Move { to: [0.0, 0.5] }, semio_s_artifact_draw_drawing_model::PathSegment::Line { to: [2.0, 0.5] }];
@@ -494,4 +494,12 @@ fn pdf_write_inactive_matte_preserves_empty_clip() {
   close(retired);
   close(pages.unwrap());
  }
+}
+
+#[test]
+fn pdf_pattern_fill_and_stroke_keep_independent_opacity_and_image_mask(){
+ let law:Value=serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/🧱️pattern-opacity/🔣️.json")).unwrap();let node=&law["scene"]["nodes"][0];let body=&node["content"];
+ let content=DocumentSceneContent::Path{segments:serde_json::from_value(body["segments"].clone()).unwrap(),fill_rule:Default::default(),fill:serde_json::from_value(body["fill"].clone()).unwrap(),stroke:serde_json::from_value(body["stroke"].clone()).unwrap()};
+ let image=semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::RasterImage{width:2,height:1,pixels:vec![255,0,0,255,0,0,255,128]});let node=DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"path".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content};
+ let mut job=PdfWriteJob::new(DocumentScenePlan{assets:vec![RasterSceneAsset{picture:None,id:"tile".into(),image}],nodes:vec![node]},PdfWriteLimits{view_box:[0.0,0.0,32.0,32.0],max_output_bytes:1048576,max_work:1000000000});let bytes=finish(&mut job,4096);let text=String::from_utf8_lossy(&bytes);assert!(text.contains("/ca 0.25 /CA 1 /BM /Normal"));assert!(text.contains("/ca 1 /CA 0.75 /BM /Normal"));assert!(text.contains("/SMask"));let(retired,pages)=job.into_retirement();close(retired);close(pages.unwrap());
 }

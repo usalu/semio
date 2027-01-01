@@ -12,6 +12,8 @@ extern crate semio_framework_schema as framework_schema;
 pub mod add_layer;
 #[path = "📥️drop-layer-kind/🦀️.rs"]
 pub mod drop_layer_kind;
+#[path = "🖌️edit-stroke-paint/🦀️.rs"]
+pub mod edit_stroke_paint;
 #[path = "🎨️edit-fill/🦀️.rs"]
 pub mod edit_fill;
 #[path = "🧭️engagement-input/🦀️.rs"]
@@ -45,14 +47,8 @@ pub mod patch_layers;
 pub mod set_camera;
 #[path = "📏️canvas-viewport/🦀️.rs"]
 pub mod canvas_viewport;
-#[path = "🌐️set-snap-grid/🦀️.rs"]
-pub mod set_snap_grid;
-#[path = "🧲️set-snap-objects/🦀️.rs"]
-pub mod set_snap_objects;
 #[path = "🎚️set-tool-option/🦀️.rs"]
 pub mod set_tool_option;
-#[path = "📌️set-keep-tool-active/🦀️.rs"]
-pub mod set_keep_tool_active;
 #[path = "🌫️set-selected-opacity/🦀️.rs"]
 pub mod set_selected_opacity;
 #[path = "👁️toggle-layer-visible/🦀️.rs"]
@@ -71,3 +67,7 @@ pub use drawing_creation::{new_drawing, new_drawing_answer};
 //#endregion 🪢️TaxonomyMounts
 
 pub use semio_s_artifact_draw_drawing_editor_commands_2::{combine_boolean, commit_document, delete_layer, delete_selection, duplicate_layer, edit_path, edit_selection, erase_paths, flatten_boolean, offset_path, outline_stroke, preview_path_operation, simplify_paths, engagement_submit, load_document_json, move_layer, set_active_example, set_camera_zoom, replace_document};
+
+pub use semio_s_artifact_draw_drawing_editor_commands_2::{set_snap_grid, set_snap_objects, set_keep_tool_active};
+#[cfg(feature = "testkit")]
+pub use drawing_creation::{created, request, NewDrawing, NewDrawingAnswer};

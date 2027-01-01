@@ -9,7 +9,7 @@ import { createProject, decodeProject, decodeProjectFile, encodeProject } from "
 const require = createRequire(import.meta.url);
 const Ajv = require("ajv");
 const readSchema = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url)));
-const validate = new Ajv().addSchema(readSchema("./scene.schema.json"), "scene.schema.json").compile(readSchema("./project.schema.json"));
+const validate = new Ajv().addSchema(readSchema("./scene.schema.json")).compile(readSchema("./project.schema.json"));
 
 test("portable projects round-trip through the independently validated file contract", () => {
   const state = { ...createProject(), signal: "speech", mode: "direct", volume: 0.6, showPaths: false };
@@ -81,4 +81,44 @@ test("portable file decoding rejects malformed UTF-8 before interpreting identif
   bytes[marker] = 255;
   assert.equal(isUtf8(bytes), false);
   assert.throws(() => decodeProjectFile(bytes), TypeError);
+});
+
+test("portable file byte limits match the native room carrier", () => {
+  const state = createProject();
+  const project = encodeProject(state);
+  const bytes = new TextEncoder();
+  const text = JSON.stringify(project);
+  for (const { name, bytes: extent, valid } of readSchema("./portable-file-size.fixture.json")) {
+    const file = bytes.encode(text.padEnd(extent, " "));
+    assert.equal(file.byteLength, extent, name);
+    assert.equal(validate(JSON.parse(new TextDecoder().decode(file))), true, name);
+    if (valid) assert.deepEqual(decodeProjectFile(file), state, name);
+    else assert.throws(() => decodeProjectFile(file), RangeError, name);
+  }
+});
+
+test("the native carrier scenario remains valid at the largest pair set and can be interrupted", () => {
+  const { visit } = require("jsonc-parser");
+  const law = readSchema("./portable-carrier-control.fixture.json");
+  const state = createProject();
+  for (const [collection, scalar] of [["sources", "😀"], ["receivers", "🎧"]]) {
+    const points = state.scene[collection];
+    for (let index = 1; index < law.maximumPoints; index++) {
+      points.push({ ...structuredClone(points[0]), id: index + scalar.repeat(law.maximumIdentifierScalars - 1) });
+    }
+  }
+  const project = encodeProject(state);
+  assert.equal(validate(project), true, JSON.stringify(validate.errors));
+  assert.deepEqual(decodeProjectFile(new TextEncoder().encode(JSON.stringify(project))), state);
+
+  const text = JSON.stringify(createDefaultScene()) + " ".repeat(law.trailingSpaces);
+  const stop = new Error("cancel carrier");
+  let offset = 0;
+  assert.throws(() => visit(text, {
+    onObjectProperty(_property, start, length) {
+      offset = start + length;
+      if (offset >= law.abortAfterBytes) throw stop;
+    },
+  }), error => error === stop);
+  assert.ok(offset >= law.abortAfterBytes && offset < law.trailingSpaces);
 });

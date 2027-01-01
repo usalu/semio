@@ -133,6 +133,14 @@ impl ArtifactDocumentKey {
         Self::hub(space_id, config.document_id.clone())
     }
 
+    /// 🗝️ Returns the canonical text of the exact host document key used at a mounted port.
+    pub fn binding_key(&self) -> String {
+        match self {
+            Self::Local { document_id } => format!("local:{document_id}"),
+            Self::Hub { space_id, document_id } => format!("hub:{space_id}/{document_id}"),
+        }
+    }
+
     pub fn document_id(&self) -> &str {
         match self {
             Self::Local { document_id } | Self::Hub { document_id, .. } => document_id,

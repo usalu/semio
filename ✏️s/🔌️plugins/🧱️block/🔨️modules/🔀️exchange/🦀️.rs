@@ -139,8 +139,8 @@ pub fn file_stem(name: &str) -> String {
 /// 📏️ Stable refusal and localized words for the retained Puzzle archive limit.
 pub const PUZZLE_CATALOG_ARCHIVE_LIMIT_NOTICE: (&str, &str, &str) = (
     "catalog-archive-budget-exceeded",
-    "The Puzzle catalog exceeds the 3 MiB ZIP export limit.",
-    "Der Puzzle-Katalog überschreitet die ZIP-Exportgrenze von 3 MiB.",
+    "The Puzzle catalog exceeds the 65 MiB ZIP export limit.",
+    "Der Puzzle-Katalog überschreitet die ZIP-Exportgrenze von 65 MiB.",
 );
 
 /// 🚨️ Preserves the archive limit as a declared application refusal on the retained command wire.
@@ -165,6 +165,27 @@ pub fn retained_catalog_filename(name: &str) -> String {
     let upper = stem.to_ascii_uppercase();
     let reserved = matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "COM1" | "COM2" | "COM3" | "COM4" | "COM5" | "COM6" | "COM7" | "COM8" | "COM9" | "LPT1" | "LPT2" | "LPT3" | "LPT4" | "LPT5" | "LPT6" | "LPT7" | "LPT8" | "LPT9");
     format!("{}{stem}{SUFFIX}", if reserved { "_" } else { "" })
+}
+
+const RETAINED_ZIP_INLINE_PLAN_BYTES: usize = 255 * 1024;
+const RETAINED_ZIP_PAGED_PLAN_BYTES: usize = 5 * 1024 * 1024;
+const RETAINED_ZIP_PLAN_MEDIA_TYPE: &str = "application/vnd.semio.retained-zip-plan+json";
+
+/// 🧳️ Publishes a bounded catalog plan through the guest block or the normal segmented download owner.
+pub fn retained_catalog_publication(name: &str, plan: &semio_framework_pack_json::Value) -> Result<Publication, Fault> {
+    let length = semio_framework_pack_json::bounded_json_len(plan, RETAINED_ZIP_PAGED_PLAN_BYTES)
+        .ok_or_else(|| Fault::from("retained-catalog-plan-too-large"))?;
+    let filename = retained_catalog_filename(name);
+    let data = plan.to_string();
+    if length <= RETAINED_ZIP_INLINE_PLAN_BYTES {
+        return Ok(Publication::Inline(vec![Effect::DownloadMediaExport {
+            filename,
+            mime_type: "application/zip".into(),
+            data,
+            encoding: Some("retained-zip-v1".into()),
+        }]));
+    }
+    download(filename, RETAINED_ZIP_PLAN_MEDIA_TYPE, data.as_bytes(), None).map(Publication::Segmented)
 }
 
 /// 🗂️ The format an export call asks for; `json` when it names none.

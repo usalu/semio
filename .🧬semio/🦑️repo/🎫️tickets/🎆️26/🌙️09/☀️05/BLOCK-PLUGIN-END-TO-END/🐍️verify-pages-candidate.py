@@ -47,6 +47,7 @@ SCENARIOS = {
     "retained-brep": "🧪️pages-retained-brep.ts",
     "puzzle-catalog": "🧪️pages-puzzle-catalog.ts",
     "puzzle-catalog-zip": "🧪️pages-puzzle-catalog.ts",
+    "puzzle-streamed-stl": "🧪️pages-puzzle-catalog.ts",
     "puzzle3d-catalog": "🧪️pages-puzzle3d-catalog.ts",
     "performance": "🧪️pages-performance.ts",
     "interaction-performance": "🧪️pages-interaction-performance.ts",
@@ -57,7 +58,7 @@ SCENARIOS = {
 
 PUZZLE2D_SCENARIOS = {"block2d-puzzle2d"}
 PUZZLE3D_SCENARIOS = {"puzzle3d-catalog", "brep-3d-puzzle"}
-PUZZLE5D_SCENARIOS = {"puzzle-catalog-zip", "brep-5d-picker"}
+PUZZLE5D_SCENARIOS = {"puzzle-catalog-zip", "brep-5d-picker", "puzzle-streamed-stl"}
 MEASUREMENT_SCENARIOS = {"performance", "interaction-performance", "startup-layout"}
 
 class PageRequests(SimpleHTTPRequestHandler):
@@ -138,6 +139,8 @@ def main():
     old_digest = sha256(receipt.read_bytes()).hexdigest()
     scenarios = arguments.scenario or ["site"]
     stored_catalog = bool({"stored-mesh-catalog", "placed-brep-puzzle"}.intersection(scenarios))
+    if "puzzle-streamed-stl" in scenarios and arguments.puzzle_candidate is None:
+        parser.error("--scenario puzzle-streamed-stl requires --puzzle-candidate")
     if "block2d-puzzle2d" in scenarios and arguments.puzzle2d_candidate is None:
         parser.error("--scenario block2d-puzzle2d requires --puzzle2d-candidate")
     if "brep-3d-puzzle" in scenarios and arguments.puzzle3d_candidate is None:
@@ -193,7 +196,10 @@ def main():
                 path.mkdir()
                 browser_environment[variable] = str(path.resolve())
         mesh_fixtures = None
-        if "mesh" in scenarios and os.environ.get("SEMIO_MESH_PICK_FORMAT", "obj") != "obj":
+        if "mesh" in scenarios and (
+            os.environ.get("SEMIO_MESH_PICK_FORMAT", "obj") != "obj"
+            or os.environ.get("SEMIO_MESH_PICK_VARIANT") == "obj-companions"
+        ):
             generated.mkdir(exist_ok=True)
             folder = servers.enter_context(TemporaryDirectory(prefix="mesh-formats-", dir=generated))
             mesh_fixtures = Path(folder).resolve()
@@ -236,6 +242,7 @@ def main():
                         "SEMIO_MESH_PROGRESS_BYTES": str(MESH_PROGRESS_BYTES),
                         "SEMIO_MESH_PROGRESS_RELEASE": MESH_PROGRESS_RELEASE,
                         "SEMIO_PUZZLE_CATALOG_BUNDLE": "1" if scenario == "puzzle-catalog-zip" else "0",
+                        "SEMIO_PUZZLE_CATALOG_STREAM_STL": "1" if scenario == "puzzle-streamed-stl" else "",
                         "SEMIO_PUZZLE_CATALOG_CONSUMER": consumer_origins.get("puzzle5d", "") if scenario in PUZZLE5D_SCENARIOS else "",
                         "SEMIO_BREP_PUZZLE3D_CONSUMER": consumer_origins.get("puzzle3d", "") if scenario == "brep-3d-puzzle" else "",
                         "SEMIO_PUZZLE3D_CATALOG_CONSUMER": consumer_origins.get("puzzle3d", "") if scenario == "puzzle3d-catalog" else "",

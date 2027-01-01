@@ -17,8 +17,8 @@ use crate::STDIO_OBJ_DOCUMENT_SCHEMA;
 use framework_schema::ArtifactSchema;
 
 //#region 🔖️MeshModel
-/// 📍 A `v` position line: `x y z [w]` (spec default `w = 1.0` when omitted — `None` here
-/// means the source omitted it; the value itself is never fabricated).
+/// 📍 A `v` position line: `x y z [w]` or `x y z r g b`, with optional authored sRGB color.
+/// `w` is `None` when omitted; color and weight cannot coexist in the natural form.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, Default, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
@@ -28,6 +28,8 @@ pub struct ObjVertex {
     pub z: f64,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub w: Option<f64>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<[f64; 3]>,
 }
 
 /// 🧵 A `vt` texture-coordinate line: `u [v] [w]` (`v` defaults to 0 when omitted per spec but

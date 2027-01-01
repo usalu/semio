@@ -1,0 +1,20 @@
+[
+  {
+    "name": "unchanged quantity and unit",
+    "value": "450",
+    "unitExponent": 0,
+    "rechecked": true
+  },
+  {
+    "name": "changed quantity",
+    "value": "470",
+    "unitExponent": 0,
+    "rechecked": false
+  },
+  {
+    "name": "changed unit",
+    "value": "450",
+    "unitExponent": -3,
+    "rechecked": false
+  }
+]

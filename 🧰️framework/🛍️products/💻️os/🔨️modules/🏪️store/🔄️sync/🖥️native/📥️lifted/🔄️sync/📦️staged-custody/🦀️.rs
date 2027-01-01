@@ -1,6 +1,6 @@
 //! 📦️ Host-owned catalog sources awaiting document persistence.
 
-use semio_framework_blob_folder::{BlobError, BlobFolder, OwnedBlobSource};
+use semio_framework_blob_folder::{BlobError, BlobFolder, NativeBlobBinding, NativeBlobRegistration, OwnedBlobSource};
 use semio_framework_replication_mutation::{byte_link, byte_links, ByteTreeLink, StoredReference};
 use std::collections::{HashMap, HashSet};
 
@@ -9,7 +9,7 @@ pub use semio_framework_replication_mutation::StoredReference as CatalogStoredRe
 
 #[path = "🧩️membership.rs"]
 mod membership;
-pub use membership::{CatalogClaim, CatalogClaimView, CatalogRosterDemand, CatalogRosterSearch, CatalogRosterStep, CatalogRootProbe, CatalogRootPresent};
+pub use membership::{CatalogClaim, CatalogClaimView, CatalogRosterDemand, CatalogRosterSearch, CatalogRosterStep, CatalogRootProbe, CatalogRootPresent, CatalogSecuredTree, CatalogTreeBounds};
 
 /// 💾️ Whether a folder mutation acquired retryable archive custody.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,9 +25,15 @@ pub struct CatalogSourceAdmission {
     pub scope: CatalogSourceScope,
 }
 
+struct QuarantinedSource {
+    scope: CatalogSourceScope,
+    source: OwnedBlobSource,
+}
+
 struct Entry {
     scope: CatalogSourceScope,
     source: OwnedBlobSource,
+    registration: Option<NativeBlobRegistration>,
     allowed: HashSet<StoredReference>,
     allowed_roster: Vec<StoredReference>,
     references: HashSet<StoredReference>,
@@ -41,7 +47,7 @@ pub struct CatalogSourceCustody {
     document: String,
     generation: u64,
     entries: Vec<Entry>,
-    orphaned: Vec<OwnedBlobSource>,
+    orphaned: Vec<QuarantinedSource>,
 }
 
 impl CatalogSourceCustody {
@@ -52,38 +58,76 @@ impl CatalogSourceCustody {
 
     /// 📥️ Retains a private source before dispatch, or returns it on refusal.
     pub fn admit(&mut self, scope: CatalogSourceScope, source: OwnedBlobSource, allowed: Vec<StoredReference>) -> Result<CatalogSourceAdmission, OwnedBlobSource> {
-        if scope.document != self.document || scope.generation != self.generation || scope.pick.is_empty() || allowed.is_empty() || allowed.iter().any(|reference| !matches!(reference, StoredReference::Bytes(_))) || self.entries.iter().any(|entry| entry.scope == scope) {
+        if scope.document != self.document || scope.generation != self.generation || scope.pick.is_empty() || allowed.is_empty() || allowed.iter().any(|reference| !matches!(reference, StoredReference::Bytes(_))) || self.entries.iter().any(|entry| entry.scope == scope || entry.registration.is_some() && entry.source.same_source(&source)) {
             return Err(source);
         }
-        self.entries.push(Entry { scope: scope.clone(), source, allowed: allowed.iter().copied().collect(), allowed_roster: allowed, references: HashSet::new(), operations: HashMap::new(), accepted: false, secured: false });
+        self.entries.push(Entry { scope: scope.clone(), source, registration: None, allowed: allowed.iter().copied().collect(), allowed_roster: allowed, references: HashSet::new(), operations: HashMap::new(), accepted: false, secured: false });
         Ok(CatalogSourceAdmission { scope })
+    }
+
+    /// 🧷️ Adopts an already-issued guard for its exact admitted source and binding.
+    /// The caller must separately authenticate that binding against the live document actor.
+    pub fn attach_existing_registration(&mut self, scope: &CatalogSourceScope, binding: &NativeBlobBinding, registration: &mut Option<NativeBlobRegistration>) -> bool {
+        let Some(index) = self.entries.iter().position(|entry| &entry.scope == scope) else { return false };
+        let entry = &self.entries[index];
+        let Some(guard) = registration.as_ref() else { return false };
+        if entry.registration.is_some() || scope.plugin != binding.plugin_id || scope.instance != binding.instance_id || !guard.matches(binding, &entry.source)
+            || self.entries.iter().enumerate().any(|(other, candidate)| other != index && candidate.source.same_source(&entry.source))
+            || self.orphaned.iter().any(|orphan| orphan.source.same_source(&entry.source)) { return false; }
+        self.entries[index].registration = registration.take();
+        true
+    }
+
+    /// 🌳️ Adopts the existing guard only after this scope has actual bound mutation roots.
+    pub fn attach_rooted_registration(&mut self, scope: &CatalogSourceScope, binding: &NativeBlobBinding, registration: &mut Option<NativeBlobRegistration>) -> bool {
+        if !self.entries.iter().any(|entry| &entry.scope == scope && !entry.operations.is_empty() && !entry.references.is_empty()) { return false; }
+        self.attach_existing_registration(scope, binding, registration)
+    }
+
+    /// 📤️ Returns the same guard to an empty host recipient without revoking its source.
+    pub fn return_existing_registration(&mut self, scope: &CatalogSourceScope, binding: &NativeBlobBinding, output: &mut Option<NativeBlobRegistration>) -> bool {
+        if output.is_some() { return false; }
+        let Some(entry) = self.entries.iter_mut().find(|entry| &entry.scope == scope) else { return false };
+        if !entry.registration.as_ref().is_some_and(|guard| guard.matches(binding, &entry.source)) { return false; }
+        *output = entry.registration.take();
+        true
+    }
+
+    /// 🔁️ Detects actor-known mutations before any scope is admitted or bound.
+    pub fn has_known_operations(envelopes: &[semio_os_spr::MutationEnvelope], known: &HashSet<String>) -> bool {
+        envelopes.iter().any(|envelope| known.contains(&envelope.mutation_id.0))
     }
 
     /// 🧬️ Associates actual actor-decoded mutation envelopes with the admitted catalog roots.
     pub fn bind_envelopes(&mut self, scope: &CatalogSourceScope, envelopes: &[semio_os_spr::MutationEnvelope]) -> Option<bool> {
+        let target = self.entries.iter().position(|entry| &entry.scope == scope)?;
         let mut batch = HashMap::new();
         for envelope in envelopes {
             let id = &envelope.mutation_id.0;
             if batch.insert(id, envelope).is_some_and(|existing| existing != envelope) || self.entries.iter().any(|entry| entry.operations.get(id).is_some_and(|existing| existing != envelope)) { return None; }
         }
-        let entry = self.entries.iter_mut().find(|entry| &entry.scope == scope)?;
-        if entry.accepted { return None; }
+        let entry = &self.entries[target];
         let mut matched = HashMap::new();
         let mut roots = HashSet::new();
         for envelope in envelopes {
             if envelope.document_id.0 != self.document { return None; }
             let operation = envelope.mutation_id.0.clone();
-            if entry.operations.get(&operation).is_some_and(|existing| existing != envelope) || matched.get(&operation).is_some_and(|existing| existing != envelope) { return None; }
             let references: HashSet<_> = envelope.stored_references()?.into_iter().collect();
             let catalog: Vec<_> = references.intersection(&entry.allowed).copied().collect();
             if catalog.is_empty() { continue; }
             matched.insert(operation, envelope.clone());
             roots.extend(catalog);
         }
+        if self.entries.iter().enumerate().any(|(index, other)| index != target && matched.keys().any(|id| other.operations.contains_key(id))) { return None; }
+        if entry.accepted {
+            return if !matched.is_empty() && envelopes.iter().all(|envelope| entry.operations.get(&envelope.mutation_id.0) == Some(envelope)) && roots.is_subset(&entry.references) { Some(true) } else { None };
+        }
         if matched.is_empty() { return Some(false); }
+        let entry = &mut self.entries[target];
+        let has_new_roots = !roots.is_subset(&entry.references);
         entry.operations.extend(matched);
         entry.references.extend(roots);
-        entry.secured = false;
+        if has_new_roots { entry.secured = false; }
         Some(true)
     }
 
@@ -115,9 +159,14 @@ impl CatalogSourceCustody {
     /// 💾️ Releases only after exact accepted operations appear in an acknowledged archive.
     pub fn confirm_persisted(&mut self, scope: &CatalogSourceScope, envelopes: &[semio_os_spr::MutationEnvelope]) -> bool {
         let Some(index) = self.entries.iter().position(|entry| &entry.scope == scope) else { return false };
-        if !Self::persisted(&self.entries[index], envelopes) { return false; }
+        if !Self::persisted(&self.entries[index], envelopes) || self.registration_has_orphan(index) { return false; }
         self.entries.remove(index);
         true
+    }
+
+    fn registration_has_orphan(&self, index: usize) -> bool {
+        let entry = &self.entries[index];
+        entry.registration.is_some() && self.orphaned.iter().any(|orphan| orphan.source.same_source(&entry.source))
     }
 
     fn persisted(entry: &Entry, envelopes: &[semio_os_spr::MutationEnvelope]) -> bool {
@@ -127,7 +176,18 @@ impl CatalogSourceCustody {
     }
 
     /// 🛟️ Retains a refused source when the mutation outcome is uncertain.
-    pub fn quarantine(&mut self, source: OwnedBlobSource) { self.orphaned.push(source); }
+    pub fn quarantine(&mut self, scope: CatalogSourceScope, source: OwnedBlobSource) { self.orphaned.push(QuarantinedSource { scope, source }); }
+
+    /// 📤️ Returns an exact quarantined owner to an empty recipient while preserving admitted aliases.
+    pub fn return_quarantined(&mut self, scope: &CatalogSourceScope, source: &OwnedBlobSource, output: &mut Option<OwnedBlobSource>) -> bool {
+        if output.is_some() || self.entries.iter().any(|entry| entry.source.same_source(source)) { return false; }
+        let Some(index) = self.orphaned.iter().position(|orphan| &orphan.scope == scope && orphan.source.same_source(source)) else { return false };
+        *output = Some(self.orphaned.remove(index).source);
+        true
+    }
+
+    /// 📦️ Reports whether shutdown still owns any admitted or quarantined private source.
+    pub fn has_retained_sources(&self) -> bool { !self.entries.is_empty() || !self.orphaned.is_empty() }
 
     /// 📚️ Borrows the private sources while a document secures its references.
     pub fn sources(&self) -> Vec<&OwnedBlobSource> { self.entries.iter().map(|entry| &entry.source).collect() }
@@ -145,17 +205,23 @@ impl CatalogSourceCustody {
 
     /// 📨️ Records a terminal receipt; uncertainty retains the source.
     pub fn settle(&mut self, scope: &CatalogSourceScope, outcome: CatalogFileOutcome) -> bool {
-        match outcome { CatalogFileOutcome::Success | CatalogFileOutcome::Failed => self.accept(scope), CatalogFileOutcome::Uncertain => false }
+        match outcome {
+            CatalogFileOutcome::Success | CatalogFileOutcome::Failed => self.accept(scope),
+            CatalogFileOutcome::Uncertain => false,
+            CatalogFileOutcome::Drained => self.accept(scope) || self.cancel_unbound(scope),
+        }
     }
 
     /// 💾️ Releases settled sources whose bound operations are all in the acknowledged archive.
     pub fn release_persisted(&mut self, envelopes: &[semio_os_spr::MutationEnvelope]) {
-        self.entries.retain(|entry| !Self::persisted(entry, envelopes));
+        let orphaned = &self.orphaned;
+        self.entries.retain(|entry| !Self::persisted(entry, envelopes) || entry.registration.is_some() && orphaned.iter().any(|orphan| orphan.source.same_source(&entry.source)));
     }
 
     /// 🗑️ Cancels only a source for which no mutation has been observed.
     pub fn cancel_unbound(&mut self, scope: &CatalogSourceScope) -> bool {
         let Some(index) = self.entries.iter().position(|entry| &entry.scope == scope && entry.operations.is_empty()) else { return false };
+        if self.registration_has_orphan(index) { return false; }
         self.entries.remove(index);
         true
     }

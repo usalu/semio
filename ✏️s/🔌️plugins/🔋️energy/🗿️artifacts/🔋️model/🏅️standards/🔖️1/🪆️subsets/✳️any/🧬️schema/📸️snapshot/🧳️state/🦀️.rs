@@ -80,6 +80,18 @@ pub struct StateFenestration {
  pub vertices_m: SealedShared<Vec<[f64; 3]>>,
 }
 
+/// 🚪 Original Door fields retain independent immutable payload authorities.
+pub struct StateDoor {
+ pub id: EntityId,
+ pub name: SealedShared<String>,
+ pub surface_id: EntityId,
+ pub construction_id: EntityId,
+ pub area_m2: f64,
+ pub height_m: f64,
+ pub sill_height_m: f64,
+ pub vertices_m: SealedShared<Vec<[f64; 3]>>,
+}
+
 /// 🧱️ Original Material fields retain independent immutable payload authorities.
 pub struct StateMaterial {
  pub id: EntityId,
@@ -506,7 +518,7 @@ state_group!(ModelIdentityState{
 });
 state_group!(ModelGeometryState{
  zones:PersistentList<StateZone>,spaces:PersistentList<StateSpace>,surfaces:PersistentList<StateSurface>,
- fenestrations:PersistentList<StateFenestration>,shading_surfaces:PersistentList<StateShadingSurface>,
+ fenestrations:PersistentList<StateFenestration>,doors:PersistentList<StateDoor>,shading_surfaces:PersistentList<StateShadingSurface>,
  space_lists:PersistentList<StateSpaceList>,thermal_enclosures:PersistentList<StateThermalEnclosure>,adjacency_pairs:PersistentList<StateAdjacencyPair>,
 });
 state_group!(ModelMaterialState{

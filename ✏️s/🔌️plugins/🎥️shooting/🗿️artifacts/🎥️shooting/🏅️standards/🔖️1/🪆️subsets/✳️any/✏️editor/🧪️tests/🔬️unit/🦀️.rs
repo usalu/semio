@@ -420,10 +420,11 @@ async fn retained_command_catalog_matches_the_serde_json_oracle() {
     command_ids.insert("setActiveUtility".to_string());
     let bounded_ids = SHOOTING_BOUNDED_TOOL_IDS.iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
     let file_import_ids = SHOOTING_FILE_IMPORT_TOOL_IDS.iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
-    let owned_ids = bounded_ids.union(&file_import_ids).cloned().collect::<std::collections::BTreeSet<_>>();
+    let owned_ids = bounded_ids.union(&file_import_ids).cloned().chain(SHOOTING_BREP_PICKER_TOOL_IDS.iter().map(|id| (*id).into())).collect::<std::collections::BTreeSet<_>>();
     let host_only_ids = <ShootingCommandJobFactory as semio_plugin::ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS
         .iter()
         .chain(<ShootingFileImportJobFactory as semio_plugin::ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS)
+        .chain(<ShootingBrepPickerJobFactory as semio_plugin::ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS)
         .filter(|contract| contract.lanes == [ArtifactToolPublicationLane::HostOnly])
         .map(|contract| contract.tool_id.to_string())
         .collect::<std::collections::BTreeSet<_>>();
@@ -431,16 +432,16 @@ async fn retained_command_catalog_matches_the_serde_json_oracle() {
         routes: command_ids.len(),
         bounded: bounded_ids.len(),
         file_import: file_import_ids.len(),
-        resumable: command_ids.difference(&owned_ids).count(),
+        resumable: command_ids.difference(&owned_ids).count() + SHOOTING_BREP_PICKER_TOOL_IDS.len(),
         migrated: owned_ids.len(),
         fail_closed: command_ids.difference(&owned_ids).count(),
-        unique: owned_ids.len() == SHOOTING_BOUNDED_TOOL_IDS.len() + SHOOTING_FILE_IMPORT_TOOL_IDS.len() && owned_ids.is_subset(&command_ids),
+        unique: owned_ids.len() == SHOOTING_BOUNDED_TOOL_IDS.len() + SHOOTING_FILE_IMPORT_TOOL_IDS.len() + SHOOTING_BREP_PICKER_TOOL_IDS.len() && owned_ids.is_subset(&command_ids),
         route_ids: command_ids.clone(),
         bounded_ids: bounded_ids.clone(),
         file_import_ids: file_import_ids.clone(),
         host_only_ids: host_only_ids.clone(),
     };
-    assert_eq!(oracle, ShootingRetainedCatalogSummary { routes: 60, bounded: 56, file_import: 3, resumable: 1, migrated: 59, fail_closed: 1, unique: true, route_ids: command_ids, bounded_ids, file_import_ids, host_only_ids });
+    assert_eq!(oracle, ShootingRetainedCatalogSummary { routes: 61, bounded: 56, file_import: 3, resumable: 2, migrated: 60, fail_closed: 1, unique: true, route_ids: command_ids, bounded_ids, file_import_ids, host_only_ids });
     assert_eq!(subject, oracle);
 }
 
@@ -452,11 +453,25 @@ async fn every_retained_contract_equals_its_declared_limits() {
     for (class, contract, tools) in [
         ("bounded", ShootingCommandJobFactory::new("fixture").execution_contract(), SHOOTING_BOUNDED_TOOL_IDS),
         ("fileImport", ShootingFileImportJobFactory::new("fixture").execution_contract(), SHOOTING_FILE_IMPORT_TOOL_IDS),
+        ("brepPicker", ShootingBrepPickerJobFactory::new("fixture").execution_contract(), SHOOTING_BREP_PICKER_TOOL_IDS),
     ] {
         let limits = &fixture["limits"][class];
         assert_eq!(json!([contract.max_raw_wire_bytes, contract.max_decoded_items, contract.max_work_units_per_step, contract.max_output_bytes, contract.max_step_micros]), json!([limits["maxRawBytes"], limits["maxDecodedItems"], limits["maxWorkUnitsPerStep"], limits["maxOutputBytes"], limits["maxStepMicros"]]), "{class}");
         let proofs = ShootingPlayApp::bounded_first_step_tool_proofs();
         assert!(tools.iter().all(|tool| shooting_tool_raw_bytes(tool) == Some(contract.max_raw_wire_bytes) && proofs.iter().any(|proof| proof.tool_id == *tool && proof.contract.max_raw_wire_bytes == contract.max_raw_wire_bytes)), "{class}");
+    }
+}
+
+#[test]
+fn file_drops_select_the_declared_import_route() {
+    let fixture: Value = serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/🧫️retained-command-limits/🔣️.json")).expect("language-neutral retained catalog fixture");
+    let definition = create_shooting_app();
+    for vector in fixture["modelDrops"].as_array().expect("model drop cases") {
+        let file = vector["file"].as_str().expect("filename");
+        let port = definition.file_drop_port(file, "");
+        assert_eq!(port.as_ref().map(|port| port.action.as_str()), vector["action"].as_str(), "{file}");
+        assert_eq!(port.as_ref().map(|port| port.pick), vector["pick"].as_bool(), "{file}");
+        assert_eq!(port.as_ref().map(|port| u64::from(port.maximum_bytes)), vector["maximumBytes"].as_u64(), "{file}");
     }
 }
 
@@ -495,7 +510,7 @@ fn action_bridge_uses_the_declared_import_limit() {
 #[semio_framework_async_macros::async_test]
 async fn retained_publication_oracle_rejects_hostile_tool_and_lane_fixtures() {
     let fixture = fixture_text!("../../🧪️tests/🧫️fixtures/🧫️retained-command-limits/🔣️.json");
-    let expected = ["importSnapshotJson", "setActiveExample", "addAsset", "resetSnapshot", "worldPointerDown", "worldPointerMove", "saveDownload", "importAssetRequest", "exportActiveShot", "exportAllShots", "replaceAssetRequest", "exportActiveShotPdf", "exportAllShotsPdf", "exportActiveShotDxf", "exportAllShotsDxf", "copyActiveShot"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
+    let expected = ["importSnapshotJson", "setActiveExample", "addAsset", "resetSnapshot", "worldPointerDown", "worldPointerMove", "saveDownload", "importAssetRequest", "openBrepPicker", "exportActiveShot", "exportAllShots", "replaceAssetRequest", "exportActiveShotPdf", "exportAllShotsPdf", "exportActiveShotDxf", "exportAllShotsDxf", "copyActiveShot"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
     assert_eq!(SerdeJsonShootingRetainedCatalogOracle.summarize(fixture).host_only_ids, expected);
     let wrong_lane = fixture.replacen("\"HostOnly\"", "\"Artifact\"", 1);
     let wrong_tool = fixture.replacen("\"importAssetRequest\"", "\"forgedRequest\"", 1);
@@ -518,7 +533,7 @@ async fn command_ids_are_unique_across_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 59, "every ShootingCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 60, "every ShootingCommand row must be covered by every_command()");
 }
 
 /// ⚖️ LAW: text and binary are two projections of the same command, for every single row.
@@ -565,6 +580,7 @@ pub(crate) fn every_command() -> Vec<ShootingCommand> {
         ShootingCommand::WorldPointerMove(world_pointer_move::WorldPointerMove {}),
         ShootingCommand::SaveDownload(save_download::SaveDownload {}),
         ShootingCommand::ImportAssetRequest(import_asset_request::ImportAssetRequest {}),
+        ShootingCommand::OpenBrepPicker(open_brep_picker::OpenBrepPicker { asset_id: Some("fixture-asset".into()) }),
         ShootingCommand::ExportActiveShot(export_active_shot::ExportActiveShot {}),
         ShootingCommand::ExportAllShots(export_all_shots::ExportAllShots {}),
         ShootingCommand::RegisterSourceLayers(register_source_layers::RegisterSourceLayers { token: "cbf29ce484222325".into(), layers: vec!["Walls".into(), String::new()], truncated: false, bounds: vec![0.0, 0.0, 0.0, 1.0, 2.0, 3.0] }),
@@ -765,6 +781,9 @@ async fn the_scene_menu_lists_the_standard_views() {
     };
     for (locale, name) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
         let menu = app.context_menu(&request("world3d"), &context::view(locale)).await;
+        let brep = menu.iter().find(|item| item.action.as_deref() == Some("openBrepPicker")).expect("BRep import menu");
+        assert_eq!(brep.label.as_deref(), fixture["importBrepLabel"][name].as_str());
+        assert!(brep.args.is_none());
         let views = menu.iter().find(|item| item.id == "shooting.menu.views").and_then(|item| item.children.as_ref()).expect("camera views submenu");
         let listed: Vec<_> = views.iter().filter(|item| item.action.as_deref() == Some("setStandardView")).map(|item| (item.args.as_ref().and_then(|args| args.get("view")).and_then(|view| view.as_str()).unwrap(), item.label.as_deref().unwrap())).collect();
         let expected: Vec<_> = fixture["views"].as_array().unwrap().iter().chain([&fixture["perspective"]]).map(|view| (view["view"].as_str().unwrap(), view["label"][name].as_str().unwrap())).collect();

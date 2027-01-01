@@ -385,6 +385,12 @@ impl ActorBackboneChannelOwner {
         Ok(())
     }
 
+    /// 📭️ Whether both message queues are drained, so retiring the channel drops nothing.
+    pub fn queues_empty(&self) -> Result<bool, VcsError> {
+        let state = self.state.lock().map_err(|_| VcsError::Backbone("actor backbone channel lock poisoned".into()))?;
+        Ok(state.inbound.is_empty() && state.outbound.is_empty())
+    }
+
     pub fn terminal_is_empty(&self) -> Result<bool, VcsError> {
         let state = self.state.lock().map_err(|_| VcsError::Backbone("actor backbone channel lock poisoned".into()))?;
         Ok(!state.accepting && state.inbound.is_empty() && state.outbound.is_empty())

@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "currency": "CHF",
+      "rates": [
+        0.25,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "text": "434846/0.25,-,-,-,-,-,-,-"
+    },
+    {
+      "currency": "EUR",
+      "rates": [
+        0.25,
+        0,
+        null,
+        0.1,
+        null,
+        null,
+        null,
+        1.2
+      ],
+      "text": "455552/0.25,0,-,0.1,-,-,-,1.2"
+    },
+    {
+      "currency": "",
+      "rates": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "text": "/-,-,-,-,-,-,-,-"
+    },
+    {
+      "currency": "€",
+      "rates": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "text": "e282ac/-,-,-,-,-,-,-,-"
+    }
+  ]
+}

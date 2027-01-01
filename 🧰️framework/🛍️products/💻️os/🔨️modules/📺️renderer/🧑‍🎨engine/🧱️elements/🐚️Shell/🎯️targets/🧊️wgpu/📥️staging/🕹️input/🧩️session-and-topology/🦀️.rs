@@ -25,22 +25,6 @@ impl ShellInputState {
         self.set_canonical_tree_open(item_id, next_open);
     }
 
-    pub fn observe_interaction_output(&mut self, output: &DslValue) {
-        let output = dsl_value_as_json(output);
-        let Some(view) = output.get("interactionView") else { return };
-        if view.get("selectionCleared").and_then(Value::as_bool) == Some(true) {
-            self.set_interaction_selection_projection(HashMap::new());
-        }
-        let Some(selection) = view.get("selection") else { return };
-        if let Ok(selection) = serde_json::from_value::<HashMap<String, semio_framework::DomainSelection>>(selection.clone()) {
-            self.set_interaction_selection_projection(selection);
-        }
-    }
-
-    pub fn set_interaction_selection_projection(&mut self, selection: HashMap<String, semio_framework::DomainSelection>) {
-        self.interaction_selection = selection;
-    }
-
     //#endregion 🏷️LabelResolution
     pub fn context_window_instance_id(&self, x: f32, y: f32) -> Option<&str> {
         self.presented_input_geometry.dock_drop_bodies.iter().find(|(_, bounds, _)| bounds.contains(x, y)).map(|(_, _, window_id)| window_id.as_str())

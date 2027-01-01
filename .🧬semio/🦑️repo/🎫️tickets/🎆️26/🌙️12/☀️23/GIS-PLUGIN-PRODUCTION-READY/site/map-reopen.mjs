@@ -4,21 +4,24 @@ import { spawn } from "node:child_process";
 import { setTimeout as wait } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { launchBrowser } from "./tests/browser.mjs";
+import { serverReady } from "./tests/server-ready.mjs";
+import { readActiveDocument, waitForSavedRevision } from "./tests/saved-document.mjs";
+import { stopOwnedChild } from "./tests/firefox-cleanup.mjs";
 import { points, reconcile } from "./tests/map-reopen-fixture.mjs";
 
-const [folder, port = "7359", rawCount = "900", rawEdits = "1"] = process.argv.slice(2);
+const [folder, port = "7359", rawCount = "900", rawEdits = "1", chooseFile] = process.argv.slice(2);
 const count = Number(rawCount), edits = Number(rawEdits);
-if (!folder || !Number.isInteger(count) || count < 1 || count > 1000 || !Number.isInteger(edits) || edits < 1 || edits > 10) {
-  throw Error("Usage: map-reopen.mjs <assembled site> [port] [points per edit, 1–1000] [edits, 1–10]");
+if (!folder || !Number.isInteger(count) || count < 1 || count > 4000 || !Number.isInteger(edits) || edits < 1 || edits > 10 || (chooseFile && chooseFile !== "--choose-file")) {
+  throw Error("Usage: map-reopen.mjs <assembled site> [port] [points per edit, 1–4000] [edits, 1–10] [--choose-file]");
 }
 const serverPath = fileURLToPath(new URL("./serve.py", import.meta.url));
-const server = spawn("repo", ["tools", "exec", "--light", "python", "--", "-I", serverPath, folder, port], { stdio: "ignore" });
+const server = spawn("repo", ["tools", "exec", "--light", "python", "--", "-I", serverPath, folder, port, "", "--ready"], { stdio: ["ignore", "pipe", "pipe"] });
 const origin = `http://localhost:${port}`;
 const features = points(count, 0);
 
 let browser;
 try {
-  await wait(1000);
+  await serverReady(server);
   browser = await launchBrowser();
   const page = await browser.context.newPage();
   const ready = () => page.waitForFunction(
@@ -31,7 +34,6 @@ try {
   await page.goto(`${origin}/map/`);
   await ready();
   const coldMs = Math.round(performance.now() - beforeCold);
-  const beforeImport = performance.now();
   const drop = (points) => page.evaluate((points) => {
     const canvas = [...document.querySelectorAll("canvas")].sort((a, b) => b.clientWidth - a.clientWidth)[0];
     const transfer = new DataTransfer();
@@ -65,26 +67,38 @@ try {
     }
     throw Error("Imported map content did not reach the document");
   };
-  await drop(features);
+  const importPoints = async (rows) => {
+    if (!chooseFile) return drop(rows);
+    await page.getByText("File", { exact: true }).first().click();
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.getByRole("menuitem", { name: /^Import Map File/ }).click(),
+    ]);
+    await chooser.setFiles({
+      name: "bern-benchmark.geojson",
+      mimeType: "application/geo+json",
+      buffer: Buffer.from(JSON.stringify({ type: "FeatureCollection", features: rows })),
+    });
+  };
+  const initialDocument = await readActiveDocument(page);
+  const initial = await exportMap();
+  const beforeImport = performance.now();
+  await importPoints(features);
   await awaitContent(features);
   await page.getByRole("status").filter({ hasText: /^Saved in this browser\.?$/ }).waitFor({ timeout: 90000 });
   await ready();
   const importAndValidateMs = Math.round(performance.now() - beforeImport);
+  let saved = await waitForSavedRevision(page, initialDocument);
+  const firstDurableRevisionMs = Math.round(performance.now() - beforeImport);
 
-  let baseline, batches = [];
-  if (edits > 1) {
+  const batches = [features];
+  for (let batch = 1; batch < edits; batch++) {
+    const batchPoints = points(count, batch);
+    await importPoints(batchPoints);
+    await awaitContent(batchPoints);
     await page.getByRole("status").filter({ hasText: /^Saved in this browser\.?$/ }).waitFor({ timeout: 90000 });
-    baseline = await exportMap();
-    assert.equal(baseline.type, "FeatureCollection");
-    const byId = new Map(baseline.features.map((feature) => [feature.id, feature]));
-    for (const feature of features) assert.deepEqual(byId.get(feature.id), feature);
-    for (let batch = 1; batch < edits; batch++) {
-      const batchPoints = points(count, batch);
-      await drop(batchPoints);
-      await awaitContent(batchPoints);
-      await page.getByRole("status").filter({ hasText: /^Saved in this browser\.?$/ }).waitFor({ timeout: 90000 });
-      batches.push(batchPoints);
-    }
+    saved = await waitForSavedRevision(page, saved);
+    batches.push(batchPoints);
   }
 
   const beforeReload = performance.now();
@@ -93,11 +107,10 @@ try {
   await page.getByRole("status").filter({ hasText: /^Saved in this browser\.?$/ }).waitFor({ timeout: 60000 });
   const reopenReadyMs = Math.round(performance.now() - beforeReload);
   const exported = await exportMap();
-  if (baseline) reconcile(baseline.features, batches, exported);
-  const byId = new Map(exported.features.map((feature) => [feature.id, feature]));
-  for (const feature of features) assert.deepEqual(byId.get(feature.id), feature);
+  reconcile(initial.features, batches, exported);
   const mapCanvas = page.locator('canvas[role="application"][aria-label="Map"]');
   const reopenAndExportMs = Math.round(performance.now() - beforeReload);
+  assert.equal((await readActiveDocument(page)).id, initialDocument.id, "Reload did not reopen the same saved Map");
   const selectionStart = performance.now();
   await mapCanvas.press("ControlOrMeta+a");
   await page.waitForFunction((count) => {
@@ -114,8 +127,7 @@ try {
   await mapCanvas.waitFor({ timeout: 15000 });
   const clearSelectionMs = Math.round(performance.now() - clearStart);
 
-  console.log(JSON.stringify({ count, ...(edits > 1 ? { edits, expectedCount: baseline.features.length + count * (edits - 1) } : {}), coldMs, importAndValidateMs, selectAllMs, clearSelectionMs, reopenReadyMs, reopenAndExportMs }));
+  console.log(JSON.stringify({ count, edits, documentId: saved.id, savedRevision: saved.changed, expectedCount: initial.features.length + count * edits, coldMs, importAndValidateMs, firstDurableRevisionMs, selectAllMs, clearSelectionMs, reopenReadyMs, reopenAndExportMs }));
 } finally {
-  server.kill();
-  await browser?.close();
+  try { await browser?.close(); } finally { await stopOwnedChild(server); }
 }

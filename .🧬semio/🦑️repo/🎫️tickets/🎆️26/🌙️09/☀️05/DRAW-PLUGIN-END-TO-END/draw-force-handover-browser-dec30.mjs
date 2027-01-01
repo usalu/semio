@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { observeUnavailableDrawCustodyV1 } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🤝️forced-copy.mjs";
+import { captureDrawRecoveryFileV1, observeUnavailableDrawCustodyV1 } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🤝️forced-copy.mjs";
 
 const bundle = await Bun.build({
   entrypoints: [fileURLToPath(new URL("./draw-force-handover-fixture-dec30.mjs", import.meta.url))],
@@ -16,7 +16,7 @@ const server = Bun.serve({
   fetch(request) {
     return new URL(request.url).pathname === "/fixture.js"
       ? new Response(bundle.outputs[0], { headers: { "content-type": "text/javascript" } })
-      : new Response('<!doctype html><meta charset="utf-8"><script type="module" src="/fixture.js"></script>', { headers: { "content-type": "text/html" } });
+      : new Response('<!doctype html><meta charset="utf-8"><button>Save recovery</button><script type="module" src="/fixture.js"></script>', { headers: { "content-type": "text/html" } });
   },
 });
 process.env.PLAYWRIGHT_BROWSERS_PATH = join(process.cwd(), ".🧬semio", "🦑️repo", "⚡️cache", "tools", "ms-playwright");
@@ -38,7 +38,10 @@ try {
   const custodyPrefix = "semio-local-documents-custody:";
   const open = async path => {
     const page = await context.newPage();
-    if (path === "/original") await page.addInitScript(observeUnavailableDrawCustodyV1, custodyPrefix);
+    if (path === "/original") {
+      await page.addInitScript(observeUnavailableDrawCustodyV1, custodyPrefix);
+      await page.addInitScript(captureDrawRecoveryFileV1);
+    }
     page.on("pageerror", error => console.error(error));
     await page.goto(new URL(path, server.url).href);
     await page.waitForFunction(() => window.fixture, undefined, { timeout: 8000 });
@@ -74,7 +77,13 @@ try {
   assert.deepEqual(await replacement.evaluate(epoch => window.fixture.write(epoch, "replacement revision", 1), takeover.epoch), { ok: true, revision: 2 });
   assert.deepEqual(await original.evaluate(epoch => window.fixture.write(epoch, "stale overwrite", 2), owner.epoch), { ok: false, reason: "follower" });
   assert.deepEqual(await original.evaluate(() => window.fixture.read()), { revision: 2, value: "replacement revision" });
-  console.log(`${name} ${browser.version()} passed nonblocking custody refusal, forced takeover, lost-claim notification and persistent stale-write fencing.`);
+  await original.getByRole("button", { name: "Save recovery" }).click();
+  await original.waitForFunction(() => window.recoveryResult, undefined, { timeout: 8000 });
+  assert.deepEqual(await original.evaluate(() => window.recoveryResult), {
+    name: "recovery.semio-document", mime: "application/vnd.semio.document", value: "displaced unsaved revision",
+  });
+  assert.deepEqual(await replacement.evaluate(() => window.fixture.read()), { revision: 2, value: "replacement revision" });
+  console.log(`${name} ${browser.version()} passed forced takeover, stale-write fencing and the portable recovery round trip.`);
 } finally {
   await browser?.close();
   server.stop(true);

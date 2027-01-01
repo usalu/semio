@@ -1,5 +1,9 @@
 # Local Pages release handoff
 
+## Current handoff status
+
+The Pages checkout contains the earlier channel 29 build. The fresh GIS guest, rebuilt browser hosts and full browser acceptance are pending under managed capacity admission. The fresh candidate must pass the 4,305-feature Map release gate before replacing the checkout. The evidence and exact queued runs are tracked in [Release verification](RELEASE-VERIFICATION.md).
+
 The GIS channel 29 Pages candidate is installed in `/Users/ueli/Documents/gis.semio-tech.com`. The Map and Terrain pages load from `/map/` and `/terrain/`. The landing page includes previews and English and German choices. The checkout contains its original README plus 1,243 generated files, which match the verified assembly by SHA-256. The Git diff check is clean. The build remains uncommitted.
 
 The optimized GIS and Stdio browser modules and their source custody are recorded in [RELEASE-VERIFICATION.md](RELEASE-VERIFICATION.md). Local HTTP returned all three routes and validated 22 asset requests and the six compressed Wasm cores. Chromium confirmed Map import, persisted reopen, attribute selection, Buffer, Undo, Redo, keyboard focus in Editor and Viewer, and typed coordinates. Map opened in about 2.1 seconds on this machine in that run. It is an observed local measurement.

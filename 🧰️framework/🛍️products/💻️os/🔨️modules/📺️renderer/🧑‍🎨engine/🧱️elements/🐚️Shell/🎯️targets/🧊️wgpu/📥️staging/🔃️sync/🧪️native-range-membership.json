@@ -1,0 +1,9 @@
+{
+  "cases":[
+    {"name":"wait for original actor return","actorReturned":false,"checkoutReturned":true,"otherCheckout":false,"current":true,"admitted":false},
+    {"name":"wait for background drain","actorReturned":true,"checkoutReturned":false,"otherCheckout":false,"current":true,"admitted":false},
+    {"name":"newer checkout must finish","actorReturned":true,"checkoutReturned":true,"otherCheckout":true,"current":true,"admitted":false},
+    {"name":"replaced document cannot run","actorReturned":true,"checkoutReturned":true,"otherCheckout":false,"current":false,"admitted":false},
+    {"name":"live actor after both returns","actorReturned":true,"checkoutReturned":true,"otherCheckout":false,"current":true,"admitted":true}
+  ]
+}

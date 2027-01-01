@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import { createHash } from "node:crypto";
 import { CheckoutRowTableV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/📦️row-table/🟦️.ts";
-import { bimCandidateLedgerV1,publishBimCandidateReceiptV1,restoreCandidateDependencyLinksV1 } from "./bim-candidate-ledger.ts";
+import { bimCandidateLedgerV1,publishBimCandidateReceiptV1,restoreCandidateDependencyLinksV1,withCandidateDependencyLinksV1 } from "./bim-candidate-ledger.ts";
 import fixture from "./bim-candidate-ledger.vectors.json";
 import { mkdir, mkdtemp, readFile, readlink, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -52,3 +52,48 @@ test("native candidate capture retains a restored dangling dependency link",asyn
  const base=await mkdtemp(join(import.meta.dirname,"🗑️generated","lc-")),workspace=join(base,"w");
  try{await mkdir(workspace);const baseline=rows([{kind:"link",path:"node_modules",target:"/missing/candidate-provider"}]);const expected=await bimCandidateLedgerV1(baseline,{stage:{},entries:[],bytes:new Map()} as any);await restoreCandidateDependencyLinksV1(workspace,baseline);await withCheckoutSnapshotV1({workspace,state:join(base,"state"),entries:expected.entries,omitGeneratedOutputs:true,settle:false,environment:{...process.env,SEMIO_LAND_CACHE:base},expectedDigest:expected.digest},async snapshot=>{expect(snapshot.digest).toBe(expected.digest);expect(await readlink(join(snapshot.root,"node_modules"))).toBe("/missing/candidate-provider");});}finally{await rm(base,{recursive:true,force:true});}
 },30000);
+
+test("projects the captured dependency link over a real overlay directory and restores it", async () => {
+ const base = await mkdtemp(join(import.meta.dirname, "🗑️generated", "ol-"));
+ const workspace = join(base, "w"), dependency = join(workspace, "hub", "node_modules");
+ const provider = join(base, "provider"), target = join(provider, "node_modules");
+ try {
+  await mkdir(dependency, { recursive: true });
+  await mkdir(target, { recursive: true });
+  await writeFile(join(dependency, "marker"), "overlay only");
+  const baseline = rows([{ kind: "link", path: "hub/node_modules", target }]);
+  const expected = await bimCandidateLedgerV1(baseline, { stage: {}, entries: [], bytes: new Map() } as any);
+  const scope = (body: () => Promise<unknown>) => withCandidateDependencyLinksV1(workspace, baseline, undefined, body);
+  await scope(async () => {
+   expect(await readlink(dependency)).toBe(target);
+   await withCheckoutSnapshotV1({workspace,state:join(base,"state"),entries:expected.entries,omitGeneratedOutputs:true,settle:false,environment:{...process.env,SEMIO_LAND_CACHE:base},expectedDigest:expected.digest},async snapshot=>{
+    expect(snapshot.digest).toBe(expected.digest);
+    expect(await readlink(join(snapshot.root,"hub","node_modules"))).toBe(target);
+   });
+  });
+  expect(await readFile(join(dependency, "marker"), "utf8")).toBe("overlay only");
+  await expect(scope(async () => { throw Error("cancel capture"); })).rejects.toThrow("cancel capture");
+  expect(await readFile(join(dependency, "marker"), "utf8")).toBe("overlay only");
+  expect(await readdir(workspace)).toEqual(["hub"]);
+ } finally { await rm(base, { recursive: true, force: true }); }
+}, 30000);
+
+test("rolls back earlier dependency projections if a later entry cannot be replaced", async () => {
+ const root = await mkdtemp(join(import.meta.dirname, "🗑️generated", "ol-"));
+ try {
+  await mkdir(join(root, "first", "node_modules"), { recursive: true });
+  await mkdir(join(root, "second"));
+  await writeFile(join(root, "first", "node_modules", "keep"), "directory");
+  await writeFile(join(root, "second", "node_modules"), "file");
+  const baseline = rows([
+   { kind: "link", path: "first/node_modules", target: "/frozen/first" },
+   { kind: "link", path: "second/node_modules", target: "/frozen/second" },
+  ]);
+  let entered = false;
+  await expect(withCandidateDependencyLinksV1(root, baseline, undefined, async () => { entered = true; })).rejects.toThrow("Unsafe dependency overlay entry");
+  expect(entered).toBe(false);
+  expect(await readFile(join(root, "first", "node_modules", "keep"), "utf8")).toBe("directory");
+  expect(await readFile(join(root, "second", "node_modules"), "utf8")).toBe("file");
+  expect((await readdir(root)).sort()).toEqual(["first", "second"]);
+ } finally { await rm(root, { recursive: true, force: true }); }
+});

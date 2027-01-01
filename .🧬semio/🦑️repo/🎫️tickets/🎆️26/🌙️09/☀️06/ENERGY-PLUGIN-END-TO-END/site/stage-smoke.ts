@@ -11,6 +11,7 @@ import {pagesPayloadFiles, pagesPayloadSize} from "./pages-payload.ts";
 import upgradeLaw from "./upgrade-acceptance-law.json";
 import retainedLaw from "./retained-release-law.json";
 import payloadLaw from "./pages-payload.json";
+import scenarioInventory from "../acceptance/scenario-inventory.json" with {type: "json"};
 
 const generated = resolve(import.meta.dirname, "../🗑️generated");
 mkdirSync(generated, {recursive: true});
@@ -22,7 +23,15 @@ const snapshot = (base: string): Record<string, string> => {
   return Object.fromEntries(visit(base).sort().map(path => [relative(base, path), Buffer.from(sha256(readFileSync(path))).toString("hex")]));
 };
 const selection = staticSiteSelection("energy"), descriptor = JSON.stringify({
-  manifest: {pluginId: selection.variant, apps: [{id: selection.editor, role: "editor", commands: selection.requiredActions.map(id => ({id}))}]},
+  manifest: {pluginId: selection.variant, apps: [{id: selection.editor, role: "editor",
+    commands: selection.requiredActions.map(id => ({id})),
+    actions: [{id: "RemoveOutputVariable", args: [
+      {id: "name", required: true, schema: {kind: "string"}},
+      {id: "key", required: true, schema: {kind: "string"}},
+      {id: "reportingFrequency", required: true, schema: {kind: "string",
+        options: ["Timestep", "Hourly", "Daily", "Monthly", "RunPeriod"].map(value => ({value}))}},
+    ]}],
+  }]},
   executionProtocol: {appChannelVersion: 26},
 });
 const descriptorName = "🔌️plugin-modules/energy/🔣️.json", channelName = "🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts";
@@ -47,8 +56,9 @@ try {
   const reject = (reason: string) => {const result = run(); assert.notEqual(result.status, 0, reason); assert.match(result.stderr, new RegExp(reason)); assert.deepEqual(snapshot(site), old);};
   reject("Missing Energy browser acceptance receipt");
   const receiptFiles = (hashes: Record<string, string>) => Object.fromEntries(stable.filter(name => name !== "CNAME").map(name => [name, hashes[name]]));
-  const gateReceipt = {version: 29, passed: ["first", "suite", "deferredWeather", "portableWeather", "centralAir", "timings", "matrix", "accessibility", "mobileCamera", "windowShade", "fileDrop", "offline", "resume"], files: receiptFiles(candidateHashes)};
-  writeFileSync(acceptance, JSON.stringify({...gateReceipt, version: 20}));
+  const gateReceipt = {version: 38, scenarios: scenarioInventory.map(({id}) => id),
+    checks: scenarioInventory.flatMap(({id, requiredChecks}) => (requiredChecks ?? []).map(check => [id, check])), passed: ["first", "suite", "deferredWeather", "portableWeather", "centralAir", "timings", "matrix", "accessibility", "mobileCamera", "windowShade", "fileDrop", "offline", "resume"], files: receiptFiles(candidateHashes)};
+  writeFileSync(acceptance, JSON.stringify({...gateReceipt, version: 37}));
   reject("Energy browser acceptance does not match the candidate");
   writeFileSync(acceptance, JSON.stringify({...gateReceipt, passed: ["suite"]}));
   reject("Energy browser acceptance does not match the candidate");
@@ -56,6 +66,12 @@ try {
     writeFileSync(acceptance, JSON.stringify({...gateReceipt, passed: gateReceipt.passed.filter(gate => gate !== required)}));
     reject("Energy browser acceptance does not match the candidate");
   }
+  for (const scenarios of [undefined, gateReceipt.scenarios.slice(0, -1), gateReceipt.scenarios.map(id => id === "visibility" ? "boot" : id)]) {
+    writeFileSync(acceptance, JSON.stringify({...gateReceipt, scenarios}));
+    reject("Energy browser acceptance does not match the candidate");
+  }
+  writeFileSync(acceptance, JSON.stringify({...gateReceipt, checks: gateReceipt.checks.slice(1)}));
+  reject("Energy browser acceptance does not match the candidate");
   writeFileSync(acceptance, JSON.stringify(gateReceipt));
   reject(upgradeLaw.missing);
   const upgradeReceipt = {version: 2, locale: "en", previous: receiptFiles(old), candidate: receiptFiles(candidateHashes)};

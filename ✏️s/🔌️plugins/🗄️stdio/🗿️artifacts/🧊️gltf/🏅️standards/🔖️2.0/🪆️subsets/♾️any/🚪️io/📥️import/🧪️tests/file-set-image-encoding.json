@@ -1,0 +1,37 @@
+[
+  {
+    "name": "valid PNG with inferred media type",
+    "mime": null,
+    "file": "colors.png",
+    "take": null,
+    "accepted": true
+  },
+  {
+    "name": "valid PNG with explicit media type",
+    "mime": "image/png",
+    "file": "colors.png",
+    "take": null,
+    "accepted": true
+  },
+  {
+    "name": "PNG incorrectly declared as JPEG",
+    "mime": "image/jpeg",
+    "file": "colors.png",
+    "take": null,
+    "accepted": false
+  },
+  {
+    "name": "PNG incorrectly named JPEG",
+    "mime": null,
+    "file": "colors.jpeg",
+    "take": null,
+    "accepted": false
+  },
+  {
+    "name": "truncated PNG signature",
+    "mime": "image/png",
+    "file": "colors.png",
+    "take": 7,
+    "accepted": false
+  }
+]

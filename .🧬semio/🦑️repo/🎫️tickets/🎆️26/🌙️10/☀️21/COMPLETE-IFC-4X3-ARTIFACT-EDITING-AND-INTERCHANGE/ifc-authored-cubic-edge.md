@@ -1,0 +1,30 @@
+# Authored cubic edge on an AdvancedFace surface boundary
+
+This ticket adds a narrowly general verifier for one source-authored 3D cubic edge on a nonrational clamped cubic-linear B-spline face surface. It verifies an edge-to-surface boundary association only. It does not admit a complete face, shell, solid, tessellation or application preview.
+
+Neither retained authentic cube nor basin has any IfcPcurve, IfcSurfaceCurve, IfcSeamCurve or IfcIntersectionCurve instances. The retained IFC4X3_ADD2 EXPRESS IfcAdvancedFace.ApplicableEdgeCurves rule accepts IfcLine, IfcConic, IfcPolyline and IfcBSplineCurve families for edge geometry; it does not permit silently substituting a direct IfcPcurve or IfcSurfaceCurve as the AdvancedFace's IfcEdgeCurve geometry. The cube's candidate edges are polylines, with four lower curves of unresolved dimension. The basin has 3D B-spline edges #510 and #527 but both declare SelfIntersect=.T. and have periodic multispan forms; its other two B-splines are 2D and also declare SelfIntersect=.T. The new verifier refuses these forms. Those refusals do not establish that the authored basin curves actually self-intersect.
+
+## Neutral open-face fixture
+
+ifc-authored-cubic-edge.ifc is a separately authored IFC4X3_ADD2 STEP graph, SHA-256 de38731ccf9c32e58e7ce3286a9743966b2ed199462129d7e7627c26da72cc19. It contains face #72, outer bound #71, four-edge loop #70, and nonrational cubic-linear surface #73. It deliberately contains no shell, AdvancedBrep item, product or project. The boundary geometry is complete for this neutral open face, but the fixture is not a closed solid or a complete building-model exchange view.
+
+Edge #53 uses clamped 3D cubic B-spline #30, whose four control references are exactly #1/#3/#5/#7, the first column of surface #73. Its endpoint vertices reference #1 and #7; oriented edge #63 reverses its direction in the loop. The other curved edge #51 uses #31 and the second surface column and is forward in the loop. The two remaining edges are 3D polylines. Bound orientation is true and face SameSense is false, consistent with the clockwise loop in the surface's (u,v) coordinates.
+
+For this fixture, the surface is S(u,v)=(0.6u(1−u),v,0.9u+0.3u²−0.2u³), 0≤u,v≤1. Its z derivative is 0.9+0.6u(1−u)>0; the surface is regular and injective on the parameter rectangle, and each curved boundary is non-self-intersecting. This mathematical observation is specific to the neutral fixture; the generic verifier does not infer a general non-self-intersection or full-face validity from source flags.
+
+## Verifier and limits
+
+ifc-authored-cubic-edge.ts takes a stable, already admitted source lookup, a face ID and an oriented-edge ID. It checks the real face → one outer bound → four-member edge loop → selected oriented edge → IfcEdgeCurve → IfcBSplineCurveWithKnots chain, explicit forward edge SameSense, finite 3D control points, degree 3, clamped knot multiplicities (4,4), finite increasing knots, declared open and non-self-intersecting curve flags, and endpoint vertices referencing the first and last control point entities. It checks a supported degree-(3,1), nonrational clamped surface and requires exactly one boundary column to reference the identical four point entities, in the same order. It retains bound and oriented-edge senses.
+
+On a clamped single-span cubic, the curve is the cubic Bézier polynomial in its normalized parameter. At a linear-v endpoint, the surface boundary is the same polynomial because the four point entities are identical. Their source knot domains may differ: the normalized locus is the same, but the verifier does not claim their native parameters are equal. The algorithm is constant-bounded in graph lookups after parsing and makes no floating-point tolerance comparison. Its correctness assumes lookup identity and contents remain stable for the synchronous call. It intentionally refuses distinct point identities even when their coordinates appear equal, reversed curve SameSense, rational or multispan curves, nonclamped knots, declared self-intersection, unsupported surface forms, missing or ambiguous control columns, and explicit pcurve master forms.
+
+The result says edge-on-surface-only. It does not validate all loop members, face-bound orientation or intersections in general, normal/Jacobian regularity, openings, other faces, placements, units, transforms, shared-edge consistency or manifoldness. Declared .F. flags are not independently proven facts. A full trim and shell owner would need those checks, source revision ownership, cooperative cancellation for larger forms, and an independently defined arithmetic/error policy before any shaded-solid or export authority.
+
+## Evidence
+
+- ifc-authored-cubic-edge-case.json and its JSON schema precede the verifier and provide language-neutral fixture identities and expected status.
+- The ordinary STEP parser, verifier and independent Three.js cubic and NURBS surface agree at 33 normalized points on the neutral curved edge. The tests also exercise both surface columns, reversed oriented edge, distinct valid curve/surface parameter domains, renumbered identities, rejected equal-valued but different point identities, nonclamped controls, wrong membership, false SameSense and declared self-intersection. Fresh actual ordinary extractor checks return zero meshes and unsupported-item findings for original cube #180 and basin #612. Run 20261231T182231324Z-70727-8c0dp4: 4 tests / 66 assertions.
+- WebIFC 0.0.81 independently parsed the same neutral STEP and confirmed the actual face/surface/bound/loop/edge/curve references, control identities, clamped multiplicities and reversed orientation: 20261231T182231324Z-70728-dwcfo1. This is a separate parser observation, not an independent full EXPRESS validation of the whole graph. A system IfcOpenShell installation was unavailable, so no complete external schema-validation result is claimed.
+- Strict TypeScript check passed 20261231T182231325Z-70726-5zv3vi.
+
+All work is ticket-only; no ordinary source, test registry or release changed.

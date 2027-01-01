@@ -1,0 +1,25 @@
+{
+  "artifact": "doc-α",
+  "app": "image-edit",
+  "revision": "9007199254740993",
+  "page": 4096,
+  "lifecycle": [
+    "create",
+    "load",
+    "submit",
+    "drain",
+    "destroy"
+  ],
+  "cases": [
+    {
+      "id": "hashes a multi-page native archive snapshot",
+      "size": 131079,
+      "stale": false
+    },
+    {
+      "id": "clears staged pages and retires a stale hidden instance",
+      "size": 17,
+      "stale": true
+    }
+  ]
+}

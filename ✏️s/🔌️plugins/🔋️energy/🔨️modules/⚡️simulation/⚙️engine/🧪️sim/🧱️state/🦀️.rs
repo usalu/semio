@@ -120,10 +120,11 @@ pub(super) enum ValidationStage {
     CheckZoneReferences,
     CheckPvThermal,
     Complete,
+    ReserveFenestrations,
 }
 
 #[cfg(any(test, feature = "testkit"))]
-pub const P7C1_VALIDATION_STAGES: [ValidationStage; 17] = [
+pub const P7C1_VALIDATION_STAGES: [ValidationStage; 18] = [
     ValidationStage::ReserveZones,
     ValidationStage::ReserveMaterials,
     ValidationStage::ReserveConstructions,
@@ -137,6 +138,7 @@ pub const P7C1_VALIDATION_STAGES: [ValidationStage; 17] = [
     ValidationStage::CheckConstructions,
     ValidationStage::CheckConstructionLayers,
     ValidationStage::CheckSurfaces,
+    ValidationStage::ReserveFenestrations,
     ValidationStage::CheckFenestrations,
     ValidationStage::CheckZoneReferences,
     ValidationStage::CheckPvThermal,
@@ -152,7 +154,9 @@ pub(super) struct ValidationWork {
     pub(super) zone_ids: FixedTable<model::EntityId, ()>,
     pub(super) material_ids: FixedTable<model::EntityId, ()>,
     pub(super) construction_ids: FixedTable<model::EntityId, ()>,
-    pub(super) surface_ids: FixedTable<model::EntityId, ()>,
+    pub(super) surface_areas: FixedTable<model::EntityId, f64>,
+    pub(super) window_areas: FixedTable<model::EntityId, f64>,
+    pub(super) surface_ring: SurfaceRingCheck,
     pub(super) fatal_code: u8,
     pub(super) fatal_entity: u32,
 }
@@ -387,7 +391,9 @@ impl Default for ValidationWork {
             zone_ids: FixedTable::default(),
             material_ids: FixedTable::default(),
             construction_ids: FixedTable::default(),
-            surface_ids: FixedTable::default(),
+            surface_areas: FixedTable::default(),
+            window_areas: FixedTable::default(),
+            surface_ring: SurfaceRingCheck::default(),
             fatal_code: 0,
             fatal_entity: 0,
         }
@@ -398,9 +404,10 @@ impl Default for ValidationWork {
 /// warmup, metering and publication are cursor-owned; the batch API drives this same job.
 #[doc(hidden)]
 pub struct EnergyJobAuthority {
+    pub(super) abandonment_slot: usize,
     pub input_identity: EnergyInputIdentity,
-    pub operation: Operation,
-    pub model: Model,
+    pub(super) operation: Operation,
+    pub(super) model: Model,
     pub(super) config: SimulationConfig,
     pub(super) numerical_census: EnergyNumericalCensus,
     pub stage: EnergyJobStage,
@@ -486,13 +493,20 @@ static ENERGY_ABANDONMENT_REGISTRY: Mutex<[EnergyAbandonmentSlot; ENERGY_ABANDON
 
 pub struct EnergyJob {
     pub(super) authority: Option<Box<EnergyJobAuthority>>,
-    pub(crate) abandonment_slot: usize,
 }
 
 impl std::fmt::Debug for EnergyJob {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.debug_struct("EnergyJob").field("abandonment_slot", &self.abandonment_slot).field("mounted", &self.authority.is_some()).finish()
+        formatter.debug_struct("EnergyJob").field("abandonment_slot", &self.authority.as_ref().map(|authority| authority.abandonment_slot)).finish()
     }
+}
+
+impl EnergyJobAuthority {
+    /// 🪪️ Identity assigned when this numerical job was admitted.
+    pub fn operation(&self) -> Operation { self.operation }
+
+    /// 🏢️ The retained model as a read-only input for this job.
+    pub fn model(&self) -> &Model { &self.model }
 }
 
 impl Deref for EnergyJob {
@@ -512,14 +526,15 @@ impl DerefMut for EnergyJob {
 impl Drop for EnergyJob {
     fn drop(&mut self) {
         let Some(authority) = self.authority.take() else { return };
+        let slot = authority.abandonment_slot;
         if authority.closing && authority_is_terminal_empty(&authority) {
-            release_energy_abandonment_slot(self.abandonment_slot);
+            release_energy_abandonment_slot(slot);
             return;
         }
         let operation = authority.operation;
         let mut registry = ENERGY_ABANDONMENT_REGISTRY.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        debug_assert!(matches!(registry.get(self.abandonment_slot), Some(EnergyAbandonmentSlot::Reserved(candidate)) if candidate.operation == operation.operation && candidate.generation == operation.generation));
-        registry[self.abandonment_slot] = EnergyAbandonmentSlot::Abandoned(operation, authority);
+        debug_assert!(matches!(registry.get(slot), Some(EnergyAbandonmentSlot::Reserved(candidate)) if candidate.operation == operation.operation && candidate.generation == operation.generation));
+        registry[slot] = EnergyAbandonmentSlot::Abandoned(operation, authority);
     }
 }
 
@@ -559,6 +574,7 @@ impl EnergyJob {
         let weather_target = weather_copy_target(&config);
         Ok(Self {
             authority: Some(Box::new(EnergyJobAuthority {
+                abandonment_slot,
                 input_identity: EnergyInputIdentity::default(),
                 operation,
                 model,
@@ -632,7 +648,6 @@ impl EnergyJob {
                 tail_moved:false,
                 close_string_owner: String::new(),
             })),
-            abandonment_slot,
         })
     }
 
@@ -640,6 +655,6 @@ impl EnergyJob {
         let mut registry = ENERGY_ABANDONMENT_REGISTRY.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let index = registry.iter().position(|slot| matches!(slot, EnergyAbandonmentSlot::Abandoned(candidate, _) if candidate.operation == operation.operation && candidate.generation == operation.generation))?;
         let EnergyAbandonmentSlot::Abandoned(_, authority) = std::mem::replace(&mut registry[index], EnergyAbandonmentSlot::Reserved(operation)) else { unreachable!("matched abandoned Energy authority") };
-        Some(Self { authority: Some(authority), abandonment_slot: index })
+        Some(Self { authority: Some(authority) })
     }
 }

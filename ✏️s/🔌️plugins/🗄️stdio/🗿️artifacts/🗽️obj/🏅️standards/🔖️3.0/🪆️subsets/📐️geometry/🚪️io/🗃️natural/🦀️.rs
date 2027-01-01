@@ -68,6 +68,7 @@ pub fn decode_obj(text: &str) -> Result<ObjSnapshot, String> {
     let mut cur_smoothing: Option<u32> = None;
     let mut have_smoothing = false;
 
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     for (line_index, raw_line) in text.lines().enumerate() {
         let line = raw_line.trim();
         if line.is_empty() {
@@ -80,11 +81,18 @@ pub fn decode_obj(text: &str) -> Result<ObjSnapshot, String> {
         let mut parts = line.split_whitespace();
         match parts.next() {
             Some("v") => {
+                let mut parts = line.split('#').next().unwrap_or_default().split_whitespace().skip(1);
                 let x: f64 = parts.next().ok_or("v x")?.parse().map_err(|e| format!("{e}"))?;
                 let y: f64 = parts.next().ok_or("v y")?.parse().map_err(|e| format!("{e}"))?;
                 let z: f64 = parts.next().ok_or("v z")?.parse().map_err(|e| format!("{e}"))?;
-                let w = parts.next().map(str::parse::<f64>).transpose().map_err(|e| format!("{e}"))?;
-                vertices.push(ObjVertex { x, y, z, w });
+                let rest = parts.take_while(|part| !part.starts_with('#')).take(4).map(str::parse::<f64>).collect::<Result<Vec<_>, _>>().map_err(|e| format!("{e}"))?;
+                let (w, color) = match rest.as_slice() {
+                    [] => (None, None),
+                    [w] => (Some(*w), None),
+                    [r, g, b] if [r, g, b].iter().all(|v| v.is_finite() && (0.0..=1.0).contains(*v)) => (None, Some([*r, *g, *b])),
+                    _ => return Err("v needs xyz, xyzw, or xyz and RGB in [0,1]".into()),
+                };
+                vertices.push(ObjVertex { x, y, z, w, color });
             }
             Some("vt") => {
                 let u: f64 = parts.next().ok_or("vt u")?.parse().map_err(|e| format!("{e}"))?;
@@ -197,7 +205,8 @@ pub enum ObjRecord<'a> {
 }
 
 fn write_obj_vertex<W: std::fmt::Write>(out: &mut W, v: &ObjVertex) -> std::fmt::Result {
-    match v.w { Some(w) => writeln!(out, "v {} {} {} {}", v.x, v.y, v.z, w), None => writeln!(out, "v {} {} {}", v.x, v.y, v.z) }
+    if v.color.is_some_and(|color| color.iter().any(|value| !value.is_finite() || !(0.0..=1.0).contains(value))) { return Err(std::fmt::Error); }
+    match (v.w, v.color) { (None, Some([r, g, b])) => writeln!(out, "v {} {} {} {} {} {}", v.x, v.y, v.z, r, g, b), (Some(w), None) => writeln!(out, "v {} {} {} {}", v.x, v.y, v.z, w), (None, None) => writeln!(out, "v {} {} {}", v.x, v.y, v.z), (Some(_), Some(_)) => Err(std::fmt::Error) }
 }
 fn write_obj_texcoord<W: std::fmt::Write>(out: &mut W, v: &ObjTexCoord) -> std::fmt::Result {
     match v.w { Some(w) => writeln!(out, "vt {} {} {}", v.u, v.v, w), None => writeln!(out, "vt {} {}", v.u, v.v) }
@@ -345,7 +354,10 @@ impl ObjRecordWriter {
 
 /// 📤 Writes a real Wavefront OBJ 3.0 text body per this module's documented normal form.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn encode_obj(snap: &ObjSnapshot) -> String {
+pub fn encode_obj(snap: &ObjSnapshot) -> Result<String, String> {
+    if snap.vertices.iter().any(|vertex| vertex.color.is_some() && vertex.w.is_some() || vertex.color.is_some_and(|color| color.iter().any(|value| !value.is_finite() || !(0.0..=1.0).contains(value)))) {
+        return Err("OBJ vertex color requires finite RGB in [0,1] and no weight".into());
+    }
     let mut out = String::new();
     if let Some(lib) = &snap.mtllib {
         out.push_str(&format!("mtllib {lib}\n"));
@@ -427,7 +439,7 @@ pub fn encode_obj(snap: &ObjSnapshot) -> String {
         out.push_str(&u.raw);
         out.push('\n');
     }
-    out
+    Ok(out)
 }
 //#endregion 🔖️Encode
 //#endregion 🔖️Codec

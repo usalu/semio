@@ -74,5 +74,52 @@
         ]
       }
     ]
-  }
+  },
+  "moduleUrls": [
+    {
+      "id": "local absolute",
+      "url": "https://ifc.semio-tech.com/plugins/stdio-bim/bridge.js",
+      "admitted": true
+    },
+    {
+      "id": "local relative",
+      "url": "plugins/stdio-bim/bridge.js",
+      "admitted": true
+    },
+    {
+      "id": "foreign host",
+      "url": "https://other.invalid/plugins/stdio-bim/bridge.js",
+      "admitted": false
+    },
+    {
+      "id": "different scheme",
+      "url": "http://ifc.semio-tech.com/plugins/stdio-bim/bridge.js",
+      "admitted": false
+    },
+    {
+      "id": "same-origin blob",
+      "url": "blob:https://ifc.semio-tech.com/org",
+      "admitted": false
+    },
+    {
+      "id": "credential-bearing",
+      "url": "https://editor@ifc.semio-tech.com/plugins/stdio-bim/bridge.js",
+      "admitted": false
+    },
+    {
+      "id": "shares owner module",
+      "url": "/plugins/stdio/bridge.js",
+      "admitted": false
+    },
+    {
+      "id": "normalizes to owner's module",
+      "url": "/plugins/stdio-bim/../stdio/bridge.js",
+      "admitted": false
+    },
+    {
+      "id": "fragment alias",
+      "url": "/plugins/stdio-bim/bridge.js#alias",
+      "admitted": false
+    }
+  ]
 }

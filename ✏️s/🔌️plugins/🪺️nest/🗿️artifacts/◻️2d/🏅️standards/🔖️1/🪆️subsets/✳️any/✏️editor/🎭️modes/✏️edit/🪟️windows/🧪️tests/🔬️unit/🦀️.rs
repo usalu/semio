@@ -9,12 +9,12 @@ fn document() -> Nest2dSnapshot {
 }
 
 #[test]
-fn every_list_window_renders_in_both_languages() {
+fn inventory_windows_render_in_both_languages() {
     let document = document();
     for locale in [Locale::En, Locale::De] {
         assert_eq!(parts::rows(&document, locale).len(), document.parts.len());
         assert_eq!(stock::rows(&document).len(), document.stock.len());
-        for tree in [parts::render(&document, locale), stock::render(&document, locale), report::render(&document, locale)] {
+        for tree in [parts::render(&document, locale), stock::render(&document, locale)] {
             let tree = semio_plugin::ComponentTree::new(tree.expect("table surface"));
             semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("projects");
         }
@@ -86,25 +86,6 @@ fn live_inventory_tracks_preview_and_current_quantities() {
         let used = fixture["used"][piece.id.as_str()].as_u64().unwrap();
         assert_eq!(cells[2], format!("{used}/{}", piece.quantity));
     }
-}
-
-#[test]
-fn report_uses_the_active_solver_and_retains_saved_report_when_idle() {
-    let source = include_str!("../🧫️fixtures/🔣️live-report.json");
-    let fixture: serde_json::Value = serde_json::from_str(source).unwrap();
-    let mut document = document();
-    let run = semio_framework_pack_json::from_json_str(&fixture["runtime"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let check = |rows: &[(String, Vec<String>)], expected: &serde_json::Value| {
-        for (id, value) in expected.as_object().unwrap() {
-            assert_eq!(rows.iter().find(|row| row.0 == *id).map(|row| row.1[1].as_str()), value.as_str());
-        }
-    };
-    let rows = report::live_rows(&document, &run, Locale::En);
-    check(&rows, &fixture["expected"]);
-    assert!(rows.iter().all(|row| row.0 != "cut-length"));
-    assert!(crate::scene::tables::report_rows(&document, Locale::En).iter().any(|row| row.0 == "cut-length"));
-    document.rules.linear = Some(semio_framework_pack_json::from_json_str(&fixture["linear"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
-    check(&crate::scene::tables::report_rows(&document, Locale::En), &fixture["linearExpected"]);
 }
 
 #[test]

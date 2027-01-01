@@ -56,6 +56,7 @@ fn world_gumball_update_validates_one_selected_aba_token_per_turn() {
         validation: 0,
         pending: None,
         live: false,
+        cumulative: false,
         streamed: false,
         sent_translate: Vec3::ZERO,
         sent_angle: 0.0,
@@ -104,6 +105,7 @@ fn world_gumball_commit_host_snapshot() -> (World3dState, WorldGumballGesture) {
         validation: 0,
         pending: None,
         live: false,
+        cumulative: false,
         streamed: false,
         sent_translate: Vec3::ZERO,
         sent_angle: 0.0,
@@ -251,6 +253,62 @@ fn world_gumball_publish(state: &World3dState, gesture: WorldGumballGesture, pha
     let mut actions = take_actions(&mut input);
     assert!(actions.len() <= 1, "one publication is at most one dispatch");
     actions.pop()
+}
+
+/// 🤏️ Both World3D hosts open an identity hold and commit the absolute gesture in the shared grab cases.
+#[test]
+fn world_gumball_grab_answers_the_shared_cumulative_protocol() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let fixture: serde_json::Value = serde_json::from_str(read_static("../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🛠️gumball-grab-protocol.json")).expect("grab fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let (state, mut gesture) = world_gumball_commit_host_snapshot();
+        gesture.live = case["live"].as_bool().expect("live");
+        gesture.cumulative = case["cumulative"].as_bool().expect("cumulative");
+        let steps = case["steps"].as_array().expect("steps");
+        let mut queued = None;
+        let mut waiting = false;
+        let mut cancelled = false;
+        for step in steps {
+            let event = &step["event"];
+            let update = |gesture: &mut WorldGumballGesture, position: f32| {
+                gesture.translate = Vec3::new(position, 0.0, 0.0);
+                gesture.stream()
+            };
+            let dispatch = match event["kind"].as_str().expect("kind") {
+                "start" => gesture.grab(case["grab"].as_bool().expect("grab")),
+                "drag" if !cancelled => {
+                    let position = event["pose"]["position"][0].as_f64().expect("pose") as f32;
+                    if waiting { queued = Some(position); None } else { update(&mut gesture, position) }
+                }
+                "settled" if !cancelled => { waiting = false; queued.take().and_then(|position| update(&mut gesture, position)) }
+                "release" if !cancelled => {
+                    gesture.translate = Vec3::new(event["after"]["position"][0].as_f64().expect("pose") as f32, 0.0, 0.0);
+                    Some(gesture.release())
+                }
+                "cancel" => {
+                    cancelled = true;
+                    gesture.cancel(WorldCancelReason::CaptureLost)
+                }
+                _ => None,
+            };
+            let expected = &step["dispatch"];
+            if let Some((phase, motion)) = dispatch {
+                waiting = phase == WorldGumballPhase::Stream;
+                let action = world_gumball_publish(&state, gesture.publication(motion), phase).expect("published grab dispatch");
+                let args = serde_json::to_value(action.args.expect("args")).expect("JSON args");
+                assert_eq!(action.action, expected["action"].as_str().expect("action"), "{}", case["name"]);
+                for key in ["dx", "dy", "dz", "phase", "reason"] {
+                    if args[key].is_number() {
+                        assert_eq!(args[key].as_f64(), expected["args"][key].as_f64(), "{} {key}", case["name"]);
+                    } else {
+                        assert_eq!(args[key], expected["args"][key], "{} {key}", case["name"]);
+                    }
+                }
+            } else {
+                assert!(expected.is_null(), "{} missing {expected}", case["name"]);
+            }
+        }
+    }
 }
 
 /// 🛠️ LAW (`🌐️World3dHost/🧫️fixtures/🛠️gumball-live-protocol.json`, the protocol React's `worldGumballStep` answers

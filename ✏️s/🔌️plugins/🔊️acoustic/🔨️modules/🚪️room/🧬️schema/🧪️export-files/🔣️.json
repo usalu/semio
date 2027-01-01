@@ -1,0 +1,35 @@
+[
+  {
+    "command": "exportMediaFile",
+    "outputPort": "geometry:out",
+    "filename": "room-envelope.stl",
+    "formatKind": "stdio.stl",
+    "mediaType": "model/stl",
+    "type": {
+      "class": "threeD",
+      "form": "mesh"
+    }
+  },
+  {
+    "command": "exportSnapshotFile",
+    "outputPort": "analysis:out",
+    "filename": "room-analysis.csv",
+    "formatKind": "stdio.csv",
+    "mediaType": "text/csv",
+    "type": {
+      "class": "data",
+      "form": "value"
+    }
+  },
+  {
+    "command": "exportPlaybackFile",
+    "outputPort": "playback:out",
+    "filename": "headphone-preview.wav",
+    "formatKind": "stdio.wav",
+    "mediaType": "audio/wav",
+    "type": {
+      "class": "presentation",
+      "form": "sequence"
+    }
+  }
+]

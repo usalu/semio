@@ -244,14 +244,14 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
   const highlightPaint = useMemo(() => resolveWorld3dHighlightPaint(modellingOptions?.highlight, toneHex), [modellingOptions?.highlight, toneHex]);
   const subElementPaint = useMemo(() => world3dSubElementPaint(colors, highlightPaint, { edgeWidth: 3, vertexMarkPx: WORLD_VERTEX_MARK_PX }), [colors, highlightPaint]);
   const sectionCapHex = useMemo(() => (modellingOptions?.section?.cap ? modellingOptions.section.cap.color ?? surfacePaints.resolve(world3dSectionCapExpression(modellingOptions.section.cap.tone)) : undefined), [modellingOptions?.section?.cap, surfacePaints]);
-  const geometryRevisionRef = useRef({source: scene?.meshesJson, instances: scene?.instancesJson, delta: scene?.instancesDeltaJson, rig: scene?.rigJson, revision: 1});
-  if (geometryRevisionRef.current.source !== scene?.meshesJson || geometryRevisionRef.current.instances !== scene?.instancesJson || geometryRevisionRef.current.delta !== scene?.instancesDeltaJson || geometryRevisionRef.current.rig !== scene?.rigJson) geometryRevisionRef.current = {source: scene?.meshesJson, instances: scene?.instancesJson, delta: scene?.instancesDeltaJson, rig: scene?.rigJson, revision: geometryRevisionRef.current.revision + 1};
   const meshResidencyRef = useRef<WorldMeshResidencyV1 | null>(null);
   const meshes = useMemo(() => {
     const advanced = advanceWorldMeshResidency(meshResidencyRef.current, scene?.meshesJson ?? "[]", scene?.meshContent);
     meshResidencyRef.current = advanced;
     return advanced.records as WorldMeshRecord[];
-  }, [scene?.meshesJson]);
+  }, [scene?.meshesJson, scene?.meshContent]);
+  const geometryRevisionRef = useRef({source: scene?.meshesJson, meshes, instances: scene?.instancesJson, delta: scene?.instancesDeltaJson, rig: scene?.rigJson, revision: 1});
+  if (geometryRevisionRef.current.source !== scene?.meshesJson || geometryRevisionRef.current.meshes !== meshes || geometryRevisionRef.current.instances !== scene?.instancesJson || geometryRevisionRef.current.delta !== scene?.instancesDeltaJson || geometryRevisionRef.current.rig !== scene?.rigJson) geometryRevisionRef.current = {source: scene?.meshesJson, meshes, instances: scene?.instancesJson, delta: scene?.instancesDeltaJson, rig: scene?.rigJson, revision: geometryRevisionRef.current.revision + 1};
   useWorldSceneImagePublication(meshes);
   const contentBounds = useMemo(() => worldShapedContentBoundsV1(worldSceneContentBounds(world3dFramingInstances(instances), references), world3dFramingInstances(instances), meshes), [instances, meshes, references]);
   const heatmap = useWorld3dScalarFieldMeshes(meshes, scalarField);

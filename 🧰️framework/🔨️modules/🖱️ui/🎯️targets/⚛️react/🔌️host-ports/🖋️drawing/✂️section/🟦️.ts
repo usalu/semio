@@ -71,6 +71,7 @@ export async function sectionModel(model: DrawingModel, plane: IconRenderSection
   for (const [body, { faces }] of model.bodies.entries()) for (const face of faces) owners[face] = body;
   const normals = new Float64Array(count * 3), slots = new Int32Array(count), materials = new Int32Array(count);
   const tints: DrawingModel["tints"] = [];
+  const sources = model.textureBasis ? new Int32Array(count) : undefined;
   const builders = model.bodies.map(() => ({ builder: new MeshTopologyBuilder(), faces: [] as number[] }));
   const at = (face: number, corner: number): SectionPoint => {
     const offset = face * 9 + corner * 3;
@@ -79,6 +80,7 @@ export async function sectionModel(model: DrawingModel, plane: IconRenderSection
   for (let face = 0; face < count; face++) {
     if (slices.due()) await slices.pause();
     const source = result.sources[face]!;
+    if (sources) sources[face] = model.textureBasis!.sources?.[source] ?? source;
     normals.set(model.normals.subarray(source * 3, source * 3 + 3), face * 3);
     slots[face] = model.slots[source]!;
     materials[face] = model.materials[source]!;
@@ -108,7 +110,8 @@ export async function sectionModel(model: DrawingModel, plane: IconRenderSection
     crossed: result.crossed,
     bodies: result.bodies.map((body) => ({ ...body, slot: model.slots[body.face]!, material: model.materials[body.face]! })),
   };
-  const sectioned: DrawingModel = { count, corners: result.corners, normals, slots, materials, tints, bodies, lines, section };
+  const textureBasis = model.textureBasis && { indices: model.textureBasis.indices, corners: model.textureBasis.corners, sources: sources! };
+  const sectioned: DrawingModel = { count, corners: result.corners, normals, slots, materials, tints, bodies, lines, section, textureBasis };
   SECTIONS.set(model, { key, model: sectioned });
   return sectioned;
 }

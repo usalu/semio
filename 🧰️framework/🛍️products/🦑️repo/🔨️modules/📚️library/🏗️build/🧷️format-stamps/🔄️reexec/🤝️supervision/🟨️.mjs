@@ -5,12 +5,20 @@ import{join}from"node:path";
 import policySchema from"../🧬️schema/🔣️.json"with{type:"json"};
 import stampSchema from"../../🧬️schema/🔣️.json"with{type:"json"};
 const policy=policySchema.$defs.Policy.const,restartExitCode=stampSchema.$defs.Protocol.const.exitCode;
-/** 🛰️ The supervision this process runs under: the process that started it keeps the restart loop (one worker at a time, never a chain), and it is only this process's own parent when the pid in the token is the actual parent, so a command a worker started on its own cannot answer to a supervisor that is not its parent. */
+/** 🪢️ The variable that names the process between a supervisor and its worker, as `supervisor>relay` (process ids). It stands here and not in the schema, because the native program has the schema compiled in. */
+export const RESTART_RELAY_ENVIRONMENT_V1="SEMIO_STALE_REEXEC_RELAY";
+/** 🛰️ The supervision this process runs under: the process that started it keeps the restart loop (one worker at a time, never a chain), and it is only this process's own parent when the pid in the token is the actual parent, so a command a worker started on its own cannot answer to a supervisor that is not its parent. A door role between the two (`relaySupervisionV1`) names itself as the relay, and then the worker is the one whose actual parent is that relay. `pid` is the process that keeps the loop, whoever stands between. */
 export function supervisionOfV1(environment,parentPid=process.ppid){
  const token=environment[policy.supervisorEnvironment],channel=environment[policy.channelEnvironment];
  if(typeof token!=="string"||typeof channel!=="string")return undefined;
  const[pid,nonce]=token.split(".");
- return Number.parseInt(pid,10)===parentPid&&/^[0-9a-f]{32}$/u.test(nonce??"")?{channel,nonce}:undefined;
+ const supervisor=Number.parseInt(pid,10);
+ return(supervisor===parentPid||environment[RESTART_RELAY_ENVIRONMENT_V1]===supervisor+">"+parentPid)&&/^[0-9a-f]{32}$/u.test(nonce??"")?{channel,nonce,pid:supervisor}:undefined;
+}
+/** 🪢️ The environment a process that only stands between a supervisor and its worker gives the worker: when this process is supervised itself it names itself as the relay, so the worker asks the supervisor for its replacement and ends, instead of staying loaded as the supervisor of a second door below it; without a supervisor of its own it passes the environment on unchanged. */
+export function relaySupervisionV1(environment,parentPid=process.ppid,pid=process.pid){
+ const supervision=supervisionOfV1(environment,parentPid);
+ return supervision===undefined?environment:{...environment,[RESTART_RELAY_ENVIRONMENT_V1]:supervision.pid+">"+pid};
 }
 const stringsOf=value=>Array.isArray(value)&&value.every(item=>typeof item==="string");
 function requestOf(text,nonce,child){

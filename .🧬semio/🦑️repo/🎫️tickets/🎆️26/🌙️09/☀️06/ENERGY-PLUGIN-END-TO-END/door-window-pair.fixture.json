@@ -1,0 +1,1 @@
+{"window":[1,1,2,2],"cases":[{"door":[4,1,5,2],"allowed":true},{"door":[2,1,3,2],"allowed":false},{"door":[1.5,1,2.5,2],"allowed":false},{"door":null,"allowed":false}]}

@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { TEXTURE_SIGNATURE_BYTES, textureEncodingV1 } from "../🔄️conversion/🖼️texture-encoding.ts";
 import { resolveObjMaterialsV1 } from "../🔄️conversion/🖌️obj-materials.ts";
 import fixture from "./🧫️fixtures/obj-companions.cases.json";
 const encode = (s: string) => new TextEncoder().encode(s);
@@ -23,4 +24,27 @@ test("common numeric material statements preserve the preview inputs and refuse 
   expect(painted?.emissive).toEqual(phong.emissive);
   expect(painted?.baseColor).toEqual([0.2, 0.4, 0.6, 0.4]);
   for (const invalid of phong.invalid) expect(() => run(withStatements(invalid))).toThrow("model.malformed");
+});
+
+test("clamp options accept on and off and reject malformed paths or values",()=>{
+  const sample=fixture.oracle.clamp;
+  for(const value of sample.invalid){const rows=files();rows[1]={...rows[1]!,bytes:encode("newmtl painted\nmap_Kd "+value+"\nnewmtl plain\n")};expect(()=>run(rows)).toThrow("model.malformed");}
+  const rows=files();rows[0]={...rows[0]!,bytes:encode(sample.obj)};rows[1]={...rows[1]!,bytes:encode(sample.mtl)};const materials=run(rows).materials;expect(materials.get("painted")?.image?.clamp).toBe(true);expect(materials.get("plain")?.image?.clamp).toBe(false);expect(materials.get("default")?.image?.clamp).toBeUndefined();
+  const spaced=[{name:"part.obj",bytes:encode("mtllib paint.mtl\nusemtl A\n")},{name:"paint.mtl",bytes:encode("newmtl A\nmap_Kd -clamp on my texture.png\n")},{name:"my texture.png",bytes:png}];expect(run(spaced).materials.get("A")?.image?.path).toBe("my texture.png");
+});
+
+ test("texture signature must match the selected extension and be complete", () => {
+  const [primary, library, texture] = files();
+  expect(() => run([primary!, library!, { ...texture!, bytes: new Uint8Array([137, 80, 78, 71, 13, 10, 26]) }])).toThrow("model.malformed");
+  expect(() => run([primary!, library!, { ...texture!, bytes: new Uint8Array([255, 216, 255, 217]) }])).toThrow("model.malformed");
+  const jpegLibrary = { ...library!, bytes: encode(mtl.replace("checker.png", "checker.jpg")) };
+  expect(() => run([primary!, jpegLibrary, { name: "models/textures/checker.jpg", bytes: new Uint8Array([255, 216, 255]) }])).toThrow("model.malformed");
+});
+
+test("bounded texture prefixes preserve PNG and JPEG detection", () => {
+  expect(TEXTURE_SIGNATURE_BYTES).toBe(8);
+  expect(textureEncodingV1(png.subarray(0, TEXTURE_SIGNATURE_BYTES))).toBe("image/png");
+  expect(textureEncodingV1(new Uint8Array([255, 216, 255, 217]).subarray(0, TEXTURE_SIGNATURE_BYTES))).toBe("image/jpeg");
+  expect(textureEncodingV1(png.subarray(0, 7))).toBeNull();
+  expect(textureEncodingV1(new Uint8Array([255, 216, 255]))).toBeNull();
 });

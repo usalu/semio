@@ -173,6 +173,11 @@ row_leaf!(change_part_3d_mesh,ChangePart3dMesh,22,Table::Parts,
     inverse:|_m,_b,_at|M::ChangePart3dMesh(mu::change_part_3d_mesh::ChangePart3dMesh{id:Text::new(),new_mesh_url:None}),
     text:(new_mesh_url,|b,at|part_ref(b,at).project(422,|r|&r.part_3d).project(522,|r|&r.mesh_url),|d:&mut Puzzle5dDiff,v|part_3d_patch(d).map(|p|p.mesh_url=Some(v)).is_some()));
 
+row_leaf!(select_part_3d_representation,SelectPart3dRepresentation,53,Table::Parts,
+    probe:|m,b,at|match m{M::SelectPart3dRepresentation(p)=>Probe::of(Patch::Part(Puzzle5dPartPatch{part_3d:Some(Puzzle5dPart3dPatch{representation_id:(p.new_representation_id!=part(b,at).part_3d.representation_id).then_some(None),..Default::default()}).filter(|n|!n.is_empty()),..Default::default()})),_=>unreachable!("admitted leaf")},
+    inverse:|_m,_b,_at|M::SelectPart3dRepresentation(mu::select_part_3d_representation::SelectPart3dRepresentation{id:Text::new(),new_representation_id:None}),
+    text:(new_representation_id,|b,at|part_ref(b,at).project(453,|r|&r.part_3d).project(553,|r|&r.representation_id),|d:&mut Puzzle5dDiff,v|part_3d_patch(d).map(|p|p.representation_id=Some(v)).is_some()));
+
 row_leaf!(edit_part_3d_label,EditPart3dLabel,23,Table::Parts,
     probe:|m,b,at|match m{M::EditPart3dLabel(p)=>Probe::of(Patch::Part(Puzzle5dPartPatch{part_3d:Some(Puzzle5dPart3dPatch{label:(p.new_label!=part(b,at).part_3d.label).then_some(None),..Default::default()}).filter(|n|!n.is_empty()),..Default::default()})),_=>unreachable!("admitted leaf")},
     inverse:|_m,_b,_at|M::EditPart3dLabel(mu::edit_part_3d_label::EditPart3dLabel{id:Text::new(),new_label:None}),
@@ -373,6 +378,7 @@ pub(crate) fn spec(m:&M)->Option<&'static Spec>{
         M::RotatePart3d(_)=>&rotate_part_3d::SPEC,
         M::ScalePart3d(_)=>&scale_part_3d::SPEC,
         M::ChangePart3dMesh(_)=>&change_part_3d_mesh::SPEC,
+        M::SelectPart3dRepresentation(_)=>&select_part_3d_representation::SPEC,
         M::EditPart3dLabel(_)=>&edit_part_3d_label::SPEC,
         M::CreatePart(_)=>&create_part::SPEC,
         M::CreateTargetVolume(_)=>&create_target_volume::SPEC,

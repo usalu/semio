@@ -3,7 +3,27 @@ import {expect,test} from "bun:test";
 import {Line3,Matrix3,Vector2,Vector3} from "three";
 import {gradientDrag,gradientHandles,gradientHit,type Matrix,type Point} from "../../🟦️.ts";
 import type {Fill} from "../../../../../🎨️fill/🖌️paint-model/🟦️.ts";
+import strokePreview from "../../../../../../✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🧪️tests/🧫️fixtures/stroke-gradient-preview.json";
 import cases from "../../../../../../🧪️tests/🧫️fixtures/🧮️geometry/🌈️gradient-handles/🔣️.json";
+
+test("the stroke preview fixture follows the world-space endpoint", () => {
+  const stroke = strokePreview.stroke.paint as Fill;
+  const matrix: Matrix = [2,0,0,1.5,12,4];
+  const oracle = new Matrix3().set(2,0,12,0,1.5,4,0,0,1);
+  const world = (x: number, y: number): Point => new Vector2(x,y).applyMatrix3(oracle).toArray();
+  const press = world(strokePreview.stroke.paint.x1, strokePreview.stroke.paint.y1);
+  const end = world(strokePreview.dragged.x1, strokePreview.dragged.y1);
+  const handles = gradientHandles(stroke, matrix, 1)!;
+  expect(handles.start).toEqual(press);
+  const part = gradientHit(handles, press, 1);
+  expect(part).toEqual({kind:"start"});
+  const dragged = gradientDrag(stroke, part!, matrix, press, end, 1);
+  if (dragged?.kind !== "linearGradient") throw new Error("The stroke must stay a linear gradient");
+  const { y1, ...paint } = dragged;
+  const { y1: expected, ...expectedPaint } = strokePreview.dragged;
+  expect(y1).toBeCloseTo(expected, 12);
+  expect(paint).toEqual(expectedPaint);
+});
 
 test("gradient handles match the shared fixtures",()=>{
   for(const sample of cases){

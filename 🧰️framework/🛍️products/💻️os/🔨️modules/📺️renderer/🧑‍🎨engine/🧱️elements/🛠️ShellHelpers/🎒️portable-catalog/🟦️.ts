@@ -1,3 +1,4 @@
+import catalogPolicy from "../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/📚️bundle/🎒️catalog/🔣️.json";
 import { Blake3Hasher } from "@semio-tech/framework-hash";
 import { readStoredZipRanges } from "../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🟦️.ts";
 import { createGlbStreamFraming } from "../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-framing.ts";
@@ -7,9 +8,7 @@ import type { ByteFileContentClaimV1 } from "../🗂️byte-file-import/🟦️.
 import { FileOpenSizeRefusalV1, readBlobBytesBoundedV1 } from "../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 
 export const PORTABLE_CATALOG_NAME = /\.puzzle-catalog\.zip$/iu;
-const maximumCatalogBytes = 3 * 1024 * 1024;
-const maximumManifestBytes = 256 * 1024;
-const maximumRepresentations = 32;
+const { streamedArchiveBytes, meshBytes, manifest3dBytes, manifest5dBytes, meshCount } = catalogPolicy.const;
 const invalid = () => new Error("portable-catalog.invalid");
 const object = (value: unknown) =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
@@ -37,7 +36,7 @@ function attachedOrdinals(value: unknown, schema: string): number[] {
   const rows = three
     ? Array.isArray(kinds) && kinds.length === 1 ? object(kinds[0])?.representations : undefined
     : manifest.representations;
-  if (!Array.isArray(rows) || rows.length > maximumRepresentations) throw new PortableCatalogBindingRefusal();
+  if (!Array.isArray(rows) || rows.length > meshCount) throw new PortableCatalogBindingRefusal();
 
   const ordinals: number[] = [];
   for (const [ordinal, row] of rows.entries()) {
@@ -56,14 +55,16 @@ export async function pickPortableCatalogV1(file: File, schema: string, staging:
   const { signal, progress, keepVerified } = staging;
   signal.throwIfAborted();
   if (!PORTABLE_CATALOG_NAME.test(file.name)) throw invalid();
-  if (file.size > maximumCatalogBytes) throw new FileOpenSizeRefusalV1(file.name, file.size, maximumCatalogBytes);
+  if (file.size > streamedArchiveBytes) throw new FileOpenSizeRefusalV1(file.name, file.size, streamedArchiveBytes);
+  const maximumManifestBytes = schema === "manifest" ? manifest3dBytes : schema === "block5d.catalog.geometry.v2" ? manifest5dBytes : null;
+  if (maximumManifestBytes === null) throw invalid();
   const read = (from: number, to: number) => readBlobBytesBoundedV1(file.slice(from, to), {
     signal, maximumBytes: to - from, chunkBytes: 64 * 1024, progress: () => {},
   });
   let contents = "";
   let ordinals: number[] = [];
   const claims: ByteFileContentClaimV1[] = [];
-  const [manifest, ...attachments] = await readStoredZipRanges(file.size, maximumRepresentations + 1, read, {
+  const [manifest, ...attachments] = await readStoredZipRanges(file.size, meshCount + 1, read, {
     signal, progress: verified => progress(verified, file.size * 2),
     inspect: ({ name, length }, index, directory) => {
       if (index === 0) {
@@ -84,6 +85,7 @@ export async function pickPortableCatalogV1(file: File, schema: string, staging:
           },
         };
       }
+      if (length > meshBytes) throw new FileOpenSizeRefusalV1(file.name, length, meshBytes);
       const hash = new Blake3Hasher(), frame = createGlbStreamFraming(length);
       return {
         append(part) {

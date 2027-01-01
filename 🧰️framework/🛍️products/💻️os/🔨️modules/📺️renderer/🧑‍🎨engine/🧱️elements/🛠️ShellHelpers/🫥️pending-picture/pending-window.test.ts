@@ -1,10 +1,12 @@
 import * as React from "react";
-import { render, fireEvent, within, cleanup } from "@testing-library/react";
+import { DatabaseSync } from "node:sqlite";
+import runtimeFixture from "./🧪️tests/runtime-owner.json";
+import { act, render, fireEvent, within, cleanup } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 const decode = vi.hoisted(() => vi.fn());
 vi.mock("./🟦️.ts", async (original) => ({ ...await original<typeof import("./🟦️.ts")>(), decodePendingPictureV1: decode }));
 import { createPendingPicturesV1 } from "./🟦️.ts";
-import { showPendingImportV1, PendingPictureV1 } from "./🟦️.tsx";
+import { showPendingImportV1, PendingPictureV1, usePendingPicturesV1 } from "./🟦️.tsx";
 
 test("closes a thumbnail decoded after the owning transfer is dropped", async () => {
   const pending = Promise.withResolvers<{ image: ImageBitmap; width: number; height: number }>();
@@ -69,4 +71,66 @@ test("an import stops decoding once its displayed document changes", () => {
   expect(store.visible("owner")).toEqual([]);
   pending.drop();
   hideSecond();
+});
+
+
+test("an import cannot appear in another runtime with the same painted document id", () => {
+  const shell = {}, owner = runtimeFixture.owner, cancel = vi.fn();
+  const active = { shell, owner, document: runtimeFixture.active };
+  const other = { shell, owner, document: runtimeFixture.other };
+  const label = `Cancel import · ${runtimeFixture.filename}`;
+  function Surface({ target }: { target: typeof active }) {
+    const pictures = usePendingPicturesV1(target, runtimeFixture.painted);
+    return React.createElement("output", { "data-testid": "picture-count" }, pictures.length);
+  }
+  const body = (target: typeof active) => React.createElement(React.Fragment, null,
+    React.createElement(Surface, { target }),
+    React.createElement(PendingPictureV1, { ...target, locale: "en" }),
+  );
+  using oracle = new DatabaseSync(":memory:");
+  const count = oracle.prepare("select count(*) as visible from (select ? as arrival) where arrival = ?");
+  const visibleFor = (document: string) => String(count.get(active.document, document)?.visible);
+  const view = render(body(other));
+  let transfer!: ReturnType<typeof showPendingImportV1>;
+  try {
+    act(() => { transfer = showPendingImportV1({ ...active, name: runtimeFixture.filename, current: () => true, cancel }); });
+    expect(view.getByTestId("picture-count").textContent).toBe(visibleFor(other.document));
+    expect(view.queryByRole("button", { name: label })).toBeNull();
+    view.rerender(body(active));
+    expect(view.getByTestId("picture-count").textContent).toBe(visibleFor(active.document));
+    fireEvent.click(view.getByRole("button", { name: label }));
+    expect(cancel).toHaveBeenCalledOnce();
+  } finally { transfer?.drop(); cleanup(); }
+});
+
+test("the pending import remains visible until the last view of its document unmounts", () => {
+  const store = createPendingPicturesV1(), owner = "owner";
+  const firstView = store.see(owner, runtimeFixture.active);
+  const secondView = store.see(owner, runtimeFixture.active);
+  const transfer = store.begin({ owner, name: runtimeFixture.filename, current: () => true, width: 0, height: 0, image: null, cancel: () => {} });
+  secondView();
+  expect(transfer.current()).toBe(true);
+  expect(store.visible(owner)).toHaveLength(1);
+  firstView();
+  expect(transfer.current()).toBe(false);
+  expect(store.visible(owner)).toEqual([]);
+  transfer.drop();
+});
+
+test("an import does not cross a drawing change within the same runtime", () => {
+  const target = { shell: {}, owner: runtimeFixture.owner, document: runtimeFixture.active };
+  function Surface({ documentId }: { documentId: string }) {
+    const pictures = usePendingPicturesV1(target, documentId);
+    return React.createElement("output", { "data-testid": "picture-count" }, pictures.length);
+  }
+  const view = render(React.createElement(Surface, { documentId: runtimeFixture.painted }));
+  let transfer!: ReturnType<typeof showPendingImportV1>;
+  try {
+    act(() => { transfer = showPendingImportV1({ ...target, name: runtimeFixture.filename, current: () => true, cancel: () => {} }); });
+    expect(view.getByTestId("picture-count").textContent).toBe("1");
+    view.rerender(React.createElement(Surface, { documentId: runtimeFixture.nextPainted }));
+    expect(view.getByTestId("picture-count").textContent).toBe("0");
+    view.rerender(React.createElement(Surface, { documentId: runtimeFixture.painted }));
+    expect(view.getByTestId("picture-count").textContent).toBe("1");
+  } finally { transfer?.drop(); cleanup(); }
 });

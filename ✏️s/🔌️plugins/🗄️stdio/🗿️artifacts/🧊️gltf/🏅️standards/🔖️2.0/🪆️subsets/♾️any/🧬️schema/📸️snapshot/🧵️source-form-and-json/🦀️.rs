@@ -90,6 +90,7 @@ impl semio_framework_value::FromValue for GltfJson {
 
 impl NativeTreeValue for GltfJson {
     type ObjectMember = Self;
+    type TextCursor = ();
 
     fn null() -> Self { Self::Null }
     fn boolean(value: bool) -> Self { Self::Bool(value) }

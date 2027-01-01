@@ -1,0 +1,9 @@
+# Exact solid previews on a larger native IFC source
+
+The new neutral fixture keeps two authored AdvancedBreps behind 6,200 unrelated IFC CartesianPoint records. It totals 361,268 bytes and 6,570 entities. R398 produced no certified native Model or Type meshes under the older whole-source preview limits. Receipt `20270101T090426976Z-78395-v9vrsa`.
+
+The candidate shares a one-MiB source budget, a 16,384-entity budget and a 262,144-value budget across exact source capture, ownership and Model and Type dispatch. Each solid still meets the existing shell, edge, face, output and manifold work limits. Native capture isolates exact coordinates from the prefix and preserves both authored mesh owners in both preview routes with one STEP scan. The larger fixture and retained scalar and face-bound cases passed six cases and 15 assertions in `20270101T090537986Z-82951-qtv2qu`. Strict TypeScript passed the combined ten-file work image in `20270101T090537985Z-82952-tbe94j`.
+
+The browser journey opens the larger IFC, verifies both placed meshes, applies and undoes a native Name edit, then opens the native Type view and downloads the unchanged STEP file.
+
+IfcOpenShell independently validated the entire larger fixture with zero IFC4X3_ADD2 EXPRESS violations. It found exact solid owners 2600 and 8600, exact closed shells 2601 and 8601, and volume 32 for each. Receipt `20270101T090928443Z-5256-1cyjgz`. Exact literal tests also preserved an equivalent exponent form and refused an edge and plane inconsistency at a decimal value that rounds to the same JavaScript Number. Receipt `20270101T091006055Z-7378-lcxo4b`. Two authenticated builds produced the same ten assets and 7,076,983 bytes, package `ac66a4e76c24f2290d7c526ad32bfb20d1950759870744bac88573446f69ebe8`. Source delta `066363f465ec0f23c925680e2569dba3728637a6eff35ce51fc00dbc4f118077`.

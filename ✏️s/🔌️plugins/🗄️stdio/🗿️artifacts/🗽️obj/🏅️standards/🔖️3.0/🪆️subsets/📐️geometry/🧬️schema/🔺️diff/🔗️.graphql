@@ -8,8 +8,8 @@ type ObjUsemtlRange { faceIndexFrom: ObjSourceUInt64! material: String! }
 type ObjSmoothingRange { faceIndexFrom: ObjSourceUInt64! group: ObjIndexUInt32 }
 type ObjUnknownStatement { lineIndex: ObjSourceUInt64! raw: String! }
 
-type ObjVertexInput { x: Float! y: Float! z: Float! w: Float }
-type ObjVertexDiff { x: Float y: Float z: Float w: Float }
+type ObjVertexInput { x: Float! y: Float! z: Float! w: Float color: [Float!] }
+type ObjVertexDiff { x: Float y: Float z: Float w: Float color: [Float!] }
 type ObjVertexModified { index: Int! diff: ObjVertexDiff! }
 type ObjVertexAdded { index: Int! vertex: ObjVertexInput! }
 type ObjVerticesDiff { removed: [Int!]! modified: [ObjVertexModified!]! added: [ObjVertexAdded!]! }

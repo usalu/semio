@@ -1,6 +1,9 @@
 //! 📑️ The result tables, charts and exports of one run, in English or German: every figure the results
 //! window shows, the CSV files and the readable report come from the builders here.
 
+#[path = "💱️cost-basis/🦀️.rs"]
+pub mod cost_basis;
+
 use crate::economics::{TouPeriod, UtilityTariff};
 use crate::kernel::coverage::coverage_text;
 use crate::meters::{EndUse, FuelType};
@@ -85,19 +88,21 @@ pub fn end_use_label(end_use: EndUse, locale: Locale) -> &'static str {
     }
 }
 
-/// 💰️ Assumptions the user entered; a zero energy rate means that carrier was not priced.
+/// 💰️ Assumptions and the presence bits of prices the user entered.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Assumptions {
     pub currency: String,
     pub electricity_per_kwh: f64,
     pub electricity_per_kw_month: f64,
     pub electricity_per_month: f64,
-    /// 💶️ What the grid pays per exported kWh; zero while the user has entered none.
+    /// 💶️ What the grid pays per exported kWh; presence is recorded separately.
     pub electricity_export_per_kwh: f64,
     pub natural_gas_per_kwh: f64,
     pub district_heating_per_kwh: f64,
     pub district_cooling_per_kwh: f64,
     pub other_fuel_per_kwh: f64,
+    /// 🏷️ Authored rate slots in electricity energy, demand, fixed, export, gas, heat, cooling and other order.
+    pub price_presence: u32,
     /// 🌿️ The primary energy and emission factors the user set; none is assumed.
     pub factors: Factors,
 }
@@ -105,28 +110,25 @@ pub struct Assumptions {
 /// 💰️ The run's bill per priced, purchased carrier. Electricity is billed on the grid import, not on the
 /// building's consumption. Ideal loads are loads, not purchases, and are never priced.
 pub fn costs<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumptions: &Assumptions) -> Vec<(Carrier, f64)> {
+    let rate = |index: u32, value: f64| if assumptions.price_presence & (1 << index) != 0 { value } else { 0.0 };
     [
-        (Carrier::Electricity, FuelType::Electricity, assumptions.electricity_per_kwh, assumptions.electricity_per_kw_month, assumptions.electricity_per_month),
-        (Carrier::NaturalGas, FuelType::NaturalGas, assumptions.natural_gas_per_kwh, 0.0, 0.0),
-        (Carrier::DistrictHeating, FuelType::DistrictHeating, assumptions.district_heating_per_kwh, 0.0, 0.0),
-        (Carrier::DistrictCooling, FuelType::DistrictCooling, assumptions.district_cooling_per_kwh, 0.0, 0.0),
-        (Carrier::OtherFuel, FuelType::FuelOil, assumptions.other_fuel_per_kwh, 0.0, 0.0),
-    ]
-    .into_iter()
-    .filter(|(_, _, energy, demand, fixed)| *energy > 0.0 || *demand > 0.0 || *fixed > 0.0)
-    .map(|(carrier, fuel, energy, demand, fixed)| {
+        (Carrier::Electricity, FuelType::Electricity, rate(0, assumptions.electricity_per_kwh), rate(1, assumptions.electricity_per_kw_month), rate(2, assumptions.electricity_per_month), 0b0000_0111),
+        (Carrier::NaturalGas, FuelType::NaturalGas, rate(4, assumptions.natural_gas_per_kwh), 0.0, 0.0, 0b0001_0000),
+        (Carrier::DistrictHeating, FuelType::DistrictHeating, rate(5, assumptions.district_heating_per_kwh), 0.0, 0.0, 0b0010_0000),
+        (Carrier::DistrictCooling, FuelType::DistrictCooling, rate(6, assumptions.district_cooling_per_kwh), 0.0, 0.0, 0b0100_0000),
+        (Carrier::OtherFuel, FuelType::FuelOil, rate(7, assumptions.other_fuel_per_kwh), 0.0, 0.0, 0b1000_0000),
+    ].into_iter().filter(|(_, _, _, _, _, bits)| assumptions.price_presence & *bits != 0).map(|(carrier, fuel, energy, demand, fixed, _)| {
         let period = TouPeriod { name: String::new(), start_hour: 0, end_hour: 0, months: Vec::new(), energy_rate_per_kwh: energy, demand_rate_per_kw: demand };
         let tariff = UtilityTariff { name: String::new(), fuel, periods: vec![period], fixed_monthly_charge: fixed, ratchet_percent: 0.0 };
         let hours = if carrier == Carrier::Electricity { figures.flow_hours(source, Flow::Import) } else { figures.carrier_hours(source, carrier) };
         let bill = tariff.bill(hours.iter().enumerate().map(|(hour, watts)| (date_of(figures.start, hour as u32).1, (hour % 24) as u8, watts / 1000.0)));
         (carrier, bill.total())
-    })
-    .collect()
+    }).collect()
 }
 
 /// 💶️ What the exported electricity earns, `None` unless an export price was entered.
 pub fn export_revenue(figures: &LedgerFigures, assumptions: &Assumptions) -> Option<f64> {
-    (assumptions.electricity_export_per_kwh > 0.0).then(|| figures.flow(Flow::Export).annual_kwh() * assumptions.electricity_export_per_kwh)
+    (assumptions.price_presence & (1 << 3) != 0).then(|| figures.flow(Flow::Export).annual_kwh() * assumptions.electricity_export_per_kwh)
 }
 
 /// 🏷️ A carrier's name where it states what the building consumed.
@@ -652,12 +654,38 @@ pub fn duration_table(values: &[f64], label: &str, locale: Locale) -> Table {
     out
 }
 
+/// 💱️ Captures exactly the currency and eight authored price slots of one calculation.
+pub fn cost_basis(assumptions: &Assumptions) -> Option<cost_basis::CostBasis> {
+    let inputs = [assumptions.electricity_per_kwh, assumptions.electricity_per_kw_month, assumptions.electricity_per_month, assumptions.electricity_export_per_kwh, assumptions.natural_gas_per_kwh, assumptions.district_heating_per_kwh, assumptions.district_cooling_per_kwh, assumptions.other_fuel_per_kwh];
+    if assumptions.price_presence > 255 || inputs.iter().any(|rate| !rate.is_finite() || *rate < 0.0) { return None; }
+    cost_basis::CostBasis::new(&assumptions.currency, std::array::from_fn(|index| (assumptions.price_presence & (1 << index) != 0).then_some(inputs[index])))
+}
+
+/// 💰️ Net cost is available only when every purchased carrier and exported unit has a price.
+fn complete_net_cost<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumptions: &Assumptions) -> Option<f64> {
+    let used = |months: &[f64; 12]| months.iter().any(|value| *value != 0.0);
+    let basis = cost_basis(assumptions)?;
+    if used(&figures.flow(Flow::Import).monthly_kwh) && !basis.rate_is_present(0)
+        || used(&figures.carrier(Carrier::NaturalGas).monthly_kwh) && !basis.rate_is_present(4)
+        || used(&figures.carrier(Carrier::DistrictHeating).monthly_kwh) && !basis.rate_is_present(5)
+        || used(&figures.carrier(Carrier::DistrictCooling).monthly_kwh) && !basis.rate_is_present(6)
+        || used(&figures.carrier(Carrier::OtherFuel).monthly_kwh) && !basis.rate_is_present(7)
+        || used(&figures.flow(Flow::Export).monthly_kwh) && !basis.rate_is_present(3) {
+        return None;
+    }
+    let cost = costs(figures, source, assumptions).iter().map(|(_, cost)| cost).sum::<f64>() - export_revenue(figures, assumptions).unwrap_or(0.0);
+    cost.is_finite().then_some(cost)
+}
+
 /// 🆚️ The figures two runs are compared by.
 pub const COMPARED: usize = 13;
+/// 💰️ Cost differences require matching recorded tariff and currency provenance.
+pub const COST_COMPARISON_INDEX: usize = COMPARED - 1;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Comparable {
     pub values: [f64; COMPARED],
+    pub basis: Option<cost_basis::CostBasis>,
 }
 
 /// 🆚️ Site, consumed and ideal-load energy, primary energy and emissions where the factors are set, intensity, load peaks, grid import peak,
@@ -679,8 +707,9 @@ pub fn comparable<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumpti
             if hours > 0.0 { 100.0 * comfortable / hours } else { 0.0 },
             figures.zones.iter().map(|zone| f64::from(zone.unmet_heating_hours)).sum(),
             figures.zones.iter().map(|zone| f64::from(zone.unmet_cooling_hours)).sum(),
-            costs(figures, source, assumptions).iter().map(|(_, cost)| cost).sum::<f64>() - export_revenue(figures, assumptions).unwrap_or(0.0),
+            complete_net_cost(figures, source, assumptions).unwrap_or(f64::NAN),
         ],
+        basis: cost_basis(assumptions),
     }
 }
 
@@ -700,7 +729,7 @@ pub fn comparison_table(current: Comparable, kept: &[(String, Comparable)], meas
         say(locale, "Comfortable hours [%]", "Behagliche Stunden [%]"),
         say(locale, "Heating load not delivered [h]", "Heizlast nicht geliefert [h]"),
         say(locale, "Cooling load not delivered [h]", "Kühllast nicht geliefert [h]"),
-        say(locale, "Cost less export revenue", "Kosten abzüglich Einspeiseerlös"),
+        say(locale, "Cost less export revenue (prices per run)", "Kosten abzüglich Einspeiseerlös (Preise je Lauf)"),
     ];
     let mut columns = vec![say(locale, "Figure", "Kennwert").to_string(), say(locale, "Current run", "Aktueller Lauf").to_string()];
     for (name, _) in kept {
@@ -711,10 +740,16 @@ pub fn comparison_table(current: Comparable, kept: &[(String, Comparable)], meas
     for (index, name) in names.into_iter().enumerate() {
         let dimension = compared_dimension(index);
         let value = |run: &Comparable| measure.value(dimension, run.values[index]);
-        let mut row = vec![measure.relabel(name, dimension), number(value(&current), 1, locale)];
+        let display = |run: &Comparable| {
+            let text = number(value(run), 1, locale);
+            if index == COST_COMPARISON_INDEX && value(run).is_finite() { if let Some(basis) = run.basis { if !basis.currency().is_empty() { return format!("{text} {}", basis.currency()); } } }
+            text
+        };
+        let mut row = vec![measure.relabel(name, dimension), display(&current)];
         for (_, run) in kept {
-            row.push(number(value(run), 1, locale));
-            row.push(number(value(&current) - value(run), 1, locale));
+            row.push(display(run));
+            let compatible = current.basis.zip(run.basis).is_some_and(|(a, b)| a.compatible(&b));
+            row.push(if index == COST_COMPARISON_INDEX && !compatible { "–".to_string() } else { number(value(&current) - value(run), 1, locale) });
         }
         out.rows.push(row);
     }

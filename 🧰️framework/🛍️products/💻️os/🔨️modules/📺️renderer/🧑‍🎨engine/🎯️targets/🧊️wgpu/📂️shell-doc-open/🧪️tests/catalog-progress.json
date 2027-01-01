@@ -1,0 +1,9 @@
+[
+  {"done": 0, "total": 0, "accepted": 0, "acceptedTotal": 0},
+  {"done": 0, "total": 6000000, "accepted": 0, "acceptedTotal": 6000000},
+  {"done": 2500000, "total": 6000000, "accepted": 2500000, "acceptedTotal": 6000000},
+  {"done": 2000000, "total": 6000000, "accepted": 2500000, "acceptedTotal": 6000000},
+  {"done": 3000000, "total": 7000000, "accepted": 2500000, "acceptedTotal": 6000000},
+  {"done": 6000001, "total": 6000000, "accepted": 2500000, "acceptedTotal": 6000000},
+  {"done": 6000000, "total": 6000000, "cancel": true, "accepted": 2500000, "acceptedTotal": 6000000}
+]

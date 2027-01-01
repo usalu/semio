@@ -68,3 +68,11 @@ for(const row of vectors)test("BIM release evidence "+row.name,async()=>{
   }else await expect(task).rejects.toThrow();
   expect(callOrder).toEqual(row.tasks);
 });
+
+test("evidence command requires explicit recognized combined intent",async()=>{
+ const {parseBimCandidateEvidenceArgumentsV1}=await import("./bim-candidate-evidence.ts");
+ expect(parseBimCandidateEvidenceArgumentsV1([buildPin])).toEqual({sourcePin:buildPin});
+ expect(parseBimCandidateEvidenceArgumentsV1([buildPin,"--source-intent","lturn-route-schedule"])).toEqual({sourcePin:buildPin,sourceIntent:"lturn-route-schedule"});
+ expect(()=>parseBimCandidateEvidenceArgumentsV1([buildPin,"--source-intent","other"])).toThrow();
+ expect(()=>parseBimCandidateEvidenceArgumentsV1([buildPin,"--source-intent"])).toThrow();
+});

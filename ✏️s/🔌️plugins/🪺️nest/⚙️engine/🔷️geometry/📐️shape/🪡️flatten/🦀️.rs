@@ -67,6 +67,17 @@ impl<S: ContourSource> FlattenCursor<S> {
     /// 📦️ Borrowed point pages; the final tail can be removed until completion.
     pub fn pages(&self) -> impl Iterator<Item = &[Point]> { self.pages.iter().map(Vec::as_slice) }
 
+    /// 📍️ Reads a point without joining the pages.
+    pub(crate) fn point(&self, index: usize) -> Point { self.pages[index / PAGE_POINTS][index % PAGE_POINTS] }
+
+    /// 🌙️ Reports whether a boundary edge required curve tolerance.
+    pub(crate) fn curved(&self) -> bool { self.curved }
+
+    /// 🧹️ Retires one point page. A retired cursor cannot resume.
+    pub(crate) fn retire_page(&mut self) -> bool {
+        self.pages.pop().is_some()
+    }
+
     fn steps(&self, estimate: f64) -> Option<usize> {
         if self.checked && (!estimate.is_finite() || estimate > MAX_EDGE_STEPS as f64) { return None; }
         Some((estimate.ceil() as usize).clamp(1, MAX_EDGE_STEPS))

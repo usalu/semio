@@ -41,3 +41,19 @@ semio-s-plugin-energy-engine-schedule = { workspace = true }
 csv = "1"
 semio-framework-async-macros = { workspace = true }
 semio-s-plugin-energy-engine-bestest = { workspace = true }
+
+[[test]]
+name = "gbxml-openings"
+path = "../../🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🚪️openings/🦀️.rs"
+
+[[test]]
+name = "epjson-openings"
+path = "../../🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🚪️openings/🦀️.rs"
+
+[[test]]
+name = "epjson-import-law"
+path = "../../🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🔬️unit/🦀️.rs"
+
+[[test]]
+name = "epw-carrier"
+path = "../../🧩️deserializers/🗿️artifacts/🌦️epw/🔖️energyplus/✳️any/🧪️tests/🔬️unit/🦀️.rs"

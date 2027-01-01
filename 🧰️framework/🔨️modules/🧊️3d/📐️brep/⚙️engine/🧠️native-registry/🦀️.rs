@@ -27,7 +27,7 @@ pub use session_state::{BrepRegistry, Entity, PrimitiveProvenance, SolidProvenan
 
 #[path = "🧾️conversions-and-registry/🦀️.rs"]
 mod conversions_and_registry;
-pub use conversions_and_registry::{entity_roots, entity_tag, evec, label_of_entity, pnt, require_direction, vec3};
+pub use conversions_and_registry::{SphereCutEdge, SphereCutOwnership, entity_roots, entity_tag, evec, label_of_entity, pnt, require_direction, vec3};
 pub use semio_framework_3d_brep_kernel_contract::{require_finite_scalar, require_finite_vector, require_positive_size, require_scale_factor};
 
 #[path = "🔀️certified-boolean/🦀️.rs"]
@@ -52,6 +52,7 @@ pub use prism_boundary::{PrismDraft};
 
 #[path = "🔳️analytic-bounds/🦀️.rs"]
 mod analytic_bounds;
+pub use analytic_bounds::DisjointSolidProof;
 
 #[path = "📍️certified-solid-queries/🦀️.rs"]
 mod certified_solid_queries;

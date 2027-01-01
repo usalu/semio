@@ -71,6 +71,7 @@ pub fn nudge(doc:&ArtifactView<'_,DrawingSnapshot>,session:&mut DrawingSession,v
         Some("commit")=>match session.drop_held_nudge() {Some(held)=>Some(held),None=>return Ok(Emit::default())},
         _=>None,
     };
+    if held.as_ref().is_some_and(|held| held.total == [0.0, 0.0]) { return Ok(Emit::default()); }
     let (utility,ids,points,delta)=match &held {
         Some(held)=>(held.utility.as_str(),&held.ids,&held.points,held.total),
         None=>(session.active_utility_id.as_str(),&session.interaction.ids,&session.interaction.points,step),

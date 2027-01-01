@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "mixed authored rows",
+      "rows": [
+        {
+          "id": "door-a"
+        },
+        {
+          "id": "wall-a"
+        },
+        {
+          "id": "wall-b"
+        }
+      ],
+      "walls": [
+        "wall-a",
+        "wall-b"
+      ],
+      "openings": [
+        "door-a"
+      ],
+      "expected": {
+        "wall": 1,
+        "opening": 0
+      }
+    },
+    {
+      "name": "missing opening",
+      "rows": [
+        {
+          "id": "wall-a"
+        }
+      ],
+      "walls": [
+        "wall-a"
+      ],
+      "openings": [
+        "door-a"
+      ],
+      "expected": null
+    },
+    {
+      "name": "duplicate row",
+      "rows": [
+        {
+          "id": "wall-a"
+        },
+        {
+          "id": "door-a"
+        },
+        {
+          "id": "wall-a"
+        }
+      ],
+      "walls": [
+        "wall-a"
+      ],
+      "openings": [
+        "door-a"
+      ],
+      "expected": null
+    },
+    {
+      "name": "ambiguous identity",
+      "rows": [
+        {
+          "id": "shared"
+        }
+      ],
+      "walls": [
+        "shared"
+      ],
+      "openings": [
+        "shared"
+      ],
+      "expected": null
+    }
+  ],
+  "focusCases": [
+    {
+      "surface": "plan",
+      "active": "body",
+      "expected": false
+    },
+    {
+      "surface": "plan",
+      "active": "outline",
+      "expected": false
+    },
+    {
+      "surface": "plan",
+      "active": "section",
+      "expected": false
+    },
+    {
+      "surface": "plan",
+      "active": "other",
+      "expected": false
+    },
+    {
+      "surface": "plan",
+      "active": "plan",
+      "expected": true
+    },
+    {
+      "surface": "other",
+      "active": "other",
+      "expected": false
+    }
+  ]
+}

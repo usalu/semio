@@ -220,33 +220,46 @@ for (const fixture of progressFocus) test(`download updates retain focus on ${fi
   } finally { window.close(); }
 });
 
-for (const fixture of startupStorage) test(`save status when ${fixture.name}`, async () => {
+for (const fixture of startupStorage) test(`startup and save status when ${fixture.name}`, async () => {
   const source = await readFile(new URL("../🟨️.js", import.meta.url), "utf8");
   const boot = source.slice(source.indexOf("const remember ="), source.indexOf("const controlled ="))
     + source.slice(source.indexOf("const watchStart ="), source.indexOf("boot().catch"))
     .replace("import(entry.href)", "importEntry()");
   const browser = {
     Worker: class {
-      constructor(_url: string, options: { type: string }) { void options.type; }
+      constructor(_url: string, options: { type: string }) {
+        void options.type;
+        if (fixture.refusal === "worker") throw new DOMException("Worker disabled", "SecurityError");
+      }
       terminate() {}
     },
     WebAssembly: { Suspending() {}, promising() {}, compileStreaming() {} },
-    DecompressionStream() {},
+    DecompressionStream: class extends globalThis.DecompressionStream {
+      constructor(format: CompressionFormat) {
+        if (fixture.refusal === "gzip") throw new TypeError("Unsupported compression format");
+        super(format);
+      }
+    },
     indexedDB: fixture.indexedDB ? {} : undefined,
     navigator: { locks: {} },
     get localStorage(): Storage { throw new DOMException("Preferences blocked", "SecurityError"); },
     get sessionStorage(): Storage { throw new DOMException("Preferences blocked", "SecurityError"); },
   };
-  const notices: string[] = [];
-  let started = false;
+  const notices: { text: string; alert?: boolean }[] = [];
+  let releases = 0, entries = 0;
   await new Script(boot + "\nboot();").runInNewContext({
     BASE: "https://draw.example/", URL, window: browser, navigator: browser.navigator, browserCanKeepV1, browserSupportV1,
-    describe() {}, announce() {}, release: async () => ({ entry: "drawing.js" }), keeps: async () => false,
-    importEntry: async () => { started = true; },
-    show: (state: { text: string }) => notices.push(state.text), setInterval: () => 1,
+    describe() {}, announce() {}, release: async () => { releases++; return { entry: "drawing.js" }; }, keeps: async () => false,
+    importEntry: async () => { entries++; },
+    show: (state: { text: string; alert?: boolean }) => notices.push(state), setInterval: () => 1,
   });
-  assert.equal(started, true);
-  assert.equal(notices.includes("unsaved"), fixture.unsaved);
+  if (fixture.refusal) {
+    assert.deepEqual(notices.map(({ text, alert }) => [text, alert]), [["unsupported", true]]);
+    assert.deepEqual([releases, entries], [0, 0]);
+    return;
+  }
+  assert.deepEqual([releases, entries], [1, 1]);
+  assert.equal(notices.some(notice => notice.text === "unsaved"), fixture.unsaved);
   browser.localStorage.setItem("locale", "de");
   assert.equal(browser.localStorage.getItem("locale"), "de");
 });

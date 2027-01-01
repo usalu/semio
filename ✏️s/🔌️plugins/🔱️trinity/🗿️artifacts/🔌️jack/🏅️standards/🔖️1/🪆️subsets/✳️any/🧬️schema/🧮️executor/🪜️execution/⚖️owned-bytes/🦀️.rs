@@ -28,7 +28,8 @@ pub(super) fn property_owned_bytes(value: &PropertyValue, depth: usize, items: &
     }
     add_owned_bytes(bytes, size_of::<PropertyValue>(), maximum)?;
     match value {
-        PropertyValue::String(value) => add_owned_bytes(bytes, value.len(), maximum),
+        PropertyValue::String(value) | PropertyValue::Integer(value) | PropertyValue::Ref(value) => add_owned_bytes(bytes, value.len(), maximum),
+        PropertyValue::Bytes(value) => add_owned_bytes(bytes, value.len(), maximum),
         PropertyValue::Array(values) => {
             for value in values {
                 property_owned_bytes(value, depth + 1, items, bytes, maximum)?;

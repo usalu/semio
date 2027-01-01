@@ -143,6 +143,7 @@ pub(crate) fn enc_vertex_bin(v: &ObjVertex, out: &mut Vec<u8>) {
     write_f64_bin(out, v.y);
     write_f64_bin(out, v.z);
     write_option_bin(out, &v.w, |w, o| write_f64_bin(o, *w));
+    write_option_bin(out, &v.color, |c, o| c.iter().for_each(|v| write_f64_bin(o, *v)));
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -151,7 +152,8 @@ pub(crate) fn dec_vertex_bin(reader: &mut store::ByteReader<'_>) -> Result<ObjVe
     let y = read_f64_bin(reader)?;
     let z = read_f64_bin(reader)?;
     let w = read_option_bin(reader, read_f64_bin)?;
-    Ok(ObjVertex { x, y, z, w })
+    let color = read_option_bin(reader, |r| Ok([read_f64_bin(r)?, read_f64_bin(r)?, read_f64_bin(r)?]))?;
+    Ok(ObjVertex { x, y, z, w, color })
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -294,6 +296,7 @@ pub(crate) fn enc_vertex_diff_bin(d: &ObjVertexDiff, out: &mut Vec<u8>) {
     write_option_bin(out, &d.y, |v, o| write_f64_bin(o, *v));
     write_option_bin(out, &d.z, |v, o| write_f64_bin(o, *v));
     write_tristate_bin(out, &d.w, |v, o| write_f64_bin(o, *v));
+    write_tristate_bin(out, &d.color, |c, o| c.iter().for_each(|v| write_f64_bin(o, *v)));
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -302,7 +305,8 @@ pub(crate) fn dec_vertex_diff_bin(reader: &mut store::ByteReader<'_>) -> Result<
     let y = read_option_bin(reader, read_f64_bin)?;
     let z = read_option_bin(reader, read_f64_bin)?;
     let w = read_tristate_bin(reader, read_f64_bin)?;
-    Ok(ObjVertexDiff { x, y, z, w })
+    let color = read_tristate_bin(reader, |r| Ok([read_f64_bin(r)?, read_f64_bin(r)?, read_f64_bin(r)?]))?;
+    Ok(ObjVertexDiff { x, y, z, w, color })
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -617,4 +621,19 @@ fn decode_diff(bytes: &[u8]) -> Result<Self, protocol::ProtocolError> {
     Ok(ObjDiff { vertices, texcoords, normals, faces, groups, objects, mtllib, usemtl, smoothing_groups, unknown_statements })
 }
 }
+}
+
+#[cfg(test)]
+#[test]
+fn vertex_color_binary_roundtrip() {
+    let vertex = ObjVertex { x: 0.0, y: 1.0, z: 2.0, w: None, color: Some([1.0, 0.5, 0.0]) };
+    let mut bytes = Vec::new();
+    enc_vertex_bin(&vertex, &mut bytes);
+    assert_eq!(dec_vertex_bin(&mut store::ByteReader::new(&bytes)).unwrap(), vertex);
+    for color in [None, Some(None), Some(Some([1.0, 0.5, 0.0]))] {
+        let diff = ObjVertexDiff { color, ..ObjVertexDiff::default() };
+        let mut bytes = Vec::new();
+        enc_vertex_diff_bin(&diff, &mut bytes);
+        assert_eq!(dec_vertex_diff_bin(&mut store::ByteReader::new(&bytes)).unwrap(), diff);
+    }
 }

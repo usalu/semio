@@ -18,7 +18,7 @@ import { CanvasGalleryV1, canvasGalleryV1 } from "./🗂️gallery/🟦️.tsx";
 import { useSceneState } from "./🔶️scene/🟦️.tsx";
 import { useSurfaceNameV1 } from "../🗣️Interpreter/🏷️surface-name/🟦️.ts";
 import { GestureBarV1 } from "../🎛️gesture-bar/🟦️.tsx";
-import { canvasCursorAtV1, canvasCursorZonesV1 } from "./🖱️cursors/🟦️.ts";
+import { canvasCursorZonesV1, createCanvasCursorTrackerV1 } from "./🖱️cursors/🟦️.ts";
 import { SelectionOutlineV1, selectionOutlineV1 } from "./🌳️outline/🟦️.tsx";
 import { CanvasChartReadoutV1 } from "./📈️chart-readout/🟦️.tsx";
 import { CanvasEmptyHintV1 } from "./🕳️empty-hint/🟦️.tsx";
@@ -32,7 +32,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
   const cancelKeyboardGesture = useRef<() => void>(() => {});
   const physicalContact = useRef(false);
   const chartTouchTap = useRef<((clientX: number, clientY: number) => void) | null>(null);
-  const { gestureOwner, sessionRef, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, onCanvasResize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, readUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction, onGestureCancelled: () => cancelKeyboardGesture.current() });
+  const { gestureOwner, sessionRef, textPressRef, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, onCanvasResize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, readUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction, onGestureCancelled: () => cancelKeyboardGesture.current() });
   const { handleDragOver, handleDragLeave, handleDrop } = usePublishCatalogueDragState({ windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch });
   const { onContextMenu, onContextMenuKey } = useContextMenu({ sessionRef, requestContextMenu, node, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, dispatch });
   const surfaceLabel = useSurfaceNameV1(useLabel("ui.host.canvas2d"));
@@ -55,9 +55,14 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
   const textAheadLate = useLabel("ui.host.textInputLate");
   const textAheadDiscard = useLabel("ui.host.textInputDiscard");
   const textAheadRetry = useLabel("ui.host.textInputRetry");
+  const textAheadResume = useLabel("ui.host.textInputResume");
   const textAheadCopy = useLabel("ui.host.textInputCopy");
+  const textAheadCopied = useLabel("ui.host.textInputCopied");
+  const textAheadCopyFailed = useLabel("ui.host.textInputCopyFailed");
   const textAhead = useMemo(() => canvasTextAheadV1(scene?.layersJson), [scene?.layersJson]);
-  const typeAhead = useCanvasTypeAheadV1({ surface: containerRef, camera: cameraRef, ahead: textAhead, editing: !!parseCanvas2dTextOverlay(scene?.layersJson), labels: { name: surfaceLabel, kept: textAheadKept, tooLong: textAheadTooLong, late: textAheadLate, retry: textAheadRetry, copy: textAheadCopy, discard: textAheadDiscard } });
+  const publishedText = useMemo(() => parseCanvas2dTextOverlay(scene?.layersJson), [scene?.layersJson]);
+  const typeAhead = useCanvasTypeAheadV1({ surface: containerRef, camera: cameraRef, ahead: textAhead, editing: publishedText !== null, labels: { name: surfaceLabel, kept: textAheadKept, tooLong: textAheadTooLong, late: textAheadLate, retry: textAheadRetry, resume: textAheadResume, copy: textAheadCopy, copied: textAheadCopied, copyFailed: textAheadCopyFailed, discard: textAheadDiscard } });
+  textPressRef.current = typeAhead.physicalPress;
   useEffect(() => {
     const element = containerRef.current;
     if (!mounted || element === null) return undefined;
@@ -67,13 +72,11 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
     }, gestureOwner, windowInstanceId ?? node.surfaceId);
   }, [mounted, containerRef, cameraRef, gestureOwner, windowInstanceId, node.surfaceId]);
   const cursorZones = useMemo(() => canvasCursorZonesV1(scene?.layersJson), [scene?.layersJson]);
-  const showCursor = (event: { readonly clientX: number; readonly clientY: number }) => {
-    const element = containerRef.current;
-    if (element === null) return;
-    const box = element.getBoundingClientRect();
-    const { x, y } = screenToWorldLogical(event.clientX - box.left, event.clientY - box.top, cameraRef.current, box.width, box.height);
-    element.style.cursor = canvasCursorAtV1(cursorZones, x, y);
-  };
+  const cursorZonesRef = useRef(cursorZones);
+  cursorZonesRef.current = cursorZones;
+  const cursorTracker = useMemo(() => createCanvasCursorTrackerV1(() => containerRef.current, () => cameraRef.current, () => cursorZonesRef.current), [containerRef, cameraRef]);
+  useLayoutEffect(() => { if (mounted) cursorTracker.refresh(); else cursorTracker.leave(); }, [cursorTracker, cursorZones, mounted, viewportSize.width, viewportSize.height]);
+  useEffect(() => cameraRef.subscribe(cursorTracker.refresh), [cameraRef, cursorTracker]);
   const keyboardCursor = useCanvasKeyboardCursorV1({
     readUtility,
     layersJson: scene?.layersJson,
@@ -120,8 +123,8 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
         if (event.target === event.currentTarget) sessionRef.current?.commitNudge();
         if (!surfaceKeepsFocusV1(event.currentTarget, event.relatedTarget) && sessionRef.current?.cancelGesture()) keyboardCursor.cancelHeld();
       }}
-      onPointerMove={(event) => { showCursor(event); onPresencePointerMove(event); }}
-      onPointerLeave={onPresencePointerLeave}
+      onPointerMove={(event) => { cursorTracker.move(event.clientX, event.clientY); onPresencePointerMove(event); }}
+      onPointerLeave={() => { cursorTracker.leave(); onPresencePointerLeave(); }}
     >
       {gallery ? <CanvasGalleryV1 gallery={gallery} run={(action, args) => void dispatch(action, { ...args, windowId: windowInstanceId ?? node.surfaceId })} /> : <>
       <CanvasColourVisionV1 layersJson={scene.layersJson} surfaceId={node.surfaceId}>
@@ -140,7 +143,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
       {emptyState && <SurfaceEmptyStateOverlayV1 key={emptyState.message} state={emptyState} run={(action, args) => void dispatch(action, args)} />}
       {textEdit && <CanvasTextEditV1Field key={`${textEdit.name} ${textEdit.text}`} edit={textEdit} camera={cameraRef} surface={containerRef} onAction={onTextEditAction} />}
       <GestureBarV1 owner={gestureOwner} windowId={windowInstanceId} running={gestureFlags.running} cycle={gestureFlags.cycle} clear={gestureFlags.selected ? () => void dispatch("clearSelection") : undefined} surface={containerRef} />
-      {parseCanvas2dTextOverlay(scene.layersJson) ? null : <Canvas2dGumballOverlay
+      {publishedText ? null : <Canvas2dGumballOverlay
         layersJson={scene.layersJson}
         activeUtility={activeUtility}
         camera={cameraRef.current}
@@ -149,7 +152,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
         onDispatch={(action, args) => dispatch(action, args)}
         onGhost={(shapes) => sessionRef.current?.setGestureGhost(shapes)}
       />}
-      <Canvas2dTextOverlay layersJson={scene.layersJson} camera={cameraRef.current} viewportWidth={viewportSize.width} viewportHeight={viewportSize.height} surface={containerRef} onDispatch={(action, args) => void dispatch(action, args)} prepareTyped={typeAhead.prepare} takeTyped={typeAhead.take} />
+      <Canvas2dTextOverlay published={publishedText} camera={cameraRef.current} viewportWidth={viewportSize.width} viewportHeight={viewportSize.height} surface={containerRef} onDispatch={(action, args) => void dispatch(action, args)} prepareTyped={typeAhead.prepare} takeTyped={typeAhead.take} deferTyped={typeAhead.defer} holdsUnsettledText={typeAhead.holdsUnsettledText} />
       <CanvasPresenceOverlayV1
         runtimeKey={presenceRuntimeKey}
         windowId={presenceWindowId}

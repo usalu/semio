@@ -1,8 +1,11 @@
 /** 👆️ Board2dHost pointer and keyboard: the presence publishing, the canvas pointer effect and the keyboard effects. */
 import { pointerPressButtonV1, selectionToggleModifierV1 } from "@semio-tech/ui/modules/keybinding-text-interpretation";
+import { isEditorElement } from "../../⌨️editor-input/🟦️.ts";
+import { attachTouchContextMenuV1 } from "../../👆️long-press/🟦️.ts";
+import {useBoardBrowseCamera} from "../🧭️board-browse-camera/🟦️.ts";
 import { applyBoardKey } from "../⌨️keyboard/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../⚛️react-port/🟦️.ts";
-import { useLocalPresenceActorIdV1 , usePresenceRuntimeKeyV1} from "../../👕️canvas-presence/🟦️.tsx";
+import { useLocalPresenceActorIdV1 } from "../../👕️canvas-presence/🟦️.tsx";
 import { PRESENCE_VIEW_PUBLISH_MIN_INTERVAL_MS, publishLocalPresenceWindowViewV1, clearLocalPresenceWindowViewV1 } from "../../👕️canvas-presence/🟦️.ts";
 import { board2dCameraActionArgs, board2dFloat32Decimal, parseBoardCamera } from "../🔬️board-parsing/🟦️.ts";
 import { board2dPinchCamera, boardScreenToWorld } from "../📍️drop-and-camera/🟦️.ts";
@@ -13,11 +16,12 @@ import { type Board2dWasmSession } from "@semio-tech/framework/canvas/react-rend
 // #region Board2dHost
 /** 👆️ Wires the canvas pointer gestures, presence and keyboard of the board. */
 export function useBoardPointerAndKeyboard(core: BoardCore3) {
-  const { applyPendingSelectionIfReady, applyPendingSnapshotIfReady, beginCameraInteraction, boardStatusRef, canvasRef, containerRef, readUtility, syncUtility, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, flushBoardEvents, gestureRecognizer, hoverActiveRef, node, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, publishBoardVitals, readContainerSize, scene, sceneRef, scheduleRender, sessionRef, setLocalSelectionJson, settleGestureEnd, suggestionMenuOwnsThisWindow, windowInstanceId } = core;
+  useBoardBrowseCamera(core);
+  const { applyPendingSelectionIfReady, applyPendingSnapshotIfReady, beginCameraInteraction, boardStatusRef, canvasRef, containerRef, readUtility, syncUtility, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, flushBoardEvents, gestureRecognizer, hoverActiveRef, node, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, publishBoardVitals, readContainerSize, requestContextMenu, scene, sceneRef, scheduleRender, sessionRef, setLocalSelectionJson, settleGestureEnd, suggestionMenuOwnsThisWindow, windowInstanceId } = core;
   //#region Pointer
 
   const presencePublishAtRef = useRef(0);
-  const presenceRuntimeKey = usePresenceRuntimeKeyV1();
+  const { presenceRuntimeKey } = core;
   const presenceWindowId = windowInstanceId ?? node.surfaceId ?? "board";
   const localPresenceActor = useLocalPresenceActorIdV1(presenceRuntimeKey);
   useEffect(() => presenceRuntimeKey ? () => clearLocalPresenceWindowViewV1(presenceWindowId, presenceRuntimeKey) : undefined, [presenceWindowId, presenceRuntimeKey]);
@@ -48,7 +52,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       const rect = canvas.getBoundingClientRect();
       return { x: board2dFloat32Decimal(clientX) - rect.left, y: board2dFloat32Decimal(clientY) - rect.top };
     };
-    const ownsPointer = (event: PointerEvent): boolean => gestureRecognizer.pointers.some(({ pointerId }) => pointerId === event.pointerId);
+    const ownsPointer = (event: Pick<PointerEvent, "pointerId">): boolean => gestureRecognizer.pointers.some(({ pointerId }) => pointerId === event.pointerId);
 
     /** 🤏️ Abandons the single-pointer lane the moment a SECOND contact lands: the marquee/pick
      * gesture the first finger started must not keep growing under a pinch, and its pointer capture must
@@ -129,7 +133,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, flushed);
     };
 
-    const onPointerCancel = (event: PointerEvent): void => {
+    const onPointerCancel = (event: Pick<PointerEvent, "pointerId">): void => {
       if (!ownsPointer(event)) return;
       const session = sessionRef.current;
       const verdict = gestureRecognizer.up(event.pointerId);
@@ -172,6 +176,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
 
     /** 🐁️ Wheel-zoom stays instant locally (WASM renders every tick via `scheduleRender`); only the React-visible camera echo and event flush are deferred until the gesture settles via `beginCameraInteraction`'s timeout. */
     const onWheel = (event: WheelEvent): void => {
+      if (isEditorElement(event.target) && event.target.closest("[data-canvas-outline]")) return;
       event.preventDefault();
       event.stopPropagation();
       const session = sessionRef.current;
@@ -186,6 +191,12 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       drainIntoBuffer(false);
     };
 
+    const detachTouchMenu = requestContextMenu ? attachTouchContextMenuV1(container, {
+      holdMs: 500, slopPx: 10, held: () => {
+        const pointer = gestureRecognizer.pointers[0];
+        if (gestureRecognizer.pointers.length === 1 && pointer) onPointerCancel({ pointerId: pointer.pointerId });
+      },
+    }) : undefined;
     canvas.addEventListener("pointerdown", onPointerDown);
     canvas.addEventListener("pointerenter", onPointerEnter);
     canvas.addEventListener("pointerleave", onPointerLeave);
@@ -195,6 +206,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
     window.addEventListener("pointercancel", onPointerCancel);
     container.addEventListener("wheel", onWheel, { passive: false });
     return () => {
+      detachTouchMenu?.();
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointerenter", onPointerEnter);
       canvas.removeEventListener("pointerleave", onPointerLeave);
@@ -204,7 +216,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       window.removeEventListener("pointercancel", onPointerCancel);
       container.removeEventListener("wheel", onWheel);
     };
-  }, [peerScope, applyPendingSnapshotIfReady, applyPendingSelectionIfReady, beginCameraInteraction, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, node.controllerId, node.surfaceId, publishBoardVitals, readContainerSize, scheduleRender, scene?.interactive, settleGestureEnd, publishBoardPresenceView, syncUtility]);
+  }, [peerScope, applyPendingSnapshotIfReady, applyPendingSelectionIfReady, beginCameraInteraction, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, node.controllerId, node.surfaceId, publishBoardVitals, readContainerSize, requestContextMenu, scheduleRender, scene?.interactive, settleGestureEnd, publishBoardPresenceView, syncUtility]);
   //#endregion Pointer
 
   //#region Keyboard
@@ -234,7 +246,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [canvasRef, dispatchBufferedEvents, flushBoardEvents, hoverActiveRef, node.controllerId, node.surfaceId, peerRef, peerScope, readUtility, scene?.interactive, sessionRef, settleGestureEnd, suggestionMenuOwnsThisWindow]);
   //#endregion Keyboard
-  return { localPresenceActor, presenceWindowId , presenceRuntimeKey };
+  return { localPresenceActor, presenceWindowId };
 }
 
 export type BoardCore4 = BoardCore3 & ReturnType<typeof useBoardPointerAndKeyboard>;

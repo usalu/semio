@@ -4,7 +4,6 @@ const BASE = new URL("./", self.location.href);
 const FILES = new Map(RELEASE.files.map(file => [file.path, file]));
 const install = new AbortController();
 const flights = new Map();
-const key = file => new URL("__semio/" + file.sha256, BASE).href;
 const windows = async () => (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).filter(client => client.url.startsWith(BASE.href));
 
 const unavailableCache = new Error("release.cache-unavailable");
@@ -158,19 +157,15 @@ const sliceBody = (body, start, end) => {
   });
 };
 
-/** 🗣️ Supplies HEAD metadata or a single GET range from the cached asset when its length is exact. */
+/** 🗣️ Supplies pinned HEAD metadata or a verified GET body with a range when the length is exact. */
 const answered = async (request, file, background) => {
-  const head = request.method === "HEAD";
-  const range = head || file.content || request.headers.has("if-range") ? undefined : byteRange(request.headers.get("range"), file.bytes);
+  if (request.method === "HEAD") return typed(new Response(null), file);
+  const range = file.content || request.headers.has("if-range") ? undefined : byteRange(request.headers.get("range"), file.bytes);
   if (range === null) return new Response(null, { status: 416, headers: {
     "accept-ranges": "bytes", "content-length": "0", "content-range": "bytes */" + file.bytes,
   } });
   const response = await served(file, background);
   if (response.type === "error") return response;
-  if (head) {
-    void response.body?.cancel().catch(() => undefined);
-    return new Response(null, { status: response.status, headers: response.headers });
-  }
   if (!range || !response.body) return response;
   const { start, end } = range;
   const partial = new Response(sliceBody(response.body, start, end), { status: 206, headers: response.headers });
@@ -221,7 +216,7 @@ const served = async (file, background) => {
   };
   try {
     const store = await contentStore();
-    const hit = await store.match(key(file));
+    const hit = await matchReleaseBodyV1(store, BASE, file);
     if (hit) return typed(hit, file);
     notice();
     let startResponse;
@@ -233,7 +228,7 @@ const served = async (file, background) => {
     background(writing.catch(() => undefined));
     await Promise.race([available, writing]);
     if (downloaded) return typed(downloaded(), file);
-    const response = await store.match(key(file));
+    const response = await matchReleaseBodyV1(store, BASE, file);
     return response ? typed(response, file) : await verifiedOnline(file, background);
   } catch (error) {
     if (error instanceof CacheWriteRefusal) return typed(error.verifiedResponse(), file);
@@ -421,7 +416,12 @@ self.addEventListener("fetch", event => {
   if (!["GET", "HEAD"].includes(event.request.method) || url.origin !== BASE.origin || !url.pathname.startsWith(BASE.pathname)) return;
   let path;
   try { path = decodeURIComponent(url.pathname.slice(BASE.pathname.length)); } catch { return; }
-  if (path === "semio-release.json") return event.respondWith(Response.json(RELEASE));
+  if (path === "semio-release.json") {
+    const response = event.request.method === "HEAD"
+      ? new Response(null, { headers: { "content-type": releaseContentTypeV1(path) } })
+      : Response.json(RELEASE);
+    return event.respondWith(response);
+  }
   const respond = answer => {
     const tasks = [];
     const response = answer(task => tasks.push(task));

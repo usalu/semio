@@ -1,0 +1,5 @@
+[
+  { "name": "a late decoded bitmap", "decoder": "bitmap", "late": "resolve", "closed": 1, "revoked": 0 },
+  { "name": "a late decoder error", "decoder": "bitmap", "late": "reject", "closed": 0, "revoked": 0 },
+  { "name": "a pending image element", "decoder": "element", "late": "resolve", "closed": 0, "revoked": 1 }
+]

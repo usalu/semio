@@ -95,6 +95,15 @@ Feature: Rewriting static release
     Then every edge of the cycle is visible in the working graph
     And the cycle remains editable and survives reload
     And the exported graph contains exactly the three directed port-to-port edges of the cycle
+    And the authored edge label remains visible on the board after reload and is included in the exported graph
+    And the unlabelled edge is drawn without an identifier caption
+
+  Scenario: Load a graph that requires scene resource pages
+    When I import three nodes and 451 directed connections with enough authored annotation text to require scene resource pages
+    Then the working Puzzle board displays all three nodes and all 451 connections
+    When I connect the last node's output to the first node's input, save and reload
+    Then the board still displays all 452 connections at their authored node positions
+    And graph export retains the closing directed connection, every parallel connection and its authored annotation
 
   Scenario: Drop a catalogue kind onto an editable board
     Given the working graph and rule boards are open
@@ -104,3 +113,19 @@ Feature: Rewriting static release
     When I drag the kind to the rule board
     Then a rule node appears at the drop point without changing the working graph
     And undo removes the rule node while the working node survives reload
+
+  Scenario: Match and apply a cyclic port graph
+    Given a directed triangle is imported from GraphML
+    When I create a rule from all three selected nodes and mark the closing edge for deletion
+    Then the match requires the three edges of the original cycle
+    When I apply the rule and export the complete graph
+    Then the original three nodes and the two surviving directed edges keep their IDs and ports
+    And the authored Feed line label remains
+
+
+  Scenario: Delete a large visible selection and undo it once
+    Given a working graph has 700 parallel connections and one unrelated node
+    When I marquee-select the connections and their two endpoints and press Delete
+    Then only the unrelated node remains
+    When I undo once
+    Then every original node and each distinct connection return

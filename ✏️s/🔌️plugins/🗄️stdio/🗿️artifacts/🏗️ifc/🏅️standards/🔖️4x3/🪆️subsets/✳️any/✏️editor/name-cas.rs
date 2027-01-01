@@ -26,6 +26,31 @@ fn selected_name(entity:&Entity,id:u64)->Option<&str>{
  match entity.args.get(2){Some(IfcValue::String(name))=>Some(name),_=>None}
 }
 
+fn name_stage_context(request:&semio_plugin::action_staging::StagedFormRequest,view:&semio_plugin::ViewModel,interaction:&InteractionView<'_>)->Result<u64,ValueError>{
+ use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::semantics;
+ let window=view.window_id.as_deref().ok_or_else(||invalid("name.stage-window"))?;
+ if !view.is_bound_to(window,inspector::BODY_KEY)||!request.context_matches(Some(window),view.locale){return Err(invalid("name.stage-window"))}
+ let DslValue::Object(fields)=&request.args else{return Err(invalid("name.stage-fields"))};
+ let mut ids=fields.iter().filter(|(key,_)|key=="entityId");
+ let text=ids.next().and_then(|(_,value)|value.as_str()).ok_or_else(||invalid("name.stage-id"))?;
+ if ids.next().is_some()||text.is_empty()||text.len()>20||text.starts_with('0')||!text.bytes().all(|byte|byte.is_ascii_digit()){return Err(invalid("name.stage-id"))}
+ let id=text.parse::<u64>().map_err(|_|invalid("name.stage-id"))?;
+ if interaction.selection(semantics::DOMAIN).ids.first().and_then(|value|semantics::parse_semantic_identity(value))!=Some(id){return Err(invalid("name.stage-selection"))}
+ Ok(id)
+}
+
+#[cfg(test)]
+fn name_stage_test_view(locale:semio_ui_locale::Locale)->semio_plugin::ViewModel{
+ let mut view=semio_plugin::ViewModel::new(locale,semio_ui_locale::Terminology::Native);
+ view.window_instances.push(serde_json::from_value(serde_json::json!({"id":"ifc-inspector-1","windowKindId":inspector::BODY_KEY})).unwrap());
+ view.for_window_instance("ifc-inspector-1").unwrap()
+}
+#[cfg(test)]
+fn name_stage_test_selection()->protocol::InteractionState{
+ let mut state=protocol::InteractionState::default();
+ state.selection.insert(semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::semantics::DOMAIN.into(),protocol::DomainSelection{ids:vec!["ifc-16".into()],..Default::default()});state
+}
+
 #[derive(Clone,Copy,Debug,PartialEq,Eq,semio_framework_value::RetireOwned)]
 #[allow(dead_code)]
 struct NameStageSelection{id:u64,name_index:usize}
@@ -250,6 +275,25 @@ mod tests{
     assert_eq!(app.snapshot().unwrap(),before);
    }else{assert_eq!(app.snapshot().unwrap(),before);}
    laws::close_registered_fixture_app(&mut app,policy,scope.cx()).expect("original caller paid app close");
+  }
+ }
+
+ #[test]
+ fn selected_name_stage_requires_mounted_inspector_and_live_selection(){
+  use semio_plugin::action_staging::{StagedFormRequest,StagedFormToken};
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("name-stage-context-cases.json")).unwrap();
+  for row in fixture["cases"].as_array().unwrap(){
+   let mut view=semio_plugin::ViewModel::new(semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native);
+   view.window_instances.push(serde_json::from_value(serde_json::json!({"id":"ifc-inspector-1","windowKindId":row["kind"]})).unwrap());
+   let view=view.for_window_instance("ifc-inspector-1").unwrap();
+   let mut state=protocol::InteractionState::default();
+   let ids=row["selection"].as_array().unwrap().iter().map(|value|value.as_str().unwrap().to_string()).collect();
+   state.selection.insert(semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::semantics::DOMAIN.into(),protocol::DomainSelection{ids,..Default::default()});
+   let hover=Default::default();let peers=Default::default();let drafts=Default::default();
+   let interaction=InteractionView::new(&state,&hover,&peers,&drafts);
+   let args=serde_json::json!({"entityId":"16","baseName":"Demo Wall","name":"Edited","expectedRevision":"ab".repeat(32),"instanceId":7});
+   let request=StagedFormRequest{token:StagedFormToken{action:ACTION.into(),window:row["tokenWindow"].as_str().unwrap_or("ifc-inspector-1").into(),generation:"1".into(),revision:"ab".repeat(32)},args:semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&args.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()),locale:semio_ui_locale::Locale::En,page:None};
+   assert_eq!(name_stage_context(&request,&view,&interaction).is_ok(),row["accepted"].as_bool().unwrap(),"{}",row["id"]);
   }
  }
 

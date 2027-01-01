@@ -1,6 +1,7 @@
 //! 🔬️ The shared new-drawing cases; `serde_json` independently reads the published request.
 
-use super::*;
+use semio_s_artifact_draw_drawing_editor_commands::{created, request, NewDrawing, NewDrawingAnswer};
+use semio_framework_pack_json::to_json_string;
 
 fn fixture() -> serde_json::Value {
     serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("the shared new-drawing cases")
@@ -15,7 +16,7 @@ fn typed_sizes_become_one_create_write() {
         let payload = NewDrawing { preset: args["preset"].as_str().expect("preset").into(), width: args["width"].as_f64().expect("width"), height: args["height"].as_f64().expect("height"), name: args["name"].as_str().expect("name").into() };
         match request(&payload, mutation_id) {
             Err(code) => assert_eq!(outcome["fault"], code, "{}", case["name"]),
-            Ok(None) => assert_eq!(outcome["dialog"], DIALOG, "{}", case["name"]),
+            Ok(None) => assert_eq!(outcome["dialog"], "newDrawing", "{}", case["name"]),
             Ok(Some(published)) => {
                 let published: serde_json::Value = serde_json::from_str(&to_json_string(&published)).expect("JSON");
                 let write = &published["writes"][0];

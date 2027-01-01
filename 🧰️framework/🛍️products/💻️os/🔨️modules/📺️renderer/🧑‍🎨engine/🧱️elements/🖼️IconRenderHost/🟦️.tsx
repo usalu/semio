@@ -18,7 +18,7 @@ import { opaqueSheetColor, rasterTooCoarse } from "./🔍️sheet-view/🧮️ma
 //#region 🔖️IconRenderHost
 //#region IconRenderHost
 type Preview = Readonly<{ dataUrl: string; request: IconRenderRequest; surfaceId: string; diagnostics?: IconRenderResult["diagnostics"] }>;
-type RasterMeasurement = Readonly<{ src: string; coarse: boolean }>;
+type RasterMeasurement = Readonly<{ src: string; coarse: boolean; ready: boolean }>;
 
 export function IconRenderHost({ node }: ComponentSceneHostProps) {
   const scene = node.iconRender;
@@ -52,6 +52,7 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
   const cancelledLabel = useLabel("ui.host.iconRenderCancelled");
   const approximationLabel = useLabel("ui.host.iconRenderApproximation");
   const nativeBoreFallbackLabel = useLabel("ui.host.iconRenderNativeBoreFallback");
+  const textureMaskApproximationLabel = useLabel("ui.host.iconRenderTextureMaskApproximation");
   const retryLabel = useLabel("ui.common.retry");
   useEffect(() => {
     setError(null);
@@ -90,14 +91,15 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
   const host = useRef<HTMLDivElement | null>(null);
   const shown = preview?.surfaceId === node.surfaceId ? preview : null;
   const current = shown?.request === request ? shown : null;
-  const finished = current?.dataUrl ?? null;
   const stopped = sharpeningStop?.preview === current ? sharpeningStop : null;
+  const sharpened = sharp?.preview === current && current !== null;
+  const coarse = raster !== null && raster.src === current?.dataUrl && raster.coarse;
+  const measured = raster !== null && raster.src === current?.dataUrl && raster.ready;
+  const finished = current && (current.request.format !== "png" || sharpened || (measured && (!coarse || stopped))) ? (sharpened ? sharp!.dataUrl : current.dataUrl) : null;
   useEffect(() => {
     const instance = host.current?.closest<HTMLElement>("[data-surface-session-instance-id]")?.dataset.surfaceSessionInstanceId;
     return request && instance && error === null && !cancelled ? offerDrawnPictureV1(instance, node.surfaceId, finished) : undefined;
   }, [request, node.surfaceId, finished, error, cancelled]);
-  const sharpened = sharp?.preview === current;
-  const coarse = raster !== null && raster.src === finished && raster.coarse;
   useEffect(() => {
     if (!prepared || !current || !coarse || sharpened || stopped) return;
     const controller = new AbortController();
@@ -150,6 +152,7 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
   const notices = [
     diagnostics?.some(({ code }) => code === "source-mesh-approximation") && approximationLabel,
     diagnostics?.some(({ code }) => code === "native-bore-fallback") && nativeBoreFallbackLabel,
+    diagnostics?.some(({ code }) => code === "texture-mask-approximation") && textureMaskApproximationLabel,
   ].filter(Boolean).join(" ");
   const status = failure !== null ? (
     <HostActivity error message={failedLabel} detail={failure} action={retry} />
@@ -189,7 +192,8 @@ function SheetImage({ alt, src, placement, settledWidth, settledHeight, shotWidt
   const [loaded, setLoaded] = useState<{ src: string; width: number } | null>(null);
   const width = loaded?.src === src ? loaded.width : 0;
   const coarse = rasterTooCoarse(width, shotWidth, settledWidth ?? 0, window.devicePixelRatio);
-  useEffect(() => onCoarse({ src, coarse }), [src, coarse, onCoarse]);
+  const ready = shotWidth === 0 || (width > 0 && (settledWidth ?? 0) > 0);
+  useEffect(() => onCoarse({ src, coarse, ready }), [src, coarse, ready, onCoarse]);
   const scaled = placement && settledWidth && settledHeight && (placement.width !== settledWidth || placement.height !== settledHeight);
   return (
     <img

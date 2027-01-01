@@ -197,6 +197,66 @@ async fn staged_large_geometry_catalog_retains_exact_root_and_undoes_atomically(
 }
 
 #[semio_framework_async_macros::async_test]
+async fn staged_catalog_refusal_is_attributed_and_leaves_the_document_unchanged() {
+    let mut app = app_with_registry();
+    let before = projection_of(&app);
+    let assets = format!(r#"{{"1":"semio-blob:{}:1440388b"}}"#, "a".repeat(64));
+    for (payload, code) in [("{}".to_owned(), "puzzle5d.catalog.invalid"), ("x".repeat(16 * 1024 + 1), "puzzle5d.catalog.capacity")] {
+        let args = semio_framework_pack_json::json!({"name":"bracket.puzzle-catalog.zip", "payload":payload, "fileCatalog":"block5d.catalog.geometry.v2", "fileCatalogAssets":assets.clone()});
+        let fault = match dispatch_through_action(&mut app, "importSnapshot", &semio_framework_pack_json::to_dsl_value(&args)) {
+            Ok(_) => panic!("staged catalog refusal was accepted"),
+            Err(fault) => fault,
+        };
+        assert_eq!(fault.origin, semio_plugin::FaultOrigin::App);
+        assert_eq!(fault.code.as_str(), code);
+        assert_eq!(projection_of(&app), before);
+    }
+}
+
+/// 💾️ A staged 5D catalog keeps its byte root and placed mesh across actual app saves.
+#[semio_framework_async_macros::async_test]
+async fn staged_catalog_placement_and_root_survive_app_save_and_reopen() {
+    use crate::editor::puzzle5d::session::geometry::geometry_bundle_fixture;
+    use crate::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of;
+    let law: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/catalog-byte-save.json")).unwrap();
+    let (manifest, _, _) = geometry_bundle_fixture(law["ordinal"].as_u64().unwrap() as usize);
+    let root = law["rootHex"].as_str().unwrap();
+    let size = law["byteSize"].as_u64().unwrap();
+    let url = format!("semio-blob:{root}:{size}b");
+    let assets = format!(r#"{{"{}":"{url}"}}"#, law["ordinal"].as_u64().unwrap());
+    let args = semio_framework_pack_json::json!({"name":"bracket.puzzle-catalog.zip", "payload":manifest, "fileCatalog":"block5d.catalog.geometry.v2", "fileCatalogAssets":assets});
+    let mut original = app_with_registry();
+    dispatch_through_action(&mut original, "importSnapshot", &semio_framework_pack_json::to_dsl_value(&args)).expect("import staged catalog");
+    let placement = semio_framework_pack_json::json!({"partKind":law["partKind"].as_str().unwrap(), "x":law["x"].as_f64().unwrap(), "y":law["y"].as_f64().unwrap()});
+    dispatch(&mut original, "addPartKind", Some(&placement), None).expect("place imported kind");
+    let expected = projection_of(&original);
+    for form in ["text", "pack"] {
+        let mut reopened = app_with_registry();
+        if form == "text" {
+            let saved = original.document_text().await.expect("save text");
+            semio_plugin::artifact_app_laws::load_document_text(&mut reopened.0, &saved, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await.expect("reopen text");
+        } else {
+            let saved = original.document_pack().await.expect("save pack");
+            semio_plugin::artifact_app_laws::load_document(&mut reopened.0, &saved, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await.expect("reopen pack");
+        }
+        assert_eq!(projection_of(&reopened), expected, "{form} preserves the imported catalog and placement");
+        let snapshot = reopened.snapshot().expect("reopened snapshot");
+        let state = snapshot.typed();
+        let catalog = kind_catalogs_of(&state.kind_catalogs, &state.kind_catalogs_extra).expect("reopened catalog");
+        let kind = catalog.parts.iter().find(|row| row.id == law["partKind"].as_str().unwrap()).expect("reopened kind");
+        assert_eq!(kind.representations[law["ordinal"].as_u64().unwrap() as usize].url, url);
+        let placed = state.parts.last().expect("reopened placed part");
+        assert_eq!(state.part_mesh_url(placed), Some(url.as_str()));
+        let mut roots = [semio_os_kernel::ByteReference { root: [0; 32], byte_size: 0 }; 8];
+        let count = Puzzle5dPlayApp::snapshot_byte_references(&snapshot, &mut roots, &mut |_| true).expect("byte-root scan");
+        assert!(roots[..count].iter().any(|reference| reference.root == [0xaa; 32] && reference.byte_size == size));
+        drop(snapshot);
+        close_app(&mut reopened);
+    }
+    close_app(&mut original);
+}
+
+#[semio_framework_async_macros::async_test]
 async fn block_catalog_geometry_bundle_mounts_binary_mesh_into_the_catalog() {
     use crate::editor::puzzle5d::session::geometry::geometry_bundle_fixture;
     use crate::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of;
@@ -279,6 +339,73 @@ async fn kit_in_geometry_bundle_transfers_intrinsic_bytes_and_is_undoable() {
     drop(snapshot);
     dispatch(&mut app, "undo", None, None).expect("undo complete inline import");
     assert_eq!(projection_of(&app), before);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn catalog_bundle_input_mounts_intrinsic_bytes_and_refuses_other_bindings() {
+    use crate::editor::puzzle5d::session::geometry::{geometry_bundle_fixture, media::{GEOMETRY_5D_PORT, GEOMETRY_BUNDLE_PORT, GEOMETRY_BUNDLE_SCHEMA, GEOMETRY_MEDIA_SCHEMA}};
+    use crate::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of;
+    use semio_framework_value::DslValue;
+
+    let (_, original, bundle) = geometry_bundle_fixture(1);
+    let media_type = MediaType { class: MediaClass::Kit, form: MediaForm::Type };
+    let media = |schema: &str, value| Media { media_type, payload: semio_plugin::MediaPayload::Intrinsic { schema: schema.into(), value } };
+    let mut app = app_with_registry();
+    let before = projection_of(&app);
+    let refused = [
+        (GEOMETRY_5D_PORT, media(GEOMETRY_BUNDLE_SCHEMA, DslValue::Bytes(bundle.clone()))),
+        (GEOMETRY_BUNDLE_PORT, media(GEOMETRY_MEDIA_SCHEMA, DslValue::String("{}".into()))),
+        (GEOMETRY_BUNDLE_PORT, media(GEOMETRY_BUNDLE_SCHEMA, DslValue::Bytes(geometry_bundle_fixture(0).2))),
+    ];
+    for (port, payload) in refused {
+        let mut operation = mount_original_import(&mut app, port, payload).await;
+        finish_original_import(&mut app, port, &mut operation).await.expect_err("the port, schema and attachment owner must match");
+        assert_eq!(projection_of(&app), before);
+    }
+    let mut operation = mount_original_import(&mut app, GEOMETRY_BUNDLE_PORT, media(GEOMETRY_BUNDLE_SCHEMA, DslValue::Bytes(bundle))).await;
+    finish_original_import(&mut app, GEOMETRY_BUNDLE_PORT, &mut operation).await.expect("publish typed 5D bundle");
+    let snapshot = app.snapshot().unwrap();
+    let state = snapshot.typed();
+    let catalog = kind_catalogs_of(&state.kind_catalogs, &state.kind_catalogs_extra).unwrap();
+    let part = catalog.parts.iter().find(|row| row.id == "part-a").unwrap();
+    let encoded = part.representations[1].url.strip_prefix("data:model/gltf-binary;base64,").unwrap();
+    assert_eq!(semio_framework_io_base64::base64_standard_decode(encoded).unwrap(), original);
+    assert!(state.kind_compatibility.iter().any(|rule| rule.source == "gk-a" && rule.target == "gk-b"));
+}
+
+#[test]
+fn catalog5d_input_contract_matches_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/catalog5d-port.json")).unwrap();
+    let io = Puzzle5dPlayApp::io().unwrap();
+    for row in fixture["ports"].as_array().unwrap() {
+        let port = io.ports.iter().find(|port| port.id == row["id"].as_str().unwrap()).expect("declared input");
+        assert_eq!(port.kind_id.as_deref(), row["kind"].as_str());
+    }
+    let media_type = MediaType { class: MediaClass::Kit, form: MediaForm::Type };
+    for row in fixture["structured"].as_array().unwrap() {
+        assert_eq!(Puzzle5dPlayApp::accepts_original_structured_media(row["port"].as_str().unwrap(), row["schema"].as_str().unwrap(), &media_type), row["accepted"].as_bool().unwrap());
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn catalog5d_input_mounts_exact_geometry_and_rejects_foreign_schema() {
+    use crate::editor::puzzle5d::session::geometry::media::GEOMETRY_MEDIA_SCHEMA;
+    use crate::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json")).unwrap();
+    let media = |schema: &str| Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: semio_plugin::MediaPayload::Structured { schema: schema.into(), json: fixture["wire"].to_string() } };
+    let mut app = app_with_registry();
+    let before = projection_of(&app);
+    let mut rejected = mount_original_import(&mut app, "catalog5d:in", media("kit.catalog")).await;
+    finish_original_import(&mut app, "catalog5d:in", &mut rejected).await.expect_err("foreign schema must fail");
+    assert_eq!(projection_of(&app), before);
+    let mut operation = mount_original_import(&mut app, "catalog5d:in", media(GEOMETRY_MEDIA_SCHEMA)).await;
+    finish_original_import(&mut app, "catalog5d:in", &mut operation).await.expect("publish 5D geometry");
+    let snapshot = app.snapshot().unwrap();
+    let state = snapshot.typed();
+    let catalog = kind_catalogs_of(&state.kind_catalogs, &state.kind_catalogs_extra).unwrap();
+    let part = catalog.parts.iter().find(|row| row.id == "part-a").unwrap();
+    assert_eq!(part.representations[1].url, fixture["wire"]["representations"][1]["url"].as_str().unwrap());
+    assert_eq!(part.block_source.as_ref().unwrap().compatibility.len(), 2);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -822,6 +949,7 @@ pub(super) async fn world_window_config(app: &mut Puzzle5dTestApp, window_id: &s
 pub(super) fn declared_lanes(tool_id: &str) -> &'static [ArtifactToolPublicationLane] {
     <Puzzle5dRetainedCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS
         .iter()
+        .chain(<Puzzle5dExportCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS)
         .find(|contract| contract.tool_id == tool_id)
         .unwrap_or_else(|| panic!("{tool_id} declares a publication contract"))
         .lanes
@@ -1025,3 +1153,24 @@ fn kind_weight_group_normalization_keeps_the_group_summing_to_one() {
     assert!((normalized["only"] - 1.0).abs() < 1e-9, "a one-kind group is always the whole distribution");
 }
 //#endregion 🎚️WindowAndConfigLaneVerbs
+
+#[test]
+fn export_snapshot_alone_receives_document_byte_authority() {
+    assert!(<Puzzle5dRetainedCommandJobFactory as ArtifactOwnedToolJobFactory>::DOCUMENT_ORIGINAL_READ_TOOLS.is_empty());
+    assert_eq!(<Puzzle5dExportCommandJobFactory as ArtifactOwnedToolJobFactory>::DOCUMENT_ORIGINAL_READ_TOOLS, &["exportSnapshot"]);
+}
+
+
+#[test]
+fn export_snapshot_alone_has_the_segmented_output_contract() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️export-output-contract.json")).unwrap();
+    let controller = law["controller"].as_str().unwrap();
+    let export = Puzzle5dExportCommandJobFactory::new(controller);
+    let standard = Puzzle5dRetainedCommandJobFactory::new(controller);
+    let tool = law["exportTool"].as_str().unwrap();
+    assert_eq!(ToolJobFactory::keys(&export), &[ToolFactoryKey::new(controller, tool)]);
+    assert!(ToolJobFactory::keys(&standard).iter().all(|key| key.tool_id != tool));
+    assert_eq!(ToolJobFactory::execution_contract(&standard).max_output_bytes as u64, law["contiguousBytes"].as_u64().unwrap());
+    assert_eq!(ToolJobFactory::execution_contract(&export).max_output_bytes as u64, law["segmentedBytes"].as_u64().unwrap());
+    assert_eq!(ToolJobFactory::execution_contract(&export).max_output_bytes, semio_plugin::app::ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES);
+}

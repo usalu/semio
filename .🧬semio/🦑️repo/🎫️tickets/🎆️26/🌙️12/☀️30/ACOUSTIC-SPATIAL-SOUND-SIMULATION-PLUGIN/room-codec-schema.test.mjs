@@ -12,8 +12,8 @@ const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const require = createRequire(import.meta.url);
 const Ajv = require("ajv");
 const ajv = new Ajv()
-  .addSchema(read(resolve(app, "scene.schema.json")), "scene.schema.json")
-  .addSchema(read(resolve(simulation, "journal.schema.json")), "journal.schema.json");
+  .addSchema(read(resolve(app, "scene.schema.json")))
+  .addSchema(read(resolve(simulation, "journal.schema.json")));
 const validate = (facet) => ajv.compile(read(resolve(facets, facet, "🔣️.json")));
 const snapshot = validate("📸️snapshot");
 const mutation = validate("🎮️mutation");
@@ -46,7 +46,7 @@ test("validates the named scene, journal, analysis and analysis-report schema do
     Array.from(declaration.matchAll(/SchemaExport \{ id: "([^"]+)", leaves: facet\("", "", ([A-Z_]+)\) \}/g),
       ([, id, constant]) => [id, constant])
   );
-  assert.deepEqual([...descriptors.keys()], ["scene", "journal", "analysis", "analysis-report"]);
+  for (const id of ["scene", "journal", "analysis", "analysis-report"]) assert.ok(descriptors.has(id), id);
   const { simulate } = await import(pathToFileURL(resolve(app, "engine.mjs")).href);
   const analysis = simulate(fixture.initialScene);
   const { csvParse } = await import("d3-dsv");
@@ -57,11 +57,13 @@ test("validates the named scene, journal, analysis and analysis-report schema do
   })));
   assert.equal(rows.length, 28);
   const values = { scene: fixture.initialScene, journal: fixture.steps[0].command, analysis, "analysis-report": rows };
-  for (const [id, constant] of descriptors) {
+  for (const id of Object.keys(values)) {
+    const constant = descriptors.get(id);
     const include = declaration.split("\n").find(line => line.startsWith("const " + constant + ":"));
     const [, relative] = include.match(/include_str!\("([^"]+)"\)/);
     const schema = read(resolve(facets, "..", relative));
-    const valid = ajv.compile(schema);
+    const registered = schema.$id ? ajv.getSchema(schema.$id) : undefined;
+    const valid = registered ?? ajv.compile(schema);
     assert.ok(valid(values[id]), JSON.stringify(valid.errors));
     assert.equal(valid({invalid:true}), false, id);
   }

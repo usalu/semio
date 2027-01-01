@@ -1,10 +1,10 @@
 /** 🧮 Preflight private parser records before any native batch is cloned. */
 export class SnapshotBatchFallback extends Error {constructor(message:string){super(message);this.name="SnapshotBatchFallback"}}
 type Budget={nodes:number;edges:number;chars:number};
-export async function planSnapshotBatches(snapshot:{header:unknown;entities:unknown[]},limit:Budget,control:{signal?:AbortSignal;yieldEvery?:number;yieldControl?:()=>Promise<void>;maxTotalNodes?:number;maxTotalVisits?:number;related?:unknown}={}):Promise<{batches:[number,number][];header:Budget;peak:Budget}>{
+export async function planSnapshotBatches(snapshot:{header:unknown;entities:unknown[]},limit:Budget,control:{signal?:AbortSignal;yieldEvery?:number;yieldControl?:(visited:number)=>Promise<void>;maxTotalNodes?:number;maxTotalVisits?:number;related?:unknown}={}):Promise<{batches:[number,number][];header:Budget;peak:Budget}>{
  for(const n of Object.values(limit))if(!Number.isSafeInteger(n)||n<1)throw new RangeError("budget");
  const seen=new WeakSet<object>();seen.add(snapshot);seen.add(snapshot.entities);let scanned=0,visited=0;
- function checkpoint():Promise<void>|undefined{if(++visited>(control.maxTotalVisits??4_000_000))throw new SnapshotBatchFallback("total visit budget");if(visited%(control.yieldEvery??4096)===0&&control.yieldControl)return control.yieldControl().then(()=>control.signal?.throwIfAborted())}
+ function checkpoint():Promise<void>|undefined{if(++visited>(control.maxTotalVisits??4_000_000))throw new SnapshotBatchFallback("total visit budget");if(visited%(control.yieldEvery??4096)===0&&control.yieldControl)return control.yieldControl(visited).then(()=>control.signal?.throwIfAborted())}
  async function count(root:unknown):Promise<Budget>{const result={nodes:0,edges:0,chars:0},stack=[root];while(stack.length){control.signal?.throwIfAborted();const value=stack.pop();if(typeof value==="string"){result.chars+=value.length}else if(value&&typeof value==="object"){
   if(seen.has(value))throw new SnapshotBatchFallback("shared or cyclic object");seen.add(value);
   if(!Array.isArray(value)&&Object.getPrototypeOf(value)!==Object.prototype)throw new SnapshotBatchFallback("non-plain object");

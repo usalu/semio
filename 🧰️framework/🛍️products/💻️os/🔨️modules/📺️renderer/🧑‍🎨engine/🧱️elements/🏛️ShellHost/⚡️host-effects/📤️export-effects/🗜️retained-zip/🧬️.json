@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Reference extents are charged against the complete 3 MiB ZIP32 output budget, including record framing. Inline member and encoded plan limits are separate.",
+  "$comment": "Reference extents are charged against the complete portable catalog ZIP32 output budget, including record framing. Inline member and encoded plan limits are separate.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -36,6 +36,13 @@
     }
   },
   "$defs": {
+    "transport": {
+      "const": {
+        "segmentedMediaType": "application/vnd.semio.retained-zip-plan+json",
+        "maximumInlinePlanBytes": 262144,
+        "maximumSegmentedPlanBytes": 5242880
+      }
+    },
     "path": {
       "type": "string",
       "minLength": 1,
@@ -55,7 +62,7 @@
         },
         "text": {
           "type": "string",
-          "maxLength": 262144,
+          "maxLength": 750000,
           "pattern": "^[^\\uD800-\\uDFFF]*$"
         }
       }
@@ -91,7 +98,7 @@
         "base64": {
           "type": "string",
           "contentEncoding": "base64",
-          "maxLength": 262144
+          "maxLength": 1000000
         }
       }
     }

@@ -47,6 +47,7 @@ pub const DRAWING_BOUNDED_TOOL_IDS: &[&str] = &[
     "engagementInput",
     "canvasViewport",
     "editFill",
+    "editStrokePaint",
     "editPath",
     "copyStyle",
     "pasteStyle",
@@ -114,6 +115,7 @@ const DRAWING_BOUNDED_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublica
     semio_plugin::ArtifactToolPublicationContract { tool_id: "toggleLayerVisible", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "toggleLayerLocked", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "editFill", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "editStrokePaint", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "editPath", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "copyStyle", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "pasteStyle", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
@@ -188,6 +190,20 @@ impl DrawingWindowCommandWork {
     }
 }
 
+fn held_nudge_ends(command:&DrawingCommand)->bool {
+    match command {
+        DrawingCommand::NudgeSelectionLeft(payload)=>matches!(payload.hold.as_deref(),Some("commit"|"cancel")),
+        DrawingCommand::NudgeSelectionLeftFast(payload)=>matches!(payload.hold.as_deref(),Some("commit"|"cancel")),
+        DrawingCommand::NudgeSelectionRight(payload)=>matches!(payload.hold.as_deref(),Some("commit"|"cancel")),
+        DrawingCommand::NudgeSelectionRightFast(payload)=>matches!(payload.hold.as_deref(),Some("commit"|"cancel")),
+        DrawingCommand::NudgeSelectionUp(payload)=>matches!(payload.hold.as_deref(),Some("commit"|"cancel")),
+        DrawingCommand::NudgeSelectionUpFast(payload)=>matches!(payload.hold.as_deref(),Some("commit"|"cancel")),
+        DrawingCommand::NudgeSelectionDown(payload)=>matches!(payload.hold.as_deref(),Some("commit"|"cancel")),
+        DrawingCommand::NudgeSelectionDownFast(payload)=>matches!(payload.hold.as_deref(),Some("commit"|"cancel")),
+        _=>false,
+    }
+}
+
 impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp<DrawingPlayApp>> for DrawingWindowCommandWork {
     fn terminal_frame_release_bytes(&self)->Option<usize>{self.terminal_is_empty().then_some(size_of::<Self>())}
     fn tool_id(&self) -> &'static str { self.tool_id }
@@ -254,13 +270,16 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
         session.window_config = canvas_window::config::from_snapshot(input.context.and_then(|context| context.window_config.as_ref()));
         session.window_transient = canvas_window::transient::from_snapshot(input.context.and_then(|context| context.window_transient.as_ref()));
         let held_press = input.command.command_id().starts_with("nudgeSelection");
-        if held_press { session.held_nudge = semio_s_artifact_draw_drawing_editor_tool::held_nudge(input.operation.app_instance_id, session.window_id.as_deref(), &input.snapshot.id.to_string_owner()).map(|(held, _)| held); }
+        let held_entry = held_press.then(||semio_s_artifact_draw_drawing_editor_tool::held_nudge(input.operation.app_instance_id, session.window_id.as_deref(), &input.snapshot.id.to_string_owner())).flatten();
+        let held_turn=held_entry.as_ref().map(|(_,turn)|*turn);
+        session.held_nudge=held_entry.map(|(held,_)|held);
+        let held_end=held_nudge_ends(input.command);
         let editing_key = input.command.command_id() == "deleteSelection" || input.command.command_id().starts_with("nudgeSelection");
         let keys_taken = editing_key && (!session.window_transient.text_edit.is_empty() || semio_s_artifact_draw_drawing_editor_tool::draft_is_open(input.operation.app_instance_id, session.window_id.as_deref(), &input.snapshot.id.to_string_owner(), active_utility));
         let mut emit = Emit::default();
         let mut transient = None;
         match input.command {
-            _ if keys_taken => {}
+            _ if keys_taken => {if held_end {session.drop_held_nudge();}}
             DrawingCommand::SetCamera(payload) => {
                 payload.camera.validate().map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
                 let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
@@ -325,9 +344,19 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
                 emit = input.command.dispatch(&doc, &cfg, &mut session)?;
                 transient = Some(canvas_window::transient::addressed(view, session.window_transient)?);
             }
-            _ => emit = input.command.dispatch(&doc, &cfg, &mut session)?,
+            _ => match input.command.dispatch(&doc, &cfg, &mut session) {
+                Ok(result)=>emit=result,
+                Err(fault)=>{
+                    if held_end {if let Some(turn)=held_turn {semio_s_artifact_draw_drawing_editor_tool::clear_held_nudge_if_turn(input.operation.app_instance_id,session.window_id.as_deref(),&input.snapshot.id.to_string_owner(),turn);}}
+                    return Err(fault);
+                }
+            },
         }
-        if held_press { semio_s_artifact_draw_drawing_editor_tool::keep_held_nudge(input.operation.app_instance_id, session.window_id.as_deref(), &input.snapshot.id.to_string_owner(), session.held_nudge.take()); }
+        if held_press {
+            if held_end && session.held_nudge.is_none() {
+                if let Some(turn)=held_turn {semio_s_artifact_draw_drawing_editor_tool::clear_held_nudge_if_turn(input.operation.app_instance_id,session.window_id.as_deref(),&input.snapshot.id.to_string_owner(),turn);}
+            } else {semio_s_artifact_draw_drawing_editor_tool::keep_held_nudge(input.operation.app_instance_id,session.window_id.as_deref(),&input.snapshot.id.to_string_owner(),session.held_nudge.take());}
+        }
         semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &emit.artifact_mutations)?;
         cx.consume_fuel(session.identity_checkpoints.min(cx.fuel_remaining()));
         session.identity_cancel=None;

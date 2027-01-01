@@ -2,6 +2,7 @@
 //! flattening (ten times finer), its own transforms, segment tests, containment and rule tests.
 //! Pair tests use a conservative sweep of independently computed bounds.
 
+use crate::compiled::Model;
 use crate::layout::PlanarPlacement;
 use crate::problem::{Contour, PlanarPart, PlanarProblem, Point, Rotation};
 use semio_s_plugin_nest_foundation::violation_order::AuditOrdering;
@@ -18,9 +19,7 @@ type Ring = Vec<Point>;
 type Bounds = AuditBounds;
 type Region = AuditRegion;
 
-use semio_s_plugin_nest_geometry::audit::{AuditBorderTraversal, ConflictTraversal};
-#[cfg(test)]
-use semio_s_plugin_nest_geometry::audit::{crosses, distance_to_segment, EPSILON};
+use semio_s_plugin_nest_geometry::audit::{AuditBorderTraversal, AuditRegionPreparation, ConflictTraversal};
 pub use semio_s_plugin_nest_geometry::audit::{AuditBounds, AuditConflictCursor, AuditConflictResult, AuditGuillotineCursor, AuditGuillotineRetirement, AuditRegion, AuditSweepCursor, AuditSweepRetirement};
 
 #[cfg(test)]
@@ -59,9 +58,28 @@ struct Seat {
     region: Region,
 }
 
+enum ProblemSource {
+    Owned(PlanarProblem),
+    Shared(Arc<Model>),
+    Released,
+}
+
+impl std::ops::Deref for ProblemSource {
+    type Target = PlanarProblem;
+    fn deref(&self) -> &PlanarProblem {
+        match self { Self::Owned(problem) => problem, Self::Shared(model) => &model.problem, Self::Released => panic!("retired auditor source") }
+    }
+}
+
+impl ProblemSource {
+    fn release_shared(&mut self) -> bool {
+        if matches!(self, Self::Shared(_)) { *self = Self::Released; true } else { false }
+    }
+}
+
 /// 🕵️ The check of one problem; [`Auditor::audit`] re-examines only what changed since its last call.
 pub struct Auditor {
-    problem: PlanarProblem,
+    problem: ProblemSource,
     shapes: Vec<Shape>,
     sheets: Vec<Sheet>,
     seats: BTreeMap<InstanceId, Seat>,
@@ -149,6 +167,45 @@ impl IndividualAudit {
         }
         (spent, matches!(self.stage, IndividualStage::Done))
     }
+}
+
+pub(crate) struct PlacementAdmission {
+    region: Option<Region>, preparation: Option<AuditRegionPreparation>, individual: IndividualAudit, checked: Option<InstanceId>, conflict: Option<ConflictTraversal>,
+}
+
+impl PlacementAdmission {
+    pub(crate) fn advance(&mut self, auditor: &mut Auditor) -> Option<bool> {
+        use std::ops::Bound::{Excluded, Unbounded};
+        if let Some(preparation) = &mut self.preparation {
+            if preparation.advance(1).1 { self.region = self.preparation.take().unwrap().into_region().ok(); }
+            return None;
+        }
+        let region = self.region.as_mut().unwrap();
+        let placement = self.individual.placement;
+        if !placement.hold.fixed() {
+            if !self.individual.findings.is_empty() { return (!region.retire_one()).then_some(false); }
+            if !matches!(self.individual.stage, IndividualStage::Done) {
+                self.individual.advance(auditor, region, 1);
+                return None;
+            }
+            if let Some((&id, seat)) = auditor.seats.range((self.checked.map_or(Unbounded, Excluded), Unbounded)).next() {
+                if seat.placement.stock == placement.stock {
+                    let traversal = self.conflict.get_or_insert_with(|| ConflictTraversal::new(auditor.gap(placement.instance.part as usize, id.part as usize)));
+                    match traversal.advance(region, &seat.region, 1).1 {
+                        AuditConflictResult::Pending => return None,
+                        AuditConflictResult::Conflict(kind) => { self.individual.findings.push(kind); return None; }
+                        AuditConflictResult::Clear => self.conflict = None,
+                    }
+                }
+                self.checked = Some(id);
+                return None;
+            }
+        }
+        auditor.seats.insert(placement.instance, Seat { placement, region: self.region.take().unwrap() });
+        Some(true)
+    }
+
+    pub(crate) fn retire_one(&mut self) -> bool { self.preparation.as_mut().is_some_and(AuditRegionPreparation::retire_one) || self.region.as_mut().is_some_and(Region::retire_one) }
 }
 
 /// 🌱️ Retained preparation of individual placements for a full layout check.
@@ -391,13 +448,14 @@ impl Auditor {
         preparation.into_auditor().ok().unwrap()
     }
 
-    fn place(&self, placement: &PlanarPlacement) -> Region {
+    fn placed_rings(&self, placement: &PlanarPlacement) -> Vec<Ring> {
         let pose = placement.pose;
         let (sine, cosine) = trig::sin_cos(pose.angle);
         let flip = if pose.mirrored { -1.0 } else { 1.0 };
-        let rings = self.shapes[placement.instance.part as usize].rings.iter().map(|ring| ring.iter().map(|p| [flip * p[0] * cosine - p[1] * sine + pose.x, flip * p[0] * sine + p[1] * cosine + pose.y]).collect()).collect();
-        Region::new(rings)
+        self.shapes[placement.instance.part as usize].rings.iter().map(|ring| ring.iter().map(|p| [flip * p[0] * cosine - p[1] * sine + pose.x, flip * p[0] * sine + p[1] * cosine + pose.y]).collect()).collect()
     }
+
+    fn place(&self, placement: &PlanarPlacement) -> Region { Region::new(self.placed_rings(placement)) }
 
     fn known(&self, placement: &PlanarPlacement) -> Option<ViolationKind> {
         let InstanceId { part, copy } = placement.instance;
@@ -465,14 +523,8 @@ impl Auditor {
         Violation { kind, instances: vec![placement.instance], stock: Some(placement.stock) }
     }
 
-    fn pair(&self, a: &PlanarPlacement, region: &Region, b: &Seat) -> Option<Violation> {
-        if a.stock != b.placement.stock {
-            return None;
-        }
-        let kind = region.conflicts(&b.region, self.gap(a.instance.part as usize, b.placement.instance.part as usize))?;
-        let mut instances = vec![a.instance, b.placement.instance];
-        instances.sort_unstable();
-        Some(Violation { kind, instances, stock: Some(a.stock) })
+    fn conflicts_with_seat(&self, a: &PlanarPlacement, region: &Region, b: &Seat) -> bool {
+        a.stock == b.placement.stock && region.conflicts(&b.region, self.gap(a.instance.part as usize, b.placement.instance.part as usize)).is_some()
     }
 
     /// ✅️ Every rule the whole layout breaks; empty means it may be cut.
@@ -490,37 +542,27 @@ impl Auditor {
         let mut rejected = BTreeSet::new();
         let fresh: Vec<&PlanarPlacement> = layout.iter().filter(|p| !self.seats.contains_key(&p.instance)).collect();
         for placement in fresh.iter().filter(|p| p.hold.fixed()).chain(fresh.iter().filter(|p| !p.hold.fixed())) {
-            if self.known(placement).is_some() {
-                rejected.insert(placement.instance);
-                continue;
-            }
-            let region = self.place(placement);
-            let broken = !self.alone(placement, &region).is_empty() || self.seats.values().any(|seat| self.pair(placement, &region, seat).is_some());
-            if broken && !placement.hold.fixed() {
-                rejected.insert(placement.instance);
-            } else {
-                self.seats.insert(placement.instance, Seat { placement: **placement, region });
-            }
+            if !self.admit(placement) { rejected.insert(placement.instance); }
         }
         rejected
     }
-}
 
-#[cfg(test)]
-fn cuttable(boxes: &[Bounds]) -> bool {
-    if boxes.len() < 2 {
-        return true;
+    pub(crate) fn admitted(&self, instance: InstanceId) -> bool { self.seats.contains_key(&instance) }
+
+    pub(crate) fn prepare_admission(&self, placement: PlanarPlacement) -> Option<PlacementAdmission> {
+        if self.known(&placement).is_some() { return None; }
+        let rings = self.placed_rings(&placement);
+        let bounds = AuditBounds::of(&rings);
+        Some(PlacementAdmission { region: None, preparation: Some(AuditRegionPreparation::new(rings, bounds)), individual: IndividualAudit::new(placement), checked: None, conflict: None })
     }
-    for axis in 0..2 {
-        for cut in boxes.iter().map(|b| b.high[axis]) {
-            let before: Vec<Bounds> = boxes.iter().filter(|b| b.high[axis] <= cut + 1e-6).copied().collect();
-            let after: Vec<Bounds> = boxes.iter().filter(|b| b.low[axis] >= cut - 1e-6).copied().collect();
-            if !before.is_empty() && !after.is_empty() && before.len() + after.len() == boxes.len() {
-                return cuttable(&before) && cuttable(&after);
-            }
-        }
+
+    pub(crate) fn admit(&mut self, placement: &PlanarPlacement) -> bool {
+        if self.known(placement).is_some() { return false; }
+        let region = self.place(placement);
+        if !placement.hold.fixed() && (!self.alone(placement, &region).is_empty() || self.seats.values().any(|seat| self.conflicts_with_seat(placement, &region, seat))) { return false; }
+        self.seats.insert(placement.instance, Seat { placement: *placement, region });
+        true
     }
-    false
 }
 
 /// ✅️ Every rule the layout breaks; a problem the engine refuses has no valid layout.

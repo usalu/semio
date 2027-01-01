@@ -1,0 +1,22 @@
+[
+  {
+    "lane": "snapshot",
+    "refused": false
+  },
+  {
+    "lane": "metadata",
+    "refused": false
+  },
+  {
+    "lane": "history",
+    "refused": true
+  },
+  {
+    "lane": "member",
+    "refused": true
+  },
+  {
+    "lane": "unframed",
+    "refused": true
+  }
+]

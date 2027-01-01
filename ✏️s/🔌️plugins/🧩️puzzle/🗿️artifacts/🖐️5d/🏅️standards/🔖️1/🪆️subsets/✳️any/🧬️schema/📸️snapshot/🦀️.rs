@@ -86,6 +86,25 @@ pub struct Puzzle5dSnapshot {
 
 //#endregion 🔖️HandcraftedArtifactCodecs
 
+/// 🧊️ Resolves an explicit URL or a selected catalog representation, preserving authored order.
+pub fn resolve_representation_url<'a>(explicit: Option<&'a str>, selected: Option<&str>, representations: impl IntoIterator<Item = (&'a str, &'a str)>) -> Option<&'a str> {
+    if let Some(url) = explicit.filter(|url| !url.trim().is_empty()) { return Some(url); }
+    let mut representations = representations.into_iter();
+    match selected {
+        Some(id) => representations.find(|(candidate, _)| *candidate == id).map(|(_, url)| url).filter(|url| !url.trim().is_empty()),
+        None => representations.map(|(_, url)| url).find(|url| !url.trim().is_empty()),
+    }
+}
+
+impl Puzzle5dSnapshot {
+    /// 🧩️ Resolves the mesh for a placed part from its explicit URL and catalog identity.
+    pub fn part_mesh_url<'a>(&'a self, part: &'a Puzzle5dPart) -> Option<&'a str> {
+        let entry = part.part_kind.as_deref().and_then(|kind| self.kind_catalogs_extra.as_ref()?.parts.iter().find(|entry| entry.id == kind));
+        let representations = entry.into_iter().flat_map(|entry| entry.representations.iter().map(|representation| (representation.id.as_str(), representation.url.as_str())));
+        resolve_representation_url(part.part_3d.mesh_url.as_deref(), part.part_3d.representation_id.as_deref(), representations)
+    }
+}
+
 impl Default for Puzzle5dSnapshot {
     fn default() -> Self {
         Self { schema: PUZZLE_5D_SCHEMA.to_string(), domain: "architecture".to_string(), label: None, meta: Default::default(), kind_catalogs: None, kind_catalogs_extra: None, kind_compatibility: Vec::new(), parts: Puzzle5dParts::new(), fasteners: Vec::new(), target_volumes: Vec::new() }

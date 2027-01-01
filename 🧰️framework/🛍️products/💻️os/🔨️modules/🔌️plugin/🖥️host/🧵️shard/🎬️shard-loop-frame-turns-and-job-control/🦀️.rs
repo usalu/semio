@@ -123,7 +123,181 @@ impl ShardLoop {
     /// `execute_turn`, `⏳️runtime/🦀️.rs`'s `convert_poll_success`): nothing was dropped
     /// here, there was simply nothing produced.
     fn receive_original_mesh_frame(&mut self,actor:ActorId,input:RetainedTurnInput,sequence:u64,spent:RetainedCloneProgress,work:u64,accepted:bool)->Result<(),PluginHostError>{let budget=self.granted_budgets.get(&actor.0).ok_or_else(||PluginHostError::native_io(IssuedShardTurn::refusal("original mesh peer has no existing actor batch")))?.budget;for ring in[&mut self.pending_interactive,&mut self.pending_background]{for offset in 0..ring.len{let Some(slot)=ring.slots[ring.order[offset]].as_mut()else{continue};if slot.owner.authority.actor()!=actor.0{continue}let Some(original)=slot.owner.original_event.as_mut()else{continue};if !original.mesh_awaits_host(){continue}original.receive_mesh_progress(input,sequence,spent,work,accepted).map_err(|error|PluginHostError::native_io(error))?;if slot.owner.budget.is_some(){return Err(PluginHostError::native_io(IssuedShardTurn::refusal("original mesh peer would overwrite its actual source budget")))}slot.owner.budget=Some(budget);slot.owner.retry=lifecycle::LifecycleRetry::Ready;return Ok(())}}Err(PluginHostError::native_io(IssuedShardTurn::refusal("original mesh receive delta has no retained event checkout")))}
+    /// 📥 Reports whether the fixed native range slot owns any prepared or incomplete wire.
+    pub fn fixed_native_range_occupied(&self) -> bool { self.fixed_native_range.occupied() }
+
+    /// ⏯️ The shard can move to another drive only when the inline owner has retired.
+    pub fn fixed_native_range_resumable(&self) -> bool { !self.fixed_native_range.occupied() }
+
+    /// 🔎 Borrows a committed fixed wire only while its exact actor and original Effect remain held.
+    pub fn inspect_fixed_native_range<R>(&self, inspect: impl FnOnce(u64, RetainedTurnInput, u64, &[u8]) -> R) -> Option<R> {
+        let (actor, input, sequence, wire) = self.fixed_native_range.inspect()?;
+        let source = &wire[wire.len() - crate::ORIGINAL_RANGE_SOURCE_BYTES..];
+        if !self.original_range_checkout_matches(actor, input, sequence, source) { return None; }
+        Some(inspect(actor, input, sequence, wire))
+    }
+
+    /// ♻️ Advances one Source-bound fixed-wire close without moving the shard or fabricating a receipt.
+    pub fn drive_fixed_native_range_close(&mut self) -> Result<FixedNativeRangeCloseStep, PluginHostError> {
+        if !self.fixed_native_range.occupied() { return Ok(FixedNativeRangeCloseStep::Empty); }
+        if self.fixed_native_range.close_failed() { return Err(PluginHostError::native_io(IssuedShardTurn::refusal("fixed range close retains a refused Source receipt"))); }
+        let Some((actor, root, finish)) = self.fixed_native_range.close_route() else { return Ok(FixedNativeRangeCloseStep::Pending) };
+        let now = self.instances.get(&actor).and_then(|instance| instance.original_clock_observation(root.work.clock_binding));
+        let Some(turn) = self.granted_budgets.get_mut(&actor) else { return Err(PluginHostError::native_io(IssuedShardTurn::refusal("fixed range close has no issued actor batch"))) };
+        let policy = turn.retained_policy;
+        for ring in [&mut self.pending_interactive, &mut self.pending_background] {
+            for offset in 0..ring.len {
+                let Some(slot) = ring.slots[ring.order[offset]].as_mut() else { continue };
+                if slot.owner.authority.actor() != actor { continue; }
+                let Some(original) = slot.owner.original_event.as_mut() else { continue };
+                if original.range_awaits_host() { return Ok(FixedNativeRangeCloseStep::Pending); }
+                if slot.owner.budget.is_none() || slot.owner.retry != lifecycle::LifecycleRetry::Ready { return Err(PluginHostError::native_io(IssuedShardTurn::refusal("fixed range receipt has no resumable actor budget"))); }
+                let moved = if finish {
+                    original.finish_fixed_wire_close(turn, actor, &mut self.fixed_native_range, policy, now)
+                } else {
+                    original.begin_fixed_wire_close(turn, actor, &mut self.fixed_native_range, policy, now)
+                }.map_err(PluginHostError::native_io)?;
+                if !moved { return Ok(FixedNativeRangeCloseStep::Pending); }
+                return if finish {
+                    if self.fixed_native_range.occupied() { return Err(PluginHostError::native_io(IssuedShardTurn::refusal("fixed range close still owns its physical wire"))); }
+                    Ok(FixedNativeRangeCloseStep::Retired { actor })
+                } else { Ok(FixedNativeRangeCloseStep::Advanced) };
+            }
+        }
+        Err(PluginHostError::native_io(IssuedShardTurn::refusal("fixed range close has no retained actor checkout")))
+    }
+
+    /// 🔍️ Checks the exact pending actor, issued input, range sequence and current Effect stamp.
+    pub fn original_range_checkout_matches(&self, actor: u64, input: RetainedTurnInput, sequence: u64, bytes: &[u8]) -> bool {
+        let Some(turn) = self.granted_budgets.get(&actor) else { return false };
+        for ring in [&self.pending_interactive, &self.pending_background] {
+            for offset in 0..ring.len {
+                let Some(slot) = ring.slots[ring.order[offset]].as_ref() else { continue };
+                if slot.owner.authority.actor() != actor || slot.owner.budget.is_some() { continue; }
+                let Some(original) = slot.owner.original_event.as_ref() else { continue };
+                if original.input.issued_input() == Some(turn.original_input()) && original.range_checkout_matches(input, sequence, bytes) { return true; }
+            }
+        }
+        false
+    }
+    /// 🧪️ Applies a checked range acknowledgement to the actual retained actor checkout.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn apply_test_original_range_receipt(&mut self, actor: ActorId, input: RetainedTurnInput, sequence: u64, spent: RetainedCloneProgress, work: u64, accepted: bool) -> bool {
+        self.receive_original_range_frame(actor, input, sequence, spent, work, accepted).is_ok()
+    }
+    /// 🧪️ Applies a test receipt only to the exact parked fixed wire and current actor checkout.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn apply_test_fixed_native_range_receipt(&mut self, actor: ActorId, input: RetainedTurnInput, sequence: u64, spent: RetainedCloneProgress, work: u64, accepted: bool) -> bool {
+        let exact = self.inspect_fixed_native_range(|owner, issued, current_sequence, _| owner == actor.0 && issued == input && current_sequence == sequence).unwrap_or(false);
+        exact && self.receive_original_range_frame(actor, input, sequence, spent, work, accepted).is_ok()
+    }
+
+    fn receive_original_range_frame(&mut self,actor:ActorId,input:RetainedTurnInput,sequence:u64,spent:RetainedCloneProgress,work:u64,accepted:bool)->Result<(),PluginHostError>{let budget=self.granted_budgets.get(&actor.0).ok_or_else(||PluginHostError::native_io(IssuedShardTurn::refusal("original range peer has no existing actor batch")))?.budget;for ring in[&mut self.pending_interactive,&mut self.pending_background]{for offset in 0..ring.len{let Some(slot)=ring.slots[ring.order[offset]].as_mut()else{continue};if slot.owner.authority.actor()!=actor.0{continue}let Some(original)=slot.owner.original_event.as_mut()else{continue};if !original.range_awaits_host(){continue}if slot.owner.budget.is_some(){return Err(PluginHostError::native_io(IssuedShardTurn::refusal("original range peer would overwrite its actual source budget")))}original.receive_range_progress(input,sequence,spent,work,accepted).map_err(|error|PluginHostError::native_io(error))?;slot.owner.budget=Some(budget);slot.owner.retry=lifecycle::LifecycleRetry::Ready;return Ok(())}}Err(PluginHostError::native_io(IssuedShardTurn::refusal("original range receive delta has no retained event checkout")))}
     async fn send_original_mesh_step(&mut self,actor:u64,original:&mut OriginalShardEvent,policy:RetainedCloneGrant,work_fuel:u64,deadline_us:u64)->Result<bool,PluginHostError>{if !original.has_mesh_receiving(){return Ok(false)}if original.mesh_awaits_host(){return Ok(true)}for _ in 0..64{if original.mesh_is_accepted(){let before=original.input.work_units_spent();original.close_mesh_effect_step(policy).map_err(|error|PluginHostError::native_io(error))?;if !original.has_mesh_receiving(){return Ok(false)}if before==original.input.work_units_spent(){return Err(PluginHostError::native_io(IssuedShardTurn::refusal("original mesh source close preserves its denied physical frontier")))}continue}let binding=original.input.issued_input().ok_or_else(||PluginHostError::native_io(IssuedShardTurn::refusal("original mesh source lost its actual input")))?.work.clock_binding;let now=self.instances.get(&actor).and_then(|instance|instance.original_clock_observation(binding));if let Some(packet)=original.prepare_mesh_packet_step(actor,policy,work_fuel,deadline_us,now).map_err(|error|PluginHostError::native_io(error))?{self.send_outcome(&packet).await?;return Ok(true)}}Err(PluginHostError::native_io(IssuedShardTurn::refusal("original mesh source remains under its finite short policy or expired clock")))}
+
+    /// 🧪️ Explicitly enables the original range transport only for the shard testkit.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn enable_test_original_range(&mut self) { self.test_range_route = true; self.test_fixed_range_route = false; }
+
+    /// 📌 Selects the direct resident fixed-wire producer only for an explicit testkit run.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn enable_test_original_fixed_range(&mut self) { self.test_range_route = true; self.test_fixed_range_route = true; }
+
+    #[cfg(any(test, feature = "testkit"))]
+    fn send_test_fixed_range_step(&mut self, actor: u64, original: &mut OriginalShardEvent, policy: RetainedCloneGrant, work_fuel: u64, deadline_us: u64) -> Result<bool, PluginHostError> {
+        if self.fixed_native_range.occupied() {
+            return Ok(original.has_range_capture() || original.next_range_index().map_err(PluginHostError::native_io)?.is_some());
+        }
+        for _ in 0..64 {
+            if let Some((input, sequence)) = original.fixed_range_preparation() {
+                let turn = self.granted_budgets.get_mut(&actor).ok_or_else(|| PluginHostError::native_io(IssuedShardTurn::refusal("originating fixed range batch is absent")))?;
+                let output = self.fixed_native_range.output_mut().ok_or_else(|| PluginHostError::native_io(IssuedShardTurn::refusal("fixed range slot is occupied")))?;
+                let mut recipient = crate::original_event::range_source::OriginRangeRecipient::begin(turn, original, input, sequence).map_err(PluginHostError::native_io)?;
+                let ready = recipient.prepare_wire_direct(actor, output).map_err(PluginHostError::native_io)?;
+                drop(recipient);
+                if !ready { original.refuse_unpublished_fixed_range().map_err(PluginHostError::native_io)?; return Ok(false); }
+                let wire = self.fixed_native_range.owner_mut().ok_or_else(|| PluginHostError::native_io(IssuedShardTurn::refusal("fixed range owner is absent")))?;
+                original.record_origin_wire_direct(actor, wire).map_err(PluginHostError::native_io)?;
+                return Ok(true);
+            }
+            if original.range_awaits_host() { return Ok(true); }
+            if original.range_is_accepted() {
+                let before = original.input.work_units_spent();
+                original.close_accepted_range_step(policy).map_err(PluginHostError::native_io)?;
+                if original.range_is_accepted() && before == original.input.work_units_spent() { return Ok(true); }
+                continue;
+            }
+            let Some(index) = original.next_range_index().map_err(PluginHostError::native_io)? else { return Ok(false) };
+            let binding = original.input.issued_input().ok_or_else(|| PluginHostError::native_io(IssuedShardTurn::refusal("original range source lost its issued input")))?.work.clock_binding;
+            let now = self.instances.get(&actor).and_then(|instance| instance.original_clock_observation(binding));
+            if now.is_none_or(|observed| observed >= deadline_us) { original.refuse_unpublished_fixed_range().map_err(PluginHostError::native_io)?; return Ok(false); }
+            if !original.has_range_capture() && !original.begin_range_capture(index, policy, work_fuel, deadline_us, now).map_err(PluginHostError::native_io)? { original.refuse_unpublished_fixed_range().map_err(PluginHostError::native_io)?; return Ok(false); }
+            if !original.capture_range_step(deadline_us, now).map_err(PluginHostError::native_io)? { continue; }
+            if !original.mark_fixed_range_sent(now).map_err(PluginHostError::native_io)? { original.refuse_unpublished_fixed_range().map_err(PluginHostError::native_io)?; return Ok(false); }
+        }
+        original.refuse_unpublished_fixed_range().map_err(PluginHostError::native_io)?;
+        Ok(false)
+    }
+
+    #[cfg(any(test, feature = "testkit"))]
+    async fn send_test_original_range_step(&mut self, actor: u64, original: &mut OriginalShardEvent, policy: RetainedCloneGrant, work_fuel: u64, deadline_us: u64) -> Result<bool, PluginHostError> {
+        if !self.test_range_route { return Ok(false); }
+        if self.test_fixed_range_route { return self.send_test_fixed_range_step(actor, original, policy, work_fuel, deadline_us); }
+        if original.range_awaits_host() { return Ok(true); }
+        for _ in 0..64 {
+            if original.range_is_accepted() {
+                let before = original.input.work_units_spent();
+                original.close_accepted_range_step(policy).map_err(PluginHostError::native_io)?;
+                if original.range_is_accepted() && before == original.input.work_units_spent() { return Err(PluginHostError::native_io(IssuedShardTurn::refusal("original range retirement preserves its unfunded frontier"))); }
+                continue;
+            }
+            let Some(index) = original.next_range_index().map_err(PluginHostError::native_io)? else { return Ok(false) };
+            let binding = original.input.issued_input().ok_or_else(|| PluginHostError::native_io(IssuedShardTurn::refusal("original range source lost its issued input")))?.work.clock_binding;
+            let now = self.instances.get(&actor).and_then(|instance| instance.original_clock_observation(binding).or_else(|| matches!(&instance.state, semio_plugin_host_guest_runtime::GuestInstanceState::Mock(_)).then_some(0)));
+            if !original.has_range_capture() {
+                if !original.begin_range_capture(index, policy, work_fuel, deadline_us, now).map_err(PluginHostError::native_io)? { return Err(PluginHostError::native_io(IssuedShardTurn::refusal("original range capture is not funded"))); }
+            }
+            if original.capture_range_step(deadline_us, now).map_err(PluginHostError::native_io)? {
+                let mut packet = original.take_range_packet(actor).map_err(PluginHostError::native_io)?.ok_or_else(|| PluginHostError::native_io(IssuedShardTurn::refusal("original range packet is not funded")))?;
+                let (input, sequence) = match &packet { ShardOutcome::OriginalRange { input, receiving_sequence, .. } => (*input, *receiving_sequence), _ => unreachable!("range packet") };
+                let mut copy = None;
+                let mut receipt = None;
+                let copied = (|| -> Result<(), semio_framework_value::ValueError> {
+                    let turn = self.granted_budgets.get_mut(&actor).ok_or_else(|| IssuedShardTurn::refusal("originating range batch is absent"))?;
+                    let mut recipient = crate::original_event::range_source::OriginRangeRecipient::begin(turn, original, input, sequence)?;
+                    if !recipient.full_copy_is_funded()? || !recipient.begin_copy(&mut copy)? { return Err(IssuedShardTurn::refusal("originating range local recipient is not funded")); }
+                    let mut complete = false;
+                    for _ in 0..3 { if recipient.copy_step(copy.as_mut().expect("born local copy"))? { complete = true; break; } }
+                    if !complete || !recipient.close_copy(&mut copy, &mut receipt)? { return Err(IssuedShardTurn::refusal("originating range local copy remains incomplete")); }
+                    Ok(())
+                })();
+                if let Err(error) = copied {
+                    original.range_copy = copy;
+                    original.range_copy_receipt = receipt;
+                    *original.range_packet = Some(packet);
+                    return Err(PluginHostError::native_io(error));
+                }
+                if let Err(error) = original.record_origin_copy(receipt.as_ref().expect("completed local copy receipt"), &mut packet) {
+                    original.range_copy_receipt = receipt;
+                    *original.range_packet = Some(packet);
+                    return Err(PluginHostError::native_io(error));
+                }
+                let mut wire = Vec::new();
+                if let Err(error) = packet.pack_encode(&mut wire).await {
+                    *original.range_wire = Some(wire);
+                    *original.range_packet = Some(packet);
+                    return Err(PluginHostError::Plugin(error.to_string()));
+                }
+                if let Err(wire) = self.transport.try_send_owned_frame(wire) {
+                    *original.range_wire = Some(wire);
+                    *original.range_packet = Some(packet);
+                    return Err(PluginHostError::native_io(IssuedShardTurn::refusal("original range owned wire was not accepted")));
+                }
+                return Ok(true);
+            }
+        }
+        Err(PluginHostError::native_io(IssuedShardTurn::refusal("original range capture exhausted its bounded turn")))
+    }
 
     fn receive_original_event_input(&mut self,actor:u64)->Result<(),PluginHostError>{
         let supplied=self.granted_budgets.get(&actor).ok_or_else(||PluginHostError::native_io(IssuedShardTurn::refusal("original continuation has no Kernel supplier")))?;let input=*supplied.original_input();let budget=supplied.budget;
@@ -131,7 +305,7 @@ impl ShardLoop {
         Err(PluginHostError::native_io(IssuedShardTurn::refusal("Kernel continuation has no retained original Event")))
     }
 
-    fn receive_original_event(&mut self,actor:u64,receipt:semio_framework_actor::RetainedTurnReceipt)->Result<(),PluginHostError>{let batch=self.granted_budgets.get_mut(&actor).ok_or_else(||PluginHostError::native_io(IssuedShardTurn::refusal("original Event batch is absent")))?;let issued=batch.issue_envelope(0).map_err(|error|PluginHostError::native_io(error))?;receipt.validate_for(issued).map_err(|error|PluginHostError::native_io(error))?;let returned=batch.settle_envelope(0,receipt).map_err(|error|PluginHostError::native_io(error))?;if returned!=Some(receipt){return Err(PluginHostError::native_io(IssuedShardTurn::refusal("one original Event requires one complete batch return")))}Ok(())}
+    fn receive_original_event(&mut self,actor:u64,receipt:semio_framework_actor::RetainedTurnReceipt)->Result<(),PluginHostError>{let batch=self.granted_budgets.get_mut(&actor).ok_or_else(||PluginHostError::native_io(IssuedShardTurn::refusal("original Event batch is absent")))?;batch.settle_original_event(receipt).map_err(PluginHostError::native_io)}
 
     async fn send_refused_original_call(&mut self,actor:u64,original:&mut OriginalShardEvent,error:semio_framework_value::ValueError,fallback:Option<OriginalActorGuestReturn>,call:Option<semio_plugin_guest_contract::original_actor_context::OriginalActorFixedCall>)->Result<bool,PluginHostError>{let returned=original.input.refused_receipt().copied().or(fallback);original.retain_receiving_refusal(error);if let Some(call)=call{original.retain_fixed_call(call);}let returned=returned.ok_or_else(||PluginHostError::native_io(IssuedShardTurn::refusal("original receiving refusal holds no actual raw return")))?;self.send_outcome(&ShardOutcome::OriginalCall{actor,returned,continuation:false,call}).await?;Err(PluginHostError::native_io(IssuedShardTurn::refusal("original raw call forwarded before its held local receiving refusal")))}
 
@@ -151,6 +325,8 @@ impl ShardLoop {
             return Ok(true)
         }
         if original.is_retiring()&&self.send_original_mesh_step(actor_id,original,turn_budget.retained_policy,turn_budget.work_fuel,turn_budget.deadline_us).await?{return Ok(true)}
+        #[cfg(any(test, feature = "testkit"))]
+        if original.is_retiring() && self.send_test_original_range_step(actor_id, original, turn_budget.retained_policy, turn_budget.work_fuel, turn_budget.deadline_us).await? { return Ok(true); }
         let turn_outcome=if original.is_retiring(){
             let checked=original.input.checkout_guest(turn_budget.retained_policy).map_err(|error|PluginHostError::native_io(error))?.ok_or_else(||PluginHostError::native_io(IssuedShardTurn::refusal("original Event retirement has no funded checkout")))?;
             let policy=original.input.guest_policy(checked).map_err(|error|PluginHostError::native_io(error))?;let(step,source_work)=if checked.work.fuel==0{(Ok(Default::default()),0)}else{original.source_close_turn(checked.work.fuel,policy)};
@@ -166,7 +342,10 @@ impl ShardLoop {
             let instance=self.instances.get_mut(&actor_id).ok_or_else(||PluginHostError::native_io(IssuedShardTurn::refusal("original Event guest instance is absent")))?;
             let call=self.identities.get_mut(&allocation).expect("registered actor owns original identity").execute_turn(&self.runtime,instance,events,Budget{retained:checked,retained_policy:guest_policy,..turn_budget}).await;
             match call{
-                Ok(result)=>{if let Err(error)=original.retain_dispatched_result(result){let raw=original.pending_raw_return();return self.send_refused_original_call(actor_id,original,error,raw,None).await}if self.send_original_mesh_step(actor_id,original,turn_budget.retained_policy,turn_budget.work_fuel,turn_budget.deadline_us).await?{return Ok(true)}let receipt=match original.input.return_actor_turn(){Ok(receipt)=>receipt,Err(error)=>{let raw=original.pending_raw_return();return self.send_refused_original_call(actor_id,original,error,raw,None).await}};if let Err(error)=self.receive_original_event(actor_id,receipt){return match error{PluginHostError::NativeIo(error)=>{let raw=original.pending_raw_return();self.send_refused_original_call(actor_id,original,*error,raw,None).await},error=>Err(error)}}
+                Ok(result)=>{if let Err(error)=original.retain_dispatched_result(result){let raw=original.pending_raw_return();return self.send_refused_original_call(actor_id,original,error,raw,None).await}if self.send_original_mesh_step(actor_id,original,turn_budget.retained_policy,turn_budget.work_fuel,turn_budget.deadline_us).await?{return Ok(true)}
+                    #[cfg(any(test, feature = "testkit"))]
+                    if self.send_test_original_range_step(actor_id, original, turn_budget.retained_policy, turn_budget.work_fuel, turn_budget.deadline_us).await? { return Ok(true); }
+                    let receipt=match original.input.return_actor_turn(){Ok(receipt)=>receipt,Err(error)=>{let raw=original.pending_raw_return();return self.send_refused_original_call(actor_id,original,error,raw,None).await}};if let Err(error)=self.receive_original_event(actor_id,receipt){return match error{PluginHostError::NativeIo(error)=>{let raw=original.pending_raw_return();self.send_refused_original_call(actor_id,original,*error,raw,None).await},error=>Err(error)}}
                     match original.take_received_more_work(receipt){Some(result)=>Ok(result),None=>{self.send_outcome(&ShardOutcome::OriginalCall{actor:actor_id,returned:OriginalActorGuestReturn{input:receipt.input,spent:receipt.spent,work_units_spent:receipt.work_units_spent,claimed_remaining:Some(receipt.remaining),claimed_remaining_fuel:Some(receipt.remaining_fuel)},continuation:true,call:None}).await?;return Ok(true)}}},
                 Err(TurnFault::ActorCall(call))=>{let raw=OriginalActorGuestReturn{input:call.input,spent:call.spent,work_units_spent:call.work_units_spent,claimed_remaining:None,claimed_remaining_fuel:None};let receipt=match original.receive_failed_call(call){Ok(receipt)=>receipt,Err(error)=>return self.send_refused_original_call(actor_id,original,error,Some(raw),Some(call)).await};if let Err(error)=self.receive_original_event(actor_id,receipt){return match error{PluginHostError::NativeIo(error)=>self.send_refused_original_call(actor_id,original,*error,Some(raw),Some(call)).await,error=>Err(error)}}self.send_outcome(&ShardOutcome::OriginalCall{actor:actor_id,returned:raw,continuation:false,call:Some(call)}).await?;return Ok(true)},
                 Err(fault)=>{let message=format!("ShardLoop::pump: actor {actor_id} guest trapped; instance retired: {}",turn_fault_message(&fault));let event=original.abandon_trapped();self.unregister(ActorId(actor_id)).await;if let Some(event)=event{self.terminal_authorities.try_push(DeferredAuthority::Event{actor:actor_id,event:Some(event)},0).map_err(|rejected|PluginHostError::Plugin(format!("ShardLoop: trapped actor {actor_id} Event lost its terminal credit at {:?}",rejected.limit)))?;}self.send_outcome(&ShardOutcome::Fault{actor:actor_id,message}).await?;return Ok(false)},
@@ -284,7 +463,7 @@ impl ShardLoop {
             }
         };
         let target = match &frame {
-            ShardFrame::Grant { actor, .. } | ShardFrame::MeshReceived{actor,..} | ShardFrame::Unregister { actor } => Some(*actor),
+            ShardFrame::Grant { actor, .. } | ShardFrame::MeshReceived{actor,..} | ShardFrame::RangeReceived{actor,..} | ShardFrame::Unregister { actor } => Some(*actor),
             ShardFrame::Envelope(envelope) => Some(envelope.to),
             ShardFrame::Register { .. } => None,
         };
@@ -321,6 +500,7 @@ impl ShardLoop {
                 }
             }
             ShardFrame::MeshReceived{actor,input,receiving_sequence,spent,work_units_spent,accepted}=>{if let Err(error)=self.receive_original_mesh_frame(actor,input,receiving_sequence,spent,work_units_spent,accepted){return Err(self.retain_terminal_frame(bytes,error))}},
+            ShardFrame::RangeReceived{actor,input,receiving_sequence,spent,work_units_spent,accepted}=>{if let Err(error)=self.receive_original_range_frame(actor,input,receiving_sequence,spent,work_units_spent,accepted){return Err(self.retain_terminal_frame(bytes,error))}},
             ShardFrame::Envelope(envelope) => {
                 if let Err(error) = self.dispatch_envelope(envelope, bytes.len()).await {
                     return Err(self.retain_terminal_frame(bytes, error));
@@ -343,6 +523,7 @@ impl ShardLoop {
             ShardFrame::Grant { envelopes, .. } => envelopes,
             ShardFrame::Envelope(envelope) => std::slice::from_ref(envelope),
             ShardFrame::MeshReceived{..}=>return Ok(()),
+            ShardFrame::RangeReceived{..}=>return Ok(()),
             ShardFrame::Register { .. } | ShardFrame::Unregister { .. } => return self.pending_background.can_admit(1, raw_bytes),
         };
         let mut interactive_items = 0usize;
@@ -367,7 +548,7 @@ impl ShardLoop {
         let envelopes: &[Envelope] = match frame {
             ShardFrame::Grant { envelopes, .. } => envelopes,
             ShardFrame::Envelope(envelope) => std::slice::from_ref(envelope),
-            ShardFrame::Register { .. } | ShardFrame::Unregister { .. } | ShardFrame::MeshReceived{..} => return Ok(()),
+            ShardFrame::Register { .. } | ShardFrame::Unregister { .. } | ShardFrame::MeshReceived{..} | ShardFrame::RangeReceived{..} => return Ok(()),
         };
         for envelope in envelopes {
             match &envelope.payload {

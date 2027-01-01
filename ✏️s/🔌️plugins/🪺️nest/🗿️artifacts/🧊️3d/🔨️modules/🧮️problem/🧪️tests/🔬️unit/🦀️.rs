@@ -22,6 +22,17 @@ fn compiled() -> Nest3dProblem {
 }
 
 #[test]
+fn staged_problem_conversion_matches_the_fixture_one_kind_at_a_time() {
+    let document = std::sync::Arc::new(decode::<Nest3dSnapshot>(&fixture()["document"]));
+    let expected = Nest3dProblem::new(&document).unwrap();
+    let mut work = Nest3dProblemPreparation::new(document);
+    let mut turns = 0;
+    while !work.advance(None).unwrap() { turns += 1; assert!(turns < 100); }
+    assert!(turns > 0);
+    assert_eq!(work.finish().unwrap(), expected);
+}
+
+#[test]
 fn parts_and_containers_are_numbered_by_id() {
     let compiled = compiled();
     let expected = fixture()["expected"].clone();
@@ -85,6 +96,9 @@ fn attached_mesh_children_compile_for_parts_and_containers() {
     document.containers[0].shape = decode(&serde_json::json!({ "kind": "meshChild", "scale": [1.0, 1.0, 1.0], "child": { "childId": "mesh", "target": { "artifactId": "mesh", "dialect": { "artifactKind": "s.stdio.semio", "standard": "v1", "subset": "mesh" } } } }));
     if let ContainerShape3d::MeshChild { child, .. } = &mut document.containers[0].shape { child.set_local_owner(owner); }
     let compiled = Nest3dProblem::new(&document).unwrap();
+    let mut staged = Nest3dProblemPreparation::new(std::sync::Arc::new(document));
+    while !staged.advance(None).unwrap() {}
+    assert_eq!(staged.finish().unwrap(), compiled);
     assert!(compiled.problem().parts.iter().any(|part| matches!(&part.shape, SpatialShape::Mesh { vertices, triangles } if vertices[0] == [1.0, 2.0, 3.0] && triangles.len() == 4)));
     assert!(compiled.problem().containers.iter().any(|container| matches!(&container.shape, ContainerShape::Mesh { vertices, triangles } if vertices[0] == [1.0, 2.0, 3.0] && triangles.len() == 4)));
 }

@@ -1,0 +1,7 @@
+[
+  {"name": "bounded range", "offset": 0, "length": 65536, "duplicate": false, "expected": true},
+  {"name": "empty range", "offset": 0, "length": 0, "duplicate": false, "expected": false},
+  {"name": "oversized range", "offset": 0, "length": 65537, "duplicate": false, "expected": false},
+  {"name": "overflow", "offset": "18446744073709551615", "length": 1, "duplicate": false, "expected": false},
+  {"name": "duplicate request", "offset": 0, "length": 1, "duplicate": true, "expected": false}
+]

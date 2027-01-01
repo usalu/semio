@@ -18,6 +18,14 @@ pub struct UiMenuRef {
     pub args: Option<DslValue>,
 }
 
+/// 🗑️ A selection action that a focused surface may invoke through its keyboard bindings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value::RetireOwned)]
+#[serde(rename_all = "camelCase")]
+#[value(rename_all = "camelCase")]
+pub enum ContextMenuItemIntent {
+    Delete,
+}
+
 /// 📕️ One row of a resolved context menu — serde camelCase twin of TS `ContextMenuItemSpec`
 /// (`framework/core/js/index.ts`). Plugins build these with `MenuBuilder`; the host maps them
 /// through `ContextMenuController` (React) / `render_context_menu` (wgpu) unchanged.
@@ -74,9 +82,19 @@ pub struct ContextMenuItemSpec {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[value(skip_serializing_if = "Option::is_none")]
     pub children: Option<Vec<ContextMenuItemSpec>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub intent: Option<ContextMenuItemIntent>,
 }
 
 impl ContextMenuItemSpec {
+    /// 🧹️ Declares that Delete on the owning surface invokes this exact selection action.
+    pub fn with_delete_intent(mut self) -> Self {
+        self.intent = Some(ContextMenuItemIntent::Delete);
+        self.destructive = Some(true);
+        self
+    }
+
     /// 🧾️ This row disabled because of `reason` — still focusable, never dispatched, the reason announced as its description.
     pub fn disabled_because(mut self, reason: String) -> Self {
         self.disabled = Some(true);

@@ -50,7 +50,7 @@ impl ArtifactViewer for Nest2dViewer {
     const DOCUMENT_SCHEMA: &'static str = NEST_2D_DOCUMENT_SCHEMA;
 
     fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
-        semio_plugin::cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()
+        crate::document_store::owners_source_demands()
     }
 
     fn build_document_store_owners(
@@ -59,20 +59,15 @@ impl ArtifactViewer for Nest2dViewer {
         (store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, semio_plugin::__value::retained_clone::RetainedCloneProgress),
         store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>,
     >> {
-        Some(semio_plugin::cold_replay_document_store_owners::<Self::Snapshot, Self::Mutation>(grant).map(|(mut owners, progress)| {
-            owners.operation_wire = store::os_store::original_edit::with_original_edit_message(
-                owners.operation_wire.with_original_target(|operation| Some(operation)).with_original_receiving(),
-            );
-            (owners, progress)
-        }))
+        crate::document_store::build_owners(grant)
     }
 
     fn build_document_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ArtifactStore<Self::Snapshot, Self::Mutation>>>> {
-        Some(semio_plugin::bounded_document_store_disposer::<Self::Snapshot, Self::Mutation>())
+        crate::document_store::build_disposer()
     }
 
     fn build_config_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ConfigStore<Self::Config, Self::ConfigMutation>>>> {
-        Some(semio_plugin::bounded_config_store_disposer::<Self::Config, Self::ConfigMutation>())
+        Some(semio_plugin::no_config_store_disposer())
     }
 
     fn build_presence_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::PresenceStore<Self::Presence, Self::PresenceMutation>>>> {

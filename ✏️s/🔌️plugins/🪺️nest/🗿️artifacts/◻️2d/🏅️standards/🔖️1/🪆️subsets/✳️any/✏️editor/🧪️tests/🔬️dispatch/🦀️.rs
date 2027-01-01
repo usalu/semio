@@ -5,6 +5,8 @@
         crate::mutations::change_placement::ChangePlacement { expected: placed(&change.expected), replacement: placed(&change.replacement) }
     }
     use super::*;
+    use semio_framework_value::DslValue;
+    use semio_plugin::ArtifactEditor;
 
     #[test]
     fn minimum_grade_edits_reach_solver() {
@@ -89,7 +91,7 @@
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
         let edit = |document: &Nest2dSnapshot, value: String| dispatch(
-            &Nest2dEditorCommand::ChangePart { id: id.into(), field: "allowedStockIds".into(), value },
+            &Nest2dEditorCommand::ChangePart { id: id.into(), field: "allowedStockIds".into(), value, expected_value: None },
             &Session { document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: None },
         );
         let value = fixture["configured"].to_string();
@@ -132,7 +134,7 @@
         let transient = Nest2dTransient::default();
         let selection = vec!["stock:sheet".into()];
         let inspector = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: Some(Locale::En) };
-        let outcome = dispatch(&Nest2dEditorCommand::ChangeStock { id: "sheet".into(), field: "width".into(), value: "120".into() }, &inspector).unwrap();
+        let outcome = dispatch(&Nest2dEditorCommand::ChangeStock { id: "sheet".into(), field: "width".into(), value: "120".into(), expected_value: None }, &inspector).unwrap();
         assert!(matches!(outcome.emit.artifact_mutations.as_slice(), [Nest2dMutation::ResizeStock(_)]));
         let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: Some(Locale::En) };
         let projection = session.projection();
@@ -153,13 +155,32 @@
         assert!(released(&live, projection.fit.canvas(target), true).unwrap().emit.artifact_mutations.is_empty());
         concurrent.stock[0].outline = Nest2dStockOutline::Rectangle(Nest2dRectangle { width: 90.0, height });
         assert!(stock_resize(&concurrent, &gesture.drag_keys, &gesture.drag_linear_base, origin, target).is_none());
+
+        let axis_origin = scene::stock_handles(&projection.sheets[0]).into_iter().find(|(axis, _)| *axis == "x").unwrap().1;
+        let press = pressed(&session, &projection, projection.fit.canvas(axis_origin), false, false);
+        let [Nest2dTransientMutation::SetGesture(axis)] = press.transient.as_slice() else { panic!("expected width grab") };
+        assert_eq!(axis.drag_keys, ["stock-resize:x:sheet"]);
+        let axis_held = Nest2dTransient {
+            drag_keys: axis.drag_keys.clone(), drag_linear_base: axis.drag_linear_base.clone(),
+            drag_from: axis.drag_from.clone(), ..Default::default()
+        };
+        let peer_height = fixture["peerHeight"].as_f64().unwrap();
+        concurrent.stock[0].outline = Nest2dStockOutline::Rectangle(Nest2dRectangle { width, height: peer_height });
+        let rebound = Session { document: &concurrent, transient: &axis_held, nest_run: Some(tools::nest::RunKind::Nest), ..session };
+        let axis_target = rebound.projection().fit.canvas([target[0], axis_origin[1]]);
+        let result = released(&rebound, axis_target, false).unwrap();
+        let [mutation] = result.emit.artifact_mutations.as_slice() else { panic!("expected guarded width drag") };
+        let next = protocol::apply_mutation(&concurrent, mutation).unwrap().0;
+        let Nest2dStockOutline::Rectangle(size) = &next.stock[0].outline else { panic!("expected rectangle") };
+        assert!((size.width - target[0]).abs() < 1e-7);
+        assert_eq!(size.height, peer_height);
     }
 
     #[test]
     fn keyboard_moves_selected_curve_target() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/linear-keyboard-target.json")).unwrap();
         let points = |key| fixture[key].as_array().unwrap().iter().map(|p| [p[0].as_f64().unwrap(), p[1].as_f64().unwrap()]).collect::<Vec<_>>();
-        let plan = Nest2dLinearSnapshot { curve: points("curve"), elements: Vec::new(), gap: 0. };
+        let plan = Nest2dLinearSnapshot { priority: Default::default(), curve: points("curve"), elements: Vec::new(), gap: 0. };
         let document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(plan.clone()), ..Default::default() }, ..Default::default() };
         let config = Nest2dConfig::default(); let transient = Nest2dTransient::default(); let selection = vec!["linear:target".into()];
         let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
@@ -182,7 +203,7 @@
         let elements = fixture["elements"].as_array().unwrap().iter().enumerate().map(|(copy, size)| Nest2dLinearElement {
             part_id: "beam".into(), copy: copy as u32, start: [0.0, 0.0], end: [size.as_f64().unwrap(), 0.0], pinned_distance: None,
         }).collect();
-        let document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(Nest2dLinearSnapshot { curve: curve.clone(), elements, gap: 0.0 }), ..Default::default() }, ..Default::default() };
+        let document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(Nest2dLinearSnapshot { priority: Default::default(), curve: curve.clone(), elements, gap: 0.0 }), ..Default::default() }, ..Default::default() };
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
         let selection = vec!["linear:target".into()];
@@ -234,7 +255,7 @@
         let elements = [Some(pin), None].into_iter().enumerate().map(|(copy, pinned_distance)| Nest2dLinearElement {
             part_id: "beam".into(), copy: copy as u32, start: [0., 0.], end: [10., 0.], pinned_distance,
         }).collect();
-        let plan = Nest2dLinearSnapshot { curve, elements, gap };
+        let plan = Nest2dLinearSnapshot { priority: Default::default(), curve, elements, gap };
         let document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(plan), ..Default::default() }, ..Default::default() };
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
@@ -275,13 +296,27 @@
     }
 
     #[test]
+    fn repeated_sheet_fill_is_refused_without_an_edit_or_new_run() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/sheet-fill-repeat.json")).unwrap();
+        let document = Nest2dSnapshot::default();
+        let config = Nest2dConfig::default();
+        let transient = Nest2dTransient::default();
+        for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+            let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::SheetFill), window_id: Some("window"), locale: Some(locale) };
+            let fault = match dispatch(&Nest2dEditorCommand::FillRemaining, &session) { Err(fault) => fault, Ok(_) => panic!("an already running fill must be reported") };
+            assert_eq!(fault.code.as_str(), fixture["code"].as_str().unwrap());
+            assert_eq!(fault.message, fixture[key].as_str().unwrap());
+        }
+    }
+
+    #[test]
     fn curve_mode_routes_fill_and_duplicate_to_the_linear_plan() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/linear-placement-actions.json")).unwrap();
         let decode = |key: &str| fixture[key].to_string();
         let policy = semio_framework_pack_json::JsonMemberPolicy::Reject;
         let curve = semio_framework_pack_json::from_json_str(&decode("curve"), policy).unwrap();
         let elements = semio_framework_pack_json::from_json_str(&decode("elements"), policy).unwrap();
-        let plan = Nest2dLinearSnapshot { curve, elements, gap: 0.0 };
+        let plan = Nest2dLinearSnapshot { priority: Default::default(), curve, elements, gap: 0.0 };
         let document = Nest2dSnapshot { rules: Nest2dRules { linear: Some(plan.clone()), ..Default::default() }, ..Default::default() };
         let config = Nest2dConfig::default();
         let transient = Nest2dTransient::default();
@@ -324,6 +359,23 @@
     }
 
     #[test]
+    fn curve_quantity_dispatch_emits_compact_guarded_mutation() {
+        let mut rules = changed_rules(Nest2dRules::default(), "linearEnabled", "true").unwrap();
+        rules = changed_rules(rules, "linearNewGroup", "beam").unwrap();
+        rules = changed_rules(rules, "linearGroupQuantity:beam", "3").unwrap();
+        let document = Nest2dSnapshot { rules, ..Default::default() };
+        let config = Nest2dConfig::default(); let transient = Nest2dTransient::default();
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: None };
+        let command = |value: &str, expected: &str| Nest2dEditorCommand::ChangeRules { field: "linearGroupQuantity:beam".into(), value: value.into(), expected_value: Some(expected.into()) };
+        let outcome = dispatch(&command("4", "3"), &session).unwrap();
+        let [Nest2dMutation::SetLinearGroupQuantity(edit)] = outcome.emit.artifact_mutations.as_slice() else { panic!("expected a compact quantity event") };
+        assert_eq!((edit.expected, edit.quantity), (3,4));
+        let after = protocol::apply_mutation(&document, &outcome.emit.artifact_mutations[0]).unwrap().0;
+        assert_eq!(after.rules.linear.unwrap().elements.len(),4);
+        assert!(dispatch(&command("4", "2"), &session).is_err());
+    }
+
+    #[test]
     fn linear_inventory_group_edits_are_guarded_and_keep_unplaced_selectable() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/linear-inventory.json")).unwrap();
         let group = fixture["group"].as_str().unwrap();
@@ -355,6 +407,29 @@
     }
 
     #[test]
+    fn curve_quantity_preserves_sparse_copy_pins_when_reduced_and_grown() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/linear-sparse-quantity.json")).unwrap();
+        let group = fixture["group"].as_str().unwrap();
+        let mut rules = changed_rules(Nest2dRules::default(), "linearEnabled", "true").unwrap();
+        let plan = rules.linear.as_mut().unwrap();
+        for row in fixture["initial"].as_array().unwrap() {
+            plan.elements.push(Nest2dLinearElement { part_id: group.into(), copy: row["copy"].as_u64().unwrap() as u32, start: [0.0, 0.0], end: [100.0, 0.0], pinned_distance: row["pin"].as_f64() });
+        }
+        for step in fixture["steps"].as_array().unwrap() {
+            let document = Nest2dSnapshot { rules: rules.clone(), ..Default::default() };
+            rules = changed_rules(rules, &format!("linearGroupQuantity:{group}"), &step["quantity"].to_string()).unwrap();
+            let changes = operations::change_linear(&document, rules.linear.clone());
+            let [Nest2dMutation::ChangeLinear(change)] = changes.as_slice() else { panic!("expected guarded Curve edit") };
+            assert_eq!(change.expected, *document.rules.linear.as_ref().unwrap());
+            assert_eq!(change.replacement, *rules.linear.as_ref().unwrap());
+            let mut actual: Vec<_> = rules.linear.as_ref().unwrap().elements.iter().map(|element| (element.copy, element.pinned_distance)).collect();
+            actual.sort_by_key(|row| row.0);
+            let expected: Vec<_> = step["expected"].as_array().unwrap().iter().map(|row| (row["copy"].as_u64().unwrap() as u32, row["pin"].as_f64())).collect();
+            assert_eq!(actual, expected);
+        }
+    }
+
+    #[test]
     fn edits_linear_rules_through_the_existing_document_command() {
         let rules = changed_rules(Nest2dRules::default(), "linearEnabled", "true").unwrap();
         let rules = changed_rules(rules, "linearCurve", "0,0;4,0;4,6").unwrap();
@@ -365,6 +440,22 @@
         assert_eq!(result.placements[1].distance, 5.0);
         assert!(changed_rules(rules, "linearCurve", "0,0;0,0").is_err());
     }
+    #[test]
+    fn changing_curve_priority_emits_one_guarded_document_event() {
+        let config = Nest2dConfig::default();
+        let transient = Nest2dTransient::default();
+        let mut document = crate::examples::curved_rails::document();
+        document.rules.linear.as_mut().unwrap().priority = Nest2dLinearPriority::Input;
+        let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: Some(Locale::En) };
+        let command = |value: &str| Nest2dEditorCommand::ChangeRules { field: "linearPriority".into(), value: value.into(), expected_value: None };
+        let result = dispatch(&command("ShortestFirst"), &session).unwrap();
+        let [Nest2dMutation::ChangeLinear(change)] = result.emit.artifact_mutations.as_slice() else { panic!("expected exactly one guarded Curve edit") };
+        let plan = document.rules.linear.as_ref().unwrap();
+        assert_eq!(&change.expected, plan);
+        assert_eq!(change.replacement, Nest2dLinearSnapshot { priority: Nest2dLinearPriority::ShortestFirst, ..plan.clone() });
+        assert!(dispatch(&command("Unknown"), &session).is_err());
+    }
+
     #[test]
     fn group_gesture_preserves_unrelated_changes_and_rejects_conflicts() {
         let rules = changed_rules(Nest2dRules::default(), "linearEnabled", "true").unwrap();
@@ -462,6 +553,35 @@
         let provisional = Session { linear_provisional: true, ..session };
         let report = Nest2dEditorCommand::ExportReport { format: "json".into(), language: "en".into() };
         assert!(dispatch(&report, &provisional).is_err());
+        let retarget = &fixture["retarget"];
+        let current_curve: Vec<[f64; 2]> = serde_json::from_value(retarget["curve"].clone()).unwrap();
+        let drop_point: [f64; 2] = serde_json::from_value(retarget["drop"].clone()).unwrap();
+        let mut retargeted = document.clone();
+        retargeted.rules.linear.as_mut().unwrap().curve = current_curve;
+        let before_ready = Session { document: &retargeted, ..provisional };
+        let current_projection = before_ready.projection();
+        let press = pressed(&before_ready, &current_projection, current_projection.fit.canvas([number("publishedDistance"), 0.0]), false, false);
+        let [Nest2dTransientMutation::SetGesture(grab), ..] = press.transient.as_slice() else { panic!("expected a retained-frame grab"); };
+        assert_eq!(grab.drag_keys, keys);
+        assert!(staged_tolerance(&grab.drag_linear_distances).is_some());
+        let held = Nest2dTransient { drag_keys: grab.drag_keys.clone(), drag_linear_base: grab.drag_linear_base.clone(), drag_linear_distances: grab.drag_linear_distances.clone(), drag_from: grab.drag_from.clone(), ..Default::default() };
+        let outcome = released(&Session { transient: &held, ..before_ready }, current_projection.fit.canvas(drop_point), false).unwrap();
+        let [Nest2dMutation::ChangeLinear(change)] = outcome.emit.artifact_mutations.as_slice() else { panic!("expected a drop on the current curve"); };
+        let actual = change.replacement.elements[0].pinned_distance.unwrap();
+        assert!((actual - retarget["expectedDistance"].as_f64().unwrap()).abs() < 1e-9);
+        assert_eq!(&change.expected, retargeted.rules.linear.as_ref().unwrap());
+        assert!(dispatch(&Nest2dEditorCommand::Pin { keys: keys.clone() }, &before_ready).unwrap().emit.artifact_mutations.is_empty());
+        let mut pinned_document = retargeted.clone();
+        pinned_document.rules.linear.as_mut().unwrap().elements[0].pinned_distance = Some(actual);
+        let pin_config = Nest2dConfig { active_tool: tools::pin::TOOL_ID.into(), ..Default::default() };
+        let pin_tool = Session { document: &pinned_document, config: &pin_config, ..before_ready };
+        let pinned_projection = pin_tool.projection();
+        let pointer_up = Nest2dEditorCommand::CanvasPointerUp { x: 0.0, y: 0.0, cancelled: false };
+        let run = tools::nest::Nest2dRunView { retained_linear: Some(frame.clone()), linear_provisional: true, phase: "preparing".into(), ..Default::default() };
+        let pin_tool = Session { linear: linear_command_preview(&run, &pointer_up), ..pin_tool };
+        let outcome = released(&pin_tool, pinned_projection.fit.canvas([number("publishedDistance"), 0.0]), false).unwrap();
+        let [Nest2dMutation::ChangeLinear(change)] = outcome.emit.artifact_mutations.as_slice() else { panic!("expected to unpin the displayed copy"); };
+        assert_eq!(change.replacement.elements[0].pinned_distance, None);
         let pinned = dispatch(&Nest2dEditorCommand::Pin { keys: keys.clone() }, &session).unwrap();
         let [Nest2dMutation::ChangeLinear(pin)] = pinned.emit.artifact_mutations.as_slice() else { panic!("expected a linear pin"); };
         assert_eq!(pin.replacement.elements[0].pinned_distance, Some(number("publishedDistance")));
@@ -565,8 +685,18 @@
         let transient = Nest2dTransient::default();
         let selection = vec![scene::interaction::linear_id("beam", 1)];
         let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: Some("window"), locale: Some(Locale::En) };
-        let action = |value: &str| Nest2dEditorCommand::ChangeRules { field: "linearDistance".into(), value: value.into() };
-        let result = dispatch(&action(&fixture["distance"].to_string()), &session).unwrap();
+        let action = |value: &str| {
+            let target = scene::interaction::linear_id("beam", fixture["authoredCopy"].as_u64().unwrap() as u32);
+            let mut args = Some(DslValue::Object(vec![
+                ("field".into(), DslValue::String(format!("linearDistance:{target}"))),
+                ("value".into(), DslValue::String(value.into())),
+                ("expectedValue".into(), DslValue::String(String::new())),
+            ]));
+            Nest2dEditor::command_from_action("change-rules", &mut args, &mut None).unwrap()
+        };
+        let selected_after_edit = vec![scene::interaction::linear_id("beam", fixture["laterSelection"].as_u64().unwrap() as u32)];
+        let live_session = Session { selection: &selected_after_edit, nest_run: Some(tools::nest::RunKind::Nest), ..session };
+        let result = dispatch(&action(&fixture["distance"].to_string()), &live_session).unwrap();
         let [Nest2dMutation::ChangeLinear(change)] = result.emit.artifact_mutations.as_slice() else { panic!("expected guarded plan") };
         assert_eq!(change.expected, *document.rules.linear.as_ref().unwrap());
         assert_eq!(change.replacement.elements[0].pinned_distance, fixture["existingPin"].as_f64());
@@ -575,9 +705,43 @@
         let mut pinned = document.clone();
         pinned.rules.linear = Some(change.replacement.clone());
         let pinned_session = Session { document: &pinned, ..session };
+        assert!(dispatch(&action(&fixture["distance"].to_string()), &pinned_session).is_err());
         let unpinned = dispatch(&Nest2dEditorCommand::Unpin { keys: Vec::new() }, &pinned_session).unwrap();
         let [Nest2dMutation::ChangeLinear(unpin)] = unpinned.emit.artifact_mutations.as_slice() else { panic!("expected unpin") };
         assert_eq!(unpin.replacement.elements[1].pinned_distance, None);
+    }
+
+    #[test]
+    fn retained_curve_draft_checks_the_original_points_during_a_run() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/linear-curve-draft.json")).unwrap();
+        let config = Nest2dConfig::default();
+        let transient = Nest2dTransient::default();
+        for case in cases.as_array().unwrap() {
+            let rules = changed_rules(Nest2dRules::default(), "linearEnabled", "true").unwrap();
+            let rules = changed_rules(rules, "linearGap", "7").unwrap();
+            let rules = changed_rules(rules, "linearCurve", case["peer"].as_str().unwrap()).unwrap();
+            let document = Nest2dSnapshot { rules, ..Default::default() };
+            let mut action_args = vec![
+                ("field".into(), DslValue::String("linearCurve".into())),
+                ("value".into(), DslValue::String(case["draft"].as_str().unwrap().into())),
+            ];
+            if let Some(expected) = case["expected"].as_str() {
+                action_args.push(("expectedValue".into(), DslValue::String(expected.into())));
+            }
+            let command = Nest2dEditor::command_from_action("change-rules", &mut Some(DslValue::Object(action_args)), &mut None).unwrap();
+            let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(Locale::En) };
+            let outcome = dispatch(&command, &session);
+            if let Some(expected) = case["result"].as_str() {
+                let edits = outcome.unwrap().emit.artifact_mutations;
+                let [edit] = edits.as_slice() else { panic!("expected one Curve edit") };
+                let updated = protocol::apply_mutation(&document, edit).unwrap().0;
+                let plan = updated.rules.linear.as_ref().unwrap();
+                assert_eq!(operations::linear::curve_points_text(&plan.curve), expected);
+                assert_eq!(plan.gap, 7.0);
+            } else {
+                assert!(outcome.is_err(), "{case}");
+            }
+        }
     }
 
     #[test]
@@ -703,9 +867,9 @@
         for case in fixture["cases"].as_array().unwrap() {
             let value = fixture[case["quantity"].as_str().unwrap()].to_string();
             let command = if case["owner"] == "part" {
-                Nest2dEditorCommand::ChangePart { id: placement.part_id.clone(), field: "quantity".into(), value }
+                Nest2dEditorCommand::ChangePart { id: placement.part_id.clone(), field: "quantity".into(), value, expected_value: None }
             } else {
-                Nest2dEditorCommand::ChangeStock { id: placement.stock_id.clone(), field: "quantity".into(), value }
+                Nest2dEditorCommand::ChangeStock { id: placement.stock_id.clone(), field: "quantity".into(), value, expected_value: None }
             };
             let edits = dispatch(&command, &session).unwrap().emit.artifact_mutations;
             let [edit] = edits.as_slice() else { panic!("quantity operation") };
@@ -720,6 +884,125 @@
                 _ => panic!("unknown peer change"),
             }
             assert_eq!(protocol::apply_mutation(&peer, edit).is_ok(), case["accepted"].as_bool().unwrap(), "{case}");
+        }
+    }
+
+    #[test]
+    fn retained_inspector_draft_guards_the_edited_inventory_field_during_a_run() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/inventory-commit-witness.json")).unwrap();
+        let config = Nest2dConfig::default();
+        let transient = Nest2dTransient::default();
+        for case in cases.as_array().unwrap() {
+            let action = case["action"].as_str().unwrap();
+            let field = case["field"].as_str().unwrap();
+            let peer = case["peer"].as_u64();
+            let required_peer = || u32::try_from(peer.unwrap()).unwrap();
+            let (mut document, mut field) = (Nest2dSnapshot::default(), field.to_owned());
+            let id = match action {
+                "change-part" => {
+                    let Nest2dMutation::CreatePart(create) = new_part("part".into(), Some("peer label".into()), 10.0, 10.0, required_peer().into()).unwrap() else { panic!("part") };
+                    document.parts.push(create.part);
+                    "part".to_owned()
+                }
+                "change-stock" => {
+                    let width = if field == "width" { f64::from(required_peer()) } else { 140.0 };
+                    let height = if field == "height" { f64::from(required_peer()) } else { 135.0 };
+                    let quantity = if field == "quantity" { required_peer().into() } else { 5 };
+                    let Nest2dMutation::CreateStock(create) = new_stock("sheet".into(), Some("peer label".into()), width, height, quantity, 0.0).unwrap() else { panic!("stock") };
+                    document.stock.push(create.stock);
+                    "sheet".to_owned()
+                }
+                "change-rules" if field == "workLimit" => {
+                    document.rules.work_limit = peer;
+                    String::new()
+                }
+                "change-rules" => {
+                    document = crate::examples::curved_rails::document();
+                    let id = document.rules.linear.as_ref().unwrap().elements[0].part_id.clone();
+                    field = format!("{field}:{id}");
+                    document.rules = changed_rules(document.rules.clone(), &field, &required_peer().to_string()).unwrap();
+                    id
+                }
+                _ => panic!("unknown command"),
+            };
+            let mut args = vec![("field".into(), DslValue::String(field.clone())), ("id".into(), DslValue::String(id.clone())),
+                ("value".into(), DslValue::String(case["draft"].as_str().unwrap().into()))];
+            if let Some(expected) = case["expected"].as_str() {
+                args.push(("expectedValue".into(), DslValue::String(expected.into())));
+            }
+            let command = Nest2dEditor::command_from_action(action, &mut Some(DslValue::Object(args)), &mut None).unwrap();
+            for locale in [Locale::En, Locale::De] {
+                let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(locale) };
+                let result = dispatch(&command, &session);
+                let Some(expected) = case["result"].as_u64() else {
+                    assert!(result.is_err(), "{case}");
+                    continue;
+                };
+                let mutations = result.unwrap().emit.artifact_mutations;
+                let [mutation] = mutations.as_slice() else { panic!("one inventory edit: {case}") };
+                let next = protocol::apply_mutation(&document, mutation).unwrap().0;
+                let current = match action {
+                    "change-part" => {
+                        assert_eq!(next.parts[0].label.as_deref(), Some("peer label"));
+                        u64::from(next.parts[0].quantity)
+                    }
+                    "change-stock" => {
+                        let stock = &next.stock[0];
+                        assert_eq!(stock.label.as_deref(), Some("peer label"));
+                        let Nest2dStockOutline::Rectangle(size) = &stock.outline else { panic!("rectangle") };
+                        match field.as_str() {
+                            "width" => { assert_eq!(size.height, 135.0); size.width as u64 }
+                            "height" => { assert_eq!(size.width, 140.0); size.height as u64 }
+                            _ => u64::from(stock.quantity),
+                        }
+                    }
+                    "change-rules" if field == "workLimit" => next.rules.work_limit.unwrap(),
+                    "change-rules" => next.rules.linear.unwrap().elements.iter().filter(|row| row.part_id == id).count() as u64,
+                    _ => unreachable!(),
+                };
+                assert_eq!(current, expected, "{case}");
+            }
+        }
+    }
+
+    #[test]
+    fn retained_solver_setting_rejects_a_peer_change_before_accepting_a_noop() {
+        let config = Nest2dConfig::default();
+        let transient = Nest2dTransient::default();
+        for (field, current, expected, draft) in [("searchLanes", "4", "2", "4"), ("curveTolerance", "0.125", "0.25", "0.125"), ("seed", "8", "7", "8")] {
+            let mut document = Nest2dSnapshot::default();
+            document.rules = changed_rules(document.rules.clone(), field, current).unwrap();
+            let args = ["field", "expectedValue", "value"].into_iter().zip([field, expected, draft]).map(|(key, value)| (key.into(), DslValue::String(value.into()))).collect();
+            let command = Nest2dEditor::command_from_action("change-rules", &mut Some(DslValue::Object(args)), &mut None).unwrap();
+            for locale in [Locale::En, Locale::De] {
+                let session = Session { document: &document, config: &config, transient: &transient, selection: &[], preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(locale) };
+                assert!(dispatch(&command, &session).is_err(), "{field}");
+            }
+        }
+    }
+
+    #[test]
+    fn catalog_delete_retains_the_requested_identity_when_selection_changes() {
+        let config = Nest2dConfig::default();
+        let transient = Nest2dTransient::default();
+        for action in ["delete-part", "delete-stock"] {
+            let mut document = Nest2dSnapshot::default();
+            for id in ["a", "b"] {
+                let Nest2dMutation::CreatePart(part) = new_part(id.into(), None, 10.0, 10.0, 1).unwrap() else { unreachable!() };
+                let Nest2dMutation::CreateStock(stock) = new_stock(id.into(), None, 100.0, 100.0, 1, 0.0).unwrap() else { unreachable!() };
+                document.parts.push(part.part);
+                document.stock.push(stock.stock);
+            }
+            let selection = [if action == "delete-part" { "part:b".to_string() } else { "stock:b".to_string() }];
+            let args = || Some(DslValue::Object(vec![("id".into(), DslValue::String("a".into()))]));
+            let command = Nest2dEditor::command_from_action(action, &mut args(), &mut None).unwrap();
+            let dispatch_delete = |document: &Nest2dSnapshot| dispatch(&command, &Session { document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(Locale::En) });
+            let outcome = dispatch_delete(&document).unwrap();
+            let [mutation] = outcome.emit.artifact_mutations.as_slice() else { panic!("one delete") };
+            let next = protocol::apply_mutation(&document, mutation).unwrap().0;
+            let ids: Vec<_> = if action == "delete-part" { next.parts.iter().map(|row| row.id.as_str()).collect() } else { next.stock.iter().map(|row| row.id.as_str()).collect() };
+            assert_eq!(ids, ["b"]);
+            assert!(dispatch_delete(&next).is_err());
         }
     }
 
@@ -755,4 +1038,59 @@
         assert!(matches!(outcome.emit.effects.as_slice(), [semio_framework::kernel::Effect::DispatchAction { action, .. }] if action == semio_plugin::INTERACTION_HOVER_ACTION_ID));
         assert!(outcome.emit.artifact_mutations.is_empty());
         assert!(outcome.transient.is_empty());
+    }
+
+    #[test]
+    fn stock_quantity_refuses_to_remove_pinned_sheets() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/stock-quantity-pins.json")).unwrap();
+        let Nest2dMutation::CreateStock(create) = new_stock("sheet".into(), None, 100.0, 100.0, 3, 0.0).unwrap() else { panic!("stock") };
+        let Nest2dMutation::CreatePart(part) = new_part("part".into(), None, 10.0, 10.0, 1).unwrap() else { panic!("part") };
+        let Nest2dMutation::CreateStock(other) = new_stock("other".into(), None, 100.0, 100.0, 3, 0.0).unwrap() else { panic!("stock") };
+        let config = Nest2dConfig::default();
+        let transient = Nest2dTransient::default();
+        for case in fixture["cases"].as_array().unwrap() {
+            let placement = Nest2dPlacement { part_id: "part".into(), copy: 0, stock_id: case["stock"].as_str().unwrap().into(), stock_copy: case["sheet"].as_u64().unwrap() as u32, pose: Nest2dPose::default(), pinned: case["pinned"].as_bool().unwrap() };
+            let document = Nest2dSnapshot { parts: vec![part.part.clone()], stock: vec![create.stock.clone(), other.stock.clone()], placements: vec![placement], ..Default::default() };
+            let selection = vec!["stock:sheet".into()];
+            for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+                let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: None, window_id: None, locale: Some(locale) };
+                let id = if case["selected"].as_bool().unwrap() { "" } else { "sheet" };
+                let command = Nest2dEditorCommand::ChangeStock { id: id.into(), field: "quantity".into(), value: case["quantity"].to_string(), expected_value: Some("3".into()) };
+                match dispatch(&command, &session) {
+                    Err(fault) => { assert!(case["blocked"].as_bool().unwrap(), "{}", case["name"]); assert_eq!(fault.code.as_str(), fixture["code"].as_str().unwrap()); assert_eq!(fault.message, fixture[key].as_str().unwrap()); }
+                    Ok(outcome) => { assert!(!case["blocked"].as_bool().unwrap(), "{}", case["name"]); assert_eq!(outcome.emit.artifact_mutations.len(), usize::from(case["quantity"].as_u64().unwrap() != 3)); }
+                }
+                let stale = Nest2dEditorCommand::ChangeStock { id: id.into(), field: "quantity".into(), value: case["quantity"].to_string(), expected_value: Some("4".into()) };
+                let fault = match dispatch(&stale, &session) { Err(fault) => fault, Ok(_) => panic!("stale draft must be refused") };
+                assert_eq!(fault.code.as_str(), "nest2d.document.invalid");
+            }
+        }
+    }
+
+    #[test]
+    fn deleting_sheet_stock_preserves_pinned_placements_while_running() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/stock-quantity-pins.json")).unwrap();
+        let Nest2dMutation::CreatePart(part) = new_part("part".into(), None, 10.0, 10.0, 1).unwrap() else { panic!("part") };
+        let stocks: Vec<_> = ["sheet", "other"].into_iter().map(|id| {
+            let Nest2dMutation::CreateStock(create) = new_stock(id.into(), None, 100.0, 100.0, 1, 0.0).unwrap() else { panic!("stock") };
+            create.stock
+        }).collect();
+        let (config, transient) = (Nest2dConfig::default(), Nest2dTransient::default());
+        for case in fixture["deleteCases"].as_array().unwrap() {
+            let row = Nest2dPlacement { part_id: "part".into(), copy: 0, stock_id: case["stock"].as_str().unwrap().into(), stock_copy: 0, pose: Nest2dPose::default(), pinned: case["pinned"].as_bool().unwrap() };
+            let document = Nest2dSnapshot { parts: vec![part.part.clone()], stock: stocks.clone(), placements: vec![row], ..Default::default() };
+            let selection = vec!["stock:sheet".into()];
+            for (locale, key) in [(Locale::En, "deleteEn"), (Locale::De, "deleteDe")] {
+                let session = Session { document: &document, config: &config, transient: &transient, selection: &selection, preview: &[], linear: None, linear_provisional: false, nest_run: Some(tools::nest::RunKind::Nest), window_id: Some("window"), locale: Some(locale) };
+                let id = if case["selected"].as_bool().unwrap() { "" } else { "sheet" };
+                match dispatch(&Nest2dEditorCommand::DeleteStock { id: id.into() }, &session) {
+                    Err(fault) => { assert!(case["blocked"].as_bool().unwrap(), "{}", case["name"]); assert_eq!(fault.code.as_str(), fixture["code"].as_str().unwrap()); assert_eq!(fault.message, fixture[key].as_str().unwrap()); }
+                    Ok(outcome) => { assert!(!case["blocked"].as_bool().unwrap(), "{}", case["name"]); assert!(matches!(outcome.emit.artifact_mutations.as_slice(), [Nest2dMutation::DeleteStock(_)])); }
+                }
+                let resize = Nest2dEditorCommand::ChangeStock { id: "sheet".into(), field: "width".into(), value: "120".into(), expected_value: Some("100".into()) };
+                let result = dispatch(&resize, &session).unwrap();
+                let [Nest2dMutation::ResizeStock(change)] = result.emit.artifact_mutations.as_slice() else { panic!("guarded geometry edit") };
+                assert_eq!(crate::schema::mutations::resize_stock::successor(change, &document).unwrap().placements, document.placements);
+            }
+        }
     }

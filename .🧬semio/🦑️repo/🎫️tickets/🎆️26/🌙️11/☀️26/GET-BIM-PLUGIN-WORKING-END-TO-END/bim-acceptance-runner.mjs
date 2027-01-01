@@ -307,13 +307,18 @@ export async function runScenariosV1(runScenario, scenarios = scenariosV1, { kee
 
 
 /** 🧾 Resolves the exact checks and locales a gap scenario must execute. */
-export async function expectedGapChecksV1(group, checks) {
+export async function expectedGapChecksV1(group, checks, profile = "standard") {
   const { parseGapOptions, languageRuns } = await import("./bim-acceptance-gaps.ts");
   const options = parseGapOptions([], { BIM_SMOKE_URL: "http://127.0.0.1", BIM_SMOKE_OUTPUT_DIR: ".", BIM_SMOKE_GROUP: group, BIM_SMOKE_CHECKS: checks ?? "" });
   const expected = languageRuns(options.checks).flatMap(([language, rows]) => rows.map(row => ({
     check: language === "de" ? row.id + "-de" : row.id,
     look: row.look ?? null,
   })));
+  if (profile === "schedule-outline" && group === "gaps-views" && !checks &&
+      !expected.some(row => row.check === "sheet-first-schedule-place")) {
+    const look = "the first Schedule outline follows the pointer and agrees with the printed table frame";
+    expected.push({ check: "sheet-first-schedule-place", look }, { check: "sheet-first-schedule-place-de", look });
+  }
   assert.ok(expected.length > 0 && new Set(expected.map(row => row.check)).size === expected.length, "Invalid expected gap coverage");
   return expected;
 }
@@ -487,7 +492,8 @@ export async function main(args) {
         return withBimBrowserRuntimeV1({sourceRoot:options["--source-root"],sourceCut:options["--source-cut"],buildPath:options["--guarded-build"],buildPin:options["--guarded-build-sha256"],signal},accept);
       }
       const { captureBrowserSuiteV1 } = await import("./bim-browser-suite.mjs");
-      const suite = await captureBrowserSuiteV1({ folder: generated, sourceRoot: options["--source-root"], runtime, signal });
+      const suite = await captureBrowserSuiteV1({ folder: generated, sourceRoot: options["--source-root"], runtime, signal,
+        profile: process.env.BIM_BROWSER_SUITE_PROFILE });
       try {
         await suite.verify();
         const runner = await import(pathToFileURL(join(suite.root, "bim-acceptance-runner.mjs")).href);

@@ -1,0 +1,7 @@
+# High-DPI IFC texture preview
+
+The R373 renderer declines a full repeating viewport above 2,097,152 device pixels, which includes common desktop dimensions at device scale factor 2. A 1280 × 900 synthetic software frame took 212.5–229.0 ms warm on this host. Warm generator steps stayed at or below 1 ms in that run, while the two cold trials had much longer steps. The same setup requested at 2560 × 1800 was refused by the size grant. Baseline receipt `20270101T045537374Z-2841-mwx7tu`.
+
+The high-DPI candidate partitions large drawing buffers into 1024-pixel tiles. It reuses the bounded accelerated face renderer and its immutable image residency across tiles, retaining texture coordinates, triangle order and the full viewport's pick geometry. If the accelerated pass fails, the candidate clears its staging surface and resolves the entire frame in software. It publishes only a completed buffer. The full viewport remains bounded to 8,388,608 device pixels.
+
+The 2560 × 1800 partition and cross-tile face test passed two cases and ten assertions. Full application strict TypeScript passed `20270101T045806683Z-42644-ujt95o`. Two independent builds authenticated against manifest `a6c334a616b95874590a4f468bb8937e7059a913a870963fa2acd6bd27bd078c`, ten assets and 7,043,431 bytes in `20270101T045815924Z-45420-hu3ec4`. Exact Chromium GPU and WebKit software checks at device scale 2 are pending in `20270101T045850794Z-54696-v052lp`.

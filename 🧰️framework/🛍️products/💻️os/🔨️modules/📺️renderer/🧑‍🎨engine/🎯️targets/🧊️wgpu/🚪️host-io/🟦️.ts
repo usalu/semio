@@ -72,7 +72,7 @@ export type WgpuHostIoRequest =
   | { readonly op: "local-catalog-read" }
   | { readonly op: "local-catalog-retire"; readonly documentId: string }
   | { readonly op: "sha256-hex"; readonly text: string }
-  | { readonly op: "request-picked-file"; readonly accept: string }
+  | { readonly op: "request-picked-file" | "request-picked-files"; readonly accept: string }
   | { readonly op: "read-picked-file"; readonly token: number; readonly start: number; readonly end: number }
   | { readonly op: "release-picked-file"; readonly token: number }
   | { readonly op: "request-native-file-path"; readonly accept?: string }
@@ -722,7 +722,8 @@ export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPi
     }
     if (request.op === "format-claims") return wgpuFormatClaimsJson(formatCatalog);
     if (request.op === "sha256-hex") return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(request.text))), (byte) => byte.toString(16).padStart(2, "0")).join("");
-    if (request.op === "request-picked-file") return JSON.stringify(await pickedFiles.pick(request.accept));
+    if (request.op === "request-picked-file") return JSON.stringify(await pickedFiles.pick(request.accept, signal));
+    if (request.op === "request-picked-files") return JSON.stringify(await pickedFiles.pickMany(request.accept, signal));
     if (request.op === "read-picked-file") return socketBytesToBase64((await pickedFiles.read(request.token, request.start, request.end)).slice().buffer);
     if (request.op === "release-picked-file") {
       pickedFiles.release(request.token);

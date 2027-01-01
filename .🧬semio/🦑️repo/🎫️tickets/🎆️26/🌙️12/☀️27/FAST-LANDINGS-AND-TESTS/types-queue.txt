@@ -1,19 +1,1 @@
 # types queue, first line next; edit freely (fast-landings)
-cargo-membership-step-3-stage
-cargo-membership-step-2-stage
-runtime-entries-name-their-store-stage
-a-draining-agent-joint-CHECK-ONLY-stage
-the-light-front-is-the-only-way-stage
-rebaseline-tests-know-the-kept-rule-stage
-joint-types-58-CHECK-ONLY-stage
-landed-clipboard-types-CHECK-ONLY-stage
-m01-archive-read-cancel-stage
-m01-archive-application-schema-stage
-m01-document-opening-abort-stage
-pairs-worker-opening-CHECK-ONLY-stage
-pairs-tool-run-activity-stage
-dashboard-tools-directory
-dashboard-tools-all
-remote-execution-drain-command-stage
-joint-types-56-CHECK-ONLY-stage
-glb-surface-releases-on-context-loss-stage

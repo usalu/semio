@@ -143,6 +143,25 @@ impl SpaceDirectory for Neo4jDirectory {
         }
     }
 
+    async fn membership_generation(&self, space_id: &str, user_id: &str) -> DirectoryResult<Option<u64>> {
+        let mut rows = self.graph.execute(query(
+            "CALL {
+                MATCH (e:DirectoryEvent {spaceId: $space_id, userId: $user_id})
+                WHERE e.kind IN ['member.upserted', 'member.removed', 'invite.redeemed']
+                RETURN max(e.seq) AS member_revision
+             }
+             CALL {
+                MATCH (e:DirectoryEvent {spaceId: $space_id})
+                WHERE e.kind IN ['space.archived', 'space.deleted']
+                RETURN max(e.seq) AS space_revision
+             }
+             RETURN CASE WHEN member_revision IS NULL OR space_revision > member_revision THEN space_revision ELSE member_revision END AS generation",
+        ).param("space_id", space_id).param("user_id", user_id)).await.map_err(backend)?;
+        let Some(row) = rows.next().await.map_err(backend)? else { return Ok(None) };
+        let seq: Option<i64> = row.get("generation").map_err(backend)?;
+        seq.map(u64::try_from).transpose().map_err(backend)
+    }
+
     async fn list_space_administration_members_page(&self, space_id: &str, after_user_id: Option<&str>, limit: usize) -> DirectoryResult<Vec<SpaceAdministrationMemberRow>> {
         if limit == 0 || limit > semio_hub_directory_contract::SPACE_ADMINISTRATION_PAGE_FETCH_MAX {
             return Err(DirectoryError::Conflict(format!("space administration member page limit must be 1..={}", semio_hub_directory_contract::SPACE_ADMINISTRATION_PAGE_FETCH_MAX)));

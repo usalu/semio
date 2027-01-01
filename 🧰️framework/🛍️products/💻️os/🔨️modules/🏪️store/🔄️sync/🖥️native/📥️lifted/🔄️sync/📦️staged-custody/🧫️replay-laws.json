@@ -1,0 +1,14 @@
+{
+  "document": "replay-doc",
+  "generation": 7,
+  "scopeA": "pick-a",
+  "scopeB": "pick-b",
+  "mutation": "mutation-a",
+  "firstBytes": "root one",
+  "secondBytes": "root two",
+  "sameScope": "idempotent",
+  "otherScope": "refuse",
+  "unchangedRoots": "secured",
+  "addedRoot": "unsecured",
+  "acceptedRepeat": "idempotent"
+}

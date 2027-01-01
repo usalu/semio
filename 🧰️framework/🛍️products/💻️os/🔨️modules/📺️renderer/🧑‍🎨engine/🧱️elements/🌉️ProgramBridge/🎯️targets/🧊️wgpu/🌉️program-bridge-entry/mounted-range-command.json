@@ -1,0 +1,68 @@
+[
+  {
+    "name": "puzzle5d app export",
+    "plugin": "puzzle",
+    "app": "s.puzzle.puzzle5d@1/*#editor",
+    "owner": "app",
+    "command": "exportSnapshot",
+    "expected": true
+  },
+  {
+    "name": "puzzle5d mode export",
+    "plugin": "puzzle",
+    "app": "s.puzzle.puzzle5d@1/*#editor",
+    "owner": "mode",
+    "command": "exportSnapshot",
+    "expected": true
+  },
+  {
+    "name": "plugin scoped command",
+    "plugin": "puzzle",
+    "app": "s.puzzle.puzzle5d@1/*#editor",
+    "owner": "plugin",
+    "command": "exportSnapshot",
+    "expected": false
+  },
+  {
+    "name": "foreign app",
+    "plugin": "puzzle",
+    "app": "s.puzzle.puzzle3d@1/*#editor",
+    "owner": "app",
+    "command": "exportSnapshot",
+    "expected": false
+  },
+  {
+    "name": "foreign plugin",
+    "plugin": "block",
+    "app": "s.puzzle.puzzle5d@1/*#editor",
+    "owner": "app",
+    "command": "exportSnapshot",
+    "expected": false
+  },
+  {
+    "name": "foreign command",
+    "plugin": "puzzle",
+    "app": "s.puzzle.puzzle5d@1/*#editor",
+    "owner": "app",
+    "command": "other",
+    "expected": false
+  },
+  {
+    "name": "owner plugin changed",
+    "plugin": "puzzle",
+    "app": "s.puzzle.puzzle5d@1/*#editor",
+    "owner": "app",
+    "ownerPlugin": "block",
+    "command": "exportSnapshot",
+    "expected": false
+  },
+  {
+    "name": "owner app changed",
+    "plugin": "puzzle",
+    "app": "s.puzzle.puzzle5d@1/*#editor",
+    "owner": "mode",
+    "ownerApp": "s.puzzle.puzzle3d@1/*#editor",
+    "command": "exportSnapshot",
+    "expected": false
+  }
+]

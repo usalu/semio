@@ -41,6 +41,12 @@ fn integral_text(value: &str) -> Option<String> {
     Some(format!("{sign}{}", if integer.is_empty() { "0" } else { &integer }))
 }
 
+/// 📝️ Rule inputs that carry their edit-start value when committed.
+pub fn retains_rule_draft(field: &str) -> bool {
+    matches!(field, "seed" | "workLimit" | "searchLanes" | "curveTolerance" | "linearCurve")
+        || field.starts_with("linearGroupQuantity:") || field.starts_with("linearDistance:")
+}
+
 /// 🔢️ Parses a command number from input text.
 pub fn number<T: std::str::FromStr>(value: &str) -> Result<T, Fault> {
     value.trim().parse().or_else(|_| integral_text(value).ok_or(()).and_then(|integer| integer.parse().map_err(|_| ()))).map_err(|_| refusal("nest2d.value.invalid", format!("'{value}' is not a valid number")))

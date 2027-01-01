@@ -9,6 +9,7 @@ export interface DrawingSelectionActionEligibility {
  convertibleShapes:boolean;
  ungroupableGroups:boolean;
  geometric?:boolean;
+ booleanCombinable?:boolean;
  paths?:boolean;
  outlinable?:boolean;
  booleans?:boolean;
@@ -34,7 +35,7 @@ export function drawingSelectionActionAvailable(selection:DrawingSelectionAction
   case "releaseCompound":case "cutPath":return selection.paths===true&&selection.arrangeable;
   case "outlineStroke":return selection.outlinable===true&&selection.arrangeable;
   case "offsetPath":return selection.geometric===true&&selection.arrangeable;
-  case "combineBoolean":return selection.geometric===true&&selection.arrangeable&&selection.sameParent&&selection.count>=2;
+  case "combineBoolean":return selection.booleanCombinable===true&&selection.arrangeable&&selection.sameParent&&selection.count>=2;
   case "flattenBoolean":return selection.booleans===true&&selection.arrangeable;
   case "flipHorizontal":case "flipVertical":case "rotateLeft90":case "rotateRight90":return selection.arrangeable&&selection.arrangementCount>=1;
   case "ungroup":return selection.ungroupableGroups;

@@ -1,0 +1,53 @@
+{
+  "pieces": [
+    {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "faces": 2,
+      "nonSurface": 2,
+      "materials": true
+    },
+    {
+      "translation": [
+        10,
+        -2,
+        7
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        -1,
+        2,
+        1
+      ],
+      "faces": 2,
+      "nonSurface": 2,
+      "materials": true
+    }
+  ],
+  "total": {
+    "pieces": 2,
+    "faces": 4,
+    "nonSurface": 4,
+    "materials": true,
+    "stlBytes": 284
+  }
+}

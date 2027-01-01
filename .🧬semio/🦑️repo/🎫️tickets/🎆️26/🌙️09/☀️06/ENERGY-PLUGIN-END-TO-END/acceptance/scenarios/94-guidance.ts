@@ -26,6 +26,23 @@ async function offered(context: Context, name: string): Promise<{accept: string}
   return await activate(context, name) ? chooser : null;
 }
 
+const GUIDE = {
+  en: { title: "Getting started", leaves: [/In Model, draw a zone/u, /an EPW file must cover the run period/u, /start or cancel the run/u, /run again if the model or settings changed/u] },
+  de: { title: "Erste Schritte", leaves: [/Im Modell eine Zone zeichnen/u, /EPW-Datei muss den Simulationszeitraum abdecken/u, /den Lauf starten oder abbrechen/u, /an den Einstellungen erneut simulieren/u] },
+};
+
+async function guide(context: Context, locale: keyof typeof GUIDE): Promise<boolean> {
+  const tab = context.page.locator('[data-slot="mode-dock-tab"][data-window-id="energy.simulation"] [role="tab"]')
+    .or(context.page.getByRole("tab", { name: /^(Energy simulation|Simulation|Energiesimulation)$/u })).first();
+  if (!await tab.click({ timeout: 10_000 }).then(() => true, () => false)) return false;
+  const { title, leaves } = GUIDE[locale];
+  const branch = context.page.getByRole("treeitem", { name: title, exact: true }).first();
+  if (!await branch.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false)) return false;
+  if (await branch.getAttribute("aria-expanded") === "false") await branch.press("ArrowRight");
+  return (await Promise.all(leaves.map(name => context.page.getByRole("treeitem", { name }).first()
+    .waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false)))).every(Boolean);
+}
+
 export const scenario: Scenario = {id: "guidance", title: "Guidance on an empty model", async run(context) {
   await fresh(context, async empty => {
     if (!empty.check("English interface ready", await shows(empty, /\bFile\b/u, 800) || await language(empty, "en"))) return;
@@ -54,5 +71,7 @@ export const scenario: Scenario = {id: "guidance", title: "Guidance on an empty 
     await empty.page.keyboard.press("v");
     empty.pending("select tool brings the guidance back", await offers(empty, STARTS.en));
     empty.pending("load example by keyboard ends the guidance", await activate(empty, "Load example") && await gone(empty) && !await shows(empty, HINT.en, 500));
+    empty.pending("the English workflow stays available after an example loads", await guide(empty, "en"));
+    empty.pending("the workflow is available in German", await german(empty, () => guide(empty, "de")));
   });
 }};

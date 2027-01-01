@@ -130,9 +130,9 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
   const handleGumballDragStart = useCallback(
     (kind: GumballHandleKind, before: GumballPose) => {
       hostRef.current?.setAttribute("data-gumball-drag-handle", kind);
-      stepGumballGestureRef.current({ kind: "start", handle: kind, pose: before, targets: selectionArgs(), live: gumballLiveDispatch, cumulative: Boolean(selection.gumballCumulative), transformMode: selection.transformMode });
+      stepGumballGestureRef.current({ kind: "start", handle: kind, pose: before, targets: selectionArgs(), live: gumballLiveDispatch, cumulative: Boolean(selection.gumballCumulative), grab: selection.gumballGrab === true, transformMode: selection.transformMode });
     },
-    [gumballLiveDispatch, hostRef, selection.gumballCumulative, selection.transformMode, selectionArgs],
+    [gumballLiveDispatch, hostRef, selection.gumballCumulative, selection.gumballGrab, selection.transformMode, selectionArgs],
   );
 
   const handleGumballDragCancel = useCallback((reason: Extract<WorldGumballEvent, { kind: "cancel" }>["reason"]) => {
@@ -283,6 +283,13 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
     };
   }, [abortRelocateDrag, clearRelocatePreview, hostRef, relocateMode]);
 
+  const { beginHandleDrag, endHandleDrag, handleDragActive, updateHandleDrag } = useWorldHandleDrag(core);
+  const cancelDirectManipulation = useCallback(() => {
+    abortRelocateDrag();
+    endHandleDrag(null);
+    setFaceDragSession(null);
+  }, [abortRelocateDrag, endHandleDrag, setFaceDragSession]);
+
   /** 🤏️ Abandons whatever single-pointer gesture is in flight and releases its capture, so the
    * orbit rig owns the surface alone for the rest of a two-finger pinch/pan. */
   const yieldToPinch = useCallback(
@@ -290,15 +297,14 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
       for (const tracked of gestureRecognizer.pointers) {
         if (event.currentTarget.hasPointerCapture?.(tracked.pointerId)) event.currentTarget.releasePointerCapture(tracked.pointerId);
       }
-      abortRelocateDrag();
+      cancelDirectManipulation();
       setMarqueePath([]);
       marqueeStartRef.current = null;
       marqueeFinalizeOnceRef.current = true;
     },
-    [abortRelocateDrag, gestureRecognizer],
+    [cancelDirectManipulation, gestureRecognizer, marqueeStartRef, setMarqueePath],
   );
-  const { beginHandleDrag, endHandleDrag, handleDragActive, updateHandleDrag } = useWorldHandleDrag(core);
-  return { marqueeMarkerTargets, beginHandleDrag, beginRelocateDrag, endHandleDrag, endRelocateDrag, handleFaceDragStart, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleDragActive, marqueeDragActiveRef, marqueeFinalizeOnceRef, projectMarqueeSelection, relocateDragActive, terrainPicks, toLocalPoint, updateHandleDrag, updateRelocateDrag, visibleSelectionPreview, yieldToPinch };
+  return { marqueeMarkerTargets, beginHandleDrag, beginRelocateDrag, cancelDirectManipulation, endHandleDrag, endRelocateDrag, handleFaceDragStart, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleDragActive, marqueeDragActiveRef, marqueeFinalizeOnceRef, projectMarqueeSelection, relocateDragActive, terrainPicks, toLocalPoint, updateHandleDrag, updateRelocateDrag, visibleSelectionPreview, yieldToPinch };
 }
 
 export type WorldCore6 = WorldCore5 & ReturnType<typeof useWorldMarqueeAndGumball>;

@@ -4,6 +4,9 @@
 
 use super::stream::StoredZipStream;
 
+#[path = "🎒️catalog/🦀️.rs"]
+pub mod portable_catalog;
+
 pub const BUNDLE_ENTRY_CAPACITY: usize = 1024;
 pub const BUNDLE_NAME_BYTES: usize = 256;
 const END_BYTES: usize = 22;

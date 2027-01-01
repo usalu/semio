@@ -2,6 +2,9 @@
 
 use super::*;
 
+#[path = "🚪️door/🦀️.rs"]
+mod door;
+
 /// 🧱️ Conductivity assumed for a layer that states only a resistance.
 const NO_MASS_CONDUCTIVITY_W_M_K: f64 = 0.04;
 /// 🌬️ Inside plus outside film resistance a gbXML construction U-value includes, m2K/W.

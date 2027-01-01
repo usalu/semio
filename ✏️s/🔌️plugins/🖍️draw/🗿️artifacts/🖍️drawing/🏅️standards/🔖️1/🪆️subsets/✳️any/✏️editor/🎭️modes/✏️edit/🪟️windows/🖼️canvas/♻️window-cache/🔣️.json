@@ -1,0 +1,21 @@
+{
+  "closing": 710391,
+  "unaffected": 710392,
+  "windows": [
+    "editor-a",
+    "editor-b"
+  ],
+  "windowIntent": {
+    "instance": 710393,
+    "unaffected": 710394,
+    "closed": "editor-left",
+    "stillOpen": "editor-right",
+    "restored": "restored-picture"
+  },
+  "cacheBound": {
+    "limit": 64,
+    "prefix": "bounded-editor-",
+    "revisited": 0,
+    "evicted": 1
+  }
+}

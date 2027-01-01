@@ -1,0 +1,13 @@
+case	expected
+coexisting_rows	all_exact_hits
+changed_snapshot	miss
+changed_row	miss
+changed_generation	miss
+changed_revision	miss
+changed_incarnation	miss
+changed_key	miss
+changed_image_alias	miss
+short_insert	retain_inputs
+full_cache	retain_inputs
+one_eviction	seven_survive
+short_retirement	retry

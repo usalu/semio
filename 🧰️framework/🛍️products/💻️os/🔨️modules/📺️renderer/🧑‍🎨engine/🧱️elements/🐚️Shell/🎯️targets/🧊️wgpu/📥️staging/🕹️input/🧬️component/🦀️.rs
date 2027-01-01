@@ -67,7 +67,6 @@ pub struct ShellInputState {
     pub pending_row_menu: Option<(f32, f32)>,
     /// ⌨️ Set while a menu is opened from the keyboard, when no canvas layer counts as pointed at.
     pub context_menu_unpointed: bool,
-    pub interaction_selection: HashMap<String, semio_framework::DomainSelection>,
     pub open_selects: HashMap<String, bool>,
     pub context_menu: Option<ContextMenuState>,
     /// 🎣️ The suggestion search the open context menu started, released when the menu closes.

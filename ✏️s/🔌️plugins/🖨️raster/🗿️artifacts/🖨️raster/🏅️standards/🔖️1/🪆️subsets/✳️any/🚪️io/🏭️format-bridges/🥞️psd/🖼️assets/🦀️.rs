@@ -245,3 +245,7 @@ impl RasterPsdAssetWork {
 #[cfg(test)]
 #[path = "🧪️tests.rs"]
 mod tests;
+
+#[path = "🪆️child/🦀️.rs"]
+mod child;
+pub use child::RasterPsdAssetChildWork;

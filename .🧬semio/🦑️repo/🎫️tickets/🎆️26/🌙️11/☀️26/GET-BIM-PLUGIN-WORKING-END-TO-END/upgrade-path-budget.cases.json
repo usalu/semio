@@ -1,0 +1,8 @@
+{
+  "maxUnits": 256,
+  "descendants": [
+    "Default/Service Worker/CacheStorage/index-dir/the-real-index",
+    "Default/IndexedDB/http_127.0.0.1_0.indexeddb.leveldb/000001.ldb",
+    "Default/Cache/Cache_Data/index-dir/the-real-index"
+  ]
+}

@@ -101,7 +101,7 @@ impl Write for InlineNumber {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum SourceIdentity {
-    Text((u8, usize, usize)),
+    Text(semio_framework_value_paged_text::paged_text::TextReadIdentity),
     Original((u64, usize, usize, usize)),
     Unsigned((u64, usize, usize, usize)),
     Number(u64),

@@ -31,6 +31,26 @@ pub const DUAL_SETPOINT_CONTROL_SCHEDULE: &str = "semio Dual Setpoint Control";
 pub const TIMESTEPS_PER_HOUR: i64 = 6;
 /// 📊️ The four zone variables `📓️bestest-contract.md` compares both producers on.
 pub const CONTRACT_OUTPUT_VARIABLES: &[&str] = &["Zone Mean Air Temperature", "Zone Ideal Loads Supply Air Total Heating Energy", "Zone Ideal Loads Supply Air Total Cooling Energy", "Surface Window Transmitted Solar Radiation Energy"];
+/// 🗓️ Reads the EnergyPlus reporting cadence without mistaking an unsupported value for hourly data.
+pub fn parse_output_cadence(value: &str) -> Option<crate::model::OutputReportFrequency> {
+    use crate::model::OutputReportFrequency as Frequency;
+    Some(match value.trim().to_ascii_lowercase().as_str() {
+        "" | "hourly" => Frequency::Hourly,
+        "detailed" | "timestep" => Frequency::Timestep,
+        "daily" => Frequency::Daily,
+        "monthly" => Frequency::Monthly,
+        "runperiod" | "annual" | "environment" => Frequency::RunPeriod,
+        _ => return None,
+    })
+}
+
+/// 🌐️ Whether this request is already supplied by the wildcard hourly EnergyPlus contract.
+pub fn is_contract_output(variable: &str, key: &str, frequency: crate::model::OutputReportFrequency) -> bool {
+    frequency == crate::model::OutputReportFrequency::Hourly
+        && matches!(key.trim(), "" | "*")
+        && CONTRACT_OUTPUT_VARIABLES.iter().any(|name| name.eq_ignore_ascii_case(variable.trim()))
+}
+
 /// 🧮️ The two ideal-loads meters the contract's annual totals are read from.
 pub const CONTRACT_OUTPUT_METERS: &[&str] = &["Heating:DistrictHeatingWater", "Cooling:DistrictCooling"];
 //#endregion 🔖️Constants

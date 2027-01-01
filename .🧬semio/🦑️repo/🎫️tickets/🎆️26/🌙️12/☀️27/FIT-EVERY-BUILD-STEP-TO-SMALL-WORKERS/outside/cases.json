@@ -1,0 +1,403 @@
+{
+ "leave": [
+  {
+   "name": "alone, half a minute",
+   "facts": {
+    "offered": true,
+    "waitedMilliseconds": 30000,
+    "asks": 1,
+    "plain": true
+   },
+   "leaves": true
+  },
+  {
+   "name": "still short",
+   "facts": {
+    "offered": true,
+    "waitedMilliseconds": 29999,
+    "asks": 1,
+    "plain": true
+   },
+   "leaves": false
+  },
+  {
+   "name": "no front door that can start it again",
+   "facts": {
+    "offered": false,
+    "waitedMilliseconds": 21600000,
+    "asks": 1,
+    "plain": true
+   },
+   "leaves": false
+  },
+  {
+   "name": "another request of the same program waits or holds a grant",
+   "facts": {
+    "offered": true,
+    "waitedMilliseconds": 21600000,
+    "asks": 2,
+    "plain": true
+   },
+   "leaves": false
+  },
+  {
+   "name": "holds or inherits a grant, or has another way on",
+   "facts": {
+    "offered": true,
+    "waitedMilliseconds": 21600000,
+    "asks": 1,
+    "plain": false
+   },
+   "leaves": false
+  }
+ ],
+ "caller": [
+  {
+   "name": "gone for a minute and nobody reads",
+   "livedAtStart": true,
+   "goneMilliseconds": 60000,
+   "outputLost": true,
+   "ends": true
+  },
+  {
+   "name": "gone for less than a minute",
+   "livedAtStart": true,
+   "goneMilliseconds": 59999,
+   "outputLost": true,
+   "ends": false
+  },
+  {
+   "name": "gone, but the output goes into a file",
+   "livedAtStart": true,
+   "goneMilliseconds": 6900000,
+   "outputLost": false,
+   "ends": false
+  },
+  {
+   "name": "started without a caller on purpose",
+   "livedAtStart": false,
+   "goneMilliseconds": null,
+   "outputLost": true,
+   "ends": false
+  },
+  {
+   "name": "caller lives, output broken",
+   "livedAtStart": true,
+   "goneMilliseconds": null,
+   "outputLost": true,
+   "ends": false
+  }
+ ],
+ "macs": {
+  "read": "waiters.json of three Macs, 1 January 2027, 07:49",
+  "smallMegabytes": 60,
+  "rows": [
+   {
+    "mac": "g1-m21",
+    "calls": 16,
+    "heldMegabytes": 2930
+   },
+   {
+    "mac": "g1-m15",
+    "calls": 11,
+    "heldMegabytes": 2500
+   },
+   {
+    "mac": "g1-m16",
+    "calls": 7,
+    "heldMegabytes": 1400
+   }
+  ]
+ },
+ "commands": [
+  {
+   "argv": [
+    "repo",
+    "cargo",
+    "check"
+   ],
+   "again": true
+  },
+  {
+   "argv": [
+    "repo",
+    "--language=en",
+    "capacity",
+    "run",
+    "--memory=64",
+    "--",
+    "sleep",
+    "1"
+   ],
+   "again": true
+  },
+  {
+   "argv": [
+    "exec",
+    "--",
+    "cat"
+   ],
+   "again": true
+  },
+  {
+   "argv": [
+    "repo",
+    "run",
+    "x:build"
+   ],
+   "again": true
+  },
+  {
+   "argv": [
+    "repo",
+    "capacity",
+    "status"
+   ],
+   "again": false
+  },
+  {
+   "argv": [
+    "repo",
+    "fleet",
+    "mesh",
+    "call",
+    "g1-m01",
+    "read",
+    "--input=-"
+   ],
+   "again": false
+  },
+  {
+   "argv": [
+    "repo",
+    "mcp"
+   ],
+   "again": false
+  },
+  {
+   "argv": [
+    "repo",
+    "service"
+   ],
+   "again": false
+  },
+  {
+   "argv": [],
+   "again": false
+  }
+ ],
+ "offers": [
+  {
+   "offered": {
+    "operation": "run"
+   },
+   "request": {
+    "operation": "tool-query"
+   },
+   "later": true,
+   "round": "1.100"
+  },
+  {
+   "offered": {
+    "operation": "run"
+   },
+   "request": {
+    "operation": "run"
+   },
+   "later": false,
+   "round": "1.100"
+  },
+  {
+   "offered": {
+    "operation": "command",
+    "label": "build"
+   },
+   "request": {
+    "operation": "command",
+    "label": "command fingerprint"
+   },
+   "later": true,
+   "round": "1.100"
+  },
+  {
+   "offered": {
+    "operation": "command"
+   },
+   "request": {
+    "operation": "command",
+    "label": "command fingerprint"
+   },
+   "later": true,
+   "round": "1.100"
+  },
+  {
+   "offered": {
+    "operation": "run"
+   },
+   "request": {
+    "operation": "tool-query"
+   },
+   "later": false,
+   "round": null
+  },
+  {
+   "offered": null,
+   "request": {
+    "operation": "run"
+   },
+   "later": false,
+   "round": "1.100"
+  }
+ ],
+ "kinds": [
+  {
+   "operation": "command",
+   "whole": true
+  },
+  {
+   "operation": "interactive-service",
+   "whole": false
+  }
+ ],
+ "rounds": [
+  {
+   "switch": null,
+   "round": null,
+   "allowed": true
+  },
+  {
+   "switch": null,
+   "round": "2.100",
+   "allowed": true
+  },
+  {
+   "switch": null,
+   "round": "8.100",
+   "allowed": false
+  },
+  {
+   "switch": null,
+   "round": "x",
+   "allowed": false
+  },
+  {
+   "switch": null,
+   "round": "",
+   "allowed": false
+  },
+  {
+   "switch": "off",
+   "round": null,
+   "allowed": false
+  }
+ ],
+ "places": [
+  {
+   "name": "the same request",
+   "round": "1.100",
+   "since": {
+    "operation": "cargo",
+    "label": "check",
+    "arrivedAtMs": 1000
+   },
+   "request": {
+    "operation": "cargo",
+    "label": "check"
+   },
+   "queuedSinceMs": 1000
+  },
+  {
+   "name": "another label",
+   "round": "1.100",
+   "since": {
+    "operation": "cargo",
+    "label": "check",
+    "arrivedAtMs": 1000
+   },
+   "request": {
+    "operation": "cargo",
+    "label": "test"
+   },
+   "queuedSinceMs": null
+  },
+  {
+   "name": "another operation",
+   "round": "1.100",
+   "since": {
+    "operation": "cargo",
+    "label": "check",
+    "arrivedAtMs": 1000
+   },
+   "request": {
+    "operation": "tool-query"
+   },
+   "queuedSinceMs": null
+  },
+  {
+   "name": "names its own time",
+   "round": "1.100",
+   "since": {
+    "operation": "cargo",
+    "label": "check",
+    "arrivedAtMs": 1000
+   },
+   "request": {
+    "operation": "cargo",
+    "label": "check",
+    "queuedSinceMs": 5
+   },
+   "queuedSinceMs": 5
+  },
+  {
+   "name": "never was outside",
+   "round": null,
+   "since": {
+    "operation": "cargo",
+    "label": "check",
+    "arrivedAtMs": 1000
+   },
+   "request": {
+    "operation": "cargo",
+    "label": "check"
+   },
+   "queuedSinceMs": null
+  },
+  {
+   "name": "nothing brought back",
+   "round": "1.100",
+   "since": null,
+   "request": {
+    "operation": "cargo",
+    "label": "check"
+   },
+   "queuedSinceMs": null
+  }
+ ],
+ "filled": [
+  [
+   "run"
+  ],
+  [
+   "run-many"
+  ],
+  [
+   "affected"
+  ],
+  [
+   "test"
+  ],
+  [
+   "units"
+  ],
+  [
+   "cargo"
+  ],
+  [
+   "exec"
+  ],
+  [
+   "capacity",
+   "run"
+  ]
+ ]
+}

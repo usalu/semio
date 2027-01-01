@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import Ajv2020 from "ajv/dist/2020";
 import { Box2, Matrix3, Vector2 } from "three";
-import { canvasContentBoundsV1, canvasSelectedIdsV1, canvasViewMenuRowsV1, canvasWheelIntentV1 } from "../../🧭️navigation/🟦️.ts";
+import { canvasContentBoundsV1, canvasFitShortcutPolicyV1, canvasSelectedIdsV1, canvasViewMenuRowsV1, canvasWheelIntentV1 } from "../../🧭️navigation/🟦️.ts";
 import { screenToWorldLogical, zoomCameraAtScreen } from "../../📷️camera-math/🟦️.ts";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 import fixture from "../🧫️fixtures/🧭️navigation.json";
@@ -10,6 +10,16 @@ import imageFit from "../🧫️fixtures/image-fit.json";
 import hiddenFit from "../🧫️fixtures/hidden-fit.json";
 import selectionFit from "../🧫️fixtures/selection-fit.json";
 import selectionBoundsSchema from "../../🧬️schema/selection-bounds.schema.json";
+import fitShortcuts from "../🧫️fixtures/fit-shortcuts.json";
+
+for (const row of fitShortcuts) test(row.name, () => {
+  const declared = new Map(Object.entries(row.declared));
+  const effective = new Map(Object.entries(row.effective));
+  const policy = canvasFitShortcutPolicyV1(declared, effective, "Linux");
+  expect(policy).toEqual(row.expected);
+  const items = canvasViewMenuRowsV1("en", () => {}, true, policy);
+  expect(items.slice(1).map(item => "shortcut" in item ? item.shortcut ?? null : null)).toEqual(row.expectedShortcuts);
+});
 
 for (const row of fixture.wheel) test(row.name, () => {
   const intent = canvasWheelIntentV1(row.input, row.scrolling);

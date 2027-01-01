@@ -33,7 +33,8 @@ export function pluginRegistryEntryOf(catalog: PluginCatalog, target: PluginCata
     consumes: target.consumes,
     activationEvents: target.activationEvents,
     ...(target.tags === undefined ? {} : { tags: target.tags }),
-    dependencies: dependsOnToPluginDependencies(target.dependsOn),
+    dependencies: target.descriptorDependencies ?? dependsOnToPluginDependencies(target.dependsOn),
+    ...(target.descriptorVersion === undefined ? {} : { version: target.descriptorVersion }),
   };
 }
 

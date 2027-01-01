@@ -1,8 +1,8 @@
 import { type Binary64 } from "@semio-tech/framework/value/ieee754";
-import { parseBinary64 } from "@semio-tech/framework/value/ieee754";
+import { binary64Value, parseBinary64 } from "@semio-tech/framework/value/ieee754";
 /** 🧬️ ObjArtifact schema facet — mirrors 🦀️.rs field-for-field (same shape as
  * ObjSnapshot; see 📸️snapshot/🟦️.ts for the per-field doc comments). */
-export interface ObjVertex { x: Binary64; y: Binary64; z: Binary64; w?: Binary64; }
+export interface ObjVertex { x: Binary64; y: Binary64; z: Binary64; w?: Binary64; color?: [Binary64, Binary64, Binary64]; }
 export interface ObjTexCoord { u: Binary64; v: Binary64; w?: Binary64; }
 export interface ObjNormal { x: Binary64; y: Binary64; z: Binary64; }
 export interface ObjFaceVertex { vertex: number; texcoord?: number; normal?: number; }
@@ -98,13 +98,23 @@ export function parseObjArtifact(value: unknown, at = "$"): ObjArtifact {
   };
 }
 
+export function parseObjColor(value: unknown, at = "$"): [Binary64, Binary64, Binary64] {
+  const color = stdioObj30GeometryArtifactGuardArray(value, at);
+  if (color.length !== 3) throw new Error(`${at} needs three color components`);
+  const result: [Binary64, Binary64, Binary64] = [parseBinary64(color[0]), parseBinary64(color[1]), parseBinary64(color[2])];
+  if (result.some((component) => { const n = binary64Value(component); return !Number.isFinite(n) || n < 0 || n > 1; })) throw new Error(`${at} needs finite components in [0,1]`);
+  return result;
+}
+
 export function parseObjVertex(value: unknown, at = "$"): ObjVertex {
   const row = stdioObj30GeometryArtifactGuardObject(value, at);
+  if (row["w"] !== undefined && row["color"] !== undefined) throw new Error(`${at} cannot combine weight and color`);
   return {
     x: parseBinary64(row["x"]),
     y: parseBinary64(row["y"]),
     z: parseBinary64(row["z"]),
     w: row["w"] === undefined ? undefined : parseBinary64(row["w"]),
+    color: row["color"] === undefined ? undefined : parseObjColor(row["color"], `${at}.color`),
   };
 }
 

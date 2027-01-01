@@ -3,6 +3,16 @@
 use super::*;
 
 impl BoardSceneState {
+    /// 🛡️ Only an unambiguous node identity may be deleted by a flat selection.
+    pub fn unambiguous_delete_node(&self, id: &str) -> bool {
+        self.nodes.contains_key(id) && !self.edges.contains_key(id) && !self.handles.contains_key(id) && !self.wires.contains_key(id) && !self.regions.contains_key(id)
+    }
+
+    /// 🛡️ Only an unambiguous edge identity may be deleted by a flat selection.
+    pub fn unambiguous_delete_edge(&self, id: &str) -> bool {
+        self.edges.contains_key(id) && !self.nodes.contains_key(id) && !self.handles.contains_key(id) && !self.wires.contains_key(id) && !self.regions.contains_key(id)
+    }
+
     /// 📍️ Applies peer-pane node drags without a full descriptor re-sync.
     pub fn set_node_positions(&mut self, moves: &[(String, f64, f64)]) {
         let mut geometry_changed = false;
@@ -161,6 +171,14 @@ impl BoardSceneState {
         self.edges.values().any(|e| e.source == handle_id || e.target == handle_id)
     }
 
+    pub fn link_handle_available(&self, handle_id: &str) -> bool {
+        self.allow_multigraph_links || !self.handle_has_incident_edge(handle_id)
+    }
+
+    pub(super) fn link_pair_available(&self, source: &HandleData, target: &HandleData) -> bool {
+        source.id != target.id && (self.allow_multigraph_links || (source.node_id != target.node_id && self.link_handle_available(&source.id) && self.link_handle_available(&target.id)))
+    }
+
     pub(super) fn node_has_any_incident_edge(&self, node_id: &str) -> bool {
         self.handles.values().filter(|h| h.node_id == node_id).any(|h| self.handle_has_incident_edge(h.id.as_str()))
     }
@@ -197,7 +215,7 @@ impl BoardSceneState {
 
     /// 💫️ True when the handle may be drawn or hit-tested on the indirect-connect ghost ring (`overview`/`normal` LOD).
     pub fn handle_eligible_indirect_connect_ring(&self, handle_id: &str) -> bool {
-        self.handle_selectable(handle_id) && !self.handle_has_incident_edge(handle_id)
+        self.handle_selectable(handle_id) && self.link_handle_available(handle_id)
     }
 
     pub fn build_selection_pointer_plan(&self, kind: BoardPointerPlanKind, next: &BTreeSet<String>, anchor: &BTreeSet<String>, gesture: Option<&str>, points: &[Point], screen_points: &[Point]) -> Result<BoardPointerPlan, BoardPointerPlanFault> {

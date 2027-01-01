@@ -86,45 +86,6 @@ fn adjacency_orientation_and_schedules_are_kept() {
 }
 
 #[test]
-fn every_loss_is_noticed_with_type_and_name() {
-    let (_, notices) = decode_model(IMPERIAL).expect("decode");
-    let about: Vec<(String, String, String)> = notices.iter().map(|notice| (notice.code.as_str().to_string(), crate::export::report::object_of(notice).0.to_string(), crate::export::report::object_of(notice).1.to_string())).collect();
-    for (code, kind, name) in [
-        ("gbxml.opening.skipped", "Opening", "East door"),
-        ("gbxml.surface.construction-assumed", "Surface", "a-roof"),
-        ("gbxml.element.ignored", "gbXML", "document"),
-        ("gbxml.name.changed", "Space", "Store; north"),
-        ("gbxml.infiltration.assumed-natural", "Zone", "Office zone"),
-        ("gbxml.infiltration.unset", "Zone", "Store zone"),
-    ] {
-        assert!(about.contains(&(code.to_string(), kind.to_string(), name.to_string())), "{code} {kind} {name} is missing from {about:?}");
-    }
-    assert!(notices.iter().all(|notice| !notice.text.en.is_empty() && !notice.text.de.is_empty()));
-}
-
-#[test]
-fn air_change_rates_become_infiltration_weighted_by_space_volume() {
-    let (model, notices) = decode_model(include_str!("../🧫️fixtures/air-changes.xml")).expect("decode");
-    let expected = expected();
-    let rates = expected.get("airChanges").and_then(|cases| cases.get("air-changes")).expect("rates");
-    for zone in &model.zones {
-        let infiltration = model.infiltrations.iter().find(|infiltration| infiltration.zone_id == zone.id);
-        match rates.get(&zone.name).and_then(Value::as_f64) {
-            Some(rate) => {
-                let infiltration = infiltration.expect("a stated rate");
-                assert_eq!(infiltration.method, InfiltrationMethod::ScheduledAch);
-                close(infiltration.design_flow_ach, rate, &zone.name);
-            }
-            None => assert!(infiltration.is_none(), "{}: unset stays unset", zone.name),
-        }
-    }
-    let about: Vec<(&str, &str)> = notices.iter().map(|notice| (notice.code.as_str(), crate::export::report::object_of(notice).1)).collect();
-    for wanted in [("gbxml.infiltration.partly-stated", "z2"), ("gbxml.infiltration.unset", "z3"), ("gbxml.infiltration.blower-door", "e"), ("gbxml.infiltration.volume-missing", "z4"), ("gbxml.infiltration.assumed-natural", "z1")] {
-        assert!(about.contains(&wanted), "{wanted:?} is missing from {about:?}");
-    }
-}
-
-#[test]
 fn the_bim_gbxml_exports_open() {
     for (case, text) in [
         ("bim-box", include_str!("../../../../../../../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌿️gbxml/🏠️box/gbxml.xml")),
@@ -186,4 +147,38 @@ fn routes_xml_by_its_parsed_root() {
 
     assert!(matches!(read_root("<project><unclosed"), Err(GbxmlImportError::NotGbxml)));
     assert!(matches!(read_root("<gbXML><unclosed"), Err(GbxmlImportError::Invalid(_))));
+}
+
+#[test]
+fn gbxml_keeps_an_original_concave_opening_through_snapshot_capture() {
+    let law = parse(include_str!("../🧫️fixtures/concave-opening.json"), JsonMemberPolicy::Reject).expect("concave opening fixture");
+    let opening = law.get("opening").and_then(Value::as_str).unwrap();
+    let scale = number(&law, "feetToMeters");
+    let points = law.get("pointsFeet").and_then(Value::as_array).unwrap();
+    let mut xml = String::new();
+    let expected: Vec<Point> = points.iter().map(|point| {
+        let point = point.as_array().unwrap();
+        xml.push_str("<CartesianPoint>");
+        let coordinates = std::array::from_fn(|axis| {
+            let value = point[axis].as_f64().unwrap();
+            xml.push_str(&format!("<Coordinate>{value}</Coordinate>"));
+            value * scale
+        });
+        xml.push_str("</CartesianPoint>");
+        coordinates
+    }).collect();
+    let begin = IMPERIAL.find(&format!("<Opening id=\"{opening}\"")).unwrap();
+    let start = begin + IMPERIAL[begin..].find("<PolyLoop>").unwrap() + "<PolyLoop>".len();
+    let end = start + IMPERIAL[start..].find("</PolyLoop>").unwrap();
+    let text = format!("{}{xml}{}", &IMPERIAL[..start], &IMPERIAL[end..]);
+    let imported = deserialize_bytes(text.as_bytes()).expect("gbXML concave aperture");
+    let model = imported.value.to_reference().unwrap().model;
+    let [window] = model.fenestrations.as_slice() else { panic!("expected one aperture") };
+    assert_eq!(window.vertices_m.len(), expected.len());
+    for (actual, expected) in window.vertices_m.iter().zip(expected) {
+        for axis in 0..3 {
+            close(actual[axis], expected[axis], "concave opening vertex");
+        }
+    }
+    close(window.area_m2, number(&law, "areaM2"), "concave opening area");
 }

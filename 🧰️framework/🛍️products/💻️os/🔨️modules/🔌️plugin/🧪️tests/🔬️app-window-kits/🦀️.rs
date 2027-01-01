@@ -965,6 +965,17 @@ pub fn requested(rows: u32) -> ViewModel {
             host_content_height: 360.0,
             trim: None,
         };
+        let exportable = MediaWindowKit::render_exportable(&view, Some("window-42"), "Save").expect("exportable fixture");
+        let export = exportable.children.get(1).expect("export button");
+        let binding = export.bindings.iter().find(|binding| binding.trigger == Trigger::Activate).expect("export binding");
+        assert_eq!(binding.action.scope.as_str(), "s.stdio.mp4@isobmff/*#editor");
+        assert_eq!(binding.action.name.as_str(), semio_framework::EXPORT_PLAYBACK_FILE_ACTION_ID);
+        let args = serde_json::to_value(binding.args.as_ref().unwrap()).expect("export arguments serialize");
+        assert_eq!(args["windowId"], "window-42");
+        assert_eq!(args["parentDocumentId"], "document-mp4-1");
+        assert_eq!(args["revision"], "9007199254740993");
+        assert_eq!(args["generation"], "9007199254740995");
+        assert_eq!(args["variant"], u32::MAX);
         let node = MediaWindowKit::render(&view).expect("bounded fixture");
         let Component::Extension(extension) = node.component else { panic!("expected Extension") };
         assert_eq!(extension.extension.as_str(), MEDIA_TRANSPORT_EXTENSION_ID);

@@ -32,10 +32,10 @@ CREATE TABLE rewriting_number (
  value_ieee754_bits INTEGER NOT NULL,
  value_numeric_class TEXT NOT NULL
 );
-CREATE TABLE rewriting_string (
+CREATE TABLE rewriting_scalar (
  id INTEGER PRIMARY KEY,
  value_id INTEGER NOT NULL REFERENCES rewriting_value(id),
- value TEXT NOT NULL
+ value BLOB NOT NULL
 );
 CREATE TABLE rewriting_array_element (
  id INTEGER PRIMARY KEY,

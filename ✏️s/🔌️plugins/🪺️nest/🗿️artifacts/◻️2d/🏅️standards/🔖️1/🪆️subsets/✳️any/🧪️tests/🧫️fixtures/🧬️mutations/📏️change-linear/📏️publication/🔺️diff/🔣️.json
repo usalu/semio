@@ -13,6 +13,7 @@
     "curveTolerance": null,
     "linear": {
       "value": {
+        "priority": "ShortestFirst",
         "curve": [
           [
             0,

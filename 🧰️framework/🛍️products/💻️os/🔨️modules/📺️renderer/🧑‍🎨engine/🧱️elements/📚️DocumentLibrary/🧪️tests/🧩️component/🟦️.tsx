@@ -2,6 +2,7 @@
 import { protect } from "./protection.ts";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@semio-tech/ui-react/test";
 import { Blob as PlatformBlob } from "node:buffer";
+import { useLayoutEffect } from "react";
 import { DatabaseSync } from "node:sqlite";
 import Ajv from "ajv";
 import { followNewerV1 } from "../../🧭️session/🟦️.ts";
@@ -15,7 +16,9 @@ import { browserLibraryV1 } from "../../../../../../🏪️store/🌐️browser-
 import { createBrowserTabV1, documentsHeldElsewhereV1 } from "../../../../../../🏪️store/🌐️browser-store/🤝️handover/🟦️.ts";
 import corpus from "../🧫️fixtures/🔣️.json" with { type: "json" };
 import visibility from "../🧫️fixtures/visibility.json" with { type: "json" };
+import scrollCustody from "../🧫️fixtures/thumbnail-scroll-custody.json" with { type: "json" };
 import listRetry from "../🧫️fixtures/list-retry.json" with { type: "json" };
+import catalogueBurst from "../🧫️fixtures/catalogue-read-burst.json" with { type: "json" };
 import trashCollapseConfirmation from "../🧫️fixtures/trash-collapse-confirmation.json" with { type: "json" };
 import removeFocus from "../🧫️fixtures/remove-focus.json" with { type: "json" };
 import thumbnailRetry from "../🧫️fixtures/thumbnail-read-retry.json" with { type: "json" };
@@ -348,6 +351,40 @@ describe("DocumentLibraryV1", () => {
     } finally { outside.remove(); }
   });
 
+  it("coalesces repeated catalogue invalidation while the previous pair is still reading", async () => {
+    type Library = DocumentLibraryPropsV1["library"];
+    type Entries = Awaited<ReturnType<Library["list"]>>;
+    const pairs = catalogueBurst.turns.map(() => [Promise.withResolvers<Entries>(), Promise.withResolvers<Entries>()] as const);
+    const calls: [number, number] = [0, 0];
+    const listeners = new Set<Parameters<Library["subscribe"]>[0]>();
+    const row = {id:"catalogue",name:catalogueBurst.title,schema:"drawing",createdAt:1,changedAt:1,deleted:false};
+    const library = {
+      list(options?: {deleted?:boolean}) {
+        const part = options?.deleted ? 1 : 0;
+        return pairs[calls[part]++]?.[part].promise ?? Promise.resolve([]);
+      },
+      thumbnail:async () => null,
+      subscribe(listener:Parameters<Library["subscribe"]>[0]) { listeners.add(listener); return () => listeners.delete(listener); },
+    } as unknown as Library;
+    const {view} = mount(library);
+    try {
+      using sqlite = new DatabaseSync(":memory:");
+      const oracle = sqlite.prepare("select 1 + sum(value > 0) as pairs from json_each(?)").get(JSON.stringify(catalogueBurst.turns)) as {pairs:number};
+      for (const [turn, count] of catalogueBurst.turns.entries()) {
+        await waitFor(() => expect(calls).toEqual([catalogueBurst.readPairs[turn], catalogueBurst.readPairs[turn]]));
+        act(() => {
+          for (let index = 0; index < count; index++) for (const listener of listeners) listener({id:row.id,revision:null});
+        });
+        expect(calls).toEqual([catalogueBurst.readPairs[turn], catalogueBurst.readPairs[turn]]);
+        await act(async () => { pairs[turn]![0].resolve(turn + 1 === oracle.pairs ? [row] : []); });
+        expect(calls).toEqual([catalogueBurst.readPairs[turn], catalogueBurst.readPairs[turn]]);
+        await act(async () => { pairs[turn]![1].resolve([]); });
+      }
+      expect(await findByRole("button",{name:`Open “${catalogueBurst.title}”`})).toBeTruthy();
+      expect(calls).toEqual([oracle.pairs, oracle.pairs]);
+    } finally { view.unmount(); }
+  });
+
   it.each(listRetry)("retries an unreadable library without a change event: $locale", async ({locale, label}) => {
     let failing = true;
     const entry = {id:"recovered",name:"Recovered",schema:"drawing",createdAt:1,changedAt:1,deleted:false};
@@ -404,7 +441,7 @@ describe("DocumentLibraryV1", () => {
     const thumbnail = vi.fn((id: string) => id === visibility.stale ? pending.promise : Promise.resolve({bytes:new TextEncoder().encode("<svg/>"),revision:1}));
     const { view } = mount({ ...library, thumbnail });
     const enter = (id: string, isIntersecting: boolean) => {
-      const target = document.querySelector(`[data-semio-document-id="${id}"] [data-semio-document-thumbnail]`)!;
+      const target = document.querySelector(`[data-semio-document-id="${id}"]`)!;
       expect(callbacks.has(target)).toBe(true);
       act(() => deliver([{ target, isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver));
     };
@@ -428,6 +465,89 @@ describe("DocumentLibraryV1", () => {
     } finally { view.unmount(); store.close(); }
     expect(unobserve).toHaveBeenCalledTimes(visibility.documents);
     expect(revokeObjectURL).toHaveBeenCalledTimes(visibility.visible.length + 1);
+  });
+
+
+  it("keeps the read limit when a preview row repeatedly leaves and re-enters view", async () => {
+    const entry = {id:scrollCustody.row,name:"Drawing",schema:"drawing",createdAt:1,changedAt:1,deleted:false};
+    const library = {list:async (options?:{deleted?:boolean}) => options?.deleted ? [] : [entry]} as unknown as DocumentLibraryPropsV1["library"];
+    const signals = new EventTarget();
+    const first = Promise.withResolvers<{bytes:Uint8Array;revision:number} | null>();
+    const second = Promise.withResolvers<{bytes:Uint8Array;revision:number} | null>();
+    const latest = new TextEncoder().encode(scrollCustody.settledImage);
+    const thumbnail = vi.fn<() => Promise<{bytes:Uint8Array;revision:number} | null>>(async () => ({ bytes:latest,revision:1 }))
+      .mockImplementationOnce(() => first.promise).mockImplementationOnce(() => second.promise);
+    let deliver: IntersectionObserverCallback = () => {};
+    const observer = { observe:vi.fn(),unobserve:vi.fn(),disconnect:vi.fn() };
+    vi.stubGlobal("IntersectionObserver",vi.fn(function (callback:IntersectionObserverCallback) {deliver=callback;return observer;}));
+    const createObjectURL = vi.fn((_blob:Blob) => "blob:latest-visible");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL",class extends URL {
+      static createObjectURL = createObjectURL;
+      static revokeObjectURL = revokeObjectURL;
+    });
+    const {view} = mount({...library,thumbnail,subscribe(listener) {
+      const notify = () => listener({id:entry.id,revision:null});
+      signals.addEventListener("change",notify);
+      return () => signals.removeEventListener("change",notify);
+    }});
+    try {
+      await findByRole("button",{name:"Open “Drawing”"});
+      const target = document.querySelector(`[data-semio-document-id="${entry.id}"]`)!;
+      const enter = (isIntersecting:boolean) => act(() => deliver([{target,isIntersecting} as IntersectionObserverEntry],observer as unknown as IntersectionObserver));
+      enter(true);
+      act(() => signals.dispatchEvent(new Event("change")));
+      expect(thumbnail).toHaveBeenCalledTimes(scrollCustody.activeLimit);
+      for (const visible of scrollCustody.steps) enter(visible);
+      using sql = new DatabaseSync(":memory:");
+      const {reserved} = sql.prepare("select min(?1,?2 + (select count(*) from json_each(?3) where value=1)) as reserved")
+        .get(scrollCustody.activeLimit,2,JSON.stringify(scrollCustody.steps)) as {reserved:number};
+      expect(reserved).toBe(scrollCustody.expectedReadsWhileSettling);
+      expect(thumbnail).toHaveBeenCalledTimes(reserved);
+      expect(createObjectURL).not.toHaveBeenCalled();
+      await act(async () => {first.resolve({bytes:new TextEncoder().encode("<svg id='obsolete'/>"),revision:1});});
+      await waitFor(() => expect(thumbnail).toHaveBeenCalledTimes(scrollCustody.expectedReadsAfterSettlement));
+      await act(async () => {second.resolve({bytes:new TextEncoder().encode("<svg id='obsolete-too'/>"),revision:1});});
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      expect(await createObjectURL.mock.calls[0]![0].text()).toBe(scrollCustody.settledImage);
+      expect(target.querySelector("[data-semio-document-thumbnail] img")?.getAttribute("src")).toBe("blob:latest-visible");
+      enter(false);
+      expect(revokeObjectURL).toHaveBeenCalledWith("blob:latest-visible");
+    } finally { view.unmount(); }
+  });
+
+
+  it("clears a same-id row's preview before painting a different library", async () => {
+    const row = scrollCustody.storeReplacement;
+    const entry = {id:scrollCustody.row,name:"Drawing",schema:"drawing",createdAt:1,changedAt:1,deleted:false};
+    const bytes = (text:string) => ({bytes:new TextEncoder().encode(text),revision:1});
+    const nextPicture = Promise.withResolvers<ReturnType<typeof bytes>>();
+    const base = {list:async (options?:{deleted?:boolean}) => options?.deleted ? [] : [entry],subscribe:() => () => {}} as unknown as DocumentLibraryPropsV1["library"];
+    const previous = {...base,thumbnail:async () => bytes(row.previousImage)};
+    const next = {...base,thumbnail:() => nextPicture.promise};
+    vi.stubGlobal("IntersectionObserver",undefined);
+    const createObjectURL = vi.fn((_blob:Blob) => row.nextUrl).mockReturnValueOnce(row.previousUrl);
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL",class extends URL {
+      static createObjectURL = createObjectURL;
+      static revokeObjectURL = revokeObjectURL;
+    });
+    const inspect = () => document.querySelector("[data-semio-document-thumbnail] img")?.getAttribute("src") ?? null;
+    const seenBeforePassiveEffects: (string | null)[] = [];
+    function LibraryFrame({library}: {library:DocumentLibraryPropsV1["library"]}) {
+      useLayoutEffect(() => { seenBeforePassiveEffects.push(inspect()); }, [library]);
+      return <DocumentLibraryV1 library={library} locale="en" activeId={null} protect={protect}
+        open={async () => {}} create={async () => {}} openArchive={async () => {}} />;
+    }
+    const view = render(<LibraryFrame library={previous} />);
+    try {
+      await waitFor(() => expect(inspect()).toBe(row.previousUrl));
+      view.rerender(<LibraryFrame library={next} />);
+      expect(seenBeforePassiveEffects.at(-1)).toBeNull();
+      expect(revokeObjectURL).toHaveBeenCalledWith(row.previousUrl);
+      await act(async () => {nextPicture.resolve(bytes(row.nextImage));});
+      await waitFor(() => expect(inspect()).toBe(row.nextUrl));
+    } finally { view.unmount(); }
   });
 
   it("keeps the newest preview without starting a thumbnail read per change", async () => {
@@ -522,7 +642,7 @@ describe("DocumentLibraryV1", () => {
     vi.stubGlobal("URL", class extends URL { static createObjectURL = createObjectURL; static revokeObjectURL = revokeObjectURL; });
     const { view } = mount(library);
     const enter = (id:string, isIntersecting:boolean) => {
-      const target = document.querySelector(`[data-semio-document-id="${id}"] [data-semio-document-thumbnail]`)!;
+      const target = document.querySelector(`[data-semio-document-id="${id}"]`)!;
       expect(callbacks.has(target)).toBe(true);
       act(() => deliver([{target,isIntersecting} as IntersectionObserverEntry], {} as IntersectionObserver));
     };

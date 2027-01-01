@@ -234,6 +234,7 @@ export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?
 /** 🗣️ Every outcome of an export or import a person is told about. */
 export type DocumentTransferNoticeV1 =
   | "exported"
+  | "artifact-kept"
   | "export-failed"
   | "export-size-limit"
   | "export-stalled"
@@ -290,6 +291,7 @@ export type DocumentTransferNoticeV1 =
 
 /** 🗣️ Notice text per outcome, authored beside the code like `📣️replay-refusal`; `{file}` is the file name. */
 export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransferNoticeV1, { readonly en: string; readonly de: string }>> = {
+  "artifact-kept": { en: "Kept “{file}” in the local catalog.", de: "„{file}“ im lokalen Katalog gespeichert." },
   exported: { en: "Exported “{file}”.", de: "„{file}“ exportiert." },
   "export-cancelled": { en: "Export of “{file}” cancelled.", de: "Export von „{file}“ abgebrochen." },
   "export-size-limit": {
@@ -688,7 +690,7 @@ export function captureTutorialUiSnapshot(state: ShellState, interaction: Intera
     activePanelTabByGroup,
     panelJson: session?.viewState.panelJson,
     interactionSelection: captureInteractionSelection(interaction),
-    openDialogId: state.overlays.dialog?.dialogId,
+    openDialogId: state.overlays.dialogs.at(-1)?.dialogId,
     expandedTreeIds: Object.entries(state.layout.treeOpenStates).filter(([, open]) => open).map(([id]) => id),
     commandPanelOpen: state.overlays.searchOpen,
   };
@@ -795,7 +797,7 @@ export function applyTutorialUiChangeToShell(dispatch: (action: ShellAction) => 
       return;
     }
     case "dialog":
-      dispatch({ type: "SET_DIALOG", value: change.id ? ctx.restoreDialog(change.id, change.args as Record<string, unknown> | undefined) : null });
+      dispatch({ type: "RESTORE_TUTORIAL_DIALOG", value: change.id ? ctx.restoreDialog(change.id, change.args as Record<string, unknown> | undefined) : null });
       return;
     case "treeExpansion":
       dispatch({ type: "SET_TREE_OPEN_STATE", id: change.id, open: change.expanded });

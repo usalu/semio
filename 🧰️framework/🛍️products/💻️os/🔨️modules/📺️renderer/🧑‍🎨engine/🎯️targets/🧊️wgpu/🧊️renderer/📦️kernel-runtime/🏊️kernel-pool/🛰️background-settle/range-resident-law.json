@@ -1,0 +1,8 @@
+{
+  "phases": {
+    "afterLoan": {"source": true, "record": false, "closed": false},
+    "afterDenial": {"source": true, "record": false, "closed": false},
+    "afterAdmission": {"source": true, "record": true, "closed": false},
+    "afterClose": {"source": false, "record": false, "closed": true}
+  }
+}

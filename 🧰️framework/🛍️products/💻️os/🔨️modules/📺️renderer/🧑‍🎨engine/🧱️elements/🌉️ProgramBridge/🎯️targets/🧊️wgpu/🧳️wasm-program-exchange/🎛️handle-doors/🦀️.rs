@@ -216,50 +216,179 @@ pub async fn take_media_export_chunk(client: &KernelClient, instance: u32, handl
     }
 }
 
-/// 🎬️ Collects one document-revision-owned media export whole, as the browser's `collectMediaTransportBytes` does: submit against the exact document and revision, poll to a terminal state, take pages to the terminal marker. `cancelled` is read between every request (a cancelled collection cancels its operation), `progress` hears `(applied, total, detail)`. Answers the bytes and the export's media type.
-pub async fn collect_media_export(instance: u32, port: &str, parent_document_id: &str, revision: u64, variant: u32, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64, u64, &str)) -> Result<(Vec<u8>, String), ProgramFault> {
+/// 🎟️ The media transport resource presented by one revision and generation of a document.
+pub struct ProgramMediaPlaybackResource {
+    pub instance: u32,
+    pub port: String,
+    pub parent_document_id: String,
+    pub revision: u64,
+    pub generation: u64,
+    pub variant: u32,
+    pub media_type: String,
+    pub window_id: Option<String>,
+    pub window_config_generation: Option<u64>,
+}
+
+impl ProgramMediaPlaybackResource {
+    fn export_port(&self) -> Result<String, ProgramFault> {
+        match (&self.window_id, self.window_config_generation) {
+            (None, None) => Ok(self.port.clone()),
+            (Some(window), Some(generation)) => protocol::qualify_media_export_port(&self.port, window, generation).map_err(Into::into),
+            _ => Err("media-export.window-owner".into()),
+        }
+    }
+
+    fn matches(&self, handle: &protocol::MediaExportHandleWire) -> bool {
+        handle.app_instance_id == self.instance
+            && handle.parent_document_id == self.parent_document_id
+            && handle.base_revision == self.revision
+            && handle.generation == self.generation
+    }
+}
+
+/// 🎬️ Collects one matching playback operation, validates its pages and retires it on cancellation or failure.
+pub async fn collect_media_export(resource: &ProgramMediaPlaybackResource, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64, u64, &str)) -> Result<Vec<u8>, ProgramFault> {
+    if cancelled() {
+        return Err("media-export.cancelled".into());
+    }
     let client = KernelClient::get();
-    let handle = submit_media_export(&client, instance, port, parent_document_id, revision, None, variant).await?;
-    let outcome = collect_submitted(&client, instance, &handle, cancelled, progress).await;
+    let port = resource.export_port()?;
+    let handle = submit_media_export(&client, resource.instance, &port, &resource.parent_document_id, resource.revision, None, resource.variant).await?;
+    if !resource.matches(&handle) {
+        return Err("media-export.owner".into());
+    }
+    let outcome = collect_submitted(&client, resource, &handle, cancelled, progress).await;
     if outcome.is_err() {
-        let _ = cancel_media_export(&client, instance, &handle).await;
+        let _ = cancel_media_export(&client, resource.instance, &handle).await;
     }
     outcome
 }
 
-async fn collect_submitted(client: &KernelClient, instance: u32, handle: &protocol::MediaExportHandleWire, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64, u64, &str)) -> Result<(Vec<u8>, String), ProgramFault> {
-    let maximum = semio_plugin::ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES as u64;
-    let (total, mime_type) = loop {
+async fn collect_submitted(client: &KernelClient, resource: &ProgramMediaPlaybackResource, handle: &protocol::MediaExportHandleWire, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64, u64, &str)) -> Result<Vec<u8>, ProgramFault> {
+    let mut previous_progress = 0;
+    let total = loop {
         if cancelled() {
             return Err("media-export.cancelled".into());
         }
-        let status = poll_media_export(client, instance, handle).await?;
+        let status = poll_media_export(client, resource.instance, handle).await?;
+        if &status.handle != handle {
+            return Err("media-export.status-owner".into());
+        }
         progress(status.applied_progress, status.total_bytes, &status.detail);
         match status.state {
-            protocol::MediaExportStateWire::Running => semio_framework_async::yield_once().await,
+            protocol::MediaExportStateWire::Running => {
+                if status.applied_progress < previous_progress {
+                    return Err("media-export.progress-regression".into());
+                }
+                previous_progress = status.applied_progress;
+                semio_framework_async::yield_once().await;
+            }
             protocol::MediaExportStateWire::Cancelled => return Err("media-export.cancelled".into()),
             protocol::MediaExportStateWire::Failed => return Err(status.detail.into()),
-            protocol::MediaExportStateWire::Complete => break (status.total_bytes, status.mime_type),
+            protocol::MediaExportStateWire::Complete => {
+                if status.mime_type != resource.media_type {
+                    return Err("media-export.media-type".into());
+                }
+                break status.total_bytes;
+            }
         }
     };
-    if total > maximum {
+    if total > semio_plugin::ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES as u64 {
         return Err("media-export.too-large".into());
     }
-    let mut bytes = Vec::with_capacity(total as usize);
+    let mut bytes = Vec::new();
+    bytes.try_reserve_exact(total as usize).map_err(|_| ProgramFault::from("media-export.allocation-failed"))?;
     loop {
         if cancelled() {
             return Err("media-export.cancelled".into());
         }
-        let chunk = take_media_export_chunk(client, instance, handle).await?;
-        bytes.extend_from_slice(&chunk.data);
-        progress(bytes.len() as u64, total, "");
-        if bytes.len() as u64 > total {
-            return Err("media-export.overrun".into());
+        let chunk = take_media_export_chunk(client, resource.instance, handle).await?;
+        if cancelled() {
+            return Err("media-export.cancelled".into());
         }
+        accept_playback_chunk(&mut bytes, handle, total as usize, &chunk)?;
+        progress(bytes.len() as u64, total, "");
         if chunk.terminal {
-            return if bytes.len() as u64 == total { Ok((bytes, mime_type)) } else { Err("media-export.incomplete".into()) };
+            return Ok(bytes);
         }
         semio_framework_async::yield_once().await;
+    }
+}
+
+fn accept_playback_chunk(bytes: &mut Vec<u8>, handle: &protocol::MediaExportHandleWire, total: usize, chunk: &ProgramMediaExportChunk) -> Result<(), ProgramFault> {
+    if &chunk.handle != handle {
+        return Err("media-export.chunk-owner".into());
+    }
+    if chunk.data.len() > semio_plugin::ArtifactOutputChunks::CHUNK_BYTES || chunk.data.len() > total.saturating_sub(bytes.len()) {
+        return Err("media-export.overrun".into());
+    }
+    if chunk.terminal && bytes.len() + chunk.data.len() != total {
+        return Err("media-export.incomplete".into());
+    }
+    if !chunk.terminal && chunk.data.is_empty() {
+        return Err("media-export.empty-page".into());
+    }
+    bytes.extend_from_slice(&chunk.data);
+    Ok(())
+}
+
+#[cfg(test)]
+mod playback_laws {
+    use super::*;
+
+    #[test]
+    fn refuses_another_generation_even_at_the_same_room_revision() {
+        let resource = ProgramMediaPlaybackResource {
+            instance: 3, port: "playback:out".into(), parent_document_id: "room".into(),
+            revision: 7, generation: 18, variant: 65_537, media_type: "audio/wav".into(), window_id: None, window_config_generation: None,
+        };
+        let mut handle = protocol::MediaExportHandleWire {
+            app_instance_id: 3, parent_document_id: "room".into(),
+            base_revision: 7, generation: 18, operation_id: 14,
+        };
+        assert_eq!(resource.export_port().unwrap(), "playback:out");
+        let mut scoped = resource.clone();
+        scoped.window_id = Some("window:#other".into());
+        scoped.window_config_generation = Some(u64::MAX);
+        assert_eq!(scoped.export_port().unwrap(), "playback:out#window-config=18446744073709551615:window:#other");
+        scoped.window_id = None;
+        assert!(scoped.export_port().is_err());
+        assert!(resource.matches(&handle));
+        handle.generation += 1;
+        assert!(!resource.matches(&handle));
+        handle.generation -= 1;
+        handle.base_revision -= 1;
+        assert!(!resource.matches(&handle));
+        handle.base_revision += 1;
+        handle.parent_document_id.push_str("-other");
+        assert!(!resource.matches(&handle));
+    }
+
+    #[test]
+    fn checks_page_ownership_and_extent_before_copying() {
+        let handle = protocol::MediaExportHandleWire {
+            app_instance_id: 3, parent_document_id: "room".into(),
+            base_revision: 7, generation: 18, operation_id: 14,
+        };
+        let mut chunk = ProgramMediaExportChunk { handle: handle.clone(), data: vec![1, 2], terminal: false };
+        let mut data = Vec::new();
+        accept_playback_chunk(&mut data, &handle, 4, &chunk).unwrap();
+        chunk.handle.operation_id += 1;
+        assert!(accept_playback_chunk(&mut data, &handle, 4, &chunk).is_err());
+        chunk.handle = handle.clone();
+        chunk.terminal = true;
+        assert!(accept_playback_chunk(&mut data, &handle, 5, &chunk).is_err());
+        assert!(accept_playback_chunk(&mut data, &handle, 3, &chunk).is_err());
+        chunk.terminal = false;
+        chunk.data.clear();
+        assert!(accept_playback_chunk(&mut data, &handle, 4, &chunk).is_err());
+        assert_eq!(data, [1, 2]);
+        chunk.data = vec![3, 4];
+        accept_playback_chunk(&mut data, &handle, 4, &chunk).unwrap();
+        chunk.terminal = true;
+        chunk.data.clear();
+        accept_playback_chunk(&mut data, &handle, 4, &chunk).unwrap();
+        assert_eq!(data, [1, 2, 3, 4]);
     }
 }
 

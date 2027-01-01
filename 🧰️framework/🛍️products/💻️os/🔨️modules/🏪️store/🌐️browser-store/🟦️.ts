@@ -1,5 +1,5 @@
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
-import { beyondStorageV1 } from "./🧱️readable/🟦️.ts";
+import { beyondStorageForWriteV1 } from "./🧱️readable/🟦️.ts";
 import {BrowserCustodyUnavailableV1,requireBrowserCustodyV1,requireCompleteBrowserAcknowledgementV1,type BrowserCustodyPermitV1,type BrowserCustodyAcknowledgementV1} from "./🔒️custody/🟦️.ts";
 import {requireBrowserRecordPageV1} from "./🧾️record-page/🟦️.ts";
 
@@ -218,8 +218,9 @@ export async function createBrowserStoreV1(records:RecordStoreV1,options:Readonl
  const archive=async(id:string,name:string,kind:string,bytes:Uint8Array,references:readonly string[],custody:BrowserCustodyAuthorityV1,source?:Readonly<{id:string;expectedReferences:readonly string[];kind:BrowserRecoverySelectionV1["kind"];revision:number;savedAt:number}>,signal?:AbortSignal):Promise<void>=>{
   signal?.throwIfAborted();requireBrowserCustodyV1(custody.permit,identity(id));
   if(bytes.byteLength>BROWSER_STORE_POLICY_V1.maximumBytes)throw new BrowserStoreErrorV1("quota");
-  if(beyondStorageV1(bytes))throw new BrowserStoreErrorV1("failed");
-  const held=bytes.slice(),sha256=await digest(held),unique=[...new Set(references)].sort();
+  const held=bytes.slice(),limit=beyondStorageForWriteV1(held,signal);
+  if(typeof limit==="boolean"?limit:await limit)throw new BrowserStoreErrorV1("failed");
+  const sha256=await digest(held),unique=[...new Set(references)].sort();
   for(let freed=false;;)try{
    await mutate(async transaction=>{
     signal?.throwIfAborted();await requireCustody(transaction,id,custody,"pending");
@@ -281,8 +282,9 @@ export async function createBrowserStoreV1(records:RecordStoreV1,options:Readonl
   },
   write:(id,bytes,expected,about)=>track((async():Promise<BrowserWriteV1>=>{
    if(bytes.byteLength>BROWSER_STORE_POLICY_V1.maximumBytes)return {ok:false,reason:"quota"};
-   if(beyondStorageV1(bytes))return {ok:false,reason:"failed"};
-   const held=bytes.slice(),sha256=await digest(held);
+   const held=bytes.slice(),limit=beyondStorageForWriteV1(held);
+   if(typeof limit==="boolean"?limit:await limit)return {ok:false,reason:"failed"};
+   const sha256=await digest(held);
    for(let freed=false;;)try{
     const revision=await mutate(async transaction=>{
      await requireCustody(transaction,identity(id),about.custody,"active");
@@ -324,9 +326,11 @@ export async function createBrowserStoreV1(records:RecordStoreV1,options:Readonl
   readCustody:(id,permit)=>query(async transaction=>{requireBrowserCustodyV1(permit,identity(id));const row=await currentCustody(transaction,id);requireBrowserCustodyV1(permit,id);return row;}),
   readRetiringCustody:(id,permit)=>query(async transaction=>{
    requireBrowserCustodyV1(permit,identity(id));const rows=await transaction.page("meta",[custodyKeys.journalKey,id],undefined,1);requireBrowserCustodyV1(permit,id);
-   const row=rows[0]?.value as BrowserCustodyV1|undefined;
+   const first=rows[0];
+   if(!first)return null;
+   const row=first.value as BrowserCustodyV1|undefined;
    if(row?.state!=="retiring")return null;
-   if(row.id!==id||row.generation!==rows[0].key[2]||!await canRetire(transaction,id))throw new BrowserStoreErrorV1("failed");
+   if(row.id!==id||row.generation!==first.key[2]||!await canRetire(transaction,id))throw new BrowserStoreErrorV1("failed");
    requireBrowserCustodyV1(permit,id);
    return row;
   }),

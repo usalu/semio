@@ -1,6 +1,7 @@
 //! 🏅️ Staged `retirement` members of the `instance-typed-ops` use cases, as methods of the borrowed bundle (WP7 of the instance family).
 //!
 //! ♻️ Typed operation retirement under the granted lifecycle step.
+use semio_plugin_instance_typed_ops_child_turn::ChildReceiptAcknowledgement;
 use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use pack::snapshot::ArtifactPack;
@@ -11,7 +12,7 @@ use semio_plugin_job::{INTERACTIVE_TURN_WORKER_PUMPS, interactive_turn_worker_wa
 use semio_plugin_instance_extension::InstanceExtension;
 use store::{MemberFactory, Mutation, ReferenceSpaceMember};
 use semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation;
-use semio_plugin_composition_publication::MountedTypedCommandFullOperationStage;
+use semio_plugin_composition_publication::{MountedTypedCommandFullOperationStage, PendingArtifactStorePublication};
 use protocol::OpText;
 use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_ownership::bounded_ownership::{PluginLifecycleStep, original_lifecycle_step, original_plugin_turn_grant, plugin_grant_funds, plugin_retirement_fault};
@@ -22,17 +23,7 @@ use semio_framework_value::ValueError;
 use semio_ui_contract::*;
 use semio_plugin_instance_docs::docs_maintenance_ladder::item;
 
-#[cfg(test)]
-mod tests{
- use super::*;
- #[test]
- fn retirement_batch_continues_after_paid_lease_work_and_stops_on_idle(){
-  let law:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
-  for row in law["cases"].as_array().unwrap(){let progress=RetainedCloneProgress{copied_items:row["items"].as_u64().unwrap()as usize,..Default::default()};assert_eq!(retirement_unit_advanced(progress,row["lease"].as_bool().unwrap(),u128::from(row["before"].as_u64().unwrap()),u128::from(row["after"].as_u64().unwrap())),row["advance"].as_bool().unwrap());}
- }
-}
-
-fn retirement_unit_advanced(progress:RetainedCloneProgress,lease:bool,work_before:u128,work_after:u128)->bool{progress!=RetainedCloneProgress::default()||(lease&&work_after>work_before)}
+use semio_plugin_retained_command::retirement_wait::retirement_unit_advanced;
 
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> TypedCtx<'ctx, A, M, X> {
     #[inline(never)]
@@ -42,6 +33,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 
     fn retire_typed_operation_unit_in_window(&mut self,operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>,publication:Option<(RetainedCloneGrant,RetainedCloneProgress)>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         if self.tools.detached_retirement_receipt.is_some(){return Ok(PluginLifecycleStep::Progress(Default::default()))}
+        let accepted=self.tools.tool_operations.get(operation_id).and_then(|owner|match owner.pending_artifact_publication.as_ref(){Some(PendingArtifactStorePublication::Artifact(publication))=>owner.pending_artifact_publication.as_ref().and_then(|pending|pending.accepted_receipt()).map(|receipt|(receipt.generation_after,publication.expected_revision)),_=>None});
+        if let Some((generation,revision))=accepted {
+            let mounted=self.tools.tool_operations.get_mut(operation_id).expect("accepted operation retained");
+            if let Some(step)=semio_plugin_instance_typed_ops_child_turn::wake_retirement(cx,|cx|self.tool_runs.wake_published_child(mounted.parent_run_authority,(generation,revision),(self.stores.store.generation_now(),self.stores.store.content_revision_now()),&mut mounted.page_publication.child_wake_acknowledged,cx))?{return Ok(step)}
+            let tools=&mut *self.tools;let before=cx.retained_progress();
+            let settled=tools.tool_operations.get_mut(operation_id).expect("accepted operation retained").acknowledge_live_child(&tools.instance_operation_owner,generation,revision,cx)?;
+            let progress=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?;
+            if !settled || progress!=RetainedCloneProgress::default(){return Ok(PluginLifecycleStep::Progress(progress));}
+        }
         if A::mounted_artifact_commit_enabled() {
             if let Some(owner) = self.tools.tool_operations.get(operation_id) {
                 let before = cx.retained_progress();
@@ -99,7 +99,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if let Some((generation, revision, Some(incarnation))) = frontier {
                 if incarnation == self.child_composition.document_incarnation && generation == self.stores.store.generation_now() && revision == self.stores.store.content_revision_now() {
                     let picker = self.media.original_picker.as_mut().filter(|picker| picker.mount_id.is_some_and(|parent| parent.0 == operation_id)).ok_or_else(|| ValueError::invariant("committed retiring archive lost its picker"))?;
-                    picker.mark_committed(operation_id, u64::from_be_bytes(revision[..8].try_into().expect("revision lane width")));
+                    picker.mark_committed(operation_id, generation, revision);
                 }
             }
             return Ok(PluginLifecycleStep::Progress(progress));
@@ -171,7 +171,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if !self.tools.tool_operations.get(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Retiring) {
                 return Ok(());
             }
-            if !A::mounted_artifact_commit_enabled() && self.tools.tool_operations.get(operation_id).is_some_and(|operation|operation.granted_retirement_ready()&&operation.granted_retirement_pending()){
+            if !A::mounted_artifact_commit_enabled() && !A::mounted_child_receipt_enabled() && self.tools.tool_operations.get(operation_id).is_some_and(|operation|operation.granted_retirement_ready()&&operation.granted_retirement_pending()){
                 let owner=self.tools.tool_operations.get_mut(operation_id).expect("the selected retiring operation is mounted");
                 let made=semio_plugin_retained_command_operation::retirement_run::retire_granted_typed_operation_run(owner, cx, started_us, authority, direct, remaining_plugin_turn_grant)?;
                 if !made {

@@ -211,3 +211,29 @@ The [portable Puzzle and native archive checkpoint](📓️portable-archive-puzz
 The managed loopback preview 20261230T051221305Z-86491-6okui8 serves the installed Pages proof from /Users/ueli/Documents/blocks.semio-tech.com at http://127.0.0.1:58647/. It uses the same loopback HTTP handler as the mounted acceptance runner and admits only paths listed in the installed receipt. Each variant route returned the exact HTML. All 305 inventoried files and 109,994,046 bytes were fetched over HTTP and matched the receipt's SHA-256 values (20261230T052206993Z-31761-t6p7td). An unlisted path returned 404 (20261230T051247448Z-92872-bg4uuc).
 
 The preview is pinned to installed receipt 44f51827c0fa402ede5baa99e4e4b5fbbfe20c8a4ff7be0e6afd4b970f2e3b1d. Chrome interaction evidence for that build is recorded above. The corrected fresh producer runs and mounted Puzzle handoffs remain separate in the current release checkpoint.
+
+## Block2D snapshot exchange rerun
+
+On the installed Pages receipt 44f51827c0fa402ede5baa99e4e4b5fbbfe20c8a4ff7be0e6afd4b970f2e3b1d, the headless Chrome scenario added a seventh handle kind, exchanged a snapshot with 11 handles, re-exported the imported state, and preserved that state after malformed JSON. Undo restored the exact pre-import snapshot. The browser reported no console or page errors in the round-trip, refusal and undo observations. The verifier is run 20270101T103505444Z-12935-w1hovc. This is proof for that installed artifact, while the managed current-source release remains queued.
+
+## Current proof receipt recheck
+
+The loopback preview at http://127.0.0.1:49987/ returned HTTP 200 on the
+Block2D, Block3D and Block5D entry pages in run 20270101T113131076Z-77606-agmubq.
+Run 20270101T113954751Z-87149-293oem fetched all 305 listed paths over HTTP,
+verified 109,994,046 bytes against the exact per-file checksums, and matched
+the installed receipt 44f51827c0fa402ede5baa99e4e4b5fbbfe20c8a4ff7be0e6afd4b970f2e3b1d.
+The fresh release remains queued at catalog publication. A live fleet check
+found two otherwise free hosts with stale build readiness records, including
+an unsealed replica. No usable alternate current-source build was identified.
+
+
+## Resumed Pages checkpoint
+
+Run 20270101T122657712Z-43283-7tz1nw rechecked the root and all three entry routes on the installed receipt. Each returned HTTP 200. The same candidate remains at /Users/ueli/Documents/blocks.semio-tech.com. The registered WGPU suite exposed a missing source-input module, now repaired with [capture and recovery evidence](./📓️snapshot-capture-admission.md). The latest catalog build and Rust codec retry remain queued under host memory pressure. No new Pages receipt was installed.
+
+The [paged retained catalog plan checkpoint](./📓️block5d-puzzle5d-media.md) records the mixed attachment export fix and focused browser verification. Release catalog admission and the renderer Rust retry are still queued. No verified current-source Pages replacement was installed during this checkpoint.
+
+The [streamed catalog admission repair](./📓️portable-catalog-cap-audit.md) verifies four real Shell intake paths with a 4 MiB mesh and packaging/import above the old 3 MiB cap in Chrome and IndexedDB. These source results do not replace the installed Pages proof. The authoritative fresh release remains queued.
+
+Installed loopback routes Block2D, Block3D and Block5D each served HTTP 200 again in 20270101T131413134Z-32419-1ns1xe. Both registered fresh jobs remained in memory admission under active swap when sampled, with 1,792 MiB for catalog staging and 6,549 MiB for the native Rust test. The installed build is still the earlier verified proof.

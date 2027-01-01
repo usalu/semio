@@ -2,12 +2,12 @@ const path = require("node:path"), fs = require("node:fs"), assert = require("no
 const [theme,cases,source] = ["🧰️framework/🔨️modules/🖱️ui/🧵️styles/🎨️.css", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗺️WorldTerrainLayer/🖥️hud/🧪️tests/terrain-hud.json", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗺️WorldTerrainLayer/🖥️hud/🧪️tests/🟦️.test.tsx"];
 async function run(){
  const compiler=await require("@tailwindcss/node").compile(fs.readFileSync(theme,"utf8"),{base:path.dirname(path.resolve(theme)),onDependency:()=>{}});
- const ports={"@semio-tech/ui-react": "export * from \"./🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪢️SharedBorderRow/🟦️.tsx\";"};
+ const ports={"@semio-tech/ui-react": "export * from \"./🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪢️SharedBorderRow/🟦️.tsx\"; export { useWindowBottomChromeInset } from \"./🧰️framework/🔨️modules/🖱️ui/🧱️elements/🚧️WindowContentDeadLine/🟦️.tsx\";"};
  const bundle=await require("esbuild").build({
    stdin:{resolveDir:path.dirname(path.resolve(source)),loader:"tsx",contents:`
     import {createRoot} from "react-dom/client";
 import { useState } from "../../../⚛️react-port/🟦️.ts";
-import { SurfaceControlStack } from "../../../🛠️ShellHelpers/🎛️surface-controls/🟦️.tsx";
+import { SurfaceBottomControlRail, SurfaceControlStack } from "../../../🛠️ShellHelpers/🎛️surface-controls/🟦️.tsx";
 import { WorldTerrainHud } from "../🟦️.tsx";
 import { WorldTerrainLegend } from "../../🧭️legend/🟦️.tsx";
 import { WorldTerrainWaterControl } from "../../🌊️water/🪧️control/🟦️.tsx";
@@ -30,7 +30,7 @@ const terrainJson = JSON.stringify({ elevationGrid: grid.grid, displayMode: "slo
   readout.publish(cases.readout);
   function Panel() {
     const [water, setWater] = useState<TerrainWater>({ level: cases.level });
-    return <div style={{position:"relative",height:"100vh",width:"100vw"}}><SurfaceControlStack reserveDock><WorldTerrainHud locale={locale} anchor={<>
+    return <div data-slot="window-body" style={{position:"relative",height:"100vh",width:"100vw"}}><SurfaceControlStack><WorldTerrainHud locale={locale} anchor={<>
       <WorldTerrainStatusLine locale={locale} store={status} />
       <WorldTerrainReadoutLine locale={locale} store={readout} />
       <WorldTerrainCompass locale={locale} store={compass} hostRef={{ current: null }} />
@@ -38,10 +38,18 @@ const terrainJson = JSON.stringify({ elevationGrid: grid.grid, displayMode: "slo
       <WorldTerrainLegend locale={locale} terrainJson={terrainJson}>
         <WorldTerrainWaterControl locale={locale} terrainJson={terrainJson} water={water} onWater={setWater} />
       </WorldTerrainLegend>
-    </WorldTerrainHud></SurfaceControlStack></div>;
+    </WorldTerrainHud></SurfaceControlStack><button type="button" data-window-frame-chip="" data-dock="bottom" style={{ position: "absolute", bottom: 0, left: 0, width: cases.dock.inlineSize, maxWidth: "100%", height: cases.dock.height }}>Dock</button></div>;
   }
 
-  createRoot(document.querySelector("main")).render(<Panel/>);
+  function PlainWorld() {
+    return <div data-slot="window-body" style={{position:"relative",height:"100vh",width:"100vw"}}>
+      <SurfaceBottomControlRail><span>Surface values</span></SurfaceBottomControlRail>
+      <button type="button" data-window-frame-chip="" data-dock="bottom" style={{position:"absolute",bottom:0,left:0,width:cases.dock.inlineSize,maxWidth:"100%",height:"calc(50vh + 0.25px)"}}>Dock</button>
+    </div>;
+  }
+  const root = createRoot(document.querySelector("main"));
+  root.render(<Panel/>);
+  window.showPlainWorld = () => root.render(<PlainWorld/>);
    `},plugins:[{name:"editor-ports",setup(build){
     build.onResolve({filter:/^@semio-tech\//},args=>ports[args.path]?{path:args.path,namespace:"ports"}:undefined);
     build.onLoad({filter:/.*/,namespace:"ports"},args=>({contents:ports[args.path],resolveDir:process.cwd()}));
@@ -58,8 +66,11 @@ const terrainJson = JSON.stringify({ elevationGrid: grid.grid, displayMode: "slo
    await page.addScriptTag({type:"module",content:bundle.outputFiles[0].text});
 
    await page.waitForSelector("details");
-   const raw=await page.evaluate(()=>[...document.querySelectorAll("[class]")].flatMap(e=>[...e.classList]));
-   const css=compiler.build([...new Set(raw)]);
+    const names = () => page.evaluate(() => [...document.querySelectorAll("[class]")].flatMap(element => [...element.classList]));
+    const terrainClasses = await names();
+    await page.evaluate(() => window.showPlainWorld());
+    await page.waitForSelector('[data-slot="surface-bottom-control-rail"]');
+    const css = compiler.build([...new Set([...terrainClasses, ...await names()])]);
    await page.goto("about:blank");
    await page.setContent(`<!doctype html><html lang="${language}"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body><main></main></body></html>`);
    await page.addScriptTag({type:"module",content:bundle.outputFiles[0].text});
@@ -79,11 +90,14 @@ const terrainJson = JSON.stringify({ elevationGrid: grid.grid, displayMode: "slo
      const buttons=[...slot("compass").querySelectorAll("button")].map(e=>e.getBoundingClientRect());
      const strokes=[...document.querySelectorAll("[data-shared-border-segment]")].map(e=>e.getBoundingClientRect());
      const dividers=strokes.filter(r=>r.height===0&&Math.abs(r.top-b.top)<0.55&&r.left<=b.left+8&&r.right>=b.right-8).length;
-     return {dividers,strokes:strokes.length,height:[a.height,b.height],seam:b.top-a.bottom,top:scroll.parentElement.getBoundingClientRect().top,bottom:scroll.parentElement.getBoundingClientRect().bottom,overflow:[scroll,anchor,document.documentElement].map(e=>e.scrollWidth-e.clientWidth),gaps:buttons.slice(1).map((r,i)=>Math.abs(r.top-buttons[i].top)<1?r.left-buttons[i].right:r.top-buttons[i].bottom),size:Math.min(...buttons.map(r=>Math.min(r.width,r.height)))};
+     const bounds = slot("hud").getBoundingClientRect();
+     const dock = document.querySelector("[data-window-frame-chip]").getBoundingClientRect();
+     const limit = Math.min(bounds.right, dock.right) > Math.max(bounds.left, dock.left) ? dock.top : innerHeight;
+     return {dividers,limit,strokes:strokes.length,height:[a.height,b.height],seam:b.top-a.bottom,top:scroll.parentElement.getBoundingClientRect().top,bottom:slot("hud").firstElementChild.getBoundingClientRect().bottom,overflow:[scroll,anchor,document.documentElement].map(e=>e.scrollWidth-e.clientWidth),gaps:buttons.slice(1).map((r,i)=>Math.abs(r.top-buttons[i].top)<1?r.left-buttons[i].right:r.top-buttons[i].bottom),size:Math.min(...buttons.map(r=>Math.min(r.width,r.height)))};
    });
    console.log(width,height,hasTouch,JSON.stringify(report));
    assert.equal(report.dividers,1);
-   assert.ok(report.height.every(n=>n>0)&&report.top>=0&&report.bottom<=height-43);
+   assert.ok(report.height.every(n=>n>0)&&report.top>=0&&report.bottom<=report.limit+0.5);
    assert.ok(report.overflow.every(n=>n<=0)&&report.gaps.every(n=>Math.abs(n)<1)&&Math.abs(report.seam)<1&&report.size>=44);
    const field=page.getByRole("spinbutton");
    await field.fill("157.5");
@@ -101,7 +115,17 @@ const terrainJson = JSON.stringify({ elevationGrid: grid.grid, displayMode: "slo
    assert.equal(await field.inputValue(),"157.5");
    await page.click("summary");
    assert.ok(!await field.isVisible());
-   await page.close();
+   await page.evaluate(() => window.showPlainWorld());
+    await page.waitForSelector('[data-slot="surface-bottom-control-rail"]');
+    const plain = await page.evaluate(() => {
+      const rail = document.querySelector('[data-slot="surface-bottom-control-rail"]');
+      const dock = document.querySelector("[data-window-frame-chip]");
+      const frame = rail.firstElementChild.getBoundingClientRect();
+      return { bottom: frame.bottom, dock: dock.getBoundingClientRect().top, height: frame.height };
+    });
+    console.log("plain world", width, height, hasTouch, JSON.stringify(plain));
+    assert.ok(plain.height > 0 && Math.abs(plain.bottom - plain.dock) < 0.05);
+    await page.close();
  }
  }finally{await browser.close()}
 }

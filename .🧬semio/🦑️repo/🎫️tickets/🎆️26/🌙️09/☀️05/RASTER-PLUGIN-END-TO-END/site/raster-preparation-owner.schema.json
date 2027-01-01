@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "owner",
+      "pendingOwner",
+      "grant",
+      "snapshot",
+      "lease",
+      "retireGrant",
+      "alias",
+      "accept",
+      "retired"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "owner": {
+        "type": "integer"
+      },
+      "pendingOwner": {
+        "type": "integer"
+      },
+      "grant": {
+        "type": "boolean"
+      },
+      "snapshot": {
+        "type": "integer"
+      },
+      "lease": {
+        "type": "integer"
+      },
+      "retireGrant": {
+        "type": "boolean"
+      },
+      "alias": {
+        "type": "boolean"
+      },
+      "accept": {
+        "type": "boolean"
+      },
+      "retired": {
+        "type": "boolean"
+      }
+    }
+  }
+}

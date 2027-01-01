@@ -1,0 +1,5 @@
+# Typed actor backbone queue source audit
+
+The bound-document outbound test calls `outbox.append_reserved(&mut owner, grant)` at `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🏙️bin-01/📮️bound-document-outbound/🦀️.rs:43`. The current method at `🔗️backbone/📤️original-outbox/🦀️.rs:69` takes three arguments: bytes, origin, grant. This is a source-visible compile error. The existing `append_reserved_unscoped(&mut owner, grant)` at line 71 preserves this fixture's unscoped intent.
+
+The actor port queue holds `ActorBackboneWire { bytes, origin }`; its owner drain returns the typed wire and adjusts byte accounting using `wire.bytes.len()`. The two actor send/drain test paths inspected read `wire.bytes`, and the wire-specific test checks `origin` and an empty drained fence. By contrast, `ChannelBackboneRemote::try_pop_front` returns `BackboneMessage` directly from its separate message queue; callers of that API should not be changed to expect actor wires. No additional type, import, struct shape or lock error was established by this inspection. No compiler was run.

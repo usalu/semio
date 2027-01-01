@@ -8,7 +8,9 @@ import {
   fragmentPngBytesV1, MEDIA_CLIPBOARD_BYTES_ARG, MEDIA_CLIPBOARD_TYPES_ARG, mediaClipboardNoticeTextV1, mediaClipboardPortsV1,
   pastedMediaImportEffectV1, preselectedFilesV1, readClipboardMediaV1, routeMediaFilesV1, systemPasteArgsV1, takeOfferedSystemPasteV1, takePastedMediaV1,
 } from "../🟦️.ts";
-import { captureSystemMediaPaste, chooseOwnedClipboardSourceV1, pasteActionWithRetainedFragment, writeSystemClipboardText } from "../../🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { captureSystemMediaPaste, chooseOwnedClipboardSourceV1, pasteActionWithRetainedFragment, publishClipboardOutcomeV1, writeSystemClipboardText } from "../../🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import publication from "./clipboard-publication.json";
+import ownerFixture from "./clipboard-owner.json";
 import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { documentTransferNoticeTextV1, documentExportFailureNoticeV1, openSecretPromptTextV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1 } from "../../🧾️transfer-checkin-tutorial/🟦️.ts";
 import declaration from "../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/📋️media-clipboard-port.json";
@@ -29,12 +31,82 @@ const port = ports[0]!;
 const fragment = async () => ({ schema: "s.raster.clipboard.v1", mediaType: { class: "twoD", form: "raster" }, dslText: "{\"version\":1}", packBytes: Array.from(await png()) });
 
 class FakeClipboardItem {
-  constructor(readonly items: Record<string, Blob>) {}
+  readonly items: Record<string, Blob>;
+
+  constructor(items: Record<string, Blob>) { this.items = items; }
 }
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("🖼️ media clipboard port", () => {
+  it.each(publication)("reports the actual clipboard write ($locale, $succeeds)", async ({ locale, succeeds, expected }) => {
+    const writeText = vi.fn(async () => { if (!succeeds) throw new DOMException("denied", "NotAllowedError"); });
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const notices: { message: string; success: boolean }[] = [];
+    await publishClipboardOutcomeV1({ schema: "text.plain", dslText: "<svg/>", label: "SVG" }, locale, () => true, (message, success) => notices.push({ message, success }));
+    expect(writeText).toHaveBeenCalledWith("<svg/>");
+    expect(notices).toEqual([{ message: expected, success: succeeds }]);
+  });
+
+  it("does not announce a result after the owner has gone", async () => {
+    vi.stubGlobal("navigator", { clipboard: { writeText: async () => {} } });
+    const notify = vi.fn();
+    await publishClipboardOutcomeV1({ dslText: "<svg/>", label: "SVG" }, "en", () => false, notify);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("removes a retired owner's queued export without replacing the system clipboard", async () => {
+    const started = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>();
+    const writeText = vi.fn(async (text: string) => {
+      if (text !== ownerFixture.held) return;
+      started.resolve();
+      await finish.promise;
+    });
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+
+    let current = true;
+    const notify = vi.fn();
+    const held = writeSystemClipboardText({ dslText: ownerFixture.held });
+    await started.promise;
+    const retired = publishClipboardOutcomeV1({ dslText: ownerFixture.retired, label: "SVG" }, "en", () => current, notify);
+    current = false;
+    const next = writeSystemClipboardText({ dslText: ownerFixture.next });
+    finish.resolve();
+    await Promise.all([held, retired, next]);
+
+    expect(writeText.mock.calls.flat()).toEqual(ownerFixture.expectedTextWrites);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("skips a retired PNG export's text fallback", async () => {
+    const started = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>();
+    const write = vi.fn(async () => {
+      started.resolve();
+      await finish.promise;
+    });
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal("ClipboardItem", FakeClipboardItem);
+    vi.stubGlobal("navigator", { clipboard: { write, writeText } });
+
+    let current = true;
+    const notify = vi.fn();
+    const request = publishClipboardOutcomeV1({ ...await fragment(), dslText: ownerFixture.pngFallback, label: "PNG" }, "en", () => current, notify);
+    await started.promise;
+    current = false;
+    finish.reject(new DOMException("denied", "NotAllowedError"));
+    await request;
+
+    expect(write).toHaveBeenCalledOnce();
+    expect(writeText).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("does not report image success when only the fallback text was written", async () => {
+    vi.stubGlobal("navigator", { clipboard: { writeText: async () => {} } });
+    const notices: { message: string; success: boolean }[] = [];
+    await publishClipboardOutcomeV1({ ...await fragment(), label: "PNG" }, "en", () => true, (message, success) => notices.push({ message, success }));
+    expect(notices).toEqual([{ message: "Could not copy as PNG to the system clipboard.", success: false }]);
+  });
   it("reads the declaration the manifest publishes and leaves other apps without a port", () => {
     expect([MEDIA_CLIPBOARD_TYPES_ARG, MEDIA_CLIPBOARD_BYTES_ARG]).toEqual([declaration.typesArg, declaration.bytesArg]);
     expect(port).toEqual({ action: "importImage", mimeTypes: declaration.mimeTypes, maximumBytes: declaration.maximumBytes });

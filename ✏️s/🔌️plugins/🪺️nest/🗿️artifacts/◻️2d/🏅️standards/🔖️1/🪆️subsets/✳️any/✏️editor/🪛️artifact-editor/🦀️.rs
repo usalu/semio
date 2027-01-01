@@ -66,11 +66,11 @@ fn keys(ids: &[String]) -> BTreeSet<Nest2dInstanceKey> {
 /// 🖼️ Every body of the editor, free of the framework's view bundle so a test can drive it.
 #[allow(clippy::too_many_arguments)]
 pub fn render_body(body_key: &str, document: &Nest2dSnapshot, config: &Nest2dConfig, transient: &Nest2dTransient, selection: &[String], peer_held: &[String], run: Option<tools::nest::Nest2dRunView>, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    render_body_with_hover(body_key, document, config, transient, selection, &[], peer_held, run, view, false)
+    render_body_with_hover(body_key, document, config, transient, selection, &[], peer_held, run, view, false, None)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn render_body_with_hover(body_key: &str, document: &Nest2dSnapshot, config: &Nest2dConfig, transient: &Nest2dTransient, selection: &[String], hovered: &[String], peer_held: &[String], run: Option<tools::nest::Nest2dRunView>, view: &semio_plugin::ViewModel, gesture_overlay: bool) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+fn render_body_with_hover(body_key: &str, document: &Nest2dSnapshot, config: &Nest2dConfig, transient: &Nest2dTransient, selection: &[String], hovered: &[String], peer_held: &[String], run: Option<tools::nest::Nest2dRunView>, view: &semio_plugin::ViewModel, gesture_overlay: bool, base_revision: Option<[u8; 32]>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let held_projection = dispatch_commands::held_projection(document, transient);
     let stock_preview = match (transient.drag_from.as_slice(), transient.drag_to.as_slice()) {
         ([ax, ay], [bx, by]) => dispatch_commands::stock_resize(document, &transient.drag_keys, &transient.drag_linear_base, [*ax, *ay], [*bx, *by]),
@@ -95,7 +95,10 @@ fn render_body_with_hover(body_key: &str, document: &Nest2dSnapshot, config: &Ne
                 _ => None,
             };
             let staged = dispatch_commands::staged_tolerance(&transient.drag_linear_distances).is_some();
+            let linear = linear_frame();
+            let hover_geometry = base_revision.map(|base| hover_geometry::revision(base, config, selection, preview_rows, linear.as_deref()));
             let marks = Marks {
+                hover_geometry,
                 linear_staged: staged.then(|| transient.drag_keys.first().cloned()).flatten(),
                 linear_staged_origin: match transient.drag_from.as_slice() { [x, y] if staged => Some([*x, *y]), _ => None },
                 selected: keys(selection),
@@ -111,7 +114,7 @@ fn render_body_with_hover(body_key: &str, document: &Nest2dSnapshot, config: &Ne
                 drag: if gesture_overlay && !staged { None } else { transient.drag_delta() },
                 preview: run.as_ref().map_or_else(Vec::new, |run| run.displayed_rows().to_vec()),
                 held_reservations: run.as_ref().map_or_else(BTreeSet::new, |run| run.held_reservations_in_targets.iter().cloned().collect()),
-                linear: linear_frame(),
+                linear,
                 linear_plan: linear_plan.as_ref(),
                 preview_faulty: run.as_ref().filter(|run| !run.live.is_empty()).map(|run| run.overlapping.iter().chain(run.conflicts.iter().flat_map(|conflict| conflict.instances.iter())).cloned().collect()).unwrap_or_default(),
                 projection: held_projection,
@@ -141,7 +144,9 @@ fn render_body_with_hover(body_key: &str, document: &Nest2dSnapshot, config: &Ne
 }
 
 fn rendered(body_key: &str, doc: &ArtifactView<'_, Nest2dSnapshot>, cfg: &ConfigView<'_, Nest2dConfig>, transient: &Nest2dTransient, selection: &[String], hovered: &[String], peer_held: &[String], view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    render_body_with_hover(body_key, doc.snapshot, cfg.snapshot, transient, selection, hovered, peer_held, tools::nest::run_view_for_revision(doc.original_tool_run(), doc.render_operation().map(|operation| operation.canonical_base_revision)), view, true)
+    let revision = doc.render_operation().map(|operation| operation.canonical_base_revision);
+    let run = tools::nest::run_view_for_revision(doc.original_tool_run(), revision);
+    render_body_with_hover(body_key, doc.snapshot, cfg.snapshot, transient, selection, hovered, peer_held, run, view, true, revision)
 }
 
 impl ArtifactEditor for Nest2dEditor {
@@ -181,6 +186,7 @@ impl ArtifactEditor for Nest2dEditor {
                 ("nest2d.value.invalid", "This value is not valid.", "Dieser Wert ist ungültig."),
                 ("nest2d.document.invalid", "The document does not allow this change.", "Das Dokument lässt diese Änderung nicht zu."),
                 ("nest2d.fill.refused", "The remaining copies could not be placed.", "Die übrigen Stücke konnten nicht platziert werden."),
+                ("nest2d.fill.sheet-already-running", "Sheet fill is already running.", "Das Füllen des Materials läuft bereits."),
                 ("nest2d.import.refused", "The file could not be imported.", "Die Datei konnte nicht importiert werden."),
                 ("nest2d.export.refused", "This export format is not available.", "Dieses Exportformat ist nicht verfügbar."),
                 ("nest2d.example.unknown", "This example does not exist.", "Dieses Beispiel existiert nicht."),
@@ -196,7 +202,7 @@ impl ArtifactEditor for Nest2dEditor {
     }
 
     fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
-        semio_plugin::cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()
+        crate::document_store::owners_source_demands()
     }
 
     fn build_document_store_owners(
@@ -205,12 +211,7 @@ impl ArtifactEditor for Nest2dEditor {
         (store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, semio_plugin::__value::retained_clone::RetainedCloneProgress),
         store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>,
     >> {
-        Some(semio_plugin::cold_replay_document_store_owners::<Self::Snapshot, Self::Mutation>(grant).map(|(mut owners, progress)| {
-            owners.operation_wire = store::os_store::original_edit::with_original_edit_message(
-                owners.operation_wire.with_original_target(|operation| Some(operation)).with_original_receiving(),
-            );
-            (owners, progress)
-        }))
+        crate::document_store::build_owners(grant)
     }
 
     fn build_presence_local_root_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Presence>>> {
@@ -222,7 +223,7 @@ impl ArtifactEditor for Nest2dEditor {
     }
 
     fn build_document_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ArtifactStore<Self::Snapshot, Self::Mutation>>>> {
-        Some(semio_plugin::bounded_document_store_disposer::<Self::Snapshot, Self::Mutation>())
+        crate::document_store::build_disposer()
     }
 
     fn build_config_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ConfigStore<Self::Config, Self::ConfigMutation>>>> {
@@ -296,14 +297,40 @@ impl ArtifactEditor for Nest2dEditor {
             return Err(fault);
         }
         let args = args.as_ref();
+        let expected = |guarded| -> Result<Option<String>, Fault> {
+            match (guarded, arg(args, "expectedValue")) {
+                (_, None) => Ok(None),
+                (true, Some(DslValue::String(value))) => Ok(Some(value.clone())),
+                _ => Err(refusal("nest2d.document.invalid", "Invalid edit-start value. / Ungültiger Ausgangswert der Bearbeitung.")),
+            }
+        };
+        let edit_target = |witnessed| {
+            let id = arg_string(args, "id");
+            if witnessed && id.trim().is_empty() {
+                return Err(refusal("nest2d.document.invalid", "Missing edit target. / Bearbeitungsziel fehlt."));
+            }
+            Ok(id)
+        };
         Ok(match action {
             "add-part" => C::AddPart { id: arg_string(args, "id"), label: arg_optional(args, "label"), width: arg_f64(args, "width", 100.0), height: arg_f64(args, "height", 100.0), quantity: arg_u64(args, "quantity", 1) },
             "delete-part" => C::DeletePart { id: arg_string(args, "id") },
-            "change-part" => C::ChangePart { id: arg_string(args, "id"), field: arg_string(args, "field"), value: arg_string(args, "value") },
+            "change-part" => {
+                let field = arg_string(args, "field");
+                let expected_value = expected(field == "quantity")?;
+                C::ChangePart { id: edit_target(expected_value.is_some())?, field, value: arg_string(args, "value"), expected_value }
+            }
             "add-stock" => C::AddStock { id: arg_string(args, "id"), label: arg_optional(args, "label"), width: arg_f64(args, "width", 1000.0), height: arg_f64(args, "height", 500.0), quantity: arg_u64(args, "quantity", 1), cost: arg_f64(args, "cost", 0.0) },
             "delete-stock" => C::DeleteStock { id: arg_string(args, "id") },
-            "change-stock" => C::ChangeStock { id: arg_string(args, "id"), field: arg_string(args, "field"), value: arg_string(args, "value") },
-            "change-rules" => C::ChangeRules { field: arg_string(args, "field"), value: arg_string(args, "value") },
+            "change-stock" => {
+                let field = arg_string(args, "field");
+                let expected_value = expected(matches!(field.as_str(), "quantity" | "width" | "height"))?;
+                C::ChangeStock { id: edit_target(expected_value.is_some())?, field, value: arg_string(args, "value"), expected_value }
+            }
+            "change-rules" => {
+                let field = arg_string(args, "field");
+                let expected_value = expected(operations::fields::retains_rule_draft(&field))?;
+                C::ChangeRules { field, value: arg_string(args, "value"), expected_value }
+            }
             "place-part" => {
                 let coordinate = |key| arg_optional(args, key).filter(|value| !value.trim().is_empty());
                 C::PlacePart { id: arg_string(args, "id"), stock: arg_string(args, "stock"), sheet: arg_string(args, "sheet"), copy: coordinate("copy"), x: coordinate("x"), y: coordinate("y") }
@@ -457,5 +484,18 @@ impl ArtifactEditor for Nest2dEditor {
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let peer_held: Vec<String> = peers.iter().flat_map(|(_, presence)| presence.held.clone()).collect();
         rendered(body_key, doc, cfg, transient.snapshot, &interaction.selection(DOMAIN).ids, &interaction.hover(DOMAIN, "pointer").ids, &peer_held, view_state).map(Some).map_err(Into::into)
+    }
+}
+
+
+#[cfg(test)]
+mod sheet_fill_notice_tests {
+    use super::*;
+
+    #[test]
+    fn repeated_sheet_fill_has_declared_localized_notice() {
+        let notice = Nest2dEditor::fault_notices().iter().find(|(code, _)| *code == "nest2d.fill.sheet-already-running").expect("sheet fill notice");
+        assert_eq!(notice.1.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En), "Sheet fill is already running.");
+        assert_eq!(notice.1.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De), "Das Füllen des Materials läuft bereits.");
     }
 }

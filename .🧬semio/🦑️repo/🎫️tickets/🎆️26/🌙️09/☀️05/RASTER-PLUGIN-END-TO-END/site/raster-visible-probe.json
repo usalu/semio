@@ -1,0 +1,89 @@
+[
+  {
+    "name": "window chooses reversed middle",
+    "layers": [
+      {
+        "id": "a",
+        "image": true
+      },
+      {
+        "id": "b",
+        "image": true
+      },
+      {
+        "id": "c",
+        "image": true
+      }
+    ],
+    "offset": 1,
+    "rows": 1,
+    "probes": 8,
+    "expected": "b"
+  },
+  {
+    "name": "skips visible nonimages",
+    "layers": [
+      {
+        "id": "a",
+        "image": true
+      },
+      {
+        "id": "b",
+        "image": false
+      },
+      {
+        "id": "c",
+        "image": false
+      }
+    ],
+    "offset": 0,
+    "rows": 3,
+    "probes": 8,
+    "expected": "a"
+  },
+  {
+    "name": "ninth is beyond paid probes",
+    "layers": [
+      {
+        "id": "0",
+        "image": true
+      },
+      {
+        "id": "1",
+        "image": false
+      },
+      {
+        "id": "2",
+        "image": false
+      },
+      {
+        "id": "3",
+        "image": false
+      },
+      {
+        "id": "4",
+        "image": false
+      },
+      {
+        "id": "5",
+        "image": false
+      },
+      {
+        "id": "6",
+        "image": false
+      },
+      {
+        "id": "7",
+        "image": false
+      },
+      {
+        "id": "8",
+        "image": false
+      }
+    ],
+    "offset": 0,
+    "rows": 9,
+    "probes": 8,
+    "expected": null
+  }
+]

@@ -88,7 +88,6 @@ export class ReservationCurrentByteRanges {
       let error: unknown;
       try { result = await work(); }
       catch (refusal) { error = refusal; }
-      finally { if (admit) this.activeRanges--; }
       try {
         await this.hub.lanes.enqueueTurn(async () => {
           sourceCurrent();
@@ -107,7 +106,10 @@ export class ReservationCurrentByteRanges {
           const turn = await this.hub.lanes.invokePoll(child, [{ tag: "completed", val: { req: request.req, outcome } }], null, sourceCurrent);
           await this.hub.patches.driveTurnResult(turn, child, sourceCurrent);
         });
-      } finally { result?.bytes.fill(0); }
+      } finally {
+        if (admit) this.activeRanges--;
+        result?.bytes.fill(0);
+      }
     };
 
     void complete().catch(() => {

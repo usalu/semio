@@ -30,7 +30,7 @@ export function useWorldSurfaceBrush(options: {
   const [preparing, setPreparing] = useState<number | null>(null);
   const latest = useRef(options);
   latest.current = options;
-  const state = useRef({ pointer: null as Point | null, press: null as (Point & { readonly pointerId: number }) | null, frame: 0, busy: false, hovering: false, turn: 0 });
+  const state = useRef({ pointer: null as Point | null, press: null as (Point & { readonly pointerId: number }) | null, frame: 0, busy: false, hovering: false, turn: 0, preparation: null as AbortController | null });
 
   const read = useCallback((point: Point) => {
     const rect = latest.current.hostRef.current?.getBoundingClientRect();
@@ -38,7 +38,9 @@ export function useWorldSurfaceBrush(options: {
     const { root, cut } = latest.current.surfaces();
     if (!rect || !camera || !root || rect.width <= 0 || rect.height <= 0) return null;
     const ray = worldRayFromNdc(((point.clientX - rect.left) / rect.width) * 2 - 1, -(((point.clientY - rect.top) / rect.height) * 2 - 1), camera);
-    return ray ? worldMarkerSurfaceHitV1(root, { origin: new Vector3(...ray.origin.toArray()), direction: ray.direction }, cut) : null;
+    if (!ray) return null;
+    const preparation = state.current.preparation ??= new AbortController();
+    return worldMarkerSurfaceHitV1(root, { origin: new Vector3(...ray.origin.toArray()), direction: ray.direction }, cut, preparation.signal);
   }, []);
 
   const quit = useCallback(() => {
@@ -69,16 +71,18 @@ export function useWorldSurfaceBrush(options: {
         } else quit();
       }
     } catch (error) {
-      setRefusal({ reason: "failed", detail: error instanceof Error ? error.message : String(error) });
+      if (held.turn === turn) setRefusal({ reason: "failed", detail: error instanceof Error ? error.message : String(error) });
     } finally {
       held.busy = false;
-      if (held.turn === turn && held.pointer && (held.pointer !== point || seen.share < 1) && !held.frame) held.frame = requestAnimationFrame(() => void hover());
+      if (held.pointer && (held.turn !== turn || held.pointer !== point || seen.share < 1) && !held.frame) held.frame = requestAnimationFrame(() => void hover());
     }
   }, [quit, read]);
 
   const reset = useCallback(() => {
     const held = state.current;
     held.turn += 1;
+    held.preparation?.abort();
+    held.preparation = null;
     held.pointer = null;
     held.press = null;
     cancelAnimationFrame(held.frame);
@@ -104,7 +108,7 @@ export function useWorldSurfaceBrush(options: {
     try {
       await latest.current.dispatch("worldSurfacePlace", worldSurfaceBrushArgsV1(seen.hit));
     } catch (error) {
-      setRefusal({ reason: "failed", detail: error instanceof Error ? error.message : String(error) });
+      if (held.turn === turn) setRefusal({ reason: "failed", detail: error instanceof Error ? error.message : String(error) });
     }
   }, [read]);
 

@@ -7,7 +7,7 @@ use crate::editor::shooting::ui_helpers_and_io::{paper_name, sheet_ids, standard
 /// 🙈️ Verbs that need arguments no one types, or that only a surface can supply: dispatchable, never offered by hand.
 const UNOFFERED_VERBS: [&str; 35] = [
     "importSnapshotJson", "setActiveExample", "setActiveShot", "setActiveAsset", "setCamera", "setShotCamera", "loadSavedCamera",
-    "setSunAzimuth", "setSunElevation", "setSunIntensity", "setAmbientIntensity", "setMaterialRoughness", "setShadowEnabled", "toggleSun",
+    "setSunAzimuth", "setSunElevation", "setSunIntensity", "setAmbientIntensity", "setMaterialRoughness", "setShadowEnabled", "setShadowOpacity", "setShadowSoftness", "toggleSun",
     "setActiveShotLabel", "setActiveShotFormat", "setActiveShotShape", "patchShots", "patchAssets", "addAsset", "importAsset", "replaceAsset",
     "translateSelection", "rotateSelection", "scaleSelection", "toggleShotSelection", "setShotSelection", "copyShotStyle",
     "worldPointerDown", "worldPointerMove", "registerSourceLayers", "dropShots",
@@ -15,7 +15,7 @@ const UNOFFERED_VERBS: [&str; 35] = [
 ];
 
 /// 🎨️ Icon and menu section of every offered verb of the app.
-const OFFERED_VERBS: [(&str, &str, &str); 22] = [
+const OFFERED_VERBS: [(&str, &str, &str); 23] = [
     ("setStandardView", "projection-orthographic", "camera"),
     ("setShotView", "projection-isometric", "camera"),
     ("useCurrentView", "camera", "camera"),
@@ -34,6 +34,7 @@ const OFFERED_VERBS: [(&str, &str, &str); 22] = [
     ("removeSelection", "x", "selection"),
     ("resetSnapshot", "rotate-ccw", "artifact"),
     ("importAssetRequest", "upload", "transfer"),
+    ("openBrepPicker", "box", "transfer"),
     ("replaceAssetRequest", "refresh-cw", "transfer"),
     ("saveDownload", "file-json", "transfer"),
     ("exportActiveShot", "download", "transfer"),
@@ -125,6 +126,8 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .mutation_command("setAmbientIntensity", LocalizedLabel::native("Set Ambient Intensity", "Umgebungslichtintensität festlegen"), "settings")
             .mutation_command("setMaterialRoughness", LocalizedLabel::native("Set Material Roughness", "Materialrauheit festlegen"), "settings")
             .mutation_command("setShadowEnabled", LocalizedLabel::native("Toggle Shadows", "Schatten umschalten"), "settings")
+            .mutation_command("setShadowSoftness", LocalizedLabel::native("Set Shadow Softness", "Schattenweichheit festlegen"), "settings")
+            .mutation_command("setShadowOpacity", LocalizedLabel::native("Set Shadow Opacity", "Schattendeckkraft festlegen"), "settings")
             .command(semio_plugin::CommandDefinition::new("toggleSun", LocalizedLabel::native("Toggle Sun", "Sonne umschalten"), "settings", "sun", ActionKind::Mutation))
             .mutation_command("setActiveShotLabel", LocalizedLabel::native("Set Active Shot Label", "Bezeichnung der aktiven Aufnahme festlegen"), "document")
             .mutation_command("setActiveShotFormat", LocalizedLabel::native("Set Active Shot Format", "Format der aktiven Aufnahme festlegen"), "document")
@@ -177,6 +180,7 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .window_kind_interactions(SHOOTING_PLAY_WINDOW_SCENE, vec![InteractionRef::new(SHOOTING_INTERACTION_DOMAIN)])
             .shell_command("saveDownload", LocalizedLabel::native("Export Document as JSON", "Dokument als JSON exportieren"), "transfer")
             .shell_command("importAssetRequest", LocalizedLabel::native("Import 3D model…", "3D-Modell importieren …"), "transfer")
+            .shell_command("openBrepPicker", LocalizedLabel::native("Import BRep…", "BRep importieren …"), "transfer")
             .shell_command("replaceAssetRequest", LocalizedLabel::native("Replace model…", "Modell ersetzen …"), "transfer")
             .shell_command("exportActiveShot", LocalizedLabel::native("Export Active Shot", "Aktive Aufnahme exportieren"), "transfer")
             .shell_command("exportAllShots", LocalizedLabel::native("Export All Shots", "Alle Aufnahmen exportieren"), "transfer")
@@ -210,6 +214,8 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("setAmbientIntensity", InteractiveJobClassification::Migrated)
             .action_interactive_job("setMaterialRoughness", InteractiveJobClassification::Migrated)
             .action_interactive_job("setShadowEnabled", InteractiveJobClassification::Migrated)
+            .action_interactive_job("setShadowSoftness", InteractiveJobClassification::Migrated)
+            .action_interactive_job("setShadowOpacity", InteractiveJobClassification::Migrated)
             .action_interactive_job("toggleSun", InteractiveJobClassification::Migrated)
             .action_interactive_job("setActiveShotLabel", InteractiveJobClassification::Migrated)
             .action_interactive_job("setActiveShotFormat", InteractiveJobClassification::Migrated)
@@ -234,6 +240,7 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("saveDownload", InteractiveJobClassification::Migrated)
             .action_destructive("saveDownload")
             .action_interactive_job("importAssetRequest", InteractiveJobClassification::Migrated)
+            .action_interactive_job("openBrepPicker", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportActiveShot", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportAllShots", InteractiveJobClassification::Migrated)
             .action_interactive_job("setStandardView", InteractiveJobClassification::Migrated)
@@ -269,6 +276,7 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
                 ActionArgDef::number("height", LocalizedLabel::native("Plan height above the lowest point (m)", "Schnitthöhe über dem tiefsten Punkt (m)")),
             ])
             .command_args("importAsset", ActionArgDef::file_drop(&crate::editor::shooting::commands::asset::SHOOTING_ASSET_FILE_TYPES, crate::editor::shooting::commands::asset::SHOOTING_ASSET_FILE_BYTES).into_iter().chain([model_reference_arg(), model_as_glb_arg()]).collect())
+            .command_args("openBrepPicker", ActionArgDef::file_drop_pick(&[SHOOTING_BREP_PICKER_EXTENSION], SHOOTING_BREP_PICKER_FILE_BYTES))
             .command_args("replaceAsset", vec![model_reference_arg(), model_as_glb_arg()])
             .action_args("setStandardView", vec![standard_view_arg(true)])
             .command_args("setShotView", vec![standard_view_arg(false)])
@@ -317,6 +325,8 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .action_describe("setAmbientIntensity", LocalizedLabel::native("Sets the brightness of the scene's ambient light.", "Legt die Helligkeit des Umgebungslichts der Szene fest."))
             .action_describe("setMaterialRoughness", LocalizedLabel::native("Sets the surface roughness applied to the scene's materials, from glossy to matte.", "Legt die auf die Materialien der Szene angewandte Oberflächenrauheit fest, von glänzend bis matt."))
             .action_describe("setShadowEnabled", LocalizedLabel::native("Turns cast shadows in the scene on or off.", "Schaltet Schlagschatten in der Szene ein oder aus."))
+            .action_describe("setShadowSoftness", LocalizedLabel::native("Sets shadow softness.", "Legt die Schattenweichheit fest."))
+            .action_describe("setShadowOpacity", LocalizedLabel::native("Sets shadow opacity.", "Legt die Schattendeckkraft fest."))
             .action_describe("toggleSun", LocalizedLabel::native("Switches the scene's sun light on or off.", "Schaltet das Sonnenlicht der Szene ein oder aus."))
             .action_describe("setActiveShotLabel", LocalizedLabel::native("Renames the active shot to the given label.", "Benennt die aktive Aufnahme in die angegebene Bezeichnung um."))
             .action_describe("setActiveShotFormat", LocalizedLabel::native("Sets the output format (PNG or SVG) the active shot renders to.", "Legt das Ausgabeformat (PNG oder SVG) fest, in das die aktive Aufnahme gerendert wird."))

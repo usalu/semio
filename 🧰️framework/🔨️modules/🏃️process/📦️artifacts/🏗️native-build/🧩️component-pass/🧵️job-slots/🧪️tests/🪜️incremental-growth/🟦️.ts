@@ -1,4 +1,4 @@
-/** 🪜️ Contract: an ask for a grant growth never exceeds what the host can attain, it shrinks to the minimal step (one final beside the controller), the pass starts with what it holds (fleet first, local when the fleet is unreachable) and a step the host can never give is refused at once with a bilingual message.
+/** 🪜️ Contract: an ask for a grant growth never exceeds what the host can attain, it shrinks to the minimal step (one final beside the controller), the pass starts with what it holds (fleet first, local when the fleet is unreachable) and a minimum reservation that times out is reported with a bilingual message.
  * @see ../../../../../🎟️admission/🏔️ceiling/🟦️.ts (`decideGrantGrowthV1`)
  * @see ../../🟦️.ts (`ParentComponentMemoryV1`) */
 import {expect,test}from"bun:test";
@@ -10,7 +10,7 @@ const host=(availableMegabytes:number)=>({origin:"test",totalMegabytes:16384,flo
 const sample=async()=>({availableMegabytes:8000,ownedMegabytes:0,pressure:"normal" as const});
 for(const row of vectors)test(row.name,async()=>{
  const asks:number[]=[],routes:jobs.PassJobSlotV1[]=[],lines:string[]=[];let checks=0,refusal:unknown;
- const memory=new jobs.ParentComponentMemoryV1(row.allowance,row.baseline,{ceilingMegabytes:16000,waitMilliseconds:5000,stepMegabytes:512,refresh:()=>undefined,declare:()=>undefined,say:line=>lines.push(line),verdict:(need,grant,step)=>decideGrantGrowthV1({needMegabytes:need,grantMegabytes:grant,local:host(row.availableMegabytes),fleet:undefined,stepMegabytes:step}),acquire:async extra=>{asks.push(extra);return{release:()=>undefined,megabytes:extra};}});
+ const memory=new jobs.ParentComponentMemoryV1(row.allowance,row.baseline,{ceilingMegabytes:16000,waitMilliseconds:5000,stepMegabytes:512,refresh:()=>undefined,declare:()=>undefined,say:line=>lines.push(line),verdict:(need,grant,step)=>decideGrantGrowthV1({needMegabytes:need,grantMegabytes:grant,local:host(row.availableMegabytes),fleet:undefined,stepMegabytes:step}),acquire:async extra=>{asks.push(extra);return row.result.refused?{reason:"timeout",queuedMegabytes:extra}:{release:()=>undefined,megabytes:extra};}});
  try{
   await jobs.runPassesInJobSlotsV1([{target:"wasm32-wasip2"}],{
    jobs:3,check:()=>{if(++checks>40)throw Error("the growth did not settle");},parentMemory:memory,
@@ -22,10 +22,12 @@ for(const row of vectors)test(row.name,async()=>{
  expect(asks).toEqual(row.result.asks);
  expect(routes).toEqual(row.result.routes as jobs.PassJobSlotV1[]);
  if("refused" in row.result){
-  expect(refusal).toMatchObject({name:"ParentComponentGrowthUnattainableErrorV1",requiredMegabytes:row.result.refused!.required,roomMegabytes:row.result.refused!.room});
-  expect((refusal as Error).message).toMatch(/free beyond its floor and interactive reserve.* \/ .*Rechner/su);
+  expect(refusal).toMatchObject({name:"ParentComponentGrowthUnattainableErrorV1",requiredMegabytes:row.result.refused!.required,roomMegabytes:row.result.refused!.room,minimumGrowthMegabytes:row.result.refused!.minimumGrowth});
+  const message=(refusal as Error).message;
+  expect(message).toContain(`minimum additional reservation of ${row.result.refused!.minimumGrowth} MiB`);
+  expect(message).toContain(`zusätzliche Reservierung von ${row.result.refused!.minimumGrowth} MiB`);
  }else expect(refusal).toBeUndefined();
- if(row.result.asks.length&&row.peak>5000)expect(lines.some(line=>/minimal step.* \/ .*kleinsten Schritt/su.test(line))).toBe(true);
+ if(!row.result.refused&&row.result.asks.length&&row.peak>5000)expect(lines.some(line=>/minimal step.* \/ .*kleinsten Schritt/su.test(line))).toBe(true);
 });
 
 test("incremental growth: an ask above the host shrinks to the step, an ask the grant already carries a step of asks nothing",()=>{

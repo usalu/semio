@@ -1,0 +1,93 @@
+{
+  "cases": [
+    {
+      "name": "interleaved-positions",
+      "componentType": 5126,
+      "components": 3,
+      "count": 2,
+      "stride": 16,
+      "base": 100,
+      "normalized": false,
+      "hex": "0000803f000000c00000003f41424344000080400000a0400000c040",
+      "expected": [
+        1,
+        -2,
+        0.5,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "name": "signed-byte-normalized",
+      "componentType": 5120,
+      "components": 1,
+      "count": 3,
+      "stride": 1,
+      "base": 300,
+      "normalized": true,
+      "hex": "807f00",
+      "expected": [
+        -1,
+        1,
+        0
+      ]
+    },
+    {
+      "name": "unsigned-short-indices",
+      "componentType": 5123,
+      "components": 1,
+      "count": 3,
+      "stride": 2,
+      "base": 800,
+      "normalized": false,
+      "hex": "00000201ffff",
+      "expected": [
+        0,
+        258,
+        65535
+      ]
+    },
+    {
+      "name": "short-normalized",
+      "componentType": 5122,
+      "components": 1,
+      "count": 2,
+      "stride": 2,
+      "base": 1000,
+      "normalized": true,
+      "hex": "0080ff7f",
+      "expected": [
+        -1,
+        1
+      ]
+    },
+    {
+      "name": "unsigned-int",
+      "componentType": 5125,
+      "components": 1,
+      "count": 1,
+      "stride": 4,
+      "base": 1200,
+      "normalized": false,
+      "hex": "ffffffff",
+      "expected": [
+        4294967295
+      ]
+    },
+    {
+      "name": "unsigned-byte-normalized",
+      "componentType": 5121,
+      "components": 1,
+      "count": 2,
+      "stride": 1,
+      "base": 1300,
+      "normalized": true,
+      "hex": "00ff",
+      "expected": [
+        0,
+        1
+      ]
+    }
+  ]
+}

@@ -9,14 +9,14 @@ const slowOrigin = JSON.parse(readFileSync(new URL("./offline-slow-origin.json",
 const source = readFileSync(new URL("../start/offline.js", import.meta.url), "utf8")
   .replace("new Set([])", 'new Set(["/", "/map/", "/map/index.html", "/assets/model.bin", "/assets/chunk-F8kb7Auv.js", "/engine.bin", "/manifest.json"])');
 
-function worker(fetch, timers = { setTimeout, clearTimeout }) {
+function worker(fetch, timers = { setTimeout, clearTimeout }, { beforePut = async () => {}, afterPut = () => {} } = {}) {
   const handlers = new Map();
   const stored = new Map([[slowOrigin.path, new Response(slowOrigin.cached)], ["/assets/model.bin", new Response("Saved model")], ["/assets/chunk-F8kb7Auv.js", new Response("Saved chunk")], ["/assets/chunk-Oldx1234.js", new Response("Previous bundle")]]);
   const cache = {
     match: (path) => stored.get(path)?.clone(),
     keys: async () => [...stored.keys()].map((path) => new Request(new URL(path, origin))),
     delete: async (request) => stored.delete(new URL(request.url).pathname),
-    put: async (path, response) => { stored.set(path, response); },
+    put: async (path, response) => { await beforePut(path, response); stored.set(path, response); afterPut(path, response); },
   };
   runInNewContext(source, {
     addEventListener: (name, handler) => handlers.set(name, handler),
@@ -26,6 +26,8 @@ function worker(fetch, timers = { setTimeout, clearTimeout }) {
     location: { origin },
     Response,
     URL,
+    AbortController,
+    AbortSignal,
     ...timers,
   });
   const dispatch = async (path, options, waitForLifetime = true) => {
@@ -132,6 +134,7 @@ test("a visited editor opens from cache when the origin stalls and refreshes onc
   let calls = 0;
   const request = worker(async () => ++calls === 1 ? network : new Response(null, { status: 503 }), {
     setTimeout: (callback, delay) => {
+      if (delay === slowOrigin.refreshWaitMs) return 2;
       assert.equal(delay, slowOrigin.softWaitMs);
       fireTimeout = callback;
       return 1;
@@ -172,4 +175,129 @@ test("an explicit page reload waits for the current network response", async () 
   const reloading = request("/map", { cache: "reload" }, false);
   completeNetwork(new Response("Reloaded map"));
   assert.equal(await (await reloading).text(), "Reloaded map");
+});
+
+test("a delayed earlier response cannot replace a newer offline copy", async () => {
+  const { path, first, second } = slowOrigin.reorderedResponses;
+  let completeFirst, attempts = 0;
+  const older = new Promise((resolve) => { completeFirst = resolve; });
+  const request = worker(async () => {
+    attempts += 1;
+    if (attempts === 1) return older;
+    if (attempts === 2) return new Response(second, { headers: { etag: '"second"' } });
+    throw new Error("offline");
+  });
+  const startedEarlier = request(path);
+  assert.equal(await (await request(path)).text(), second);
+  completeFirst(new Response(first, { headers: { etag: '"first"' } }));
+  assert.equal(await (await startedEarlier).text(), first);
+  assert.equal(await (await request(path)).text(), second);
+});
+
+test("overlapping cache writes are ordered even when the earlier put stalls", async () => {
+  const { path, first, second } = slowOrigin.reorderedResponses;
+  let attempts = 0, releasePut, announcePut, finishSecond;
+  const writing = new Promise((resolve) => { announcePut = resolve; });
+  const blocker = new Promise((resolve) => { releasePut = resolve; });
+  const newestStored = new Promise((resolve) => { finishSecond = resolve; });
+  const request = worker(async () => {
+    attempts += 1;
+    if (attempts === 1) return new Response(first, { headers: { etag: '"first"' } });
+    if (attempts === 2) return new Response(second, { headers: { etag: '"second"' } });
+    throw new Error("offline");
+  }, undefined, {
+    async beforePut(_path, response) {
+      if (response.headers.get("etag") === '"first"') {
+        announcePut();
+        await blocker;
+      }
+    },
+    afterPut(_path, response) {
+      if (response.headers.get("etag") === '"second"') finishSecond();
+    },
+  });
+  const earlier = request(path);
+  await writing;
+  try {
+    assert.equal(await (await request(path, undefined, false)).text(), second);
+  } finally {
+    releasePut();
+  }
+  assert.equal(await (await earlier).text(), first);
+  await newestStored;
+  assert.equal(await (await request(path)).text(), second);
+});
+
+test("a later failed request leaves an earlier live response eligible to seed offline", async () => {
+  const { path, first } = slowOrigin.reorderedResponses;
+  let completeFirst, attempts = 0;
+  const older = new Promise((resolve) => { completeFirst = resolve; });
+  const request = worker(async () => {
+    if (++attempts === 1) return older;
+    throw new Error("offline");
+  });
+  const startedEarlier = request(path);
+  try {
+    assert.equal(await (await request(path)).text(), "Saved model");
+  } finally {
+    completeFirst(new Response(first));
+  }
+  assert.equal(await (await startedEarlier).text(), first);
+  assert.equal(await (await request(path)).text(), first);
+});
+
+test("a slow warmup put cannot replace the first live download", async () => {
+  const { coldPath: path, first, second } = slowOrigin.reorderedResponses;
+  let attempts = 0, releasePut, announcePut, finishLive;
+  const writing = new Promise((resolve) => { announcePut = resolve; });
+  const blocker = new Promise((resolve) => { releasePut = resolve; });
+  const liveStored = new Promise((resolve) => { finishLive = resolve; });
+  const request = worker(async () => {
+    attempts += 1;
+    if (attempts === 1) return new Response(first, { headers: { etag: '"prefetch"' } });
+    if (attempts === 2) return new Response(second, { headers: { etag: '"live"' } });
+    throw new Error("offline");
+  }, undefined, {
+    async beforePut(_path, response) {
+      if (response.headers.get("etag") === '"prefetch"') {
+        announcePut();
+        await blocker;
+      }
+    },
+    afterPut(_path, response) {
+      if (response.headers.get("etag") === '"live"') finishLive();
+    },
+  });
+  const warming = request.warm([path]);
+  await writing;
+  try {
+    assert.equal(await (await request(path, undefined, false)).text(), second);
+  } finally {
+    releasePut();
+  }
+  await warming;
+  await liveStored;
+  assert.equal(await (await request(path)).text(), second);
+});
+
+test("a cached page stops an unanswered background refresh after the deadline", async () => {
+  const timers = new Map();
+  let signal;
+  const request = worker((_request, options) => {
+    signal = options?.signal;
+    return new Promise((_resolve, reject) => {
+      signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+  }, {
+    setTimeout: (callback, delay) => { timers.set(delay, callback); return delay; },
+    clearTimeout: (id) => timers.delete(id),
+  });
+  const opening = request(slowOrigin.path, {}, false);
+  timers.get(slowOrigin.softWaitMs)();
+  assert.equal(await (await opening).text(), slowOrigin.cached);
+  assert.equal(typeof timers.get(slowOrigin.refreshWaitMs), "function");
+  timers.get(slowOrigin.refreshWaitMs)();
+  assert.equal(signal.aborted, true);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(timers.size, 0);
 });

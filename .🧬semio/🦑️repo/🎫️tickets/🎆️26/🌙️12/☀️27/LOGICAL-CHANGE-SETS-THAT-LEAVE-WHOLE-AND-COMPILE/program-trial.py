@@ -37,7 +37,10 @@ class World:
  def finding(self,t,kind):
   try:faults=json.load(open(f'{self.store}/v1/origins/{self.origin(t)}/attest.json')).get('faults') or []
   except (OSError,ValueError):return None
-  return next((json.dumps(f,ensure_ascii=False) for f in faults if f.get('kind')==kind),None)
+  found=next((json.dumps(f,ensure_ascii=False) for f in faults if f.get('kind')==kind),None)
+  if found:return found
+  try:return next((json.dumps(f,ensure_ascii=False) for f in json.load(open(f'{self.tree(t)}/.cache/f/health.json')).get('findings') or [] if f.get('kind')==kind),None)
+  except (OSError,ValueError):return None
 
 def stand_in(name,seconds):
  path=f'{S}/{name}';free=f'{S}/git-free'

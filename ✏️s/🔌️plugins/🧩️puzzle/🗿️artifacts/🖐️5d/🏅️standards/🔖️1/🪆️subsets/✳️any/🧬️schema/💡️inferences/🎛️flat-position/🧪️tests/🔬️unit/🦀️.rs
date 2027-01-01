@@ -35,7 +35,7 @@ fn flatten_writes_diagram_offsets_onto_part_2d() {
                 part_kind: None,
                 anchor: Puzzle5dPartAnchor::Fixed,
                 part_2d: Puzzle5dPart2d { x: 10.0, y: 20.0, shape: None, radius: None, width: None, height: None, text: None, icon_kind: None, hidden: None, locked: None },
-                part_3d: Puzzle5dPart3d { origin: [0.0, 0.0, 0.0], mesh_url: None, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, label: None },
+                part_3d: Puzzle5dPart3d { origin: [0.0, 0.0, 0.0], mesh_url: None, representation_id: None, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, label: None },
                 grips: vec![Puzzle5dGrip {
                     id: "top".into(),
                     grip_kind: None,
@@ -48,7 +48,7 @@ fn flatten_writes_diagram_offsets_onto_part_2d() {
                 part_kind: None,
                 anchor: Puzzle5dPartAnchor::Derived,
                 part_2d: Puzzle5dPart2d { x: 0.0, y: 0.0, shape: None, radius: None, width: None, height: None, text: None, icon_kind: None, hidden: None, locked: None },
-                part_3d: Puzzle5dPart3d { origin: [0.0, 0.0, 0.0], mesh_url: None, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, label: None },
+                part_3d: Puzzle5dPart3d { origin: [0.0, 0.0, 0.0], mesh_url: None, representation_id: None, orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, label: None },
                 grips: vec![Puzzle5dGrip {
                     id: "bottom".into(),
                     grip_kind: None,

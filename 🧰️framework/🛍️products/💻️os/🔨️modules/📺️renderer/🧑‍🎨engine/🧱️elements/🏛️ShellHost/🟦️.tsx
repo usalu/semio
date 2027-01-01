@@ -18,6 +18,7 @@ import { DocumentExportBands, OperationDocumentLoadBand, OperationImportBand } f
 import { importOperationTasksV1, scopedOperationTasksSnapshotV1, subscribeOperationTasksV1 } from "./🏁️operation-settle/🧵️tasks/🟦️.ts";
 import { OpenSecretPrompt } from "./🔑️secret-prompt/🟦️.tsx";
 import { OpenWithPrompt } from "./🧭️open-with/🟦️.tsx";
+import { shellDialogProgramV1 } from "./🗨️dialog-origin/🟦️.ts";
 import { OwnedShellDialog } from "./🗨️dialog-origin/🌐️browser/🟦️.tsx";
 import { DocumentCloseDialog, UnsavedMarkerContext } from "./🚪️close-guard/🟦️.tsx";
 import { SupersedeDialogV1 } from "../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.tsx";
@@ -44,7 +45,7 @@ import { isEphemeralShellBrand } from "../🐚️Shell/🔒️boot-and-locks/�
 import { FloatingPane, NoticeActionRow, NoticeCell, NoticeStack } from "./🧱️notice-bands/🟦️.tsx";
 import { ShellFaultBoundary } from "../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { registerElementHostsV1 } from "../🪢️ElementHosts/🟦️.ts";
-import { InteractionSelectionContextV1 } from "../🗣️Interpreter/🗺️element-host-registry/🟦️.ts";
+import { InteractionSelectionContextV1, interactionSelectionPortV1 } from "../🗣️Interpreter/🗺️element-host-registry/🟦️.ts";
 import { pluginInstallBandTextV1, pluginInstallCancelTextV1 } from "../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { checkinAbortText, checkinStatusText } from "../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { renderStagedArgControl, interactionSelectionIdsV1 } from "../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
@@ -236,8 +237,16 @@ function FrameworkOsShellMounted(props: FrameworkOsShellProps & { readonly initi
   );
 }
 function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
-  const { supersedeGate, browserOpeningRef, operationRevealDelay, uiKeybindingOverrides, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, browserReopening, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, rememberLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi, operationDocumentLoads, documentExportBandSource, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, documentTransferRef, documentEdited, focusedProgram, toolRunPanelNode, pluginSupervisorById, syncProgramIdentity, historyStore, importDocumentArchiveFile, windowMeasuresByWindowId, documentsView, setDocumentsView, currentDocument, renameDocument, openKeptFile, localCatalog, activeAppTitle, guestRecovery, exampleOptions, dispatchActiveExample, exportDocumentArchive } = useCoreState({ props });
+  const { supersedeGate, browserOpeningRef, operationRevealDelay, uiKeybindingOverrides, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, browserReopening, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, rememberLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialogs, ownedDialogApp, mountedWindowOwnersRef, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, programInteractions, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi, operationDocumentLoads, documentExportBandSource, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, documentTransferRef, documentEdited, focusedProgram, toolRunPanelNode, pluginSupervisorById, syncProgramIdentity, historyStore, importDocumentArchiveFile, windowMeasuresByWindowId, documentsView, setDocumentsView, currentDocument, renameDocument, openKeptFile, localCatalog, activeAppTitle, guestRecovery, exampleOptions, dispatchActiveExample, exportDocumentArchive } = useCoreState({ props });
   const shellScope = useShellScope();
+  useLayoutEffect(() => {
+    const retire = () => {
+      const openingIds = overlayDialogs.filter(dialog => ownedDialogApp(dialog) === undefined).map(dialog => dialog.openingId);
+      if (openingIds.length > 0) dispatch({ type: "RETIRE_DIALOGS", openingIds });
+    };
+    retire();
+    return mountedWindowOwnersRef.subscribe(retire);
+  }, [dispatch, mountedWindowOwnersRef, overlayDialogs, ownedDialogApp]);
   const { ShellDocumentSaveStateV1, documentLibraryViewV1, storedBackupV1, useBrowserDocumentNameV1, useBrowserDocumentOriginV1 } = documentsForShellV1(shellScope.rootRef);
   const libraryCoversPanels = React.useSyncExternalStore(documentLibraryViewV1.subscribe, () => documentLibraryViewV1.snapshot().shown, () => false);
   const { storage: menuBarStorage, ownsPage } = shellScope;
@@ -254,12 +263,12 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
   const keptAny = localCatalog.documents.some((entry) => entry.surface !== undefined);
   const surfaceStarts = React.useMemo(() => ({ examples: exampleOptions, loadExample: (exampleId: string) => void dispatchActiveExample(exampleId), ...(keptAny || documentLibraryModeV1(localDataDir) ? { openRecent: { label: localizedLabelTextV1(LOCAL_DOCUMENT_COMMANDS_V1.recent.label, uiLocale), run: () => documentTransferRef.current.showDocuments() } } : {}) }), [exampleOptions, dispatchActiveExample, keptAny, uiLocale, setDocumentsView]);
   const menuBarShown = React.useSyncExternalStore(subscribeMenuBarVisibility, () => menuBarVisible(menuBarStorage), () => true);
-  const interactionSelection = React.useMemo(() => ({
-    root: shellScope.rootRef,
-    program: focusedProgram?.spawnedId,
-    subscribe: localInteraction.subscribe,
-    selection: (domain: string) => localInteraction.get().selection[domain]?.ids ?? null,
-  }), [localInteraction, shellScope.rootRef, focusedProgram?.spawnedId]);
+  const focusedInteraction = programInteractions.forProgram(focusedProgram);
+  const focusedSpawnedId = focusedProgram?.spawnedId ?? null;
+  const interactionSelection = React.useMemo(
+    () => interactionSelectionPortV1(focusedInteraction, shellScope.rootRef, focusedSpawnedId),
+    [focusedInteraction, shellScope.rootRef, focusedSpawnedId],
+  );
   useShellHeldControlsV1(shellScope.rootRef, uiLocale, showTransientNotice);
   const argumentHandle = focusedProgram ? loadedPlugins.find((entry) => entry.handle.pluginId === focusedProgram.pluginId)?.handle : undefined;
   const argumentInstanceId = focusedProgram?.instanceId;
@@ -369,9 +378,9 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
     const surface = argumentActor === undefined ? undefined : [...argumentActor.windows][0];
     return {
       options: surface !== undefined ? actorArgumentOptions(argumentActor!, surface[0], surface[1], uiLocale) : mountedArgumentOptions(argumentHandle, argumentInstanceId ?? -1, uiLocale),
-      selection: (domain: string | undefined) => interactionSelectionIdsV1(localInteraction.get(), domain),
+      selection: (domain: string | undefined) => interactionSelectionIdsV1(focusedInteraction.get(), domain),
     };
-  }, [argumentHandle, argumentInstanceId, argumentActor, uiLocale, localInteraction]);
+  }, [argumentHandle, argumentInstanceId, argumentActor, uiLocale, focusedInteraction]);
   return (
     <InteractionSelectionContextV1.Provider value={interactionSelection}>
     <TransientNoticePortContext.Provider value={showTransientNotice}>
@@ -659,12 +668,11 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
             <TutorialGhostPointerHost tutorial={activeTutorial} clock={tutorialClock} />
           </>
         )}
-        {session &&
-          overlayDialog &&
-          (() => {
-            if (!isCurrentDialogOrigin(overlayDialog.origin)) return null;
-            const dialogOwnerApp = overlayDialog.target === undefined ? session.app : localPrograms.flatMap((entry) => entry.manifest.apps ?? []).find((app) => app.controllerId === overlayDialog.target?.controllerId);
-            const dialog = dialogOwnerApp?.dialogs?.find((entry) => entry.id === overlayDialog.dialogId);
+        {overlayDialogs.map((overlayDialog, index) => {
+            const dialogSource = overlayDialog.target?.origin ?? overlayDialog.origin;
+            const dialogProgram = shellDialogProgramV1(overlayDialog);
+            const current = () => ownedDialogApp(overlayDialog) !== undefined;
+            const dialog = ownedDialogApp(overlayDialog)?.dialogs?.find(entry => entry.id === overlayDialog.dialogId);
             if (!dialog) return null;
             const resolved = resolveDialogDefinition(dialog, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds);
             const artifactKindArgIds = resolved.args.filter((def) => def.schema.kind === "string" && def.schema.format?.kind === "artifactKind").map((def) => def.id);
@@ -672,17 +680,25 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
             const choiceRevisions = creationCatalog === null ? undefined : Object.fromEntries(artifactKindArgIds.map((id) => [id, creationCatalog.choiceRevision]));
             return (
               <OwnedShellDialog
+                key={overlayDialog.openingId}
                 owner={overlayDialog}
+                active={index === overlayDialogs.length - 1}
                 dialog={resolved}
-                renderField={(def, value, onChange, field) => renderStagedArgControl(def, value, onChange, false, field, { selection: (domain) => interactionSelectionIdsV1(localInteraction.get(), domain) })}
+                renderField={(def, value, onChange, field) => renderStagedArgControl(def, value, onChange, false, field, { selection: (domain) => interactionSelectionIdsV1(programInteractions.forProgram(dialogProgram).get(), domain) })}
                 notice={creationCatalog === null ? undefined : <ArtifactCreationCatalogNotice status={creationCatalog} locale={uiLocale} hasChoices={creationCatalog.kinds.length > 0} />}
                 choiceRevisions={choiceRevisions}
-                isCurrent={isCurrentDialogOrigin}
+                isCurrent={current}
                 close={closeOwnedDialog}
-                dispatch={(action, origin, args) => onAction({ controllerId: overlayDialog.target?.controllerId ?? origin.controllerId, action, args }, origin)}
+                dispatch={(action, origin, args) => onAction({
+                  controllerId: dialogSource.controllerId,
+                  action,
+                  args,
+                  targetProgram: dialogProgram,
+                  shortcutWindow: overlayDialog.window ?? { id: null, mount: null },
+                }, origin, false, { isCurrent: current, started: () => {} })}
               />
             );
-          })()}
+          })}
         <StagedActionDialog host={stagedActions} />
         <OpenSecretPrompt host={openSecretPrompts} locale={uiLocale} />
         <OpenWithPrompt host={openWithPrompts} locale={uiLocale} />

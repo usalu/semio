@@ -1,33 +1,366 @@
 {
   "nodes": [
-    { "id": "back", "rect": [0, 0, 10, 10] },
-    { "id": "group", "transform": { "x": 100 }, "children": [
-      { "id": "a", "rect": [0, 0, 10, 10] },
-      { "id": "b", "rect": [20, 0, 10, 20] }
-    ] },
-    { "id": "key", "rect": [40, 40, 20, 20] }
+    {
+      "id": "back",
+      "rect": [
+        0,
+        0,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "group",
+      "transform": {
+        "x": 100
+      },
+      "children": [
+        {
+          "id": "a",
+          "rect": [
+            0,
+            0,
+            10,
+            10
+          ]
+        },
+        {
+          "id": "b",
+          "rect": [
+            20,
+            0,
+            10,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "rect": [
+        40,
+        40,
+        20,
+        20
+      ]
+    }
   ],
   "edits": [
-    { "name": "x of the top left corner", "operation": "setX", "ids": ["back"], "value": "50", "settings": [], "after": { "back": [50, 0, 10, 10] } },
-    { "name": "locked negative width mirrors both", "operation": "setWidth", "ids": ["back"], "value": "-20", "settings": ["lock:true"], "after": { "back": [-20, 0, 20, 20] } },
-    { "name": "percent width inside a group", "operation": "setWidth", "ids": ["a"], "value": "50%", "settings": [], "after": { "a": [100, 0, 5, 10] } },
-    { "name": "several layers move together", "operation": "setX", "ids": ["a", "b"], "value": "+10", "settings": [], "after": { "a": [110, 0, 10, 10], "b": [130, 0, 10, 20] } },
-    { "name": "left of the key layer", "operation": "alignLeftToKey", "ids": ["key", "back"], "value": "", "settings": [], "after": { "back": [40, 0, 10, 10], "key": [40, 40, 20, 20] } },
-    { "name": "exact spacing from the first selected", "operation": "spaceHorizontal", "ids": ["back", "key"], "value": "10/2", "settings": [], "after": { "back": [0, 0, 10, 10], "key": [15, 40, 20, 20] } }
+    {
+      "name": "x of the top left corner",
+      "operation": "setX",
+      "ids": [
+        "back"
+      ],
+      "value": "50",
+      "settings": [],
+      "after": {
+        "back": [
+          50,
+          0,
+          10,
+          10
+        ]
+      }
+    },
+    {
+      "name": "locked negative width mirrors both",
+      "operation": "setWidth",
+      "ids": [
+        "back"
+      ],
+      "value": "-20",
+      "settings": [
+        "lock:true"
+      ],
+      "after": {
+        "back": [
+          -20,
+          0,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "name": "percent width inside a group",
+      "operation": "setWidth",
+      "ids": [
+        "a"
+      ],
+      "value": "50%",
+      "settings": [],
+      "after": {
+        "a": [
+          100,
+          0,
+          5,
+          10
+        ]
+      }
+    },
+    {
+      "name": "several layers move together",
+      "operation": "setX",
+      "ids": [
+        "a",
+        "b"
+      ],
+      "value": "+10",
+      "settings": [],
+      "after": {
+        "a": [
+          110,
+          0,
+          10,
+          10
+        ],
+        "b": [
+          130,
+          0,
+          10,
+          20
+        ]
+      }
+    },
+    {
+      "name": "left of the key layer",
+      "operation": "alignLeftToKey",
+      "ids": [
+        "key",
+        "back"
+      ],
+      "value": "",
+      "settings": [],
+      "after": {
+        "back": [
+          40,
+          0,
+          10,
+          10
+        ],
+        "key": [
+          40,
+          40,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "name": "exact spacing from the first selected",
+      "operation": "spaceHorizontal",
+      "ids": [
+        "back",
+        "key"
+      ],
+      "value": "10/2",
+      "settings": [],
+      "after": {
+        "back": [
+          0,
+          0,
+          10,
+          10
+        ],
+        "key": [
+          15,
+          40,
+          20,
+          20
+        ]
+      }
+    }
   ],
   "stepped": [
-    { "ids": [], "backwards": false, "id": "key" },
-    { "ids": ["key"], "backwards": false, "id": "group" },
-    { "ids": ["back"], "backwards": false, "id": "key" },
-    { "ids": ["a"], "backwards": false, "id": "b" },
-    { "ids": ["a"], "backwards": true, "id": "b" }
+    {
+      "ids": [],
+      "backwards": false,
+      "id": "key"
+    },
+    {
+      "ids": [
+        "key"
+      ],
+      "backwards": false,
+      "id": "group"
+    },
+    {
+      "ids": [
+        "back"
+      ],
+      "backwards": false,
+      "id": "key"
+    },
+    {
+      "ids": [
+        "a"
+      ],
+      "backwards": false,
+      "id": "b"
+    },
+    {
+      "ids": [
+        "a"
+      ],
+      "backwards": true,
+      "id": "b"
+    }
   ],
   "enclosing": [
-    { "ids": ["a"], "id": "group" },
-    { "ids": ["back"], "id": null }
+    {
+      "ids": [
+        "a"
+      ],
+      "id": "group"
+    },
+    {
+      "ids": [
+        "back"
+      ],
+      "id": null
+    }
   ],
   "found": [
-    { "query": "K", "ids": ["back", "key"] },
-    { "query": "  ", "ids": [] }
+    {
+      "query": "K",
+      "ids": [
+        "back",
+        "key"
+      ]
+    },
+    {
+      "query": "  ",
+      "ids": []
+    }
+  ],
+  "gradientTarget": {
+    "steps": [
+      {
+        "choose": "gradient-target:stroke",
+        "target": "gradient-target:stroke",
+        "unit": "px"
+      },
+      {
+        "choose": "unit:mm",
+        "target": "gradient-target:stroke",
+        "unit": "mm"
+      },
+      {
+        "choose": "gradient-target:fill",
+        "target": "gradient-target:fill",
+        "unit": "mm"
+      }
+    ],
+    "invalid": "gradient-target:unknown"
+  },
+  "steppedBlocked": [
+    {
+      "name": "locked-parent-forward",
+      "ids": [
+        "a"
+      ],
+      "locked": "group",
+      "backwards": false,
+      "id": "key"
+    },
+    {
+      "name": "locked-parent-backward",
+      "ids": [
+        "a"
+      ],
+      "locked": "group",
+      "backwards": true,
+      "id": "back"
+    },
+    {
+      "name": "hidden-parent-forward",
+      "ids": [
+        "a"
+      ],
+      "hidden": "group",
+      "backwards": false,
+      "id": "key"
+    },
+    {
+      "name": "hidden-parent-backward",
+      "ids": [
+        "a"
+      ],
+      "hidden": "group",
+      "backwards": true,
+      "id": "back"
+    },
+    {
+      "name": "locked-grandparent-forward",
+      "tree": "nestedNodes",
+      "ids": [
+        "a"
+      ],
+      "locked": "group",
+      "backwards": false,
+      "id": "key"
+    },
+    {
+      "name": "hidden-nested-parent-backward",
+      "tree": "nestedNodes",
+      "ids": [
+        "a"
+      ],
+      "hidden": "inner",
+      "backwards": true,
+      "id": "back"
+    }
+  ],
+  "nestedNodes": [
+    {
+      "id": "back",
+      "rect": [
+        0,
+        0,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "group",
+      "transform": {
+        "x": 100
+      },
+      "children": [
+        {
+          "id": "inner",
+          "children": [
+            {
+              "id": "a",
+              "rect": [
+                0,
+                0,
+                10,
+                10
+              ]
+            },
+            {
+              "id": "b",
+              "rect": [
+                20,
+                0,
+                10,
+                20
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "rect": [
+        40,
+        40,
+        20,
+        20
+      ]
+    }
   ]
 }

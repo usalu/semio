@@ -19,6 +19,9 @@ pub fn diff(payload: &super::CreateFenestration, base: &EnergyModelSnapshot) -> 
     if payload.glazing_construction_id.is_some_and(|glazing| !base.model.constructions.iter().any(|item| item.id == glazing)) {
         return protocol::MutationOutcome::error("mutation.target-missing", "The named glazing construction does not exist.", [payload.id.0.to_string()]);
     }
+    if base.model.doors.iter().any(|door| door.surface_id == payload.surface_id) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", "The host has stored doors whose placement must be preserved.", [payload.id.0.to_string()]);
+    }
     if !payload.u_value_w_m2k.is_finite() || payload.u_value_w_m2k <= 0.0 {
         return protocol::MutationOutcome::fatal("mutation.invariant", format!("Fenestration {} needs a positive finite U-value.", payload.id.0), [payload.id.0.to_string()]);
     }

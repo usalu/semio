@@ -267,6 +267,7 @@ export function PaintTexturedMesh({
   seeThrough,
   orientation,
   viewShading,
+  onSurfaceMesh,
   children,
   ...meshProps
 }: {
@@ -282,6 +283,7 @@ export function PaintTexturedMesh({
   /** 🌗️ The environment's shading; absent or `material` paints what the record says. */
   readonly viewShading?: WorldViewOptions["shading"];
   readonly children?: React.ReactNode;
+  readonly onSurfaceMesh?: (mesh: Mesh | null) => void;
 } & ComponentProps<"mesh">) {
   const flat = flatShading || geometry.userData.world3dFlat === true;
   const orientationMaterial = useMemo(() => (orientation ? applyWorldMaterialOpacityV1(worldFaceOrientationMaterialV1(), style.opacity) : null), [orientation, style.opacity]);
@@ -302,6 +304,7 @@ export function PaintTexturedMesh({
   const bindMorphs = useCallback((mesh: Mesh | null) => {
     if (mesh?.geometry.morphAttributes.position && mesh.morphTargetInfluences?.length !== mesh.geometry.morphAttributes.position.length) mesh.updateMorphTargets();
   }, []);
+  const bindSurface = useCallback((mesh: Mesh | null) => { bindMorphs(mesh); onSurfaceMesh?.(mesh); }, [bindMorphs, onSurfaceMesh]);
   const heatmap = geometry.userData.world3dHeatmap === true;
   const vertexColors = geometry.hasAttribute("color") && !provisional;
   const tint = worldSurfaceTintV1(styleKind, palette, heatmap, authored);
@@ -328,7 +331,7 @@ export function PaintTexturedMesh({
     invalidate();
   });
   return (
-    <mesh ref={bindMorphs} geometry={geometry} userData={WORLD_SOLID_MESH_USER_DATA} castShadow={!seeThrough && worldShadowCastsV1(geometry)} receiveShadow {...(geometry.userData.world3dBlended === true ? WORLD_BLENDED_SHADOW_HOOKS : {})} {...meshProps}>
+    <mesh geometry={geometry} userData={WORLD_SOLID_MESH_USER_DATA} castShadow={!seeThrough && worldShadowCastsV1(geometry)} receiveShadow {...(geometry.userData.world3dBlended === true ? WORLD_BLENDED_SHADOW_HOOKS : {})} {...meshProps} ref={bindSurface}>
       {orientationMaterial ? <primitive object={orientationMaterial} attach="material" dispose={null} /> : overrideMaterial ? <primitive object={overrideMaterial} attach="material" dispose={null} /> : surface ? <primitive object={surface.material} attach="material" dispose={null} /> : <CelebratingConicMaterial opacity={style.opacity} />}
       {overlayTint !== undefined ? (
         <mesh ref={bindMorphs} geometry={geometry} raycast={() => null} renderOrder={1}>

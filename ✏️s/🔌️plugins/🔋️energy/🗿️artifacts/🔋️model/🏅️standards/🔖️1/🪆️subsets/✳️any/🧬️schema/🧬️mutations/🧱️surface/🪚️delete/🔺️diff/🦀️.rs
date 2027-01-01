@@ -14,6 +14,9 @@ pub fn diff(payload: &super::DeleteSurface, base: &EnergyModelSnapshot) -> proto
     if base.model.surfaces.iter().any(|item| item.outside_boundary_condition.interzone_partner() == Some(payload.id)) {
         return protocol::MutationOutcome::error("mutation.target-referenced", format!("Surface {} is another surface's interzone partner; change that boundary condition first.", payload.id.0), [payload.id.0.to_string()]);
     }
+    if base.model.doors.iter().any(|door| door.surface_id == payload.id) {
+        return protocol::MutationOutcome::error("mutation.target-referenced", format!("Surface {} still hosts a door.", payload.id.0), [payload.id.0.to_string()]);
+    }
     let fenestrations = base.model.fenestrations.iter().filter(|item| item.surface_id == payload.id).count();
     let pairs = base.model.adjacency_pairs.iter().filter(|item| item.surface_a_id == payload.id || item.surface_b_id == payload.id).count();
     let outcome = protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch {

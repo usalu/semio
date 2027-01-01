@@ -62,3 +62,29 @@ fn shared_phong_statements_validate_and_emissive_survives() {
         assert!(import_obj_selected(&files, 8*1024*1024, &mut |_, _| true).is_err());
     }
 }
+
+
+#[test]
+fn selected_obj_rgb_and_missing_colors_follow_source_vertices() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🧪️tests/🧫️fixtures/obj-vertex-colors.json")).unwrap();
+    let mtl = b"newmtl painted\nnewmtl plain\n";
+    for name in ["colored", "partial", "leadingMissing"] {
+        let source = fixture[name].as_str().unwrap().as_bytes();
+        let files = [ObjSelectedFile { path: "scene.obj", bytes: source }, ObjSelectedFile { path: "surface.mtl", bytes: mtl }];
+        let result = import_obj_selected(&files, 8 * 1024 * 1024, &mut |_, _| true).unwrap();
+        assert_eq!(result.sources[0].bytes, source);
+        for primitive in result.mesh.meshes.iter().flat_map(|mesh| &mesh.primitives) {
+            assert_eq!(primitive.positions.len(), primitive.colors.len());
+            for (p, color) in primitive.positions.iter().zip(&primitive.colors) {
+                let expected = match (p.x as i32, p.y as i32) {
+                    (0, 0) if name != "leadingMissing" => [1.0, 0.0, 0.0],
+                    (1, 0) if name != "partial" => [0.0, srgb(0.5), 0.0],
+                    (0, 1) => [0.0, 0.0, 1.0],
+                    _ => [1.0, 1.0, 1.0],
+                };
+                for (actual, expected) in [color.r, color.g, color.b].iter().zip(expected) { assert!((actual - expected).abs() < 1e-6); }
+                assert_eq!(color.a, 1.0);
+            }
+        }
+    }
+}

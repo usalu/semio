@@ -45,9 +45,10 @@ class PromotionContract(unittest.TestCase):
             pin = ("version", "manifest-digest")
             checks = []
 
-            def verify_candidate(path, root):
-                self.assertEqual((path, root), (candidate, workspace))
-                checks.append("candidate")
+            def verify_candidate(path, root, *, installed=False):
+                self.assertEqual((path, root), (destination if installed else candidate, workspace))
+                self.assertFalse((candidate.parent / "r0548-promoted.json").exists())
+                checks.append("installed" if installed else "candidate")
 
             acceptance = SimpleNamespace(
                 CANDIDATE=candidate,
@@ -65,7 +66,7 @@ class PromotionContract(unittest.TestCase):
                     call(promotion.promotion_command(candidate, destination, plan, dry_run=True, previous_manifest_sha256=acceptance.BASELINE_PIN[1]), cwd=workspace, check=True),
                     call(promotion.promotion_command(candidate, destination, plan, previous_manifest_sha256=acceptance.BASELINE_PIN[1]), cwd=workspace, check=True),
                 ])
-            self.assertEqual(checks, ["candidate"])
+            self.assertEqual(checks, ["candidate", "installed"])
             self.assertEqual(acceptance.candidate_pin.call_args_list, [call(candidate), call(destination)])
             self.assertEqual(checker.inspect.call_args_list, [call(candidate, destination, False), call(candidate, destination, True)])
             receipt = json.loads((candidate.parent / "r0548-promoted.json").read_text(encoding="utf-8"))
@@ -82,10 +83,11 @@ class PromotionContract(unittest.TestCase):
             plan = {"receiptSha256": "receipt-digest", "adoptions": [], "protected": {"README.md": "original"}}
             acceptance = SimpleNamespace(
                 CANDIDATE=candidate, BASELINE=destination, BASELINE_PIN=baseline_pin,
-                verified_candidate=Mock(), candidate_pin=Mock(return_value=pin),
+                verified_candidate=Mock(side_effect=[None, OSError("installed verification interrupted"), None, None, None, None]),
+                candidate_pin=Mock(return_value=pin),
                 preview_pin=Mock(side_effect=[baseline_pin, ValueError("preview changed"), ValueError("preview changed")]),
             )
-            checker = SimpleNamespace(inspect=Mock(side_effect=[plan, OSError("inspection interrupted"), plan, plan]))
+            checker = SimpleNamespace(inspect=Mock(return_value=plan))
             with patch.object(promotion, "script", return_value=checker), patch.object(promotion.subprocess, "run") as run:
                 with self.assertRaisesRegex(OSError, "interrupted"):
                     promotion.promote(workspace, acceptance, pin)
@@ -94,8 +96,11 @@ class PromotionContract(unittest.TestCase):
                 promotion.promote(workspace, acceptance, pin)
                 promotion.promote(workspace, acceptance, pin)
                 self.assertEqual(len(run.call_args_list), 2)
+                self.assertEqual(acceptance.verified_candidate.call_args_list, [
+                    call(candidate, workspace), call(destination, workspace, installed=True),
+                ] * 3)
                 self.assertEqual(checker.inspect.call_args_list, [
-                    call(candidate, destination, False), call(candidate, destination, True),
+                    call(candidate, destination, False),
                     call(candidate, destination, True), call(candidate, destination, True),
                 ])
                 self.assertEqual(json.loads(receipt.read_text())["manifestSha256"], pin[1])

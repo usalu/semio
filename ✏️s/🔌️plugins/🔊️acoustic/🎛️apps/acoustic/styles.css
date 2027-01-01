@@ -792,5 +792,16 @@ details.group {
 .geometry-file-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: end;
   gap: 8px;
 }
+
+.geometry-file-actions label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+[data-preview-point] { cursor: pointer; }
+[data-preview-point]:focus-visible circle:last-of-type { stroke: #101f17; stroke-width: 4; }
+[data-orbit] polyline { pointer-events: none; }

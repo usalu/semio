@@ -20,6 +20,8 @@ pub mod schema {
         #[path = "../../📸️snapshot/🧪️tests/🔬️unit/🦀️.rs"]
         pub mod tests;
     }
+    #[path = "../../📦️canonical-source/🦀️.rs"]
+    pub mod canonical_source;
 }
 
 #[cfg(feature = "owned-receiving")]
@@ -27,3 +29,7 @@ pub use semio_s_artifact_stdio_semio_brep_snapshot::original_receiving::Original
 
 #[path = "../../📦️carrier/🦀️.rs"]
 pub mod carrier;
+
+#[cfg(any(test, feature = "testkit"))]
+#[path = "../../🧪️testkit/🦀️.rs"]
+pub mod testkit;

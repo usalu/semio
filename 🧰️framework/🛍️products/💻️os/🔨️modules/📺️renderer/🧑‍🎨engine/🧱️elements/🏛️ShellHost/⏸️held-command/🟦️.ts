@@ -1,5 +1,5 @@
 import { createKeyChainV1, createShellKeyChainV1 } from "../⛓️key-chain/🟦️.ts";
-import type { InputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
+import { LOST_KEY_RELEASE_MS, type InputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
 
 /** ⏸️ Held keys of commands that merge their repeats: the first press runs at once, later repeats are gathered into one step per frame, and the end of the press is committed exactly once. */
 export type HeldStepV1 = Readonly<{ hold: "step"; times: number } | { hold: "commit" } | { hold: "cancel" }>;
@@ -18,6 +18,7 @@ export function createHeldCommandsV1(schedule: (flush: () => void) => void, subm
   let owner: HeldOwner | null = null;
   let scheduled = false;
   let busy = 0;
+  let releaseTimer: ReturnType<typeof setTimeout> | null = null;
   const flush = (): void => {
     const steps = [...owed.values()];
     owed.clear();
@@ -42,6 +43,8 @@ export function createHeldCommandsV1(schedule: (flush: () => void) => void, subm
     const run = last;
     const target = owner;
     if (run === null || target === null) return false;
+    if (releaseTimer !== null) clearTimeout(releaseTimer);
+    releaseTimer = null;
     if (hold === "commit") flush();
     else owed.clear();
     last = null;
@@ -69,6 +72,8 @@ export function createHeldCommandsV1(schedule: (flush: () => void) => void, subm
       owner = next;
       keys.add(key);
       last = run;
+      if (releaseTimer !== null) clearTimeout(releaseTimer);
+      releaseTimer = setTimeout(() => end("commit"), LOST_KEY_RELEASE_MS);
       owed.set(id, { times: (owed.get(id)?.times ?? 0) + 1, run });
       if (first) flush();
       else later();

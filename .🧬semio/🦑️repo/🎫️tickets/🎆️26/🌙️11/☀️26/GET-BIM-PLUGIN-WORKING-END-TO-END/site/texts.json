@@ -4,6 +4,8 @@
       "en": "This browser window keeps nothing. What you make here is lost when you close or reload the page, and documents saved earlier are not shown. Allow site data and leave private browsing, then reload.",
       "de": "Dieses Browserfenster behält nichts. Was Sie hier erstellen, geht beim Schließen oder Neuladen der Seite verloren, und früher gespeicherte Dokumente werden nicht angezeigt. Erlauben Sie Websitedaten, verlassen Sie das private Surfen und laden Sie die Seite neu."
     },
+    "startFailed": { "en": "The BIM editor could not start.", "de": "Der BIM-Editor konnte nicht gestartet werden." },
+    "reload": { "en": "Reload page", "de": "Seite neu laden" },
     "dismiss": {
       "en": "Hide notice",
       "de": "Hinweis ausblenden"
@@ -36,6 +38,8 @@
     }
   },
   "download": {
+    "first": { "en": "First page", "de": "Erste Seite" },
+    "next": { "en": "Next page", "de": "Nächste Seite" },
     "title": {
       "en": "Documents saved in this browser",
       "de": "In diesem Browser gespeicherte Dokumente"

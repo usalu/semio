@@ -65,20 +65,41 @@ export function surfaceSceneLaneText(state: UiDocumentState, root: UiNodeRecord)
   return surfaceSceneLaneChunks(state, root).join("");
 }
 
-/** 🧱️ The packed `text` leaves under `root` in depth-first order, one record chunk each on a keyed canvas-layer carrier. */
-function surfaceSceneLaneChunks(state: UiDocumentState, root: UiNodeRecord): string[] {
+/** 🧱️ The packed text leaves and, for resource pages, their producer completion seal. */
+function collectSceneLane(state: UiDocumentState, root: UiNodeRecord, inspect: boolean): { chunks: string[]; sealed: boolean } {
   const chunks: string[] = [];
   const stack: UiNodeId[] = [...(root.children ?? [])].reverse();
+  const seen = inspect ? new Set<UiNodeId>() : undefined;
+  let complete = true;
+  let sealCount = 0;
+  let sealIndex = -1;
+  let seals = 0;
   while (stack.length > 0) {
     const id = stack.pop()!;
     const record = state.nodes.get(id);
-    if (!record) continue;
+    if (!record || seen?.has(id)) { complete = false; continue; }
+    seen?.add(id);
     if (record.component.type === "text" && typeof record.component.value === "string") {
       chunks.push(packedTextLeaf(record.component.value, record.component.dataAttributes));
-    }
+      if (inspect && record.key.startsWith(WINDOW_RESOURCE.scenePageSealPrefix)) {
+        const count = record.key.slice(WINDOW_RESOURCE.scenePageSealPrefix.length);
+        if (/^[1-9][0-9]*(?![\s\S])/.test(count) && Number.isSafeInteger(Number(count))) { sealCount = Number(count); sealIndex = chunks.length; seals += 1; }
+        else complete = false;
+      }
+    } else if (inspect && record.component.type !== "container") complete = false;
     for (let index = (record.children ?? []).length - 1; index >= 0; index -= 1) stack.push(record.children[index]!);
   }
-  return chunks;
+  return { chunks, sealed: complete && seals === 1 && sealIndex === chunks.length && sealCount === chunks.length };
+}
+
+function surfaceSceneLaneChunks(state: UiDocumentState, root: UiNodeRecord): string[] {
+  return collectSceneLane(state, root, false).chunks;
+}
+
+/** 🪡️ Inspects one paged carrier in a single traversal while retaining its exact text. */
+export function inspectScenePage(state: UiDocumentState, root: UiNodeRecord): { text: string; sealed: boolean } {
+  const { chunks, sealed } = collectSceneLane(state, root, true);
+  return { text: chunks.join(""), sealed };
 }
 
 /** 📦️ Resolves a complete named carrier beneath this record. */
@@ -132,7 +153,7 @@ export function surfaceLaneTexts<S extends object>(record: UiNodeRecord, state: 
     if (child.children?.some(id => state.nodes.get(id)?.key.startsWith(WINDOW_RESOURCE.prefix))) continue;
     const cacheKey = `${record.id}:${lane.lane}`;
     const cached = surfaceSceneLaneCache.get(cacheKey);
-    const verify = canvasWithRasters && (lane.lane === "layers" || lane.lane === "rasterSources");
+    const verify = lane.lane === "selection" || (canvasWithRasters && (lane.lane === "layers" || lane.lane === "rasterSources"));
     if (cached?.hash === ref.hash && (!verify || cached.verified)) {
       texts.set(lane.bodyKey, cached.text);
       continue;
